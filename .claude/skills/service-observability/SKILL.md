@@ -144,16 +144,17 @@ is a #cdp-support request, made in Step 5.
 ## Step 3: Publish the metrics and log each dependency call
 
 Java service: follow `references/METRICS.md` → "Publish" and
-`references/LOGGING.md`. Copy the registry classes from
-`trade-imports-address-book`. If the service already writes EMF
-directly or has an `EmfMetricsPublisher`, move it to the registry first
+`references/LOGGING.md`. Copy the registry classes from the reference
+`references/METRICS.md` → "Which reference to copy" names. If the
+service already writes EMF directly or has an `EmfMetricsPublisher`,
+move it to the registry first
 (`references/METRICS.md` → "A service built the old way").
 
 Node service: follow `references/NODE.md`, with the names from
 `references/METRICS.md` → "Work out the list" and the log line from
-`references/LOGGING.md` → "The line". Copy the helpers from
-`trade-imports-animals-frontend`. A service with the old
-`src/server/common/helpers/external-call-metrics.js` replaces it with
+`references/LOGGING.md` → "The line". Copy the helpers from the
+reference `references/METRICS.md` → "Which reference to copy" names. A
+service with the old `src/server/common/helpers/external-call-metrics.js` replaces it with
 these helpers, and its dashboard and alerts are rebuilt
 (`references/METRICS.md` → "A service built the old way").
 

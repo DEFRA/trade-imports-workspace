@@ -91,6 +91,21 @@ Rules that held:
 
 Record the agreed table on the ticket.
 
+## Which reference to copy
+
+A Java service copies its metrics classes and their tests from
+`trade-imports-address-book`. A Node service copies its helpers and
+their tests from `trade-imports-animals-frontend` (`NODE.md`). Each is
+the reference implementation for its stack: the code these steps were
+written and tested against.
+
+A MongoDB duplicate-key insert is recorded as a success, not a failure:
+the server did its job, telling the caller the unique key is taken ("A
+database" → "A duplicate key is a success"). address-book's
+`MongoCommandMetrics` and its tests record it as a failure
+(`aDuplicateKeyInsertIsRecordedAsAFailureOfInsert`), so change both in
+the copy.
+
 ## Publish (Java, Spring Boot)
 
 One way: every metric is an ordinary Micrometer meter, and
@@ -99,9 +114,10 @@ Format. No EMF code at a call site. `@Timed`, `@Counted`,
 `Timer.builder`, `Counter` and `Gauge` all publish properly, with their
 tags as dimensions.
 
-The reference implementation is `trade-imports-address-book`, package `uk.gov.defra.trade.imports.addressbook.metrics`,
-with its tests alongside. `[UNPROVEN]` in dev CloudWatch until that
-release is checked there. Read it before writing anything.
+The classes to copy ("Which reference to copy") are in the package
+`uk.gov.defra.trade.imports.addressbook.metrics`, with their tests
+alongside. `[UNPROVEN]` in dev CloudWatch until that release is checked
+there. Read them before writing anything.
 
 ### Copy as it is
 
@@ -113,15 +129,6 @@ service's `metrics` package and change only the package:
 | `EmfMeterRegistry`                                                           | A `StepMeterRegistry` that publishes its gauges, counters, timers and distribution summaries once a step (`aws.emf.step`, one minute by default) in the `aws.emf.namespace` namespace, tags as the only dimensions. Timers and distribution summaries publish every value recorded since the last publish (timers in ms), so CloudWatch computes `SampleCount`, `Sum`, `Average`, `p95` and `Maximum` itself; the EMF library splits more than 100 values across documents. Counters publish the last step's count; gauges their value when finite. Gauges and distribution summaries publish in the CloudWatch unit of their base unit (`bytes` as Bytes); with no base unit, a distribution summary publishes as Count and a gauge as None. Long task timers, function counters, function timers and time gauges are not published. One meter failing to publish is logged at warn and the rest still go                                                                                                                                                                                                                                                            |
 | `ValueRecordingTimer`, `ValueRecordingDistributionSummary`, `RecordedValues` | Package-private: Micrometer's step timer and summary, also keeping each recorded value until the registry takes it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ExternalCallRecorder`                                                       | Logs each call to a dependency (`LOGGING.md`) and records it as the timer `external.call.duration` and the distribution summary `external.call.failure` (0 or 1 per call), both tagged `dependency` and `operation`. `recordSuccess` and `recordFailure` (with the cause), not a boolean flag. address-book's records a call it is given; it does not time one or keep its outcome. dynamics-gateway's is the reference for a recorder that does both: it takes `LastCallOutcomes` and records each call's outcome there, takes an `ExternalCall` naming a `Dependency` enum value, and `measure(call, action)` runs the call, times it by an injected nano-time source and records it as a success or, rethrowing, a failure; its `callStartedAt()` and `elapsedSince(start)` time a call `measure` cannot wrap, such as one an SDK interceptor sees begin and end in two callbacks. Each metric name is written once, at its one registration call, and the `dependency` tag key is `ExternalCallRecorder.DEPENDENCY_TAG`, which `DependencyAvailabilityMetrics` uses too. A service with its own `ExternalCallMetrics` replaces it ("A service built the old way") |
-
-A service whose one dependency is MongoDB (`trade-imports-plants-backend`)
-copies animals-backend's `metrics` package, which holds the duplicate-key
-handling, and leaves out what only its S3 and SNS calls reach:
-`AwsCallRecorder`, `LastCallOutcomes`, and `ExternalCallRecorder`'s
-`recordUntimedFailure`, `callStartedAt` and `elapsedSince`. `Dependency` then
-holds `MONGODB` alone, and `DependencyAvailabilityMetrics` registers the
-one gauge from `MongoAvailability`. plants-backend's `metrics` package is
-that copy.
 
 Copy the bean method `MetricsConfig.emfMeterRegistry` too, but not its
 class. It creates and starts the registry only when `aws.emf.enabled`
@@ -404,17 +411,14 @@ name>` through `ExternalCallRecorder`. Keep the operation to a fixed set
   two it records a `MongoReplyWriteException` whose message holds only
   the error codes and code names, never the server's `errmsg`, which
   can hold a document's values.
-- **A duplicate key is a success, on both paths.** Whether it arrives as
-  a `CommandFailedEvent` (a `MongoServerException`) or in an `ok: 1`
-  reply's `writeErrors`, the server did its job: the caller asked for a
-  unique key and was told it is taken. Test it with
-  `ErrorCategory.fromErrorCode(code) == ErrorCategory.DUPLICATE_KEY`, in
-  one helper both paths call. A service that uses ShedLock needs this
+- **A duplicate key is a success, on both paths** ("Which reference to
+  copy"). It arrives as a `CommandFailedEvent` (a
+  `MongoServerException`) or in an `ok: 1` reply's `writeErrors`. Test
+  it with `ErrorCategory.fromErrorCode(code) == ErrorCategory.DUPLICATE_KEY`,
+  in one helper both paths call. A service that uses ShedLock needs this
   most: ShedLock takes a lock by upserting its document, and when
-  another task holds the lock the upsert gets E11000. On
-  animals-backend (EUDPA-816) that was 27 `findAndModify` "failures" in
-  20 minutes from the outbox poller alone, which would have kept the
-  "calls failing" alert firing. A command that never
+  another task holds the lock the upsert gets E11000, so recorded as a
+  failure it would keep the "calls failing" alert firing. A command that never
   reaches the server (no server to select) fires no listener event, so
   these metrics do not show an outage; the heartbeat does.
 - **Alerts.** Which rules a service with a database gets:
@@ -427,10 +431,10 @@ name>` through `ExternalCallRecorder`. Keep the operation to a fixed set
   unit tests that feed the command listener a reply with `writeErrors`
   and one with a `writeConcernError` (each a failure), unit tests that
   feed it a `CommandFailedEvent` with a duplicate key and an `ok: 1`
-  reply whose only `writeErrors` are duplicate keys (each a success),
-  and a reply mixing a duplicate key with another write error (a failure
-  whose message names only the other error), as animals-backend's
-  `MongoCallRecorderTest` does, an integration test that the application's own client
+  reply whose only `writeErrors` are duplicate keys (each a success, as
+  "Which reference to copy" says), and a reply mixing a duplicate key
+  with another write error (a failure whose message names only the other
+  error), an integration test that the application's own client
   reports available (it goes red if the listener is not registered), and
   an integration test with a throwaway Testcontainers database that is
   started, seen available, stopped, and seen unavailable. Do not stop the
@@ -438,10 +442,8 @@ name>` through `ExternalCallRecorder`. Keep the operation to a fixed set
 
 ### Tests
 
-address-book's tests are the ones to copy, except for a duplicate key:
-address-book's `aDuplicateKeyInsertIsRecordedAsAFailureOfInsert` still
-records it as a failure. For that, copy animals-backend's
-`ExternalCallRecorderIT` and `MongoCallRecorderTest`.
+Copy the reference's tests, with the duplicate-key change ("Which
+reference to copy").
 
 | Test                                                                                                                                                                                              | Proves                                                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -451,7 +453,7 @@ records it as a failure. For that, copy animals-backend's
 | The same integration test records a call and waits up to 10 seconds for an EMF document on the console, captured with `testsupport/CapturedConsole`                                               | The registry publishes on its own thread once started. Turns red if `MetricsConfig` does not call `start`                                                                                                                                             |
 | An integration test per annotated class (`AddressTimingIT`)                                                                                                                                       | Each `@Timed` method, called through the Spring proxy, adds one call to its own timer. Turns red if the allowlist lacks the prefix                                                                                                                    |
 | An integration test with the dependency failing (`ExternalCallRecorderIT`: a command the server rejects)                                                                                          | The failure is recorded against the right dependency and operation                                                                                                                                                                                    |
-| The same integration test inserts a duplicate key (animals-backend's `insert_shouldRecordASuccess_whenTheKeyIsADuplicate`)                                                                        | The insert is recorded as a success of `mongodb/insert`, not a failure                                                                                                                                                                                |
+| The same integration test inserts a duplicate key ("Which reference to copy")                                                                                                                     | The insert is recorded as a success of `mongodb/insert`, not a failure                                                                                                                                                                                |
 | The existing health check test                                                                                                                                                                    | `/health` is still `UP` with no components                                                                                                                                                                                                            |
 
 Run the repo's full build before pushing:

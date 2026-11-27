@@ -387,12 +387,11 @@ b.addClusterListener(...))`) reads the servers the driver monitors now
   that would be several lines a minute per task. Log once on every
   change of state, naming the servers:
 
-  | Change to                                               | Level                                         | Message                                                                     |
-  | ------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
-  | Available                                               | INFO                                          | `MongoDB is available, servers {}`                                          |
-  | Unavailable, a server connected but none accepts writes | WARN                                          | `MongoDB is unavailable: servers {} are connected but none accepts writes`  |
-  | Unavailable, every check failed                         | WARN, with the first failed check's exception | `MongoDB is unavailable, servers {}`                                        |
-  | Unknown                                                 | WARN                                          | `MongoDB availability is unknown until every server is checked, servers {}` |
+  | Change to   | Level                                         | Message                                                                                     |
+  | ----------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+  | Available   | INFO                                          | `MongoDB is available, servers {}`                                                          |
+  | Unavailable | WARN, with the first failed check's exception | `MongoDB is unavailable, no server accepts writes: connected servers {}, failed servers {}` |
+  | Unknown     | WARN                                          | `MongoDB availability is unknown until every server is checked, servers {}`                 |
 
 - **Know what a check proves.** Monitoring connections may not sign in,
   so a successful check proves the server is up, not that the service's

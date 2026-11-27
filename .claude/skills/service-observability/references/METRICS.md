@@ -133,9 +133,9 @@ properties, both in address-book's `application.yml` under `aws.emf`:
   leaves the EMF library to detect the environment; on CDP that is ECS,
   sending to the platform's `AWS_EMF_AGENT_ENDPOINT`. Set it to `Local`
   to write the EMF documents to stdout. A service made from the older
-  template has `${AWS_EMF_ENVIRONMENT:Local}` (plants-backend did), so on
-  CDP the registry would write the documents to stdout instead of sending
-  them to the agent: change the default to blank.
+  template has `${AWS_EMF_ENVIRONMENT:Local}`, so on CDP the registry
+  would write the documents to stdout instead of sending them to the
+  agent: change the default to blank.
 - `aws.emf.step` (`${AWS_EMF_STEP:1m}`), bound to a `Duration` and passed
   to `new EmfMeterRegistry(namespace, step, Clock.SYSTEM,
 MetricsLogger::new)`: how often the registry publishes.

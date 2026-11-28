@@ -852,6 +852,9 @@ const specSyncPlanSection = () => `   8. Spec sync — every row has one, whatev
         FRONTEND_CHANGE_KEYS.length ? ' For a row routed through\n      frontend-change, its Step 5 makes these writes: name what it will write.' : ''
       } Where the row changes no
       behaviour the spec records, write "none — <reason>": reviewers check that reason.
+      A check that a scenario is covered names \`tim spec gaps --none\`, never the unfiltered query: \`partial\` is a
+      conservative strength grade a link carries until a mutation probe proves its test fails without the change,
+      and hundreds of scenarios across the spec carry it, so demanding none of them is a check no row can pass.
 ${SPEC_RECORDS}
 ${SPEC_PREFIX_TABLE}`
 
@@ -1915,7 +1918,13 @@ ${files.map((file) => `   - ${file}`).join('\n')}
       \`git -C ${TILDE}/<repoPath> stash push -u -m "restore-failed-${id}"\`, then confirm
       \`git -C ${TILDE}/<repoPath> status --short\` prints nothing. Name each stash ref in your summary. The patches
       stay on disk, so nothing is lost.
-   Apart from step d, never \`checkout\`, \`reset\`, \`stash\` or commit anything.`
+   e. PUT THE SPEC BACK. The attempt's \`openspec/\` writes live in the workspace, which is no repo of this row, so
+      no patch above holds them: the preserve stage stashed them instead. Find the stash with
+      \`git -C ${TILDE} stash list\`, which names it \`failed-${id}\`, and apply it with
+      \`git -C ${TILDE} stash apply <that ref>\`. Then \`git -C ${TILDE} status --short -- openspec/\` must print the
+      spec and coverage files it restored. No stash of that name means the attempt wrote no spec change: say so and
+      carry on. A conflict is restored:false, quoting git. Leave the stash in place.
+   Apart from steps d and e, never \`checkout\`, \`reset\`, \`stash\` or commit anything.`
 }
 
 const restoreWorkStep = (id, branch, work) => {

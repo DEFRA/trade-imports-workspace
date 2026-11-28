@@ -51,7 +51,7 @@ The system MUST show, on each notification card, the notification's reference nu
 
 ### Requirement: The actions offered on a card depend on the notification's status
 **ID**: REQ-DASH-004
-The system MUST offer resume, copy and delete on a draft notification's card without offering amend, MUST offer view, amend, copy and delete on a submitted notification's card, and MUST offer resume and cancel-amendment, in place of view and amend, on a card being amended. Resume on a draft's card, and on a card being amended, MUST open its Overview, not its review.
+The system MUST offer resume, copy and delete on a draft notification's card without offering amend, MUST offer view, amend, copy and delete on a submitted notification's card, with amend a link to the notification's amend confirmation page rather than starting the amendment directly, and MUST offer resume and cancel-amendment, in place of view and amend, on a card being amended. Resume on a draft's card, and on a card being amended, MUST open its Overview, not its review.
 
 #### Scenario: A draft notification's card offers resume, copy and delete
 **ID**: SCN-DASH-004-A
@@ -65,6 +65,7 @@ The system MUST offer resume, copy and delete on a draft notification's card wit
 - **GIVEN** a submitted notification exists
 - **WHEN** the user searches the dashboard for its reference number
 - **THEN** its card shows a "Submitted" status, offering view, amend, copy and delete actions
+- **AND** amend is a link that opens the notification's amend confirmation page
 
 #### Scenario: A notification being amended offers resume and cancel-amendment
 **ID**: SCN-DASH-004-C

@@ -52,25 +52,59 @@ The system MUST NOT offer any way to change a submitted notification's answers u
 
 ### Requirement: Amending a submitted notification opens its check your answers
 **ID**: REQ-PLANTS-LIFECYCLE-005
-The system MUST let the user start an amendment on a submitted notification from the dashboard, opening its check your answers with editing enabled and marked "Amend". The amendment MUST be startable in any browser session, not only the one that submitted the notification. When an amendment cannot be started, the dashboard MUST say that the notification could not be amended.
+The system MUST let the user start an amendment on a submitted notification from either the dashboard card or the notification view header's "Amend this notification", through one confirmation page titled and headed "Amend notification" that asks "Are you sure you want to change this notification?", leaving the notification Submitted until the user confirms. "Yes, continue" MUST submit the page's form, start the amendment and land on the notification's check your answers marked "Amend". "No, go back" and the page's Back link MUST both return to the notification's view with nothing changed. The amendment MUST be startable in any browser session, not only the one that submitted the notification, and the whole exchange MUST work without JavaScript.
 
 #### Scenario: Starting an amendment opens check your answers with editing enabled
 **ID**: SCN-PLANTS-LIFECYCLE-005-A
 - **GIVEN** a submitted notification exists
-- **WHEN** the user starts an amendment on it from the dashboard
+- **WHEN** the user starts an amendment on it from the dashboard and confirms on the amend confirmation page
 - **THEN** they land on check your answers, with the notification's status shown as "Amend"
 
 #### Scenario: An amendment can be started in a later browser session than the one that submitted the notification
 **ID**: SCN-PLANTS-LIFECYCLE-005-C
 - **GIVEN** a notification was submitted in an earlier browser session
-- **WHEN** the user signs in again and starts an amendment on it from the dashboard
+- **WHEN** the user signs in again, starts an amendment on it from the dashboard and confirms on the amend confirmation page
 - **THEN** they land on check your answers, with the notification's status shown as "Amend" and its reference number shown
 
-#### Scenario: The dashboard says when a notification could not be amended
-**ID**: SCN-PLANTS-LIFECYCLE-005-D
-- **GIVEN** a notification shown on the dashboard has since been deleted
-- **WHEN** the user starts an amendment on it from the dashboard
-- **THEN** the dashboard shows a notification banner titled "Important" that reads "This notification could not be amended."
+#### Scenario: Choosing Amend asks for confirmation before anything changes
+**ID**: SCN-PLANTS-LIFECYCLE-005-E
+- **GIVEN** a submitted notification exists
+- **WHEN** the user chooses Amend, on its dashboard card or from its notification view header
+- **THEN** a page opens titled and headed "Amend notification", asking "Are you sure you want to change this notification?"
+- **AND** its status strip shows the notification's reference and "Submitted"
+- **AND** a Back link above the heading opens the notification's view
+- **AND** nothing about the notification has changed
+
+#### Scenario: The view header's Amend this notification opens the same confirmation page
+**ID**: SCN-PLANTS-LIFECYCLE-005-F
+- **GIVEN** a submitted notification's view is open
+- **WHEN** the user selects "Amend this notification" in the header
+- **THEN** the amend confirmation page opens, and the notification remains Submitted
+
+#### Scenario: Going back from the confirmation page leaves the notification unchanged
+**ID**: SCN-PLANTS-LIFECYCLE-005-G
+- **GIVEN** the user has opened the amend confirmation page
+- **WHEN** they select "No, go back"
+- **THEN** they return to the notification's view, still "Submitted", with no Change links
+
+#### Scenario: The confirmation page's Back link returns to the notification's view
+**ID**: SCN-PLANTS-LIFECYCLE-005-H
+- **GIVEN** the user has opened the amend confirmation page
+- **WHEN** they select the Back link
+- **THEN** they return to the notification's view
+
+#### Scenario: Confirming without JavaScript starts the amendment, from either entry
+**ID**: SCN-PLANTS-LIFECYCLE-005-I
+- **GIVEN** JavaScript is off and a submitted notification exists
+- **WHEN** the user chooses Amend, from the dashboard card or from the notification view header, and selects "Yes, continue" on the confirmation page
+- **THEN** the notification shows "Amend"
+
+#### Scenario: A refused amend changes nothing and opens the notification list
+**ID**: SCN-PLANTS-LIFECYCLE-005-J
+- **GIVEN** a notification's amend address is opened or posted to for a reference that is unknown, has been deleted, is a draft, or is already being amended
+- **WHEN** the request is made
+- **THEN** nothing changes
+- **AND** the notification list opens, with no message
 
 ### Requirement: Resubmitting an amendment keeps the edited answers and returns the notification to Submitted
 **ID**: REQ-PLANTS-LIFECYCLE-006

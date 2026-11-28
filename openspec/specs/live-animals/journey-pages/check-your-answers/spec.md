@@ -296,22 +296,24 @@ The system MUST refuse to continue from the review of a draft while any card sti
 
 ### Requirement: A submitted notification's view offers Amend this notification, Copy as new and Delete in its header
 **ID**: REQ-CYA-008
-The system MUST offer, in the header of a submitted notification's view, a primary "Amend this notification" button that starts an amendment, a secondary "Copy as new" button beside it, and a red "Delete" button that opens the delete confirmation. "Amend this notification" and "Copy as new" MUST each post from a form of their own carrying only what that action needs, and "Delete" MUST open the delete confirmation without being part of either form. Every action MUST work without JavaScript. The view MUST NOT offer cancel-amendment, or a submit or continue action to submit it again. A draft's review MUST NOT offer "Amend this notification".
+The system MUST offer, in the header of a submitted notification's view, a link "Amend this notification" styled as the primary action that opens the notification's amend confirmation page, a secondary "Copy as new" button beside it, and a red "Delete" link that opens the delete confirmation. "Amend this notification" and "Delete" MUST each be a link to their own confirmation page, and "Copy as new" MUST post from a form of its own carrying only what that action needs, with no action inside another action's form. Every action MUST work without JavaScript. The view MUST NOT offer cancel-amendment, or a submit or continue action to submit it again. A draft's review MUST NOT offer "Amend this notification".
 
 #### Scenario: The submitted view offers the actions open to a submitted notification
 **ID**: SCN-CYA-008-A
 - **GIVEN** a submitted notification is open on check-your-answers
 - **WHEN** the user views it
 - **THEN** the header offers "Amend this notification", then "Copy as new", then "Delete", in that order
-- **AND** "Copy as new" is a secondary button and "Delete" is a red button
-- **AND** "Amend this notification" and "Copy as new" each post from a form of their own holding only the fields that action needs, and "Delete" is a link outside both
+- **AND** "Copy as new" is a secondary button and "Delete" is a red control
+- **AND** "Amend this notification" and "Delete" are links styled as buttons to their own confirmation pages, and "Copy as new" posts from a form of its own holding only the fields that action needs
 - **AND** no cancel-amendment action is shown
 - **AND** no submit or continue action is shown
 
-#### Scenario: Amend this notification starts an amendment
+#### Scenario: Amend this notification opens the amend confirmation page, and confirming there starts an amendment
 **ID**: SCN-CYA-008-B
 - **GIVEN** a submitted notification's view
-- **WHEN** the user presses "Amend this notification"
+- **WHEN** the user selects "Amend this notification"
+- **THEN** the amend confirmation page opens, asking "Are you sure you want to change this notification?"
+- **WHEN** the user selects "Yes, continue"
 - **THEN** the notification is opened for amendment and its status bar reads "Amend"
 
 #### Scenario: Delete opens the delete confirmation
@@ -330,7 +332,7 @@ The system MUST offer, in the header of a submitted notification's view, a prima
 #### Scenario: The header actions work without JavaScript
 **ID**: SCN-CYA-008-E
 - **GIVEN** a submitted notification's view, with JavaScript off
-- **WHEN** the user presses "Amend this notification", "Copy as new" or "Delete"
+- **WHEN** the user selects "Amend this notification" and confirms on the amend confirmation page, or instead selects "Copy as new" or "Delete"
 - **THEN** the amendment review opens, a new draft's Overview opens, or the delete confirmation opens, respectively
 
 ### Requirement: Copying a submitted notification from this page opens a new draft under its own reference

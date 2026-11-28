@@ -113,7 +113,7 @@ The system MUST take the user from a draft notification's check-your-answers to 
 
 ### Requirement: A submitted notification is read-only and offers Amend this notification, Copy as new and Delete notification in its header
 **ID**: REQ-PLANTS-CYA-008
-The system MUST show a submitted notification read-only, with no Change or Edit details links and no continue action. Its header MUST offer a primary "Amend this notification" button that starts an amendment, a "Copy as new" button beside it, and a red "Delete notification" button that leads to the delete page. "Amend this notification" and "Copy as new" MUST each post from a form of its own carrying only what it needs, "Delete notification" MUST be a link outside those forms, and all three MUST work without JavaScript. The foot MUST NOT offer Delete notification again. The view MUST NOT offer cancel-amendment. What delete does is owned by `plants/notification-lifecycle`.
+The system MUST show a submitted notification read-only, with no Change or Edit details links and no continue action. Its header MUST offer a link "Amend this notification" styled as the primary action that opens the notification's amend confirmation page, a "Copy as new" button beside it that posts from a form of its own, and a red "Delete notification" link that leads to the delete page. "Amend this notification" and "Delete notification" MUST each be a link to their own confirmation page, "Copy as new" MUST post from a form of its own carrying only what it needs, with no action inside another action's form, and all three MUST work without JavaScript. The foot MUST NOT offer Delete notification again. The view MUST NOT offer cancel-amendment. What delete does is owned by `plants/notification-lifecycle`.
 
 #### Scenario: The submitted view is read-only and offers Amend this notification, Copy as new and Delete notification
 **ID**: SCN-PLANTS-CYA-008-A
@@ -121,14 +121,16 @@ The system MUST show a submitted notification read-only, with no Change or Edit 
 - **WHEN** the user views it
 - **THEN** the status tag in the header reads "Submitted"
 - **AND** no Change or Edit details links and no continue action are offered
-- **AND** the header offers "Amend this notification" and "Copy as new", each posting from a form of its own, and a red "Delete notification" link outside them
+- **AND** the header offers "Amend this notification" and "Delete notification" as links to their own confirmation pages, and "Copy as new" posting from a form of its own
 - **AND** no cancel-amendment action is shown
 - **AND** Delete notification is offered only in the header, and not at the foot of the view
 
-#### Scenario: Amend this notification starts an amendment
+#### Scenario: Amend this notification opens the amend confirmation page, and confirming there starts an amendment
 **ID**: SCN-PLANTS-CYA-008-C
 - **GIVEN** a submitted notification is open on check-your-answers
-- **WHEN** the user presses "Amend this notification"
+- **WHEN** the user selects "Amend this notification"
+- **THEN** the amend confirmation page opens, asking "Are you sure you want to change this notification?"
+- **WHEN** the user selects "Yes, continue"
 - **THEN** the notification is opened for amendment and its status bar reads "Amend"
 
 #### Scenario: A submitted notification can be deleted from check-your-answers
@@ -141,7 +143,7 @@ The system MUST show a submitted notification read-only, with no Change or Edit 
 #### Scenario: The header actions work without JavaScript
 **ID**: SCN-PLANTS-CYA-008-D
 - **GIVEN** a submitted notification's view, with JavaScript off
-- **WHEN** the user presses "Amend this notification"
+- **WHEN** the user selects "Amend this notification" and confirms on the amend confirmation page
 - **THEN** the amendment opens
 - **WHEN** the user uses "Delete notification"
 - **THEN** the delete confirmation page opens

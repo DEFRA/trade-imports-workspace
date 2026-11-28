@@ -52,10 +52,16 @@ The system MUST name the parts of the notification independently of the five num
 
 ### Requirement: A page that is not part of the journey's questioning carries no caption
 **ID**: REQ-CAPTIONS-004
-The system MUST NOT caption a page that does not sit within a part of the notification — Overview, check your answers, the declaration and the confirmation open straight into their heading, and deleting a notification or cancelling an amendment are interruptions rather than steps.
+The system MUST NOT caption a page that does not sit within a part of the notification — Overview, check your answers, the declaration and the confirmation open straight into their heading, and deleting a notification, cancelling an amendment and confirming an amendment are interruptions rather than steps.
 
 #### Scenario: A page outside the questioning opens straight into its heading
 **ID**: SCN-CAPTIONS-004-A
 - **GIVEN** the user opens Overview, check your answers, the declaration or the confirmation
+- **WHEN** the page is shown
+- **THEN** no part name is shown above its heading
+
+#### Scenario: The amend confirmation page opens straight into its heading
+**ID**: SCN-CAPTIONS-004-B
+- **GIVEN** the user opens the amend confirmation page
 - **WHEN** the page is shown
 - **THEN** no part name is shown above its heading

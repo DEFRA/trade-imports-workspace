@@ -75,15 +75,14 @@
     {
       "id": "REQ-PLANTS-LIFECYCLE-005",
       "name": "Amending a submitted notification opens its check your answers",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-PLANTS-LIFECYCLE-005-A",
           "name": "Starting an amendment opens check your answers with editing enabled",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "cancel amendment from dashboard restores submitted answers and read-only CYA", "strength": "full", "notes": "amend() lands on the review page with the Amend tag and Cancel amend" },
-            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js", "test": "Should unfreeze a known submitted notification and land on its review page", "strength": "full", "notes": "amend POST redirects to the review page and leaves the journey amending" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/controller.test.js", "test": "Should start the amendment and redirect to the notification review carrying the dashboard trail", "strength": "partial", "notes": "not probed red" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "resubmitting an amended arrival date preserves the original on-time flag", "strength": "partial", "notes": "also starts the amendment from the dashboard and lands on the review page; focuses on the late flag" }
           ]
         },
@@ -97,13 +96,62 @@
           ]
         },
         {
-          "id": "SCN-PLANTS-LIFECYCLE-005-D",
-          "name": "The dashboard says when a notification could not be amended",
+          "id": "SCN-PLANTS-LIFECYCLE-005-E",
+          "name": "Choosing Amend asks for confirmation before anything changes",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/amend.fit.spec.js", "test": "the whole content is the status strip, the heading, the question and the form holding the confirm button and the go-back control, with a Back link to the notification view", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/controller.test.js", "test": "Should render the question as title and heading, with the go-back and Back links targeting the notification view, and leave the notification Submitted", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-005-F",
+          "name": "The view header's Amend this notification opens the same confirmation page",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/amend-from-a-later-session.spec.ts", "test": "tells the user a deleted notification could not be amended", "strength": "full", "notes": "banner found by role and its title, with its body" },
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "renders the could-not-amend banner with its title and body", "strength": "partial", "notes": "renders the banner from ?amendRefused=1 rather than from amending a deleted notification" },
-            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js", "test": "Should send an amend for a deleted notification back to the dashboard carrying the amend-refused flag", "strength": "partial", "notes": "asserts the redirect and the DELETED status; does not assert the banner" }
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amend confirmation page, and confirming there opens the amendment review", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "Amend this notification opens the amend confirmation page with the notification still Submitted, and confirming there shows it being amended", "strength": "full", "notes": "probed: inverting the production line this test proves made it fail; restoring made it pass again" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-005-G",
+          "name": "Going back from the confirmation page leaves the notification unchanged",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/amend.fit.spec.js", "test": "the go-back control returns to the notification view, still Submitted, with no Change links", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-005-H",
+          "name": "The confirmation page's Back link returns to the notification's view",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/amend.fit.spec.js", "test": "the Back link returns to the notification view", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-005-I",
+          "name": "Confirming without JavaScript starts the amendment, from either entry",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/amend.fit.spec.js", "test": "the card Amend opens the page and the confirm control starts the amendment", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amend confirmation page, and confirming there opens the amendment, when JavaScript is off", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-005-J",
+          "name": "A refused amend changes nothing and opens the notification list",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/amend-from-a-later-session.spec.ts", "test": "choosing Amend on a card whose notification has since been deleted opens the notification list, with no notification banner and the notification no longer listed", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a reference no record exists for", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a deleted notification", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a draft", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a notification already being amended", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/engine/journey.test.js", "test": "Should refuse a draft notification, leave it draft and log the refusal once with its status", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/engine/journey.test.js", "test": "Should refuse a notification already being amended, leave it in Amend and log the refusal once with its status", "strength": "full", "notes": "the engine read's own narrowing" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/amend.fit.spec.js", "test": "opening the amend address again once the amendment has started opens the notification list", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/amend.fit.spec.js", "test": "opening the amend address for a reference the service does not hold opens the notification list", "strength": "partial", "notes": "not probed red" }
           ]
         }
       ]
@@ -261,22 +309,8 @@
           "name": "A copied notification belongs to the copying organisation",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-plants-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java",
-              "test": "copy_shouldProduceAFreshDraftWithItsOwnReferenceNumber",
-              "strength": "full",
-              "notes": "asserts organisationId on copy"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-plants-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/NotificationServiceTest.java",
-              "test": "copyNotification_shouldCreateAFreshDraftCarryingTheFulfilments",
-              "strength": "full",
-              "notes": ""
-            }
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "copy_shouldProduceAFreshDraftWithItsOwnReferenceNumber", "strength": "full", "notes": "asserts organisationId on copy" },
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/NotificationServiceTest.java", "test": "copyNotification_shouldCreateAFreshDraftCarryingTheFulfilments", "strength": "full", "notes": "" }
           ]
         },
         {
@@ -284,22 +318,8 @@
           "name": "Another organisation cannot change a notification through trader lifecycle writes",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-plants-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java",
-              "test": "writes_shouldReturn404_forAnotherOrganisation",
-              "strength": "full",
-              "notes": "parameterized over amend, put, submit, copy, cancel-amend, soft-delete"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/plants/e2e/features/organisation-scoped-notifications.spec.ts",
-              "test": "returns 404 when another organisation mutates a notification",
-              "strength": "full",
-              "notes": "includes cancelAmendNotification"
-            }
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "writes_shouldReturn404_forAnotherOrganisation", "strength": "full", "notes": "parameterized over amend, put, submit, copy, cancel-amend, soft-delete" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/organisation-scoped-notifications.spec.ts", "test": "returns 404 when another organisation mutates a notification", "strength": "full", "notes": "includes cancelAmendNotification" }
           ]
         },
         {
@@ -307,14 +327,7 @@
           "name": "A trader request without an organisation header is rejected",
           "coverage": "partial",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-plants-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java",
-              "test": "traderRoutes_shouldRejectRequestsWithoutOrganisationHeader",
-              "strength": "partial",
-              "notes": "parameterized over GET /notifications and POST /notifications"
-            }
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "traderRoutes_shouldRejectRequestsWithoutOrganisationHeader", "strength": "partial", "notes": "parameterized over GET /notifications and POST /notifications" }
           ]
         },
         {
@@ -322,22 +335,8 @@
           "name": "Another organisation cannot read fulfilments for a notification it does not own",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-plants-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java",
-              "test": "fulfilments_shouldReturn403_forAnotherOrganisation",
-              "strength": "full",
-              "notes": ""
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/plants/e2e/features/organisation-scoped-notifications.spec.ts",
-              "test": "returns 403 when another organisation reads fulfilments",
-              "strength": "full",
-              "notes": ""
-            }
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "fulfilments_shouldReturn403_forAnotherOrganisation", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/organisation-scoped-notifications.spec.ts", "test": "returns 403 when another organisation reads fulfilments", "strength": "full", "notes": "" }
           ]
         }
       ]
@@ -352,22 +351,8 @@
           "name": "Copying a notification from its view creates a separate draft",
           "coverage": "full",
           "tests": [
-            {
-              "type": "unit",
-              "repo": "trade-imports-plants-frontend",
-              "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/notification-actions/controller.test.js",
-              "test": "Should copy a known submitted notification into a new draft at its hub, register the copy and leave the source submitted",
-              "strength": "full",
-              "notes": "red probe: redirecting the success outcome to the dashboard instead of the copy's hub fails it"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/plants/e2e/features/notification-copy.spec.ts",
-              "test": "offers Copy as new on a submitted notification and opens a new draft at its overview",
-              "strength": "partial",
-              "notes": "not probed red; does not itself assert both the source and the copy still listed on the dashboard"
-            }
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/notification-actions/controller.test.js", "test": "Should copy a known submitted notification into a new draft at its hub, register the copy and leave the source submitted", "strength": "full", "notes": "red probe: redirecting the success outcome to the dashboard instead of the copy's hub fails it" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/notification-copy.spec.ts", "test": "offers Copy as new on a submitted notification and opens a new draft at its overview", "strength": "partial", "notes": "not probed red; does not itself assert both the source and the copy still listed on the dashboard" }
           ]
         }
       ]

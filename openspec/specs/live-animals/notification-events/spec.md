@@ -40,11 +40,11 @@ The system MUST record a distinctly named outbox event for each of the following
 - **WHEN** each is soft-deleted
 - **THEN** the draft's deletion records a deletion event, and the submitted one's deletion records a distinctly named "submission deleted" event, each showing a status of deleted
 
-#### Scenario: Copying a submitted notification records a creation event carrying the copied detail
+#### Scenario: Copying a submitted notification records a content-free creation event, then an edited event carrying the carried answers
 **ID**: SCN-EVENTS-001-E
 - **GIVEN** a notification has been submitted
 - **WHEN** a user copies it as new
-- **THEN** a creation event exists for the new notification's own reference number, carrying the consignor's name and address copied from the source
+- **THEN** a creation event exists for the new notification's own reference number, naming no consignor and no other consignment detail, and one edited event follows it carrying the source's consignor name and address
 
 #### Scenario: The submission event names no issuer
 **ID**: SCN-EVENTS-001-G

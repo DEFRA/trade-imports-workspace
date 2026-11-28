@@ -201,3 +201,15 @@ The plants backend MUST persist each new notification under the `Trade-Imports-O
 - **GIVEN** organisation A owns a submitted notification
 - **WHEN** organisation B requests that notification's fulfilments
 - **THEN** the backend responds with forbidden
+
+### Requirement: Copying a notification produces a new, independent draft
+**ID**: REQ-PLANTS-LIFECYCLE-010
+The system MUST create a distinct new draft notification when the user copies a notification from its view, and MUST leave the source unchanged. Both the source and the copy MUST remain separately listed afterwards.
+
+#### Scenario: Copying a notification from its view creates a separate draft
+**ID**: SCN-PLANTS-LIFECYCLE-010-A
+- **GIVEN** a submitted plants notification
+- **WHEN** the trader copies it from its view
+- **THEN** a new draft notification exists under its own reference number
+- **AND** the source notification is unchanged
+- **AND** both the source and the copy are listed separately afterwards

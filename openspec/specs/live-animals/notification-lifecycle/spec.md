@@ -22,9 +22,9 @@ The system MUST move a notification through Draft, Submitted, Amend, and Deleted
 - **WHEN** it is soft-deleted again
 - **THEN** it remains Deleted and the repeat delete does not error
 
-### Requirement: Copying a notification always produces a new, independent draft, carrying the source's answers
+### Requirement: Copying a notification always produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again
 **ID**: REQ-LIFECYCLE-002
-The system MUST create a distinct new draft notification each time a notification is copied, MUST carry over the answers already given on the source, and MUST leave the original unchanged. Both the source and the copy MUST remain separately listed afterwards.
+The system MUST create a distinct new draft notification each time a notification is copied, of the source's submitted version, and MUST leave the original unchanged. The copy MUST carry the source's origin of the import, its internal reference number, the commodity and its species, the main reason for import and its follow-ups, the additional animal details, and the parties and the CPH number. The copy MUST leave to be given again the numbers of animals and packages, the animal identifiers, the arrival, the transit countries, the transporter and the documents. Both the source and the copy MUST remain separately listed afterwards.
 
 #### Scenario: Copying a notification twice produces two distinct drafts
 **ID**: SCN-LIFECYCLE-002-A
@@ -33,12 +33,27 @@ The system MUST create a distinct new draft notification each time a notificatio
 - **THEN** two new notifications are created, each with its own reference number, both in Draft status
 - **AND** the original notification is unchanged by either copy
 
-#### Scenario: A copy carries over the source's answers
+#### Scenario: A copy carries over the source's trade answers
 **ID**: SCN-LIFECYCLE-002-B
-- **GIVEN** a notification has an answer already given on one of its tasks
+- **GIVEN** a notification has its trade answers given: the origin of the import, the commodity, the main reason for import, the additional animal details, and the parties
 - **WHEN** it is copied
-- **THEN** the new draft shows that task as already answered, carrying the same answer
+- **THEN** the new draft's origin, commodity, import reason, additional details and addresses tasks show as Complete
+- **AND** each shows the source's answer, the internal reference number included
 - **AND** both the source and the copy are listed separately afterwards
+
+#### Scenario: A copy leaves the source's shipment answers to be given again
+**ID**: SCN-LIFECYCLE-002-C
+- **GIVEN** a fully answered notification
+- **WHEN** it is copied
+- **THEN** the new draft's commodity details, identification details, arrival details, transport details and upload documents tasks show as To do
+- **AND** its running total of animals reads 0, and its running total of packages shows its label and caption with no figure
+- **AND** no transit countries task is shown
+
+#### Scenario: Copying a notification being amended copies its submitted version
+**ID**: SCN-LIFECYCLE-002-D
+- **GIVEN** an amendment is open on a submitted notification, and an answer has been changed on it without resubmitting
+- **WHEN** the notification is copied
+- **THEN** the copy shows the submitted answer, not the changed one
 
 ### Requirement: A draft notification's answers are recorded as they are saved, and survive being reopened
 **ID**: REQ-LIFECYCLE-003

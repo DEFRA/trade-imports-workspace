@@ -341,6 +341,36 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-PLANTS-LIFECYCLE-010",
+      "name": "Copying a notification produces a new, independent draft",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-010-A",
+          "name": "Copying a notification from its view creates a separate draft",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-plants-frontend",
+              "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/notification-actions/controller.test.js",
+              "test": "Should copy a known submitted notification into a new draft at its hub, register the copy and leave the source submitted",
+              "strength": "full",
+              "notes": "red probe: redirecting the success outcome to the dashboard instead of the copy's hub fails it"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/plants/e2e/features/notification-copy.spec.ts",
+              "test": "offers Copy as new on a submitted notification and opens a new draft at its overview",
+              "strength": "partial",
+              "notes": "not probed red; does not itself assert both the source and the copy still listed on the dashboard"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

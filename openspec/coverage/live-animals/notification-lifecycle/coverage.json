@@ -28,7 +28,7 @@
     },
     {
       "id": "REQ-LIFECYCLE-002",
-      "name": "Copying a notification always produces a new, independent draft, carrying the source's answers",
+      "name": "Copying a notification always produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again",
       "coverage": "full",
       "scenarios": [
         {
@@ -41,11 +41,34 @@
         },
         {
           "id": "SCN-LIFECYCLE-002-B",
-          "name": "A copy carries over the source's answers",
+          "name": "A copy carries over the source's trade answers",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy preserves the source answers in the new draft", "strength": "full", "notes": "origin task completed; country select still FR" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy keeps the trade answers and clears the shipment answers", "strength": "full", "notes": "red probe: skipping step 4 of copyJourney (the carried-answers write) leaves the carried rows To do" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy's origin page shows the source's internal reference number", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "carries the trade answers and clears the shipment answers from the submitted version", "strength": "partial", "notes": "not probed red" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy leaves both source and copied notifications on the dashboard", "strength": "full", "notes": "" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-002-C",
+          "name": "A copy leaves the source's shipment answers to be given again",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy keeps the trade answers and clears the shipment answers", "strength": "full", "notes": "red probe: skipping the drop step in the carried-answers bridge module leaves the cleared rows Complete" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy reads 0 animals and shows no packages figure on the overview, with no commodity line answered", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "carries the trade answers and clears the shipment answers from the submitted version", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-002-D",
+          "name": "Copying a notification being amended copies its submitted version",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "copyNotification_shouldCopyThePreAmendFulfilmentsPayloadRatherThanTheEditsInProgress", "strength": "full", "notes": "red probe: forcing the version choice to always read the current content fails it" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "copy_shouldCreateNewDraftFromThePreAmendFulfilmentsPayload_whenSourceIsAmending", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/records-port.test.js", "test": "Should copy the submitted version while an amendment is open, not the edits in progress", "strength": "full", "notes": "red probe: reading the stub's current fulfilment instead of its submittedSnapshot fails it; the stub adapter's own proof of the port post-condition" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "copies the submitted version when an amendment in progress has not been resubmitted", "strength": "partial", "notes": "not probed red" }
           ]
         }
       ]
@@ -262,7 +285,7 @@
               "type": "fit",
               "repo": "trade-imports-animals-backend",
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "copy_shouldCreateNewDraftFromSourceNotification",
+              "test": "copy_shouldCreateNewDraftCarryingTheSourceFulfilmentsPayloadWithEmptyContent",
               "strength": "full",
               "notes": "asserts organisationId on copy"
             },

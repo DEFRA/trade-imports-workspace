@@ -44,10 +44,10 @@
         },
         {
           "id": "SCN-EVENTS-001-E",
-          "name": "Copying a submitted notification records a creation event carrying the copied detail",
-          "coverage": "full",
+          "name": "Copying a submitted notification records a content-free creation event, then an edited event carrying the carried answers",
+          "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals-admin/e2e/features/outbox-event-created.spec.ts", "test": "writes a NotificationCreated event with consignor name when a submitted notification is copied", "strength": "full", "notes": "copy of a submitted notification; one NotificationCreated for the copy's aggregateId with consignorParty name and postal address from the source" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals-admin/e2e/features/outbox-event-created.spec.ts", "test": "writes a draft NotificationCreated event with no copied detail, then a NotificationEdited event carrying the source consignor, when a submitted notification is copied", "strength": "partial", "notes": "not probed red: the leased stack's animals-backend container was unhealthy when this row's probe ran, so the gate's e2e rung, which restarts it, must earn this link's full strength" }
           ]
         },
         {

@@ -1334,6 +1334,23 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-CYA-034",
+      "name": "Copying a notification as new from the review is refused if it has changed since the review was shown",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-CYA-034-A",
+          "name": "A change made in another tab after the review was shown sends a copy pressed there back to the review",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should redirect to the notification view with ?staleAction=1 on 409 STALE_CONCURRENCY_TOKEN from a copy started there", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "a copy pressed on the notification view after the notification changed in another tab leaves the trader on that view with the updated-notification banner and the changed answer", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "refuses a copy pressed on the notification view after the notification changed in another tab, returning to that view with the updated-notification banner", "strength": "full", "notes": "" }
+          ]
+        }
+      ]
     }
   ]
 }

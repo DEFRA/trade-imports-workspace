@@ -909,3 +909,15 @@ The system MUST head a draft's review with its reference number and a "Draft" ta
 - **GIVEN** a draft notification
 - **WHEN** the user views its review
 - **THEN** the review ends with a "Continue" button
+
+### Requirement: Copying a notification as new from the review is refused if it has changed since the review was shown
+**ID**: REQ-CYA-034
+The system MUST refuse to copy a notification as new from the review if it has changed since that review was shown — in another tab or by another user — and MUST return the user to the review showing the notification as it now stands, under a message that it has been updated since they opened it.
+
+#### Scenario: A change made in another tab after the review was shown sends a copy pressed there back to the review
+**ID**: SCN-CYA-034-A
+- **GIVEN** a notification's review is open
+- **AND** the notification is then changed in another tab
+- **WHEN** the user copies it as new from the review
+- **THEN** the review is shown again with the changed answer, under a message that the notification has been updated since they opened it
+- **AND** no new draft is opened

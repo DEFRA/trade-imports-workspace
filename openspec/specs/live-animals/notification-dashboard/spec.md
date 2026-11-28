@@ -87,7 +87,7 @@ The system MUST offer resume, copy and delete on a draft notification's card wit
 
 ### Requirement: Copying a notification from its dashboard card opens a new draft under its own reference
 **ID**: REQ-DASH-005
-The system MUST open a new draft when the user copies a notification from its dashboard card, carrying a newly minted reference number distinct from the original's.
+The system MUST open a new draft when the user copies a notification from its dashboard card, carrying a newly minted reference number distinct from the original's. If the notification has changed since the dashboard was shown, the system MUST refuse the copy, copying nothing, and MUST return the user to the notification list under a message that it has been updated since they opened it.
 
 #### Scenario: Copying from a card opens a distinct new draft
 **ID**: SCN-DASH-005-A
@@ -101,6 +101,15 @@ The system MUST open a new draft when the user copies a notification from its da
 - **WHEN** the user signs in again and copies it as new from its card
 - **THEN** a new draft opens at Overview, carrying its own reference number
 - **AND** the original is still shown as "Submitted"
+
+#### Scenario: A change made in another tab after the card was found sends a copy pressed there back to the list
+**ID**: SCN-DASH-005-C
+- **GIVEN** a notification has been found by searching the dashboard
+- **AND** the notification is then changed in another tab
+- **WHEN** the user copies it as new from its card
+- **THEN** the notification list is shown again under a message that the notification has been updated since they opened it
+- **AND** the notification is still listed, under its own status
+- **AND** no new draft is listed
 
 ### Requirement: The notification list is paged twenty-five at a time
 **ID**: REQ-DASH-006

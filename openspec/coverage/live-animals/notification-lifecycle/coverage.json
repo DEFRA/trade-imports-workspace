@@ -28,7 +28,7 @@
     },
     {
       "id": "REQ-LIFECYCLE-002",
-      "name": "Copying a notification always produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again",
+      "name": "Copying an unchanged notification produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again",
       "coverage": "full",
       "scenarios": [
         {
@@ -69,6 +69,16 @@
             { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "copy_shouldCreateNewDraftFromThePreAmendFulfilmentsPayload_whenSourceIsAmending", "strength": "partial", "notes": "not probed red" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/records-port.test.js", "test": "Should copy the submitted version while an amendment is open, not the edits in progress", "strength": "full", "notes": "red probe: reading the stub's current fulfilment instead of its submittedSnapshot fails it; the stub adapter's own proof of the port post-condition" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "copies the submitted version when an amendment in progress has not been resubmitted", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-002-E",
+          "name": "A notification changed since it was last seen cannot be copied",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/records-port.test.js", "test": "Should refuse a copy whose posted token the source has moved past, leaving the source as it was", "strength": "partial", "notes": "proves the store refuses the stale token and leaves the source's status and answers as they were; it does not observe the store's contents, so it does not witness that no notification was created" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should redirect to the page the copy was started from and register nothing, when the store refuses a token the notification has moved past", "strength": "full", "notes": "red probe: bypassing the stale-refusal guard in notification-actions/controller.js leaves a copy registered in the known-journeys cookie and fails it" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "refuses a copy pressed on a notification list card after the notification changed in another tab, returning to the list with the updated-notification banner and exactly one card for it", "strength": "partial", "notes": "proves the source is still listed once under its own status; a reference-filtered search cannot observe a draft created under a new reference, so it does not witness that no notification was created" }
           ]
         }
       ]

@@ -574,6 +574,21 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-PLANTS-CYA-020",
+      "name": "Copying a notification as new is refused if it has changed since check answers was shown",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-PLANTS-CYA-020-A",
+          "name": "A change made in another tab after check answers was shown sends a copy pressed there back to the page, copying nothing",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/notification-actions/controller.test.js", "test": "Should redirect to the source notification view with ?staleAction=1 on 409 STALE_CONCURRENCY_TOKEN from copy, registering no new notification", "strength": "partial", "notes": "asserts the ?staleAction=1 redirect and that nothing was registered; no plants test renders the updated-notification banner" }
+          ]
+        }
+      ]
     }
   ]
 }

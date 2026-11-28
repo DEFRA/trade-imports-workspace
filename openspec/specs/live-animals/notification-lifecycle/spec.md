@@ -22,9 +22,9 @@ The system MUST move a notification through Draft, Submitted, Amend, and Deleted
 - **WHEN** it is soft-deleted again
 - **THEN** it remains Deleted and the repeat delete does not error
 
-### Requirement: Copying a notification always produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again
+### Requirement: Copying an unchanged notification produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again
 **ID**: REQ-LIFECYCLE-002
-The system MUST create a distinct new draft notification each time a notification is copied, of the source's submitted version, and MUST leave the original unchanged. The copy MUST carry the source's origin of the import, its internal reference number, the commodity and its species, the main reason for import and its follow-ups, the additional animal details, and the parties and the CPH number. The copy MUST leave to be given again the numbers of animals and packages, the animal identifiers, the arrival, the transit countries, the transporter and the documents. Both the source and the copy MUST remain separately listed afterwards.
+The system MUST create a distinct new draft notification each time an unchanged notification is copied, of the source's submitted version, and MUST leave the original unchanged. The copy MUST carry the source's origin of the import, its internal reference number, the commodity and its species, the main reason for import and its follow-ups, the additional animal details, and the parties and the CPH number. The copy MUST leave to be given again the numbers of animals and packages, the animal identifiers, the arrival, the transit countries, the transporter and the documents. Both the source and the copy MUST remain separately listed afterwards. If the notification has changed since the user last saw it, the system MUST create no notification at all.
 
 #### Scenario: Copying a notification twice produces two distinct drafts
 **ID**: SCN-LIFECYCLE-002-A
@@ -54,6 +54,14 @@ The system MUST create a distinct new draft notification each time a notificatio
 - **GIVEN** an amendment is open on a submitted notification, and an answer has been changed on it without resubmitting
 - **WHEN** the notification is copied
 - **THEN** the copy shows the submitted answer, not the changed one
+
+#### Scenario: A notification changed since it was last seen cannot be copied
+**ID**: SCN-LIFECYCLE-002-E
+- **GIVEN** a notification exists
+- **AND** it is then changed after the user last saw it
+- **WHEN** the user then copies it
+- **THEN** no new notification is created
+- **AND** the original notification is unchanged
 
 ### Requirement: A draft notification's answers are recorded as they are saved, and survive being reopened
 **ID**: REQ-LIFECYCLE-003

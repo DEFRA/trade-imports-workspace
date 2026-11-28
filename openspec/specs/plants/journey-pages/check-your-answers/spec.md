@@ -397,3 +397,15 @@ The system MUST head a draft's check answers with its reference number and a "Dr
 - **THEN** its cards keep their Change links
 - **AND** the error summary lists each incomplete section
 - **AND** the page ends with a continue action
+
+### Requirement: Copying a notification as new is refused if it has changed since check answers was shown
+**ID**: REQ-PLANTS-CYA-020
+The system MUST refuse to copy a notification as new from check answers if it has changed since that page was shown — in another tab or by another user — copying nothing, and MUST return the user to check answers under a message that it has been updated since they opened it.
+
+#### Scenario: A change made in another tab after check answers was shown sends a copy pressed there back to the page, copying nothing
+**ID**: SCN-PLANTS-CYA-020-A
+- **GIVEN** a notification's check answers is open
+- **AND** the notification is then changed in another tab
+- **WHEN** the user copies it as new from check answers
+- **THEN** check answers is shown again under a message that the notification has been updated since they opened it
+- **AND** no new draft is opened

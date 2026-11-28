@@ -600,6 +600,13 @@ const runLeasedRungs = async (rungs, context, lease) => {
   return { refresh: refreshed, ...(await runE2eRungs(rungs, context)) }
 }
 
+// A performance rung drives whole journeys through every service, so the
+// specs the other rungs run say nothing about what it needs: narrowing to
+// their domains takes away services it measures, such as the Service Bus
+// emulator its forwarding thresholds count messages on.
+const domainsToNarrowTo = (e2eRungs) =>
+  e2eRungs.some(isExclusive) ? [] : domainsOfSpecs(plannedSpecs(e2eRungs))
+
 const runE2e = async (rungs, context) => {
   const blockers = rungs.map((rung) => rung.refusal ?? cannotRunBecause(rung))
   if (blockers.every(Boolean)) {
@@ -611,7 +618,7 @@ const runE2e = async (rungs, context) => {
   if (context.stackAfterLocal) await context.localDone
   const ownerRefusal = await refusalForOtherCloneOwner(context)
   if (ownerRefusal) return refusedE2e(rungs, ownerRefusal)
-  const lease = await takeLease(context, domainsOfSpecs(plannedSpecs(rungs)))
+  const lease = await takeLease(context, domainsToNarrowTo(rungs))
   if (!lease.acquired) return refusedE2e(rungs, lease)
   const keptForHolder = lease.started && lease.heldBefore === true
   const stack = {

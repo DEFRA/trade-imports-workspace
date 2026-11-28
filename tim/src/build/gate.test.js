@@ -1908,6 +1908,49 @@ describe('runGate — a narrowed e2e run', () => {
     }).toEqual({ green: true, calls: [], domains: ['animals', 'plants'] })
   })
 
+  test('keeps every service up for a performance rung, though the specs beside it run in one domain', async () => {
+    const env = workspaceWith({
+      gates: {
+        ...narrowedGates.gates,
+        perftests: {
+          rungs: [
+            {
+              name: 'e2e-k6',
+              phase: 'e2e',
+              run: 'test:docker-compose',
+              exclusive: true,
+              forRepos: ['perftests', 'frontend']
+            }
+          ]
+        }
+      },
+      repos: {
+        ...narrowedGates.repos,
+        perftests: { 'test:docker-compose': 'echo k6' }
+      }
+    })
+    await commitBaseIn('frontend')
+    const perftestsDir = await commitBaseIn('perftests')
+    specIn(perftestsDir, 'src/k6/journeys.js')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: [] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD',
+      narrowStack: true
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      domains: leaseOnDisk().domains
+    }).toEqual({ green: true, calls: [], domains: [] })
+  })
+
   test('asks nothing of a stack started for every domain, so it is reused as it is', async () => {
     const env = workspaceWith(narrowedGates)
     await commitBaseIn('frontend')

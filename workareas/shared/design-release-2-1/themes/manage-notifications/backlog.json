@@ -209,7 +209,8 @@
         "RULED (Ian, 25 November, ruling:ian-2026-11-25b, c-438): 'Amend this notification' on the notification view header becomes a LINK to the amend confirmation page, not a posting button. Today's amendAction uses postAction (view-header.js); with a confirmation page in front, the first click changes nothing, so a POST is the wrong verb and leaves a re-POST on the back button without JavaScript. Delete already opens its confirmation page by href in the same header. Copy as new keeps its own form. Applies in live animals, germinal products and plants.",
         "Verified against main 26 November (extracts repo:frontend dd970606, repo:plantsfrontend a88175f2, repo:tests c293b056). The row still holds: check-answers/view-model/view-header.js:38-42 still builds amendAction with postAction, delete with href (:18-20) and copy with postAction (:46-48), so c-438's link change is unbuilt. Nothing landed in the amend, cancel-amend, delete-notification or notification-actions folders of either frontend beyond EUDPA-674's metrics. In the tests repo, EUDPA-787 took @ios off cancel-amend-ui.spec.ts and notification-delete.spec.ts (2655726, 9be7a38): keep the tags as main now has them. Both frontends are on govuk-frontend 6.6.0 and EUDPA-776 has removed the live animals contact address from the journey, so the amend review this row lands on is one page shorter than the extract shows.",
         "Held behind inc-123 on 28 November so the run's stack matches the row being built. The lease taker sizes the stack from tim backlog next, which takes the first buildable row in array order, and inc-120 sits before the half-built inc-123 and needs the whole 22 services because it edits the k6 amendment journey. Withholding it makes tim backlog next return inc-123, so the stack comes up for animals, animals-admin and plants alone and mssql stays down. Set it back to todo the moment inc-123 is done.",
-        "inc-123 is done; the hold behind it is lifted."
+        "inc-123 is done; the hold behind it is lifted.",
+        "ATTEMPT FAILED: ladder-red verification; perftests k6 threshold (service_bus_forwarded counter, pre-existing red not caused by this increment) and tim spec gaps showing partial coverage for newly-added/rewritten scenarios per FIX 14 conservative strength policy; no merges aborted; no local commits; patches at logs/inc-120-preserve-*.patch; stash: frontend c9790a8, tests c4a240b0, perftests ccbd0116, plantsfrontend f613bd72, workspace openspec 3ed40400"
       ],
       "gate": "Look at the amend confirmation page in animals and plants, and the view header's Amend now a link to it: the cancel-amendment page and the germinal set's copy follow the same page pattern, and the header's link-or-form choice is copied by every later header action.",
       "externalDependsOn": [
@@ -217,7 +218,22 @@
           "workarea": "shared/design-release-2-1/themes/overview-and-review",
           "id": "inc-112"
         }
-      ]
+      ],
+      "attempt": {
+        "stage": "ladder",
+        "reason": "ladder-red",
+        "at": "2026-11-28T13:07:33Z",
+        "planReviewed": true,
+        "work": {
+          "kind": "patches",
+          "files": [
+            "logs/inc-120-preserve-frontend.staged.patch",
+            "logs/inc-120-preserve-tests.staged.patch",
+            "logs/inc-120-preserve-perftests.staged.patch",
+            "logs/inc-120-preserve-plantsfrontend.staged.patch"
+          ]
+        }
+      }
     },
     {
       "id": "inc-121",

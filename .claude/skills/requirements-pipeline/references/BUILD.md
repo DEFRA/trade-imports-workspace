@@ -599,7 +599,12 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    what it is about to run, so it starts the stack again for those domains
    alone. It costs one restart, and only at the one gate that proves a row,
    so a row restarts the stack at most once. A gate whose specs name no
-   domain narrows nothing.
+   domain narrows nothing, and neither does a gate running a performance
+   rung: a performance test drives whole journeys through every service, so
+   the specs beside it say nothing about what it needs. Narrowing on them
+   takes away services it measures, and the run reads as a threshold failure
+   rather than a missing service — a k6 Service Bus forwarding threshold
+   fails with nothing forwarded because the emulator was never started.
 
    **Narrowing only pays off where the domains are honest, so fix the folders
    too.** A `tests/<domain>/` folder is the unit of service requirements, so a

@@ -216,18 +216,18 @@ The system MUST offer the user four ways to order the notification list, default
 
 ### Requirement: Deleting a notification asks for confirmation, and removes it from the dashboard once confirmed
 **ID**: REQ-DASH-010
-The system MUST ask the user to confirm before deleting a notification, MUST leave it untouched if they decline, and MUST remove a confirmed deletion from the dashboard's search results.
+The system MUST ask the user to confirm before deleting a notification, MUST leave it untouched if they decline, returning them to the notification's view or, where the notification carries no answer the user has entered, to the journey's first question, and MUST remove a confirmed deletion from the dashboard's search results.
 
 #### Scenario: Declining the delete confirmation leaves the notification untouched
 **ID**: SCN-DASH-010-A
-- **GIVEN** a user is on a notification's own delete confirmation page
+- **GIVEN** a user is on the delete confirmation page of a notification carrying an answer they have entered
 - **WHEN** they decline instead of confirming
-- **THEN** they return to the dashboard, and the notification is still listed
+- **THEN** they return to the notification's view, and the notification is still there
 
 #### Scenario: Confirming deletion shows a confirmation message
 **ID**: SCN-DASH-010-B
 - **GIVEN** a user is on a notification's own delete page
-- **WHEN** they confirm "Yes, delete notification"
+- **WHEN** they confirm "Yes, delete"
 - **THEN** a message confirms the notification has been deleted
 
 #### Scenario: A deleted notification no longer appears in a dashboard search
@@ -235,6 +235,12 @@ The system MUST ask the user to confirm before deleting a notification, MUST lea
 - **GIVEN** a submitted notification has been deleted
 - **WHEN** the user searches the dashboard for that notification's reference number
 - **THEN** no notification cards are shown
+
+#### Scenario: Declining the delete confirmation for an answerless draft opens the journey's first question
+**ID**: SCN-DASH-010-D
+- **GIVEN** a user is on the delete confirmation page of a notification carrying no answer they have entered
+- **WHEN** they decline instead of confirming
+- **THEN** the journey's first question opens, and the notification is still there
 
 ### Requirement: An empty dashboard explains that no notifications exist yet
 **ID**: REQ-DASH-011

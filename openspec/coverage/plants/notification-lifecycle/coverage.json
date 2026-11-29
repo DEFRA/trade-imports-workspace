@@ -260,15 +260,15 @@
     },
     {
       "id": "REQ-PLANTS-LIFECYCLE-008",
-      "name": "A draft or submitted notification can be deleted after confirmation",
-      "coverage": "full",
+      "name": "A draft, submitted or amending notification can be deleted after confirmation",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-PLANTS-LIFECYCLE-008-A",
           "name": "Deleting a draft removes it from the dashboard",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "Yes, delete notification shows the deleted banner and the reference no longer matches a dashboard search", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "Yes, delete shows the deleted banner and the reference no longer matches a dashboard search", "strength": "full", "notes": "" },
             { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "confirmation removes the notification and shows the success banner", "strength": "full", "notes": "" }
           ]
         },
@@ -295,6 +295,65 @@
           "tests": [
             { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Delete notification on a draft opens the delete page", "strength": "full", "notes": "" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "Delete notification in the header opens the delete page", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-008-F",
+          "name": "The summary shows the notification's reference, commodity, quantity and origin",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should give the four rows in order, labelled by the delete page copy, for a notification carrying lines, a quantity and an origin", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the submitted notification’s commodity category, quantity and country of origin", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-008-G",
+          "name": "A row the notification has no value for reads \"Not applicable\"",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should show \"Not applicable\" in the Origin row with no country of origin, and in the Number row with no line carrying a quantity", "strength": "full", "notes": "probed red by removing the isBlank fallback in summary.js's row()" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "partial", "notes": "asserts every row \"Not applicable\" for a draft with no commodity line or origin" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-008-H",
+          "name": "The page asks the trader to confirm and warns the deletion cannot be undone",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-008-I",
+          "name": "The two controls leave the notification for the trader to confirm or go back",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "No, cancel returns to the notification view and keeps the notification", "strength": "full", "notes": "probed red by inverting viewPath() to dashboardPath() in the controller" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "No, cancel returns to the notification view and leaves the notification untouched", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-008-J",
+          "name": "For a notification carrying no answer, the way back is the commodity-type question",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows \"Not applicable\" in every row but the reference, and its Back link and No, cancel link both land on the commodity-type question, leaving the notification there", "strength": "full", "notes": "probed red by inverting viewPath() to dashboardPath() in the controller" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-008-K",
+          "name": "The heading is the first thing on the page",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "the content column holds the heading, the summary list, the sentence, the warning and the button group, with nothing above the heading", "strength": "full", "notes": "probed red by inverting showJourneyStrip to true in the controller" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-LIFECYCLE-008-L",
+          "name": "Deleting a notification being amended removes it from the dashboard",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows no status tag, reference or Cancel amend control above the heading and still offers the confirm button, which removes the notification", "strength": "full", "notes": "probed red by inverting showJourneyStrip to true in the controller" }
           ]
         }
       ]

@@ -487,6 +487,92 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-LIFECYCLE-012",
+      "name": "The delete confirmation page identifies the notification in a summary before asking the trader to confirm",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-LIFECYCLE-012-A",
+          "name": "The summary shows the notification's reference, commodity, number and origin",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should give the four rows in order, labelled by the delete page copy, for a notification carrying lines, counts and an origin", "strength": "full", "notes": "probed red by replacing the Commodity row's value with a fixed wrong string in summary.js" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "full", "notes": "probed red by replacing the Commodity row's value with a fixed wrong string in summary.js" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-delete.spec.ts", "test": "the summary identifies the notification, and Back and No, cancel both leave it in place for Yes, delete to remove", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-B",
+          "name": "A commodity reference data names is shown with its species' Latin names in brackets",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should name a commodity reference data names by that name, and join several commodities by commas", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.test.js", "test": "Should name a commodity reference data names by that name, with its lines species Latin names in brackets", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-C",
+          "name": "A commodity reference data does not name is shown by its code",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should name a commodity reference data does not name by its code", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.test.js", "test": "Should name a commodity reference data does not name by its code", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-D",
+          "name": "A commodity listed per species is shown by each species' common name",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should give the commodity the set lists per species one entry per line, named by that line species common name", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.test.js", "test": "Should give the commodity the set lists per species one entry per line, named by that line species common name", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-E",
+          "name": "A row the notification has no value for reads \"Not applicable\"",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should show \"Not applicable\" in the Origin row with no country of origin, and in the Number row with no line carrying a count", "strength": "full", "notes": "probed red by removing the isBlank fallback in summary.js's row()" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "partial", "notes": "asserts the Commodity and Number rows as \"Not applicable\" for a draft with no commodity line; does not exercise an absent Origin" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-F",
+          "name": "The page asks the trader to confirm and warns the deletion cannot be undone",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-G",
+          "name": "The two controls leave the notification for the trader to confirm or go back",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "No, cancel returns to the notification view and keeps the notification", "strength": "full", "notes": "probed red by inverting reviewHref() to dashboardPath() in the controller" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-delete.spec.ts", "test": "the summary identifies the notification, and Back and No, cancel both leave it in place for Yes, delete to remove", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-H",
+          "name": "For a notification carrying no answer, the way back is the journey's first question",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows \"Not applicable\" in the Origin row, and its Back link and No, cancel link both land on the journey’s first question, leaving the notification there", "strength": "full", "notes": "probed red by inverting reviewHref() to dashboardPath() in the controller" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-I",
+          "name": "The heading is the first thing on the page",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "the content column holds the heading, the summary list, the sentence, the warning and the button group, with nothing above the heading", "strength": "full", "notes": "probed red by inverting showJourneyStrip to true in the controller" }
+          ]
+        }
+      ]
     }
   ]
 }

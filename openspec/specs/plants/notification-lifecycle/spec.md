@@ -178,9 +178,9 @@ While amending, a status bar above each page's caption and heading MUST offer a 
 - **THEN** nothing changes
 - **AND** the notification list opens, with no message
 
-### Requirement: A draft or submitted notification can be deleted after confirmation
+### Requirement: A draft, submitted or amending notification can be deleted after confirmation
 **ID**: REQ-PLANTS-LIFECYCLE-008
-The system MUST let the user delete a draft from the dashboard or from its check-your-answers, and a submitted notification from its read-only view, each after confirming, removing it from the dashboard listing. While an amendment is in progress, check-your-answers MUST NOT offer delete.
+The system MUST let the user delete a draft from the dashboard or from its check-your-answers, a submitted notification from its check-your-answers read-only view or from its dashboard card, and an amending notification from its dashboard card, each after confirming, removing it from the dashboard listing. While an amendment is in progress, check-your-answers MUST NOT offer delete. The delete confirmation page MUST show a GOV.UK summary list of the notification's reference number, its commodity (the distinct categories its lines carry), its quantity and its country of origin, reading "Not applicable" for a row the notification has no value for. Below the summary the page MUST ask the trader to confirm, "Confirm that you want to delete this notification.", and MUST warn, "This action cannot be undone." It MUST offer a red warning button "Yes, delete" and, beside it, a plain link "No, cancel". Both that link and the page's Back link MUST leave the notification unchanged and return the trader to its view, or to the journey's first question where the notification carries no answer the trader has entered. The heading MUST be the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it.
 
 #### Scenario: Deleting a draft removes it from the dashboard
 **ID**: SCN-PLANTS-LIFECYCLE-008-A
@@ -207,6 +207,49 @@ The system MUST let the user delete a draft from the dashboard or from its check
 - **GIVEN** a draft notification is open on check-your-answers
 - **WHEN** the user chooses "Delete notification"
 - **THEN** the delete confirmation opens
+
+#### Scenario: The summary shows the notification's reference, commodity, quantity and origin
+**ID**: SCN-PLANTS-LIFECYCLE-008-F
+- **GIVEN** a notification carrying a commodity line, a quantity and a country of origin
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the summary list shows the reference number, the distinct categories its lines carry, the quantity and the origin the notification carries
+
+#### Scenario: A row the notification has no value for reads "Not applicable"
+**ID**: SCN-PLANTS-LIFECYCLE-008-G
+- **GIVEN** a notification carrying no commodity line, no quantity or no country of origin
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** each such row reads "Not applicable"
+
+#### Scenario: The page asks the trader to confirm and warns the deletion cannot be undone
+**ID**: SCN-PLANTS-LIFECYCLE-008-H
+- **GIVEN** the delete confirmation page is open
+- **THEN** below the summary it reads "Confirm that you want to delete this notification." followed by "This action cannot be undone."
+
+#### Scenario: The two controls leave the notification for the trader to confirm or go back
+**ID**: SCN-PLANTS-LIFECYCLE-008-I
+- **GIVEN** a notification carrying an answer the trader has entered, and its delete confirmation page is open
+- **WHEN** the trader looks at the button group
+- **THEN** a red warning button reads "Yes, delete"
+- **AND** beside it a plain link reads "No, cancel"
+- **AND** that link, and the page's Back link, both open the notification's view, with the notification still there
+
+#### Scenario: For a notification carrying no answer, the way back is the commodity-type question
+**ID**: SCN-PLANTS-LIFECYCLE-008-J
+- **GIVEN** a notification carries no answer the trader has entered, and its delete confirmation page is open
+- **WHEN** the trader selects "No, cancel", or the page's Back link
+- **THEN** the commodity-type question opens, with the notification still there
+
+#### Scenario: The heading is the first thing on the page
+**ID**: SCN-PLANTS-LIFECYCLE-008-K
+- **GIVEN** the delete confirmation page is open, for a notification in any deletable status
+- **THEN** its heading is the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it
+
+#### Scenario: Deleting a notification being amended removes it from the dashboard
+**ID**: SCN-PLANTS-LIFECYCLE-008-L
+- **GIVEN** an amendment is in progress on a submitted notification
+- **WHEN** the user confirms its deletion from its dashboard card
+- **THEN** a message confirms the notification has been deleted
+- **AND** searching the dashboard for its reference number shows no card
 
 ### Requirement: Trader notification reads and writes are scoped to the caller's organisation
 **ID**: REQ-PLANTS-LIFECYCLE-009

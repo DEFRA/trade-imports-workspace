@@ -333,3 +333,61 @@ The backend's fulfilments read MUST always answer yes or no to whether the notif
 - **GIVEN** a notification on which an amendment has been started
 - **WHEN** only its fulfilments payload or uploaded documents change
 - **THEN** the answers are reported as not differing
+
+### Requirement: The delete confirmation page identifies the notification in a summary before asking the trader to confirm
+**ID**: REQ-LIFECYCLE-012
+The delete confirmation page MUST show a GOV.UK summary list of the notification's reference number, commodity, number and origin, reading "Not applicable" for a row the notification has no value for. The commodity row MUST name each commodity with its species' Latin names in brackets, comma-separated, naming a commodity reference data does not name by its commodity code and naming the per-species commodity by each species' common name. The number MUST be the notification's total number of animals. Below the summary the page MUST ask the trader to confirm, "Confirm that you want to delete this notification.", and MUST warn, "This action cannot be undone." It MUST offer a red warning button "Yes, delete" and, beside it, a plain link "No, cancel". Both that link and the page's Back link MUST leave the notification unchanged and return the trader to its view, or to the journey's first question where the notification carries no answer the trader has entered. The heading MUST be the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it.
+
+#### Scenario: The summary shows the notification's reference, commodity, number and origin
+**ID**: SCN-LIFECYCLE-012-A
+- **GIVEN** a notification carrying a commodity, a number of animals and a country of origin
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the summary list shows the reference number, the commodity, the number and the origin the notification carries
+
+#### Scenario: A commodity reference data names is shown with its species' Latin names in brackets
+**ID**: SCN-LIFECYCLE-012-B
+- **GIVEN** a notification whose commodity is one reference data names
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the commodity row reads that name followed by its species' Latin names in brackets, comma-separated
+
+#### Scenario: A commodity reference data does not name is shown by its code
+**ID**: SCN-LIFECYCLE-012-C
+- **GIVEN** a notification whose commodity is one reference data does not name
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the commodity row reads that commodity's code followed by its species' Latin names in brackets
+
+#### Scenario: A commodity listed per species is shown by each species' common name
+**ID**: SCN-LIFECYCLE-012-D
+- **GIVEN** a notification whose commodity is other live mammals, listed per species
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the commodity row shows one entry per species, each named by that species' common name
+
+#### Scenario: A row the notification has no value for reads "Not applicable"
+**ID**: SCN-LIFECYCLE-012-E
+- **GIVEN** a notification carrying no commodity line, no number of animals or no country of origin
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** each such row reads "Not applicable"
+
+#### Scenario: The page asks the trader to confirm and warns the deletion cannot be undone
+**ID**: SCN-LIFECYCLE-012-F
+- **GIVEN** the delete confirmation page is open
+- **THEN** below the summary it reads "Confirm that you want to delete this notification." followed by "This action cannot be undone."
+
+#### Scenario: The two controls leave the notification for the trader to confirm or go back
+**ID**: SCN-LIFECYCLE-012-G
+- **GIVEN** a notification carrying an answer the trader has entered, and its delete confirmation page is open
+- **WHEN** the trader looks at the button group
+- **THEN** a red warning button reads "Yes, delete"
+- **AND** beside it a plain link reads "No, cancel"
+- **AND** that link, and the page's Back link, both open the notification's view, with the notification still there
+
+#### Scenario: For a notification carrying no answer, the way back is the journey's first question
+**ID**: SCN-LIFECYCLE-012-H
+- **GIVEN** a notification carries no answer the trader has entered, and its delete confirmation page is open
+- **WHEN** the trader selects "No, cancel", or the page's Back link
+- **THEN** the journey's first question opens, with the notification still there
+
+#### Scenario: The heading is the first thing on the page
+**ID**: SCN-LIFECYCLE-012-I
+- **GIVEN** the delete confirmation page is open, for a notification in any deletable status
+- **THEN** its heading is the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it

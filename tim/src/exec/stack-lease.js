@@ -17,7 +17,7 @@ import {
 } from './stack-fingerprints.js'
 import { writeJsonAtomic } from '../backlog/io.js'
 import { TimError } from '../errors.js'
-import { STUB_LATENCY_PROFILES } from '../stack/definition.js'
+import { DOMAIN_NAMES, STUB_LATENCY_PROFILES } from '../stack/definition.js'
 import { stopStack } from '../stack/down.js'
 import { logOutput } from '../stack/services.js'
 import { startStack } from '../stack/start.js'
@@ -248,8 +248,14 @@ const runsOnlyWhatTheLeaseStarted = (recorded, running) =>
 // domains is the whole stack, which is wider than any named set. Asking for
 // no domain in particular narrows nothing: that is a whole-suite run, which
 // says nothing about what it can do without.
+// Naming every domain asks for the same services as naming none, so a stack
+// already up for the whole lot is not wider than it and needs no restart.
+const everyDomain = (domains) =>
+  DOMAIN_NAMES.every((domain) => domains.includes(domain))
+
 const widerThanDomains = (lease, domains) =>
   domains.length > 0 &&
+  !everyDomain(domains) &&
   (!Array.isArray(lease.domains) ||
     lease.domains.length === 0 ||
     lease.domains.some((domain) => !domains.includes(domain)))

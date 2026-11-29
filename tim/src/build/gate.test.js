@@ -19,6 +19,7 @@ import {
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execa } from 'execa'
+import { DOMAIN_NAMES } from '../stack/definition.js'
 import { GATES_PATH } from './gates.js'
 import { serviceFingerprints } from '../exec/stack-fingerprints.js'
 import {
@@ -1949,6 +1950,52 @@ describe('runGate — a narrowed e2e run', () => {
       calls: stackCalls(),
       domains: leaseOnDisk().domains
     }).toEqual({ green: true, calls: [], domains: [] })
+  })
+
+  test('starts a stack narrower than a performance rung needs again for every domain', async () => {
+    const env = workspaceWith({
+      gates: {
+        ...narrowedGates.gates,
+        perftests: {
+          rungs: [
+            {
+              name: 'e2e-k6',
+              phase: 'e2e',
+              run: 'test:docker-compose',
+              exclusive: true,
+              forRepos: ['perftests', 'frontend']
+            }
+          ]
+        }
+      },
+      repos: {
+        ...narrowedGates.repos,
+        perftests: { 'test:docker-compose': 'echo k6' }
+      }
+    })
+    await commitBaseIn('frontend')
+    const perftestsDir = await commitBaseIn('perftests')
+    specIn(perftestsDir, 'src/k6/journeys.js')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: ['animals', 'plants'] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      everyDomain: leaseOnDisk().domains
+    }).toEqual({
+      green: true,
+      calls: ['docker compose down', 'tim docker dev'],
+      everyDomain: [...DOMAIN_NAMES]
+    })
   })
 
   test('asks nothing of a stack started for every domain, so it is reused as it is', async () => {

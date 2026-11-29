@@ -547,7 +547,7 @@
       ],
       "dependsOn": [],
       "theme": "manage-notifications",
-      "status": "todo",
+      "status": "done",
       "kind": "feat",
       "repos": [
         "frontend",
@@ -615,12 +615,33 @@
         "req-2053",
         "req-2054"
       ],
-      "openQuestions": [],
+      "openQuestions": [
+        "For the product owner and backend architect: Copy as new is persisted in two network calls, so a crash between them leaves a listed draft that still holds every shipment answer. POST /notifications/{ref}/copy stores the source's whole fulfilments payload as a listed DRAFT (trade-imports-animals-backend src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:146-155, copyNotification deep-copies all fulfilments then calls createNotification), and only a second, separate PUT from the frontend strips the shipment obligations (trade-imports-animals-frontend src/server/app/engine/journey.js:225-253, copyJourney calls records.copy then replaceJourneyFulfilment(carriedFulfilmentsFrom(...)), rolling back with records.softDelete only if that second call throws). REQ-LIFECYCLE-002 (openspec/specs/live-animals/notification-lifecycle/spec.md:27) requires a copy to leave the animal and package counts, the animal identifiers, the arrival, the transit countries, the transporter and the documents to be given again, and findDashboardPage (NotificationService.java:179-186) lists the copy immediately, so a frontend crash between the two calls leaves a draft the backend will never reconcile. Options: (a) make the copy one backend write by extending the request body the endpoint already accepts (NotificationController.java:98 @RequestBody(required = false) ActorRequest) to carry the payload to keep or the obligation ids to drop, which changes the published API and the frontend client and its tests; (b) accept the two-phase write as the contract and record it, with what reconciles an uncleared copy, in trade-imports-animals-backend docs/design-notes.md; (c) leave as is. Raised by engineering review of manage-notifications, finding 11 (minor, correctness), deferred because either real fix changes the copy endpoint's contract across the backend, the frontend and the tests repo, beyond this theme."
+      ],
       "notes": [
         "c-195 settles that the delete page's copy changes despite the earlier judgement that left it unassessed. Pass 2 combines every change to the delete page (req-1442 to req-1451) with plants' summary (req-2053) and plants' own checks (req-2054): one page, one template and one copy file per frontend, reviewed together, which is why this row carries more criteria than most. The title, heading and serving every deletable status already hold (req-1452), as does the page having no serious or critical accessibility violations (req-1478). req-1480, Welsh for every new or changed string on the delete, cancel-amendment, amend confirmation and view pages, sits here because this page carries most of the new strings; the amend and cancel-amendment rows each carry a Welsh criterion for their own strings as well, and the view page's strings belong to the overview-and-review rows that change them. The germinal Number row (req-1878) is the germinal row's. The page's journey strip comes from each frontend's shared kit, which journey-foundation owns: the strip is turned off from this page's own feature, not changed in the kit. The tests repo's animals delete flow and spec, and the plants delete page object, move to the new copy and prove the way back to the view page. Unchanged in substance by this re-distil.",
-        "Verified against main 26 November: nothing landed in either frontend's delete-notification folder, and plants' page-objects/plants/delete-notification-page.ts is unchanged. EUDPA-787 took @ios off tests/animals/e2e/features/notification-delete.spec.ts (9be7a38): keep the tag list as main has it. deleteButtonFor in check-answers/view-model/view-header.js:18-20 already links by href, so this row's plain link back is consistent with what the header does. The row stands as written."
+        "Verified against main 26 November: nothing landed in either frontend's delete-notification folder, and plants' page-objects/plants/delete-notification-page.ts is unchanged. EUDPA-787 took @ios off tests/animals/e2e/features/notification-delete.spec.ts (9be7a38): keep the tag list as main has it. deleteButtonFor in check-answers/view-model/view-header.js:18-20 already links by href, so this row's plain link back is consistent with what the header does. The row stands as written.",
+        "ATTEMPT FAILED: E2E test failures (animals domain: notification-copy timeout on page.waitForURL, notification-delete page not loading; backend crash-looping on AwsCallRecorder static initializer collision) and performance test timeout (gateway port 8088 connection refused); no merges aborted; no local commits moved back; patches at inc-125-preserve-{frontend,backend,tests,perftests,plantsfrontend}.{staged,unstaged}.patch; stashes at frontend/backend/tests/perftests/plantsfrontend stash@{0}"
       ],
-      "gate": null
+      "gate": null,
+      "commit": "7508a097 f85f49f4d75bd2f40e98a7a955d1ff54f27e282a 67f5b47305786d843e0fb922056f7a80c63f562c f914744a5bc6e95c512372f9d4bfa6ccd7796990",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/522",
+          "repo": "trade-imports-animals-frontend",
+          "number": 522
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-plants-frontend/pull/174",
+          "repo": "trade-imports-plants-frontend",
+          "number": 174
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/158",
+          "repo": "trade-imports-ins-tests",
+          "number": 158
+        }
+      ]
     },
     {
       "id": "inc-201",

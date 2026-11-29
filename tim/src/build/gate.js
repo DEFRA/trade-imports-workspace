@@ -27,6 +27,7 @@ import {
 import { TimError } from '../errors.js'
 import { isSpecFile } from './changed-scope.js'
 import { domainsOfSpecs } from './stack-domains.js'
+import { DOMAIN_NAMES } from '../stack/definition.js'
 import { assertBaseExists, changedFilesSince } from './duplication.js'
 import { isPortHeld, portHolder, describeHolder } from './ports.js'
 import {
@@ -601,11 +602,15 @@ const runLeasedRungs = async (rungs, context, lease) => {
 }
 
 // A performance rung drives whole journeys through every service, so the
-// specs the other rungs run say nothing about what it needs: narrowing to
-// their domains takes away services it measures, such as the Service Bus
-// emulator its forwarding thresholds count messages on.
-const domainsToNarrowTo = (e2eRungs) =>
-  e2eRungs.some(isExclusive) ? [] : domainsOfSpecs(plannedSpecs(e2eRungs))
+// specs the other rungs run say nothing about what it needs: it asks for
+// every domain. Asking for none would read as asking for nothing, and a
+// stack already up for fewer domains would be reused, leaving the services
+// it measures down — the Service Bus emulator its forwarding thresholds
+// count messages on among them.
+const domainsForE2e = (e2eRungs) =>
+  e2eRungs.some(isExclusive)
+    ? [...DOMAIN_NAMES]
+    : domainsOfSpecs(plannedSpecs(e2eRungs))
 
 const runE2e = async (rungs, context) => {
   const blockers = rungs.map((rung) => rung.refusal ?? cannotRunBecause(rung))
@@ -618,7 +623,7 @@ const runE2e = async (rungs, context) => {
   if (context.stackAfterLocal) await context.localDone
   const ownerRefusal = await refusalForOtherCloneOwner(context)
   if (ownerRefusal) return refusedE2e(rungs, ownerRefusal)
-  const lease = await takeLease(context, domainsToNarrowTo(rungs))
+  const lease = await takeLease(context, domainsForE2e(rungs))
   if (!lease.acquired) return refusedE2e(rungs, lease)
   const keptForHolder = lease.started && lease.heldBefore === true
   const stack = {

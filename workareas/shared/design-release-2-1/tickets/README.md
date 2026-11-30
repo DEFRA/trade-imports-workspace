@@ -111,9 +111,9 @@ had not happened. The theme also has no section in `../themes/HOW-TO-BUILD.md`, 
 where that omission would have been visible.
 
 The workspace pull request was squash-merged, so `main` holds no theme-scoped commits to
-derive from — the same problem the type question hit. `derive-scenarios.sh` now takes
-`--link-branch`, so the derivation reads the theme branch and links to `main` in one run
-rather than being corrected by hand.
+derive from — the same problem the type question hit. `tim theme-ticket derive` takes
+`--branch main --commits-from <theme branch>`, so the derivation reads the commits from
+the theme branch and links to `main` in one run rather than being corrected by hand.
 
 The front door's question offers four types: Live animals; Plants for planting; Potatoes (seed and ware); Wood products. Germinal products is held back until the germinal products set has a start page (inc-263); three scenarios that described it were added and later removed, so they are not counted. Of the 19 rows, inc-250, inc-261 and inc-262 changed only animals admin and inc-258 only the test suites, so they appear in no table. inc-260 changed only docs and the spec and is listed on the front door's ticket, whose navigation scenarios it wrote.
 

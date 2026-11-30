@@ -436,9 +436,9 @@ The system MUST show the port of entry, and the "Port of exit" of a transit or o
 
 #### Scenario: A territory destination country is named with its country
 **ID**: SCN-CYA-013-C
-- **GIVEN** a transhipment notification whose destination country is Martinique
+- **GIVEN** a transhipment notification whose destination country is the Canary Islands
 - **WHEN** the user views the review
-- **THEN** the destination country row reads "Martinique (France)"
+- **THEN** the destination country row reads "Canary Islands (Spain)"
 
 #### Scenario: A document's type row reads the option the user chose
 **ID**: SCN-CYA-013-D

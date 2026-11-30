@@ -58,7 +58,9 @@ as you go and guessing the shape from the bits you happen to hit is how an extra
 ## Claim ids
 
 - New claims use your part's prefix, from your prompt, then a three-digit number: `<prefix>-001`, `<prefix>-002` and
-  on. Your prefix is yours alone, so no other part's ids can clash with yours.
+  on. On a re-extract another part may keep old ids under your prefix, because the earlier extract cut the source
+  differently. The check command refuses a new id that another part keeps and names the first free number: start
+  there.
 - Ids are unique across the whole workarea, because requirements cite claims by id alone.
 - Never end an id with `-m` and a number. That suffix is kept for claims a verifier finds missing.
 - If your part has `keeps`, those are claim ids from the source's earlier extract that sit in your slice. Read them

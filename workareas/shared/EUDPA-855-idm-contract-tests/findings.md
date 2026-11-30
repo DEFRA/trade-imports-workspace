@@ -61,7 +61,7 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 
 | Behaviour | Real IDM (cdpdev) | Stub |
 |---|---|---|
-| PKCE | not advertised; ins-frontend and routing-proxy send none | required (S256); refuses an authorize request without it |
+| PKCE | optional: accepted with and without; the guide calls it "Recommended"; not advertised in discovery | required for every client (`pkce: { required: () => true }` in `src/oidc/oidc-setup.js`); refuses an authorize request without it |
 | Policy names | `b2c_1a_cui_cpdev_signupsignin` and others | only `b2c_1a_signupsignin`, `b2c_1a_signupsigninalt`, `b2c_1a_signupsigninsfi`; others 404 at discovery |
 | Login | GOV.UK One Login or Government Gateway, with a password and usually a second factor | a username (email or CRN) only, no password |
 | Journey before login | registration app JavaScript check, then B2C method choice | none |
@@ -71,8 +71,22 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 | Token response `scope` | `<clientId> offline_access openid` | `openid offline_access` (the stub's own test asserts this) |
 | ID token claims | adds `nbf`, `ver`, `at_hash` | not yet compared |
 
+## IDM's guide against what we send
+
+IDM's guide is the IDM team's _Technical Onboarding Guide for Core Service
+v1.1_ (a copy is in `workareas/auth/`).
+
+| Parameter | The guide says | ins-frontend sends | The contract tests send | IDM in cdpdev |
+|---|---|---|---|---|
+| `code_challenge` (authorize) | Recommended, for all client types including confidential web apps | none | S256 | accepts with and without |
+| `code_verifier` (token) | Recommended; required if PKCE was used | none | sent | accepts with and without |
+| `response_mode` (authorize) | `form_post` "is the default and recommended for best security" | `query` | `query` | accepts `query` |
+| `scope` (token) | Required: the scopes sent to `/authorize` | none (`@hapi/bell` sends `scope` on the token exchange only when configured with `tokenParams`) | none | issues tokens without it |
+
+`@hapi/bell` can send PKCE: its OAuth 2 provider takes a `pkce` setting, and
+sends `code_verifier` on the token exchange when it is set.
+
 ## Open questions
 
-- The cdpdev test accounts without a second factor sign in with Government Gateway (`scp`). A full sign-in and token exchange over plain HTTP works; the probe is `b2c-login-probe.mjs` in the session scratchpad.
+- For the IDM team: [questions.md](questions.md) Q1 (PKCE in the stub), Q2 (`response_mode`), Q3 (`scope` on the token exchange).
 - Whether Defra ID offer a supported route for automated tests to sign in.
-- Whether the stub should accept requests without PKCE, to match real IDM: [questions.md](questions.md) Q1.

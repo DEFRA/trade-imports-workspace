@@ -125,7 +125,7 @@
       ],
       "dependsOn": [],
       "theme": "manage-notifications",
-      "status": "todo",
+      "status": "done",
       "kind": "feat",
       "repos": [
         "frontend",
@@ -207,13 +207,40 @@
       "notes": [
         "Pass 2 combines the confirmation page (req-1391, req-1392), the guard (req-1487) and the performance-suite check (req-1877): one route, one page, one review and one ladder. c-190 and c-310 settle that the confirmation is a page carrying the pop-up's wording and that the card's Amend goes through it; c-189 that confirming is a form post; c-191 and c-225 that the landing is the review and the k6 check moves with it; c-198 that a refused amend goes to the set's own list. req-1394, where confirming lands, left this row's requirements this re-distil because it is now adopted as already met: the frontend already redirects to the review page, so the landing is stated only as part of what 'Yes, continue' does. c-438 is new and open; its default makes the view header's Amend a link, so the row builds that and says so. The dialog half of req-1391 and req-1392 is req-1393's, which is out of scope. The view page header is overview-and-review's code, so that row must have landed; the card's Amend lives in each frontend's dashboard feature, which the animals-dashboard theme also changes.",
         "RULED (Ian, 25 November, ruling:ian-2026-11-25b, c-438): 'Amend this notification' on the notification view header becomes a LINK to the amend confirmation page, not a posting button. Today's amendAction uses postAction (view-header.js); with a confirmation page in front, the first click changes nothing, so a POST is the wrong verb and leaves a re-POST on the back button without JavaScript. Delete already opens its confirmation page by href in the same header. Copy as new keeps its own form. Applies in live animals, germinal products and plants.",
-        "Verified against main 26 November (extracts repo:frontend dd970606, repo:plantsfrontend a88175f2, repo:tests c293b056). The row still holds: check-answers/view-model/view-header.js:38-42 still builds amendAction with postAction, delete with href (:18-20) and copy with postAction (:46-48), so c-438's link change is unbuilt. Nothing landed in the amend, cancel-amend, delete-notification or notification-actions folders of either frontend beyond EUDPA-674's metrics. In the tests repo, EUDPA-787 took @ios off cancel-amend-ui.spec.ts and notification-delete.spec.ts (2655726, 9be7a38): keep the tags as main now has them. Both frontends are on govuk-frontend 6.6.0 and EUDPA-776 has removed the live animals contact address from the journey, so the amend review this row lands on is one page shorter than the extract shows."
+        "Verified against main 26 November (extracts repo:frontend dd970606, repo:plantsfrontend a88175f2, repo:tests c293b056). The row still holds: check-answers/view-model/view-header.js:38-42 still builds amendAction with postAction, delete with href (:18-20) and copy with postAction (:46-48), so c-438's link change is unbuilt. Nothing landed in the amend, cancel-amend, delete-notification or notification-actions folders of either frontend beyond EUDPA-674's metrics. In the tests repo, EUDPA-787 took @ios off cancel-amend-ui.spec.ts and notification-delete.spec.ts (2655726, 9be7a38): keep the tags as main now has them. Both frontends are on govuk-frontend 6.6.0 and EUDPA-776 has removed the live animals contact address from the journey, so the amend review this row lands on is one page shorter than the extract shows.",
+        "Held behind inc-123 on 28 November so the run's stack matches the row being built. The lease taker sizes the stack from tim backlog next, which takes the first buildable row in array order, and inc-120 sits before the half-built inc-123 and needs the whole 22 services because it edits the k6 amendment journey. Withholding it makes tim backlog next return inc-123, so the stack comes up for animals, animals-admin and plants alone and mssql stays down. Set it back to todo the moment inc-123 is done.",
+        "inc-123 is done; the hold behind it is lifted.",
+        "ATTEMPT FAILED: ladder-red verification; perftests k6 threshold (service_bus_forwarded counter, pre-existing red not caused by this increment) and tim spec gaps showing partial coverage for newly-added/rewritten scenarios per FIX 14 conservative strength policy; no merges aborted; no local commits; patches at logs/inc-120-preserve-*.patch; stash: frontend c9790a8, tests c4a240b0, perftests ccbd0116, plantsfrontend f613bd72, workspace openspec 3ed40400",
+        "ATTEMPT FAILED: red verification ladder - tim spec gaps showing partial coverage for newly-added/rewritten scenarios (SCN-LIFECYCLE-006-H, -006-I, -006-J, SCN-PLANTS-LIFECYCLE-005-A/E/G/H/I, SCN-CYA-008-E, SCN-PLANTS-DASH-004-B, SCN-CAPTIONS-004-B, SCN-PLANTS-CAPTIONS-004-B); no merges aborted; no local commits beyond branch; patches at logs/inc-120-preserve-frontend.staged.patch, logs/inc-120-preserve-frontend.unstaged.patch, logs/inc-120-preserve-tests.staged.patch, logs/inc-120-preserve-tests.unstaged.patch, logs/inc-120-preserve-perftests.staged.patch, logs/inc-120-preserve-perftests.unstaged.patch, logs/inc-120-preserve-plantsfrontend.staged.patch, logs/inc-120-preserve-plantsfrontend.unstaged.patch; stashes: frontend/tests/perftests/plantsfrontend each stash@{0}, openspec stash@{0}"
       ],
       "gate": "Look at the amend confirmation page in animals and plants, and the view header's Amend now a link to it: the cancel-amendment page and the germinal set's copy follow the same page pattern, and the header's link-or-form choice is copied by every later header action.",
       "externalDependsOn": [
         {
           "workarea": "shared/design-release-2-1/themes/overview-and-review",
           "id": "inc-112"
+        }
+      ],
+      "commit": "1d9a874 af52757 1b11cfa 7f8b8d5",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/522",
+          "repo": "frontend",
+          "number": 522
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-plants-frontend/pull/174",
+          "repo": "plantsfrontend",
+          "number": 174
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/158",
+          "repo": "tests",
+          "number": 158
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-performance-tests/pull/56",
+          "repo": "perftests",
+          "number": 56
         }
       ]
     },
@@ -233,7 +260,7 @@
       ],
       "dependsOn": [],
       "theme": "manage-notifications",
-      "status": "todo",
+      "status": "done",
       "kind": "feat",
       "repos": [
         "frontend",
@@ -297,13 +324,32 @@
       "openQuestions": [],
       "notes": [
         "Pass 2 combines the page copy (req-1410, req-1411, req-1413), the page's shape and how it is reached (req-1414), where confirming lands (req-1416) and the guard (req-1417): one route, one confirmation, reviewed once. c-190 settles that the confirmation stays a page at today's address; c-195 that the wording changes despite the earlier judgement that left these pages unassessed; c-268 that the address keeps ?cancelled=1 while the banner goes; c-198 that the guard lands on the set's own list. 'Cancel amend' beside Continue on the amend review is overview-and-review's code, and the amend status bar's 'Cancel amend' is journey-foundation's; both must have landed. 'Yes, cancel amendment' stays a standard primary button (req-1412, already met). The page's journey strip comes from each frontend's shared kit, which journey-foundation owns: the strip is turned off from this page's own feature, not changed in the kit. The performance suite reads the address and the view page, so it needs no change here. Unchanged in substance by this re-distil.",
-        "Verified against main 26 November: nothing landed in either frontend's cancel-amend folder beyond EUDPA-674's test-only change to cancel-amend/controller.test.js. EUDPA-787 took @ios off tests/animals/e2e/features/cancel-amend-ui.spec.ts (2655726): keep the tag list as main has it. The row stands as written."
+        "Verified against main 26 November: nothing landed in either frontend's cancel-amend folder beyond EUDPA-674's test-only change to cancel-amend/controller.test.js. EUDPA-787 took @ios off tests/animals/e2e/features/cancel-amend-ui.spec.ts (2655726): keep the tag list as main has it. The row stands as written.",
+        "ATTEMPT FAILED: trade-imports-ins-tests e2e, stack held; no merges aborted; no local commits; patches and unresolved paths at logs/inc-121-preserve-*.{staged,unstaged,unresolved,status}.{patch,txt}; stashes: frontend stash@{0}, tests stash@{0}, plantsfrontend stash@{0}, workspace stash@{0}"
       ],
       "gate": null,
       "externalDependsOn": [
         {
           "workarea": "shared/design-release-2-1/themes/overview-and-review",
           "id": "inc-110"
+        }
+      ],
+      "commit": "de310643 e7919a1 ffe9ee1",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/522",
+          "repo": "trade-imports-animals-frontend",
+          "number": 522
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-plants-frontend/pull/174",
+          "repo": "trade-imports-plants-frontend",
+          "number": 174
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/158",
+          "repo": "trade-imports-ins-tests",
+          "number": 158
         }
       ]
     },
@@ -323,7 +369,7 @@
       ],
       "dependsOn": [],
       "theme": "manage-notifications",
-      "status": "todo",
+      "status": "done",
       "kind": "feat",
       "repos": [
         "backend",
@@ -374,10 +420,34 @@
       "notes": [
         "c-196 settles what a copy carries, in the record and on the pages alike, and c-197 that an amendment in progress is copied from its submitted version. Pass 1 had two slices, what a copy keeps (req-1424, req-1425, req-1428, req-1429) and what it clears (req-1426, req-1427, req-1432 to req-1435); pass 2 merges them with copying the submitted version (req-1437), because each changes the same backend copy mapping and the frontend's stub persistence copy and all are proven by copying one full notification and reading the copy. The copy must clear the cleared answers from the copied answer payload as well as from the record, so the overview's task statuses follow. Rewritten this re-distil to drop the certified-for mapping, which left this row's requirements because req-1430 is now out of scope, and to take the ruled name 'port of exit' for the transit follow-up. What a copy already keeps or clears correctly (req-1423, req-1431, req-1436) stays as it is. The germinal half (req-1880) is the germinal row's. Plants has no copy action (req-2003 and req-2055 are out of scope), so there is no plants half. Copying from the submitted version reads the notification service's copy entry point, which overview-and-review also owns.",
         "RULED (Ian, 25 November, ruling:ian-2026-11-25b, c-447): the high-risk plants notification view header GAINS a Copy as new action, so both journeys offer the same three actions. plantsfrontend added to this row's repos. Wiring only - every layer beneath is already on main: the plants backend serves POST /{referenceNumber}/copy (NotificationController.java:80) with a NotificationCopyMapper, the plants frontend's real and stub persistence both implement copy (records/real/lifecycle/create.js:23), and its engine holds copyJourney (engine/journey.js:186). Missing is only copyAction in the plants view-header.js and its route. trade-imports-plants-backend does NOT join this programme's repos. Plants' copy carries plants' own answers, so the carried-trade / cleared-shipment split is read against plants' own fields rather than copied field for field.",
-        "Verified against main 26 November. repo:backend and repo:perftests extracts are still verified, so NotificationController and NotificationCopyMapper are as the row was judged against. In the frontend, the copy post in notification-actions/controller.js now goes through isStaleConcurrencyRefusal() (EUDPA-674, 776218c1). EUDPA-776 has removed the live animals contact address from the journey, so the shipment answers this row clears no longer include it."
+        "Verified against main 26 November. repo:backend and repo:perftests extracts are still verified, so NotificationController and NotificationCopyMapper are as the row was judged against. In the frontend, the copy post in notification-actions/controller.js now goes through isStaleConcurrencyRefusal() (EUDPA-674, 776218c1). EUDPA-776 has removed the live animals contact address from the journey, so the shipment answers this row clears no longer include it.",
+        "ATTEMPT FAILED: animals-backend container unhealthy from repeated DevTools restarts (ExecutionAttribute collision in AwsCallRecorder); E2E proof cannot complete on leased stack; no merges aborted; local commits moved back from repos: backend (f61c8a3, 25c0e9e, 1293252, 43b7930, f351f08, e9f540c), perftests (17b3c45, cd407ad); staged patches at logs/inc-123-preserve-{backend,frontend,tests,perftests,plantsfrontend}.staged.patch; openspec/ stashed as 'failed-inc-123'"
       ],
       "gate": null,
-      "rigour": "full"
+      "rigour": "full",
+      "commit": "7a05a0f5 9c1c4a3 f3b4b25 88c46fb",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-backend/pull/150",
+          "repo": "trade-imports-animals-backend",
+          "number": 150
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/522",
+          "repo": "trade-imports-animals-frontend",
+          "number": 522
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-plants-frontend/pull/174",
+          "repo": "trade-imports-plants-frontend",
+          "number": 174
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/158",
+          "repo": "trade-imports-ins-tests",
+          "number": 158
+        }
+      ]
     },
     {
       "id": "inc-124",
@@ -390,7 +460,7 @@
       ],
       "dependsOn": [],
       "theme": "manage-notifications",
-      "status": "todo",
+      "status": "done",
       "kind": "fix",
       "repos": [
         "frontend",
@@ -422,7 +492,9 @@
       "requirements": [
         "req-1439"
       ],
-      "openQuestions": [],
+      "openQuestions": [
+        "Twin fix: repos/trade-imports-animals-frontend/src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:77 logs postedConcurrencyToken as Number(payload.concurrencyToken) via the local helper at :65, while src/server/app/shared/kit.js:389 and the plants twin src/server/app/shared/kit.js:338 log request.payload?.concurrencyToken exactly as posted. One log field name therefore carries two JSON types in the repo, which breaks any support query filtering on it, and \"posted\" does not describe a coerced number. Needs: declaration/controller.js:77 to log the raw posted value (leaving the Number coercion at :187, which the engine needs), and the matching snippet in src/server/app/docs/architecture.md:270 updated. Out of this increment's files, raised by the inc-124 finding on notification-actions/controller.js:54."
+      ],
       "notes": [
         "Kept apart from the copy carry-over row: a frontend redirect fix with its own set-up, two tabs and a stale version, and nothing to do with what a copy carries. Plants has no copy action, so there is no plants half. The view page's Copy as new control is overview-and-review's code, which must have landed. Unchanged in substance by this re-distil.",
         "RULED (Ian, 25 November, ruling:ian-2026-11-25b, c-447): plants gains Copy as new, so a plants trader can reach the same stale-copy view. plantsfrontend added to this row's repos; the stale Copy as new return applies in plants as it does in live animals.",
@@ -433,6 +505,24 @@
         {
           "workarea": "shared/design-release-2-1/themes/overview-and-review",
           "id": "inc-112"
+        }
+      ],
+      "commit": "b863175253c074aa7c869e0563fa4d907c8252c5 7bce26862b8a4943356fb022717bfc9956ba9160 614a0f71dcc2ccf01b610a7c4eece4e345437bc0",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/522",
+          "repo": "trade-imports-animals-frontend",
+          "number": 522
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-plants-frontend/pull/174",
+          "repo": "trade-imports-plants-frontend",
+          "number": 174
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/158",
+          "repo": "trade-imports-ins-tests",
+          "number": 158
         }
       ]
     },
@@ -457,7 +547,7 @@
       ],
       "dependsOn": [],
       "theme": "manage-notifications",
-      "status": "todo",
+      "status": "done",
       "kind": "feat",
       "repos": [
         "frontend",
@@ -525,12 +615,33 @@
         "req-2053",
         "req-2054"
       ],
-      "openQuestions": [],
+      "openQuestions": [
+        "For the product owner and backend architect: Copy as new is persisted in two network calls, so a crash between them leaves a listed draft that still holds every shipment answer. POST /notifications/{ref}/copy stores the source's whole fulfilments payload as a listed DRAFT (trade-imports-animals-backend src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:146-155, copyNotification deep-copies all fulfilments then calls createNotification), and only a second, separate PUT from the frontend strips the shipment obligations (trade-imports-animals-frontend src/server/app/engine/journey.js:225-253, copyJourney calls records.copy then replaceJourneyFulfilment(carriedFulfilmentsFrom(...)), rolling back with records.softDelete only if that second call throws). REQ-LIFECYCLE-002 (openspec/specs/live-animals/notification-lifecycle/spec.md:27) requires a copy to leave the animal and package counts, the animal identifiers, the arrival, the transit countries, the transporter and the documents to be given again, and findDashboardPage (NotificationService.java:179-186) lists the copy immediately, so a frontend crash between the two calls leaves a draft the backend will never reconcile. Options: (a) make the copy one backend write by extending the request body the endpoint already accepts (NotificationController.java:98 @RequestBody(required = false) ActorRequest) to carry the payload to keep or the obligation ids to drop, which changes the published API and the frontend client and its tests; (b) accept the two-phase write as the contract and record it, with what reconciles an uncleared copy, in trade-imports-animals-backend docs/design-notes.md; (c) leave as is. Raised by engineering review of manage-notifications, finding 11 (minor, correctness), deferred because either real fix changes the copy endpoint's contract across the backend, the frontend and the tests repo, beyond this theme."
+      ],
       "notes": [
         "c-195 settles that the delete page's copy changes despite the earlier judgement that left it unassessed. Pass 2 combines every change to the delete page (req-1442 to req-1451) with plants' summary (req-2053) and plants' own checks (req-2054): one page, one template and one copy file per frontend, reviewed together, which is why this row carries more criteria than most. The title, heading and serving every deletable status already hold (req-1452), as does the page having no serious or critical accessibility violations (req-1478). req-1480, Welsh for every new or changed string on the delete, cancel-amendment, amend confirmation and view pages, sits here because this page carries most of the new strings; the amend and cancel-amendment rows each carry a Welsh criterion for their own strings as well, and the view page's strings belong to the overview-and-review rows that change them. The germinal Number row (req-1878) is the germinal row's. The page's journey strip comes from each frontend's shared kit, which journey-foundation owns: the strip is turned off from this page's own feature, not changed in the kit. The tests repo's animals delete flow and spec, and the plants delete page object, move to the new copy and prove the way back to the view page. Unchanged in substance by this re-distil.",
-        "Verified against main 26 November: nothing landed in either frontend's delete-notification folder, and plants' page-objects/plants/delete-notification-page.ts is unchanged. EUDPA-787 took @ios off tests/animals/e2e/features/notification-delete.spec.ts (9be7a38): keep the tag list as main has it. deleteButtonFor in check-answers/view-model/view-header.js:18-20 already links by href, so this row's plain link back is consistent with what the header does. The row stands as written."
+        "Verified against main 26 November: nothing landed in either frontend's delete-notification folder, and plants' page-objects/plants/delete-notification-page.ts is unchanged. EUDPA-787 took @ios off tests/animals/e2e/features/notification-delete.spec.ts (9be7a38): keep the tag list as main has it. deleteButtonFor in check-answers/view-model/view-header.js:18-20 already links by href, so this row's plain link back is consistent with what the header does. The row stands as written.",
+        "ATTEMPT FAILED: E2E test failures (animals domain: notification-copy timeout on page.waitForURL, notification-delete page not loading; backend crash-looping on AwsCallRecorder static initializer collision) and performance test timeout (gateway port 8088 connection refused); no merges aborted; no local commits moved back; patches at inc-125-preserve-{frontend,backend,tests,perftests,plantsfrontend}.{staged,unstaged}.patch; stashes at frontend/backend/tests/perftests/plantsfrontend stash@{0}"
       ],
-      "gate": null
+      "gate": null,
+      "commit": "7508a097 f85f49f4d75bd2f40e98a7a955d1ff54f27e282a 67f5b47305786d843e0fb922056f7a80c63f562c f914744a5bc6e95c512372f9d4bfa6ccd7796990",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/522",
+          "repo": "trade-imports-animals-frontend",
+          "number": 522
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-plants-frontend/pull/174",
+          "repo": "trade-imports-plants-frontend",
+          "number": 174
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/158",
+          "repo": "trade-imports-ins-tests",
+          "number": 158
+        }
+      ]
     },
     {
       "id": "inc-201",

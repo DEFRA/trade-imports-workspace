@@ -79,7 +79,8 @@ parent keeps one pointer per such theme in `splitOff`, and `tim backlog check` h
 
 - **A theme split off is never also in `themes`,** and is split off once.
 - **No row in the parent is in a split-off theme,** and none reuses the id of a row that moved.
-- **No theme left in `themes` touches a split-off theme's code.** Its `touches` still count for overlap.
+- **No theme left in `themes` touches an open split-off theme's code.** Its `touches` still count for overlap.
+  A closed theme's do not (below).
 - **A theme left may depend on a split-off theme,** and lands after it.
 - **Every theme a pointer's `dependsOn` names is still in `themes` or `splitOff`,** under the same id. A theme it
   depends on is never renamed or removed, built or not.
@@ -89,12 +90,38 @@ parent keeps one pointer per such theme in `splitOff`, and `tim backlog check` h
 - **A row left that waited on a moved row waits through `externalDependsOn`** on the split workarea, never
   `dependsOn`. A moved row that waited on a row left in the parent has an `externalDependsOn` on the parent's
   workarea; `tim backlog next` follows it into that row's own theme split once there is one.
-- **The pointer is fixed once written, except `pickUp`.** A re-distil carries it over and may only add to
-  `pickUp` the requirements adopted later that fall in the theme's `touches`. Never draft a row for a requirement
-  a pointer holds.
+- **The pointer is fixed once written, except `pickUp`.** A re-distil carries it over and may only add to an open
+  pointer's `pickUp` the requirements adopted later that fall in the theme's `touches`. Never draft a row for a
+  requirement a pointer holds. `tim backlog split --close` is the one other change: it closes the pointer once the
+  theme's branch has merged.
 
 `tim distil coverage` counts every requirement a pointer holds, in `requirements` or `pickUp`, as covered by the
 split backlog, and refuses a row in the parent that covers one.
+
+### A closed theme
+
+Once a theme's branch has merged, it takes no new work. The session closes its pointer:
+
+```bash
+tim backlog split <workarea> --close <theme id> --json           # what it lets go of
+tim backlog split <workarea> --close <theme id> --write --json   # close it
+```
+
+It refuses a theme whose own backlog still has a `todo` row. `blocked`, `deferred` and `dropped` rows stay where they
+are. Closing sets `closed` to the day's date, takes out `pickUp`, and takes out of `requirements` and `fingerprints`
+every requirement changed since the split or no longer to build. It lists each one it lets go of, and which of them
+are still to build.
+
+`tim backlog check` then holds the closed pointer to these rules, as well as the ones above:
+
+- **Its `pickUp` is empty.** A new or changed requirement in its `touches` gets a row in the parent, in a theme in
+  `themes`.
+- **A theme left in `themes` may touch its code.** A theme may still depend on it.
+- **It is fixed in every field,** `pickUp` included.
+
+`tim distil coverage` still counts a requirement it holds as covered while its fingerprint is unchanged. One whose
+fingerprint has changed since, or that is no longer to build, is `released`: a row in the parent must cover a
+released requirement still to build, and coverage never refuses that row.
 
 ## Rows moved out of a split backlog
 

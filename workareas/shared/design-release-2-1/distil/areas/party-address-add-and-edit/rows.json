@@ -2,51 +2,230 @@
   "area": "party-address-add-and-edit",
   "rows": [
     {
-      "title": "Find an address by postcode before the address form, in the consignee, importer and place of destination sections",
-      "detail": "Adding a consignee, importer or place of destination address from a notification starts with a postcode step: the trader enters a UK postcode, picks the address from those found, or is told none were found, and either way can enter the address by hand. The ways out of each step, the errors on each step and the Back links between the steps are what this area adds to the find-address row. Address search is parked until it is planned again and the INS backend's address lookup is a real feature, so this row waits.",
+      "title": "The add-address page reached from a party picker names the role, skips the type step and carries the design's legend, labels, messages and field widths",
+      "detail": "A trader who adds a new address from a party picker crosses to the INS front door's add-address page in journey mode. The page should say which party the address is for, open straight on the address form for that party, narrow the country to the United Kingdom for the destination-side parties, and use the design's legend, hint, labels, error messages, autocomplete hints and field widths. The hand-off itself, the save buttons and the return are already built; this row changes what the page shows and asks.",
       "acceptanceCriteria": [
-        "The postcode step reached from the consignee, importer or place of destination picker has a Back link that opens that picker and a 'Cancel and return to hub' link that opens the notification's hub. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-046, -p7-047; prototype:dr2-1-specs prototype-dr2-1-specs-p4-070, -p4-071, -p4-088, -p4-090)",
-        "Pressing 'Find address' with a postcode that is not a full UK postcode, such as 'M1', shows the error 'Enter a full UK postcode, like BB4 4AA', and the postcode field still holds 'M1'. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-050; prototype:dr2-1-specs prototype-dr2-1-specs-p4-073)",
-        "A full postcode with no addresses opens a page titled 'No addresses found' and headed 'No addresses found for <postcode>', showing 'Postcode' with the postcode and a 'Change postcode' link, then an 'Enter address manually' link and a 'Cancel and return to hub' link, and no button. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-052, -p7-053, -p7-055; prototype:dr2-1-specs prototype-dr2-1-specs-p4-074, -p4-075)",
-        "Pressing 'Continue' on the 'Select an address' page without choosing an address shows the error 'Select an address' in a 'There is a problem' summary linked to the select, and the browser title starts 'Error: '. (prototype:dr2-1-source prototype-dr2-1-source-p8-180; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-059; prototype:dr2-1-specs prototype-dr2-1-specs-p4-078)",
-        "The 'Select an address' and 'No addresses found' pages have a Back link that opens the postcode step with the postcode searched for filled in, and their 'Change postcode' link opens the postcode step with that postcode filled in. (prototype:dr2-1-source prototype-dr2-1-source-p8-181; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-053, -p7-054; prototype:dr2-1-specs prototype-dr2-1-specs-p4-075)",
-        "The consignee, importer and place of destination add-address form reached from the postcode step, by a found address or by 'Enter address manually', has a Back link that opens that role's postcode step. (prototype:dr2-1-source prototype-dr2-1-source-p8-167; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-065; prototype:dr2-1-specs prototype-dr2-1-specs-p4-083)"
+        "Reached from a party picker, the add-address page is headed 'Add an address for a place of origin', 'Add an address for a consignor', 'Add an address for a consignee', 'Add an address for an importer' or 'Add an address for a place of destination', for that picker's party, with no caption above the heading, and its browser title is the heading followed by ' - Import notification service - GOV.UK'. (prototype:dr2-1-source prototype-dr2-1-source-p8-165; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-003, -p7-004; prototype:dr2-1-specs prototype-dr2-1-specs-p4-086, -p4-088, -p4-090)",
+        "Reached from a party picker, the page opens straight on the address form for the address type that party implies, without the 'Choose an address type' step, and the address it saves holds that party's role among its roles. (document:dr1-parity-backlog document-dr1-parity-backlog-p7-007; prototype:dr2-1-source prototype-dr2-1-source-p8-183; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-001; ruling:paul-2026-11-05 ruling-paul-2026-11-05-p1-022, -p1-024, -p1-025; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-090)",
+        "On the place of origin and consignor add-address pages the Country select offers the whole country list and its first option reads 'Select one'. (prototype:dr2-1-source prototype-dr2-1-source-p8-084; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-012)",
+        "On the consignee, importer and place of destination add-address pages the Country select holds only 'United Kingdom', already selected, and the saved address's country is United Kingdom. (prototype:dr2-1-source prototype-dr2-1-source-p8-081, -p8-090; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-064; ruling:paul-2026-11-05 ruling-paul-2026-11-05-p1-025, -p1-030; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-031; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-064, -p1-182)",
+        "On the consignee, importer and place of destination add-address pages the postcode field is labelled 'Postcode'. (prototype:dr2-1-source prototype-dr2-1-source-p8-171; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-063; prototype:dr2-1-specs prototype-dr2-1-specs-p4-081)",
+        "The add-address page reached from a party picker ends its form with a checkbox fieldset whose legend reads 'Add to your address book'. (prototype:dr2-1-source prototype-dr2-1-source-p8-183; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-016; prototype:dr2-1-specs prototype-dr2-1-specs-p4-060; ruling:paul-2026-11-05 ruling-paul-2026-11-05-p1-027, -p1-029; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-115)",
+        "The 'Add to your address book' hint reads 'This address will be added to your address book as a <Role>. Select any other types of address this can also be used for.', with the role as 'Place of origin', 'Consignor', 'Consignee' or 'Place of destination', and as 'an Importer' on the importer page. (prototype:dr2-1-source prototype-dr2-1-source-p8-183, -p8-093; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-016, -p7-017; prototype:dr2-1-specs prototype-dr2-1-specs-p4-060, -p4-087, -p4-089, -p4-091)",
+        "Saving the add-address page with the name blank shows 'Enter a name or organisation name', linked to the name field. (prototype:dr2-1-source prototype-dr2-1-source-p8-100; prototype:dr2-1-specs prototype-dr2-1-specs-p4-064; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-024, -p7-025)",
+        "Saving the place of origin or consignor add-address page with no country chosen shows 'Select a country', linked to the Country select. (prototype:dr2-1-source prototype-dr2-1-source-p8-104; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-029; prototype:dr2-1-specs prototype-dr2-1-specs-p4-064)",
+        "The add-address page's fields carry the browser autocomplete hints organization on the name, address-line1, address-line2, address-level2 on town or city, postal-code, email and tel. (repo:tests repo-tests-p7-028; trace:animals-fit trace-animals-fit-p15-049, -p15-050, -p15-051, -p15-052, -p15-054, -p15-056, -p15-057; trace:e2e trace-e2e-p9-065)",
+        "On the add-address page the name, address line 1, address line 2 and email address fields are full width, the town or city and postcode fields half width, and the phone number field two thirds width. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-007, -p7-010, -p7-015, -p7-069)"
       ],
-      "requirements": ["req-2725", "req-2726", "req-2727", "req-2728", "req-2729", "req-2730"],
+      "requirements": ["req-634", "req-635", "req-643", "req-646", "req-655", "req-656", "req-660", "req-664", "req-670", "req-1958", "req-2723", "req-2724"],
       "sources": [
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p8-167, -p8-180, -p8-181" },
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p7-046, -p7-047, -p7-050, -p7-052 to -p7-055, -p7-059, -p7-065" },
-        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p4-070, -p4-071, -p4-073 to -p4-075, -p4-078, -p4-083, -p4-088, -p4-090" },
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-178" },
-        { "source": "ruling:sam-2026-11-09", "ref": "ruling-sam-2026-11-09-p1-002" }
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p8-081, -p8-084, -p8-090, -p8-093, -p8-100, -p8-104, -p8-165, -p8-171, -p8-183" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p7-001, -p7-003, -p7-004, -p7-007, -p7-010, -p7-012, -p7-015, -p7-016, -p7-017, -p7-024, -p7-025, -p7-029, -p7-063, -p7-064, -p7-069" },
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p4-060, -p4-064, -p4-081, -p4-086 to -p4-091" },
+        { "source": "document:dr1-parity-backlog", "ref": "document-dr1-parity-backlog-p7-007" },
+        { "source": "ruling:paul-2026-11-05", "ref": "ruling-paul-2026-11-05-p1-022, -p1-024, -p1-025, -p1-027, -p1-029, -p1-030" },
+        { "source": "ruling:ian-2026-11-06", "ref": "ruling-ian-2026-11-06-p1-031" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-064, -p1-090, -p1-115, -p1-182" },
+        { "source": "repo:tests", "ref": "repo-tests-p7-015, -p7-023, -p7-024, -p7-027 to -p7-031, -p7-036, -p7-037 (today's add page as the end-to-end suite asserts it)" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p15-049 to -p15-057" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p9-055, -p9-062-m1, -p9-064, -p9-065" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Pass 1 slices: the role heading and no caption (req-634, req-635), the type-step skip (req-1958), the country select per side (req-643, req-646), the destination-side postcode label (req-2723), the 'Add to your address book' legend and hint (req-655, req-656), the name and country error wording (req-660, req-664), the name field's autocomplete hint (req-670) and the phone field's width (req-2724). Pass 2 combines them: they are one page in the INS front door's add feature in journey mode, with one end-to-end spec, so building them apart would repeat the same set-up, review and ladder. c-396 lists exactly this set as what is left on the page; everything else on it is already met. c-106 keeps the page on the INS front door reached by today's handshake; the animals frontend serves no add page. req-646's clause about an address filled from the postcode lookup is not written as a criterion: the lookup is parked (ruling:sam-2026-11-09) and its row is blocked; the lookup row carries the United Kingdom country of a filled form. County (optional) stays on the page (c-395) and length and email-format checks stay (c-108). req-1958 needs the address book's own 'Choose an address type' step: combiner, make this row depend on the address-book-add-and-edit area's row that builds that step if it is not already built. The field widths, autocomplete hints and the legend may sit in the address fields partial the address book's own add and edit pages share, so those files are listed as shared.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/add",
+        "insfrontend:src/server/app/features/address-book/address-countries.js",
+        "insfrontend:src/server/app/features/address-book/address-type",
+        "tests:tests/animals/e2e/features/address-book/addresses-add-handshake.spec.ts",
+        "tests:page-objects/ins/address-book/add-page.ts",
+        "tests:domain/ins/constants/address-form.ts",
+        "tests:domain/ins/constants/address-book-types.ts"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/address-fields.njk",
+        "insfrontend:src/server/app/features/address-book/fields.js",
+        "insfrontend:src/server/app/features/address-book/copy"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "The add-address round trip from every party picker is proven end to end, its refusals included, in the local and CI Docker stacks",
+      "detail": "The hand-off from a party picker to the INS front door's add page and back is built, but each of its landings is proven from one picker only, the second save's refusals are proven from one page only, and nothing proves that a forged or replayed return is refused. This row proves the whole round trip from every party picker, the same checks behind both save buttons, the return route's refusals, and that each service finds the other from its own configuration, so a regression in any of them fails the end-to-end suite.",
+      "acceptanceCriteria": [
+        "From each of the place of origin, consignor, consignee, importer and place of destination pickers, 'Add a new address' then 'Save and select' with every answer valid saves the address to the address book and lands on the Consignment addresses page with that party filled by the new address. (repo:tests repo-tests-p7-002, -p7-004; trace:e2e trace-e2e-p9-077; ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-002)",
+        "From each of those pickers, 'Save and return to address page' with every answer valid saves the address to the address book and lands on that party's picker with no address selected for the party. (repo:tests repo-tests-p7-007; trace:e2e trace-e2e-p9-077)",
+        "From each of those pickers, 'Cancel and return to hub' lands on the notification's hub, saves nothing to the address book and leaves the party as it was. (repo:tests repo-tests-p7-009; trace:e2e trace-e2e-p9-077)",
+        "On the add-address page reached from each of those pickers, 'Save and select' and 'Save and return to address page' each refuse a save with any answer missing or not valid: the trader stays on the add-address page, sees an error for each one in field order, and nothing is written to the address book. (prototype:dr2-1-specs prototype-dr2-1-specs-p4-062, -p4-064, -p4-065; repo:tests repo-tests-p7-034, -p7-035; ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-003, -p1-006, -p1-008)",
+        "After a refused save from either button, the add-address page keeps every value the trader entered and every role they ticked. (prototype:dr2-1-source prototype-dr2-1-source-p8-108, -p8-111; ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-009, -p1-010, -p1-011)",
+        "The add-address page reached from a germinal products notification's party picker refuses a save from either button in the same way, keeping the trader's values and ticked roles and writing nothing to the address book. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-011, -p1-012, -p1-013)",
+        "A return to the notification with its handshake token missing, or not the token the picker issued for that party, is refused with a 400 page and leaves the notification's parties as they were. (trace:e2e trace-e2e-p9-016, trace-e2e-p9-070, trace-e2e-p9-078)",
+        "Opening the same return a second time, after it has been used once, is refused with a 400 page and leaves the notification's parties as they were. (trace:e2e trace-e2e-p9-070, trace-e2e-p9-070-m1, trace-e2e-p9-078)",
+        "A return naming an address that is not in the signed-in organisation's own address book lands on that party's page with nothing selected and leaves the party as it was. (trace:e2e trace-e2e-p9-016, trace-e2e-p9-078)",
+        "In the local Docker stack and in the CI Docker stack the pull request end-to-end runs use, the round trip above passes with the animals frontend reaching the INS front door, and the INS front door reaching the animals frontend, at the address each service's own configuration gives, and changing either configured address changes where that service sends the trader. (repo:frontend repo-frontend-p15-036, -p15-158; repo:tests repo-tests-p7-001; ruling:sam-2026-11-04 ruling-sam-2026-11-04-p1-020 to -p1-025; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-014, -p1-015, -p1-016)",
+        "In CDP, 'Add a new address' on a party picker opens the INS front door's add-address page and 'Save and select' returns to the notification's Consignment addresses page with the party filled. (ruling:sam-2026-11-04 ruling-sam-2026-11-04-p1-020, -p1-021; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-014, -p1-016; trace:e2e trace-e2e-p9-079)"
+      ],
+      "requirements": ["req-678", "req-2186", "req-631", "req-2309"],
+      "sources": [
+        { "source": "repo:tests", "ref": "repo-tests-p7-001 to -p7-009, -p7-034, -p7-035 (tests/animals/e2e/features/address-book/addresses-add-handshake.spec.ts)" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p15-036, -p15-146, -p15-158" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p9-016, -p9-067, -p9-070, -p9-070-m1, -p9-077, -p9-078, -p9-079" },
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p8-108, -p8-111" },
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p4-062, -p4-064, -p4-065" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p7-024, -p7-073" },
+        { "source": "ruling:sam-2026-10-26", "ref": "ruling-sam-2026-10-26-p1-002 to -p1-013, -p1-024" },
+        { "source": "ruling:sam-2026-11-04", "ref": "ruling-sam-2026-11-04-p1-020 to -p1-025" },
+        { "source": "ruling:sam-2026-11-10", "ref": "ruling-sam-2026-11-10-p1-002, -p1-009" },
+        { "source": "ruling:sam-2026-11-10b", "ref": "ruling-sam-2026-11-10b-p1-012" },
+        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-011 to -p1-016" }
+      ],
+      "repos": ["insfrontend", "frontend", "tests"],
+      "kind": "test",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Pass 1 slices: the round trip from every picker (req-678), the same checks behind both saves (req-2186), the return route's refusals (req-631) and the hand-off proven from each service's configuration (req-2309). Pass 2 combines them: they are all the add-address hand-off between the animals frontend and the INS front door, driven by the same end-to-end spec with both frontends up, so apart they would repeat the same set-up, review and ladder. Most of the behaviour is built; the row is chiefly proof, with any fix the proof finds. The return route's refusals are already unit-tested in the animals frontend (address-return controller tests: stale, missing and unknown tokens answer 400 and log 'Address return refused'); what is left is proving them where both frontends run. c-398 decides the environments: the end-to-end suite proves the hand-off in the local and CI Docker stacks, it must still work in CDP from each service's configuration, and no new check is built for CDP, so the CDP criterion is observed by hand there and no test is written for it. In the animals frontend's stub mode the pickers show no add control, so no fit spec covers the hand-off. The germinal criterion (req-2186's last sentence) needs the germinal products set's party pickers and address-return page, which the split-off germinal-products theme builds (req-1831 is handed to it): combiner, give this row an external dependency on the germinal-products split workarea's row that builds the germinal address return, or, if the germinal set has landed, none. The second save button itself is req-673 and its check set req-660 to req-668, already met or built by the add page row.",
+      "touches": [
+        "tests:tests/animals/e2e/features/address-book/addresses-add-handshake.spec.ts",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/address-return",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/ins-handshake.js"
+      ],
+      "shared": [
+        "frontend:src/config/config.js",
+        "insfrontend:src/config/config.js",
+        "tests:page-objects/ins/address-book/add-page.ts",
+        "tests:domain/ins/constants/address-form.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "The party edit page narrows the country to the United Kingdom for destination-side parties, refuses an unlisted country with one message, and hints the county for autocomplete",
+      "detail": "On the journey's own party edit page, the consignee, importer and place of destination are UK addresses, so their Country select should hold the United Kingdom alone, while the origin-side parties keep the whole list. Live animals and high-risk plants should refuse a country the address book does not list with the same message, and the live animals county field should carry its autocomplete hint as plants' already does.",
+      "acceptanceCriteria": [
+        "On the live animals consignee, importer and place of destination edit pages the Country select holds only 'United Kingdom', and saving the page stores United Kingdom as the party's country. (prototype:dr2-1-source prototype-dr2-1-source-p8-090; ruling:paul-2026-11-05 ruling-paul-2026-11-05-p1-030, -p1-030-m1; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-030, -p1-031)",
+        "On the live animals place of origin and consignor edit pages the Country select offers the whole country list the address book holds. (repo:frontend repo-frontend-p15-103, -p15-155; ruling:paul-2026-11-05 ruling-paul-2026-11-05-p1-030)",
+        "On the high-risk plants place of destination edit page the Country select holds only 'United Kingdom', and saving the page stores United Kingdom as the party's country. (ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-030, -p1-031; repo:plantsfrontend repo-plantsfrontend-p8-069, -p8-107)",
+        "On the high-risk plants consignor and contact edit pages the Country select offers the whole country list the address book holds. (ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-030; repo:plantsfrontend repo-plantsfrontend-p8-069)",
+        "Submitting a party edit page with a country the address book does not list shows the error 'Enter a country' on the Country field, in both live animals and high-risk plants. (repo:frontend repo-frontend-p15-109, -p15-116; repo:plantsfrontend repo-plantsfrontend-p8-105, -p8-106; repo:tests repo-tests-p7-063; trace:e2e trace-e2e-p8-051)",
+        "On the live animals party edit page the county field carries the browser autocomplete hint address-level1. (repo:frontend repo-frontend-p15-105; repo:plantsfrontend repo-plantsfrontend-p8-075; trace:animals-fit trace-animals-fit-p15-053)"
+      ],
+      "requirements": ["req-2305", "req-2306", "req-2307"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p8-090" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p15-103, -p15-105, -p15-109, -p15-116, -p15-155 (features/addresses/party-edit)" },
+        { "source": "repo:plantsfrontend", "ref": "repo-plantsfrontend-p8-069, -p8-075, -p8-105, -p8-106, -p8-107 (features/party-edit)" },
+        { "source": "repo:tests", "ref": "repo-tests-p7-063" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p8-051" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p15-053" },
+        { "source": "ruling:paul-2026-11-05", "ref": "ruling-paul-2026-11-05-p1-030, -p1-030-m1" },
+        { "source": "ruling:ian-2026-11-06", "ref": "ruling-ian-2026-11-06-p1-030, -p1-031" }
+      ],
+      "repos": ["frontend", "plantsfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Pass 1 slices: the per-side country list on the edit page (req-2305), one message for an unlisted country (req-2306) and the county's autocomplete hint (req-2307). Pass 2 combines them: all three change the same party edit feature in each frontend, its address rules and its country field, so apart they would repeat the same set-up, review and ladder. Kept apart from the add-page row because that page is the INS front door's, a different code area with no shared set-up. Plants already sets address-level1 on the county, so only live animals changes for req-2307 (c-109).",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit",
+        "tests:tests/animals/e2e/features/address-book/addresses-edit.spec.ts"
+      ],
+      "shared": [],
+      "existingRow": null
+    },
+    {
+      "title": "The review reads each party back as name, address lines and country, in live animals and plants, and its tests find the cards by structure",
+      "detail": "On the live animals review page and the plants check-answers page, each consignment party should read back as its name, then one line per address line, then the country, without the telephone number or email address, so the trader can check the address at a glance. The end-to-end tests that prove the review's broken-copy errors should find the cards by their structure and role, so a change to a card's heading words cannot break them.",
+      "acceptanceCriteria": [
+        "On the live animals review page, under the card titled 'Consignment addresses', each consignment party reads back as its name, then each address line on its own line, then the country on its own line, with GB shown as 'United Kingdom', and with no telephone number and no email address. (repo:tests repo-tests-p7-067; ruling:sam-2026-11-17 ruling-sam-2026-11-17-p1-009, -p1-012, -p1-017; trace:e2e trace-e2e-p8-004, trace-e2e-p8-005, trace-e2e-p8-018)",
+        "On the high-risk plants check-answers page the place of destination, consignor and contact cards each read back the name, then one line per address line, then the country, with no telephone number row and no email address row. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-001, -p3-045)",
+        "The end-to-end tests that prove the live animals review page's broken-copy error summary and each party's inline error find the review's cards by their summary card structure and accessible role, and pass unchanged when a card's heading words change. (ruling:sam-2026-11-19 ruling-sam-2026-11-19-p1-009, -p1-010, -p1-011, -p1-013, -p1-018; trace:e2e trace-e2e-p8-015, trace-e2e-p8-017)"
+      ],
+      "requirements": ["req-680", "req-2311"],
+      "sources": [
+        { "source": "repo:tests", "ref": "repo-tests-p7-067" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p8-004, -p8-005, -p8-015, -p8-017, -p8-018" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-001, -p3-045" },
+        { "source": "ruling:sam-2026-11-17", "ref": "ruling-sam-2026-11-17-p1-009, -p1-012, -p1-017" },
+        { "source": "ruling:sam-2026-11-19", "ref": "ruling-sam-2026-11-19-p1-009 to -p1-018" }
+      ],
+      "repos": ["frontend", "plantsfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Pass 1 slices: the party read-back on both review pages (req-680) and the review tests finding cards by structure (req-2311). Pass 2 combines them: both change how the review's party cards are shown and asserted, in the same review view model and the same end-to-end specs. req-680 names both frontends, so the one read-back rule is built in each in this one row. c-293 records that plants' party cards already show Name and Address only, line by line; the plants criterion may already hold, and the build proves it. The overview-and-review area writes the same 'Consignment addresses' card title: combiner, merge with that area's row for the card if it builds the same card, so the read-back is built once. The plants claims that show today's cards sit in the party-cards area's working set.",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/address-summary.js",
+        "tests:tests/animals/e2e/features/address-book/addresses-copied.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/check-answers/view-model",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/view-model",
+        "tests:tests/animals/e2e/features/address-book/addresses-edit.spec.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Find an address by postcode before the address form, in the address book and in the consignee, importer and place of destination sections",
+      "detail": "Adding an address from the consignee, importer or place of destination picker starts with a find-address step: the trader enters a UK postcode, picks the address from those found, and lands on the address form filled from it, or chooses to enter the address by hand. The addresses come from the INS backend's address lookup. Address search is parked until it is planned again and the lookup is a real feature, so this row waits.",
+      "acceptanceCriteria": [
+        "'Add a new address' on the consignee, importer and place of destination pickers opens a postcode step headed as that party's add-address page, such as 'Add an address for a consignee', with a postcode field labelled 'Enter a UK postcode', the hint 'For example, AB12 3CD', ten characters wide with postal-code autocomplete, and a 'Find address' button that submits the postcode to the server. (prototype:dr2-1-source prototype-dr2-1-source-p8-168, -p8-172; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-039, -p7-040, -p7-043, -p7-044; prototype:dr2-1-specs prototype-dr2-1-specs-p4-066, -p4-068, -p4-088, -p4-090; ruling:design-2026-11-13 ruling-design-2026-11-13-p1-014)",
+        "The postcode step has a Back link to that party's picker and a 'Cancel and return to hub' link to the notification's hub. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-046, -p7-047; prototype:dr2-1-specs prototype-dr2-1-specs-p4-070, -p4-071)",
+        "Pressing 'Find address' with a postcode that is not a full UK postcode, such as 'M1', shows the error 'Enter a full UK postcode, like BB4 4AA' and keeps what was typed in the field. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-050; prototype:dr2-1-specs prototype-dr2-1-specs-p4-073)",
+        "A postcode with addresses opens a page headed and titled 'Select an address', showing 'Postcode' with the postcode searched for and a 'Change postcode' link, a full-width select labelled 'Select an address' whose first option counts the addresses found, such as '2 addresses found', and whose other options are each address on one line, and a 'Continue' button; Northern Ireland addresses are left out of the options. (prototype:dr2-1-source prototype-dr2-1-source-p8-166, -p8-178; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-051, -p7-053, -p7-056, -p7-057, -p7-058; prototype:dr2-1-specs prototype-dr2-1-specs-p4-076, -p4-077; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-068)",
+        "A full postcode with no addresses opens a page titled 'No addresses found' and headed 'No addresses found for <postcode>', showing 'Postcode' with the postcode and a 'Change postcode' link, then 'Enter address manually' and 'Cancel and return to hub' links, and no button. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-052, -p7-053, -p7-055; prototype:dr2-1-specs prototype-dr2-1-specs-p4-074, -p4-075)",
+        "Pressing 'Continue' on the 'Select an address' page without choosing an address shows the error 'Select an address', linked to the select, with 'Error: ' in front of the browser title. (prototype:dr2-1-source prototype-dr2-1-source-p8-180; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-059; prototype:dr2-1-specs prototype-dr2-1-specs-p4-078)",
+        "The 'Select an address' and 'No addresses found' pages have a Back link to the postcode step carrying the postcode searched for, and their 'Change postcode' link opens the postcode step with that postcode filled in. (prototype:dr2-1-source prototype-dr2-1-source-p8-181; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-053, -p7-054; prototype:dr2-1-specs prototype-dr2-1-specs-p4-075)",
+        "Choosing a found address and pressing 'Continue' opens that party's add-address form with address line 1, address line 2, town or city and postcode filled from the found address and the country United Kingdom, every field still editable, and the name, email address and phone number empty; 'Save and select' with those three blank lists 'Enter a name or organisation name', 'Enter an email address' and 'Enter a phone number' and no other error. (prototype:dr2-1-source prototype-dr2-1-source-p8-089, -p8-169; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-060, -p7-062; prototype:dr2-1-specs prototype-dr2-1-specs-p4-079, -p4-080, -p4-084)",
+        "A found address with a part beyond address line 1, address line 2 and town or city, such as a locality, fills the form with that part kept in the address. (trace:prototype-dr2-1 trace-prototype-dr2-1-p7-061; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-181)",
+        "The consignee, importer and place of destination add-address form reached from the postcode step, by a found address or by 'Enter address manually', has its Back link to that party's postcode step. (prototype:dr2-1-source prototype-dr2-1-source-p8-167; trace:prototype-dr2-1 trace-prototype-dr2-1-p7-065; prototype:dr2-1-specs prototype-dr2-1-specs-p4-083)"
+      ],
+      "requirements": ["req-647", "req-648", "req-650", "req-651", "req-2725", "req-2726", "req-2727", "req-2728", "req-2729", "req-2730"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p8-089, -p8-166 to -p8-169, -p8-172, -p8-178, -p8-180, -p8-181" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p7-039 to -p7-065" },
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p4-066 to -p4-084, -p4-088, -p4-090" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-178 to -p1-181" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p1-086 to -p1-088" },
+        { "source": "ruling:sam-2026-11-09", "ref": "ruling-sam-2026-11-09-p1-002, -p1-003, -p1-006, -p1-016" },
+        { "source": "ruling:design-2026-11-13", "ref": "ruling-design-2026-11-13-p1-014" },
+        { "source": "ruling:ian-2026-11-06", "ref": "ruling-ian-2026-11-06-p1-068" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p15-149 (no lookup today)" }
       ],
       "repos": ["stub", "insbackend", "insfrontend", "frontend", "tests"],
       "kind": "feat",
       "status": "blocked",
       "gate": null,
       "openQuestions": [
-        "Blocked: address search is parked as concept work the deadline does not need (ruling:sam-2026-11-09 points 2 and 3), and it waits on the INS backend's address lookup becoming a real feature; today only a spike exists, gated to dev and local and not wired in. Who: Sam must plan address search again, and the INS backend's owners must make the lookup real; the address search area is then re-distilled and this row rewritten to it."
+        "Blocked: address search is parked as concept work the deadline does not need (ruling:sam-2026-11-09 point 2), and it waits on the INS backend's address lookup becoming a real feature; today only a spike exists. Who: Sam must plan address search again, and the INS backend's owners must make the lookup real; the area is then re-distilled and this row rewritten to it.",
+        "c-483 (question, with a default): should the postcode lookup pages show the notification status strip and the title '<page heading> - Import notification service - GOV.UK', as the add-address page does, or the bare layout the prototype shows? Default: the service's journey layout on every lookup page. req-2737 records it and is not yet adopted, so this row carries no criterion for it."
       ],
-      "notes": "Combiner: merge into the existing blocked row inc-282 and keep its id, theme, repos and touches. One slice: the postcode step's ways out, errors and Back links for the three party sections (req-2725 to req-2730), which share the find-address pages, set-up and blocker with the address-lookup area's requirements already in inc-282. Every requirement here carries the same parking blocker, so the row stays blocked with no default to build. Its code falls in the split-off address-book theme (the INS add page's Back link, the address-lookup service) and consignment-parties theme (the party picker's add link), but it is kept here rather than handed to those branches' pickUp, as inc-282 already decided: neither branch can build it until the parking lifts. The criteria name what the user sees on the local and CI stacks (the stub's lookup through the INS backend) and in CDP alike, because the row only builds once the lookup is real in every environment.",
+      "notes": "Combiner: this is the existing blocked row inc-282; keep its id, its waiting-on-design theme and its criteria from the address-lookup area, and add req-647, req-648, req-650 and req-651, which no row in backlog.json holds now (they sat in the closed address-book theme's blocked row inc-081). Pass 2: every postcode-step requirement from this area joins the one find-address row, because they are one set of pages with one blocker (c-217, c-287), kept apart from every row that can build now. req-646's clause that a lookup-filled destination-side address saves United Kingdom is met here by the filled form's country criterion. The 'Enter address manually' link on every step (req-652), the roles and save buttons on the form only (req-653) and the blank-postcode error 'Enter a postcode' (req-654) belong with these pages under c-287, but they sit in the deferred row inc-194, which may not change; see the decisions. Criteria are not written per environment: the row builds only once the lookup is real everywhere (c-217), and inc-282's own criterion already says the local and CI Docker stacks list the stub simulator's addresses and CDP the INS backend lookup's.",
       "touches": [
         "insfrontend:src/server/app/features/address-lookup-spike",
         "insfrontend:src/server/app/services/address-lookup",
-        "insbackend:src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup",
-        "stub:src/main/java/uk/gov/defra/trade/imports/stubs/federated",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker",
         "tests:tests/ins/e2e/features/address-lookup"
       ],
       "shared": [
-        "insfrontend:src/server/app/features/address-book/add",
-        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker"
+        "insfrontend:src/server/app/features/address-book/add"
       ],
       "existingRow": "inc-282"
     },
     {
       "title": "Waiting on design: address search's search-only layout, results as the trader types, reveal on a pick and its announcements, in the address book and the commercial transporter form",
-      "detail": "Carried unchanged. The postcode lookup's 'Enter address manually' link at every step, the uses checkboxes shown only on the add-address form, and the empty-postcode error already sit in this deferred row.",
-      "acceptanceCriteria": [],
+      "detail": "Carried over unchanged. This deferred row already holds this area's 'Enter address manually' link, the roles and save buttons on the form only, and the blank-postcode error for the postcode lookup.",
+      "acceptanceCriteria": [
+        "Carried over unchanged from the existing deferred row: its acceptance criteria stand as they are in backlog.json. (prototype:dr2-1-source p8-088; trace:prototype-dr2-1 p7-045)"
+      ],
       "requirements": ["req-652", "req-653", "req-654"],
       "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p8-170, -p8-172, -p8-173, -p8-174, -p8-182" },
         { "source": "ruling:sam-2026-11-09", "ref": "ruling-sam-2026-11-09-p1-002" }
       ],
       "repos": ["insfrontend", "frontend", "tests"],
@@ -54,12 +233,18 @@
       "status": "deferred",
       "gate": null,
       "openQuestions": [],
-      "notes": "Combiner: inc-194 is deferred, so keep it exactly as it is in backlog.json, every field unchanged. This draft only records that req-652, req-653 and req-654 already sit there, so no other row may take them. They now also carry the address-search parking blocker, which the deferral already reflects.",
+      "notes": "Combiner: keep inc-194 exactly as it is in backlog.json, every field. A deferred row may not change on a re-distil, so req-652, req-653 and req-654 stay in it, where they are already covered. This draft only records that this area's requirements sit there; it changes nothing.",
       "touches": [],
       "shared": [],
       "existingRow": "inc-194"
     }
   ],
   "unobservable": [],
-  "splitOff": []
+  "splitOff": [
+    {
+      "requirement": "req-1831",
+      "theme": "germinal-products",
+      "why": "What is left is the germinal products set's own address-return page under /germinal-products/notifications/{notification id} and its party pickers' add control, which sit in frontend:src/server/app/sets/germinal-products, code the open split-off theme germinal-products owns. The INS side, the germinal set's registered journey entry, was built in the closed consignment-parties theme (inc-180)."
+    }
+  ]
 }

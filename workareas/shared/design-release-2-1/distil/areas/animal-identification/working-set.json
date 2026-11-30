@@ -132,7 +132,7 @@
       "c-520"
     ]
   },
-  "total": 2045,
+  "total": 2050,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -16584,20 +16584,20 @@
           "id": "repo-frontend-p10-075",
           "statement": "A summary row's Number of animals is the total of the counts of every species line the row covers, so two species under one code show their sum.",
           "kind": "data",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/summary/selected-commodities.js:4-13",
-          "quote": "const sumOfCounts = (lines) =>\n  lines.reduce(\n    (total, { entry }) => total + Number(entry.numberOfAnimalsQuantity),\n    0\n  )",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/summary/selected-commodities.js:9; features/commodities/lines.js:30-35",
+          "quote": "animals: totalAnimalCount(rowLines)?.toString() ?? ''",
           "confidence": "verbatim",
-          "note": "mechanism: totals the stored numberOfAnimalsQuantity of the lines behind one summary row. The fit spec proves 2 and 3 on one code show as 5 (fit/identification.fit.spec.js:846-872).",
+          "note": "mechanism: totals the stored numberOfAnimalsQuantity of the lines behind one summary row, through the shared totalAnimalCount in lines.js. The fit spec proves 2 and 3 on one code show as 5 (fit/identification.fit.spec.js:846-872).",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p10-076",
           "statement": "A summary row whose species lines carry no count at all shows an empty Number of animals cell rather than a zero.",
           "kind": "data",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/summary/selected-commodities.js:10-13",
-          "quote": "const totalAnimalsText = (lines) => {\n  const counted = lines.filter(hasAnimalCount)\n  return counted.length === 0 ? '' : String(sumOfCounts(counted))\n}",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:30-35; animal-identification/summary/selected-commodities.js:9",
+          "quote": "const countedLines = lines.filter(hasAnimalCount)\n  return countedLines.length === 0\n    ? undefined",
           "confidence": "verbatim",
-          "note": "mechanism: a line counts towards the total only when its stored numberOfAnimalsQuantity is not blank (features/commodities/lines.js:9-10).",
+          "note": "mechanism: a line counts towards the total only when its stored numberOfAnimalsQuantity is not blank (features/commodities/lines.js:11-12); no total renders as an empty cell.",
           "origin": "extract"
         },
         {
@@ -16732,16 +16732,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p10-091",
-          "statement": "Identification details and Description are offered as fallback identifiers for any commodity, and are the only fields a commodity that declares no identifier is asked for.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/identifier/fields.js:14-18",
-          "quote": "const fallbackIdentifierFields = ['identificationDetails', 'description']",
-          "confidence": "verbatim",
-          "note": "The fit spec shows a commodity declaring no identifier asked for exactly those two (fit/identification.fit.spec.js:601-617).",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p10-092",
           "statement": "The identifier fields are labelled Microchip, Passport, Tattoo, Ear tag, Horse name, Identification details and Description.",
           "kind": "copy",
@@ -16812,6 +16802,16 @@
           "quote": "label: { text: field.label },\n                classes: \"govuk-input--width-20\",",
           "confidence": "verbatim",
           "note": "The fit spec measures the label weight against a plain govuk-label and asserts an empty accessible description (fit/identification.fit.spec.js:1322-1346).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p10-100",
+          "statement": "Each identifier field keeps whatever was typed into it when the page is shown again after a refusal, and is blank on a fresh card.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/card/view-model.js:69-74",
+          "quote": "scopedFields(commodityCode, speciesLatinName).map((field) => ({\n        ...field,\n        id: fieldName(field.id, index),\n        value: values[field.id] ?? '',\n        error: errors[fieldName(field.id, index)]\n      }))",
+          "confidence": "verbatim",
+          "note": "mechanism: fills each card's fields from the posted form for that line, or blanks when none was posted.",
           "origin": "extract"
         },
         {
@@ -17448,13 +17448,41 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p10-074-m1",
-          "statement": "The selected commodities summary on the identification details page is captioned \"Selected commodities\", as a medium table caption.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/_selected-commodities-summary.njk:5-6; copy/copy.en.js:38; fit/identification.fit.spec.js:151-152, 869-871",
-          "quote": "caption: headings.caption,\n    captionClasses: \"govuk-table__caption--m\",",
+          "id": "repo-frontend-p10-191",
+          "statement": "Posting the identification details page when the notification holds no commodity line also moves the user on to the next page in the journey, without saving anything.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.js:131-142",
+          "quote": "const post = async (request, h) => {\n  const current = await state.get(request, h)\n  const { answers, evaluation, scope } = current\n  const onwards = await noCommodityLineTarget(",
           "confidence": "verbatim",
-          "note": "copy.en.js:38 is caption: 'Selected commodities'. The fit spec finds the table by that accessible name and asserts the caption text.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p10-192",
+          "statement": "A line already at its cap is left out of the forms a submission reads, so values posted for it are neither validated nor saved.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/form/forms.js:69-80",
+          "quote": ".filter(({ index }) => !capByLineAtCap.has(index))",
+          "confidence": "verbatim",
+          "note": "mechanism: chooses which commodity lines' posted identifier fields to read.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p10-191-m1",
+          "statement": "Opening the commodity details page when the notification holds no commodity line is logged at info, with the journey id and the reason no-commodities-on-load, before the redirect to the commodity question.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/consignment-details.controller.js:88-96",
+          "quote": "request.logger.info(\n      {\n        journeyId: request.params.journeyId,\n        reason: 'no-commodities-on-load'\n      },\n      'Redirected to the commodity question'\n    )",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-frontend-p10-155-m1",
+          "statement": "Each line whose save is refused because it is full is logged as a warning with the reason animal-identifier-cap-reached, its line index and its cap, whether the refusal came from a stale add or from the store refusing the append.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.js:93-103,174-179",
+          "quote": "kit.logRefusal(request, {\n      reason: 'animal-identifier-cap-reached',\n      lineIndex: index,\n      cap,\n      level: 'warn'\n    })",
+          "confidence": "verbatim",
+          "note": "p10-133 covers the stale-add case only; this adds that a store-side refusal from appendLineRecords is logged the same way.",
           "origin": "missed"
         }
       ]
@@ -17491,15 +17519,6 @@
           "kind": "copy",
           "ref": "page-objects/animals/animal-identification-page.ts:6-12",
           "quote": "const EAR_TAG_LABEL = 'Ear tag';\nconst PASSPORT_LABEL = 'Passport';\nconst MICROCHIP_LABEL = 'Microchip';\nconst HORSE_NAME_LABEL = 'Horse name';\nconst TATTOO_LABEL = 'Tattoo';\nconst IDENTIFICATION_DETAILS_LABEL = 'Identification details';\nconst DESCRIPTION_LABEL = 'Description';",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p1-135",
-          "statement": "A cattle notification's Identification details page asks for an Ear tag and a Passport, and offers no Save and add another button when only one animal is expected: Save and continue is the only save.",
-          "kind": "behaviour",
-          "ref": "tests/animals/e2e/pages/animal-identification.spec.ts:11-17",
-          "quote": "await expect(animalsPages.animalIdentification.saveAndAddAnother).toHaveCount(0);\n    await expect(animalsPages.animalIdentification.saveAndContinue).toBeVisible();",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -17628,7 +17647,7 @@
           "ref": "page-objects/animals/animal-identification-page.ts:13-14 and :136-138",
           "quote": "    return card.getByRole('button', { name: SAVE_AND_ADD_ANOTHER }).or(card.getByRole('button', { name: SAVE_AND_FINISH }));",
           "confidence": "inferred",
-          "note": "Read from the card's save-control locator, which accepts either button, and from flows/animals/journey.ts:916-921, which presses Save and add another for the first of two animals and Save and finish for the second.",
+          "note": "Read from the card's save-control locator, which accepts either button, and from flows/animals/journey.ts:881-890, which presses Save and add another for the first of two animals and Save and finish for the second (claim 204).",
           "origin": "extract"
         },
         {
@@ -17662,34 +17681,60 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p1-154",
+          "statement": "A cat line also answers a permanent address, either the place of destination or a new address holding a name or organisation name, two address lines, a town or city, an optional county, a postcode, a phone number and an email address.",
+          "kind": "data",
+          "ref": "domain/animals/constants/journey-commodity-line-answers.ts:17-29 and :42-51",
+          "quote": "export type PermanentAddressAnswer = { origin: 'placeOfDestination' } | ({ origin: 'newAddress' } & NewPermanentAddressFields);",
+          "confidence": "verbatim",
+          "note": "The permanent address page itself belongs to part 2; this records only what the identification answers carry for it.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p1-155",
           "statement": "Nothing in this part asserts that the Microchip, Horse name, Tattoo, Identification details or Description boxes are shown for any species, nor which identifier columns a saved-animals table holds.",
           "kind": "behaviour",
           "ref": "tests/animals/e2e/pages/animal-identification.spec.ts, whole file",
           "quote": "",
           "confidence": "gap",
-          "note": "The page object names all seven identifier boxes and an identifierColumn locator; the specs here only use Ear tag and Passport.",
+          "note": "The page object names all seven identifier boxes and an identifierColumn locator; the specs here only use Ear tag and Passport. The journey walks in flows/animals/journey.ts fill Microchip, Horse name and Tattoo (claims 202, 203) but assert nothing about them.",
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p1-140-m1",
-          "statement": "Pressing one species card's Save and add another saves only that card, raises no error for a sibling card, and the value typed into the sibling card but not saved is gone afterwards: its ear tag box is empty.",
+          "id": "repo-tests-p1-202",
+          "statement": "A horse's Identification details page offers Microchip, Passport and Horse name boxes.",
           "kind": "behaviour",
-          "ref": "tests/animals/e2e/pages/animal-identification.spec.ts:70-83",
-          "quote": "await bisonBison.getByLabel('Ear tag', { exact: true }).fill(EAR_TAG_ONE_OVER_LIMIT);\n    await bosTaurus.getByLabel('Ear tag', { exact: true }).fill('UK000000000001');\n    await bosTaurus.getByRole('button', { name: 'Save and add another' }).click();\n\n    await expect(pages.page.getByRole('heading', { name: 'There is a problem' })).toHaveCount(0);\n    await expect(animalsPages.animalIdentification.savedAnimalRow(commodityLines.cattle, 1)).toBeVisible();\n    await expect(bisonBison.getByLabel('Ear tag', { exact: true })).toHaveValue('');",
+          "ref": "flows/animals/journey.ts:924-928",
+          "quote": "await pages.animalIdentification.microchip.fill('900123456789012');\n    await pages.animalIdentification.passportNumber.fill('IE-EQ-2026-0001');\n    await pages.animalIdentification.horseName.fill('Dublin Bay');",
           "confidence": "verbatim",
-          "note": "Corrects repo-tests-p1-140: the sibling's unsaved entry is discarded, not kept.",
-          "origin": "missed"
+          "origin": "extract"
         },
         {
-          "id": "repo-tests-p1-154-m1",
-          "statement": "A cat line also answers a permanent address: either the place of destination, or a new address holding a name or organisation name, address line 1, an optional address line 2, a town or city, an optional county, a postcode, a phone number and an email address.",
-          "kind": "data",
-          "ref": "domain/animals/constants/journey-commodity-line-answers.ts:17-29 and :42-51",
-          "quote": "export type NewPermanentAddressFields = {\n  nameOrOrganisationName: string;\n  addressLine1: string;\n  townOrCity: string;\n  postcode: string;\n  phone: string;\n  email: string;\n  addressLine2?: string;\n  county?: string;\n};",
+          "id": "repo-tests-p1-203",
+          "statement": "A domestic cat's Identification details page offers Microchip, Passport and Tattoo boxes.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:998-1001",
+          "quote": "await pages.animalIdentification.microchip.fill('900000000001234');\n    await pages.animalIdentification.passportNumber.fill('CAT-PASSPORT-0001');\n    await pages.animalIdentification.tattoo.fill('CAT0001');",
           "confidence": "verbatim",
-          "note": "Corrects repo-tests-p1-154. The permanent address page itself belongs to part 2.",
-          "origin": "missed"
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-204",
+          "statement": "With two animals of one species expected, the first animal is saved with Save and add another and the last with Save and finish, and each saved animal is then listed.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:881-890",
+          "quote": "await pages.animalIdentification.saveAndAddAnother.click();\n    await pages.animalIdentification.savedAnimalRow(MANDATORY_ANSWERS.commodityLines[0].species, 1).waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-220",
+          "statement": "Each species card on Identification details is a region named by its species label, and its saved animals are listed in a table inside it.",
+          "kind": "non-functional",
+          "ref": "page-objects/animals/animal-identification-page.ts:66-72",
+          "quote": "return this.page.getByRole('region', { name: speciesLabel(species), exact: true });",
+          "confidence": "verbatim",
+          "origin": "extract"
         }
       ]
     },

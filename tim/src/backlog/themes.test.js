@@ -482,6 +482,30 @@ describe('themeProblems over a theme split off early', () => {
     expect(themeProblems(backlog)).toEqual([])
   })
 
+  test('passes a theme left in the backlog that touches the code of a closed theme, with no order between them', () => {
+    const backlog = editTheme(
+      splitOffOrigin({ closed: '2026-11-30' }),
+      'documents',
+      (theme) => ({
+        ...theme,
+        touches: [...theme.touches, 'frontend:src/server/origin/upload']
+      })
+    )
+
+    expect(themeProblems(backlog)).toEqual([])
+  })
+
+  test('refuses a closed theme that still has requirements to pick up', () => {
+    const backlog = splitOffOrigin({
+      closed: '2026-11-30',
+      pickUp: ['req-010']
+    })
+
+    expect(themeProblems(backlog)).toEqual([
+      'Theme "origin" was closed on 2026-11-30: its branch has merged, so it takes no new work. Take req-010 out of its "pickUp" and cover each in a row in this backlog.'
+    ])
+  })
+
   test('refuses a theme in both "themes" and "splitOff"', () => {
     const backlog = splitOffOrigin()
     backlog.themes.unshift(themedBacklog().themes[0])

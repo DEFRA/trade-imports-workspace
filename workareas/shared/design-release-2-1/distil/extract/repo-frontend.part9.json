@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 9, commodity search and selection, in the live-animals linear journey's commodities feature. Read in full: every non-test file under features/commodities/search/ (search.controller.js with its GET, POST and POST commodities/results routes; search.njk; _results.njk, the shared results-and-chosen-panel macro; search-results.njk, the live-refresh fragment; search-query.js; test-support.js; actions/commit-selection.js; selection/keys.js, line-key.js, rows.js, remove-action.js, selected-keys.js; view-model/selected-summary.js, labels.js, commodity-groups.js, result-order.js), the feature-level page.js, evaluation.js, commodity-question-detour.js, lines.js, species-label.js, commodity-label.js, action-prefix.js, view-model/selected-commodity-rows.js and view-model/commodity-groups.js, copy.en.js and copy.cy.js (search keys claimed; selectedCommodities headings claimed as the table builder in this slice uses them; consignmentDetails and identification keys left to part 10), the feature-level test-support.js, and fit/search.fit.spec.js (all 9 describe blocks, 44 tests). Covered: one page, slug commodities (maturity detailing), with a search box, grouped tick-box results, a chosen-species panel with chips, Remove and Clear all, an Add selection fallback button, a commodity-code help section, three save controls and one validation error; the live results route used with JavaScript; how a selection is stored (flow-only commoditySearchRows) and committed as commodityLines; the commodity-question detour from the commodity details and animal identification pages; and how commodity lines are published. The earlier extract's claims for this slice were checked against today's files and all still hold, so every kept id is kept; new claims start at repo-frontend-p9-103.",
+  "structure": "Part 9, commodity search and selection, read at main b5d2c9d7. It read every non-test file under features/commodities/search/ (search.controller.js, search.njk, _results.njk, search-results.njk, search-query.js, test-support.js, actions/commit-selection.js, selection/keys.js, line-key.js, rows.js, remove-action.js, selected-keys.js, view-model/selected-summary.js, labels.js, commodity-groups.js, result-order.js), the feature-level page.js, evaluation.js, commodity-question-detour.js, lines.js, species-label.js, commodity-label.js, action-prefix.js, test-support.js, view-model/selected-commodity-rows.js and view-model/commodity-groups.js, copy/copy.en.js (only the search keys and the shared selectedCommodities keys are claimed; consignmentDetails and identification keys are part 10's), copy/copy.cy.js for key parity, and fit/search.fit.spec.js (every test, 44 across eight describe blocks). The slice is one page: the commodity search page at slug commodities (GET and POST) plus its POST-only live results address commodities/results. It covers the heading, inset, search field label, hint and button, the three-character minimum and the hundred-species cap, result grouping by commodity code with species-label order and match bolding, the no-results wording and screen-reader count announcement, the chosen-species panel with count heading, chips, per-chip Remove and Clear all, the Add selection no-JavaScript button, carried hidden choices across searches, the commoditySearchRows flow-only store, the Select a commodity refusal, committing a selection as commodity lines reconciled by commodity code and Latin name, where saving leads (overview exit, honoured return from the commodity details or identification page, else the next page, the import reason page), the commodity-question detour, the help details with its Trade Tariff link, the JavaScript and no-JavaScript behaviours and the results-list styling the fit spec proves. It also claims the shared helpers in the read list that other commodity pages use: line totals and the identification count check in lines.js, the selected-commodities table builders and one-line commodity summary, and the evaluation bindings that publish commodity lines and animal units. Since the last extract, lines.js gained the animal and package totals and the identifying-line check and its animal-count test moved to a blank check, so repo-frontend-p9-086 is replaced by a new claim; every other kept claim still says the same thing. The co-located *.test.js unit tests are not read, as the scope leaves them out.",
   "claims": [
     {
       "id": "repo-frontend-p1-030",
@@ -709,7 +709,7 @@
       "id": "repo-frontend-p9-084",
       "statement": "Saved commodity lines are grouped by commodity code in the order the codes first appear, each group headed by the bare commodity code.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/commodity-groups.js:3-9 and lines.js:12-17",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/commodity-groups.js:3-9 and lines.js:64-69",
       "quote": "export const buildCommodityGroups = (lines) =>\n  commodityCodesOf(lines).map((code, index) => ({\n    index,\n    code,\n    heading: code,\n    lines: linesOfCode(lines, code)\n  }))",
       "confidence": "verbatim",
       "note": "mechanism: groups the saved commodity lines by their commodity code for the pages that list them."
@@ -718,19 +718,10 @@
       "id": "repo-frontend-p9-085",
       "statement": "A notification counts as having answered what is being imported once it holds at least one commodity line.",
       "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:3-7",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:5-9",
       "quote": "export const hasAnyCommodityLine = (answers, evaluation) =>\n  linesOf(answers, evaluation).length > 0",
       "confidence": "verbatim",
       "note": "mechanism: reads the commodityLines collection; which gates and task rows use it is set in the flow, which another part covers."
-    },
-    {
-      "id": "repo-frontend-p9-086",
-      "statement": "A commodity line counts as having a number of animals only when that answer is not an empty string.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:9-10",
-      "quote": "export const hasAnimalCount = ({ entry }) =>\n  String(entry.numberOfAnimalsQuantity ?? '') !== ''",
-      "confidence": "verbatim",
-      "note": "mechanism: works on one commodity line's number of animals."
     },
     {
       "id": "repo-frontend-p9-087",
@@ -970,6 +961,114 @@
       "quote": "title: 'Beth ydych chi’n ei fewnforio?',\n...\n    searchLabel: 'Chwilio am nwydd',\n...\n    searchButton: 'Chwilio',\n    noResults: 'Ni chanfuwyd unrhyw ganlyniadau',\n...\n      heading: (count) => `${count} wedi’u dewis`,\n      clearAll: 'Clirio’r cyfan',\n...\n    addSelection: 'Ychwanegu’r dewis',\n    help: {\n      summary: 'Help gyda chodau nwyddau',\n...\n      selectCommodity: 'Dewiswch nwydd'",
       "confidence": "verbatim",
       "note": "Machine draft per the file's first line."
+    },
+    {
+      "id": "repo-frontend-p9-115",
+      "statement": "A commodity line counts as having a number of animals only when that answer is not blank.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:11-12",
+      "quote": "export const hasAnimalCount = ({ entry }) =>\n  !isBlank(entry.numberOfAnimalsQuantity)",
+      "confidence": "verbatim",
+      "note": "mechanism: works on one commodity line's number of animals. Replaces repo-frontend-p9-086, which tested for an empty string; the blank test now lives in lib/answered.js, outside this slice, so whether whitespace alone counts as blank is not shown here."
+    },
+    {
+      "id": "repo-frontend-p9-116",
+      "statement": "The notification's total number of animals is the sum of the counts on the lines whose count is answered, with a count that is not a number adding nothing, and there is no total at all when no line has an answered count.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:14-35",
+      "quote": "const countOf = (value) => {\n  const count = Number((value ?? '').toString().trim())\n  return Number.isFinite(count) ? count : 0\n}\n...\nexport const totalAnimalCount = (lines) => {\n  const countedLines = lines.filter(hasAnimalCount)\n  return countedLines.length === 0\n    ? undefined\n    : countedLines.reduce((total, line) => total + animalCountOf(line), 0)\n}",
+      "confidence": "verbatim",
+      "note": "mechanism: sums numberOfAnimalsQuantity across commodity lines; the pages that show the total belong to part 10 and the review parts."
+    },
+    {
+      "id": "repo-frontend-p9-117",
+      "statement": "The notification's total number of packages is the sum of the package counts on the lines whose package count is answered, with a count that is not a number adding nothing, and there is no total when no line has an answered package count.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:37-55",
+      "quote": "const hasPackageCount = ({ entry }) => !isBlank(entry.numberOfPackages)\n\nconst packageCountOf = ({ entry }) => countOf(entry.numberOfPackages)\n...\nexport const totalPackageCount = (lines) => {\n  const countedLines = lines.filter(hasPackageCount)\n  return countedLines.length === 0\n    ? undefined\n    : countedLines.reduce((total, line) => total + packageCountOf(line), 0)\n}",
+      "confidence": "verbatim",
+      "note": "mechanism: sums numberOfPackages across commodity lines."
+    },
+    {
+      "id": "repo-frontend-p9-118",
+      "statement": "Every commodity line whose commodity code needs animals identified must carry a number of animals; lines under other codes are not checked for one.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:57-62",
+      "quote": "export const everyIdentifyingLineHasAnimalCount = (answers, evaluation) =>\n  linesOf(answers, evaluation)\n    .filter(({ entry }) =>\n      identifiedCommodityCodes().includes(entry.commodityCode)\n    )\n    .every(hasAnimalCount)",
+      "confidence": "verbatim",
+      "note": "mechanism: reads the commodityLines collection; which codes need identification is set in services/commodities/, and which gate uses this check is set in the flow, both outside this slice."
+    },
+    {
+      "id": "repo-frontend-p9-119",
+      "statement": "Taking one commodity code's lines out of a notification keeps every line under the other codes.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:68-72",
+      "quote": "export const linesOfCode = (lines, code) =>\n  lines.filter(({ entry }) => entry.commodityCode === code)\n\nexport const entriesNotOfCode = (entries, code) =>\n  entries.filter((entry) => entry.commodityCode !== code)",
+      "confidence": "inferred",
+      "note": "mechanism: filters commodity line entries by commodity code. The callers, such as the remove action on the commodity details page, are part 10's; the effect follows from the filter."
+    },
+    {
+      "id": "repo-frontend-p9-120",
+      "statement": "A notification's commodities are summarised in one line, each commodity named by its commodity name (or its code when the list holds no name) followed by its species' Latin names in brackets, the commodities separated by commas; a commodity whose species are listed individually is named per species by its common name, else its Latin name, else its code.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.js:94-112",
+      "quote": "const commodityRowLabel = ({ code, lines, perSpecies }) =>\n  perSpecies\n    ? lines[0].entry.speciesCommonName ||\n      speciesDisplayName(lines[0].entry) ||\n      code\n    : (commodities.commodityNameFor(code) ?? code)\n\nconst commodityRowSummaryLabel = (row) => {\n  const latinNames = latinNamesOf(row.lines)\n  return latinNames\n    ? `${commodityRowLabel(row)} (${latinNames})`\n    : commodityRowLabel(row)\n}\n\nexport const commoditySummaryLabel = (lines) =>\n  buildSelectedCommodityRows(lines).map(commodityRowSummaryLabel).join(', ')",
+      "confidence": "verbatim",
+      "note": "mechanism: builds a one-line commodity summary from the saved commodity lines; the Latin names are shown capitalised (speciesDisplayName). The pages that show it, such as a notification summary, are outside this slice."
+    },
+    {
+      "id": "repo-frontend-p9-121",
+      "statement": "Where a selected-commodities table lets a row be removed, each row ends in a \"Remove\" control whose hidden text names the row's commodity code and species.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.js:58-71",
+      "quote": "export const buildRemovableCommoditiesTable = (rows, headings, copy) => {\n...\n      removeActionCell({\n        action: rows[position].removeAction,\n        text: copy.remove,\n        hiddenText: rowLabel(rows[position])\n      })",
+      "confidence": "verbatim",
+      "note": "mechanism: builds the removable table from selected rows; the \"Remove\" text comes from consignmentDetails.table.remove, which part 10's page passes in."
+    },
+    {
+      "id": "repo-frontend-p9-122",
+      "statement": "Where a selected-commodities table lets a row be changed, each row also shows its number of animals and ends in a \"Change\" link whose hidden text names the row's commodity code and species, all rows linking to one change address.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.js:53-56, :73-92",
+      "quote": "const changeLink = (row, copy, changeHref) => {\n  const hiddenName = visuallyHiddenText(` ${rowLabel(row)}`)\n  return `<a class=\"govuk-link\" href=\"${escapeHtml(changeHref)}\">${escapeHtml(copy.change)}${hiddenName}</a>`\n}\n...\n      { text: headings.numberOfAnimals },\n...\n      { text: rows[position].animals },\n      actionsCell(changeLink(rows[position], copy, changeHref))",
+      "confidence": "verbatim",
+      "note": "mechanism: builds the changeable table from selected rows; the \"Change\" text is identification.summary.change, used by part 10's identification page."
+    },
+    {
+      "id": "repo-frontend-p9-123",
+      "statement": "The commodity details page is marked agreed, and the animal identification page, at journey slug commodities/identification, is marked as still being detailed.",
+      "kind": "constraint",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/page.js:7-17",
+      "quote": "export const consignmentDetailsPage = {\n  id: 'consignmentDetails',\n  slug: 'consignment-details',\n  maturity: 'agreed'\n}\n\nexport const animalIdentificationPage = {\n  id: 'animalIdentification',\n  slug: 'commodities/identification',\n  maturity: 'detailing'\n}",
+      "confidence": "verbatim",
+      "note": "These two pages are part 10's; claimed here because page.js is in this part's read. The commodity details page's agreed maturity makes it a signed-off page candidate."
+    },
+    {
+      "id": "repo-frontend-p9-124",
+      "statement": "The commodity search page's browser title is built from its heading, \"What are you importing?\".",
+      "kind": "copy",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/search/search.controller.js:63-64",
+      "quote": "  return h.view(view, {\n    ...kit.base(copy.title, {",
+      "confidence": "inferred",
+      "note": "kit.base is in shared/kit.js, outside this slice; that its first argument becomes the page title, and any service suffix it adds, are not shown here."
+    },
+    {
+      "id": "repo-frontend-p9-125",
+      "statement": "The first commodity group's tick boxes take the id prefix \"species\" and later groups \"species-group-<n>\", and every tick box posts under the field name species.",
+      "kind": "data",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/search/_results.njk:13-14",
+      "quote": "idPrefix: \"species\" if loop.first else \"species-group-\" + loop.index,\n          name: \"species\",",
+      "confidence": "verbatim",
+      "note": "mechanism: names the posted tick boxes the selection is read from (selected-keys.js)."
+    },
+    {
+      "id": "repo-frontend-p9-126",
+      "statement": "The fit unit tests build commodity line fixtures as a numbered list of lines, each a species row with its number of animals.",
+      "kind": "data",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/test-support.js:1-5",
+      "quote": "export const commodityLinesFixture = (...rowAndCounts) =>\n  rowAndCounts.map(([row, numberOfAnimalsQuantity], index) => ({\n    index,\n    entry: { ...row, numberOfAnimalsQuantity }\n  }))",
+      "confidence": "verbatim",
+      "note": "mechanism: test support only, shaped like the collection view linesOf returns; not user-observable."
     }
   ]
 }

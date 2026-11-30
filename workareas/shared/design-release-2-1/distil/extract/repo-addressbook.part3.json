@@ -1,6 +1,6 @@
 {
   "source": "repo:addressbook",
-  "structure": "Part 3, address list, search, paging, organisation scoping and expiry. Read in full: address/AddressController.java (list path claimed, plus the organisation check every operation runs), address/AddressService.java (list path and the create-time expiry stamp claimed), AddressRepository, AddressListQuery, AddressListQueryImpl, ListCriteria, RequestedListFilters, AddressPageResponse; the shared top-level classes OrganisationScope, OrganisationScopedListQuery, ListMatchCriteria, ListPaging, SearchTerms, RequestedListFilterSupport and ExpiryIndexes (claimed once here for addresses and transporters); configuration/AddressTtlConfig and MongoConfig; filter/IdentityHeaderFilter; src/main/resources/application.yml (TTL, environment and Mongo client settings); the tests ListCriteriaTest, ListMatchCriteriaTest, OrganisationScopeTest, ExpiryIndexesTest, PageTestSupport (a test helper, proves nothing), AddressTtlConfigTest, IdentityHeaderFilterTest, IntegrationBase (shared IT helpers, incl. the bad-request matcher and the index assertions), AddressListIT, AddressSearchIT, AddressScopingIT, AddressExpiryIT, AddressRepositoryIT, AddressIndexIT and MongoConfigIT; docs/openapi/addresses.yml get /organisation/{orgId}/addresses and AddressPageResponse and the security scheme; README sections Security and trust boundary, API overview (list parameters and wire conventions), Address expiry (non-prod only), Indexes, and the Design notes bullets in scope. To find what the slice references, Address.java's @CompoundIndex and GlobalExceptionHandler's BadRequestException and type-mismatch handlers were also grepped. Covered: the GET list endpoint (route, paging bounds and messages, response object, ordering, tombstone exclusion, page beyond last), the four filters (q fields and literal partial matching, countryCode, role, searchRole), how they combine (role ANDed, q/countryCode/searchRole ORed), filter tidying, unknown-role 400, the searchRole label design, the trusted organisation header (400s, 404, problem bodies verbatim, MDC, logging), the controller-level organisation check, organisation and ACTIVE scoping of every query in general terms, the trust boundary the service relies on, non-prod expiry (variables, defaults, both prod safeguards, start-up failures, TTL indexes on both collections, what the TTL monitor removes), the org_status_created index, and the Mongo client settings MongoConfig proves.",
+  "structure": "Part 3, read on main at e8a4bbc: the address list endpoint and everything that bounds what any address call can see. Read whole: AddressController and AddressService (claimed only for the list path and the organisation check every operation makes), AddressRepository, AddressListQuery and AddressListQueryImpl, ListCriteria, RequestedListFilters, AddressPageResponse, the shared OrganisationScope, OrganisationScopedListQuery, ListMatchCriteria, ListPaging, SearchTerms, RequestedListFilterSupport and ExpiryIndexes, configuration/AddressTtlConfig and MongoConfig, filter/IdentityHeaderFilter and application.yml; the unit tests ListCriteriaTest, ListMatchCriteriaTest, OrganisationScopeTest, ExpiryIndexesTest, PageTestSupport, AddressTtlConfigTest and IdentityHeaderFilterTest; the Testcontainers ITs IntegrationBase, AddressListIT, AddressSearchIT, AddressScopingIT, AddressExpiryIT, AddressRepositoryIT, AddressIndexIT and MongoConfigIT; the list-addresses get operation, AddressPageResponse, AddressRole and the security scheme in docs/openapi/addresses.yml; and README sections Security and trust boundary, API overview (list parameters, wire conventions), Address expiry, Indexes and Design notes. GlobalExceptionHandler and NotFoundException were opened only to confirm the problem details the list path answers with. Covered: GET /organisation/{orgId}/addresses with page (1-based, default 1) and pageSize (1 to 100, default 25, otherwise 400), the response object, newest-first order and disjoint paging, tombstones left out; the four filters q, countryCode, role and searchRole, the fields q searches, its literal partial phrase match, the OR of q, countryCode and searchRole, role's AND narrowing across every page, the tidying of the request, the 400 for an unknown role, and searchRole as the caller's route to search by its own role labels; the trusted Trade-Imports-Organisation-Id header (400 missing, blank or malformed, 404 on a path mismatch, the problem bodies and log lines), organisation and ACTIVE scoping in the repository and list query, and the trust boundary in general terms; non-prod expiry (ADDRESS_TTL_DAYS, ADDRESS_TTL_EXPIRY_ENABLED, ENVIRONMENT, the two prod safeguards, the TTL indexes); the org_status_created index; and the MongoDB read preference, write concern, database, TLS and pool settings. The address roles are now five (PLACE_OF_ORIGIN, CONSIGNOR, PLACE_OF_DESTINATION, CONSIGNEE, IMPORTER); the earlier claims of this slice still hold on this commit and keep their ids.",
   "claims": [
     {
       "id": "repo-addressbook-p3-001",
@@ -780,6 +780,59 @@
       "kind": "non-functional",
       "ref": "application.yml:15-19; MongoConfig.java:26-40",
       "quote": "min-size: ${MONGO_POOL_MIN_SIZE:10} max-size: ${MONGO_POOL_MAX_SIZE:100} max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000} max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-addressbook-p3-096",
+      "statement": "A list parameter that cannot be read as its type, such as a non-numeric page, is answered with the 400 bad-request detail \"Invalid value for parameter '<name>'\", naming the parameter.",
+      "kind": "copy",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:62-79",
+      "quote": "A query or path parameter that could not be bound to its type, such as a non-numeric {@code page} — 400 bad-request, NO errors map. ... \"Invalid value for parameter '\" + ex.getName() + \"'\"",
+      "confidence": "verbatim",
+      "note": "An unknown role or searchRole value fails the same binding to the AddressRole enum, so its detail is presumably \"Invalid value for parameter 'role'\" or 'searchRole'; no test pins that detail text."
+    },
+    {
+      "id": "repo-addressbook-p3-097",
+      "statement": "The page and pageSize bounds, the organisation-and-live scoping, the partial-match search rule and the country-code match are shared by every address-book list, so the transporters' list follows the same rules as the address list.",
+      "kind": "rule",
+      "ref": "ListPaging.java:5; OrganisationScopedListQuery.java:12-16; SearchTerms.java:5; ListMatchCriteria.java:6-9",
+      "quote": "The page-size bounds every address-book list shares. ... The organisation-scoped, paginated Mongo query every address-book list query runs ... The search-term-to-pattern rule every address-book list search shares. ... The Mongo {@link Criteria} every address-book list search shares",
+      "confidence": "verbatim",
+      "note": "Claimed here once for both lists, as the partition says; the transporters' own filters are part 4's."
+    },
+    {
+      "id": "repo-addressbook-p3-098",
+      "statement": "The path-against-header organisation check is made twice: the header filter refuses a mismatch before any handler runs, and each address operation checks again, so the second check only bites if a request reaches a handler without passing the filter.",
+      "kind": "constraint",
+      "ref": "IdentityHeaderFilter.java:78-90; AddressController.java:164-165,237-238,289-290,357-358,404-405; OrganisationScope.java:23-39",
+      "quote": "OrganisationScope.authorise(\n        RESOURCE, null, orgId, organisationId, AddressService.ADDRESS_NOT_FOUND);",
+      "confidence": "inferred",
+      "note": "Inferred from the filter running at HIGHEST_PRECEDENCE + 1 and refusing a mismatch first; the controller's check is defence in depth. The two answer with different 404 details: \"Resource not found\" from the filter, \"Address not found\" from the controller."
+    },
+    {
+      "id": "repo-addressbook-p3-099",
+      "statement": "The service cannot defend itself against a caller that reaches it directly without the upstream hop, so production callers must only reach it through that hop; adding its own resource server was deferred.",
+      "kind": "constraint",
+      "ref": "README.md:113-117 (Security and trust boundary)",
+      "quote": "**Production requirement:** callers must not reach this service without the upstream hop above. ... the service cannot defend itself against a trusted-network violation without adding a resource server (deferred for this ticket).",
+      "confidence": "verbatim",
+      "note": "Stated in general terms only, as the security-findings rule asks."
+    },
+    {
+      "id": "repo-addressbook-p3-100",
+      "statement": "The README's expiry section names only the address TTL index, though the same switch also creates the transporter TTL index.",
+      "kind": "constraint",
+      "ref": "README.md:357; ExpiryIndexes.java:35-36,47-48",
+      "quote": "When `true`, the `address_expire_at_ttl` MongoDB TTL index is created at startup",
+      "confidence": "gap",
+      "note": "The README is silent on transporter_expire_at_ttl; the code and ExpiryIndexesTest show it."
+    },
+    {
+      "id": "repo-addressbook-p3-101",
+      "statement": "MongoDB is reached over TLS only while spring.data.mongodb.ssl.enabled is true, which is the default; the integration tests switch it off.",
+      "kind": "non-functional",
+      "ref": "application.yml:20-21; MongoConfig.java:59-63; IntegrationBase.java:121-125",
+      "quote": "if (sslEnabled) {\n      SSLContext sslContext = trustStoreConfiguration.customSslContext();",
       "confidence": "verbatim"
     }
   ]

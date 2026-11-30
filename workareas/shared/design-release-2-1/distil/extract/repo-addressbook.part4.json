@@ -1,6 +1,6 @@
 {
   "source": "repo:addressbook",
-  "structure": "Part 4, Transporters. Read in full on main: the 19 files of src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/ (the Transporter record in the transporters collection, TransporterRequest and TransporterResponse, TransporterType, TransporterStatus, the TransporterApprovalRequirement and CommercialTransporterCountry class-level constraints and their validators, TransporterController with its five operations, TransporterService, TransporterMapper, the list query, criteria, requested filters, page response and repository); the 6 unit test files in src/test/.../transporter/ (TransporterRequestValidationTest, TransporterServiceTest, TransporterMapperTest, TransporterResponseTest, TransporterListCriteriaTest and the TransporterTestSupport fixtures); integration/IntegrationBase.java (the transporter helpers and fixture bodies only) and the five transporter ITs (TransporterCrudIT, TransporterDeleteIT, TransporterScopingIT, TransporterSearchIT, TransporterIndexIT); docs/openapi/addresses.yml for the two transporter paths and the TransporterRequest, TransporterType, TransporterResponse and TransporterPageResponse components plus the security scheme; README.md's intro, 'Transporters', the transporter sentences of 'Soft delete (tombstones)' and the 'MongoDB' collections line. Covered: the stored record and its fields, every request field with its constraint and verbatim message, the stray roles and role refusals, the two types, the approval number and Northern Ireland country rules, the response shape and its derived deleted flag, the five operations with method, path, status and body, list paging, order, q over 7 fields, countryCode, type and searchType filters and their 400s, soft delete and tombstones, organisation scoping, the org_status_created index, the non-prod expiry stamp, metrics and logging, and the tests that prove each (named in each claim's note). No pages or copy files: the copy here is API validation messages. Shared scoping, paging and search classes are part 3's; only how transporters use them is claimed here.",
+  "structure": "Part 4, Transporters: read in full every file of src/main/java/.../addressbook/transporter/ (19 files: the Transporter document, TransporterType and TransporterStatus enums, TransporterRequest and TransporterResponse records, TransporterPageResponse, the TransporterApprovalRequirement and CommercialTransporterCountry constraints and their validators, TransporterMapper, RequestedTransporterListFilters, TransporterListCriteria, TransporterListQuery and its Mongo implementation, TransporterRepository, TransporterService and TransporterController), every file of src/test/java/.../addressbook/transporter/ (TransporterServiceTest, TransporterRequestValidationTest, TransporterMapperTest, TransporterResponseTest, TransporterListCriteriaTest and the TransporterTestSupport fixtures), IntegrationBase (the transporter helpers, the bad-request matcher and the index assertions), TransporterCrudIT, TransporterDeleteIT, TransporterScopingIT, TransporterSearchIT and TransporterIndexIT, the two transporter paths of docs/openapi/addresses.yml (lines 11-163 and 314-464) with the TransporterRequest, TransporterType, TransporterResponse, ValidationProblem, Problem and TransporterPageResponse components and the security scheme, and README.md's intro, 'Transporters', 'MongoDB' collections line, 'OpenAPI contract' transporter sentences and 'Soft delete (tombstones)' transporter sentences. The slice is one HTTP resource with no views: the record and its 17 stored fields, the 12 request fields with every constraint and message, the PRIVATE/COMMERCIAL type, the approval number rule and the Northern Ireland country rule, the 16-field response, the 5 operations (list, create, get, replace, soft delete) with status codes and bodies, the list's paging, q over 7 fields, countryCode, type and searchType filters and their 400s, newest-first order, soft delete and tombstones, organisation scoping, the org_status_created index, expiry stamping, metrics and logging. The repo moved from 73c1f6d to e8a4bbc since the last extract, but no file in this slice changed, so every earlier claim was re-checked against the code and kept; four new claims add what the earlier extract left out.",
   "claims": [
     {
       "id": "repo-addressbook-p4-001",
@@ -837,6 +837,42 @@
       "quote": "The soft-delete tombstone is a derived {@code deleted} boolean, never the internal status\n * enum.",
       "confidence": "inferred",
       "note": "Inferred from the request and response fields: no approval status, verification or expiry date is exposed."
+    },
+    {
+      "id": "repo-addressbook-p4-095",
+      "statement": "A request with no type but with an approval number is refused on type and also on approvalNumber with the private message, because the approval rule treats any type other than COMMERCIAL as private.",
+      "kind": "rule",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterApprovalRequirementValidator.java:14-21",
+      "quote": "boolean isCommercial = request.type() == TransporterType.COMMERCIAL;",
+      "confidence": "inferred",
+      "note": "Inferred from the validator: a null type is not COMMERCIAL, so a non-blank approval number reports \"A private transporter must not have an approval number\". The commercial country check is likewise skipped when the type is missing. No test drives this case."
+    },
+    {
+      "id": "repo-addressbook-p4-096",
+      "statement": "The service never removes a transporter document: the transporter repository offers only save and find by id within an organisation, so delete is always a soft delete.",
+      "kind": "constraint",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterRepository.java:7-12",
+      "quote": "Transporter save(Transporter transporter);\n\n  Optional<Transporter> findByIdAndOrganisationId(String id, String organisationId);",
+      "confidence": "inferred",
+      "note": "Inferred from the repository extending the bare Repository interface with no delete method. Removal by a non-prod expiry index is part 3's question (see repo-addressbook-p4-087)."
+    },
+    {
+      "id": "repo-addressbook-p4-097",
+      "statement": "Every transporter read and write looks the transporter up by its id and the caller's organisation together, so a transporter is never fetched by id alone.",
+      "kind": "rule",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterService.java:147-149,163-168,186-190",
+      "quote": "return repository.findByIdAndOrganisationId(id, organisationId);",
+      "confidence": "verbatim",
+      "note": "get, update and delete all use findByIdAndOrganisationId; the list query passes the organisation id to the shared organisation-scoped list (TransporterListQuery: \"the query never reads another organisation\")."
+    },
+    {
+      "id": "repo-addressbook-p4-098",
+      "statement": "The README's worked example creates a commercial transporter named Lough Neagh Livestock Ltd at 4 Quay Road, Belfast, BT1 3LG, country GB-NIR, with approval number UK/BELF/T2/00104115.",
+      "kind": "data",
+      "ref": "README.md:230-247",
+      "quote": "\"name\": \"Lough Neagh Livestock Ltd\",\n    \"addressLine1\": \"4 Quay Road\",\n    \"townOrCity\": \"Belfast\",\n    \"postcode\": \"BT1 3LG\",\n    \"countryCode\": \"GB-NIR\",",
+      "confidence": "verbatim",
+      "note": "Example data only, sent with the Trade-Imports-Organisation-Id header to POST /organisation/{orgId}/transporters."
     }
   ]
 }

@@ -342,11 +342,16 @@ const describeSplitOff = (backlog) => {
   if (!themes.length) return []
   return [
     `${countOf(backlog.coveredBySplitOff, 'more requirement')} ${backlog.coveredBySplitOff === 1 ? 'is' : 'are'} covered by ${countOf(themes.length, 'theme')} split off early, each built on its own branch:`,
-    ...themes.map((theme) => {
-      const changes = splitOffChanges(theme)
-      return `  ${theme.theme} on ${theme.branch}${changes.length ? `. For that branch: ${changes.join('; ')}` : ''}`
-    })
+    ...themes.map(describeSplitOffTheme)
   ]
+}
+
+const describeSplitOffTheme = (theme) => {
+  if (theme.closed) {
+    return `  ${theme.theme} on ${theme.branch}, closed on ${theme.closed}${theme.released.length ? `. No longer held, so this backlog builds any still to build: ${theme.released.join(', ')}` : ''}`
+  }
+  const changes = splitOffChanges(theme)
+  return `  ${theme.theme} on ${theme.branch}${changes.length ? `. For that branch: ${changes.join('; ')}` : ''}`
 }
 
 const renderStamp = (result) =>

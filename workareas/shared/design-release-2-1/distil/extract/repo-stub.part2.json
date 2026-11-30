@@ -1,6 +1,6 @@
 {
   "source": "repo:stub",
-  "structure": "Part 2, the MDM countries endpoint and shared MDM plumbing. Read in full: stubs/mdm/countries/CountriesController.java (52 lines: one GET /mdm/geo/countries handler, the subscription-key header, the system and blocks parameters, the block filter), stubs/mdm/MdmStubResponses.java (14 lines: the header name and the trace header every MDM answer carries), utils/FileUtils.java (30 lines: loads a saved JSON response from the classpath), the tests CountriesControllerTest (7 tests, one parameterised over two blank values), FileUtilsTest (5 tests, two of them about the ports file, claimed here only as what this test class proves), and the helpers MdmStubWebMvcTest, MdmStubRequests and MdmStubResponseMatchers; application.yml's stub-latency block (the mdm and trade-token integrations); README.md's latency-profiles integrations table and its MDM countries and border control posts section. Covered: the countries route and its inputs, the blocks filter rules, the trace header, file loading and its failure, every test as what it proves, and the MDM integration's paths, interface name, owner and latency defaults. Not covered here: the country records' content beyond what the tests assert (parts 3 to 5) and the ports endpoint (part 6).",
+  "structure": "Part 2 read in full, at repos/trade-imports-stub main c7409f0: CountriesController.java (52 lines, GET /mdm/geo/countries with the subscription-key header, the ignored system parameter and the blocks filter), MdmStubResponses.java (the shared subscription-key header name and the x-ms-middleware-request-id trace header), FileUtils.java (classpath JSON loader and its failure path), the tests CountriesControllerTest (7 tests, one parameterised over blank values), FileUtilsTest (5 tests) and the helpers MdmStubWebMvcTest, MdmStubRequests and MdmStubResponseMatchers, application.yml lines 121-137 (the mdm latency integration: interface name, owner, service-level source, agreed, last-conformed, profile, paths, SLA targets) and README.md lines 11-16 (integrations table) and 82-86 (MDM countries and border control posts). Every kept claim p2-001 to p2-041 still says the same thing against this commit, so all are kept; two new claims add the README's per-integration latency profile and the wildcard form of the species path in the latency config. Country records themselves are parts 3 to 5 and the ports endpoint part 6; FileUtilsTest's ports and Spain assertions are claimed here only as what that test proves.",
   "claims": [
     {
       "id": "repo-stub-p2-001",
@@ -343,6 +343,23 @@
       "ref": "application.yml:126",
       "quote": "last-conformed: ${STUB_LATENCY_MDM_LAST_CONFORMED:}",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-stub-p2-042",
+      "statement": "The stub gives each of the integrations trade-imports-reference-data calls (trade-token and mdm) its own latency profile.",
+      "kind": "non-functional",
+      "ref": "README.md:11",
+      "quote": "This stub stands in for two integrations that `trade-imports-reference-data` calls, and gives each its own latency profile:",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-stub-p2-043",
+      "statement": "The mdm latency configuration names the species path with a wildcard segment, /mdm/trade/product/commodities/*/species, so every commodity code shares the mdm latency profile.",
+      "kind": "non-functional",
+      "ref": "src/main/resources/application.yml:133",
+      "quote": "- /mdm/trade/product/commodities/*/species",
+      "confidence": "verbatim",
+      "note": "The README integrations table writes the same path as {code}; the * form is how the config matches it."
     }
   ]
 }

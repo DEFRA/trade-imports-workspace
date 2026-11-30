@@ -3,7 +3,7 @@
   "requirements": [
     {
       "id": "req-1871",
-      "statement": "trade-imports-stub's address lookup simulator answers GET /simulator/address-lookup/v2.1/addresses with optional postcode or find (postcode winning when both are sent), a 400 'Either postcode or find is required' when neither is sent, and exactly and case-sensitively matched reserved terms: SW1A 1AA, 'Buckingham Palace' and 'Downing Street' give the three London fixtures shaped as the real gateway's dev response; ZZ1 1ZZ a 204; QQ1 1QQ a 400; XX1 1XX a 503; YY1 1YY an HTML 200; TT1 1TT the three fixtures after 15 seconds; anything else a 200 with no results. Before any of that it checks the bearer's scheme, RSA signature, api:// audience and expiry only, and answers a failed check with the gateway's exact 401 body and no WWW-Authenticate header.",
+      "statement": "trade-imports-stub's address lookup simulator answers GET /simulator/address-lookup/v2.1/addresses with optional postcode or find (postcode winning when both are sent, and an empty postcode= counting as sent, giving a 200 with no results), a 400 'Either postcode or find is required' when neither is sent, and exactly and case-sensitively matched reserved terms: SW1A 1AA, 'Buckingham Palace' and 'Downing Street' give the three London fixtures shaped as the real gateway's dev response; ZZ1 1ZZ a 204; QQ1 1QQ a 400; XX1 1XX a 503; YY1 1YY an HTML 200; TT1 1TT the three fixtures after 15 seconds; anything else a 200 with no results. Before any of that it checks the bearer's scheme, RSA signature, api:// audience and expiry only, accepting any issuer or subject, and answers a failed or unreadable check with the gateway's exact 401 body and no WWW-Authenticate header.",
       "why": "It stands in for the address lookup on the local stack and will answer the address search once the search is built; nothing in the design changes it.",
       "claims": [
         "repo-stub-p1-001",
@@ -39,7 +39,6 @@
         "repo-stub-p1-031",
         "repo-stub-p1-031-m1",
         "repo-stub-p1-032",
-        "repo-stub-p1-032-m1",
         "repo-stub-p1-033",
         "repo-stub-p1-034",
         "repo-stub-p1-035",
@@ -58,11 +57,14 @@
         "repo-stub-p1-050",
         "repo-stub-p1-051",
         "repo-stub-p1-052",
-        "repo-stub-p1-053"
+        "repo-stub-p1-053",
+        "repo-stub-p1-005-m1",
+        "repo-stub-p1-029-m1",
+        "repo-stub-p1-055"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-stub-p1-001 to p1-037 describe the simulator as built, and the tests in repo-stub-p1-040 to p1-053 prove it.",
+      "deltaNote": "repo-stub-p1-001 to p1-037, with p1-005-m1, p1-029-m1 and p1-055, describe the simulator as built, and the tests in repo-stub-p1-040 to p1-053 prove it.",
       "conflicts": []
     },
     {
@@ -91,7 +93,10 @@
         "ruling-sam-2026-11-09-p1-002",
         "ruling-sam-2026-10-09-p1-178",
         "repo-insfrontend-p8-002",
-        "repo-insfrontend-p8-004"
+        "repo-insfrontend-p8-004",
+        "ruling-sam-2026-11-09-p1-014",
+        "ruling-sam-2026-10-09-p1-179",
+        "ruling-sam-2026-10-09-p1-181"
       ],
       "status": "adopted",
       "delta": "new",
@@ -301,11 +306,11 @@
       "why": "The GOV.UK error pattern the design and the rest of the service use.",
       "claims": [
         "prototype-dr2-1-source-p17-027",
-        "repo-insfrontend-p8-011-m1"
+        "repo-insfrontend-p8-011"
       ],
       "status": "adopted",
       "delta": "new",
-      "deltaNote": "The spike shows its error only on the input, with no error summary, no title prefix and the input emptied (repo-insfrontend-p8-011-m1); the spike stays as it is.",
+      "deltaNote": "The spike shows its empty-term error 'Enter a postcode or an address to search for' on the input (repo-insfrontend-p8-011); the spike stays as it is.",
       "conflicts": [
         "c-507"
       ],
@@ -552,7 +557,7 @@
     },
     {
       "id": "req-2830",
-      "statement": "The INS front door's address lookup spike page at /address-lookup-spike exists only in dev and local, with maturity 'exploring', titled and headed 'Address lookup spike' with a caption saying it is temporary and saves nothing, laid out full width, linked from no page and with no links of its own, and it saves nothing to the address book or the session.",
+      "statement": "The INS front door's address lookup spike page at /address-lookup-spike exists only in dev and local, with maturity 'exploring', titled and headed 'Address lookup spike' with a caption saying it is temporary and saves nothing, linked from no page and with no links of its own, every form on it carrying the CSRF crumb, and it saves nothing to the address book or the session.",
       "why": "Today's spike, which the programme leaves as it is until the address lookup is a real feature.",
       "claims": [
         "repo-insfrontend-p8-001",
@@ -560,7 +565,6 @@
         "repo-insfrontend-p8-003",
         "repo-insfrontend-p8-004",
         "repo-insfrontend-p8-005",
-        "repo-insfrontend-p8-005-m1",
         "repo-insfrontend-p8-006",
         "repo-insfrontend-p8-007",
         "repo-insfrontend-p8-028",
@@ -578,7 +582,7 @@
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p8-001 to p8-007 and p8-005-m1 describe the page as built, with draft Welsh copy in p8-070 to p8-080.",
+      "deltaNote": "repo-insfrontend-p8-001 to p8-007 and p8-028 describe the page as built, with draft Welsh copy in p8-070 to p8-080.",
       "conflicts": []
     },
     {
@@ -646,7 +650,7 @@
     },
     {
       "id": "req-2833",
-      "statement": "After 'Use this address' the spike shows the chosen result mapped onto the address book's fields (address line 1, address line 2, town or city, county, postcode and country, '—' when empty), what the lookup could not fill, and the raw result as JSON.",
+      "statement": "After 'Use this address' the spike shows the chosen result mapped onto the address book's fields (address line 1, address line 2, town or city, county, postcode and country, '—' when empty, with any missing or blank part dropped from a composed line so no stray separator appears), a 'What the lookup could not fill:' inset that shows for every mapped result, and the raw result as JSON.",
       "why": "Today's spike mapping display, which the programme leaves as it is.",
       "claims": [
         "repo-insfrontend-p8-047",
@@ -658,11 +662,13 @@
         "repo-insfrontend-p8-053",
         "repo-insfrontend-p8-054",
         "repo-insfrontend-p8-058",
-        "repo-insfrontend-p8-059"
+        "repo-insfrontend-p8-059",
+        "repo-insfrontend-p8-049-m1",
+        "repo-insfrontend-p8-054-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p8-047 to p8-054, p8-058 and p8-059 describe the mapping display as built.",
+      "deltaNote": "repo-insfrontend-p8-047 to p8-054, p8-049-m1, p8-054-m1, p8-058 and p8-059 describe the mapping display as built.",
       "conflicts": []
     },
     {
@@ -687,10 +693,9 @@
     },
     {
       "id": "req-2835",
-      "statement": "The spike's own gaps are left as they are: its empty-term error has no error summary or title prefix and empties the input, its mapping-gap messages are hard-coded English with no Welsh version, and its Welsh copy is an unreviewed machine draft.",
+      "statement": "The spike's own gaps are left as they are: its mapping-gap messages are hard-coded English with no Welsh version, and its Welsh copy is an unreviewed machine draft.",
       "why": "Gaps in a dev and local spike that no designed page uses and this programme does not fix; they go to the report.",
       "claims": [
-        "repo-insfrontend-p8-011-m1",
         "repo-insfrontend-p8-055",
         "repo-insfrontend-p8-056",
         "repo-insfrontend-p8-057",
@@ -699,7 +704,7 @@
       ],
       "status": "out-of-scope",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p8-011-m1, p8-055 to p8-057, p8-069 and p8-081.",
+      "deltaNote": "repo-insfrontend-p8-055 to p8-057, p8-069 and p8-081.",
       "conflicts": []
     },
     {

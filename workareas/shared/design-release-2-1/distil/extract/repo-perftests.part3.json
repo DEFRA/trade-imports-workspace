@@ -1,6 +1,6 @@
 {
   "source": "repo:perftests",
-  "structure": "Part 3, live-animals journey pages. Read in full: src/k6/live-animals.js (the LIVE_ANIMALS_STEPS draft list of 12 steps, reEdit, amendEdit, planFor), src/k6/live-animals.test.js (2 tests), src/k6/journey-pages.js (save check, choice readers, page path, party picker with worst-case search, reachAndSubmit), src/k6/documents.js (accompanying-documents upload to cdp-uploader and scan-status poll), src/lib/form-fill.js and its test (blank-field fill rules, select options, species filter, d/m/yyyy date text), src/lib/forms.js and its test (hidden fields, prefilled fields, urlencoded body), src/lib/documents.js and its test (PDF and JPEG bytes, sizes, filenames, scan status settled and rejected), src/config/test-data.js (commodity search, worst-case search length, document issue date, scan poll and timeout, scan allowance, local stand-ins; its plants origins and potato arrival time belong to the plants journey, outside this source's scope) and the 'live-animals' entry of STEP_ENDPOINTS in src/config/journey-endpoints.js. Covered, in step order: origin, commodities (search then species), import-reason, consignment-details, commodities/identification, additional-details, accompanying-documents (upload and scan), addresses (5 party pickers), cph-number, port-of-entry, transit-countries (add then save), transporters; then reEdit, amendEdit and planFor, the endpoint tag names and the form-fill mechanics the steps rely on. Every path is relative to the notification base, which part 2 claims. The scripts read form names, option values and two radio labels; they read no headings, hints or error messages.",
+  "structure": "Part 3 read in full, at the repo's current HEAD: src/k6/live-animals.js (235 lines), live-animals.test.js, journey-pages.js (167), documents.js (149), src/lib/form-fill.js (133) and its test, forms.js (52) and its test, lib/documents.js (95) and its test, src/config/test-data.js (74), and the 'live-animals' entry of STEP_ENDPOINTS in src/config/journey-endpoints.js. None of these files has changed since the earlier extract's commit except journey-endpoints.js, whose one new line is the shared 'amendSave' endpoint that part 2 claims, so every earlier claim in this slice is kept under its id. Layout: LIVE_ANIMALS_STEPS holds the 12 draft steps in order (origin, commodities with its 'Bos taurus' search and species pick under code 0102, import-reason, consignment-details and commodities/identification filled by the blank-field rules, additional-details by labelled choice, the documents step at accompanying-documents with upload and scan-status poll, addresses with the five party pickers and the worst-case search, cph-number, port-of-entry, transit-countries with its add action, transporters), then reEdit, amendEdit and planFor. journey-pages.js holds the shared step mechanics (page path, saved check, labelled-choice pick, party picker); form-fill.js and forms.js hold the field-answer rules, date format and form encoding; lib/documents.js the file kinds, sizes and scan-status rules; test-data.js the commodity search, the 255-character search length, the document issue date, scan poll and timeout, the scan allowance and the local stand-in caveat. Claims cover every step's path, fields, values, choices, actions and landing check, the endpoint names, the unit tests, and a gap for the page wording the scripts never read.",
   "claims": [
     {
       "id": "repo-perftests-p3-001",
@@ -757,6 +757,50 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked in every file in this part's read list. The only checks are on status, redirects and landing URL."
+    },
+    {
+      "id": "repo-perftests-p3-091",
+      "statement": "Each uploaded document's file kind is drawn at random from the journey model's documentTypes, and its size from the journey model's documentKilobytes range.",
+      "kind": "behaviour",
+      "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:45-56",
+      "quote": "const { documentTypes, documentKilobytes } = context.journeyModel\n  const kind = valueAtRandom(documentTypes, context.random())\n  const size = documentSizeBytes(documentKilobytes, context.random())",
+      "confidence": "verbatim",
+      "note": "mechanism: chooses the test file's kind and size for each upload; the journey model's values sit outside this part."
+    },
+    {
+      "id": "repo-perftests-p3-092",
+      "statement": "The walker polls the scan status only after an upload counts as done, timing the scan from the moment the upload response landed.",
+      "kind": "behaviour",
+      "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:62-82,100-104",
+      "quote": "(uploaded) => {\n      if (isUploaded(context, uploaded)) {\n        awaitScan(context, uploaded)\n      }\n    }",
+      "confidence": "verbatim",
+      "note": "mechanism: the scan duration is Date.now() - landed.receivedAt."
+    },
+    {
+      "id": "repo-perftests-p3-093",
+      "statement": "The run checks each upload with a check named 'document uploaded' and each scan with a check named 'document scan settled'.",
+      "kind": "rule",
+      "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:83-86,107-109",
+      "quote": "'document scan settled': isScanned,",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-perftests-p3-094",
+      "statement": "A generated document is never shorter than its file kind's header and trailer: a JPEG asked for at 1 byte comes out at 22 bytes.",
+      "kind": "behaviour",
+      "ref": "repos/trade-imports-performance-tests/src/lib/documents.js:56-65; src/lib/documents.test.js:'raises a size smaller than the header and trailer to hold both'",
+      "quote": "const length = Math.max(size, header.length + trailer.length)",
+      "confidence": "verbatim",
+      "note": "mechanism: sizes the test file's bytes."
+    },
+    {
+      "id": "repo-perftests-p3-095",
+      "statement": "The commodities page's species choices are checkboxes, so the walker reads their values as a checkbox group.",
+      "kind": "data",
+      "ref": "repos/trade-imports-performance-tests/src/lib/form-fill.js:115",
+      "quote": "@param {string[]} speciesValues - Species checkbox values, each `<commodity code>|<Latin name>`.",
+      "confidence": "verbatim",
+      "note": "Read from the helper's doc comment; the step itself reads any input named 'species' (choiceValues), radio or checkbox."
     }
   ]
 }

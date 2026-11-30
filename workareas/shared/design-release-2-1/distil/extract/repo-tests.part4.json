@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 4 read, at the tests repo's HEAD c433e6b, the animals e2e/features README and the 20 flat feature specs it names (transit-means, additional-details, CPH, package-count, reason-purpose, commercial and private transporter scope; animal identifiers conditional and cap; arrival date out of window; port-of-entry select; country-of-origin type-ahead; hub groups and check-your-answers rows; change from check your answers; save and return to overview; task-page exits; reference strip; addresses task completion; headers; all operators), with the page objects, domain constants, flows, fixture and utils they rest on. Since the earlier extract (c293b05) the contact address page has been removed from the journey: the overview now has five numbered groups ending at 5. Addresses, check your answers five sections and no Contact address card, Continue on consignment addresses reaches check your answers, the Save and continue walk ends at consignment addresses, and the contact address Change-link test is gone. Claims cover each scope rule (transit countries for rail and road only, unweaned animals, CPH, number of packages, purpose in the internal market, commercial and private transporter wipes), the identifier panels per species and the identifier cap with its error, the 7-day past arrival-date window and its error, the overview groups, rows, statuses and buttons, every check-your-answers card and row asserted, the Change links and trails, save and return to overview refusals, cancel versus save exits, the reference strip, the CSP header, the port and country type-aheads with their announcements and no-JavaScript fallback, and gaps where the suite proves a rule by one example only or not at all.",
+  "structure": "Part 4, animals e2e/features: journey scope, conditional rules and overview navigation. Read, at the tests repo's HEAD de87883 (main, 30 November 2026), the animals e2e/features README and the 20 flat feature specs it covers (transit-means, additional-details, CPH, package-count, reason-purpose, commercial and private transporter scope; animal identifiers conditional and cap; arrival date out of window; port-of-entry select; country-of-origin type-ahead; hub groups and check-your-answers rows; change from check your answers; save and return to overview; task-page exits; reference strip; addresses task completion; headers; all operators), with the page objects, domain constants, flows, fixture and utils they rest on. Since the earlier extract (c433e6b) none of the 20 specs, the README or the constants changed. Five support files moved: the overview page object gained named Animals summary and Packages summary region locators, the base page gained the stale-action and any notification banner locators, the summary list helper gained a row-by-key locator, the animals page index gained the notification amend page, and the seeded journey gained a seeded change of origin to France; all serve other parts' amend, delete and copy specs, so only line references in this part shifted. Claims cover each scope rule (transit countries for rail and road only, unweaned animals, CPH, number of packages, purpose in the internal market, commercial and private transporter wipes), the identifier panels per species and the identifier cap with its error, the 7-day past arrival-date window and its error, the overview's five numbered groups, rows, statuses, buttons and the two commodity total regions, every check-your-answers card and row asserted, the Change links and trails, save and return to overview refusals, cancel versus save exits, the reference strip, the CSP header, the port and country type-aheads with their announcements and no-JavaScript fallback, and gaps where the suite proves a rule by one example only or not at all.",
   "claims": [
     {
       "id": "repo-tests-p4-001",
@@ -689,7 +689,7 @@
       "id": "repo-tests-p4-085",
       "statement": "The overview heads its task list \"Notification task list\" as a visible level-2 heading.",
       "kind": "copy",
-      "ref": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts:26; page-objects/shared/base-page.ts:30,265-267",
+      "ref": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts:26; page-objects/shared/base-page.ts:30,273-275",
       "quote": "export const TASK_LIST_NAME = 'Notification task list';",
       "confidence": "verbatim"
     },
@@ -755,7 +755,7 @@
       "id": "repo-tests-p4-093",
       "statement": "The overview is headed \"Overview\" at level 1, and each task row carries a status beside its link.",
       "kind": "copy",
-      "ref": "page-objects/animals/overview-page.ts:9-11,45-54",
+      "ref": "page-objects/animals/overview-page.ts:9-11,53-62",
       "quote": "return this.page.getByRole('heading', { level: 1, name: 'Overview' });",
       "confidence": "verbatim"
     },
@@ -1169,7 +1169,7 @@
       "id": "repo-tests-p4-146",
       "statement": "A notification page's address is the set base, then /notifications/, then the reference number, then the page's own slug; the trail a trader came by is carried as a from query after it.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:25,32-35,333-351",
+      "ref": "page-objects/shared/base-page.ts:25,32-35,341-359",
       "quote": "expectedUrl(referenceNumber: string): string {\n    const suffix = this.slug ? `/${this.slug}` : '';\n    return `${this.setBase}/notifications/${referenceNumber}${suffix}`;\n  }",
       "confidence": "verbatim"
     },
@@ -1177,7 +1177,7 @@
       "id": "repo-tests-p4-184",
       "statement": "The live-animals journey's page slugs are origin, commodities, consignment-details, commodities/identification, import-reason, additional-details, port-of-entry, transit-countries, transporters, accompanying-documents, cph-number, permanent-address, addresses, the five party pickers (consignors/select, destinations/select, place-of-origin/select, consignees/select, importers/select), notification-view, declaration and confirmation, and the overview has no slug of its own.",
       "kind": "behaviour",
-      "ref": "page-objects/animals/overview-page.ts:5-7; page-objects/animals/index.ts:28-63; flows/animals/seed-form-steps.ts:86-203",
+      "ref": "page-objects/animals/overview-page.ts:5-7; page-objects/animals/index.ts:29-65; flows/animals/seed-form-steps.ts:86-203",
       "quote": "const continueToCheckYourAnswersSteps = (): SeedStep[] => [\n  { slug: 'accompanying-documents', form: {} },\n  { slug: 'addresses', form: {} },\n];",
       "confidence": "verbatim",
       "note": "The arrival details page's slug is port-of-entry and the check-your-answers page's is notification-view. No contact address page object or slug remains."
@@ -1186,7 +1186,7 @@
       "id": "repo-tests-p4-148",
       "statement": "The overview's task statuses are read as the text beside each task link, with To do and Complete the values the suite asserts.",
       "kind": "behaviour",
-      "ref": "page-objects/animals/overview-page.ts:45-59; tests/animals/e2e/features/save-and-return-to-overview.spec.ts:10",
+      "ref": "page-objects/animals/overview-page.ts:53-67; tests/animals/e2e/features/save-and-return-to-overview.spec.ts:10",
       "quote": "const TO_DO = 'To do';",
       "confidence": "verbatim"
     },
@@ -1260,7 +1260,7 @@
       "id": "repo-tests-p4-157",
       "statement": "A notification is created by posting to the live-animals notifications path, which answers with a redirect to the new notification's origin page carrying its reference.",
       "kind": "integration",
-      "ref": "flows/animals/seeded-journey.ts:24-52",
+      "ref": "flows/animals/seeded-journey.ts:29-57",
       "quote": "export const CREATE_PATH = `${SET_BASES.liveAnimals}/notifications`;\nexport const CREATED_AT_ORIGIN = new RegExp(`^${CREATE_PATH}/(?<referenceNumber>[^/?]+)/origin${OPTIONAL_RETURN_AND_TRAIL_PATTERN}$`);",
       "confidence": "verbatim",
       "note": "mechanism: the seeded journey posts each page's form directly to build a draft; it is how the suite seeds a one-page assertion rather than a page a trader sees."
@@ -1269,7 +1269,7 @@
       "id": "repo-tests-p4-158",
       "statement": "Every journey page carries a concurrency token, and the declaration is posted against the token the review page rendered.",
       "kind": "constraint",
-      "ref": "flows/animals/seeded-journey.ts:26-34,99-113",
+      "ref": "flows/animals/seeded-journey.ts:31-39,104-118",
       "quote": "throw new Error(`The ${slug} page rendered no concurrencyToken field, so there is nothing to declare against.`);",
       "confidence": "verbatim",
       "note": "mechanism: read from the seeded journey's form posting, which has to find the token the page rendered."
@@ -1338,7 +1338,7 @@
       "id": "repo-tests-p4-166",
       "statement": "Opening the overview, a question page or check your answers requires a signed-in trader, and a trader whose identity has more than one organisation is asked which to use.",
       "kind": "constraint",
-      "ref": "page-objects/shared/base-page.ts:179-249,371-380",
+      "ref": "page-objects/shared/base-page.ts:187-257,379-388",
       "quote": "throw new Error('Signed-in identity has more than one organisation but no organisationSbi was provided to select one.');",
       "confidence": "verbatim"
     },
@@ -1346,7 +1346,7 @@
       "id": "repo-tests-p4-167",
       "statement": "A notification page offers either an overview-worded or a hub-worded pair of exits: Save and return to overview with Cancel and return to overview, or Save and return to hub with Cancel and return to hub, and a Cancel and return to dashboard button.",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:313-331",
+      "ref": "page-objects/shared/base-page.ts:321-339",
       "quote": "get cancelAndReturnToHub(): Locator {\n    return this.page.getByRole('link', { name: 'Cancel and return to hub', exact: true });\n  }",
       "confidence": "verbatim",
       "note": "The specs in this slice drive the overview-worded pair and the dashboard button; no animals flow or spec in this slice uses the hub-worded pair, which the shared page object still names."
@@ -1355,7 +1355,7 @@
       "id": "repo-tests-p4-168",
       "statement": "A refused page shows a GOV.UK error summary whose links name each problem, and a field error is shown beside the field under the id <field>-error.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:85-136,277-279; page-objects/shared/type-ahead.ts:50-52",
+      "ref": "page-objects/shared/base-page.ts:93-144,285-287; page-objects/shared/type-ahead.ts:50-52",
       "quote": "errorSummaryLink(message: string | RegExp): Locator {\n    return this.errorSummary.getByRole('link', { name: message, exact: true });\n  }",
       "confidence": "verbatim"
     },

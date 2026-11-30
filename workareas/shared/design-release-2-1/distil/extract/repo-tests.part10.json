@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 10: the animals accessibility suite. Read in full: the 12 spec files under tests/animals/a11y (notification-journey-initial-state, -filled-state, -error-state, -conditional-pages, -viewports, notification-dashboard-views, notification-dashboard-viewports, notification-view-states, notification-lifecycle-states, notification-address-edit, sign-in, a11y-scan-detects-violations), tests/animals/a11y/README.md, the a11y fixture (fixtures/a11y.ts), its helpers (utils/a11y-utils.ts, utils/a11y-exclusions.ts, utils/narrow-page-scan.ts), docs/a11y.md, the animals and shared page-object registries (page-objects/animals/index.ts, page-objects/shared/index.ts) and the animals journey flow (flows/animals/journey.ts, 1,063 lines) for the to* methods the a11y specs reach pages through. The 12 specs hold 16 literal test() declarations and run 18 tests, because notification-journey-viewports.spec.ts and notification-dashboard-viewports.spec.ts each loop one test over two narrow viewports. Every spec puts its tests in a describe titled `Accessibility ${WCAG_STANDARD.name}` tagged @a11y, and every scan goes through the runA11yScan fixture, except the scanner self-test, which calls scanPage directly. Laid out as: three specs that each walk the whole live-animals journey once and scan every page in one state (initial load, after user input, with validation errors shown); one spec for the reason-gated and multi-species conditional pages; two specs that re-scan at 320x568 and 568x320; two for the live-animals notification list (default, sorted, 404, searched, paginated, and the list at both narrow viewports); one for the check-your-answers and notification view states; one for the cancel-amendment and delete lifecycle pages and their success banners; one for the consignment addresses page and the copied-address edit page; one for the unauthorised sign-in error page from a cold start; and one that proves the scanner and the fixture fail a page that has a violation. Covered: every test by title; every page and state scanned; both narrow viewports with their sizes and stated reasons; the WCAG 2.2 AA tag set; the three exclusions (two conditional-reveal radio selectors and the accompanying documents file upload button) with the upstream reasons given for them; the fixture's timeout, artefact and no-scan guards; and the pages the journey flow reaches that no scan covers (permanent address, four of the five party pickers, four of the five party edit pages, the sign-in and organisation-picker pages, and the INS add-address hand-off from a party picker). The contact address page no longer appears anywhere in this slice: no page object, no overview task and no scan. The germinal-products set has no spec in this folder.",
+  "structure": "Part 10, the animals accessibility suite, read in full at repos/trade-imports-ins-tests main de87883 (30 November 2026): the folder README, all 12 specs under tests/animals/a11y, the scan fixture fixtures/a11y.ts (the WCAG 2.2 AA standard and its five axe tags, the two narrow viewports, the five-minute timeout, the no-scan guard and the combined failure report), utils/a11y-utils.ts (the axe scan, its options, the injected faults and the report format), utils/a11y-exclusions.ts (three excluded selectors), utils/narrow-page-scan.ts (the sideways-scroll check), docs/a11y.md (why each exclusion exists), the animals and shared page-object registries, and flows/animals/journey.ts (the to* methods the specs reach pages through, and the shared review scan step). The 12 specs hold 16 tests: three whole-journey walks (initial, filled, error), two conditional-page tests, two narrow-viewport journey tests generated from one body, three notification list tests, two narrow-viewport list tests generated from one body, one review-states test, one lifecycle test, one address edit test, one unauthorised page test and two scanner self-tests. Claims run in that order: suite-wide rules and the fixture first, then the exclusions and viewports, then each spec's test and every scan step in it, then the gaps where a page the journey walks is not scanned. What moved since the last extract (27 November, c433e6b): EUDPA-845 added the amend confirmation page between the list's Amend action and the amend review, so the lifecycle test now scans it, its title names six pages, and the state after cancelling an amendment is described as the notification restored to submitted rather than a success banner; the submitted view's Delete control moved into the view header.",
   "claims": [
     {
       "id": "repo-tests-p10-001",
@@ -1059,8 +1059,9 @@
       "statement": "The notification view is scanned in its read-only submitted state, once its Delete control is on screen.",
       "kind": "behaviour",
       "ref": "tests/animals/a11y/notification-view-states.spec.ts:30-33",
-      "quote": "await test.step('Submitted view (read-only)', async () => {\n      await animalsPages.notificationView.open(submittedReference);\n      await animalsPages.notificationView.btnDelete.waitFor();\n      await runA11yScan();",
-      "confidence": "verbatim"
+      "quote": "await test.step('Submitted view (read-only)', async () => {\n      await animalsPages.notificationView.open(submittedReference);\n      await animalsPages.notificationView.viewHeader.btnDelete.waitFor();\n      await runA11yScan();",
+      "confidence": "verbatim",
+      "note": "The Delete control is located in the view's header (viewHeader.btnDelete)."
     },
     {
       "id": "repo-tests-p10-125",
@@ -1071,34 +1072,50 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-tests-p10-126",
-      "statement": "The suite proves the cancel-amendment and delete confirmation pages have no accessibility violations.",
+      "id": "repo-tests-p10-168",
+      "statement": "The suite proves the amend confirmation page, the overview, the notification view and the cancel-amendment confirmation while amending, the delete confirmation, and the notification list after deleting have no accessibility violations, in one test.",
       "kind": "behaviour",
       "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:4",
-      "quote": "test('the cancel-amendment and delete confirmation pages have no accessibility violations', async ({",
+      "quote": "test('the amend confirmation, Overview, the notification view, the cancel-amendment confirmation, the delete confirmation and the dashboard after deleting have no accessibility violations', async ({",
       "confidence": "verbatim"
     },
     {
       "id": "repo-tests-p10-127",
       "statement": "The lifecycle states are reached by submitting a notification through the user interface and then finding it on the list by its reference number.",
       "kind": "behaviour",
-      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:12-18",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:12-17",
       "quote": "await animalsJourney.submitNotification();\n    const { referenceNumber } = journeyContext;",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-tests-p10-128",
-      "statement": "The overview is scanned while a submitted notification is being amended, reached from the list's Amend action.",
+      "id": "repo-tests-p10-170",
+      "statement": "The amend confirmation page is scanned, reached from the notification list's Amend action after searching for the submitted notification's reference.",
       "kind": "behaviour",
-      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:16-22",
-      "quote": "await animalsPages.dashboard.amend(referenceNumber).click();\n      await animalsPages.notificationView.heading.waitFor();\n      await animalsPages.overview.open(referenceNumber);\n      await animalsPages.overview.heading.waitFor();\n      await runA11yScan();",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:16-20",
+      "quote": "await animalsPages.dashboard.open();\n      await animalsPages.dashboard.searchForReference(referenceNumber);\n      await animalsPages.dashboard.amend(referenceNumber).click();\n      await animalsPages.notificationAmend.heading.waitFor();\n      await runA11yScan();",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p10-172",
+      "statement": "Confirming on the amend confirmation page opens the notification view, the amend review.",
+      "kind": "behaviour",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:21-22",
+      "quote": "await animalsPages.notificationAmend.confirmAmend.click();\n      await animalsPages.notificationView.heading.waitFor();",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p10-169",
+      "statement": "The overview is scanned while a submitted notification is being amended, opened by its reference once the amend has been confirmed.",
+      "kind": "behaviour",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:23-25",
+      "quote": "await animalsPages.overview.open(referenceNumber);\n      await animalsPages.overview.heading.waitFor();\n      await runA11yScan();",
       "confidence": "verbatim"
     },
     {
       "id": "repo-tests-p10-129",
       "statement": "The notification view is scanned while the notification is being amended.",
       "kind": "behaviour",
-      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:23-25",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:26-28",
       "quote": "await animalsPages.notificationView.open(referenceNumber);\n      await animalsPages.notificationView.heading.waitFor();\n      await runA11yScan();",
       "confidence": "verbatim"
     },
@@ -1106,23 +1123,32 @@
       "id": "repo-tests-p10-130",
       "statement": "The \"Cancel this amendment?\" confirmation page is scanned, reached from the notification view's cancel-amendment control.",
       "kind": "behaviour",
-      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:26-28",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:29-31",
       "quote": "await animalsPages.notificationView.btnCancelAmend.click();\n      await animalsPages.notificationCancelAmend.heading.waitFor();\n      await runA11yScan();",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-tests-p10-131",
-      "statement": "The notification view is scanned showing its amendment-cancelled success banner, at the notification-view URL with cancelled=1.",
+      "id": "repo-tests-p10-173",
+      "statement": "Confirming on the cancel-amendment page returns the trader to the notification view at a URL ending /notification-view?cancelled=1.",
       "kind": "behaviour",
-      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:30-34",
-      "quote": "await pages.page.waitForURL(/\\/notification-view\\?cancelled=1$/);\n    });\n\n    await test.step('Amendment cancelled (success banner)', async () => {\n      await runA11yScan();",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:32-33",
+      "quote": "await animalsPages.notificationCancelAmend.confirm.click();\n      await pages.page.waitForURL(/\\/notification-view\\?cancelled=1$/);",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p10-171",
+      "statement": "The notification view is scanned in the state it returns to after an amendment is cancelled, the notification restored to submitted.",
+      "kind": "behaviour",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:36-38",
+      "quote": "await test.step('Notification restored to submitted after cancelling', async () => {\n      await runA11yScan();\n    });",
+      "confidence": "verbatim",
+      "note": "The step no longer names a success banner, and the spec asserts neither the presence nor the absence of one: whether a banner shows after cancelling is not proven here."
     },
     {
       "id": "repo-tests-p10-132",
       "statement": "The page headed \"Delete this notification?\" is scanned, reached from the list's Delete action after searching for the notification.",
       "kind": "behaviour",
-      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:38-42",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:40-45",
       "quote": "await animalsPages.dashboard.searchFor(referenceNumber);\n      await animalsPages.dashboard.delete(referenceNumber).click();\n      await pages.page.getByRole('heading', { name: 'Delete this notification?' }).waitFor();\n      await runA11yScan();",
       "confidence": "verbatim"
     },
@@ -1130,7 +1156,7 @@
       "id": "repo-tests-p10-133",
       "statement": "The notification list is scanned showing its deleted success banner, after the delete is confirmed.",
       "kind": "behaviour",
-      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:45-48",
+      "ref": "tests/animals/a11y/notification-lifecycle-states.spec.ts:48-51",
       "quote": "await test.step('Notification deleted (success banner)', async () => {\n      await animalsPages.deleteNotification.confirmDelete.click();\n      await animalsPages.dashboard.deletedBanner.waitFor();\n      await runA11yScan();",
       "confidence": "verbatim"
     },
@@ -1219,7 +1245,7 @@
       "id": "repo-tests-p10-145",
       "statement": "An accessibility spec reaches its pages through the animals journey flow's to* methods and the animals page objects, never through its own navigation, so a change to a page's route or heading is made in one place for the whole suite.",
       "kind": "non-functional",
-      "ref": "flows/animals/journey.ts:113-118; page-objects/animals/index.ts:28-64",
+      "ref": "flows/animals/journey.ts:113-118; page-objects/animals/index.ts:29-66",
       "quote": "export function createAnimalsPages(page: Page) {",
       "confidence": "inferred",
       "note": "Inferred from every a11y spec taking animalsJourney and animalsPages from the fixture and using only their methods; the one exception is the direct goto of an unknown path in the not-found step."
@@ -1246,7 +1272,7 @@
       "id": "repo-tests-p10-165",
       "statement": "No accessibility scan covers four of the five party edit pages: place of destination, place of origin, consignee and importer. Only the consignor edit page is scanned.",
       "kind": "behaviour",
-      "ref": "page-objects/animals/index.ts:45-49 against tests/animals/a11y/notification-address-edit.spec.ts:16-27",
+      "ref": "page-objects/animals/index.ts:46-50 against tests/animals/a11y/notification-address-edit.spec.ts:16-27",
       "quote": "",
       "confidence": "gap",
       "note": "Searched all 12 specs for destinationEdit, placeOfOriginEdit, consigneeEdit and importerEdit, with no match. The edit pages are built from one shared page object, so the consignor scan may stand for the others, but nothing in the slice says so."
@@ -1261,6 +1287,15 @@
       "note": "The spec is named sign-in.spec.ts but scans only pages.signInError.openUnauthorised(); searched all 12 specs for signIn, signOut and organisationPicker with no match."
     },
     {
+      "id": "repo-tests-p10-174",
+      "statement": "No accessibility scan covers the sign-out page, although the shared page-object registry holds one.",
+      "kind": "behaviour",
+      "ref": "page-objects/shared/index.ts:12 against tests/animals/a11y/sign-in.spec.ts:1-12",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Searched all 12 specs for signOut with no match."
+    },
+    {
       "id": "repo-tests-p10-166",
       "statement": "No accessibility scan covers the hand-off from an animals party picker to the INS address book's add-address page, so the page a trader lands on after choosing to add a new address mid journey is not proven from the animals side.",
       "kind": "behaviour",
@@ -1273,7 +1308,7 @@
       "id": "repo-tests-p10-167",
       "statement": "No accessibility scan covers a contact address page, and the animals journey no longer has one to scan: the overview task lists, for both air or sea and overland, name no contact address task, and the page-object registry holds no contact address page.",
       "kind": "behaviour",
-      "ref": "flows/animals/journey.ts:74-99; page-objects/animals/index.ts:28-64",
+      "ref": "flows/animals/journey.ts:74-99; page-objects/animals/index.ts:29-66",
       "quote": "export const AIR_OR_SEA_OVERVIEW_TASKS = [\n  'Where is this consignment coming from?',\n  'What are you importing?',\n  IMPORT_REASON_TASK,\n  'Commodity details',\n  'Identification details',\n  'Additional details',\n  'Arrival details',\n  'Transport details',\n  'Upload documents',\n  CONSIGNMENT_ADDRESSES,\n] as const;",
       "confidence": "inferred",
       "note": "Inferred from the task lists and the registry. An earlier extract of this slice recorded contact address scans in the initial-state, filled-state and address-edit specs; those steps are gone from the specs today."

@@ -13559,7 +13559,7 @@ describe('distil', () => {
           })
 
           expect(promptOf(run, 'combine rows send-back 1')).toContain(
-            '- smoke-gate: a theme split off early lost its pointer in "splitOff", or the pointer changed in a field other than "pickUp".'
+            '- smoke-gate: a theme split off early lost its pointer in "splitOff", or the pointer changed in a field other than "pickUp", or a closed pointer changed at all.'
           )
         })
 
@@ -13588,6 +13588,63 @@ describe('distil', () => {
             run.result.splitOff,
             run.result.backlog.coveredBySplitOff
           ]).toEqual([[STANDING], 2])
+        })
+
+        describe('once the theme is closed', () => {
+          const CLOSED_BEFORE = { ...SPLIT_OFF_BEFORE, closed: '2026-11-30' }
+          const CLOSED_STANDING = {
+            ...STANDING,
+            closed: '2026-11-30',
+            pickUp: [],
+            changed: [],
+            noLongerToBuild: [],
+            released: ['req-002'],
+            fingerprintsNow: {}
+          }
+          const runClosed = () =>
+            runRedistil({
+              'coverage after reconcile across areas': {
+                ...BEFORE,
+                splitOffBefore: [CLOSED_BEFORE]
+              },
+              'check backlog': afterWith({
+                splitOffChanged: [],
+                backlogCoveredBySplitOff: 0,
+                splitOff: [CLOSED_STANDING]
+              })
+            })
+
+          test('tells every drafter to draft rows for its code, and never to hand it anything', async () => {
+            const run = await runClosed()
+
+            expect(promptOf(run, 'draft rows suite')).toContain(
+              'THEMES CLOSED. These were split off early and their branches have merged, so they take no new work:\n- smoke-gate, merged from feat/NO_JIRA-demo-smoke-gate and closed on 2026-11-30: touches tests:k6/smoke\nA requirement in toBuild whose code falls in one of their touches gets a row here like any other'
+            )
+          })
+
+          test('tells the combiner never to add to its pickUp, and lists it as no open theme', async () => {
+            const run = await runClosed()
+
+            expect([
+              promptOf(run, 'combine rows').includes(
+                'Carry each closed pointer over exactly as it is, "pickUp" included: never add to its "pickUp".'
+              ),
+              promptOf(run, 'combine rows').includes('THEMES SPLIT OFF EARLY.')
+            ]).toEqual([true, false])
+          })
+
+          test('has the report leave it out of "For the split branches"', async () => {
+            const run = await runClosed()
+
+            expect([
+              promptOf(run, 'report').includes(
+                'THEMES CLOSED: smoke-gate (merged from feat/NO_JIRA-demo-smoke-gate on 2026-11-30). They take no new\nwork: never list them under "For the split branches".'
+              ),
+              promptOf(run, 'report').includes(
+                'Write the "For the split branches" section'
+              )
+            ]).toEqual([true, false])
+          })
         })
 
         test('says nothing of split-off themes when the backlog has none', async () => {

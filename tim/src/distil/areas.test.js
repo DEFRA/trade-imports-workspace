@@ -267,6 +267,39 @@ describe('areaRequirements', () => {
     })
   })
 
+  test('puts back in toBuild a requirement a closed theme released because it changed since the split', () => {
+    workspace = makeDistilWorkspace()
+    writeDemoAreas(workspace)
+    writeAreaWorkingSets(context())
+    workspace.writeJson(
+      join(workspace.layout.areasDir, 'suite', 'reconciled.json'),
+      reconciledFor(workspace, 'suite')
+    )
+    workspace.writeJson(
+      join(workspace.layout.areasDir, 'tiers', 'reconciled.json'),
+      reconciledFor(workspace, 'tiers')
+    )
+    mergeReconcile(context())
+    workspace.editJson(workspace.layout.backlog, (backlog) => ({
+      ...backlog,
+      splitOff: [
+        {
+          theme: 'smoke',
+          requirements: ['req-001'],
+          fingerprints: { 'req-001': 'stale' },
+          closed: '2026-11-30'
+        }
+      ]
+    }))
+
+    const result = areaRequirements({ ...context(), areaId: 'suite' })
+
+    expect(result.areas[0]).toMatchObject({
+      toBuild: ['req-001'],
+      splitOff: []
+    })
+  })
+
   test('names an area that is not planned', () => {
     workspace = makeDistilWorkspace()
     writeDemoAreas(workspace)

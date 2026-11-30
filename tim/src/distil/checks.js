@@ -309,7 +309,14 @@ export const repoHeadCheck = ({ source, value, workspaceRoot }) => {
   }
 }
 
-const readPartFile = ({ layout, schemas, source, entry, claimOwners }) => {
+const readPartFile = ({
+  layout,
+  schemas,
+  source,
+  entry,
+  entries,
+  claimOwners
+}) => {
   const slug = slugOf(source.id)
   const label = extractPartLabelOf(slug, entry.part)
   const path = extractPartPathOf(layout, slug, entry.part)
@@ -336,7 +343,14 @@ const readPartFile = ({ layout, schemas, source, entry, claimOwners }) => {
         claimOwners,
         label
       }),
-      ...partClaimProblems({ label, entry, value: read.value })
+      ...partClaimProblems({
+        label,
+        entry,
+        value: read.value,
+        keptByOtherParts: entries
+          .filter((other) => other.part !== entry.part)
+          .flatMap((other) => other.keeps ?? [])
+      })
     ]
   }
 }
@@ -426,7 +440,7 @@ export const inspectExtractParts = ({
     }
   }
   const parts = chosen.map((entry) =>
-    readPartFile({ layout, schemas, source, entry, claimOwners })
+    readPartFile({ layout, schemas, source, entry, entries, claimOwners })
   )
   const whole = part === undefined
   return {

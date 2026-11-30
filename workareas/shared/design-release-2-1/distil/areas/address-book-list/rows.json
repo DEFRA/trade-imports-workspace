@@ -1,6 +1,187 @@
 {
   "area": "address-book-list",
-  "rows": [],
+  "rows": [
+    {
+      "title": "Address book list search: placeholder, no clear link, and transporter search by approval number",
+      "detail": "The address book list's filter holds only the search field, the Type select and the search button. The search field shows its guidance as a placeholder rather than a hint, a user clears a search by emptying the field and submitting, and on the Transporter tab a search finds a transporter by its approval number, so a trader can look a transporter up by the number on its approval.",
+      "acceptanceCriteria": [
+        "The address book list's search field shows the placeholder 'Search by name, address or country' and has no hint (prototype:dr2-1-source views/address-book.html; trace:prototype-dr2-1 address book list; prototype:dr2-1-specs §Address book list)",
+        "The list's filter shows the search field, the Type select and the search button, and nothing else (prototype:dr2-1-source views/address-book.html; trace:prototype-dr2-1 address book search)",
+        "Submitting the search with the search field emptied lists every address on the current tab, keeping the chosen Type (prototype:dr2-1-source views/address-book.html; repo:tests address-book list)",
+        "In Welsh the search field's placeholder is the Welsh counterpart of 'Search by name, address or country', marked as an unreviewed machine draft (repo:insfrontend address-book copy)",
+        "Searching on the Transporter tab for a commercial transporter's approval number lists that transporter (prototype:dr2-1-source app/data/address-book.js:192-197)",
+        "The address book list's browser title is 'Address book - Import notification service - GOV.UK' (prototype:dr2-1-specs §Address book list; trace:prototype-dr2-1 address book list)"
+      ],
+      "requirements": ["req-1117", "req-1133", "req-2198"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "app/views/address-book.html; app/data/address-book.js:159-197" },
+        { "source": "trace:prototype-dr2-1", "ref": "address book list and search" },
+        { "source": "prototype:dr2-1-specs", "ref": "§Address book list" },
+        { "source": "repo:insfrontend", "ref": "src/server/app/features/address-book/list; copy/copy.en.js" },
+        { "source": "repo:addressbook", "ref": "docs/openapi/api-contract.locked.yaml list-transporters" },
+        { "source": "repo:tests", "ref": "tests/ins/e2e/features/address-book/address-book-list.spec.ts" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Combines the placeholder (req-1117), the Clear search removal (req-1133, c-171 overrules the old clear-search captures) and transporter search by approval number (req-2198): one list page, one filter, one set of fit and e2e specs. The approval-number search looks already in place on main: the address book service's TransporterListQueryImpl and the INS frontend's transporter stub both search approvalNumber. The row then only adds the proof; the reconciler may want to mark req-2198 exists. The title criterion is the list half of req-1110, which sits in the view and delete row; main's page-title.fit.spec.js already asserts it, so here it is a check only. Welsh for the new placeholder follows req-1186, which sits in the view and delete row; the copy parity tests force en and cy together.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/list",
+        "insfrontend:src/server/app/features/address-book/fit/list.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/address-book-list.js",
+        "insfrontend:src/server/app/features/address-book/fit/address-book-list-text.js",
+        "insfrontend:src/client/javascripts/address-book-filter.js",
+        "tests:page-objects/ins/address-book/list-page.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-list.spec.ts",
+        "tests:tests/ins/e2e/features/address-book/expect-address-book-list.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-transporter-type-filter.spec.ts"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/copy",
+        "insfrontend:src/server/app/features/address-book/view-model",
+        "insfrontend:src/server/app/services/transporters/stub.js"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Address view and delete pages: labels, roles row, insets and delete wording",
+      "detail": "The view page shows the design's summary rows, including what the address can be used for, and tells a user who arrived from outside the address book that the address is edited there. The delete page reassures the user that existing notifications keep the address and warns plainly that the delete cannot be undone. Every new or changed string on these pages has Welsh.",
+      "acceptanceCriteria": [
+        "The view page's browser title is '<address name> - Import notification service - GOV.UK' and the delete page's is 'Delete this address? - Import notification service - GOV.UK' (prototype:dr2-1-specs §View address, §Delete address; trace:prototype-dr2-1 view and delete)",
+        "The view page's summary list shows, in this order, 'Name or organisation name', 'Address line 1', 'Town or city', 'Postcode or Zip code', 'Country' (the country's name), 'Email address' and 'Phone number', each value trimmed (prototype:dr2-1-source views/address-book-view.html; prototype:dr2-1-specs §View address)",
+        "The view page's last summary row, 'Address can be used for', lists each role the address holds on its own line, in the words the roles question uses for it: 'Place of Origin', 'Consignor', 'Consignee', 'Importer', 'Place of Destination' (prototype:dr2-1-source p15-127; ruling:paul-2026-11-05)",
+        "The view page's summary rows have no Change links, and the page shows the Edit and Delete buttons (prototype:dr2-1-source p15-127; trace:ins-fit view)",
+        "Opening the view page with an honoured return to a page outside the address book, such as the dashboard, shows an inset under the heading reading 'You can only edit this address in the address book', and still shows the Edit and Delete buttons (prototype:dr2-1-source app/views/address-book-view.html:31-35)",
+        "Opening the view page from the address book list shows no inset under the heading (prototype:dr2-1-source app/routes.js:10975-10985)",
+        "The delete page shows an inset between its heading and the Address summary reading 'This will not remove the address from existing notifications.' (prototype:dr2-1-source p15-130; trace:prototype-dr2-1 delete; prototype:dr2-1-specs §Delete address)",
+        "Below the Address summary the delete page's only text is the warning 'This action cannot be undone.' (prototype:dr2-1-source p15-131; trace:prototype-dr2-1 delete; prototype:dr2-1-specs §Delete address)",
+        "In Welsh the view page shows Welsh for the 'Name or organisation name' label, the 'Address can be used for' row and its role names, and the inset, each marked as an unreviewed machine draft (repo:insfrontend address-book copy; ruling:sam-2026-10-09-pm)",
+        "In Welsh the delete page shows Welsh for its inset and its warning, each marked as an unreviewed machine draft (repo:insfrontend address-book copy; ruling:sam-2026-10-09-pm)"
+      ],
+      "requirements": ["req-1110", "req-1160", "req-1163", "req-1177", "req-1178", "req-1186", "req-2780", "req-2781"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "app/views/address-book-view.html; app/views/address-book-delete.html; app/routes.js:10975-11018" },
+        { "source": "prototype:dr2-1-specs", "ref": "§View address; §Delete address" },
+        { "source": "trace:prototype-dr2-1", "ref": "address view and delete pages" },
+        { "source": "repo:insfrontend", "ref": "src/server/app/features/address-book/view; delete; copy" },
+        { "source": "repo:tests", "ref": "page-objects/ins/address-book/view-page.ts; delete-page.ts" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "Welsh machine drafts" },
+        { "source": "ruling:paul-2026-11-05", "ref": "roles" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Combines the view page's label, roles row and inset (req-1160, req-1163, req-2780), the delete page's inset and wording (req-1177, req-1178, req-2781), the page titles (req-1110) and Welsh (req-1186): two neighbouring pages sharing one copy module and one set of fit and e2e specs. req-1186 covers Welsh across list, view, edit and delete; it sits here because most of its gaps (the insets, the roles row, the delete wording, and no Welsh fit test for view or delete) are on these pages, and the other rows' new strings get Welsh through the copy parity tests. req-1110 looks already met on main: ins-frontend page-title.fit.spec.js asserts all four titles with the GOV.UK suffix; the reconciler may want to mark it exists. The roles row words each role as req-1859 has the roles question word it ('Place of Origin', 'Place of Destination'), not the sentence case req-1163 quotes from today's form; build after the roles wording row so both read one copy entry. The inset relies on the INS return already honoured on main; an animals frontend return is honoured once the return row lands, and the inset then shows for it too.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/view",
+        "insfrontend:src/server/app/features/address-book/delete",
+        "insfrontend:src/server/app/features/address-book/fit/view.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/delete.fit.spec.js",
+        "tests:page-objects/ins/address-book/view-page.ts",
+        "tests:page-objects/ins/address-book/delete-page.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-view.spec.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-delete.spec.ts"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/copy",
+        "insfrontend:src/server/app/features/page-title.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/view-model"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Address book pages return a user to the animals journey page they came from",
+      "detail": "A trader who opens an address from an animals journey page (live animals or germinal products) goes back to that page from the view, edit and delete pages. The INS frontend honours a return to an INS page, as it does today, and also an absolute return on the configured animals frontend origin; anything else is ignored.",
+      "acceptanceCriteria": [
+        "Opening the view page with a return on the animals frontend's own origin, such as a live-animals or germinal-products journey page, makes the Back link go to that page, and the Edit and Delete links carry the return on (prototype:dr2-1-source p15-048, p15-049; repo:tests p15-128)",
+        "Opening the edit page with a return on the animals frontend's origin makes its Back link and Cancel go to that page, and opening the edit page for an unknown address goes to that page (prototype:dr2-1-source p15-092, p15-093)",
+        "Opening the delete page with a return on the animals frontend's origin makes its Back link and 'No, cancel' go to the view page, carrying the return (prototype:dr2-1-source p15-096)",
+        "Submitting the edit or delete form keeps the animals frontend return: after a delete the user lands on the return page; after a successful edit the user lands on the address book list (prototype:dr2-1-source p15-092, p15-096)",
+        "A return on any other origin, or a protocol-relative return, is ignored: the view page's Back link goes to the address book list and the delete page's Back link and 'No, cancel' go to the view page with no return (prototype:dr2-1-source p15-049; ruling:sam-2026-11-04)",
+        "A return to the address book list itself is not carried onto the view page's Edit and Delete links (prototype:dr2-1-source p15-048)",
+        "In the INS stub mode a return on the animals frontend's origin is ignored and the view page's Back link goes to the address book list (repo:insfrontend fit/view.fit.spec.js:257-267; ruling:sam-2026-11-27)"
+      ],
+      "requirements": ["req-1167"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "p15-048, p15-049, p15-092, p15-093, p15-096" },
+        { "source": "repo:insfrontend", "ref": "src/server/app/features/address-book/return-to.js; view; edit; delete" },
+        { "source": "repo:tests", "ref": "p12-210, p15-123, p15-128" },
+        { "source": "ruling:sam-2026-10-09", "ref": "return paths" },
+        { "source": "ruling:sam-2026-11-04", "ref": "return paths" },
+        { "source": "ruling:sam-2026-11-27", "ref": "return paths" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Check the allowed-origin rule: only the configured animals frontend origin is honoured as an absolute return, every other origin and protocol-relative return falls back, and the stub mode honours same-origin paths only. Later handshake and journey rows rely on it.",
+      "openQuestions": [],
+      "notes": "Stands alone: it is a security-sensitive redirect rule shared by the view, edit and delete pages, with its own config and environment behaviour, and combining it with the copy rows would pass 15 criteria. c-170 overrules repo-insfrontend-p6-017 and -p6-086 (every other-origin return ignored). The INS-path half is already built; this row adds the animals frontend origin. The allowed origin is the INS frontend's configured animals frontend base URL, locally, on the compose stack and in CDP; the e2e criteria run on the compose stack and in CDP with each environment's animals frontend URL. The return parameter's name stays the INS service's choice. The edit page's folder belongs to the add-and-edit area, so it is listed as shared.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/return-to.js",
+        "insfrontend:src/server/app/features/address-book/return-to.test.js",
+        "insfrontend:src/server/app/features/address-book/fit/return-query.js",
+        "tests:page-objects/ins/address-book/url-with-return.ts"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/view",
+        "insfrontend:src/server/app/features/address-book/delete",
+        "insfrontend:src/server/app/features/address-book/edit",
+        "insfrontend:src/config/config.js",
+        "insfrontend:src/server/app/features/address-book/fit/view.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/delete.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/edit.fit.spec.js",
+        "tests:tests/ins/e2e/features/address-book/address-book-view.spec.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-delete.spec.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-edit.spec.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Address roles and address type options use the design's labels and hints",
+      "detail": "When a trader chooses what an address can be used for, each role carries the design's label and a hint saying what it means, and the address type question's Transporter option says who a transporter is. These words also name the roles wherever the address book shows them.",
+      "acceptanceCriteria": [
+        "The roles question offers, in this order, 'Place of Origin' with the hint 'The address where the animals begin their journey to Great Britain', 'Consignor' with the hint 'This is the sender of the consignment.', 'Consignee' with the hint 'This is the receiver or buyer of the consignment being shipped or transported.', 'Importer' with the hint 'This is usually the same as the consignee. You can select a different person if needed.' and 'Place of Destination' with the hint 'This is where the animals will be unloaded and accommodated for at least 48 hours. If a health certificate is required, it will show this address.', each role shown only under the address type that holds it (prototype:dr2-1-source p15-105 to p15-109; ruling:paul-2026-11-05)",
+        "The address type question offers 'Transporter' as its third option, after the two role groups, with the hint 'This is the person or company responsible for transporting the consignment.' (prototype:dr2-1-source p15-110; ruling:ian-2026-11-06)",
+        "Choosing 'Transporter' on the address type question opens 'Choose a transporter type', which asks no roles (repo:tests p12-166, p12-196, p12-218)",
+        "In Welsh each role's label and hint, and the Transporter option's hint, show their Welsh counterparts, marked as unreviewed machine drafts (repo:insfrontend address-book copy)"
+      ],
+      "requirements": ["req-1859", "req-2042"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "p15-105 to p15-110" },
+        { "source": "repo:insfrontend", "ref": "src/server/app/features/address-book/copy/copy.en.js roles, addressType" },
+        { "source": "repo:tests", "ref": "domain/ins/constants/address-book-types.ts; p12-156, p12-166, p12-196, p12-198, p12-218, p15-130" },
+        { "source": "ruling:paul-2026-11-05", "ref": "roles and address type" },
+        { "source": "ruling:ian-2026-11-06", "ref": "Transporter option" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Check the role labels and hints: the view page's roles row and the list's Type options read the same words.",
+      "openQuestions": [
+        "Does the address book get back the Branch tab and the branch address role? Default: no; five roles and three tabs stay, and nothing branch-related is built (c-499)."
+      ],
+      "notes": "Combines the role wording (req-1859) and the Transporter option's hint (req-2042): the same two add-flow questions and one copy block. c-427 settles the Transporter option third. c-499 is a question with a safe default, so the row is todo and builds five roles. The questions themselves live in the add-and-edit area's pages, so those folders are shared; the row owns only the wording. perftests may read the address type options (repo-perftests-p1-018): the plan checks src/lib/address-book.js and adds perftests if it asserts the hint. The view and delete row's roles row reads these labels, so it builds after this one.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/address-type",
+        "insfrontend:src/server/app/features/address-book/fit/address-type.fit.spec.js",
+        "tests:page-objects/ins/address-book/address-type-page.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-add-type.spec.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-add-roles.spec.ts",
+        "tests:tests/ins/e2e/features/address-book/address-book-roles.spec.ts"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/copy",
+        "insfrontend:src/server/app/features/address-book/add",
+        "insfrontend:src/server/app/features/address-book/edit",
+        "tests:domain/ins/constants/address-book-types.ts"
+      ],
+      "existingRow": null
+    }
+  ],
   "unobservable": [],
   "splitOff": []
 }

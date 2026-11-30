@@ -1,12 +1,12 @@
 {
   "source": "repo:tests",
-  "structure": "Part 1 of 16 of repos/trade-imports-ins-tests (HEAD c433e6b6c2e781043c80935e9ce94791c157fa0e): the eight per-page end-to-end specs for the live-animals journey's data-entry pages, read with every page object, domain constant, flow, fixture and config file the partition's read names. The specs are tests/animals/e2e/pages/{origin,import-reason,consignment-details,arrival-details,commodities,animal-identification,cph-number,additional-details}.spec.ts plus that folder's README.md. Each spec is one or more test.describe blocks, every one tagged @duplicated-in-frontend, reaching its page only through an AnimalsJourney to* method (flows/animals/journey.ts) handed to it by the ui fixture, and asserting through a page object under page-objects/animals/ against copy and option lists held in domain/animals/constants/. Several describes repeat the block with test.use({ javaScriptEnabled: false }) to prove the page works without JavaScript. Literal test() declarations: origin 26, import-reason 8, consignment-details 11, arrival-details 13, commodities 17, animal-identification 13, cph-number 7, additional-details 3, which is 98 tests; origin's region-code storage loop runs twice and its one-entry setUps table once, so 99 at run time. Since the earlier extract (at c293b056) the eight specs, their page objects and the domain constants they assert against are unchanged; the journey flow, the seed form steps, the journey answers and the fixture index changed, chiefly by dropping the contact address page from the journey, so the task-list and Save and continue claims are re-recorded and line references re-pointed. Covered here: the eight pages' routes under /live-animals/notifications/<reference>/, their headings and captions, every field with its label, hint, options and legend, every validation message the specs prove verbatim, the conditional reveals (the origin region-code panel and its JavaScript prefix, the purpose and exit questions behind each import reason, the identifier cards each commodity choice reveals), what each page's Save and continue and Save and return to overview are proven to do and where each lands, the Back link's two destinations on origin, the selected-commodities summary table, the type-ahead and MOJ date-picker components these pages use, and the seeded form field names the same pages accept. Not covered here: the addresses, transited-countries and transporter pages (part 2), and the review, declaration, confirmation, notification view and notification list pages (part 3). Nine gap claims record where the slice is silent on something its pages plainly have, including the type-ahead announcements the part's own scope names.",
+  "structure": "Part 1 read, in full, the eight live-animals page specs in tests/animals/e2e/pages (origin, import-reason, consignment-details, arrival-details, commodities, animal-identification, cph-number, additional-details) and the folder README, the nine page objects behind them (origin-of-import, import-reason, consignment-details, arrival-details, commodity-selection, selected-commodities-table, animal-identification, cph-number, additional-details) and the animals page index, the shared page objects they build on (base-page, type-ahead, type-ahead-checks, date-picker, summary-list, journey-checks, layout-checks, opens-at-expected-url, shared index), the domain constants they assert against (origin, import reason, reasons, certification and internal-market purposes, commodity selection, names and lines, journey answers and commodity-line answers, ports, countries, means of transport, reference-number pattern, type-ahead, yes/no, date input type), the fixtures, the animals journey flow (all 1,063 lines), the seed form steps, the journey context, the date utilities, the frozen date picker, the service base URLs and the timeouts.\n\nEach spec is one Playwright file of describe blocks, all tagged @duplicated-in-frontend, reaching its page through a to* method of flows/animals/journey.ts; with-JavaScript and without-JavaScript blocks sit side by side, and the origin spec generates two tests from a table of typed region codes. Read against the extract this part keeps (taken at ins-tests c433e6b), the eight specs and every page and domain file behind them are unchanged at de87883; only base-page.ts (two banner locators added, shifting later lines by eight), summary-list.ts (a row-by-key helper) and the animals page index (an amend page) moved, and none of those changes touches these pages. Kept claims carry refreshed line numbers where base-page.ts moved.\n\nCovered: for each of the eight pages its address, heading and caption, every field, label, hint and option the specs or page objects name, every validation message proven (origin country and region code length, internal-market purpose, number of animals required and maximum, packages whole number, means of transport, arrival date window, Select a commodity, at least one identifier), the region-code reveal and prefix with and without JavaScript, the purpose and destination/port questions behind each import reason, the commodity search, grouping, bolding, panel, Remove and Clear all, the species cards, counters and Save and add another / Save and finish on Identification details, the CPH boxes, help and slash handling, the Additional details questions, where each Save and continue and Save and return to overview lands, the page-to-page order and the overview task lists, the seeded form fields each page accepts, the from= trail the journey writes, and the shared autocomplete and date-picker behaviour. Gaps are recorded where a page object names a field, option or error that no spec here asserts.",
   "claims": [
     {
       "id": "repo-tests-p1-001",
       "statement": "Every live-animals question page is addressed at /live-animals/notifications/<reference number>/<page slug>.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:333-336 with page-objects/shared/sets.ts",
+      "ref": "page-objects/shared/base-page.ts:341-344 with page-objects/shared/sets.ts",
       "quote": "return `${this.setBase}/notifications/${referenceNumber}${suffix}`;",
       "confidence": "verbatim",
       "note": "setBase for these pages is SET_BASES.liveAnimals, '/live-animals'."
@@ -67,7 +67,7 @@
       "id": "repo-tests-p1-007",
       "statement": "Each live-animals question page offers a button labelled exactly Save and continue.",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:285-287",
+      "ref": "page-objects/shared/base-page.ts:293-295",
       "quote": "return this.page.getByRole('button', { name: 'Save and continue', exact: true });",
       "confidence": "verbatim"
     },
@@ -75,7 +75,7 @@
       "id": "repo-tests-p1-008",
       "statement": "Each live-animals question page offers a second button labelled exactly Save and return to overview.",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:321-323",
+      "ref": "page-objects/shared/base-page.ts:329-331",
       "quote": "return this.page.getByRole('button', { name: 'Save and return to overview', exact: true });",
       "confidence": "verbatim"
     },
@@ -83,7 +83,7 @@
       "id": "repo-tests-p1-009",
       "statement": "A live-animals question page carries a link labelled exactly Back.",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:138-140",
+      "ref": "page-objects/shared/base-page.ts:146-148",
       "quote": "return this.page.getByRole('link', { name: 'Back', exact: true });",
       "confidence": "verbatim"
     },
@@ -91,7 +91,7 @@
       "id": "repo-tests-p1-010",
       "statement": "A live-animals question page carries a journey strip holding the notification's status tag and its reference number.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:142-152",
+      "ref": "page-objects/shared/base-page.ts:150-160",
       "quote": "get journeyStrip(): Locator {\n    return this.page.locator('.app-journey-strip');\n  }\n\n  get statusTag(): Locator {\n    return this.journeyStrip.locator('.govuk-tag');\n  }\n\n  get notificationReference(): Locator {\n    return this.journeyStrip.locator('.govuk-body');\n  }",
       "confidence": "verbatim"
     },
@@ -1237,7 +1237,7 @@
       "ref": "page-objects/animals/animal-identification-page.ts:13-14 and :136-138",
       "quote": "    return card.getByRole('button', { name: SAVE_AND_ADD_ANOTHER }).or(card.getByRole('button', { name: SAVE_AND_FINISH }));",
       "confidence": "inferred",
-      "note": "Read from the card's save-control locator, which accepts either button, and from flows/animals/journey.ts:916-921, which presses Save and add another for the first of two animals and Save and finish for the second."
+      "note": "Read from the card's save-control locator, which accepts either button, and from flows/animals/journey.ts:881-890, which presses Save and add another for the first of two animals and Save and finish for the second (claim 204)."
     },
     {
       "id": "repo-tests-p1-151",
@@ -1282,7 +1282,7 @@
       "ref": "tests/animals/e2e/pages/animal-identification.spec.ts, whole file",
       "quote": "",
       "confidence": "gap",
-      "note": "The page object names all seven identifier boxes and an identifierColumn locator; the specs here only use Ear tag and Passport."
+      "note": "The page object names all seven identifier boxes and an identifierColumn locator; the specs here only use Ear tag and Passport. The journey walks in flows/animals/journey.ts fill Microchip, Horse name and Tattoo (claims 202, 203) but assert nothing about them."
     },
     {
       "id": "repo-tests-p1-156",
@@ -1460,7 +1460,7 @@
       "id": "repo-tests-p1-177",
       "statement": "The Additional details page offers a link Cancel and return to overview.",
       "kind": "copy",
-      "ref": "tests/animals/e2e/pages/animal-identification.spec.ts:160 with page-objects/shared/base-page.ts:313-315",
+      "ref": "tests/animals/e2e/pages/animal-identification.spec.ts:160 with page-objects/shared/base-page.ts:321-323",
       "quote": "await animalsPages.additionalDetails.cancelAndReturnToOverview.click();",
       "confidence": "verbatim"
     },
@@ -1502,7 +1502,7 @@
       "id": "repo-tests-p1-182",
       "statement": "These page tests run against whichever animals frontend TRADE_IMPORTS_ANIMALS_FRONTEND_BASE_URL names, and refuse to run when it is not set.",
       "kind": "integration",
-      "ref": "page-objects/shared/base-page.ts:17-23 and :154-157",
+      "ref": "page-objects/shared/base-page.ts:11-23 and :162-165",
       "quote": "throw new Error(`${envVar} is not set. Ensure Playwright config applies project base URLs before running tests.`);",
       "confidence": "verbatim"
     },
@@ -1527,7 +1527,7 @@
       "id": "repo-tests-p1-184",
       "statement": "A notification's answers are kept per organisation and per signed-in trader: opening any of these pages signs the trader in and, where the identity holds more than one organisation, picks one before the page is shown.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:371-374 and :239-249",
+      "ref": "page-objects/shared/base-page.ts:379-382 and :247-257",
       "quote": "await this.navigateToService(this.expectedUrl(referenceNumber));\n    await this.signInWhenRequested(attemptSignIn, identity);",
       "confidence": "verbatim"
     },
@@ -1539,6 +1539,252 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked in tests/animals/e2e/pages/README.md and every file the part's read names; the README states only the folder's purpose."
+    },
+    {
+      "id": "repo-tests-p1-191",
+      "statement": "A live-animals notification can also be started from the Import Notification Service's notification type question: choosing live animals there lands the trader on the Origin of the import page.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:180-185",
+      "quote": "await notificationTypePage.chooseNotificationType(type);\n    await this.animalsPages.originOfImport.heading.waitFor(pageLoadWait);",
+      "confidence": "verbatim",
+      "note": "A flow step in this part's read; the specs that use it sit in another part."
+    },
+    {
+      "id": "repo-tests-p1-192",
+      "statement": "Back on the origin page of a live-animals draft started from the notification type question leaves the animals service and returns the trader to that question, signing them in to the Import Notification Service if it asks.",
+      "kind": "behaviour",
+      "ref": "page-objects/animals/origin-of-import-page.ts:46-49 with flows/animals/journey.ts:191-196",
+      "quote": "/** Follows Back out of the animals service, then completes any sign-in the INS asks for. */",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-193",
+      "statement": "Save and continue on the commodity selection page, with species chosen, takes the trader to the Main import reason page.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:203-209 and :794-803",
+      "quote": "await this.answerOriginAndSelectSpecies(species, originOptions);\n\n    await this.animalsPages.importReason.heading.waitFor(pageLoadWait);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-194",
+      "statement": "Save and continue on the Main import reason page with no reason chosen is not refused: it moves the trader on to Commodity details. Inferred because the walk presses Save and continue there without choosing a reason and waits for Commodity details.",
+      "kind": "rule",
+      "ref": "flows/animals/journey.ts:806-812",
+      "quote": "await pages.importReason.saveAndContinue.click();\n\n    await pages.consignmentDetails.heading.waitFor(pageLoadWait);",
+      "confidence": "inferred"
+    },
+    {
+      "id": "repo-tests-p1-195",
+      "statement": "The number of packages may be left blank: a number of animals given alone and saved with Save and continue moves the trader on to Identification details. Inferred from walks that fill only the number of animals.",
+      "kind": "rule",
+      "ref": "flows/animals/journey.ts:812-816 and :957-961",
+      "quote": "await pages.consignmentDetails.numberOfAnimals.fill('400');\n    await pages.consignmentDetails.saveAndContinue.click();\n\n    await pages.animalIdentification.heading.waitFor(pageLoadWait);",
+      "confidence": "inferred"
+    },
+    {
+      "id": "repo-tests-p1-196",
+      "statement": "Save and continue on Identification details with no identifier given moves the trader on to Additional details, including for a chicken line. Inferred from walks that press it on an empty page.",
+      "kind": "rule",
+      "ref": "flows/animals/journey.ts:816-819 and :961-964",
+      "quote": "await pages.animalIdentification.saveAndContinue.click();\n\n    await pages.additionalDetails.heading.waitFor(pageLoadWait);",
+      "confidence": "inferred"
+    },
+    {
+      "id": "repo-tests-p1-197",
+      "statement": "Save and continue on Additional details with neither question answered moves the trader on to Arrival details. Inferred from a walk that presses it without answering.",
+      "kind": "rule",
+      "ref": "flows/animals/journey.ts:819-822",
+      "quote": "await pages.additionalDetails.saveAndContinue.click();\n\n    await pages.arrivalDetails.heading.waitFor(pageLoadWait);",
+      "confidence": "inferred"
+    },
+    {
+      "id": "repo-tests-p1-198",
+      "statement": "Save and continue on Arrival details with Air as the means of transport goes straight to Transport details, without a Transit countries page.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:822-826",
+      "quote": "await pages.arrivalDetails.chooseMeansOfTransport(meansOfTransport.airplane.display);\n    await pages.arrivalDetails.saveAndContinue.click();\n\n    await pages.transporter.heading.waitFor(pageLoadWait);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-199",
+      "statement": "Save and continue on Arrival details with Rail as the means of transport goes to the Transit countries page.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:968-977",
+      "quote": "await pages.arrivalDetails.saveAndContinue.click();\n\n    await pages.transitedCountries.heading.waitFor(pageLoadWait);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-200",
+      "statement": "A Temporary admission horses answer is given as an exit date typed into its box and a port of exit, such as Holyhead (GB HLY).",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:914-917",
+      "quote": "await pages.importReason.temporaryAdmissionExitDate.fill(TEMPORARY_ADMISSION_EXIT_DATE);\n    await pages.importReason.selectTemporaryAdmissionPortOfExit('GB HLY');",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-201",
+      "statement": "A Transit answer is given as a port of exit, such as Holyhead (GB HLY), and a destination country, such as Ireland.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:952-955",
+      "quote": "await pages.importReason.selectTransitPortOfExit('GB HLY');\n    await pages.importReason.selectTransitDestinationCountry(countryCodes.eu.ireland.value);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-202",
+      "statement": "A horse's Identification details page offers Microchip, Passport and Horse name boxes.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:924-928",
+      "quote": "await pages.animalIdentification.microchip.fill('900123456789012');\n    await pages.animalIdentification.passportNumber.fill('IE-EQ-2026-0001');\n    await pages.animalIdentification.horseName.fill('Dublin Bay');",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-203",
+      "statement": "A domestic cat's Identification details page offers Microchip, Passport and Tattoo boxes.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:998-1001",
+      "quote": "await pages.animalIdentification.microchip.fill('900000000001234');\n    await pages.animalIdentification.passportNumber.fill('CAT-PASSPORT-0001');\n    await pages.animalIdentification.tattoo.fill('CAT0001');",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-204",
+      "statement": "With two animals of one species expected, the first animal is saved with Save and add another and the last with Save and finish, and each saved animal is then listed.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:881-890",
+      "quote": "await pages.animalIdentification.saveAndAddAnother.click();\n    await pages.animalIdentification.savedAnimalRow(MANDATORY_ANSWERS.commodityLines[0].species, 1).waitFor(pageLoadWait);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-205",
+      "statement": "The suite holds that the frontend requires, for a cattle notification, a country of origin, the region of origin answer, commodity lines, a main import reason, an internal market purpose, what the animals are certified for, the unweaned answer, five parties, a CPH number, an arrival date, a port of entry, a means of transport, a transport identification, a transport document reference and a transporter.",
+      "kind": "rule",
+      "ref": "domain/animals/constants/journey-options.ts:50-70",
+      "quote": "Only the answers the frontend requires, so a missing one is a compile error.",
+      "confidence": "verbatim",
+      "note": "Required to complete the notification, not to save a page: claims 194, 196 and 197 show blank saves moving on."
+    },
+    {
+      "id": "repo-tests-p1-206",
+      "statement": "The suite holds that the frontend leaves optional, for a cattle notification, the region of origin code (asked when the origin needs one), the internal reference, the transited countries (asked only of rail and road consignments) and an accompanying document.",
+      "kind": "rule",
+      "ref": "domain/animals/constants/journey-options.ts:72-80",
+      "quote": "/** The answers the frontend leaves optional for cattle. */",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-207",
+      "statement": "Beyond what each species requires, the frontend also offers a number of packages, cattle a passport and a tattoo, a cat a microchip and a tattoo and an optional second address line and county, and an ostrich a description.",
+      "kind": "data",
+      "ref": "domain/animals/constants/journey-commodity-line-answers.ts:69-92",
+      "quote": "/** One animal per line, answering every field the frontend offers that species. */",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-208",
+      "statement": "Answering the origin and the commodity pages opens the notification's other tasks.",
+      "kind": "behaviour",
+      "ref": "flows/animals/seed-form-steps.ts:14-18",
+      "quote": "`unlocked` answers origin and commodity, which opens the other tasks;",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-209",
+      "statement": "A question page's address may carry a from= trail naming the places the trader came through, newest last, comma-joined, and may carry a return= marker before it.",
+      "kind": "behaviour",
+      "ref": "page-objects/shared/base-page.ts:25-40",
+      "quote": "/** `?from=` followed by `places`, newest last, URI-encoded and joined by commas. */",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-210",
+      "statement": "Each Save and continue opens the next page with the page just saved added to the end of its from= trail.",
+      "kind": "behaviour",
+      "ref": "page-objects/shared/journey-checks.ts:28-46",
+      "quote": "checking before every press that the stop is open at its exact address, carrying\n * the places already saved as its trail",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-211",
+      "statement": "A Change link on the review page opens the question page with the review page added to its from= trail.",
+      "kind": "behaviour",
+      "ref": "page-objects/shared/journey-checks.ts:48-60",
+      "quote": "carrying the trail a review page's Change link writes: the review page's\n * slug after any `placesBeforeReview`.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-212",
+      "statement": "A question page's button group holds exactly Save and continue then Save and return to overview, and sits wholly above the Cancel and return to overview link.",
+      "kind": "copy",
+      "ref": "page-objects/shared/journey-checks.ts:67-82",
+      "quote": "await expect(saveButtons.getByRole('button')).toHaveText(['Save and continue', saveAndReturnLabel]);\n  await expectEntirelyAbove(saveButtons, cancelAndReturnLink);",
+      "confidence": "verbatim",
+      "note": "A shared check in this part's read; none of this part's eight specs calls it."
+    },
+    {
+      "id": "repo-tests-p1-213",
+      "statement": "A search box built on the accessible autocomplete is described to assistive technology as \"When autocomplete results are available use up and down arrows to review and enter to select. Touch device users, explore by touch or with swipe gestures.\"",
+      "kind": "copy",
+      "ref": "domain/shared/constants/type-ahead.ts:1-2",
+      "quote": "'When autocomplete results are available use up and down arrows to review and enter to select. Touch device users, explore by touch or with swipe gestures.'",
+      "confidence": "verbatim",
+      "note": "Not asserted by any spec in this part."
+    },
+    {
+      "id": "repo-tests-p1-214",
+      "statement": "An autocomplete search box's search button is GOV.UK blue, rgb(29, 112, 184), with a white search icon drawn from a mask image.",
+      "kind": "non-functional",
+      "ref": "page-objects/shared/type-ahead-checks.ts:15-20 with domain/shared/constants/type-ahead.ts:4-5",
+      "quote": "await expect(typeAhead.searchButton).toHaveCSS('background-color', GOVUK_BLUE);\n  await expect.poll(() => typeAhead.searchIconBackgroundColour()).toBe(WHITE);",
+      "confidence": "verbatim",
+      "note": "A shared check; none of this part's eight specs calls it (see claim 016)."
+    },
+    {
+      "id": "repo-tests-p1-215",
+      "statement": "An autocomplete's search button is hidden from assistive technology and skipped by Tab, and clicking it only focuses the search box without leaving the page.",
+      "kind": "non-functional",
+      "ref": "page-objects/shared/type-ahead-checks.ts:22-36",
+      "quote": "await expect(typeAhead.searchButton).toHaveAttribute('aria-hidden', 'true');\n  await expect(typeAhead.searchButton).not.toHaveAttribute('tabindex');",
+      "confidence": "verbatim",
+      "note": "A shared check; none of this part's eight specs calls it."
+    },
+    {
+      "id": "repo-tests-p1-216",
+      "statement": "The service's today, against which date windows such as the arrival date's are set, is the Europe/London civil date. Inferred because the suite computes every expected window bound in that zone.",
+      "kind": "constraint",
+      "ref": "utils/date-utils.ts:102-130",
+      "quote": "const SERVICE_TIME_ZONE = 'Europe/London';",
+      "confidence": "inferred"
+    },
+    {
+      "id": "repo-tests-p1-217",
+      "statement": "The ports of entry the suite answers from are Aberdeen (GB DYC), Aberdeen Harbour (GB ABD), Dover (GB DVR), East Midlands Airport (GB EMA), Edinburgh (GB EDI), Heathrow Airport (GB LHR) and Holyhead (GB HLY).",
+      "kind": "data",
+      "ref": "domain/animals/constants/point-of-entries.ts:3-11",
+      "quote": "aberdeen: portByCode('GB DYC'),\n  aberdeenHarbour: portByCode('GB ABD'),\n  doverPort: portByCode('GB DVR'),\n  eastMidlandsAirport: portByCode('GB EMA'),\n  edinburgh: portByCode('GB EDI'),\n  heathrowAirport: portByCode('GB LHR'),\n  holyheadPort: portByCode('GB HLY'),",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-218",
+      "statement": "The default arrival answers the suite gives are Aberdeen Harbour as the port of entry, Road as the means of transport, FR-892-LK as the transport identification, CMR-2026-884721 as the transport document reference and an arrival date one month from today.",
+      "kind": "data",
+      "ref": "domain/animals/constants/journey-options.ts:25 and :119-123",
+      "quote": "pointOfEntry: pointOfEntries.aberdeenHarbour,\n  meansOfTransport: meansOfTransport.roadVehicle,\n  transportIdentification: 'FR-892-LK',\n  transportDocumentReference: 'CMR-2026-884721',",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-219",
+      "statement": "The commodity names the suite expects stored on a notification are Cattle for 0102 and Domestic Cat for 01061900.",
+      "kind": "data",
+      "ref": "domain/animals/constants/commodity-names.ts:1-4",
+      "quote": "export const storedCommodityNames: Readonly<Record<string, string>> = {\n  '0102': 'Cattle',\n  '01061900': 'Domestic Cat',\n};",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p1-220",
+      "statement": "Each species card on Identification details is a region named by its species label, and its saved animals are listed in a table inside it.",
+      "kind": "non-functional",
+      "ref": "page-objects/animals/animal-identification-page.ts:66-72",
+      "quote": "return this.page.getByRole('region', { name: speciesLabel(species), exact: true });",
+      "confidence": "verbatim"
     }
   ]
 }

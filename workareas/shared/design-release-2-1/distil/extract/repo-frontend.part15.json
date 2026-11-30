@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 15, the address picker and editing an address. Read in full: parties.js (the five parties, each with its address book role, select slug, edit slug and copy); party-picker/ (party-picker.controller.js with its GET and POST routes, party-picker.njk, _address-picker.njk, _cells.njk, selection.js, request-params.js, test-support.js, and view-model/ index.js, address-lines.js, error-summary.js, pagination.js, results-href.js, table-rows.js); party-edit/ (party-edit.controller.js, party-edit.njk, address-rules.js, edit-href.js, copy/copy.en.js and copy.cy.js); addresses/copy/copy.en.js and copy.cy.js (the parties and picker keys); and the two fit specs, fit/hub-picker.fit.spec.js (908 lines: the addresses hub, same-as, no-JavaScript, CPH, permanent address, per-role pickers, layout, save, search and details) and fit/party-edit.fit.spec.js. The *.test.js unit tests were not read. Covered: the five picker pages at <party>/select (route, caption, H1, hint, back link, search, results heading and count, the four- or five-column table, address cell, radios, View links, paging of eight a page, restated selection, Add a new address, handshake messages, refusals and the silent empty save), and the five edit pages at <party>/edit (caption, H1, hint, nine fields with labels, hint, widths, autofill and caps, every error message, return marker, Save changes and Cancel). parties.js now holds five parties and no consignment contact party, and the edit form's return marker is honoured for the addresses page and the notification view only. Shared files outside the read (shared/paging.js, ins-handshake.js, services/address-book/, addresses/page.js) were looked at only to confirm a quoted string or constant.",
+  "structure": "Part 15, the address picker and editing an address. Read in full, at the frontend's HEAD (no file in features/addresses has changed since the earlier extract's commit e09a93aa): party-picker/ (party-picker.controller.js, party-picker.njk, _address-picker.njk, _cells.njk, selection.js, request-params.js, test-support.js, and view-model/ index.js, pagination.js, table-rows.js, address-lines.js, results-href.js, error-summary.js); party-edit/ (party-edit.controller.js, party-edit.njk, address-rules.js, edit-href.js, copy/copy.en.js, copy/copy.cy.js); parties.js; addresses/copy/copy.en.js and copy.cy.js; fit/hub-picker.fit.spec.js (907 lines, every test) and fit/party-edit.fit.spec.js (5 tests). The *.test.js unit tests were not read, as the partition says. Covered: the five party picker pages at <party>/select (route, caption, H1, hint, back link, full-width layout, search box, results heading and count, the no-matches state, the four- or five-column table, address cell lines, radios and their hidden labels, View links outside stub mode, paging at eight a page with numbered pagination, out-of-range page handling, the chosen address restated as 'Selected address: <name>', the Add a new address button and its stub-mode absence, the hand-off banners and errors, Save and continue alone, saving nothing, refusing an address not in the book with each party's message, error summary targets, the recoverable save failure, logging); the five party edit pages at <party>/edit (caption, H1, intro, nine fields in order with labels, the one hint, widths, autofill, input types, the country select, required and capped rules with every message, no rule depending on party or country, pre-fill, what a save writes, the return marker, Cancel, back link, refused and failed saves, the no-answer redirect); every behaviour both fit specs prove, including the addresses-page tests part 14 does not read; Welsh key parity for both copy files. Claims p15-041 and p15-044 (shared paging.js) now sit with part 2, and p15-057 and p15-077 (ins-handshake.js, addresses/page.js) with part 14.",
   "claims": [
     {
       "id": "repo-frontend-p14-095",
@@ -187,7 +187,8 @@
       "kind": "behaviour",
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/fit/hub-picker.fit.spec.js:130-134, :606-618",
       "quote": "const expectSearchBoxDirectlyAboveResultsHeading = async (page) => {\n  await expect(elementBeforeResultsHeading(page)).toHaveClass(\n    /govuk-form-group/\n  )\n}",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "Holds when no address is chosen: with a chosen address the Selected address inset text sits between the search box and the results heading (see repo-frontend-p15-050)."
     },
     {
       "id": "repo-frontend-p15-025",
@@ -1365,6 +1366,56 @@
       "quote": "title: 'Golygu manylion cyfeiriad',",
       "confidence": "verbatim",
       "note": "One sample string only; key parity is claimed in repo-frontend-p15-142."
+    },
+    {
+      "id": "repo-frontend-p15-173",
+      "statement": "Searching on the picker keeps the address already ticked or carried forward, so it stays named above the new results and stays ticked where it appears in them.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/party-picker.controller.js:188-198",
+      "quote": "const selectedId = payload.party || payload.selected || ''\n  const orgId = organisationIdOf(request)\n\n  if (isSearchAction(payload)) {\n    const { journey } = await state.get(request, h)\n    return render(request, h, orgId, journey, party, {\n      query,\n      page: FIRST_PAGE,\n      selectedId,",
+      "confidence": "verbatim",
+      "note": "No fit test proves it; the search re-render passes the selection straight through to the view-model."
+    },
+    {
+      "id": "repo-frontend-p15-174",
+      "statement": "The first number in the picker's results count is the number of rows on the page being shown, and the second is the total found for the role and search, so the last page of the consignor book reads the remainder out of the total.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/index.js:45, fit/hub-picker.fit.spec.js:864-874",
+      "quote": "resultsCount: copy.resultsCount(rows.length, found.length),",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p15-175",
+      "statement": "A picker row's Name cell shows the address book record's name as plain text.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/table-rows.js:11-16, view-model/index.js:11",
+      "quote": "{ text: row.name },",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p15-176",
+      "statement": "Both the picker form and the edit form turn off the browser's own validation, so every rule is checked by the service and shown in GOV.UK error messages.",
+      "kind": "constraint",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/_address-picker.njk:63, party-edit/party-edit.njk:14",
+      "quote": "<form method=\"post\" novalidate>",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p15-177",
+      "statement": "The addresses view-model also lists an address's non-blank parts in order, address lines 1 to 3 then town or city, county and postcode, for use outside the picker table.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/address-lines.js:13-16",
+      "quote": "export const addressParts = (address = {}) =>\n  [...STREET_PARTS, ...LOCALITY_PARTS]\n    .map((part) => address[part])\n    .filter((part) => !isBlank(part))",
+      "confidence": "verbatim",
+      "note": "mechanism: lists the filled parts of an address record, leaving the country out. Its caller is outside this part's read."
+    },
+    {
+      "id": "repo-frontend-p15-178",
+      "statement": "The edit form's country select is the only field with no width class, so it takes the GOV.UK select's own width.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.njk:77-84, party-edit/address-rules.js:39-48",
+      "quote": "{{ govukSelect({\n      id: \"countryCode\",\n      name: \"countryCode\",\n      label: { text: copy.fields.countryCode },\n      items: countryItems,\n      value: values.countryCode,",
+      "confidence": "verbatim"
     }
   ]
 }

@@ -101,13 +101,14 @@
       "why": "The stored shape is a persistence constraint the prototype cannot express: the record, and every stored notification, holds nine digits, so only the display gains slashes.",
       "claims": [
         "repo-frontend-p16-026",
-        "trace-animals-fit-p13-025",
+        "repo-frontend-p16-109",
         "ruling-sam-2026-10-07-p1-010",
-        "ruling-sam-2026-10-09-p1-066"
+        "ruling-sam-2026-10-09-p1-066",
+        "trace-animals-fit-p13-025"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p16-026: saving stores the nine digits as one value and reopening shows them split back into county, parish and holding.",
+      "deltaNote": "repo-frontend-p16-026: saving stores the nine digits as one value and reopening shows them split back into county, parish and holding. repo-frontend-p16-109 trims leading and trailing spaces from each box before it checks or saves them.",
       "conflicts": [
         "c-112",
         "c-358"
@@ -368,20 +369,20 @@
       "statement": "A partly filled or wrongly formed CPH number is refused with one error per wrong part, in county, parish, holding order: 'Enter the county', 'Enter the parish' or 'Enter the holding number' for a missing part; 'County must be 2 digits', 'Parish must be 3 digits' or 'Holding number must be 4 digits' for a wrong length; 'County must only contain numbers', 'Parish must only contain numbers' or 'Holding number must only contain numbers' for a non-digit. Each box shows one message at a time, checked in that order, so a box of the wrong length that also holds a non-digit gets the length message. What is in County is read as a whole number only when Parish and Holding number are both empty and County holds nine digits once spaces and slashes are taken out.",
       "why": "Validation is a real constraint the prototype cannot express: Design Release 2.1 silently drops a part-entered number, which loses what the trader typed.",
       "claims": [
-        "ruling-sam-2026-10-07-p1-010",
         "repo-frontend-p16-012",
         "repo-frontend-p16-013",
         "repo-frontend-p16-014",
+        "repo-frontend-p16-014-m1",
         "repo-frontend-p16-015",
         "repo-frontend-p16-016",
         "repo-frontend-p16-017",
         "repo-frontend-p16-018",
         "repo-frontend-p16-019",
         "repo-frontend-p16-020",
-        "repo-frontend-p16-020-m1",
         "repo-frontend-p16-104",
         "repo-frontend-p16-105",
         "repo-tests-p1-168",
+        "ruling-sam-2026-10-07-p1-010",
         "trace-animals-fit-p13-035",
         "trace-animals-fit-p13-037",
         "trace-animals-fit-p13-038",
@@ -395,7 +396,7 @@
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p16-012 to repo-frontend-p16-020 hold these nine messages, repo-frontend-p16-020-m1 shows one message per box in the order required, length, digits, and repo-frontend-p16-104 and repo-frontend-p16-105 when County is read as the whole number. repo-tests-p1-168 records that the end-to-end suite asserts none of them, so the coverage is the fit specs' alone.",
+      "deltaNote": "repo-frontend-p16-012 to repo-frontend-p16-020 hold these nine messages, repo-frontend-p16-014-m1 shows one message per box, the length checked before the digits, and repo-frontend-p16-104 and repo-frontend-p16-105 when County is read as the whole number. repo-tests-p1-168 records that the end-to-end suite asserts none of them, so the coverage is the fit specs' alone.",
       "conflicts": [
         "c-114"
       ]
@@ -431,11 +432,12 @@
       "why": "Stored data can predate today's rules; the trader is told to re-enter it rather than shown stray digits.",
       "claims": [
         "repo-frontend-p16-025",
-        "repo-frontend-p16-035"
+        "repo-frontend-p16-035",
+        "repo-frontend-p16-112"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p16-025 holds the message against the county box. repo-frontend-p16-035 records that no fit spec exercises it, so the message has no test behind it.",
+      "deltaNote": "repo-frontend-p16-025 holds the message against the county box. repo-frontend-p16-035 records that no fit spec exercises it, so the message has no test behind it. repo-frontend-p16-112: a stored answer is checked only for still being nine digits, never part by part.",
       "conflicts": []
     },
     {
@@ -961,17 +963,18 @@
         "prototype-dr2-1-source-p9-058",
         "prototype-dr2-1-source-p9-059",
         "prototype-dr2-1-source-p9-084",
-        "trace-prototype-dr2-1-p7-088",
         "prototype-dr2-1-specs-p4-102",
-        "trace-e2e-p6-037",
         "repo-frontend-p16-051",
         "repo-frontend-p16-052",
+        "repo-frontend-p16-111",
         "repo-tests-p2-056",
-        "repo-tests-p2-057"
+        "repo-tests-p2-057",
+        "trace-e2e-p6-037",
+        "trace-prototype-dr2-1-p7-088"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p16-051 names the animal in the summary and keeps the field's own message plain, repo-frontend-p16-052 orders the summary by card and field and moves focus to the control each link names, and repo-tests-p2-056 and repo-tests-p2-057 prove both forms of the message end to end. The animal is named today as 'Felis catus 1'; the heading it names changes with the card heading.",
+      "deltaNote": "repo-frontend-p16-051 names the animal in the summary and keeps the field's own message plain, repo-frontend-p16-052 orders the summary by card and field and moves focus to the control each link names, and repo-tests-p2-056 and repo-tests-p2-057 prove both forms of the message end to end. The animal is named today as 'Felis catus 1'; the heading it names changes with the card heading. repo-frontend-p16-111 proves the summary heading 'There is a problem' and the inline 'Error: <message>' beside each refused box, with and without JavaScript.",
       "conflicts": [
         "c-119"
       ]
@@ -982,14 +985,15 @@
       "why": "There is nothing to reuse until the place of destination exists.",
       "claims": [
         "prototype-dr2-1-source-p9-053",
-        "trace-prototype-dr2-1-p7-084",
         "prototype-dr2-1-specs-p4-100",
         "prototype-dr2-1-specs-p4-107",
-        "repo-frontend-p16-050"
+        "repo-frontend-p16-050",
+        "repo-frontend-p16-110",
+        "trace-prototype-dr2-1-p7-084"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p16-050 refuses that card's question with the message verbatim and logs the refusal at warn level.",
+      "deltaNote": "repo-frontend-p16-050 refuses that card's question with the message verbatim and logs the refusal at warn level. repo-frontend-p16-110 shows the refusal on the card and in the summary, whose link moves focus to that card's 'Same as the place of destination (POD)' radio.",
       "conflicts": [
         "c-119"
       ]
@@ -1064,14 +1068,15 @@
       "claims": [
         "prototype-dr2-1-source-p9-067",
         "prototype-dr2-1-source-p9-068",
-        "trace-prototype-dr2-1-p7-101",
-        "ruling-sam-2026-10-09-p1-107",
+        "repo-frontend-p16-047-m1",
         "repo-frontend-p16-055",
-        "repo-frontend-p16-056"
+        "repo-frontend-p16-056",
+        "ruling-sam-2026-10-09-p1-107",
+        "trace-prototype-dr2-1-p7-101"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p16-055 writes the choice and the address onto the animal's record on its line, one commit per line, and repo-frontend-p16-056 stores a copy of the place of destination rather than a pointer to it, which is the shape the plan chose.",
+      "deltaNote": "repo-frontend-p16-055 writes the choice and the address onto the animal's record on its line, one commit per line, and repo-frontend-p16-056 stores a copy of the place of destination rather than a pointer to it, which is the shape the plan chose. repo-frontend-p16-047-m1: a card's address boxes are checked only when 'Enter a new address' is chosen, so anything typed under a same-as-destination card is ignored.",
       "conflicts": [
         "c-119",
         "c-239"
@@ -2220,7 +2225,53 @@
       "conflicts": []
     },
     {
-      "id": "req-cph-permanent-and-contact-001",
+      "id": "req-2976",
+      "statement": "A live animals consignment of poultry is asked for a county parish holding number on the consignment addresses page, with the section's hint and add link, and a saved number shows in its slashed form, such as 12/345/6789, with a 'Change' link; a consignment of horses only is not asked for one.",
+      "why": "The CPH number applies only to the animals that need it.",
+      "claims": [
+        "repo-frontend-p16-027",
+        "repo-frontend-p16-030",
+        "repo-frontend-p16-031",
+        "repo-tests-p1-162",
+        "trace-e2e-p6-070",
+        "ruling-ian-2026-11-11-p1-033"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "Proven today: the CPH section comes into scope with a CPH commodity line (trace-e2e-p6-070), today's exempt list leaves poultry needing a number (ruling-ian-2026-11-11-p1-033), a consignment with no CPH commodity never sees the page (repo-frontend-p16-030), a saved number shows as 12/345/6789 (repo-frontend-p16-027, repo-tests-p1-162), and a horses-only consignment cannot open the CPH page (repo-frontend-p16-031). The CPH section's wording and rules are req-573 and req-574, and its Remove button req-2716.",
+      "conflicts": []
+    },
+    {
+      "id": "req-2977",
+      "statement": "The live animals consignment addresses page shows a permanent address section for a cat consignment and none for a cattle consignment.",
+      "why": "A permanent address applies only to animals that need one.",
+      "claims": [
+        "repo-frontend-p16-063",
+        "repo-tests-p2-046",
+        "trace-e2e-p6-028",
+        "trace-e2e-p6-068"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "Proven today: a cat consignment reaches the permanent address page through the section's 'Add a permanent address' link (repo-tests-p2-046, trace-e2e-p6-028), and with no line needing a permanent address the page is never shown and no add link is offered (repo-frontend-p16-063). The section's wording and content are req-575 and req-2719.",
+      "conflicts": []
+    },
+    {
+      "id": "req-2978",
+      "statement": "Out of scope: the prototype's page path for the permanent address page behind 'Add a permanent address'.",
+      "why": "The prototype decides look and feel, never URL paths; the target keeps its own routes, and the permanent address page is built in its own area.",
+      "claims": [
+        "prototype-dr2-1-source-p9-032",
+        "trace-prototype-dr2-1-p7-074",
+        "prototype-dr2-1-specs-p4-105"
+      ],
+      "status": "out-of-scope",
+      "delta": "change",
+      "deltaNote": "",
+      "conflicts": []
+    },
+    {
+      "id": "req-2980",
       "statement": "The contact address page in the live-animals and germinal-products sets shows the notification's 'Draft' tag and reference above the heading, as the other journey pages do.",
       "why": "The trader always sees which notification they are changing, as on the CPH number and permanent address pages (req-704).",
       "claims": [
@@ -2234,7 +2285,7 @@
       ]
     },
     {
-      "id": "req-cph-permanent-and-contact-002",
+      "id": "req-2981",
       "statement": "The contact address form in the live-animals and germinal-products sets posts back to its own URL with a CSRF crumb and the notification's concurrency token, and every save of the page, an unchanged choice included, is counted as a save of the notification.",
       "why": "The real service's persistence and concurrency constraints, which the prototype cannot express, apply to every journey form, as they do on the CPH number and permanent address forms (req-723).",
       "claims": [
@@ -2250,7 +2301,7 @@
       ]
     },
     {
-      "id": "req-cph-permanent-and-contact-003",
+      "id": "req-2982",
       "statement": "The contact address page in the live-animals and germinal-products sets has no WCAG 2 A/AA axe violations, clean and in its error state: the radios group's accessible description names the page's hint and, on error, the error message after it, the group takes the GOV.UK error style on error, and each radio is described by its own one-line address hint.",
       "why": "The service must be accessible; the prototype does not test this.",
       "claims": [
@@ -2266,7 +2317,7 @@
       ]
     },
     {
-      "id": "req-cph-permanent-and-contact-004",
+      "id": "req-2983",
       "statement": "The notification records a responsible person for the load, made up of the person's name, telephone number and email address and their organisation's name, address and telephone number, taken at notification level from the signed-in user's identity rather than entered by the trader, in both the live-animals and germinal-products sets.",
       "why": "Out of scope, as req-2190 already records for the same field: no page in this area asks for it, shows it or checks it, because it is consumed on authentication, and two of its six values, the organisation's address and telephone number, would need Defra ID to serve them, which is not one of the programme's repos. The Live Animals & Germinals Data Fields page gives it no type and no mandatory marking (N/A). The cross-area pass folds this into req-2190.",
       "claims": [
@@ -2284,23 +2335,6 @@
       "delta": "new",
       "deltaNote": "No today source in this area's working set shows what the notification records from the signed-in user's identity.",
       "conflicts": []
-    },
-    {
-      "id": "req-cph-permanent-and-contact-005",
-      "statement": "Opened from its overview task row, the plants consignment contact page returns to the notification overview on 'Save and continue'.",
-      "why": "The 9 October ruling has a page opened from its overview task return to the overview on 'Save and continue', but the save and continue work the 10 November ruling waited on has merged in plants with 'Save and continue' going on to the next page that applies from every start, so this waits on the overview-return question.",
-      "claims": [
-        "ruling-sam-2026-10-09-p1-196",
-        "ruling-sam-2026-11-10b-p1-035",
-        "ruling-sam-2026-10-09-pm-p3-025"
-      ],
-      "status": "question",
-      "delta": "change",
-      "deltaNote": "Under the merged save and continue work, plants' 'Save and continue' goes on to the next page that applies from every start, the overview included, which from the contact page, the opening run's last step, is plants' review page. This area's working set carries no plants frontend extract, so the evidence is the rulings' clauses and the overview-return conflict.",
-      "conflicts": [
-        "c-487",
-        "c-290"
-      ]
     }
   ],
   "conflicts": [

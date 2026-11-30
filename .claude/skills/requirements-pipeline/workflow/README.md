@@ -152,6 +152,17 @@ A re-distil respects the pointers, all through tim:
   The report lists them under "For the split branches", naming the branch, and the result carries them as
   `splitOff`.
 
+Once a theme's branch has merged, the session closes its pointer with `tim backlog split <workarea> --close <id>
+--write`. A closed theme takes no new work:
+
+- The drafters and the combiner are told about it apart, under "THEMES CLOSED". A new or changed requirement in its
+  touches gets a row in the main backlog, in a theme in `themes`, which may touch its code. Nothing is added to its
+  `pickUp`.
+- The compare after consolidate names a closed pointer changed in any field, `pickUp` included.
+- `tim distil areas --area` and `tim distil coverage` count a requirement it holds as covered only while its
+  fingerprint is unchanged. One that changed is `released`, back in `toBuild`, and needs a main-backlog row.
+- The report never lists a closed theme under "For the split branches".
+
 ### What it returns
 
 ```js
@@ -165,7 +176,7 @@ A re-distil respects the pointers, all through tim:
   areas,                 // the area plan: { id, title, claims }
   sourceUsage,           // per source: { id, claims, cited }
   backlog,               // { path, total, byStatus, covered, coveredBySplitOff, themes }
-  splitOff,              // per theme split off early: { theme, branch, workarea, backlog, requirements, pickUp, changed, noLongerToBuild, nowInPlace, fingerprintsNow }
+  splitOff,              // per theme split off early: { theme, branch, workarea, backlog, closed, requirements, pickUp, changed, noLongerToBuild, nowInPlace, released, fingerprintsNow }
   combineReview,         // { ran, candidates, rowsBefore, rowsAfter, merged, keptApart, decisions }: rows still to build before and after the review
   decisions,             // the area plan's, every reconciler's and the challenge's, every drafter's and the combiner's, and the combine review's (decisions.combine)
   goalConflicts,         // rulings that contradict sources.json's goal: the main session corrects the goal

@@ -248,25 +248,41 @@
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should bold all six letters of an accented name found from plain letters",
-              "strength": "full",
-              "notes": ""
+              "test": "Should bold the letters matching the term in the rows the server returns",
+              "strength": "partial",
+              "notes": "not red-probed yet; bolds a plain-letter match, not an accented name"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should announce the message for one transporter shown",
-              "strength": "full",
-              "notes": ""
+              "test": "Should announce how many transporters were found across every page",
+              "strength": "partial",
+              "notes": "not red-probed yet"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should narrow the list without submitting when the search button is pressed",
-              "strength": "full",
-              "notes": ""
+              "test": "Should ask for the search term again when the search button is pressed, with no pause and no form submission",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/client/javascripts/components/transporter-filter.test.js",
+              "test": "Should show the first eight transporters matching across every page, with the paging links, when a term is typed",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searches every page and pages the matches from the first page",
+              "strength": "partial",
+              "notes": "not red-probed yet"
             },
             {
               "type": "fit",
@@ -299,21 +315,61 @@
               "test": "narrows the listed transporters to the match as the trader types, with no new page",
               "strength": "partial",
               "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "searches the transporters on every page and shows no paging links when eight or fewer match",
+              "strength": "partial",
+              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
             }
           ]
         },
         {
           "id": "SCN-TRANSPORTER-002-D",
-          "name": "A transporter chosen before filtering stays chosen when filtered out of view",
+          "name": "A transporter chosen before searching or paging stays chosen when its row is out of view",
           "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should keep a ticked radio ticked when its row is filtered out of view",
+              "test": "Should carry the ticked transporter in the form when its row is on another page",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/client/javascripts/components/transporter-filter.test.js",
+              "test": "Should send the ticked transporter with the term, and keep it ticked when its row is on the new page",
               "strength": "full",
-              "notes": ""
+              "notes": "red probe: sending no ticked transporter with the request turns it red"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should save the transporter carried in the form when its row is on another page",
+              "strength": "full",
+              "notes": "red probe: dropping the carried-transporter fallback from the save turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves the transporter ticked on one page after moving to another",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "saves a transporter ticked on the first page after the trader has moved to the next page",
+              "strength": "partial",
+              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
             },
             {
               "type": "fit",
@@ -376,14 +432,208 @@
               "test": "Should match transporters with no approval number by the label shown in that column, and leave a real approval number matching only its own record",
               "strength": "full",
               "notes": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-TRANSPORTER-011",
+      "name": "The list shows eight transporters a page, under GOV.UK pagination when more than eight can be chosen",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-TRANSPORTER-011-A",
+          "name": "More than eight transporters show the first eight with pagination, and the next page shows the others",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should show the first eight transporters with a Next link when more than eight can be chosen",
+              "strength": "full",
+              "notes": "red probe: showing every matched transporter instead of the page's slice turns it red"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/rows.test.js",
-              "test": "Should carry the Not applicable label in the search text of a record without an approval number",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should show every transporter across the pages, eight a page and none of them twice",
+              "strength": "full",
+              "notes": "red probe: showing every matched transporter instead of the page's slice turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "shows eight transporters a page with the paging links, and the rest on the next page, in the same document",
               "strength": "partial",
-              "notes": "proves the row's search text carries the label, which is what the narrowing reads"
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "shows eight transporters a page under the paging links, and the transporters left over on the next page",
+              "strength": "partial",
+              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+            }
+          ]
+        },
+        {
+          "id": "SCN-TRANSPORTER-011-B",
+          "name": "Eight transporters or fewer show all of them with no pagination",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should show every transporter matching a search and no paging when eight or fewer match",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "shows no paging links when the search leaves eight or fewer",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            }
+          ]
+        },
+        {
+          "id": "SCN-TRANSPORTER-011-C",
+          "name": "A search matches every transporter, starts at the first page and keeps its term in the pagination links",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should search every transporter, not only the page on screen, and page the matches",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should start a submitted search at its first page, however far the trader had paged",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should build the page links from the search term and the ticked transporter",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should open a search on its first page, even when the saved transporter is on a later page of the matches",
+              "strength": "full",
+              "notes": "red probe: opening a search on the page holding the saved transporter turns it red"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should open a submitted search on its first page, even when it is empty and the saved transporter is on a later page",
+              "strength": "full",
+              "notes": "red probe: leaving the first page out of a submitted search turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "moves to the next page on the server, keeping the search term in its links",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "starts a search at its first page",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "starts a search at the first page after the trader has paged on",
+              "strength": "partial",
+              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+            }
+          ]
+        },
+        {
+          "id": "SCN-TRANSPORTER-011-D",
+          "name": "The list opens on the page holding the saved transporter",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should open on the page holding the transporter already on the notification, with its radio checked",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "opens on the page holding the saved transporter, with its radio checked",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "opens on the page holding the transporter already saved, with its radio checked",
+              "strength": "partial",
+              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+            }
+          ]
+        },
+        {
+          "id": "SCN-TRANSPORTER-011-E",
+          "name": "A page number outside the list shows the first or last page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should serve the last page, logged once, when the page asked for is past it",
+              "strength": "full",
+              "notes": "red probe: dropping the past-the-last-page log turns it red"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should serve the first page, logged once, when the page asked for is %s",
+              "strength": "partial",
+              "notes": "not red-probed yet; one case per value asked for"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/shared/paging.test.js",
+              "test": "Should serve the last page when the list stops short of the page asked for",
+              "strength": "full",
+              "notes": "red probe: serving the page asked for without the last-page clamp turns it red"
             }
           ]
         }
@@ -489,8 +739,8 @@
     },
     {
       "id": "REQ-TRANSPORTER-006",
-      "name": "The page has no serious or critical accessibility violations, in its plain state and with a refused pick",
-      "coverage": "full",
+      "name": "The page has no serious or critical accessibility violations, in its plain state, with paging shown and with a refused pick",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-TRANSPORTER-006-A",
@@ -512,6 +762,21 @@
               "test": "transporter list page has no serious or critical axe violations with a refused pick",
               "strength": "full",
               "notes": ""
+            }
+          ]
+        },
+        {
+          "id": "SCN-TRANSPORTER-006-B",
+          "name": "The list has no serious or critical accessibility violations with the pagination shown",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "has no serious or critical axe violations with the paging links shown",
+              "strength": "partial",
+              "notes": "not red-probed yet"
             }
           ]
         }

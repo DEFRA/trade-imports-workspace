@@ -360,3 +360,106 @@ describe('tim backlog notes', () => {
     )
   })
 })
+
+describe('tim backlog merge', () => {
+  const THEME_WORKAREA = 'shared/demo/themes/origin'
+
+  const writeThemeAndParent = () => {
+    writeBacklogRows(
+      workspace,
+      THEME_WORKAREA,
+      [
+        row({ acceptanceCriteria: ['The origin page asks the country.'] }),
+        row({
+          id: 'inc-002',
+          dependsOn: ['inc-001'],
+          acceptanceCriteria: ['Back returns to the list.']
+        })
+      ],
+      { parent: { workarea: WORKAREA } }
+    )
+    writeBacklog([
+      row({
+        id: 'inc-050',
+        externalDependsOn: [{ workarea: THEME_WORKAREA, id: 'inc-002' }]
+      })
+    ])
+  }
+
+  const mergeArgs = [
+    'merge',
+    THEME_WORKAREA,
+    'inc-001',
+    '--absorb',
+    'inc-002',
+    '--title',
+    'The origin page and its Back link',
+    '--note',
+    'Both change the origin page.'
+  ]
+
+  test('reports the merge and the waits it repoints, and writes nothing without --write', async () => {
+    writeThemeAndParent()
+
+    const run = await runTim(mergeArgs)
+
+    expect(envelopeOf(run).result).toEqual({
+      path: backlogPathIn(workspace, THEME_WORKAREA),
+      id: 'inc-001',
+      absorbed: ['inc-002'],
+      criteria: 2,
+      repointed: [
+        {
+          workarea: WORKAREA,
+          id: 'inc-050',
+          from: 'inc-002',
+          to: 'inc-001'
+        }
+      ],
+      written: false
+    })
+    expect(
+      readBacklogRows(workspace, THEME_WORKAREA).map((entry) => entry.status)
+    ).toEqual(['todo', 'todo'])
+  })
+
+  test('writes the merged rows and the repointed wait in the parent with --write', async () => {
+    writeThemeAndParent()
+
+    const run = await runTim([...mergeArgs, '--write'])
+
+    expect(run.exitCode).toBe(0)
+    expect(
+      readBacklogRows(workspace, THEME_WORKAREA).map((entry) => [
+        entry.id,
+        entry.status,
+        entry.acceptanceCriteria.length
+      ])
+    ).toEqual([
+      ['inc-001', 'todo', 2],
+      ['inc-002', 'merged-into', 1]
+    ])
+    expect(readRows()[0].externalDependsOn).toEqual([
+      { workarea: THEME_WORKAREA, id: 'inc-001' }
+    ])
+  })
+
+  test('refuses a merge with no --absorb', async () => {
+    writeThemeAndParent()
+
+    const run = await runTim([
+      'merge',
+      THEME_WORKAREA,
+      'inc-001',
+      '--title',
+      'A title',
+      '--note',
+      'A reason'
+    ])
+
+    expect(run.exitCode).toBe(2)
+    expect(envelopeOf(run).errors[0].message).toBe(
+      'Give --absorb: the rows the host takes, separated by commas, such as inc-012,inc-015.'
+    )
+  })
+})

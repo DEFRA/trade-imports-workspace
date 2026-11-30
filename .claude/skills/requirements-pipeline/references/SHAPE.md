@@ -187,6 +187,13 @@ These are not reasons: smaller is safer, a layer split, or different headings in
 
 A row merged away keeps its id, with status `merged-into` naming the row that took it.
 
+Merge rows that are already in a backlog with `tim backlog merge <workarea> <host> --absorb <ids> --title <text>
+--note <why>`, a dry run until `--write`. It carries every criterion, requirement, source, dependency, code area, open
+question and note onto the host, so none is lost, and moves every wait on an absorbed row to the host, in this
+backlog and in every other backlog of the programme. That matters because `merged-into` meets a dependency at once: a
+row left waiting on an absorbed row would build before the host does. A theme split off early is merged this way in
+its own backlog, which is the only copy of its rows.
+
 ## A prototype sets look and feel, never structure
 
 A row may change page content, wording, layout, components and question order to match a design prototype. No row

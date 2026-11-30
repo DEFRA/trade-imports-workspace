@@ -1,6 +1,7 @@
 import {
   fakeComposeDownLine,
   fakeComposeStartLines,
+  STACK_SERVICES,
   writeStackInitSources
 } from '../test-support/fake-docker.js'
 import { markWorkspaceRoot } from '../test-support/workspace-marker.js'
@@ -18,6 +19,7 @@ import {
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execa } from 'execa'
+import { DOMAIN_NAMES } from '../stack/definition.js'
 import { GATES_PATH } from './gates.js'
 import { serviceFingerprints } from '../exec/stack-fingerprints.js'
 import {
@@ -29,7 +31,12 @@ import {
   SET_UP_FIRST_LINE,
   testFileWithSetUp
 } from '../test-support/copied-set-up.js'
-import { runGate, cannotRunBecause, defaultLogsDir } from './gate.js'
+import {
+  runGate,
+  cannotRunBecause,
+  defaultLogsDir,
+  CI_PERFORMANCE_EVIDENCE
+} from './gate.js'
 import { isPortHeld } from './ports.js'
 
 const WORKAREA = 'shared/programme'
@@ -87,6 +94,7 @@ const workspaceWith = ({ gates, repos, parallelRepos, stackAfterLocal }) => {
     [
       fakeComposeStartLines({
         callsPath: calls,
+        services: STACK_SERVICES,
         onUp: `if [ -f '${root}/up-fails' ]; then echo boom; exit 9; fi; echo up > '${state}'`
       }),
       fakeComposeDownLine({ statePath: state, callsPath: calls }),
@@ -334,6 +342,17 @@ describe('runGate — unit and FIT rungs', () => {
     ).rejects.toMatchObject({
       code: 'USAGE',
       message: 'The backlog has no repo backend. It builds frontend.'
+    })
+  })
+
+  test('is green with no rungs for a phase the repos have no rungs in', async () => {
+    const env = workspaceWith(unitOnly())
+
+    const outcome = await gate(env, { phase: 'fit' })
+
+    expect({ green: outcome.green, rungs: outcome.rungs }).toEqual({
+      green: true,
+      rungs: []
     })
   })
 
@@ -1706,5 +1725,482 @@ describe('runGate — e2e left to CI', () => {
       rungs: ['tests:e2e-plants:pass'],
       e2e: { where: 'local', leftToCi: [], evidence: null }
     })
+  })
+})
+
+describe('runGate — a narrowed e2e run', () => {
+  const gitIn = async (dir, args) => execa('git', args, { cwd: dir })
+
+  const commitBaseIn = async (folder) => {
+    const dir = join(root, 'repos', folder)
+    await gitIn(dir, ['init', '--initial-branch=main'])
+    await gitIn(dir, ['config', 'user.email', 'test@example.com'])
+    await gitIn(dir, ['config', 'user.name', 'Test'])
+    await gitIn(dir, ['add', '.'])
+    await gitIn(dir, ['commit', '-m', 'base'])
+    return dir
+  }
+
+  const specIn = (dir, path) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), 'test\n')
+  }
+
+  // A local e2e run reads the pull-request scope file to work out which
+  // suites each repo's rung covers; a targeted run takes that from the
+  // changed specs instead.
+  const prScopeCoveringEveryRepo = () => {
+    const path = join(root, 'config', 'e2e-tests-pr-scope.json')
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, JSON.stringify({ default: { suites: ['all'] } }))
+  }
+
+  const narrowedGates = {
+    gates: {
+      frontend: { rungs: [{ name: 'unit', phase: 'unit', run: 'test' }] },
+      tests: {
+        rungs: [
+          {
+            name: 'e2e',
+            phase: 'e2e',
+            run: 'test:docker-compose',
+            scopeFrom: 'gate',
+            forRepos: ['frontend']
+          }
+        ]
+      }
+    },
+    repos: {
+      frontend: { test: 'echo unit' },
+      tests: { 'test:docker-compose': 'echo e2e' }
+    }
+  }
+
+  test('runs only the spec the tests repo changed, uncommitted work included', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/animals/amend.spec.ts')
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect({
+      green: outcome.green,
+      rungs: outcome.rungs.map(({ repo, name }) => `${repo}:${name}`)
+    }).toEqual({ green: true, rungs: ['tests:e2e'] })
+    expect(readFileSync(outcome.rungs[0].log, 'utf8')).toContain(
+      'e2e tests/animals/amend.spec.ts --pass-with-no-tests'
+    )
+  })
+
+  test('plans no e2e rung, and says so, when the change touched no spec', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    await commitBaseIn('tests')
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect({
+      green: outcome.green,
+      rungs: outcome.rungs.length,
+      evidence: outcome.e2e.evidence
+    }).toEqual({
+      green: true,
+      rungs: 0,
+      evidence:
+        'NO end-to-end test ran here: this change touched no spec file any e2e rung runs. Nothing below is end-to-end proof — the pull request’s whole-suite run is.'
+    })
+  })
+
+  test('refuses a base the repo does not have, rather than planning an empty run', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    await commitBaseIn('tests')
+
+    await expect(
+      gate(env, { phase: 'e2e', e2e: 'targeted', base: 'origin/nope' })
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  test('reuses a narrowed stack that already covers the domains its specs run in', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/animals/amend.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: ['animals', 'plants'] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      domains: leaseOnDisk().domains
+    }).toEqual({ green: true, calls: [], domains: ['animals', 'plants'] })
+  })
+
+  test('starts the stack again for a domain its specs need that the lease does not cover', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/animals-admin/seed.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: ['animals', 'plants'] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      domains: leaseOnDisk().domains
+    }).toEqual({
+      green: true,
+      calls: ['docker compose down', 'tim docker dev'],
+      domains: ['animals-admin']
+    })
+  })
+
+  test('starts a stack wider than its specs need again for those alone, when asked to narrow', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: ['animals', 'plants'] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD',
+      narrowStack: true
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      domains: leaseOnDisk().domains
+    }).toEqual({
+      green: true,
+      calls: ['docker compose down', 'tim docker dev'],
+      domains: ['plants']
+    })
+  })
+
+  test('leaves a stack wider than its specs need alone unless asked to narrow', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: ['animals', 'plants'] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      domains: leaseOnDisk().domains
+    }).toEqual({ green: true, calls: [], domains: ['animals', 'plants'] })
+  })
+
+  test('leaves a performance rung to its own pull request under a targeted run, and starts no stack for it', async () => {
+    const env = workspaceWith({
+      gates: {
+        ...narrowedGates.gates,
+        perftests: {
+          rungs: [
+            {
+              name: 'e2e-k6',
+              phase: 'e2e',
+              run: 'test:docker-compose',
+              exclusive: true,
+              forRepos: ['perftests', 'frontend']
+            }
+          ]
+        }
+      },
+      repos: {
+        ...narrowedGates.repos,
+        perftests: { 'test:docker-compose': 'echo k6' }
+      }
+    })
+    await commitBaseIn('frontend')
+    const perftestsDir = await commitBaseIn('perftests')
+    specIn(perftestsDir, 'src/k6/journeys.js')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: [] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD',
+      narrowStack: true
+    })
+
+    expect({
+      green: outcome.green,
+      rungsRun: outcome.rungs.map(({ repo, name }) => `${repo}:${name}`),
+      domains: leaseOnDisk().domains,
+      leftToCi: outcome.e2e.leftToCi
+    }).toEqual({
+      green: true,
+      rungsRun: ['tests:e2e'],
+      domains: ['plants'],
+      leftToCi: [
+        {
+          repo: 'perftests',
+          name: 'e2e-k6',
+          evidence: CI_PERFORMANCE_EVIDENCE
+        }
+      ]
+    })
+  })
+
+  test('keeps every service up for a performance rung, though the specs beside it run in one domain', async () => {
+    const env = workspaceWith({
+      gates: {
+        ...narrowedGates.gates,
+        perftests: {
+          rungs: [
+            {
+              name: 'e2e-k6',
+              phase: 'e2e',
+              run: 'test:docker-compose',
+              exclusive: true,
+              forRepos: ['perftests', 'frontend']
+            }
+          ]
+        }
+      },
+      repos: {
+        ...narrowedGates.repos,
+        perftests: { 'test:docker-compose': 'echo k6' }
+      }
+    })
+    prScopeCoveringEveryRepo()
+    await commitBaseIn('frontend')
+    const perftestsDir = await commitBaseIn('perftests')
+    specIn(perftestsDir, 'src/k6/journeys.js')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: [] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'local',
+      narrowStack: true
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      domains: leaseOnDisk().domains
+    }).toEqual({ green: true, calls: [], domains: [] })
+  })
+
+  test('starts a stack narrower than a performance rung needs again for every domain', async () => {
+    const env = workspaceWith({
+      gates: {
+        ...narrowedGates.gates,
+        perftests: {
+          rungs: [
+            {
+              name: 'e2e-k6',
+              phase: 'e2e',
+              run: 'test:docker-compose',
+              exclusive: true,
+              forRepos: ['perftests', 'frontend']
+            }
+          ]
+        }
+      },
+      repos: {
+        ...narrowedGates.repos,
+        perftests: { 'test:docker-compose': 'echo k6' }
+      }
+    })
+    prScopeCoveringEveryRepo()
+    await commitBaseIn('frontend')
+    const perftestsDir = await commitBaseIn('perftests')
+    specIn(perftestsDir, 'src/k6/journeys.js')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: ['animals', 'plants'] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'local'
+    })
+
+    expect({
+      green: outcome.green,
+      calls: stackCalls(),
+      everyDomain: leaseOnDisk().domains
+    }).toEqual({
+      green: true,
+      calls: ['docker compose down', 'tim docker dev'],
+      everyDomain: [...DOMAIN_NAMES]
+    })
+  })
+
+  test('asks nothing of a stack started for every domain, so it is reused as it is', async () => {
+    const env = workspaceWith(narrowedGates)
+    await commitBaseIn('frontend')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/animals/amend.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: [] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect({ green: outcome.green, calls: stackCalls() }).toEqual({
+      green: true,
+      calls: []
+    })
+  })
+})
+
+describe('runGate — what a narrowed run counts as the change', () => {
+  const gitIn = async (dir, args) => execa('git', args, { cwd: dir })
+
+  const narrowedGates = {
+    gates: {
+      frontend: { rungs: [{ name: 'unit', phase: 'unit', run: 'test' }] },
+      tests: {
+        rungs: [
+          {
+            name: 'e2e',
+            phase: 'e2e',
+            run: 'test:docker-compose',
+            scopeFrom: 'gate',
+            forRepos: ['frontend']
+          }
+        ]
+      }
+    },
+    repos: {
+      frontend: { test: 'echo unit' },
+      tests: { 'test:docker-compose': 'echo e2e' }
+    }
+  }
+
+  const committedBase = async (folder) => {
+    const dir = join(root, 'repos', folder)
+    await gitIn(dir, ['init', '--initial-branch=main'])
+    await gitIn(dir, ['config', 'user.email', 'test@example.com'])
+    await gitIn(dir, ['config', 'user.name', 'Test'])
+    mkdirSync(join(dir, 'tests/animals'), { recursive: true })
+    writeFileSync(join(dir, 'tests/animals/base.spec.ts'), 'base\n')
+    await gitIn(dir, ['add', '.'])
+    await gitIn(dir, ['commit', '-m', 'base'])
+    return dir
+  }
+
+  const ranIn = (outcome) =>
+    outcome.rungs.length === 0
+      ? null
+      : readFileSync(outcome.rungs[0].log, 'utf8')
+
+  test('counts a spec the row wrote but has not committed', async () => {
+    const env = workspaceWith(narrowedGates)
+    await committedBase('frontend')
+    const testsDir = await committedBase('tests')
+    writeFileSync(join(testsDir, 'tests/animals/new.spec.ts'), 'new\n')
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect(ranIn(outcome)).toContain('tests/animals/new.spec.ts')
+  })
+
+  test('counts a spec the row edited but has not staged', async () => {
+    const env = workspaceWith(narrowedGates)
+    await committedBase('frontend')
+    const testsDir = await committedBase('tests')
+    writeFileSync(join(testsDir, 'tests/animals/base.spec.ts'), 'edited\n')
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect(ranIn(outcome)).toContain('tests/animals/base.spec.ts')
+  })
+
+  test('leaves out a spec the row deleted, which Playwright could not run', async () => {
+    const env = workspaceWith(narrowedGates)
+    await committedBase('frontend')
+    const testsDir = await committedBase('tests')
+    await gitIn(testsDir, ['rm', '--quiet', 'tests/animals/base.spec.ts'])
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD'
+    })
+
+    expect(outcome.rungs).toEqual([])
+  })
+
+  test('refuses a --covered-spec that names no repo of the backlog', async () => {
+    const env = workspaceWith(narrowedGates)
+    await committedBase('frontend')
+    await committedBase('tests')
+
+    await expect(
+      gate(env, {
+        phase: 'e2e',
+        e2e: 'targeted',
+        base: 'HEAD',
+        coveredSpecs: ['nosuchrepo:tests/a.spec.ts']
+      })
+    ).rejects.toMatchObject({ code: 'USAGE' })
+  })
+
+  test('runs a covered spec for a repo the change never touched', async () => {
+    const env = workspaceWith(narrowedGates)
+    await committedBase('frontend')
+    await committedBase('tests')
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'targeted',
+      base: 'HEAD',
+      coveredSpecs: ['tests:tests/animals/base.spec.ts']
+    })
+
+    expect(ranIn(outcome)).toContain('tests/animals/base.spec.ts')
   })
 })

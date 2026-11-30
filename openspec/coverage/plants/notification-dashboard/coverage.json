@@ -92,7 +92,7 @@
     {
       "id": "REQ-PLANTS-DASH-004",
       "name": "The actions offered on a card depend on the notification's status",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-PLANTS-DASH-004-A",
@@ -108,9 +108,11 @@
         {
           "id": "SCN-PLANTS-DASH-004-B",
           "name": "A submitted notification's card offers view, amend and delete",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js", "test": "Should give a submitted notification View, an Amend POST and Delete", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js", "test": "Should give a submitted notification View, an Amend link and Delete", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "renders a submitted card with View, Amend and Delete notification, Amend a link", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "amending notification from its card reaches the review through the confirmation page", "strength": "partial", "notes": "not probed red" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "declaration is required and submission produces a read-only notification and Submitted dashboard card", "strength": "partial", "notes": "asserts Submitted on the searched card; does not click View/Amend/Delete" }
           ]
         },
@@ -242,8 +244,8 @@
           "name": "Declining the delete confirmation leaves the notification untouched",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "No, return to dashboard leaves the notification untouched", "strength": "full", "notes": "" },
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "No returns to the dashboard and keeps the notification", "strength": "full", "notes": "" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "No, cancel returns to the notification view and leaves the notification untouched", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "No, cancel returns to the notification view and keeps the notification", "strength": "full", "notes": "" }
           ]
         },
         {
@@ -251,7 +253,7 @@
           "name": "Confirming deletion shows a confirmation message",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "Yes, delete notification shows the deleted banner and the reference no longer matches a dashboard search", "strength": "full", "notes": "deleted banner copy" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "Yes, delete shows the deleted banner and the reference no longer matches a dashboard search", "strength": "full", "notes": "deleted banner copy" },
             { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "confirmation removes the notification and shows the success banner", "strength": "full", "notes": "" },
             { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "renders the deleted banner after a delete redirect", "strength": "full", "notes": "" }
           ]
@@ -261,7 +263,7 @@
           "name": "A deleted notification no longer appears in a dashboard search",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "Yes, delete notification shows the deleted banner and the reference no longer matches a dashboard search", "strength": "full", "notes": "search after delete shows no card" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/start.spec.ts", "test": "Yes, delete shows the deleted banner and the reference no longer matches a dashboard search", "strength": "full", "notes": "search after delete shows no card" },
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js", "test": "Should keep deleted journeys absent from the list", "strength": "full", "notes": "" }
           ]
         }
@@ -319,22 +321,8 @@
           "name": "Another organisation's submitted notification is absent from the list",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-plants-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java",
-              "test": "organisationScope_list_shouldExcludeOtherOrganisationsNotifications",
-              "strength": "full",
-              "notes": "backend list scoped to Trade-Imports-Organisation-Id"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/plants/e2e/features/organisation-scoped-notifications.spec.ts",
-              "test": "returns no rows when another organisation lists by reference",
-              "strength": "full",
-              "notes": ""
-            }
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "organisationScope_list_shouldExcludeOtherOrganisationsNotifications", "strength": "full", "notes": "backend list scoped to Trade-Imports-Organisation-Id" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/organisation-scoped-notifications.spec.ts", "test": "returns no rows when another organisation lists by reference", "strength": "full", "notes": "" }
           ]
         }
       ]

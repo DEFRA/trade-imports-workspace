@@ -13,7 +13,7 @@
           "name": "A full lifecycle walk moves the notification through each status in turn",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "creates, submits, amends, cancels, copies and soft-deletes a notification; fulfilment view reflects each transition; each copy gets its own reference number", "strength": "full", "notes": "API statuses Draft → Submitted → Amend → Submitted → Deleted; fulfilment view mirrors each step. Does not assert the user-facing Amend label (covered under 006/008)." }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "records a notification submitted without an ITAHC as Submitted through amend and cancel, then copies it into distinct drafts and soft-deletes it", "strength": "full", "notes": "API statuses Draft → Submitted → Amend → Submitted → Deleted; fulfilment view mirrors each step. Does not assert the user-facing Amend label (covered under 006/008)." }
           ]
         },
         {
@@ -21,14 +21,14 @@
           "name": "Deleting an already-deleted notification is idempotent",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "creates, submits, amends, cancels, copies and soft-deletes a notification; fulfilment view reflects each transition; each copy gets its own reference number", "strength": "full", "notes": "soft-deletes twice; both return Deleted with no error" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "records a notification submitted without an ITAHC as Submitted through amend and cancel, then copies it into distinct drafts and soft-deletes it", "strength": "full", "notes": "soft-deletes twice; both return Deleted with no error" }
           ]
         }
       ]
     },
     {
       "id": "REQ-LIFECYCLE-002",
-      "name": "Copying a notification always produces a new, independent draft, carrying the source's answers",
+      "name": "Copying an unchanged notification produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again",
       "coverage": "full",
       "scenarios": [
         {
@@ -36,16 +36,49 @@
           "name": "Copying a notification twice produces two distinct drafts",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "creates, submits, amends, cancels, copies and soft-deletes a notification; fulfilment view reflects each transition; each copy gets its own reference number", "strength": "full", "notes": "two copy calls → two distinct draft references; source left Submitted before later delete" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "records a notification submitted without an ITAHC as Submitted through amend and cancel, then copies it into distinct drafts and soft-deletes it", "strength": "full", "notes": "two copy calls → two distinct draft references; source left Submitted before later delete" }
           ]
         },
         {
           "id": "SCN-LIFECYCLE-002-B",
-          "name": "A copy carries over the source's answers",
+          "name": "A copy carries over the source's trade answers",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy preserves the source answers in the new draft", "strength": "full", "notes": "origin task completed; country select still FR" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy keeps the trade answers and clears the shipment answers", "strength": "full", "notes": "red probe: skipping step 4 of copyJourney (the carried-answers write) leaves the carried rows To do" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy's origin page shows the source's internal reference number", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "carries the trade answers and clears the shipment answers from the submitted version", "strength": "partial", "notes": "not probed red" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy leaves both source and copied notifications on the dashboard", "strength": "full", "notes": "" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-002-C",
+          "name": "A copy leaves the source's shipment answers to be given again",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy keeps the trade answers and clears the shipment answers", "strength": "full", "notes": "red probe: skipping the drop step in the carried-answers bridge module leaves the cleared rows Complete" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy reads 0 animals and shows no packages figure on the overview, with no commodity line answered", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "carries the trade answers and clears the shipment answers from the submitted version", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-002-D",
+          "name": "Copying a notification being amended copies its submitted version",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "copyNotification_shouldCopyThePreAmendFulfilmentsPayloadRatherThanTheEditsInProgress", "strength": "full", "notes": "red probe: forcing the version choice to always read the current content fails it" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "copy_shouldCreateNewDraftFromThePreAmendFulfilmentsPayload_whenSourceIsAmending", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/records-port.test.js", "test": "Should copy the submitted version while an amendment is open, not the edits in progress", "strength": "full", "notes": "red probe: reading the stub's current fulfilment instead of its submittedSnapshot fails it; the stub adapter's own proof of the port post-condition" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "copies the submitted version when an amendment in progress has not been resubmitted", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-002-E",
+          "name": "A notification changed since it was last seen cannot be copied",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/records-port.test.js", "test": "Should refuse a copy whose posted token the source has moved past, leaving the source as it was", "strength": "partial", "notes": "proves the store refuses the stale token and leaves the source's status and answers as they were; it does not observe the store's contents, so it does not witness that no notification was created" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should redirect to the page the copy was started from and register nothing, when the store refuses a token the notification has moved past", "strength": "full", "notes": "red probe: bypassing the stale-refusal guard in notification-actions/controller.js leaves a copy registered in the known-journeys cookie and fails it" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "refuses a copy pressed on a notification list card after the notification changed in another tab, returning to the list with the updated-notification banner and exactly one card for it", "strength": "partial", "notes": "proves the source is still listed once under its own status; a reference-filtered search cannot observe a draft created under a new reference, so it does not witness that no notification was created" }
           ]
         }
       ]
@@ -60,9 +93,12 @@
           "name": "An unfinished notification is recorded as a draft under its own reference number",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "shows the Draft strip with the notification reference", "strength": "full", "notes": "createFullNotification draft reopened on notification-view" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "is headed by its reference", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "shows a blue Draft tag", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "shows no status bar", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "is titled with an Error prefix while the draft has incomplete sections", "strength": "partial", "notes": "not probed red" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "renders the recorded answers in the numbered design sections", "strength": "full", "notes": "France and commodity answers still shown" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "creates, submits, amends, cancels, copies and soft-deletes a notification; fulfilment view reflects each transition; each copy gets its own reference number", "strength": "partial", "notes": "proves draft status under the minted reference immediately after create; fulfilments empty so does not prove answers survive" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "records a notification submitted without an ITAHC as Submitted through amend and cancel, then copies it into distinct drafts and soft-deletes it", "strength": "partial", "notes": "proves draft status under the minted reference immediately after create; fulfilments empty so does not prove answers survive" }
           ]
         }
       ]
@@ -77,7 +113,7 @@
           "name": "A submitted notification's answers are all kept and shown again on reopening",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "lands on the view page with the Submitted strip and reference", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "is headed by its reference with no status bar and a title naming the reference", "strength": "full", "notes": "" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "still renders the recorded answers after submission", "strength": "full", "notes": "" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/journeys/promoted-notification.spec.ts", "test": "submits a promoted live-animals notification through the hub-owned spine", "strength": "partial", "notes": "proves full UI submit and confirmation reference; does not reopen to assert answers" }
           ]
@@ -94,8 +130,8 @@
           "name": "A submitted notification shows no change controls",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "renders a submitted notification read-only and opens an amendment at the review page", "strength": "full", "notes": "Submitted strip; zero Change links" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "offers Copy as new and Delete on the read-only view", "strength": "full", "notes": "Cancel amendment absent on submitted view" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-lifecycle.spec.ts", "test": "renders a submitted notification read-only and opens an amendment at the review page", "strength": "full", "notes": "Submitted header tag; zero Change links" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "styles Amend this notification as primary, Copy as new as secondary and Delete as warning", "strength": "full", "notes": "Cancel amendment absent on submitted view" }
           ]
         }
       ]
@@ -125,21 +161,71 @@
           ]
         },
         {
-          "id": "SCN-LIFECYCLE-006-D",
-          "name": "The dashboard says when a notification could not be amended",
-          "coverage": "full",
-          "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/amend-from-a-later-session.spec.ts", "test": "tells the user a deleted notification could not be amended", "strength": "full", "notes": "banner found by role and its title, with its body" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "renders the could-not-amend banner with its title and body", "strength": "partial", "notes": "renders the banner from ?amendRefused=1 rather than from amending a deleted notification" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should send an amend for a deleted journey back to the dashboard carrying the amend-refused flag", "strength": "partial", "notes": "asserts the redirect and the DELETED status; does not assert the banner" }
-          ]
-        },
-        {
           "id": "SCN-LIFECYCLE-006-E",
           "name": "A Change link on the amend review opens the page that collects that answer",
           "coverage": "partial",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/amend-endings.spec.ts", "test": "a Change link opens the page that collects the answer, and Save and continue opens What are you importing?", "strength": "partial", "notes": "the stack" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-006-F",
+          "name": "Choosing Amend asks for confirmation before anything changes",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js", "test": "the whole content is the status strip, the heading, the question and the form holding the confirm button and the go-back control, with a Back link to the notification view", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.test.js", "test": "Should render the question as title and heading, with the go-back and Back links targeting the notification view, and leave the notification Submitted", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "Amend this notification opens the amend confirmation page with the notification still Submitted, and confirming there shows it being amended", "strength": "full", "notes": "opened from the notification view header rather than the dashboard card" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-006-G",
+          "name": "The view header's Amend this notification opens the same confirmation page",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amend confirmation page, and confirming there opens the amendment review showing it being amended", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "Amend this notification opens the amend confirmation page with the notification still Submitted, and confirming there shows it being amended", "strength": "full", "notes": "asserts the notification stays Submitted until confirmed" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-006-H",
+          "name": "Going back from the confirmation page leaves the notification unchanged",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js", "test": "the go-back control returns to the notification view, still Submitted, with no Change links", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-006-I",
+          "name": "The confirmation page's Back link returns to the notification's view",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js", "test": "the Back link returns to the notification view", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-006-J",
+          "name": "Confirming without JavaScript starts the amendment, from either entry",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js", "test": "the card Amend opens the page and the confirm control starts the amendment", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amend confirmation page, and confirming there opens the amendment review, when JavaScript is off", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-006-K",
+          "name": "A refused amend changes nothing and opens the notification list",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/amend-from-a-later-session.spec.ts", "test": "choosing Amend on a card whose notification has since been deleted opens the notification list, with no notification banner and the notification no longer listed", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a reference no record exists for", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a deleted notification", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a draft", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.test.js", "test": "Should change nothing and open the notification list for a notification already being amended", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/engine/journey.test.js", "test": "Should refuse a draft notification, leave it draft and log the refusal once with its status", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/engine/journey.test.js", "test": "Should refuse a notification already being amended, leave it in Amend and log the refusal once with its status", "strength": "full", "notes": "the engine read's own narrowing" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js", "test": "opening the amend address again once the amendment has started opens the notification list", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js", "test": "opening the amend address for a reference the service does not hold opens the notification list", "strength": "partial", "notes": "not probed red" }
           ]
         }
       ]
@@ -169,9 +255,9 @@
           "name": "A Cancel amend option is offered while amending",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "shows the Cancel amend link while the notification is amending", "strength": "full", "notes": "" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "shows the Amend status bar with Cancel amend on Overview, a question page and the review", "strength": "full", "notes": "Amend tag, reference and Cancel amend on each of the three pages" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "renders confirmation copy, actions and review back link", "strength": "partial", "notes": "the beforeEach amendAndOpenCancel asserts the Amend tag and Cancel amend link on the hub and the origin question page before opening the confirmation from the review" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "shows the Cancel amend button while the notification is amending", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "shows the Amend status bar with its Cancel amend link on Overview and a question page, and a Cancel amend button on the review", "strength": "full", "notes": "Amend tag, reference and Cancel amend on each of the three pages" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "the whole content is the question, the confirm button and Go back, with nothing above the heading", "strength": "partial", "notes": "the beforeEach amendAndOpenCancel asserts the Amend tag and Cancel amend link on the hub and the origin question page before opening the confirmation from the review" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/journey-strip.test.js", "test": "Should offer Cancel amend on the hub while amending", "strength": "full", "notes": "" }
           ]
         },
@@ -180,19 +266,19 @@
           "name": "Choosing to cancel asks for confirmation before discarding anything",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "opens the confirmation page when Cancel amend is selected", "strength": "partial", "notes": "discard copy plus confirm/reject; does not assert the back link to check-your-answers" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "opens the confirmation page with the question, the confirm button and Go back, and no status strip or Back link", "strength": "partial", "notes": "asserts the heading, the confirm button, Go back, and no journey strip or Back link above the heading; does not assert the content column holds nothing else" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "Cancel amend on the Overview opens the cancel-amendment confirmation page", "strength": "full", "notes": "" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "renders confirmation copy, actions and review back link", "strength": "full", "notes": "body, confirm/No, Back href to notification-view (check-your-answers)" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "the whole content is the question, the confirm button and Go back, with nothing above the heading", "strength": "full", "notes": "Probed: turning the confirmation page's journey strip back on with showJourneyStrip: true turns this test red; restoring showJourneyStrip: false turns it green" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "Cancel amend on a question page opens the confirmation page", "strength": "full", "notes": "" }
           ]
         },
         {
           "id": "SCN-LIFECYCLE-008-C",
-          "name": "Declining the confirmation keeps the amendment in progress",
+          "name": "Selecting Go back keeps the amendment in progress",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "No returns to the notification view with the amendment still in progress", "strength": "full", "notes": "Amend, Cancel amend, Change link intact" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "No keeps the amendment and its changed value", "strength": "full", "notes": "Amend tag, Cancel amend link and DiscardMe99 still shown" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "Go back returns to the notification view with the amendment still in progress", "strength": "full", "notes": "Amend, Cancel amend, Change link intact" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "Go back keeps the amendment and its changed value", "strength": "full", "notes": "Amend tag, Cancel amend link and DiscardMe99 still shown" }
           ]
         },
         {
@@ -200,8 +286,8 @@
           "name": "Confirming the cancellation restores the submitted answers",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "Yes cancels the amendment and restores the submitted answers", "strength": "full", "notes": "banner, Submitted, France restored, no Change links" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "confirmation restores the submitted snapshot and shows its banner", "strength": "full", "notes": "" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "Yes cancels the amendment and restores the submitted answers", "strength": "full", "notes": "nothing precedes the reference heading, Submitted, France restored, no Change links" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "confirmation opens the notification view showing it Submitted with no banner above the reference", "strength": "full", "notes": "Probed: adding a successBanner to the restored view's check-answers kit.base options turns this test red; dropping it turns it green" }
           ]
         },
         {
@@ -231,6 +317,17 @@
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/origin/origin.fit.spec.js", "test": "shows the draft status and the notification reference before any answer is saved", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/journey-strip.test.js", "test": "Should offer no Cancel amend on a draft, submitted or deleted journey", "strength": "full", "notes": "" }
           ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-008-H",
+          "name": "A notification nobody is amending refuses the cancel-amendment address",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.test.js", "test": "Should send every non-amend state to the notification list without attempting the transition", "strength": "full", "notes": "Probed: redirecting the refusal to check-your-answers and dropping its log turns this red; restoring dashboardPath() and the log turns it green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.test.js", "test": "Should log the refusal once with the journey id, its status and the reason", "strength": "partial", "notes": "proves the refusal is logged once with the journey id, its status and the reason; asserts no redirect target or record state" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "opening the cancel-amendment address again once the amendment has been cancelled opens the notification list", "strength": "full", "notes": "Probed: redirecting the refusal to check-your-answers and dropping its log turns this red; restoring dashboardPath() and the log turns it green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/cancel-amend-ui.spec.ts", "test": "opening or posting the cancel-amendment address for a submitted notification changes nothing and opens the notification list", "strength": "full", "notes": "Probed: redirecting the refusal to check-your-answers and dropping its log turns this red; restoring dashboardPath() and the log turns it green" }
+          ]
         }
       ]
     },
@@ -244,22 +341,8 @@
           "name": "A copied notification belongs to the copying organisation",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "copy_shouldCreateNewDraftFromSourceNotification",
-              "strength": "full",
-              "notes": "asserts organisationId on copy"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
-              "test": "copyNotification_shouldCreateNewDraftWithNewReferenceNumber",
-              "strength": "partial",
-              "notes": ""
-            }
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "copy_shouldCreateNewDraftCarryingTheSourceFulfilmentsPayloadWithEmptyContent", "strength": "full", "notes": "asserts organisationId on copy" },
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "copyNotification_shouldCreateNewDraftWithNewReferenceNumber", "strength": "partial", "notes": "" }
           ]
         },
         {
@@ -267,22 +350,8 @@
           "name": "Another organisation cannot change a notification through trader lifecycle writes",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "organisationScope_shouldHideNotificationFromOtherOrganisation",
-              "strength": "full",
-              "notes": "amend, put, submit, copy, cancel-amend, soft-delete return not found for other organisation"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts",
-              "test": "returns 404 when another organisation mutates a notification",
-              "strength": "full",
-              "notes": "includes cancelAmendNotification"
-            }
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "organisationScope_shouldHideNotificationFromOtherOrganisation", "strength": "full", "notes": "amend, put, submit, copy, cancel-amend, soft-delete return not found for other organisation" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts", "test": "returns 404 when another organisation mutates a notification", "strength": "full", "notes": "includes cancelAmendNotification" }
           ]
         },
         {
@@ -290,22 +359,8 @@
           "name": "A trader request without an organisation header is rejected",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "traderRequests_shouldRejectMissingOrganisationHeader",
-              "strength": "full",
-              "notes": ""
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "organisationScope_post_shouldTakeOrganisationFromHeader_notBodyActor",
-              "strength": "full",
-              "notes": "create uses header organisation, not body actor"
-            }
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "traderRequests_shouldRejectMissingOrganisationHeader", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "organisationScope_post_shouldTakeOrganisationFromHeader_notBodyActor", "strength": "full", "notes": "create uses header organisation, not body actor" }
           ]
         },
         {
@@ -313,22 +368,8 @@
           "name": "Another organisation cannot read fulfilments for a notification it does not own",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "organisationScope_shouldReturn403ForFulfilmentsWhenOrganisationDiffers",
-              "strength": "full",
-              "notes": ""
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts",
-              "test": "returns 403 when another organisation reads fulfilments",
-              "strength": "full",
-              "notes": ""
-            }
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "organisationScope_shouldReturn403ForFulfilmentsWhenOrganisationDiffers", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts", "test": "returns 403 when another organisation reads fulfilments", "strength": "full", "notes": "" }
           ]
         },
         {
@@ -336,14 +377,7 @@
           "name": "When fulfilment read is refused for another organisation, the frontend treats the notification as not found",
           "coverage": "partial",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/services/persistence/records/real/real.requests.test.js",
-              "test": "Should return undefined when the fulfilment GET returns 403",
-              "strength": "partial",
-              "notes": "persistence layer only; journey responds not found when load is undefined"
-            }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/real/real.requests.test.js", "test": "Should return undefined when the fulfilment GET returns 403", "strength": "partial", "notes": "persistence layer only; journey responds not found when load is undefined" }
           ],
           "notes": "GAP: no browser e2e asserts HTTP 404 on opening another organisation's notification page"
         },
@@ -352,30 +386,190 @@
           "name": "Another organisation cannot use document routes for a notification it does not own",
           "coverage": "full",
           "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/document/DocumentControllerIT.java",
-              "test": "register_shouldReturn404",
-              "strength": "full",
-              "notes": "OtherOrganisation nested class"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/document/DocumentControllerIT.java",
-              "test": "session_shouldReturn404",
-              "strength": "full",
-              "notes": ""
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-backend",
-              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/document/DocumentControllerIT.java",
-              "test": "list_shouldReturn404",
-              "strength": "full",
-              "notes": ""
-            }
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/document/DocumentControllerIT.java", "test": "register_shouldReturn404", "strength": "full", "notes": "OtherOrganisation nested class" },
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/document/DocumentControllerIT.java", "test": "session_shouldReturn404", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/document/DocumentControllerIT.java", "test": "list_shouldReturn404", "strength": "full", "notes": "" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-LIFECYCLE-010",
+      "name": "Submitting records Submitted whether or not an ITAHC passed its virus scan",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-LIFECYCLE-010-A",
+          "name": "A submission with no ITAHC is recorded as Submitted",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldBeSubmittedWithTheSubmittedDateAndExactlyTheSubmittedNotificationFields_whenNoDocumentIsUploaded", "strength": "partial", "notes": "backend integration test; not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "submitNotification_shouldRecordSubmittedAndTheSubmittedDate_whenADraftIsSubmitted", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "is headed by a green Submitted tag", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-010-B",
+          "name": "A submission with an ITAHC is recorded as Submitted",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldBeSubmittedWithTheSubmittedDateAndExactlyTheSubmittedNotificationFields_whenAClaimedCleanItahcIsUploaded", "strength": "partial", "notes": "backend integration test; not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "submitNotification_shouldBeSubmittedWithARefreshedSubmittedDateAndAnOutboxEvent_whenAnAmendmentIsResubmitted", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-010-C",
+          "name": "Cancelling an amendment returns the notification to Submitted",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "cancelAmend_shouldReturnToSubmittedWithTheOriginalSubmittedAt", "strength": "partial", "notes": "backend integration test; not probed red" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-LIFECYCLE-011",
+      "name": "The fulfilments read always says whether an amendment's answers differ from the submitted version",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-LIFECYCLE-011-A",
+          "name": "A draft and a submitted notification read no",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReportAnswersNotDiffering_forADraft", "strength": "partial", "notes": "backend integration test; not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReportAnswersNotDiffering_forASubmittedNotification", "strength": "partial", "notes": "backend integration test; not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-011-B",
+          "name": "An amendment just started reads no",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReportAnswersNotDiffering_whenAnAmendmentStarts", "strength": "partial", "notes": "backend integration test; not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-011-C",
+          "name": "An amendment reads yes once a saved answer differs, and no once every changed answer is put back",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReportAnswersDiffering_whenANotificationAnswerChangesDuringAmendment", "strength": "partial", "notes": "backend integration test; not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReportAnswersNotDiffering_whenTheChangedAnswerIsReverted", "strength": "partial", "notes": "backend integration test; not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/records-port.test.js", "test": "Should be true once a notification answer differs and false once it is put back", "strength": "partial", "notes": "not probed red; the stub signal" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-011-D",
+          "name": "A notification stored with no answer recorded reads no",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReportAnswersNotDiffering_whenTheStoredNotificationHasNoRecordOfIt", "strength": "partial", "notes": "backend integration test; not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-011-E",
+          "name": "Resubmitting or cancelling an amendment reads no",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldSetTheAnswersDifferFlagFalse_whenAnAmendmentIsResubmitted", "strength": "partial", "notes": "backend integration test; not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "cancelAmend_shouldReportAnswersNotDiffering_whenAChangedAmendmentIsCancelled", "strength": "partial", "notes": "backend integration test; not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "cancelAmendNotification_shouldSetTheFlagFalse", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/records-port.test.js", "test": "Should be false after a changed amendment is cancelled", "strength": "partial", "notes": "not probed red; the stub signal" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-011-F",
+          "name": "A change to the uploaded documents or the fulfilments payload alone reads no",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReportAnswersNotDiffering_whenOnlyFulfilmentsChangeDuringAmendment", "strength": "partial", "notes": "backend integration test; not probed red; the documents half is not exercised" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-LIFECYCLE-012",
+      "name": "The delete confirmation page identifies the notification in a summary before asking the trader to confirm",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-LIFECYCLE-012-A",
+          "name": "The summary shows the notification's reference, commodity, number and origin",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should give the four rows in order, labelled by the delete page copy, for a notification carrying lines, counts and an origin", "strength": "full", "notes": "probed red by replacing the Commodity row's value with a fixed wrong string in summary.js" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "full", "notes": "probed red by replacing the Commodity row's value with a fixed wrong string in summary.js" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-delete.spec.ts", "test": "the summary identifies the notification, and Back and No, cancel both leave it in place for Yes, delete to remove", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-B",
+          "name": "A commodity reference data names is shown with its species' Latin names in brackets",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should name a commodity reference data names by that name, and join several commodities by commas", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.test.js", "test": "Should name a commodity reference data names by that name, with its lines species Latin names in brackets", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-C",
+          "name": "A commodity reference data does not name is shown by its code",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should name a commodity reference data does not name by its code", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.test.js", "test": "Should name a commodity reference data does not name by its code", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-D",
+          "name": "A commodity listed per species is shown by each species' common name",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should give the commodity the set lists per species one entry per line, named by that line species common name", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.test.js", "test": "Should give the commodity the set lists per species one entry per line, named by that line species common name", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-E",
+          "name": "A row the notification has no value for reads \"Not applicable\"",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.test.js", "test": "Should show \"Not applicable\" in the Origin row with no country of origin, and in the Number row with no line carrying a count", "strength": "full", "notes": "probed red by removing the isBlank fallback in summary.js's row()" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "partial", "notes": "asserts the Commodity and Number rows as \"Not applicable\" for a draft with no commodity line; does not exercise an absent Origin" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-F",
+          "name": "The page asks the trader to confirm and warns the deletion cannot be undone",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows the summary rows, the sentence, the warning and the controls to confirm or go back", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-G",
+          "name": "The two controls leave the notification for the trader to confirm or go back",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "No, cancel returns to the notification view and keeps the notification", "strength": "full", "notes": "probed red by inverting reviewHref() to dashboardPath() in the controller" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-delete.spec.ts", "test": "the summary identifies the notification, and Back and No, cancel both leave it in place for Yes, delete to remove", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-H",
+          "name": "For a notification carrying no answer, the way back is the journey's first question",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows \"Not applicable\" in the Origin row, and its Back link and No, cancel link both land on the journey’s first question, leaving the notification there", "strength": "full", "notes": "probed red by inverting reviewHref() to dashboardPath() in the controller" }
+          ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-012-I",
+          "name": "The heading is the first thing on the page",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "the content column holds the heading, the summary list, the sentence, the warning and the button group, with nothing above the heading", "strength": "full", "notes": "probed red by inverting showJourneyStrip to true in the controller" }
           ]
         }
       ]

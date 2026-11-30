@@ -17,7 +17,7 @@ import {
 } from './stack-fingerprints.js'
 import { writeJsonAtomic } from '../backlog/io.js'
 import { TimError } from '../errors.js'
-import { STUB_LATENCY_PROFILES } from '../stack/definition.js'
+import { DOMAIN_NAMES, STUB_LATENCY_PROFILES } from '../stack/definition.js'
 import { stopStack } from '../stack/down.js'
 import { logOutput } from '../stack/services.js'
 import { startStack } from '../stack/start.js'
@@ -49,15 +49,17 @@ export const startStackToLog = async ({
   workspaceRoot,
   mode,
   logPath,
-  env
+  env,
+  domains = []
 }) => {
+  const domainArgs = domains.flatMap((domain) => ['--domain', domain])
   const result = await startStack({
     workspaceRoot,
-    args: START_ARGS[mode],
+    args: [...START_ARGS[mode], ...domainArgs],
     env,
     output: logOutput({
       logPath,
-      commandLine: START_COMMAND_LINES[mode],
+      commandLine: [START_COMMAND_LINES[mode], ...domainArgs].join(' '),
       cwd: workspaceRoot
     })
   })
@@ -221,10 +223,42 @@ export const foreignStackOwner = async ({ workspaceRoot, leasePath, env }) => {
     : null
 }
 
+/**
+ * Whether a stack already up was started for at least the domains now asked
+ * for. A lease with no domains is the whole stack, which covers anything; a
+ * narrowed one that is missing a domain has to be restarted, because the
+ * services that domain's specs reach are not running.
+ */
+const coversDomains = (lease, domains) =>
+  !Array.isArray(lease.domains) ||
+  lease.domains.length === 0 ||
+  domains.every((domain) => lease.domains.includes(domain))
+
 const sameContainers = (recorded, running) =>
   Array.isArray(recorded) &&
   recorded.length === running.length &&
   [...recorded].sort().join('\n') === [...running].sort().join('\n')
+
+const runsOnlyWhatTheLeaseStarted = (recorded, running) =>
+  Array.isArray(recorded) &&
+  running.every((container) => recorded.includes(container))
+
+// Whether the stack is up for more than these domains, so starting it again
+// for them alone drops services nothing is about to use. A lease with no
+// domains is the whole stack, which is wider than any named set. Asking for
+// no domain in particular narrows nothing: that is a whole-suite run, which
+// says nothing about what it can do without.
+// Naming every domain asks for the same services as naming none, so a stack
+// already up for the whole lot is not wider than it and needs no restart.
+const everyDomain = (domains) =>
+  DOMAIN_NAMES.every((domain) => domains.includes(domain))
+
+const widerThanDomains = (lease, domains) =>
+  domains.length > 0 &&
+  !everyDomain(domains) &&
+  (!Array.isArray(lease.domains) ||
+    lease.domains.length === 0 ||
+    lease.domains.some((domain) => !domains.includes(domain)))
 
 /**
  * What an acquire does, given whether the stack is up, which containers it
@@ -237,14 +271,20 @@ const sameContainers = (recorded, running) =>
  *   are still the ones it recorded. A start of its own still running is
  *   refused (`starting`). A start that died part-way (a Bash timeout killing
  *   the acquire, say) left containers nobody finished: they are its own, so
- *   they are taken down and started again (`restart`). Containers other than
- *   the ones it recorded mean somebody restarted the stack by hand
- *   (`replaced`): never reused, never taken down.
+ *   they are taken down and started again (`restart`). A stack running fewer
+ *   of the ids it recorded has lost a container, which is still its own
+ *   stack, so it is started again too (`restart`). A container id it never
+ *   recorded means somebody restarted the stack by hand (`replaced`): never
+ *   reused, never taken down. With `narrow`, a stack up for more domains
+ *   than `domains` names is started again for those alone (`restart`), so
+ *   one row's needs do not stay up for every row after it. Only a caller
+ *   that knows what it is about to run passes it, and asking for no domain
+ *   in particular never narrows.
  *
  * - The same holder name taken from another clone of the workspace is
  *   refused like another holder (`otherClone`), unless `force` is set.
  *
- * @param {{up: boolean, lease: object|null, holder: string, workspaceRoot?: string, force?: boolean, containers?: string[]}} state
+ * @param {{up: boolean, lease: object|null, holder: string, workspaceRoot?: string, force?: boolean, containers?: string[], domains?: string[], narrow?: boolean}} state
  * @returns {'reuse'|'start'|'restart'|'held'|'otherClone'|'unleased'|'starting'|'replaced'}
  */
 export const acquireDecision = ({
@@ -253,7 +293,9 @@ export const acquireDecision = ({
   holder,
   workspaceRoot,
   force = false,
-  containers = []
+  containers = [],
+  domains = [],
+  narrow = false
 }) => {
   if (!lease) return up ? 'unleased' : 'start'
   if (lease.holder !== holder) {
@@ -265,7 +307,12 @@ export const acquireDecision = ({
   if (isStarting(lease)) return 'starting'
   if (!up) return 'start'
   if (lease.state !== UP) return 'restart'
-  return sameContainers(lease.containers, containers) ? 'reuse' : 'replaced'
+  if (!coversDomains(lease, domains)) return 'restart'
+  if (narrow && widerThanDomains(lease, domains)) return 'restart'
+  if (sameContainers(lease.containers, containers)) return 'reuse'
+  return runsOnlyWhatTheLeaseStarted(lease.containers, containers)
+    ? 'restart'
+    : 'replaced'
 }
 
 const REFUSALS = {
@@ -448,10 +495,12 @@ const restoreOrClearLease = (
 }
 
 const startUnderLease = async (context, previous) => {
-  const { workspaceRoot, holder, mode, leasePath, logPath, env } = context
+  const { workspaceRoot, holder, mode, leasePath, logPath, env, domains } =
+    context
   const lease = {
     holder,
     mode,
+    domains,
     workspace: workspaceRoot,
     branches: mode === 'dev' ? await repoBranches(workspaceRoot) : {},
     acquiredAt: new Date().toISOString(),
@@ -475,7 +524,13 @@ const startUnderLease = async (context, previous) => {
         : 'Another acquire is taking the workspace stack lease over right now. Try again once it has finished.'
     })
   }
-  const upRun = await startStackToLog({ workspaceRoot, mode, logPath, env })
+  const upRun = await startStackToLog({
+    workspaceRoot,
+    mode,
+    logPath,
+    env,
+    domains
+  })
   if (upRun.exitCode === 0) {
     const containers = await stackContainerIds({ env })
     const held = { ...lease, state: UP, pid: null, containers }
@@ -561,6 +616,8 @@ const restartUnderLease = async (context, lease) => {
  * @param {string} args.logPath - Where the stack's start writes its output
  * @param {object} [args.env] - Extra environment for docker and git
  * @param {boolean} [args.force] - Take a lease the same holder name holds from another clone
+ * @param {string[]} [args.domains] - The test domains the stack must cover
+ * @param {boolean} [args.narrow] - Start a stack wider than `domains` again for those alone. Only a caller that knows what it is about to run passes it
  * @returns {Promise<object>} acquired, and either reused/started with the lease, or refused with the holder and the reason
  */
 export const acquireStack = async ({
@@ -570,7 +627,9 @@ export const acquireStack = async ({
   leasePath,
   logPath,
   env,
-  force = false
+  force = false,
+  domains = [],
+  narrow = false
 }) => {
   const { up, containers, lease } = await stackStatus({ leasePath, env })
   const decision = acquireDecision({
@@ -579,9 +638,19 @@ export const acquireStack = async ({
     holder,
     workspaceRoot,
     force,
-    containers
+    containers,
+    domains,
+    narrow
   })
-  const context = { workspaceRoot, holder, mode, leasePath, logPath, env }
+  const context = {
+    workspaceRoot,
+    holder,
+    mode,
+    leasePath,
+    logPath,
+    env,
+    domains
+  }
   if (decision === 'reuse') return reuseUnderLease(context, lease)
   if (decision === 'start') return startUnderLease(context, lease)
   if (decision === 'restart') return restartUnderLease(context, lease)
@@ -651,7 +720,10 @@ export const releaseStack = async ({
     rmSync(leasePath, { force: true })
     return { released: true, stoppedStack: false, holder, log: null }
   }
-  if (lease.state === UP && !sameContainers(lease.containers, containers)) {
+  if (
+    lease.state === UP &&
+    !runsOnlyWhatTheLeaseStarted(lease.containers, containers)
+  ) {
     rmSync(leasePath, { force: true })
     return {
       released: false,

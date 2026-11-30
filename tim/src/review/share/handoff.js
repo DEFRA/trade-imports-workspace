@@ -2,6 +2,7 @@ import { mkdtempSync, renameSync, rmdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { TimError } from '../../errors.js'
 import { run } from '../../exec/exec.js'
+import { withTrailers } from '../../git/commit-message.js'
 
 const SHARED_PREFIX = 'workareas/shared/'
 
@@ -30,8 +31,12 @@ const hasRef = async (workspaceRoot, ref) =>
     ])
   ).exitCode === 0
 
-const refuseChangesOutsideShared = async (git) => {
-  const changes = (await git('status', '--porcelain', '-uall'))
+/**
+ * @param {string} workspaceRoot
+ * @throws {TimError} DIRTY_TREE when the workspace has changes outside workareas/shared/; UNKNOWN when git status fails
+ */
+export const refuseChangesOutsideShared = async (workspaceRoot) => {
+  const changes = (await gitIn(workspaceRoot)('status', '--porcelain', '-uall'))
     .split('\n')
     .filter((line) => line !== '' && !line.includes(SHARED_PREFIX))
   if (changes.length > 0) {
@@ -86,7 +91,7 @@ const switchKeepingSharedCopy = async ({
   rmdirSync(parking)
 }
 
-const commitSharedCopy = async ({ workspaceRoot, git, ticket }) => {
+const commitSharedCopy = async ({ workspaceRoot, git, ticket, trailers }) => {
   await git('add', `${SHARED_PREFIX}${ticket}`)
   const staged = await run('git', [
     '-C',
@@ -100,7 +105,10 @@ const commitSharedCopy = async ({ workspaceRoot, git, ticket }) => {
     'commit',
     '--quiet',
     '-m',
-    `review(${ticket}): handoff artefacts\n\nPosted by tim review share.`
+    withTrailers(
+      `review(${ticket}): handoff artefacts\n\nPosted by tim review share.`,
+      trailers
+    )
   )
   return true
 }
@@ -110,28 +118,35 @@ const commitSharedCopy = async ({ workspaceRoot, git, ticket }) => {
  * pushes the branch to origin, then returns the workspace to the branch it
  * was on. The branch is the local one when it exists, else origin's,
  * tracked, else a new one from the current branch. The push is never
- * forced.
+ * forced. The caller checks the workspace first with
+ * {@link refuseChangesOutsideShared}.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {string} args.ticket
  * @param {string} args.branch - The handoff branch
  * @param {string} args.sharedDir - workareas/shared/<ticket>, already copied
+ * @param {string[]} [args.trailers=[]] - Lines for the end of the commit message
  * @returns {Promise<{committed: boolean}>} committed is false when the branch already held this copy
- * @throws {TimError} DIRTY_TREE when the workspace has changes outside workareas/shared/; UNKNOWN when a git step fails
+ * @throws {TimError} UNKNOWN when a git step fails
  */
 export const pushHandoffBranch = async ({
   workspaceRoot,
   ticket,
   branch,
-  sharedDir
+  sharedDir,
+  trailers = []
 }) => {
   const git = gitIn(workspaceRoot)
-  await refuseChangesOutsideShared(git)
   const startingBranch = (await git('rev-parse', '--abbrev-ref', 'HEAD')).trim()
   await switchKeepingSharedCopy({ workspaceRoot, git, branch, sharedDir })
   try {
-    const committed = await commitSharedCopy({ workspaceRoot, git, ticket })
+    const committed = await commitSharedCopy({
+      workspaceRoot,
+      git,
+      ticket,
+      trailers
+    })
     await git('push', '--quiet', '-u', 'origin', branch)
     return { committed }
   } finally {

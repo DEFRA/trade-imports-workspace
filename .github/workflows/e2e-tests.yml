@@ -71,7 +71,7 @@ jobs:
           fi
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: DEFRA/trade-imports-workspace
           ref: ${{ steps.workspace-ref.outputs.ref }}
@@ -79,7 +79,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: tim/package-lock.json
 
@@ -242,7 +242,7 @@ jobs:
 
       - name: Upload shard artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shard-${{ matrix.shardIndex }}
           path: |
@@ -259,7 +259,7 @@ jobs:
 
       - name: Upload stack logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stack-logs-shard-${{ matrix.shardIndex }}
           path: stack-logs.txt
@@ -286,15 +286,35 @@ jobs:
     needs: e2e
     runs-on: ubuntu-latest
     steps:
+      # The action's own extractor reads a zip front to back and ends an entry
+      # at the first data-descriptor signature whose size field matches, so a
+      # blob report zipped inside the artifact can end its entry early and fail
+      # the download with "unexpected end of file". unzip reads the central
+      # directory instead.
       - name: Download shard artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: shard-*
           path: all-shards/
+          skip-decompress: true
+
+      # Several artifacts download to all-shards/shard-N/; a lone one
+      # downloads to all-shards/shard-1.zip, so it gets its own folder here.
+      - name: Unzip shard artifacts
+        run: |
+          shopt -s nullglob
+          for zip in all-shards/*/*.zip; do
+            unzip -q "$zip" -d "$(dirname "$zip")"
+            rm "$zip"
+          done
+          for zip in all-shards/*.zip; do
+            unzip -q "$zip" -d "all-shards/$(basename "$zip" .zip)"
+            rm "$zip"
+          done
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Merge Playwright reports
         run: |
@@ -321,7 +341,7 @@ jobs:
           done
 
       - name: Upload merged reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-report
           path: |
@@ -336,17 +356,31 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # One group per branch, not the repo-wide pages group. GitHub keeps at
+    # most one job waiting in a group and cancels the older waiting one, so
+    # in a repo-wide group a PR whose report arrived while two others queued
+    # showed a cancelled, red deploy-report. A newer report for the same
+    # branch still replaces a waiting older one, which is what we want.
     concurrency:
-      group: pages-${{ github.repository }}
+      group: pages-${{ github.repository }}-e2e-${{ inputs.branch || github.head_ref || github.ref_name }}
       cancel-in-progress: false
     outputs:
       report-url: ${{ steps.url.outputs.report-url }}
     steps:
+      # Unzipped by hand for the reason given at merge-reports' download.
       - name: Download merged report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: e2e-report
           path: report/
+          skip-decompress: true
+
+      - name: Unzip merged report
+        run: |
+          for zip in report/*.zip; do
+            unzip -q "$zip" -d report/
+            rm "$zip"
+          done
 
       - name: Resolve branch tag
         id: branch-tag
@@ -361,7 +395,42 @@ jobs:
           tag="${tag:0:128}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      # Pushes to gh-pages race here rather than queue: the job's concurrency
+      # group is per branch (see above), so two branches' reports can push at
+      # once and the later push is refused as not a fast-forward. Each attempt
+      # clones gh-pages afresh, so a retry lays this report on whatever landed
+      # first. Every report has its own e2e/<tag>/ folder, so nothing clashes.
       - name: Deploy to GitHub Pages
+        id: deploy
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./report/playwright-report
+          destination_dir: e2e/${{ steps.branch-tag.outputs.tag }}
+          keep_files: true
+
+      - name: Wait before the second attempt
+        if: steps.deploy.outcome == 'failure'
+        run: sleep $((10 + RANDOM % 20))
+
+      - name: Deploy to GitHub Pages (second attempt)
+        id: deploy-again
+        if: steps.deploy.outcome == 'failure'
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./report/playwright-report
+          destination_dir: e2e/${{ steps.branch-tag.outputs.tag }}
+          keep_files: true
+
+      - name: Wait before the last attempt
+        if: steps.deploy-again.outcome == 'failure'
+        run: sleep $((20 + RANDOM % 40))
+
+      - name: Deploy to GitHub Pages (last attempt)
+        if: steps.deploy-again.outcome == 'failure'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

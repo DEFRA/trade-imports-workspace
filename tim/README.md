@@ -1,6 +1,6 @@
 # tim — Trade Imports CLI
 
-Node.js Ink/React CLI for the [trade-imports workspace](../). It is the workspace's command line: setting up and updating the repos, running the Docker stack, starting a service from source, Jira, Confluence, the backlog and the build loop all go through it. `tim docker` runs the Docker stack in [`../docker/stack/`](../docker/stack/) itself. Every workspace command is here: `tim --help` lists them all. GitHub work uses the GitHub CLI (`gh`) directly. [`../docs/reference/tools-index.md`](../docs/reference/tools-index.md) lists the few hook scripts left under `../tools/` and `../scripts/`.
+Node.js Ink/React CLI for the [trade-imports workspace](../). It is the workspace's command line: setting up and updating the repos, running the Docker stack, starting a service from source, Jira, Confluence, the backlog and the build loop all go through it. `tim docker` runs the Docker stack in [`../docker/stack/`](../docker/stack/) itself. Every workspace command is here: `tim --help` lists them all. GitHub work uses the GitHub CLI (`gh`) directly. [`../docs/reference/tools-index.md`](../docs/reference/tools-index.md) lists the hook scripts, and the one script and data file left under `../tools/`.
 
 ## Install
 
@@ -303,11 +303,13 @@ tim theme-ticket start "which theme tickets are stale" --workarea shared/design-
 tim theme-ticket derive --workarea shared/design-release-2-1 --theme origin-page --out derived.json
 tim theme-ticket stale --workarea shared/design-release-2-1
 tim theme-ticket push workareas/shared/design-release-2-1/tickets/animals-journey --confirm
+tim theme-ticket comment --workarea shared/eudpa-832 --derived workareas/shared/eudpa-832/tickets/derived.json --confirm
 ```
 
 - `start` prints `MODE: <NAME>` (STUB, START, WRITE, MERGE or STALE, from
   `--mode` or the trigger phrase), then indented JSON with the workarea's
-  paths, the branch and each ticket folder with its Jira key. It makes the
+  paths, the branch, the Jira ticket its backlog names (`ticket`, null when
+  it names none) and each ticket folder with its Jira key. It makes the
   workarea's `tickets/` folder if it is missing.
 - `derive` finds the commits that wrote the theme's openspec (scoped by the
   theme, a Jira key `tickets.json` records for it, or a row scope), takes
@@ -323,7 +325,14 @@ tim theme-ticket push workareas/shared/design-release-2-1/tickets/animals-journe
   update, as instants with their offsets. It reads only.
 - `push` posts `description.txt` and the summary from `ticket.json` in one
   update, refusing hard-wrapped prose and `{expand}`. It is a dry run that
-  sends nothing until `--confirm`.
+  sends nothing until `--confirm`. It refuses the ticket a ticket backlog
+  names: that description is a person's.
+- `comment` posts one what-shipped comment on the ticket a ticket backlog
+  names, from the file `derive --out` wrote: each domain's scenarios, each
+  linked to its spec file. It finds the earlier comment by its heading line
+  and edits it in place, so a second run never adds a second comment, and
+  refuses a ticket with more than one. It never changes the description or
+  summary, and is a dry run until `--confirm`.
 - A usage error exits 2; every other refusal exits 1.
 
 ### `tim understanding-check` — the understanding-check skill's steps
@@ -429,6 +438,12 @@ tim govuk add-change --run-id EUDPA-264 --repo trade-imports-animals-frontend --
 tim govuk mark-done --run-id EUDPA-264 --repo trade-imports-animals-frontend --govuk-version 5.9.1 --commit 0123abc
 tim govuk mark-failed --run-id EUDPA-264 --repo trade-imports-animals-frontend --govuk-version 5.9.1 --reason "npm test failed"
 tim govuk apply --run-id EUDPA-264 --repo trade-imports-animals-frontend --govuk-version 5.9.1
+tim govuk start --unattended --ticket NO_JIRA --target 6.6.0
+tim govuk add-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-animals-frontend --govuk-version 6.6.0 --item "Remove the service name link class" --outcome applied --pattern govuk-header__link--service-name
+tim govuk add-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-plants-prototype --govuk-version 6.4.0 --item "Give date input items an error state" --outcome applied --accepted-by "Sam Farrington" --reason "The red border is taken as it comes" --replace
+tim govuk check-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-animals-frontend --govuk-version 6.6.0
+tim govuk apply --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-animals-frontend --govuk-version 6.6.0 --unattended --trailer "Co-Authored-By: Claude <noreply@anthropic.com>"
+tim govuk render-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-animals-frontend --json
 ```
 
 - `start` finds every repo under `repos/` whose `package.json` lists
@@ -476,6 +491,46 @@ tim govuk apply --run-id EUDPA-264 --repo trade-imports-animals-frontend --govuk
 - A missing option, or a classification other than todo or noop, exits
   2; every other refusal exits 1.
 
+Unattended mode, for the nightly jobs (the govuk-upgrade skill's
+"Unattended mode"):
+
+- `start --unattended` takes `--ticket` only, as a key or `NO_JIRA`, and
+  refuses `--branch`. The target defaults to npm's latest and must be
+  `X.Y.Z`. The run id is `<ticket>-govuk-frontend-<target>` and the
+  branch `chore/<run id>`, in every repo, made from `origin/main` after a
+  fetch. It stops before switching any branch when a repo has
+  uncommitted changes. `.run-meta.json` records the bare ticket, which
+  the commit messages carry, and `"mode": "unattended"`.
+- `add-evidence` adds a row for one changelog item to the version's
+  `evidence`, with the pattern's hits in the repo now as `hitsBefore`. An
+  `applied` row needs a pattern with hits; a `not-applicable` row needs a
+  reason, and its pattern, if any, must have none; a `needs-a-person` row
+  needs a reason. Hits are counted as `tim deps evidence count` counts
+  them. An `applied` row a person accepted with no code change takes
+  `--accepted-by <name>` and a reason saying what they accepted, and no
+  pattern; the row records `acceptedBy` and today's date as `acceptedOn`.
+  `--replace` puts the row in place of the version's row for the same
+  `--item` (an exact match, else exit 1) rather than adding one. When its
+  pattern is the same as the replaced row's, it keeps that row's
+  `hitsBefore`, which was counted before the change, so a row first
+  recorded as `needs-a-person` can become `applied` after the change is
+  made.
+- `check-evidence` counts every row of a version again and records
+  `hitsAfter`. It exits 0 when every row is clean, and 1 when any row is
+  not or the version has no rows. An accepted `applied` row with no
+  pattern is clean only when it names who accepted it, when, and what.
+- `apply --unattended` counts the version's evidence again, without
+  writing it, when moving govuk-frontend to it is `changelog-driven` in
+  `config/dependency-sets.json`. It exits 1, changing nothing, when any
+  row is not clean. This covers an intermediate noop too.
+- `render-evidence` prints one repo's evidence as the markdown for its
+  pull request: one table across every version, in version order, and a
+  line saying whether every row is clean. A version also gets a
+  needs-a-person row when it has no changelog section, nobody planned
+  it, it failed to apply, it is planned but not applied, or it is planned
+  with no evidence. It reads the counts as recorded. It exits 0 either
+  way; `--json` gives `allClean`.
+
 ### `tim npm packages` — read and change an npm upgrade run's packages
 
 ```bash
@@ -485,6 +540,10 @@ tim npm packages set-status --run-id EUDPA-500 --repo trade-imports-animals-fron
 tim npm packages set-classification --run-id EUDPA-500 --repo trade-imports-animals-frontend --package lodash --classification auto --risk LOW --safe-for-automation true --rationale "Patch fix only"
 tim npm packages aggregate --run-id EUDPA-500
 tim npm packages verify --run-id EUDPA-500 --json
+tim npm packages set-policy --run-id EUDPA-802-vitest-4.2 --repo trade-imports-animals-frontend
+tim npm packages add-evidence --run-id EUDPA-802-eslint-10 --repo trade-imports-animals-frontend --package eslint --item "Remove the no-old-rule rule" --outcome applied --pattern no-old-rule
+tim npm packages check-evidence --run-id EUDPA-802-eslint-10 --repo trade-imports-animals-frontend --package eslint
+tim npm packages render-evidence --run-id EUDPA-802-eslint-10 --json
 ```
 
 - The state is `workareas/npm-upgrades/<run>/<repo>/packages.<repo>.json`.
@@ -500,7 +559,29 @@ tim npm packages verify --run-id EUDPA-500 --json
 - `verify` runs `aggregate` first, writing what it did to stderr, then
   exits 1 and lists the packages still not classified when there are any.
   `--json` gives `{pending_count, pending}`.
-- Every refusal, a usage error included, exits 1.
+- Every refusal, a usage error included, exits 1, except in the
+  evidence commands below.
+- `set-policy` records each package's merge policy on its row of
+  `packages.<repo>.json`, from `config/dependency-sets.json`: `policy`
+  (`ci-is-enough`, `changelog-driven` or `held`, as `tim deps policy
+--repo <repo>` decides it), `set`, `set_scope` and `policy_reason`. A
+  package whose versions tim cannot compare is `changelog-driven`. `tim
+npm upgrade --unattended` runs it in phase 1, then takes each `held`
+  row out of the packages file.
+- `add-evidence` records one changelog item's row for one package in
+  `<repo>/evidence/<package>.json` (`/` becomes `__`), never in the
+  packages file, so planners can record at once. The file keeps the
+  package's target, and `add-evidence` and `check-evidence` refuse
+  evidence recorded for another target. The outcome rules are those of
+  `tim govuk add-evidence`. A bad option exits 2.
+- `check-evidence` counts a package's rows again and records
+  `hitsAfter`. It exits 0 when every row is clean and 1 when any is not.
+- `render-evidence` prints, per repo, the run's packages and their
+  evidence as the markdown for a pull request. A package is clean when
+  it is classified, has a policy recorded and is upgraded, and every
+  evidence row is clean; a `changelog-driven` package needs evidence.
+  It exits 0 either way; `--json` gives `clean` for the run, each repo
+  and each package.
 
 ### `tim npm discover` and `tim npm context` — seed a run and prepare its planners
 
@@ -516,7 +597,9 @@ tim npm context prebake --run-id EUDPA-500 --repo trade-imports-animals-frontend
   `packages.<repo>.json` and `.upgrades-meta.json`, and keeps the
   classification, status and context of every package still outdated.
   `--json` gives the packages file. A `service`, `app` or `src` folder is
-  named for its parent.
+  named for its parent. `--package` (repeatable, `*` as a wildcard)
+  discovers only those packages. `--record-policy` records each
+  package's merge policy, as `tim npm packages set-policy` does.
 - `context best-practices` writes the repo's `best-practices.md` (the
   Hapi, GOV.UK Frontend, testing and Playwright guides) and prints its
   path.
@@ -576,10 +659,19 @@ tim npm reset-overrides --run-id EUDPA-500 --repo trade-imports-animals-frontend
   uncommitted changes. Progress goes to stdout.
 - `run-auto` runs `upgrade-one` for every pending automatic package of
   one repo, then `refresh-lockfile`, and exits 0, 1 or 3 the same way.
-  The repo can also be the first argument.
+  The repo can also be the first argument. In
+  `trade-imports-ins-tests` it then runs `npm run test:docker-compose`
+  once. `--unattended` skips that, says so on stderr, and refuses
+  `--allowlist-owner`.
 - `refresh-lockfile` and `reset-overrides` print one JSON line (an
   envelope with `--json`). Everything npm prints goes to a log under
   `workareas/npm-upgrades/<run>/<repo>/`.
+- Each of them, `tim npm upgrade` (phases 2 and 4), `tim govuk apply`
+  and `tim review share` takes `--trailer <line>`, as often as you like.
+  Each line goes at the end of every commit message the command makes,
+  after one blank line, in the order given, such as
+  `--trailer "Co-Authored-By: Claude <noreply@anthropic.com>"`. A line
+  that is not `Name: value` is refused before anything changes.
 
 ### `tim npm upgrade` — run one phase of an npm upgrade across its repos
 
@@ -588,6 +680,7 @@ tim npm upgrade EUDPA-500 --phase 0 --branch chore/EUDPA-500-npm
 tim npm upgrade EUDPA-500 --phase 1 --branch chore/EUDPA-500-npm --json
 tim npm upgrade EUDPA-500 --phase 2 --branch chore/EUDPA-500-npm --allowlist-owner "Sam Farrington" --expiry-days 30
 tim npm upgrade EUDPA-500 --phase 3 --repo trade-imports-animals-frontend --json
+tim npm upgrade EUDPA-802 --unattended --branch chore/EUDPA-802-vitest-4.2 --phase 1 --package vitest --package "@vitest/*"
 ```
 
 - Without `--repo` it runs on every repo `repos.json` flags
@@ -609,6 +702,18 @@ best-practices` and `context prebake`, and lists one PACKAGE_PLANNER
   `MANIFEST_BEGIN` and `MANIFEST_END` lines) and its progress on stderr.
   `--json` puts the report in the envelope's `result`; a refusal is an
   error envelope and exits 1.
+- `--package <name>` (repeatable, `*` as a wildcard) narrows phase 1's
+  discovery on any run.
+- `--unattended` is for the nightly jobs (the npm-upgrade skill's
+  "Unattended mode"). The ticket can be `NO_JIRA`. It needs a `--branch`
+  of the form `chore|fix|feat/<ticket>-<lower-case slug>`, and the run id
+  is the branch without that prefix. It refuses `--allowlist-owner` and
+  `--expiry-days`. Phase 0 stops if any repo has uncommitted changes,
+  then puts every repo on the branch, made from `origin/main` when it is
+  new. Phase 1 records each package's policy, and each planner task
+  gets `mode`, `policy` and `set`. Phase 2 runs `run-auto --unattended`.
+  Phase 3 points stderr at the skill's "Unattended mode" instead of the
+  WALKER. Without `--unattended`, `NO_JIRA` is refused.
 
 ### `tim review` — the review skill's helpers
 
@@ -633,6 +738,7 @@ tim review items list EUDPA-1234 --filter pending --json
 tim review items add EUDPA-1234 --repo trade-imports-stub --file src/Main.java --line 41 --severity Major --category correctness --issue "..." --fix "..."
 tim review items mark EUDPA-1234 --repo trade-imports-stub --item 3 --disposition Fix
 tim review items status EUDPA-1234 --repo trade-imports-stub --item 3 --status Done --note abc1234
+tim review items edit EUDPA-1234 --repo trade-imports-stub --item 3 --fix "Must: return 404. One way: map NotFound in the handler."
 tim review items counts EUDPA-1234
 ```
 
@@ -640,7 +746,7 @@ tim review items counts EUDPA-1234
   `workareas/reviews/<review-id>/file-reviews/<repo>/`, in the workspace
   tim runs in. `init` prints the file's path, `add` the new todo's id and
   `verdict` nothing. A todo's line is stored as a number.
-- `items list|counts|add|mark|status` read and change
+- `items list|counts|add|mark|status|edit` read and change
   `workareas/reviews/<review-id>/items.<repo>.json`. `list` prints one
   tab-separated line per item (repo, id, file, line, severity, category,
   issue, fix, disposition, status, notes); `add` prints the new id, with
@@ -651,6 +757,10 @@ tim review items counts EUDPA-1234
   the notes there, separated by `; `, so a walk's decision stays beside
   the fix's commit. It skips a note the notes already hold, and an empty
   note changes nothing.
+- `edit` replaces an item's issue, its fix or both, and leaves its
+  disposition, status and notes, for a finding a later reading shows to
+  be wrong. It prints `Edited #N in <repo>: Issue and Fix replaced`,
+  naming the fields it replaced, and refuses an empty text or neither.
 - `--json` gives the envelope: the items for `list`, the review id, repo,
   breakdown and total for `counts`, and the item written for the others.
 - Every refusal exits 1, as the scripts they replace did.
@@ -918,7 +1028,7 @@ tim backlog rule <programme> q-house-rules-source --option B --by sam --at 2026-
 tim backlog question check-page <programme> --page design/decisions-for-sam.md --json  # check the hand-written decisions page's ids, defaults and blocked increments against backlog.json
 ```
 
-Four commands work on any workarea's `backlog.json` in the one backlog shape,
+These commands work on any workarea's `backlog.json` in the one backlog shape,
 with no registration. The shape is defined by
 `.claude/skills/requirements-pipeline/references/backlog.schema.json`, which
 `check` reads from the workspace at runtime and validates against; it then checks
@@ -928,8 +1038,12 @@ workarea's backlog). The requirements-pipeline skill's DISTIL and BUILD phases
 and the build loop use them:
 
 ```bash
-tim backlog check shared/my-programme --json     # the shape, dependencies, cycles, recipe fields and themes; exits 1 when out of shape
+tim backlog check shared/my-programme --json     # the shape, dependencies, cycles, recipe fields and themes; a ticket backlog is also held to its intake.json; exits 1 when out of shape
 tim backlog next shared/my-programme --json      # the next buildable id, or NONE; an externalDependsOn row must be done in its own workarea
+tim backlog combine-candidates shared/my-programme --json   # the rows still to build that share a code area or wait only on each other; changes no file
+tim backlog from-ticket EUDPA-123 --json         # fetch a Jira ticket into a workarea and name it as a distil source
+tim backlog from-ticket EUDPA-123 --check --json # has the ticket changed in Jira since; changes no file
+tim backlog from-ticket EUDPA-123 --workarea shared/eudpa-123-my-ticket --json   # when the key alone finds more than one workarea
 tim backlog set shared/my-programme inc-004 --commit abc1234 --status done --json   # record build state
 tim backlog set shared/my-programme inc-004 --pr '{"repo":"frontend","url":"https://github.com/DEFRA/x/pull/9"}' --json
 tim backlog set shared/my-programme inc-004 --attempt '{"stage":"ladder","reason":"ladder-red","at":"2026-10-30T11:00:00Z","planReviewed":true,"work":{"kind":"wip","branch":"feat/EUDPA-900-x","sha":"abc1234"}}' --json
@@ -945,6 +1059,26 @@ tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --
 ```
 
 `move`, `add` and a `notes` edit are dry runs unless given `--write`.
+
+`from-ticket` reads a Jira ticket and writes, under
+`workareas/shared/<key in lower case>-<slug>/`, `sources/ticket-<key>.md` (the
+description, comments, linked Confluence pages, parent, linked tickets, subtasks
+and a list of the attachments), `sources/ticket-<key>.json` (the ticket's branch,
+and its last update time, which `--check` reads), `sources/attachments/` (the image and PDF
+attachments) and a `sources.json` with the tests repo and one `ticket` source.
+The slug is the first five words of the summary. The result gives the branch,
+`fix/`, `feat/` or `chore/` by the ticket's type, and lists each blocker it sees:
+a Done or Closed status, no acceptance criteria heading, or an open "is blocked
+by" link. It finds the ticket's workarea from the key alone: the one folder under
+`workareas/shared/` named for the key. A second run writes into that folder
+whatever the summary now says, and keeps a `sources.json` already there. It
+refuses a workarea whose backlog has a built row, and refuses more than one
+matching folder until `--workarea` names one. `--check` changes no file.
+
+`combine-candidates` lists, each pair once, the rows still to build whose
+`touches` share a code area (the same path, or one inside the other, in one repo)
+or where one waits only on the other, with the count of rows still to build and
+the rows that have no `touches`. The distil workflow runs it after the combiner.
 
 `set --attempt` records how far a failed attempt at an increment got, so the
 build loop's next launch restores its work and re-enters the pipeline at that
@@ -1083,8 +1217,8 @@ tim distil challenge shared/my-programme --json             # the question confl
 tim distil challenge shared/my-programme --conflict c-002 --json   # check one verdict
 tim distil challenge shared/my-programme --clear --json     # remove every verdict
 tim distil coverage shared/my-programme --json      # requirements and conflicts against the working set, sources, verdicts, and the backlog
-tim distil backlog-snapshot shared/my-programme --save before --json        # keep the row ids and the rows built or set aside
-tim distil backlog-snapshot shared/my-programme --compare-to before --json  # rows removed, and rows built or set aside that changed, since
+tim distil backlog-snapshot shared/my-programme --save before --json        # keep the row ids, the rows still to build, and the rows built or set aside
+tim distil backlog-snapshot shared/my-programme --compare-to before --json  # rows removed, rows built or set aside that changed, rows added, and rows still to build that are now merged-into (with the row their notes name), since
 tim distil trace shared/my-programme --source trace:ched-p --folder part2 --out actions.txt --json -- actions   # playwright trace, in a sub-folder of the source's .work folder
 ```
 
@@ -1178,9 +1312,22 @@ stack is never left up with nobody owning it.
 
 ```bash
 tim docker lease acquire --holder "ibl-20261001T150000Z" --json  # start it, or reuse your own
+tim docker lease acquire --holder "ibl-20261001T150000Z" --for-workarea shared/my-theme --e2e targeted  # only what that backlog needs
 tim docker lease release --holder "ibl-20261001T150000Z" --json  # take down what you started
 tim docker lease status --json                                                    # up or down, and who holds it
 ```
+
+- `--domain <name>`, repeated, starts only the services those test domains
+  need. `--for-workarea <path>` works them out instead, from the domains a
+  backlog's unbuilt rows put in play, as `tim build stack-plan` reports them;
+  give the run's `--e2e` with it, because under `targeted` the gate runs only
+  the specs a row changed, so the specs a repo reaches through its service
+  tags run on the pull request and their domains are left out. Add
+  `--next-row` for the next buildable row alone, which is how a build run
+  takes its lease: each row's gate then asks for the domains its own specs
+  run in, and a stack missing one is started again for that row. The two are
+  alternatives, not a pair. A backlog needing every domain, or no stack,
+  starts the whole stack.
 
 - `acquire` on a stack that is down records the lease, then starts it
   (`tim docker dev`; `--mode up` for the published images; `--mode perf` for
@@ -1190,13 +1337,17 @@ tim docker lease status --json                                                  
   is, but only when that start finished and the containers are still the ones
   recorded. A start of the holder's own that died part-way (a timeout killing
   `acquire`, say) is taken down and started again; one still running is
-  refused.
+  refused. A stack that has lost a container since it started, which is what
+  an OOM kill leaves behind, is taken down and started again too: it runs fewer
+  of the ids the lease recorded and none it did not, so it is still the
+  holder's own stack.
 - `acquire` on a stack leased to anyone else, up with no lease at all (one
   somebody started by hand with `tim docker dev`), or restarted by hand under
-  a lease (other container ids), refuses with `STACK_HELD`, naming the holder,
-  its mode, its branches and when it took the lease. It never reuses or takes
-  down such a stack.
-- `release` takes down the stack its holder started, then clears the lease.
+  a lease (a container id the lease never started), refuses with `STACK_HELD`,
+  naming the holder, its mode, its branches and when it took the lease. It
+  never reuses or takes down such a stack.
+- `release` takes down the stack its holder started, then clears the lease,
+  including one a container short.
   It refuses a lease somebody else holds (`NOT_HOLDER`) and never touches a
   stack nobody leases. A stack restarted by hand under the lease is left up and
   the lease cleared (`FOREIGN_STACK`). When `docker compose down` fails the lease is
@@ -1269,6 +1420,7 @@ Each reads the repos a backlog builds from its envelope `repos` map.
 tim build start shared/my-programme --base main --jira-project EUDPA --epic EUDPA-20628 \
   --in-dev-status "In Dev" --done-status Done --json  # derive, ticket, branch
 tim build branch shared/my-programme feat/EUDPA-123-origin --json   # every backlog repo on one branch
+tim build branch shared/my-programme --open --json          # the envelope's branch, opened in every repo and the workspace
 tim build gate shared/my-programme --phase unit --json      # unit rungs only
 tim build gate shared/my-programme --json                   # unit+FIT (repos at once), then k6 alone, then E2E
 tim build gate shared/my-programme --serial --json          # one rung at a time: unit, then FIT, then E2E
@@ -1309,9 +1461,23 @@ remote has it, else from the repo's default branch. It changes nothing if a
 repo it would move has uncommitted work (exit 1, `DIRTY_TREE`, naming the
 files). Running it again is a no-op.
 
+`tim build branch --open` opens a ticket's branch. It takes the branch from
+the backlog's envelope when none is given, adds the workspace repo after the
+envelope's repos (unless the envelope maps it), and gives each repo with no
+commits of its own on the branch, counted from its default branch, one empty
+opening commit. The commit runs the repo's own git hooks and takes nothing
+from the index. A hook that refuses it fails that repo with
+`OPENING_COMMIT_FAILED`; the others still report. Each repo's result also
+says whether origin has the branch and whether a push is still needed, read
+with `git ls-remote origin`, or null with git's reason when origin cannot be
+read. It never pushes and never calls GitHub. Like the rest of `tim build
+branch` it has no dry run: it refuses before any change when a repo has
+uncommitted work, and a second run is a no-op.
+
 `tim build gate` runs the rungs in
 `.claude/skills/requirements-pipeline/references/gates.json` for each backlog
-repo: the unit rungs, the FIT rungs (each on the first free port at or above
+repo, keyed by the repo's folder name (the workspace repo's is
+`trade-imports-workspace`, wherever it is cloned): the unit rungs, the FIT rungs (each on the first free port at or above
 the one gates.json plans for it, passed to its script as `PORT`; a rung that
 moves records `{planned, used, heldBy}` in its `ports`, so two clones can run
 the same FIT suite at once) and the E2E rungs against
@@ -1448,6 +1614,59 @@ names. It always exits 0. The build loop's merge stage uses it to tell a merge
 that starts no workflow, which has nothing to watch, from a run that has not
 started yet.
 
+### `tim build gate-wait` — wait for a gate run in the background
+
+```bash
+tim build gate-wait /tmp/gate-logs/gate-result.json --json
+tim build gate-wait /tmp/gate-logs/gate-result.json --seconds 300
+```
+
+Waits for a gate started with `tim build gate --result <file>` to finish, then
+prints its result and exits as the gate did: 0 when every rung passed, 1
+otherwise. Each wait ends inside the Bash tool's 600-second limit, so you can
+wait on a longer gate in slices. `--seconds` sets how long to wait before giving
+up for now, at most 590 (default 540).
+
+A gate still running when the wait ends prints `GATE_STILL_RUNNING` and exits 1:
+run the same wait again. A gate whose process has stopped without writing a
+result prints `GATE_DIED` and exits 1 at once: it did not finish, so run it
+again.
+
+### `tim build measure` — sample the machine while a command runs
+
+```bash
+tim build measure --label plants-fit-w4 --out /tmp/m --cwd repos/trade-imports-plants-frontend -- npm run test:fit:ci -- --workers=4
+tim build measure --label backend-verify --out /tmp/m --cwd repos/trade-imports-ins-backend --json -- mvn -B verify
+```
+
+Runs one command, given after `--`, with its output in a log, and samples the
+machine while it runs: load, free memory, memory in use and swap (macOS
+`sysctl`, `memory_pressure` and `vm_stat`), the Docker containers' memory and
+CPU, and how long a shell takes to start, which is how the terminal feels. A
+reading this machine cannot take is left empty.
+
+It writes `<label>.log`, every sample as `<label>.csv`, and a summary as
+`<label>.json` with the peaks, the lowest free memory, the pages swapped out
+and the test result lines, all to `--out`. `--cwd` is the folder to run the
+command in (default `.`), and `--interval` how often to sample, in seconds
+(default 5). It exits 1 when the command fails. Use it to tune the gate's
+worker counts to a machine: see
+`.claude/skills/requirements-pipeline/references/machine-tuning.md`.
+
+### `tim build rigour` — propose a rigour preset for each increment
+
+```bash
+tim build rigour shared/my-programme
+tim build rigour shared/my-programme --json
+```
+
+Proposes a rigour preset — `full`, `standard` or `fast` — for every increment
+still to build, from the row alone: its repos and its kind. A row that sets its
+own rigour keeps it. The reason beside each row says what the proposal keyed
+on. It cannot read the code a row changes, which is what the row is really
+worth, so the launch shows these proposals and the operator decides. Change
+one with `tim backlog set <workarea> <id> --rigour <preset>`.
+
 ### `tim spec diff` — what commits changed in the Behaviour Spec
 
 ```bash
@@ -1543,6 +1762,44 @@ a person to approve or refuse. It is `null` when nothing is found.
 
 A missing `git` also exits 3. Read `ok` in the `--json` envelope to tell the
 two apart.
+
+### `tim spec lint` — check the Behaviour Spec's conventions and coverage links
+
+```bash
+tim spec lint --json
+tim spec lint --specs --coverage
+tim spec lint --capability live-animals/addresses
+tim spec lint --root ../another-workspace-checkout
+```
+
+Checks `openspec/` in three groups, named for what each one reads:
+
+| Group        | What it checks                                                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--specs`    | `spec.md` conventions: stable ids, MUST not SHALL, a THEN in every scenario, cross-references that resolve                                      |
+| `--coverage` | `coverage.json` on its own: its shape, both rollups, a note on every `none`, `areaCode`, `specFile`, no id used twice                           |
+| `--binding`  | The joins: a `coverage.json` for every `spec.md`, the same ids in both, names copied exactly, each link's test title in its file under `repos/` |
+
+Naming any group narrows the check to those groups. Naming none runs all three.
+Whatever does not run is listed as not selected, so a narrow pass never reads
+like a full one. `--capability <path>` checks one capability and everything
+under it, and `--root <checkout>` checks another checkout instead of this one.
+It exits non-zero on any finding.
+
+### `tim spec gaps` — scenarios no test fully proves
+
+```bash
+tim spec gaps --json
+tim spec gaps --none
+tim spec gaps --capability live-animals/addresses
+```
+
+Lists every scenario the coverage matrix records as not `full` — `none` and
+`partial` — riskiest first. `--none` and `--partial` narrow the list to that
+coverage; name both, or neither, for every row that is not `full`. They work
+like `tim spec lint`'s group flags. `--capability <path>` narrows it to one
+capability and everything under it. The `spec-cover` skill works through this
+list.
 
 ### `tim build run-jobs` — whether every job of a run has passed
 
@@ -1977,6 +2234,294 @@ blocks scoped to just `trade-imports-plants-prototype`, and reports
 Jira and Confluence auth readiness via the same probes `tim auth` uses — without
 failing the command when Jira isn't configured yet. It never touches Jira
 and never pushes.
+
+### `tim deps dependabot` — Dependabot config from the coupled package sets
+
+`config/dependency-sets.json` records the packages that must move together
+and who moves them. Each repo's `.github/dependabot.yml` is generated from
+it, never edited by hand.
+
+```bash
+tim deps dependabot trade-imports-animals-frontend                 # print the file the sets generate
+tim deps dependabot trade-imports-animals-frontend --write         # write it into the repo
+tim deps dependabot trade-imports-animals-frontend --check --json  # exit 1 if the file differs or is missing
+tim deps dependabot tim --write                                    # write the workspace's own file
+tim deps dependabot trade-imports-animals-backend --write          # a Java repo: Maven and GitHub Actions updates
+```
+
+The repo must be in scope for the sets or for Maven updates, and cloned
+under `repos/`. A repo outside both scopes exits 2. `--write` and
+`--check` together exit 2.
+
+A repo in `maven.repos` (each repo in `repos.json` whose `stack` matches,
+today every Java repo) gets a Maven update and a GitHub Actions update,
+both set by `maven.dependabot`:
+
+- the Maven update looks in `/`, takes `openPullRequestsLimit` and
+  `schedule`, and updates direct dependencies only
+- a Maven `ignore` entry, with `versions`, for each Maven hold that lists
+  the repo, with the same comment an npm hold gets
+- a `patch-and-minor` group on both updates only when
+  `groupPatchAndMinor` is true, and a `cooldown` on both only when
+  `cooldownDays` is set
+- no `versioning-strategy`: Dependabot does not support it for Maven
+
+The sets and npm holds never reach a Maven repo's file, and Maven holds
+never reach an npm repo's file.
+
+`tim` is the name the sets give this folder, so a set or hold that lists
+`tim` applies here. tim is not its own GitHub repo, so `tim deps dependabot
+tim` writes the workspace's `.github/dependabot.yml`: its npm update looks
+in `/tim`, and its GitHub Actions update looks in the workspace's workflows
+and in each composite action under `.github/actions/`. tim's own tests
+check that file against the sets, so tim CI fails when a change to the sets
+is not regenerated.
+
+The generated file has:
+
+- an npm group for each set with `"scope": "repo"`, listed before the
+  `patch-and-minor` catch-all, because Dependabot puts a dependency in the
+  first group it matches. A set's group takes every update type, so a major
+  arrives as one PR for the whole set
+- an npm `ignore` entry for every member of each set with
+  `"scope": "cross-repo"`, because the nightly job moves those in every repo
+  at once on one branch name. Each entry lists every version update type
+  (`version-update:semver-major`, `-minor` and `-patch`) under
+  `update-types`. That blocks every version update but leaves security
+  updates on: an ignore entry with no `update-types` blocks security updates
+  too. A security pull request for a set member lands in one repo only, so
+  the nightly digest lists the open alert for a person rather than merging
+  it alone
+- an npm `ignore` entry, with `versions`, for each hold that lists the repo,
+  beside any other ignore for the same package, so Dependabot stops
+  proposing the versions the hold covers. A repo the hold does not list is
+  unchanged. A hold's entry has no `update-types`, so it blocks security
+  updates inside its range as well
+- `cooldown.default-days` from `defaults.cooldownDays`, on npm and GitHub
+  Actions
+- the schedule, pull request limit and versioning strategy from
+  `defaults.dependabot`, direct dependencies only, and the GitHub Actions
+  update with its own `patch-and-minor` group
+
+Each set's `reason` is written as a comment above its group or ignore
+entries. Each hold's date, reason, failing test, what would clear it and
+link are written as a comment above its ignore entry. `--check` fails for a
+repo whose file lacks a hold that lists it, or still has one that was lifted.
+
+#### The shape of `config/dependency-sets.json`
+
+| Field                   | What it holds                                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaults.cooldownDays` | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
+| `defaults.majorPolicy`  | The policy every major follows, whatever its set says                                                                                                                        |
+| `defaults.repos`        | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
+| `defaults.dependabot`   | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
+| `maven.repos`           | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
+| `maven.dependabot`      | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
+| `sets[].name`           | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
+| `sets[].members`        | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
+| `sets[].pins`           | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
+| `sets[].scope`          | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
+| `sets[].policy`         | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
+| `sets[].reason`         | Why the members must move together, in a sentence or two                                                                                                                     |
+| `holds[].package`       | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
+| `holds[].versions`      | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
+| `holds[].repos`         | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
+| `holds[].reason`        | Why the package is held, in plain English                                                                                                                                    |
+| `holds[].failingTest`   | The test or check the held versions break                                                                                                                                    |
+| `holds[].clashesWith`   | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
+| `holds[].link`          | Optional. A link to the evidence, such as the pull request                                                                                                                   |
+| `holds[].since`         | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+
+`holds` is required; an empty list means nothing is held. After changing
+the file, run `--write` for each repo whose Dependabot config is generated,
+then `--check` to confirm.
+
+### `tim deps hold|holds|lift` — hold one package at its current version
+
+```bash
+tim deps hold @axe-core/playwright --versions 4.14.x \
+  --repo trade-imports-animals-frontend \
+  --reason "axe 4.14 flags govuk-frontend's enhanced file upload button" \
+  --failing-test "FIT accessibility tests (label-content-name-mismatch)" \
+  --clashes-with govuk-frontend \
+  --link https://github.com/DEFRA/trade-imports-animals-frontend/pull/492
+tim deps hold org.springdoc:springdoc-openapi-starter-webmvc-ui --versions '[3.0.0,4.0.0)' \
+  --repo trade-imports-animals-backend \
+  --reason "springdoc-openapi 3 needs Spring Boot 4" \
+  --failing-test "E2E Tests" \
+  --clashes-with org.springframework.boot:spring-boot-starter-parent
+tim deps holds --json
+tim deps lift @axe-core/playwright
+```
+
+A package named `groupId:artifactId` is a Maven hold. It takes a Maven
+range: one interval, such as `[3.0.0,4.0.0)` or `[3.0.0,)`, or one
+version, such as `[3.0.0]`. Quote it in the shell. It may cover only the
+repos in `maven.repos`, and an npm hold only the repos in scope for the
+sets.
+
+When one package in a Dependabot group turns it red, the nightly job keeps
+that package at its current version and records a hold, so the rest of the
+group can merge and Dependabot stops proposing the held versions.
+
+- `hold` adds the hold for a package to `config/dependency-sets.json`, or
+  replaces the one it has, with today's date as `since`. A hold blocks
+  security updates inside its range too, so Dependabot raises no security
+  fix for a held version: the nightly digest lists open alerts on held
+  packages. `--versions`,
+  `--repo` (once for each repo), `--reason` and `--failing-test` are
+  required. A repo out of scope, a wildcard package name, a version range
+  its package manager cannot read or a link that is not a URL exits 2. It prints the `tim deps dependabot <repo> --write`
+  command for every repo to regenerate: those the hold covers, and those a
+  replaced hold covered. `--json` gives `{hold, replaced, regenerate}`.
+- `holds` lists every hold with its versions, repos, date, reason and the
+  package it clashes with. `--json` gives `{holds}`.
+- `lift` removes the hold and prints the repos to regenerate. A package
+  that is not held exits 2. `--json` gives `{lifted, regenerate}`.
+
+`hold` and `lift` rewrite only `holds`, laid out as Prettier lays out JSON,
+so the diff shows only the hold. `tim deps dependabot` refuses, in every
+mode, a config whose hold covers a repo out of scope, so a misspelt repo
+cannot leave a hold that affects nothing.
+
+### `tim deps drift` — packages behind their latest release
+
+```bash
+tim deps drift
+tim deps drift --json
+tim deps drift --fetch --json
+tim deps drift --repo trade-imports-animals-frontend --repo tim
+```
+
+Reads each repo's `package.json` at `origin/main` (`--ref` to change it)
+and asks npm-check-updates which packages have a newer release. It changes
+nothing: no checkout moves and no file is written. The nightly digest uses
+it for npm drift and for the cross-repo sets that are waiting.
+
+- `origin/main` is only as new as the last fetch. `--fetch` fetches origin
+  in each repo first. A repo whose fetch fails is still read, from its local
+  ref, and carries `fetched: false`; the text report says so on its line.
+
+- Without `--repo`, it reads every repo in scope for the dependency sets.
+  A repo out of scope exits 2.
+- Each package carries its declared range, the proposed range, the jump
+  (`major`, `minor` or `patch`, or none for a range such as a git URL), its
+  set and whether a hold covers it in that repo.
+- `setsBehind` lists each cross-repo set with members that some repo has
+  not moved to the latest release, with the repos behind.
+- A repo with no checkout, or no `package.json` at the ref, is listed with
+  `read: false`.
+- `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind}`,
+  with `fetched` on each repo under `--fetch`.
+
+### `tim deps versions` — every published version of a package
+
+```bash
+tim deps versions @axe-core/playwright
+tim deps versions org.springdoc:springdoc-openapi-starter-webmvc-ui
+tim deps versions org.springframework.boot:spring-boot-starter-parent --json
+```
+
+Lists every version a package has published, one a line, prereleases
+included, in the order the registry gives them. The nightly hold re-check
+uses it to find a release a hold has not been tried against.
+
+- An npm package name reads the npm registry: `npm_config_registry` when
+  set, else the public registry.
+- A Maven `groupId:artifactId` reads its `maven-metadata.xml` on Maven
+  Central: `MAVEN_CENTRAL_URL` when set, else
+  `https://repo1.maven.org/maven2`.
+- A name that is neither, such as a wildcard, exits 2 before any registry
+  is asked.
+- `--json` gives `{package, ecosystem, versions}`, with `ecosystem` `npm`
+  or `maven`.
+
+### `tim deps policy` — can an upgrade merge on green CI
+
+```bash
+tim deps policy vitest --from 4.1.0 --to 4.2.0
+tim deps policy govuk-frontend --from 6.5.0 --to 6.6.0 --json
+tim deps policy @axe-core/playwright --from 4.13.0 --to 4.14.0 --repo trade-imports-animals-frontend
+```
+
+Says whether moving a package from one version to another is
+`ci-is-enough` (green CI is enough to merge), `changelog-driven`
+(every changelog item needs clean evidence too) or `held` (do not move
+to it), from `config/dependency-sets.json`, in this order:
+
+1. A target in the `versions` range of a hold on the package is `held`.
+   With `--repo`, only the holds covering that repo count; without it,
+   every hold on the package does. tim compares a version with a Maven
+   hold's range by its numbers only, so `3.0.0-M1` counts as `3.0.0`.
+2. A prerelease target, or a minor of a 0.x version, is
+   `changelog-driven`.
+3. A major takes `defaults.majorPolicy`, whatever the package's set says.
+4. Anything else takes the policy of the set the package is in, or
+   `ci-is-enough` when it is in none.
+
+`--json` gives `{package, from, to, jump, set, scope, hold, policy,
+reason}`, where `hold` is the hold that applies, or null. `tim govuk apply
+--unattended` and `tim npm packages set-policy` use the same rules for the
+repo they work on: `tim govuk apply --unattended` refuses a held version,
+and `tim npm upgrade --unattended` leaves a held package out of its run in
+phase 1, printing a `Skipping` line for it. `--from` and `--to` are
+required.
+
+### `tim deps evidence count|check|render` — changelog evidence
+
+```bash
+tim deps evidence count trade-imports-animals-frontend govuk-header__link--service-name
+tim deps evidence count tim "from 'vitest'" --json
+tim deps evidence check --file rows.json
+tim deps evidence render --file rows.json --json
+```
+
+A `changelog-driven` upgrade records an evidence row for each changelog
+item: `item`, `outcome` (`applied`, `not-applicable` or
+`needs-a-person`), `reason`, and optionally `pattern`, `hitsBefore` and
+`hitsAfter`. `tim govuk` and `tim npm packages` record rows with their
+own `add-evidence` and `check-evidence`; these commands are the shared
+rules underneath.
+
+- `count` prints the number of lines of a repo's tracked files that
+  contain a fixed string. Uncommitted edits to tracked files count;
+  untracked files, binary files and every `package-lock.json` do not.
+  The repo is a clone under `repos/`, or `tim` for the workspace's own
+  `tim/` folder.
+- `check` reads a JSON list of rows from `--file` and exits 0 when every
+  row is clean and 1 when any row is not, or the file holds no rows. An
+  `applied` row is clean when its pattern has 0 hits after the change. A
+  `not-applicable` row is clean when it has a reason and its pattern, if
+  any, has 0 hits after the change; a pattern not counted since the
+  change is not clean. A `needs-a-person` row is never clean.
+- `render` prints the rows as the pull request table (Changelog item,
+  Outcome, Evidence) and a line saying whether every row is clean. A row
+  that is not clean has its outcome in bold and its problem in the
+  Evidence cell. It exits 0 either way; `--json` gives
+  `{markdown, allClean, rowCount, notCleanCount}`.
+- A file that is missing or not a valid list of rows exits 2.
+
+### `tim nightly check|stopped` — the nightly jobs' deterministic checks
+
+The `/nightly-start` skill and every nightly job use these. What the jobs may
+do is in `.claude/rules/nightly.md`.
+
+```bash
+tim nightly check --fetch --json  # is this session ready to run the jobs unattended
+tim nightly stopped --json        # is the kill switch on
+```
+
+`check` passes when `SONAR_TOKEN` is set, `ANTHROPIC_API_KEY` is not,
+`workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid and the
+workspace and every cloned repo are clean. Changes under the workspace's
+`workareas/`, tracked or untracked, do not count. `--fetch` fetches origin in each
+first. It lists every job with the `cronPrompt` to register, which starts
+`[nightly:<name>]`. It exits 0 when ready and 3 when not. It checks nothing on
+GitHub: run `gh auth status` for that.
+
+`stopped` reports whether `workareas/nightly/STOP` exists, with the text inside
+it as the reason. It exits 0 either way.
 
 ### Bypassing the interactive menu
 

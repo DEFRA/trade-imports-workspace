@@ -17,15 +17,33 @@ For GDS writing style applied to summaries, descriptions, and AC, see
 If it could land as either Story or Task, prefer **Story** when there
 is observable behaviour for an end user, **Task** otherwise.
 
-## Priority guidance
+## Who a story is for
 
-| Priority | Use when |
-|----------|----------|
-| **Highest** | Production-blocking or live-incident workstream. |
-| **High** | Blocks other work in flight or another team. |
-| **Medium** | Default. Normal planned work. |
-| **Low** | Nice-to-have; can drift without harm. |
-| **Lowest** | Backlog hygiene, opportunistic clean-up, tech debt (see [Field-default modifiers](#field-default-modifiers-opt-in)). |
+Write a story for **a trader**: the person using the service to raise
+an import notification. Almost every EUDPA story does. Confirm it with
+the person raising the ticket, and use another actor only when they
+name one, such as an internal user of the animals admin service.
+
+Use the same word all the way through: the user story, the
+background and every acceptance criterion. Not "the user", "the
+importer" or "the organisation".
+
+Bad:
+
+> *As* an importer ... *Given* the organisation has more than 8
+> transporters *When* the user opens the page
+
+Good:
+
+> *As* a trader ... *Given* the trader has more than 8 transporters
+> *When* the trader opens the page
+
+## Priority
+
+Do not ask for or set the priority field. The team orders work by its
+position on the board, so the field means nothing in practice. Leave
+it at the Medium that `tim jira create` sends when a manifest has none. When you need to say
+how urgent something is, move it up the board.
 
 ## Labels
 
@@ -213,6 +231,20 @@ To drop a ticket:
 3. If neither is available, leave the ticket in `To Do` with the
    comment. Never move it to `Done` or `CLOSED` to tidy the board.
 
+### Moving a ticket onto the board
+
+A new ticket lands in board 13780's backlog. "Move it to the board"
+means taking it out of the backlog, not changing its status: no status
+does that. Use `tim jira move-to-board EUDPA-X`, a dry run until you
+add `--confirm`. It does not change the ticket's rank.
+
+### Ranking a ticket
+
+"Put it at the top of To Do" means ranking it first in its status:
+`tim jira move-to-top EUDPA-X`, a dry run until you add `--confirm`.
+Rank is one order across the project, so the ticket heads that
+status's column on every board. Only rank a ticket when someone asks.
+
 ### Assigning a ticket
 
 `tim jira assign EUDPA-X <accountId|me>` assigns a ticket, a new one
@@ -278,13 +310,9 @@ Pair with `tim jira ticket EUDPA-X` for verification
 
 ## Field-default modifiers (opt-in)
 
-When the user describes their Task as tech-debt, the skill defaults
-two fields without re-asking:
-
-| Field | Default | Why |
-|-------|---------|-----|
-| Label | `technicalImprovement` | Canonical EUDPA tech-debt label (8 backlog issues on 2026-05-26 used it). |
-| Priority | `Lowest` | EUDPA convention for tech-debt — tracked but not urgent. |
+When the user describes their Task as tech-debt, the skill adds the
+label `technicalImprovement` without re-asking. It is the canonical
+EUDPA tech-debt label (8 backlog issues on 2026-05-26 used it).
 
 Parent epic is still asked for normally — the modifier does not
 suggest a specific key. The user picks the feature epic that owns

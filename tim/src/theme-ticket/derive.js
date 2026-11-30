@@ -52,23 +52,47 @@ const scopeAlternatives = (scopes) => scopes.map(escapeForRegExp).join('|')
 const conventionalSubjectScoping = (scopes) =>
   `^[a-z]+\\(.*(${scopeAlternatives(scopes)})\\):`
 
-const themeRows = (workareaDir, theme) => {
+const backlogPath = (workareaDir, theme) => {
   const themeBacklog = join(workareaDir, 'themes', theme, 'backlog.json')
   const mainBacklog = join(workareaDir, 'backlog.json')
-  if (existsSync(themeBacklog)) return readJson(themeBacklog).increments
-  if (!existsSync(mainBacklog)) {
-    throw deriveFailure(`no backlog at ${themeBacklog} or ${mainBacklog}`)
-  }
-  const increments = readJson(mainBacklog).increments
+  if (existsSync(themeBacklog)) return themeBacklog
+  if (existsSync(mainBacklog)) return mainBacklog
+  throw deriveFailure(`no backlog at ${themeBacklog} or ${mainBacklog}`)
+}
+
+const themeRows = (workareaDir, theme) => {
+  const path = backlogPath(workareaDir, theme)
+  const increments = readJson(path).increments
+  if (path.endsWith(join('themes', theme, 'backlog.json'))) return increments
   const unthemed = increments.every((row) => !row.theme)
   return unthemed ? increments : increments.filter((row) => row.theme === theme)
 }
+
+// A theme split onto its own branch has no sources.json — that stays with the
+// programme it came from — but its backlog envelope names the same repos, as
+// `{ path, github }` rather than a bare path.
+const pathsByRepoKey = (repos = {}) =>
+  Object.fromEntries(
+    Object.entries(repos)
+      .map(([key, entry]) => [
+        key,
+        typeof entry === 'string' ? entry : entry?.path
+      ])
+      .filter(([, path]) => Boolean(path))
+  )
+
+const repoPathsFor = (workareaDir, theme) => ({
+  ...pathsByRepoKey(
+    readJsonIfThere(join(workareaDir, 'sources.json'), {}).repos
+  ),
+  ...pathsByRepoKey(readJson(backlogPath(workareaDir, theme)).repos)
+})
 
 const repoOfRow = (row, repoPaths, warnings) => (key) => {
   const repoPath = repoPaths[key]
   if (!repoPath) {
     warnings.push(
-      `row ${row.id} names repo key "${key}" that sources.json does not map; treated as shared`
+      `row ${row.id} names repo key "${key}" that neither sources.json nor the backlog envelope maps to a repo; treated as shared`
     )
     return { key, repo: key, domain: 'shared' }
   }
@@ -331,8 +355,7 @@ export const deriveTheme = async ({
   const rowSource = themeRows(workareaDir, theme)
   if (!rowSource.length) throw deriveFailure(`no rows for theme ${theme}`)
 
-  const repoPaths =
-    readJsonIfThere(join(workareaDir, 'sources.json'), {}).repos || {}
+  const repoPaths = repoPathsFor(workareaDir, theme)
   const warnings = []
   const rows = rowSource.map((row) => describeRow(row, repoPaths, warnings))
 

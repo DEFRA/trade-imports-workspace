@@ -1,7 +1,11 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { stageShareWorkspace } from '../__fixtures__/review-share.js'
+import {
+  makeWorkspaceRepo,
+  shareEnv,
+  stageShareWorkspace
+} from '../__fixtures__/review-share.js'
 import { shareReview, sharedReviewText } from './share.js'
 
 const withStaged = async (use) => {
@@ -31,6 +35,50 @@ describe('#shareReview', () => {
     })
   })
 
+  test('Should render the comment for a branch review, named by its id', async () => {
+    await withStaged(async (staged) => {
+      const folder = join(staged.root, 'workareas/reviews/fix-EUDPA-9-proxy')
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(
+        join(folder, '.review-meta.json'),
+        JSON.stringify({
+          id: 'fix-EUDPA-9-proxy',
+          ticket: '',
+          branch: 'fix/EUDPA-9-proxy',
+          prs: [{ repo: 'trade-imports-stub', pr: 9, state: 'open' }]
+        })
+      )
+
+      const shared = await shareReview({
+        workspaceRoot: staged.root,
+        ticket: 'fix-EUDPA-9-proxy',
+        repo: 'trade-imports-stub',
+        pr: '9',
+        commentOnly: true,
+        dryRun: true
+      })
+
+      expect(shared.body_files).toEqual([
+        expect.objectContaining({ repo: 'trade-imports-stub', pr: 9 })
+      ])
+      rmSync(shared.body_files[0].file)
+    })
+  })
+
+  test('Should refuse an id whose folder is not a branch review', async () => {
+    await withStaged(async (staged) => {
+      const sharing = shareReview({
+        workspaceRoot: staged.root,
+        ticket: 'no-such-review'
+      })
+
+      await expect(sharing).rejects.toMatchObject({
+        code: 'USAGE',
+        message: expect.stringMatching(/^Usage: tim review share EUDPA-XXXXX/)
+      })
+    })
+  })
+
   test('Should refuse a PR number that is not a number', async () => {
     await withStaged(async (staged) => {
       const sharing = shareReview({
@@ -44,6 +92,30 @@ describe('#shareReview', () => {
       await expect(sharing).rejects.toMatchObject({
         code: 'USAGE',
         message: '--pr must be a number. Got "twelve".'
+      })
+    })
+  })
+
+  test('Should refuse a dry-run handoff when the workspace has an untracked file outside workareas/shared/', async () => {
+    await withStaged(async (staged) => {
+      await makeWorkspaceRepo(staged, shareEnv(staged))
+      writeFileSync(join(staged.root, 'notes.txt'), 'notes\n')
+
+      const sharing = shareReview({
+        workspaceRoot: staged.root,
+        ticket: 'EUDPA-201',
+        repo: 'trade-imports-animals-frontend',
+        pr: '12',
+        dryRun: true
+      })
+
+      await expect(sharing).rejects.toMatchObject({
+        code: 'DIRTY_TREE',
+        message: [
+          'Workspace has uncommitted changes outside workareas/shared/:',
+          '?? notes.txt',
+          'Commit or stash before running tim review share, or pass --comment-only to post without a handoff branch.'
+        ].join('\n')
       })
     })
   })

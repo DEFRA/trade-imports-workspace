@@ -1,5 +1,5 @@
 window.DATA = {
-  "builtAt": "2026-11-16",
+  "builtAt": "2026-11-25",
   "scope": {
     "id": "animals",
     "title": "Animals Journey Page Map",
@@ -14,13 +14,13 @@ window.DATA = {
   },
   "summary": {
     "themes": 23,
-    "rows": 222,
+    "rows": 228,
     "pages": 25,
     "arriving": 4,
-    "landed": 102,
-    "ahead": 82,
+    "landed": 135,
+    "ahead": 52,
     "held": 7,
-    "aside": 31
+    "aside": 34
   },
   "themes": {
     "waiting-on-design": {
@@ -58,24 +58,6 @@ window.DATA = {
       },
       "state": "part",
       "stands": "20 ahead, 1 held"
-    },
-    "consignment-parties": {
-      "id": "consignment-parties",
-      "name": "Consignment parties",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "5",
-      "rows": 11,
-      "counts": {
-        "landed": 0,
-        "ahead": 11,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "11 of 11 ahead"
     },
     "manage-notifications": {
       "id": "manage-notifications",
@@ -202,6 +184,24 @@ window.DATA = {
       },
       "state": "landed",
       "stands": "15 landed, 4 dropped"
+    },
+    "consignment-parties": {
+      "id": "consignment-parties",
+      "name": "Consignment parties",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "5",
+      "rows": 12,
+      "counts": {
+        "landed": 12,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 0,
+        "folded in": 0
+      },
+      "state": "landed",
+      "stands": "12 of 12 landed"
     },
     "design-snagging": {
       "id": "design-snagging",
@@ -335,17 +335,17 @@ window.DATA = {
       "ticket": "EUDPA-696",
       "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-696",
       "wave": "5",
-      "rows": 22,
+      "rows": 27,
       "counts": {
-        "landed": 0,
-        "ahead": 19,
+        "landed": 21,
+        "ahead": 0,
         "held": 1,
         "deferred": 0,
         "dropped": 2,
-        "folded in": 0
+        "folded in": 3
       },
       "state": "part",
-      "stands": "19 ahead, 1 held, 2 dropped"
+      "stands": "21 landed, 1 held, 2 dropped, 3 folded in"
     },
     "reference-lists": {
       "id": "reference-lists",
@@ -1263,17 +1263,17 @@ window.DATA = {
       "ticket": null,
       "ticketUrl": null,
       "wave": "5",
-      "rows": 11,
+      "rows": 12,
       "counts": {
-        "landed": 0,
-        "ahead": 11,
+        "landed": 12,
+        "ahead": 0,
         "held": 0,
         "deferred": 0,
         "dropped": 0,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "11 of 11 ahead",
+      "state": "landed",
+      "stands": "12 of 12 landed",
       "pages": [
         "Add the CPH number",
         "Consignment addresses",
@@ -1288,17 +1288,17 @@ window.DATA = {
       "ticket": "EUDPA-696",
       "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-696",
       "wave": "5",
-      "rows": 22,
+      "rows": 27,
       "counts": {
-        "landed": 0,
-        "ahead": 19,
+        "landed": 21,
+        "ahead": 0,
         "held": 1,
         "deferred": 0,
         "dropped": 2,
-        "folded in": 0
+        "folded in": 3
       },
       "state": "part",
-      "stands": "19 ahead, 1 held, 2 dropped",
+      "stands": "21 landed, 1 held, 2 dropped, 3 folded in",
       "pages": [
         "Overview",
         "Review your notification",

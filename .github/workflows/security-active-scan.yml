@@ -25,14 +25,14 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: DEFRA/trade-imports-workspace
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: tim/package-lock.json
 
@@ -198,7 +198,7 @@ jobs:
 
       - name: Checkout gh-pages for pruning
         if: always()
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: gh-pages
           fetch-depth: 1
@@ -228,12 +228,16 @@ jobs:
             fi
           done
           if [ "$changed" = true ]; then
+            # An E2E report publish is not in this job's concurrency group, so
+            # one can land after this checkout. The lease refuses the reset
+            # then, rather than wiping that report.
+            read_tip="$(git rev-parse HEAD)"
             git checkout --orphan _orphan
             git add -A
             git commit -m "chore: prune security-active reports older than 7 days" --allow-empty
             git branch -D gh-pages
             git branch -m gh-pages
-            git push -f origin gh-pages
+            git push --force-with-lease="gh-pages:${read_tip}" origin gh-pages
           else
             echo "No security-active reports to prune"
           fi

@@ -1,0 +1,1564 @@
+{
+  "theme": "manage-notifications",
+  "workarea": "shared/design-release-2-1/themes/manage-notifications",
+  "branch": "main",
+  "commitsFrom": "feat/EUDPA-845-design-release-2-1-manage-notifications",
+  "commits": [
+    {
+      "sha": "7508a097",
+      "subject": "feat(design-release-2-1-manage-notifications): The delete confirmation page identifies the notification in a summary, with shorter wording and a plain link back, in animals and plants"
+    },
+    {
+      "sha": "5f831a80",
+      "subject": "feat(design-release-2-1-manage-notifications): A stale Copy as new from the view page returns to the view page and says the notification has been updated"
+    },
+    {
+      "sha": "d07ad04d",
+      "subject": "feat(design-release-2-1-manage-notifications): say in the spec that Amend goes through a confirmation page"
+    },
+    {
+      "sha": "8a964fef",
+      "subject": "feat(design-release-2-1-manage-notifications): Copy as new carries over the trade answers and clears the shipment answers, from the submitted version"
+    },
+    {
+      "sha": "b62eb63b",
+      "subject": "feat(design-release-2-1-manage-notifications): The cancel-amendment page is one question and two controls, and returns to the submitted notification with no banner, in animals and plants"
+    }
+  ],
+  "totals": {
+    "scenarios": 50,
+    "files": 9,
+    "rows": 6,
+    "domains": 2
+  },
+  "domains": {
+    "animals": {
+      "domain": "animals",
+      "title": "Live animals journey",
+      "scenarios": [
+        {
+          "heading": "Declining the delete confirmation for an answerless draft opens the journey's first question",
+          "id": "SCN-DASH-010-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a user is on the delete confirmation page of a notification carrying no answer they have entered"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they decline instead of confirming"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the journey's first question opens, and the notification is still there"
+            }
+          ],
+          "file": "live-animals/notification-dashboard/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "The summary shows the notification's reference, commodity, number and origin",
+          "id": "SCN-LIFECYCLE-012-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carrying a commodity, a number of animals and a country of origin"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens its delete confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the summary list shows the reference number, the commodity, the number and the origin the notification carries"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "A commodity reference data names is shown with its species' Latin names in brackets",
+          "id": "SCN-LIFECYCLE-012-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification whose commodity is one reference data names"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens its delete confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the commodity row reads that name followed by its species' Latin names in brackets, comma-separated"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "A commodity reference data does not name is shown by its code",
+          "id": "SCN-LIFECYCLE-012-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification whose commodity is one reference data does not name"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens its delete confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the commodity row reads that commodity's code followed by its species' Latin names in brackets"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "A commodity listed per species is shown by each species' common name",
+          "id": "SCN-LIFECYCLE-012-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification whose commodity is other live mammals, listed per species"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens its delete confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the commodity row shows one entry per species, each named by that species' common name"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "A row the notification has no value for reads \"Not applicable\"",
+          "id": "SCN-LIFECYCLE-012-E",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carrying no commodity line, no number of animals or no country of origin"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens its delete confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "each such row reads \"Not applicable\""
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "The page asks the trader to confirm and warns the deletion cannot be undone",
+          "id": "SCN-LIFECYCLE-012-F",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the delete confirmation page is open"
+            },
+            {
+              "keyword": "THEN",
+              "text": "below the summary it reads \"Confirm that you want to delete this notification.\" followed by \"This action cannot be undone.\""
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "The two controls leave the notification for the trader to confirm or go back",
+          "id": "SCN-LIFECYCLE-012-G",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carrying an answer the trader has entered, and its delete confirmation page is open"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader looks at the button group"
+            },
+            {
+              "keyword": "THEN",
+              "text": "a red warning button reads \"Yes, delete\""
+            },
+            {
+              "keyword": "AND",
+              "text": "beside it a plain link reads \"No, cancel\""
+            },
+            {
+              "keyword": "AND",
+              "text": "that link, and the page's Back link, both open the notification's view, with the notification still there"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "For a notification carrying no answer, the way back is the journey's first question",
+          "id": "SCN-LIFECYCLE-012-H",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carries no answer the trader has entered, and its delete confirmation page is open"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader selects \"No, cancel\", or the page's Back link"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the journey's first question opens, with the notification still there"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "The heading is the first thing on the page",
+          "id": "SCN-LIFECYCLE-012-I",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the delete confirmation page is open, for a notification in any deletable status"
+            },
+            {
+              "keyword": "THEN",
+              "text": "its heading is the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "A change made in another tab after the review was shown sends a copy pressed there back to the review",
+          "id": "SCN-CYA-034-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification's review is open"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification is then changed in another tab"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user copies it as new from the review"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the review is shown again with the changed answer, under a message that the notification has been updated since they opened it"
+            },
+            {
+              "keyword": "AND",
+              "text": "no new draft is opened"
+            }
+          ],
+          "file": "live-animals/journey-pages/check-your-answers/spec.md",
+          "row": "inc-124",
+          "missing": false
+        },
+        {
+          "heading": "A change made in another tab after the card was found sends a copy pressed there back to the list",
+          "id": "SCN-DASH-005-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification has been found by searching the dashboard"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification is then changed in another tab"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user copies it as new from its card"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification list is shown again under a message that the notification has been updated since they opened it"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification is still listed, under its own status"
+            },
+            {
+              "keyword": "AND",
+              "text": "no new draft is listed"
+            }
+          ],
+          "file": "live-animals/notification-dashboard/spec.md",
+          "row": "inc-124",
+          "missing": false
+        },
+        {
+          "heading": "A notification changed since it was last seen cannot be copied",
+          "id": "SCN-LIFECYCLE-002-E",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification exists"
+            },
+            {
+              "keyword": "AND",
+              "text": "it is then changed after the user last saw it"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user then copies it"
+            },
+            {
+              "keyword": "THEN",
+              "text": "no new notification is created"
+            },
+            {
+              "keyword": "AND",
+              "text": "the original notification is unchanged"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-124",
+          "missing": false
+        },
+        {
+          "heading": "Amend this notification opens the amend confirmation page, and confirming there starts an amendment",
+          "id": "SCN-CYA-008-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted notification's view"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user selects \"Amend this notification\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "the amend confirmation page opens, asking \"Are you sure you want to change this notification?\""
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user selects \"Yes, continue\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification is opened for amendment and its status bar reads \"Amend\""
+            }
+          ],
+          "file": "live-animals/journey-pages/check-your-answers/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "The amend confirmation page opens straight into its heading",
+          "id": "SCN-CAPTIONS-004-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user opens the amend confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the page is shown"
+            },
+            {
+              "keyword": "THEN",
+              "text": "no part name is shown above its heading"
+            }
+          ],
+          "file": "live-animals/journey-section-captions/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "Choosing Amend asks for confirmation before anything changes",
+          "id": "SCN-LIFECYCLE-006-F",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted notification exists"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user chooses Amend, on its dashboard card or from its notification view header"
+            },
+            {
+              "keyword": "THEN",
+              "text": "a page opens titled and headed \"Amend notification\", asking \"Are you sure you want to change this notification?\""
+            },
+            {
+              "keyword": "AND",
+              "text": "its status strip shows the notification's reference and \"Submitted\""
+            },
+            {
+              "keyword": "AND",
+              "text": "a Back link above the heading opens the notification's view"
+            },
+            {
+              "keyword": "AND",
+              "text": "nothing about the notification has changed"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "The view header's Amend this notification opens the same confirmation page",
+          "id": "SCN-LIFECYCLE-006-G",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted notification's view is open"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user selects \"Amend this notification\" in the header"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the amend confirmation page opens, and the notification remains Submitted"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "Going back from the confirmation page leaves the notification unchanged",
+          "id": "SCN-LIFECYCLE-006-H",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has opened the amend confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select \"No, go back\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "they return to the notification's view, still \"Submitted\", with no Change links"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "The confirmation page's Back link returns to the notification's view",
+          "id": "SCN-LIFECYCLE-006-I",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has opened the amend confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select the Back link"
+            },
+            {
+              "keyword": "THEN",
+              "text": "they return to the notification's view"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "Confirming without JavaScript starts the amendment, from either entry",
+          "id": "SCN-LIFECYCLE-006-J",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "JavaScript is off and a submitted notification exists"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user chooses Amend, from the dashboard card or from the notification view header, and selects \"Yes, continue\" on the confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification shows \"Amend\""
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "A refused amend changes nothing and opens the notification list",
+          "id": "SCN-LIFECYCLE-006-K",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification's amend address is opened or posted to for a reference that is unknown, has been deleted, is a draft, or is already being amended"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the request is made"
+            },
+            {
+              "keyword": "THEN",
+              "text": "nothing changes"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification list opens, with no message"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "Overview shows no packages figure once a commodity line has been added with no number of packages given",
+          "id": "SCN-OVERVIEW-004-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification has a commodity line whose number of packages has not been given"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user views Overview"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the animals total reads 0"
+            },
+            {
+              "keyword": "AND",
+              "text": "the packages total shows its label and caption with no figure"
+            }
+          ],
+          "file": "live-animals/journey-pages/overview/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "Copying a submitted notification records a content-free creation event, then an edited event carrying the carried answers",
+          "id": "SCN-EVENTS-001-E",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification has been submitted"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "a user copies it as new"
+            },
+            {
+              "keyword": "THEN",
+              "text": "a creation event exists for the new notification's own reference number, naming no consignor and no other consignment detail, and one edited event follows it carrying the source's consignor name and address"
+            }
+          ],
+          "file": "live-animals/notification-events/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "A copy carries over the source's trade answers",
+          "id": "SCN-LIFECYCLE-002-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification has its trade answers given: the origin of the import, the commodity, the main reason for import, the additional animal details, and the parties"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "it is copied"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the new draft's origin, commodity, import reason, additional details and addresses tasks show as Complete"
+            },
+            {
+              "keyword": "AND",
+              "text": "each shows the source's answer, the internal reference number included"
+            },
+            {
+              "keyword": "AND",
+              "text": "both the source and the copy are listed separately afterwards"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "A copy leaves the source's shipment answers to be given again",
+          "id": "SCN-LIFECYCLE-002-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a fully answered notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "it is copied"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the new draft's commodity details, identification details, arrival details, transport details and upload documents tasks show as To do"
+            },
+            {
+              "keyword": "AND",
+              "text": "its running total of animals reads 0, and its running total of packages shows its label and caption with no figure"
+            },
+            {
+              "keyword": "AND",
+              "text": "no transit countries task is shown"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "Copying a notification being amended copies its submitted version",
+          "id": "SCN-LIFECYCLE-002-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "an amendment is open on a submitted notification, and an answer has been changed on it without resubmitting"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the notification is copied"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the copy shows the submitted answer, not the changed one"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "Selecting Go back keeps the amendment in progress",
+          "id": "SCN-LIFECYCLE-008-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has opened the cancel-amendment confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select \"Go back\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "they return to the notification, still \"Amend\", with its edits and Change links intact"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-121",
+          "missing": false
+        },
+        {
+          "heading": "A notification nobody is amending refuses the cancel-amendment address",
+          "id": "SCN-LIFECYCLE-008-H",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification is not being amended, a submitted one included"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user opens the cancel-amendment confirmation page, or confirms on it"
+            },
+            {
+              "keyword": "THEN",
+              "text": "nothing changes"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification list opens, with no message"
+            }
+          ],
+          "file": "live-animals/notification-lifecycle/spec.md",
+          "row": "inc-121",
+          "missing": false
+        }
+      ],
+      "files": [
+        {
+          "path": "live-animals/notification-lifecycle/spec.md",
+          "added": 21,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-lifecycle/spec.md"
+        },
+        {
+          "path": "live-animals/journey-pages/check-your-answers/spec.md",
+          "added": 2,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/check-your-answers/spec.md"
+        },
+        {
+          "path": "live-animals/notification-dashboard/spec.md",
+          "added": 2,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-dashboard/spec.md"
+        },
+        {
+          "path": "live-animals/journey-pages/overview/spec.md",
+          "added": 1,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/overview/spec.md"
+        },
+        {
+          "path": "live-animals/journey-section-captions/spec.md",
+          "added": 1,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-section-captions/spec.md"
+        },
+        {
+          "path": "live-animals/notification-events/spec.md",
+          "added": 1,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-events/spec.md"
+        }
+      ],
+      "rows": [
+        "inc-120",
+        "inc-121",
+        "inc-123",
+        "inc-124",
+        "inc-125"
+      ],
+      "scenarioCount": 28,
+      "fileCount": 6,
+      "excludedRows": [
+        {
+          "id": "inc-201",
+          "title": "A notification needing action can be amended, copied and deleted as a submitted one can",
+          "why": "dropped"
+        }
+      ]
+    },
+    "plants": {
+      "domain": "plants",
+      "title": "High-risk plants journey",
+      "scenarios": [
+        {
+          "heading": "The summary shows the notification's reference, commodity, quantity and origin",
+          "id": "SCN-PLANTS-LIFECYCLE-008-F",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carrying a commodity line, a quantity and a country of origin"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens its delete confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the summary list shows the reference number, the distinct categories its lines carry, the quantity and the origin the notification carries"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "A row the notification has no value for reads \"Not applicable\"",
+          "id": "SCN-PLANTS-LIFECYCLE-008-G",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carrying no commodity line, no quantity or no country of origin"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens its delete confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "each such row reads \"Not applicable\""
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "The page asks the trader to confirm and warns the deletion cannot be undone",
+          "id": "SCN-PLANTS-LIFECYCLE-008-H",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the delete confirmation page is open"
+            },
+            {
+              "keyword": "THEN",
+              "text": "below the summary it reads \"Confirm that you want to delete this notification.\" followed by \"This action cannot be undone.\""
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "The two controls leave the notification for the trader to confirm or go back",
+          "id": "SCN-PLANTS-LIFECYCLE-008-I",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carrying an answer the trader has entered, and its delete confirmation page is open"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader looks at the button group"
+            },
+            {
+              "keyword": "THEN",
+              "text": "a red warning button reads \"Yes, delete\""
+            },
+            {
+              "keyword": "AND",
+              "text": "beside it a plain link reads \"No, cancel\""
+            },
+            {
+              "keyword": "AND",
+              "text": "that link, and the page's Back link, both open the notification's view, with the notification still there"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "For a notification carrying no answer, the way back is the commodity-type question",
+          "id": "SCN-PLANTS-LIFECYCLE-008-J",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification carries no answer the trader has entered, and its delete confirmation page is open"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader selects \"No, cancel\", or the page's Back link"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the commodity-type question opens, with the notification still there"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "The heading is the first thing on the page",
+          "id": "SCN-PLANTS-LIFECYCLE-008-K",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the delete confirmation page is open, for a notification in any deletable status"
+            },
+            {
+              "keyword": "THEN",
+              "text": "its heading is the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "Deleting a notification being amended removes it from the dashboard",
+          "id": "SCN-PLANTS-LIFECYCLE-008-L",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "an amendment is in progress on a submitted notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user confirms its deletion from its dashboard card"
+            },
+            {
+              "keyword": "THEN",
+              "text": "a message confirms the notification has been deleted"
+            },
+            {
+              "keyword": "AND",
+              "text": "searching the dashboard for its reference number shows no card"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-125",
+          "missing": false
+        },
+        {
+          "heading": "A change made in another tab after check answers was shown sends a copy pressed there back to the page, copying nothing",
+          "id": "SCN-PLANTS-CYA-020-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification's check answers is open"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification is then changed in another tab"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user copies it as new from check answers"
+            },
+            {
+              "keyword": "THEN",
+              "text": "check answers is shown again under a message that the notification has been updated since they opened it"
+            },
+            {
+              "keyword": "AND",
+              "text": "no new draft is opened"
+            }
+          ],
+          "file": "plants/journey-pages/check-your-answers/spec.md",
+          "row": "inc-124",
+          "missing": false
+        },
+        {
+          "heading": "Amend this notification opens the amend confirmation page, and confirming there starts an amendment",
+          "id": "SCN-PLANTS-CYA-008-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted notification is open on check-your-answers"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user selects \"Amend this notification\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "the amend confirmation page opens, asking \"Are you sure you want to change this notification?\""
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user selects \"Yes, continue\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification is opened for amendment and its status bar reads \"Amend\""
+            }
+          ],
+          "file": "plants/journey-pages/check-your-answers/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "The amend confirmation page opens straight into its heading",
+          "id": "SCN-PLANTS-CAPTIONS-004-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user opens the amend confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the page is shown"
+            },
+            {
+              "keyword": "THEN",
+              "text": "no part name is shown above its heading"
+            }
+          ],
+          "file": "plants/journey-section-captions/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "Choosing Amend asks for confirmation before anything changes",
+          "id": "SCN-PLANTS-LIFECYCLE-005-E",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted notification exists"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user chooses Amend, on its dashboard card or from its notification view header"
+            },
+            {
+              "keyword": "THEN",
+              "text": "a page opens titled and headed \"Amend notification\", asking \"Are you sure you want to change this notification?\""
+            },
+            {
+              "keyword": "AND",
+              "text": "its status strip shows the notification's reference and \"Submitted\""
+            },
+            {
+              "keyword": "AND",
+              "text": "a Back link above the heading opens the notification's view"
+            },
+            {
+              "keyword": "AND",
+              "text": "nothing about the notification has changed"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "The view header's Amend this notification opens the same confirmation page",
+          "id": "SCN-PLANTS-LIFECYCLE-005-F",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted notification's view is open"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user selects \"Amend this notification\" in the header"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the amend confirmation page opens, and the notification remains Submitted"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "Going back from the confirmation page leaves the notification unchanged",
+          "id": "SCN-PLANTS-LIFECYCLE-005-G",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has opened the amend confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select \"No, go back\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "they return to the notification's view, still \"Submitted\", with no Change links"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "The confirmation page's Back link returns to the notification's view",
+          "id": "SCN-PLANTS-LIFECYCLE-005-H",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has opened the amend confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select the Back link"
+            },
+            {
+              "keyword": "THEN",
+              "text": "they return to the notification's view"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "Confirming without JavaScript starts the amendment, from either entry",
+          "id": "SCN-PLANTS-LIFECYCLE-005-I",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "JavaScript is off and a submitted notification exists"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user chooses Amend, from the dashboard card or from the notification view header, and selects \"Yes, continue\" on the confirmation page"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification shows \"Amend\""
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "A refused amend changes nothing and opens the notification list",
+          "id": "SCN-PLANTS-LIFECYCLE-005-J",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification's amend address is opened or posted to for a reference that is unknown, has been deleted, is a draft, or is already being amended"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the request is made"
+            },
+            {
+              "keyword": "THEN",
+              "text": "nothing changes"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification list opens, with no message"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": null,
+          "missing": false
+        },
+        {
+          "heading": "The draft view invites submission, and its header offers Copy as new and Delete notification",
+          "id": "SCN-PLANTS-CYA-006-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a draft notification is open on check-your-answers"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user views it"
+            },
+            {
+              "keyword": "THEN",
+              "text": "it invites them to continue to the declaration to submit"
+            },
+            {
+              "keyword": "AND",
+              "text": "the continue action is followed by \"Save and return to overview\""
+            },
+            {
+              "keyword": "AND",
+              "text": "the \"Cancel and return to overview\" link stays below the buttons"
+            },
+            {
+              "keyword": "AND",
+              "text": "the header offers \"Copy as new\" then a red \"Delete notification\" button, neither beside the continue action"
+            },
+            {
+              "keyword": "AND",
+              "text": "no cancel-amendment action is offered"
+            }
+          ],
+          "file": "plants/journey-pages/check-your-answers/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "The submitted view is read-only and offers Amend this notification, Copy as new and Delete notification",
+          "id": "SCN-PLANTS-CYA-008-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted notification is open on check-your-answers"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user views it"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the status tag in the header reads \"Submitted\""
+            },
+            {
+              "keyword": "AND",
+              "text": "no Change or Edit details links and no continue action are offered"
+            },
+            {
+              "keyword": "AND",
+              "text": "the header offers \"Amend this notification\" and \"Delete notification\" as links to their own confirmation pages, and \"Copy as new\" posting from a form of its own"
+            },
+            {
+              "keyword": "AND",
+              "text": "no cancel-amendment action is shown"
+            },
+            {
+              "keyword": "AND",
+              "text": "Delete notification is offered only in the header, and not at the foot of the view"
+            }
+          ],
+          "file": "plants/journey-pages/check-your-answers/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "The header offers Copy as new and Delete notification",
+          "id": "SCN-PLANTS-CYA-019-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a draft notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user views its check answers"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the header offers \"Copy as new\" then a red \"Delete notification\" button"
+            },
+            {
+              "keyword": "AND",
+              "text": "the header offers no \"Amend this notification\""
+            }
+          ],
+          "file": "plants/journey-pages/check-your-answers/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "Copying a notification from its view creates a separate draft",
+          "id": "SCN-PLANTS-LIFECYCLE-010-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a submitted plants notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader copies it from its view"
+            },
+            {
+              "keyword": "THEN",
+              "text": "a new draft notification exists under its own reference number"
+            },
+            {
+              "keyword": "AND",
+              "text": "the source notification is unchanged"
+            },
+            {
+              "keyword": "AND",
+              "text": "both the source and the copy are listed separately afterwards"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-123",
+          "missing": false
+        },
+        {
+          "heading": "Selecting Go back keeps the amendment in progress",
+          "id": "SCN-PLANTS-LIFECYCLE-007-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has opened the cancel-amendment confirmation page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select \"Go back\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "they return to the notification, still \"Amend\", with its edits intact"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-121",
+          "missing": false
+        },
+        {
+          "heading": "A notification nobody is amending refuses the cancel-amendment address",
+          "id": "SCN-PLANTS-LIFECYCLE-007-H",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification is not being amended, a submitted one included"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user opens the cancel-amendment confirmation page, or confirms on it"
+            },
+            {
+              "keyword": "THEN",
+              "text": "nothing changes"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification list opens, with no message"
+            }
+          ],
+          "file": "plants/notification-lifecycle/spec.md",
+          "row": "inc-121",
+          "missing": false
+        }
+      ],
+      "files": [
+        {
+          "path": "plants/notification-lifecycle/spec.md",
+          "added": 16,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/plants/notification-lifecycle/spec.md"
+        },
+        {
+          "path": "plants/journey-pages/check-your-answers/spec.md",
+          "added": 5,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/plants/journey-pages/check-your-answers/spec.md"
+        },
+        {
+          "path": "plants/journey-section-captions/spec.md",
+          "added": 1,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/plants/journey-section-captions/spec.md"
+        }
+      ],
+      "rows": [
+        "inc-120",
+        "inc-121",
+        "inc-123",
+        "inc-124",
+        "inc-125"
+      ],
+      "scenarioCount": 22,
+      "fileCount": 3,
+      "excludedRows": []
+    }
+  },
+  "rows": [
+    {
+      "id": "inc-120",
+      "title": "Amend goes through a confirmation page, then opens the amend review, in animals and plants",
+      "status": "done",
+      "gate": "Look at the amend confirmation page in animals and plants, and the view header's Amend now a link to it: the cancel-amendment page and the germinal set's copy follow the same page pattern, and the header's link-or-form choice is copied by every later header action.",
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "plantsfrontend",
+          "repo": "trade-imports-plants-frontend",
+          "domain": "plants"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        },
+        {
+          "key": "perftests",
+          "repo": "trade-imports-performance-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals",
+        "plants"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests",
+        "trade-imports-performance-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": null,
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-121",
+      "title": "The cancel-amendment page is one question and two controls, and returns to the submitted notification with no banner, in animals and plants",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "plantsfrontend",
+          "repo": "trade-imports-plants-frontend",
+          "domain": "plants"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals",
+        "plants"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "b62eb63b74a2fb758eaf6cd5d96d37b325bd14a8",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-123",
+      "title": "Copy as new carries over the trade answers and clears the shipment answers, from the submitted version",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "backend",
+          "repo": "trade-imports-animals-backend",
+          "domain": "animals"
+        },
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "plantsfrontend",
+          "repo": "trade-imports-plants-frontend",
+          "domain": "plants"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals",
+        "plants"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "8a964fef12ccda9ac65bf88f0b7e722ff7bba1bd",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-124",
+      "title": "A stale Copy as new from the view page returns to the view page and says the notification has been updated",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "plantsfrontend",
+          "repo": "trade-imports-plants-frontend",
+          "domain": "plants"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals",
+        "plants"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "5f831a8061d142fc2b3c8ad88967db659a656c66",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-125",
+      "title": "The delete confirmation page identifies the notification in a summary, with shorter wording and a plain link back, in animals and plants",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "plantsfrontend",
+          "repo": "trade-imports-plants-frontend",
+          "domain": "plants"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals",
+        "plants"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "7508a09777f4f8b70d1bbd82382592831ec0697b",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-201",
+      "title": "A notification needing action can be amended, copied and deleted as a submitted one can",
+      "status": "dropped",
+      "gate": null,
+      "repos": [
+        {
+          "key": "backend",
+          "repo": "trade-imports-animals-backend",
+          "domain": "animals"
+        },
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": null,
+      "testOnly": false,
+      "excluded": "dropped"
+    }
+  ],
+  "warnings": [],
+  "outsideFootprint": [],
+  "excludedByOverride": [],
+  "checks": {
+    "scenarioSum": "ok",
+    "perDomainSum": 50,
+    "unknownAreas": [],
+    "footprintFiles": 9
+  }
+}

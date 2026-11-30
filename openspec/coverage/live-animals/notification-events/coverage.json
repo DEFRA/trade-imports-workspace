@@ -6,14 +6,14 @@
     {
       "id": "REQ-EVENTS-001",
       "name": "One outbox event is recorded per meaningful lifecycle transition",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-EVENTS-001-A",
           "name": "Creating a notification records a creation event",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals-admin/e2e/features/outbox-event-created.spec.ts", "test": "writes a NotificationCreated event immediately on draft creation", "strength": "full", "notes": "Mongo outbox; notificationStatusCode DRAFT and statusChanges DRAFT" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals-admin/e2e/features/outbox-event-created.spec.ts", "test": "writes a NotificationCreated event on draft creation", "strength": "full", "notes": "Mongo outbox; notificationStatusCode DRAFT and statusChanges DRAFT" }
           ]
         },
         {
@@ -44,10 +44,29 @@
         },
         {
           "id": "SCN-EVENTS-001-E",
-          "name": "Copying a submitted notification records a creation event carrying the copied detail",
-          "coverage": "full",
+          "name": "Copying a submitted notification records a content-free creation event, then an edited event carrying the carried answers",
+          "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals-admin/e2e/features/outbox-event-created.spec.ts", "test": "writes a NotificationCreated event with consignor name when a submitted notification is copied", "strength": "full", "notes": "copy of a submitted notification; one NotificationCreated for the copy's aggregateId with consignorParty name and postal address from the source" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals-admin/e2e/features/outbox-event-created.spec.ts", "test": "writes a draft NotificationCreated event with no copied detail, then a NotificationEdited event carrying the source consignor, when a submitted notification is copied", "strength": "partial", "notes": "not probed red: the leased stack's animals-backend container was unhealthy when this row's probe ran, so the gate's e2e rung, which restarts it, must earn this link's full strength" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-001-G",
+          "name": "The submission event names no issuer",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/journeys/dynamics/notification-data.spec.ts", "test": "the NotificationSubmitted outbox GBN-AG payload for the mandatory answers carries exactly the declared exchanged document fields", "strength": "partial", "notes": "runs only off the compose stack; not probed red" },
+            { "type": "unit", "repo": "trade-imports-dynamics-gateway", "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/integration/NotificationSqsListenerIT.java", "test": "sqsToAsb_shouldEmitEverySchemaVersionInOrderOnOneSession_forOneNotification", "strength": "partial", "notes": "asserts the v3 and v4 exchanged document has no issuer; not probed red" },
+            { "type": "unit", "repo": "trade-imports-dynamics-gateway", "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/PimsPayloadMapperTest.java", "test": "mapToV4_shouldSendNoIssuerAndTheSameConsignmentAsV3", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-001-F",
+          "name": "Submitting without an ITAHC records the submission event with status code SUBMITTED",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals-admin/e2e/features/outbox-event-notification.spec.ts", "test": "records a NotificationSubmitted outbox event on UI submission", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldBeSubmittedWithTheSubmittedDateAndExactlyTheSubmittedNotificationFields_whenNoDocumentIsUploaded", "strength": "partial", "notes": "integration test; asserts the latest outbox event's status change and notificationStatusCode are SUBMITTED; not probed red" }
           ]
         }
       ]

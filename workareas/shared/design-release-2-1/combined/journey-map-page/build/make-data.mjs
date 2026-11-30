@@ -81,7 +81,14 @@ for (const file of backlogFiles(workarea)) {
   for (const inc of backlog.increments) everyRow.push({ ...inc, from: path.relative(workarea, file) })
 }
 
-const rows = everyRow.filter(scope.keeps)
+// This page reads a theme onto the journey pages it changes, so a row in no
+// theme has nothing to read: one merged into another, and one set aside
+// holding requirements a re-distil handed a theme that had already started.
+// The progress and build-order pages carry them instead, where unscheduled
+// scope belongs.
+const themedRows = everyRow.filter((row) => row.theme)
+
+const rows = themedRows.filter(scope.keeps)
 if (!rows.length) throw new Error('the scope in ' + path.join(here, 'scope.json') + ' keeps no rows at all')
 
 /* ---------------------------------------------------------------- statuses --- */

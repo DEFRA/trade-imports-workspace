@@ -36,6 +36,9 @@ const pageDir = path.resolve(here, '..')
 const scope = readScope(here)
 
 const META_FILE = inputFile(here, canonicalBuild, 'themes.meta.json')
+
+/** The theme a row with none of its own is shown under. */
+const UNASSIGNED_THEME = 'unassigned'
 const TICKETS_FILE = path.join(workarea, 'tickets', 'tickets.json')
 const SPLIT_FILE = path.join(workarea, 'themes', 'themes.json')
 const OUT_FILE = path.join(pageDir, 'data.js')
@@ -88,6 +91,13 @@ for (const file of files) {
   if (!Array.isArray(backlog.increments)) throw new Error('no increments in ' + file)
   for (const inc of backlog.increments) everyRow.push({ ...inc, from: path.relative(workarea, file) })
 }
+
+// A row may carry no theme: one merged into another, and one set aside holding
+// requirements a re-distil handed a theme that had already started, which
+// SHAPE.md will not let a new theme pick up while the pointer stands. Scope
+// nobody has scheduled is worth showing, so it gets a theme of its own rather
+// than stopping the build or being dropped.
+for (const row of everyRow) if (!row.theme) row.theme = UNASSIGNED_THEME
 
 const rows = everyRow.filter(scope.keeps)
 if (!rows.length) throw new Error('the scope in ' + path.join(here, 'scope.json') + ' keeps no rows at all')

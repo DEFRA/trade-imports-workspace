@@ -31,7 +31,12 @@ import {
   SET_UP_FIRST_LINE,
   testFileWithSetUp
 } from '../test-support/copied-set-up.js'
-import { runGate, cannotRunBecause, defaultLogsDir } from './gate.js'
+import {
+  runGate,
+  cannotRunBecause,
+  defaultLogsDir,
+  CI_PERFORMANCE_EVIDENCE
+} from './gate.js'
 import { isPortHeld } from './ports.js'
 
 const WORKAREA = 'shared/programme'
@@ -1741,6 +1746,15 @@ describe('runGate — a narrowed e2e run', () => {
     writeFileSync(join(dir, path), 'test\n')
   }
 
+  // A local e2e run reads the pull-request scope file to work out which
+  // suites each repo's rung covers; a targeted run takes that from the
+  // changed specs instead.
+  const prScopeCoveringEveryRepo = () => {
+    const path = join(root, 'config', 'e2e-tests-pr-scope.json')
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, JSON.stringify({ default: { suites: ['all'] } }))
+  }
+
   const narrowedGates = {
     gates: {
       frontend: { rungs: [{ name: 'unit', phase: 'unit', run: 'test' }] },
@@ -1909,7 +1923,7 @@ describe('runGate — a narrowed e2e run', () => {
     }).toEqual({ green: true, calls: [], domains: ['animals', 'plants'] })
   })
 
-  test('keeps every service up for a performance rung, though the specs beside it run in one domain', async () => {
+  test('leaves a performance rung to its own pull request under a targeted run, and starts no stack for it', async () => {
     const env = workspaceWith({
       gates: {
         ...narrowedGates.gates,
@@ -1947,6 +1961,61 @@ describe('runGate — a narrowed e2e run', () => {
 
     expect({
       green: outcome.green,
+      rungsRun: outcome.rungs.map(({ repo, name }) => `${repo}:${name}`),
+      domains: leaseOnDisk().domains,
+      leftToCi: outcome.e2e.leftToCi
+    }).toEqual({
+      green: true,
+      rungsRun: ['tests:e2e'],
+      domains: ['plants'],
+      leftToCi: [
+        {
+          repo: 'perftests',
+          name: 'e2e-k6',
+          evidence: CI_PERFORMANCE_EVIDENCE
+        }
+      ]
+    })
+  })
+
+  test('keeps every service up for a performance rung, though the specs beside it run in one domain', async () => {
+    const env = workspaceWith({
+      gates: {
+        ...narrowedGates.gates,
+        perftests: {
+          rungs: [
+            {
+              name: 'e2e-k6',
+              phase: 'e2e',
+              run: 'test:docker-compose',
+              exclusive: true,
+              forRepos: ['perftests', 'frontend']
+            }
+          ]
+        }
+      },
+      repos: {
+        ...narrowedGates.repos,
+        perftests: { 'test:docker-compose': 'echo k6' }
+      }
+    })
+    prScopeCoveringEveryRepo()
+    await commitBaseIn('frontend')
+    const perftestsDir = await commitBaseIn('perftests')
+    specIn(perftestsDir, 'src/k6/journeys.js')
+    const testsDir = await commitBaseIn('tests')
+    specIn(testsDir, 'tests/plants/review.spec.ts')
+    writeFileSync(stackStatePath(), 'up\n')
+    writeLease({ holder: GATE_HOLDER, domains: [] })
+
+    const outcome = await gate(env, {
+      phase: 'e2e',
+      e2e: 'local',
+      narrowStack: true
+    })
+
+    expect({
+      green: outcome.green,
       calls: stackCalls(),
       domains: leaseOnDisk().domains
     }).toEqual({ green: true, calls: [], domains: [] })
@@ -1973,6 +2042,7 @@ describe('runGate — a narrowed e2e run', () => {
         perftests: { 'test:docker-compose': 'echo k6' }
       }
     })
+    prScopeCoveringEveryRepo()
     await commitBaseIn('frontend')
     const perftestsDir = await commitBaseIn('perftests')
     specIn(perftestsDir, 'src/k6/journeys.js')
@@ -1983,8 +2053,7 @@ describe('runGate — a narrowed e2e run', () => {
 
     const outcome = await gate(env, {
       phase: 'e2e',
-      e2e: 'targeted',
-      base: 'HEAD'
+      e2e: 'local'
     })
 
     expect({

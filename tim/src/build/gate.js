@@ -41,6 +41,9 @@ export const GATE_PHASES = ['unit', 'fit', 'e2e', 'all']
 export const CI_E2E_EVIDENCE =
   'the E2E Tests check (e2e-tests.yml) on each pull request, which runs what config/e2e-tests-pr-scope.json scopes for its repo and may run less than these rungs.'
 
+export const CI_PERFORMANCE_EVIDENCE =
+  'the Smoke run against the workspace stack check on the performance suite’s own pull request, which starts the whole stack on its runner and runs the suite against it.'
+
 const e2eLeftToCi = (rungs) => ({
   where: 'ci',
   leftToCi: rungs.map(({ repo, name }) => ({ repo, name })),
@@ -122,22 +125,34 @@ const plannedSpecs = (e2eRungs) => [
 
 const plannedSpecCount = (e2eRungs) => plannedSpecs(e2eRungs).length
 
-const targetedE2e = (e2eRungs) => {
+const leftToCiEntries = (rungs) =>
+  rungs.map(({ repo, name }) => ({
+    repo,
+    name,
+    evidence: CI_PERFORMANCE_EVIDENCE
+  }))
+
+const performanceLine = (performanceRungs) =>
+  performanceRungs.length === 0
+    ? ''
+    : ` ${performanceRungs.length === 1 ? 'The performance rung' : 'The performance rungs'} ran nowhere here: ${CI_PERFORMANCE_EVIDENCE}`
+
+const targetedE2e = (e2eRungs, performanceRungs = []) => {
   const specs = plannedSpecCount(e2eRungs)
+  const leftToCi = leftToCiEntries(performanceRungs)
   if (e2eRungs.length === 0) {
     return {
       where: 'targeted',
       ran: 0,
-      leftToCi: [],
-      evidence:
-        'NO end-to-end test ran here: this change touched no spec file any e2e rung runs. Nothing below is end-to-end proof — the pull request’s whole-suite run is.'
+      leftToCi,
+      evidence: `NO end-to-end test ran here: this change touched no spec file any e2e rung runs. Nothing below is end-to-end proof — the pull request’s whole-suite run is.${performanceLine(performanceRungs)}`
     }
   }
   return {
     where: 'targeted',
     ran: specs,
-    leftToCi: [],
-    evidence: `Only the ${specs} spec ${specs === 1 ? 'file' : 'files'} this change touched ran here. The whole suite runs on the pull request.`
+    leftToCi,
+    evidence: `Only the ${specs} spec ${specs === 1 ? 'file' : 'files'} this change touched ran here. The whole suite runs on the pull request.${performanceLine(performanceRungs)}`
   }
 }
 
@@ -826,13 +841,18 @@ export const runGate = async ({
     machine
   )
   const e2eInCi = e2eWhere === 'ci'
+  // A performance rung measures whole journeys through every service, so no
+  // spec scopes it and nothing narrows it: running it here would start the
+  // whole stack for a change its own pull request already proves against one.
+  const performanceLeftToCi =
+    e2eWhere === 'targeted' ? byPhase(wholePlan, 'e2e').filter(isExclusive) : []
   const planned = e2eInCi
     ? wholePlan.filter((rung) => rung.phase !== 'e2e')
-    : wholePlan
+    : wholePlan.filter((rung) => !performanceLeftToCi.includes(rung))
   const e2eReport = e2eInCi
     ? e2eLeftToCi(byPhase(wholePlan, 'e2e'))
     : e2eWhere === 'targeted'
-      ? targetedE2e(byPhase(wholePlan, 'e2e'))
+      ? targetedE2e(byPhase(planned, 'e2e'), performanceLeftToCi)
       : LOCAL_E2E
   const logs = logsDir ?? defaultLogsDir(workspaceRoot, workarea)
   const context = {

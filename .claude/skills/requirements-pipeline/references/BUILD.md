@@ -222,10 +222,22 @@ suite, because every spec imports the `@fixtures` barrel and that imports the
 `@page-objects` barrel, so one changed page object selects 871 tests in 173 files.
 **So a change to a page object, a fixture or a journey flow selects no spec of
 its own here, and the pull request's whole-suite run is its only proof.** A repo
-the row never touched plans no E2E rung at all, which is what keeps the k6
-performance suite — a rung with its own scope and no spec granularity — from
-running whole on a row that changed nothing in it. The whole suite
-still runs on the pull request, and the loop still stops at `ci-red`.
+the row never touched plans no E2E rung at all.
+
+**A performance rung is left to its own pull request under `targeted`**, and
+listed in the result's `e2e.leftToCi` with the check that covers it. No spec
+scopes a performance rung, so nothing narrows it: it measures whole journeys
+through every service, and running it here starts the whole stack for a change
+its own pull request already proves against one. The perftests repo's `Smoke
+run against the workspace stack` check starts the stack on its own runner and
+runs the suite against it. Keeping it out of a targeted gate is what lets the
+stack stay as narrow as the row's own specs need, which is also the stack least
+likely to fail: the services only the performance suite reaches — the Service
+Bus emulator, the dynamics gateway, toxiproxy and mssql — stay down.
+
+Under `local` the performance rung still runs, and the gate starts the stack
+again for every domain when the lease covers fewer, because the rung asks for
+all of them.
 
 `--covered-spec` runs a spec whether or not the row changed it, named repo-first
 (`tests:tests/animals/e2e/features/amend.spec.ts`). **The loop passes none** —

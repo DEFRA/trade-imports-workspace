@@ -51,9 +51,9 @@ For a notification, the system MUST offer a return-to-dashboard action from Over
 - **WHEN** they use the return-to-dashboard action
 - **THEN** they arrive at the dashboard
 
-### Requirement: Overview shows running totals of animals and packages from the first visit, defaulting to zero
+### Requirement: Overview shows a running total of animals from the first visit, defaulting to zero, and a running total of packages that is absent once a line answers no package count
 **ID**: REQ-OVERVIEW-004
-The system MUST show, from the first time a notification's Overview is viewed, a running total of the number of animals and a running total of the number of packages declared across the notification's commodity lines, each as a figure with a label and a caption, defaulting to zero before any commodity line has been added.
+The system MUST show, from the first time a notification's Overview is viewed, a running total of the number of animals declared across the notification's commodity lines, as a figure with a label and a caption, defaulting to zero before any commodity line has been added. The system MUST show a running total of the number of packages the same way, except that where the notification has at least one commodity line and none of them holds a number of packages, the packages total MUST show its label and caption with no figure.
 
 #### Scenario: Overview shows zero totals before any commodity is added
 **ID**: SCN-OVERVIEW-004-A
@@ -66,6 +66,13 @@ The system MUST show, from the first time a notification's Overview is viewed, a
 - **GIVEN** the user has added a commodity line and entered its number of animals and number of packages
 - **WHEN** they view Overview
 - **THEN** it shows the total number of animals and the total number of packages, each labelled and captioned
+
+#### Scenario: Overview shows no packages figure once a commodity line has been added with no number of packages given
+**ID**: SCN-OVERVIEW-004-C
+- **GIVEN** the notification has a commodity line whose number of packages has not been given
+- **WHEN** the user views Overview
+- **THEN** the animals total reads 0
+- **AND** the packages total shows its label and caption with no figure
 
 ### Requirement: The Identification details task appears once any commodity is chosen, and sits between Commodity details and Additional details
 **ID**: REQ-OVERVIEW-005

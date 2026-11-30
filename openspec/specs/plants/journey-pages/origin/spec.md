@@ -44,8 +44,8 @@ The system MUST offer the country of origin as a searchable field that filters t
 #### Scenario: An accented search finds a country listed without the accent
 **ID**: SCN-PLANTS-ORIGIN-002-D
 - **GIVEN** the user is on the origin of the import page with JavaScript
-- **WHEN** they type "Réunion" into the country field
-- **THEN** "Reunion" is offered, with "Reunion" in bold
+- **WHEN** they type "Bélg" into the country field
+- **THEN** "Belgium" is offered, with "Belg" in bold
 
 ### Requirement: The country field offers select text and every origin country the service primes, and submits a country code
 **ID**: REQ-PLANTS-ORIGIN-003

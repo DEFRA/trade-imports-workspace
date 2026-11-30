@@ -59,7 +59,7 @@
     },
     {
       "id": "REQ-OVERVIEW-004",
-      "name": "Overview shows running totals of animals and packages from the first visit, defaulting to zero",
+      "name": "Overview shows a running total of animals from the first visit, defaulting to zero, and a running total of packages that is absent once a line answers no package count",
       "coverage": "full",
       "scenarios": [
         {
@@ -77,6 +77,15 @@
           "tests": [
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js", "test": "each box reads as the number, then the label, then the caption", "strength": "full", "notes": "the totals' look is proved by the Overview totals screenshot; the fit spec's stacking test (the boxes stack with no horizontal overflow on a small screen) remains, excluded from this scenario as layout, not behaviour" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/visual/overview-totals.visual.spec.ts", "test": "shows the animal and package totals as two side-by-side panels", "strength": "partial", "notes": "the two totals panels with saved animal and package counts: grey panel, figure, label and caption" }
+          ]
+        },
+        {
+          "id": "SCN-OVERVIEW-004-C",
+          "name": "Overview shows no packages figure once a commodity line has been added with no number of packages given",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js", "test": "the Packages/boxes region shows no figure, and Animals reads 0, on a notification whose line holds no number of packages", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should leave the packages total absent, and the animals total a figure, when the line holds no number of packages", "strength": "full", "notes": "red probe: always summing the packages figure, dropping the no-answer branch of buildCommodityTotals, fails it" }
           ]
         }
       ]

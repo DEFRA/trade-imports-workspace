@@ -81,18 +81,18 @@ The system MUST open the page that collects an answer when the user follows its 
 - **WHEN** they follow a Change link for a commodity line, change its quantity and save and continue through the commodities list
 - **THEN** they arrive at check-your-answers, showing the new quantity
 
-### Requirement: A draft notification invites submission and offers a red Delete notification in its header
+### Requirement: A draft notification invites submission and offers Copy as new and a red Delete notification in its header
 **ID**: REQ-PLANTS-CYA-006
-The system MUST invite the user to submit a draft notification, offering a continue action under a "Now submit your notification" heading, and MUST keep "Save and return to overview" and the "Cancel and return to overview" link. It MUST offer a red "Delete notification" button in the draft's header, opening the delete page, and MUST NOT offer cancel-amendment while the notification is still a draft. How lateness is warned on a draft is governed by `plants/journey-obligations/review`.
+The system MUST invite the user to submit a draft notification, offering a continue action under a "Now submit your notification" heading, and MUST keep "Save and return to overview" and the "Cancel and return to overview" link. It MUST offer "Copy as new" and a red "Delete notification" button in the draft's header, opening the delete page, and MUST NOT offer cancel-amendment while the notification is still a draft. How lateness is warned on a draft is governed by `plants/journey-obligations/review`.
 
-#### Scenario: The draft view invites submission, and its header offers Delete notification
+#### Scenario: The draft view invites submission, and its header offers Copy as new and Delete notification
 **ID**: SCN-PLANTS-CYA-006-A
 - **GIVEN** a draft notification is open on check-your-answers
 - **WHEN** the user views it
 - **THEN** it invites them to continue to the declaration to submit
 - **AND** the continue action is followed by "Save and return to overview"
 - **AND** the "Cancel and return to overview" link stays below the buttons
-- **AND** a red "Delete notification" button is offered in the header, not beside the continue action
+- **AND** the header offers "Copy as new" then a red "Delete notification" button, neither beside the continue action
 - **AND** no cancel-amendment action is offered
 
 #### Scenario: Delete notification on a draft opens the delete page
@@ -111,24 +111,26 @@ The system MUST take the user from a draft notification's check-your-answers to 
 - **WHEN** the user continues
 - **THEN** the declaration page opens
 
-### Requirement: A submitted notification is read-only and offers Amend this notification and Delete notification in its header
+### Requirement: A submitted notification is read-only and offers Amend this notification, Copy as new and Delete notification in its header
 **ID**: REQ-PLANTS-CYA-008
-The system MUST show a submitted notification read-only, with no Change or Edit details links and no continue action. Its header MUST offer a primary "Amend this notification" button that starts an amendment and a red "Delete notification" button that leads to the delete page. "Amend this notification" MUST post from a form of its own carrying only what it needs, "Delete notification" MUST be a link outside that form, and both MUST work without JavaScript. The foot MUST NOT offer Delete notification again. The view MUST NOT offer "Copy as new" or cancel-amendment. What delete does is owned by `plants/notification-lifecycle`.
+The system MUST show a submitted notification read-only, with no Change or Edit details links and no continue action. Its header MUST offer a link "Amend this notification" styled as the primary action that opens the notification's amend confirmation page, a "Copy as new" button beside it that posts from a form of its own, and a red "Delete notification" link that leads to the delete page. "Amend this notification" and "Delete notification" MUST each be a link to their own confirmation page, "Copy as new" MUST post from a form of its own carrying only what it needs, with no action inside another action's form, and all three MUST work without JavaScript. The foot MUST NOT offer Delete notification again. The view MUST NOT offer cancel-amendment. What delete does is owned by `plants/notification-lifecycle`.
 
-#### Scenario: The submitted view is read-only and offers Amend this notification and Delete notification
+#### Scenario: The submitted view is read-only and offers Amend this notification, Copy as new and Delete notification
 **ID**: SCN-PLANTS-CYA-008-A
 - **GIVEN** a submitted notification is open on check-your-answers
 - **WHEN** the user views it
 - **THEN** the status tag in the header reads "Submitted"
 - **AND** no Change or Edit details links and no continue action are offered
-- **AND** the header offers "Amend this notification", posting from a form of its own, and a red "Delete notification" link outside it
-- **AND** no "Copy as new" or cancel-amendment action is shown
+- **AND** the header offers "Amend this notification" and "Delete notification" as links to their own confirmation pages, and "Copy as new" posting from a form of its own
+- **AND** no cancel-amendment action is shown
 - **AND** Delete notification is offered only in the header, and not at the foot of the view
 
-#### Scenario: Amend this notification starts an amendment
+#### Scenario: Amend this notification opens the amend confirmation page, and confirming there starts an amendment
 **ID**: SCN-PLANTS-CYA-008-C
 - **GIVEN** a submitted notification is open on check-your-answers
-- **WHEN** the user presses "Amend this notification"
+- **WHEN** the user selects "Amend this notification"
+- **THEN** the amend confirmation page opens, asking "Are you sure you want to change this notification?"
+- **WHEN** the user selects "Yes, continue"
 - **THEN** the notification is opened for amendment and its status bar reads "Amend"
 
 #### Scenario: A submitted notification can be deleted from check-your-answers
@@ -141,10 +143,12 @@ The system MUST show a submitted notification read-only, with no Change or Edit 
 #### Scenario: The header actions work without JavaScript
 **ID**: SCN-PLANTS-CYA-008-D
 - **GIVEN** a submitted notification's view, with JavaScript off
-- **WHEN** the user presses "Amend this notification"
+- **WHEN** the user selects "Amend this notification" and confirms on the amend confirmation page
 - **THEN** the amendment opens
 - **WHEN** the user uses "Delete notification"
 - **THEN** the delete confirmation page opens
+- **WHEN** the user presses "Copy as new" on a draft or a submitted notification's view
+- **THEN** the new draft opens at its overview
 
 ### Requirement: An amending notification offers cancel-amendment instead of delete
 **ID**: REQ-PLANTS-CYA-009
@@ -162,8 +166,7 @@ While a notification is being amended, check-your-answers MUST offer "Cancel ame
 **ID**: SCN-PLANTS-CYA-009-B
 - **GIVEN** a notification is being amended with an edited identification number
 - **WHEN** the user cancels the amendment from check-your-answers and confirms
-- **THEN** they return to a read-only check-your-answers showing the previously submitted answers
-- **AND** a success banner explains the amendment was cancelled
+- **THEN** they return to a read-only check-your-answers showing the previously submitted answers, with nothing above its reference heading
 - **AND** the discarded edit is not shown
 
 ### Requirement: A review's back link goes to the place the user came from; the submitted view's back link opens the notification list
@@ -364,7 +367,7 @@ The system MUST show the service's standard page not found, with the same status
 
 ### Requirement: A draft's check answers is headed by its reference with a Draft tag, dated by its creation, and stays editable
 **ID**: REQ-PLANTS-CYA-019
-The system MUST head a draft's check answers with its reference number and a "Draft" tag, with no status bar, and MUST show "Date created: " and the UK day of creation under the header. The header MUST offer only a red "Delete notification" button, with no "Copy as new". The page MUST keep its Change links and error summary, and end with a continue action.
+The system MUST head a draft's check answers with its reference number and a "Draft" tag, with no status bar, and MUST show "Date created: " and the UK day of creation under the header. The header MUST offer "Copy as new" and a red "Delete notification" button, with no "Amend this notification". The page MUST keep its Change links and error summary, and end with a continue action.
 
 #### Scenario: A draft's check answers is headed by its reference with a Draft tag and no status bar
 **ID**: SCN-PLANTS-CYA-019-A
@@ -380,12 +383,12 @@ The system MUST head a draft's check answers with its reference number and a "Dr
 - **WHEN** the user views its check answers
 - **THEN** the header reads "Date created: 22 July 2026"
 
-#### Scenario: The header offers only Delete notification
+#### Scenario: The header offers Copy as new and Delete notification
 **ID**: SCN-PLANTS-CYA-019-C
 - **GIVEN** a draft notification
 - **WHEN** the user views its check answers
-- **THEN** the header offers a red "Delete notification" button
-- **AND** the header offers no "Copy as new" and no "Amend this notification"
+- **THEN** the header offers "Copy as new" then a red "Delete notification" button
+- **AND** the header offers no "Amend this notification"
 
 #### Scenario: Change links, errors and Continue stay
 **ID**: SCN-PLANTS-CYA-019-D
@@ -394,3 +397,15 @@ The system MUST head a draft's check answers with its reference number and a "Dr
 - **THEN** its cards keep their Change links
 - **AND** the error summary lists each incomplete section
 - **AND** the page ends with a continue action
+
+### Requirement: Copying a notification as new is refused if it has changed since check answers was shown
+**ID**: REQ-PLANTS-CYA-020
+The system MUST refuse to copy a notification as new from check answers if it has changed since that page was shown — in another tab or by another user — copying nothing, and MUST return the user to check answers under a message that it has been updated since they opened it.
+
+#### Scenario: A change made in another tab after check answers was shown sends a copy pressed there back to the page, copying nothing
+**ID**: SCN-PLANTS-CYA-020-A
+- **GIVEN** a notification's check answers is open
+- **AND** the notification is then changed in another tab
+- **WHEN** the user copies it as new from check answers
+- **THEN** check answers is shown again under a message that the notification has been updated since they opened it
+- **AND** no new draft is opened

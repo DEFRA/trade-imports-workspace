@@ -22,9 +22,9 @@ The system MUST move a notification through Draft, Submitted, Amend, and Deleted
 - **WHEN** it is soft-deleted again
 - **THEN** it remains Deleted and the repeat delete does not error
 
-### Requirement: Copying a notification always produces a new, independent draft, carrying the source's answers
+### Requirement: Copying an unchanged notification produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again
 **ID**: REQ-LIFECYCLE-002
-The system MUST create a distinct new draft notification each time a notification is copied, MUST carry over the answers already given on the source, and MUST leave the original unchanged. Both the source and the copy MUST remain separately listed afterwards.
+The system MUST create a distinct new draft notification each time an unchanged notification is copied, of the source's submitted version, and MUST leave the original unchanged. The copy MUST carry the source's origin of the import, its internal reference number, the commodity and its species, the main reason for import and its follow-ups, the additional animal details, and the parties and the CPH number. The copy MUST leave to be given again the numbers of animals and packages, the animal identifiers, the arrival, the transit countries, the transporter and the documents. Both the source and the copy MUST remain separately listed afterwards. If the notification has changed since the user last saw it, the system MUST create no notification at all.
 
 #### Scenario: Copying a notification twice produces two distinct drafts
 **ID**: SCN-LIFECYCLE-002-A
@@ -33,12 +33,35 @@ The system MUST create a distinct new draft notification each time a notificatio
 - **THEN** two new notifications are created, each with its own reference number, both in Draft status
 - **AND** the original notification is unchanged by either copy
 
-#### Scenario: A copy carries over the source's answers
+#### Scenario: A copy carries over the source's trade answers
 **ID**: SCN-LIFECYCLE-002-B
-- **GIVEN** a notification has an answer already given on one of its tasks
+- **GIVEN** a notification has its trade answers given: the origin of the import, the commodity, the main reason for import, the additional animal details, and the parties
 - **WHEN** it is copied
-- **THEN** the new draft shows that task as already answered, carrying the same answer
+- **THEN** the new draft's origin, commodity, import reason, additional details and addresses tasks show as Complete
+- **AND** each shows the source's answer, the internal reference number included
 - **AND** both the source and the copy are listed separately afterwards
+
+#### Scenario: A copy leaves the source's shipment answers to be given again
+**ID**: SCN-LIFECYCLE-002-C
+- **GIVEN** a fully answered notification
+- **WHEN** it is copied
+- **THEN** the new draft's commodity details, identification details, arrival details, transport details and upload documents tasks show as To do
+- **AND** its running total of animals reads 0, and its running total of packages shows its label and caption with no figure
+- **AND** no transit countries task is shown
+
+#### Scenario: Copying a notification being amended copies its submitted version
+**ID**: SCN-LIFECYCLE-002-D
+- **GIVEN** an amendment is open on a submitted notification, and an answer has been changed on it without resubmitting
+- **WHEN** the notification is copied
+- **THEN** the copy shows the submitted answer, not the changed one
+
+#### Scenario: A notification changed since it was last seen cannot be copied
+**ID**: SCN-LIFECYCLE-002-E
+- **GIVEN** a notification exists
+- **AND** it is then changed after the user last saw it
+- **WHEN** the user then copies it
+- **THEN** no new notification is created
+- **AND** the original notification is unchanged
 
 ### Requirement: A draft notification's answers are recorded as they are saved, and survive being reopened
 **ID**: REQ-LIFECYCLE-003
@@ -76,31 +99,65 @@ The system MUST NOT offer any way to change a submitted notification's answers u
 
 ### Requirement: Amending a submitted notification opens its check your answers
 **ID**: REQ-LIFECYCLE-006
-The system MUST let the user start an amendment on a submitted notification from the dashboard, opening its check your answers with editing enabled and marked "Amend". The amendment MUST be startable in any browser session, not only the one that submitted the notification. When an amendment cannot be started, the dashboard MUST say that the notification could not be amended.
+The system MUST let the user start an amendment on a submitted notification from either the dashboard card or the notification view header's "Amend this notification", through one confirmation page titled and headed "Amend notification" that asks "Are you sure you want to change this notification?", leaving the notification Submitted until the user confirms. "Yes, continue" MUST submit the page's form, start the amendment and land on the notification's check your answers marked "Amend". "No, go back" and the page's Back link MUST both return to the notification's view with nothing changed. The amendment MUST be startable in any browser session, not only the one that submitted the notification, and the whole exchange MUST work without JavaScript.
 
 #### Scenario: Starting an amendment opens check your answers with editing enabled
 **ID**: SCN-LIFECYCLE-006-A
 - **GIVEN** a submitted notification exists
-- **WHEN** the user starts an amendment on it from the dashboard
+- **WHEN** the user starts an amendment on it from the dashboard and confirms on the amend confirmation page
 - **THEN** they land on check your answers, with the notification's status shown as "Amend"
 
 #### Scenario: An amendment can be started in a later browser session than the one that submitted the notification
 **ID**: SCN-LIFECYCLE-006-C
 - **GIVEN** a notification was submitted in an earlier browser session
-- **WHEN** the user signs in again and starts an amendment on it from the dashboard
+- **WHEN** the user signs in again, starts an amendment on it from the dashboard and confirms on the amend confirmation page
 - **THEN** they land on check your answers, with the notification's status shown as "Amend" and its reference number shown
-
-#### Scenario: The dashboard says when a notification could not be amended
-**ID**: SCN-LIFECYCLE-006-D
-- **GIVEN** a notification shown on the dashboard has since been deleted
-- **WHEN** the user starts an amendment on it from the dashboard
-- **THEN** the dashboard shows a notification banner titled "Important" that reads "This notification could not be amended."
 
 #### Scenario: A Change link on the amend review opens the page that collects that answer
 **ID**: SCN-LIFECYCLE-006-E
 - **GIVEN** a notification is being amended and its check your answers is shown
 - **WHEN** the user follows a Change link
 - **THEN** the page that collects that answer opens
+
+#### Scenario: Choosing Amend asks for confirmation before anything changes
+**ID**: SCN-LIFECYCLE-006-F
+- **GIVEN** a submitted notification exists
+- **WHEN** the user chooses Amend, on its dashboard card or from its notification view header
+- **THEN** a page opens titled and headed "Amend notification", asking "Are you sure you want to change this notification?"
+- **AND** its status strip shows the notification's reference and "Submitted"
+- **AND** a Back link above the heading opens the notification's view
+- **AND** nothing about the notification has changed
+
+#### Scenario: The view header's Amend this notification opens the same confirmation page
+**ID**: SCN-LIFECYCLE-006-G
+- **GIVEN** a submitted notification's view is open
+- **WHEN** the user selects "Amend this notification" in the header
+- **THEN** the amend confirmation page opens, and the notification remains Submitted
+
+#### Scenario: Going back from the confirmation page leaves the notification unchanged
+**ID**: SCN-LIFECYCLE-006-H
+- **GIVEN** the user has opened the amend confirmation page
+- **WHEN** they select "No, go back"
+- **THEN** they return to the notification's view, still "Submitted", with no Change links
+
+#### Scenario: The confirmation page's Back link returns to the notification's view
+**ID**: SCN-LIFECYCLE-006-I
+- **GIVEN** the user has opened the amend confirmation page
+- **WHEN** they select the Back link
+- **THEN** they return to the notification's view
+
+#### Scenario: Confirming without JavaScript starts the amendment, from either entry
+**ID**: SCN-LIFECYCLE-006-J
+- **GIVEN** JavaScript is off and a submitted notification exists
+- **WHEN** the user chooses Amend, from the dashboard card or from the notification view header, and selects "Yes, continue" on the confirmation page
+- **THEN** the notification shows "Amend"
+
+#### Scenario: A refused amend changes nothing and opens the notification list
+**ID**: SCN-LIFECYCLE-006-K
+- **GIVEN** a notification's amend address is opened or posted to for a reference that is unknown, has been deleted, is a draft, or is already being amended
+- **WHEN** the request is made
+- **THEN** nothing changes
+- **AND** the notification list opens, with no message
 
 ### Requirement: Resubmitting an amendment keeps the edited answers and returns the notification to Submitted
 **ID**: REQ-LIFECYCLE-007
@@ -118,7 +175,7 @@ The system MUST let the user change an answer while amending, then resubmit thro
 **ID**: REQ-LIFECYCLE-008
 The system MUST let the user cancel an in-progress amendment, after confirming, restoring the notification to its previously submitted answers and status.
 
-While amending, a status bar above each page's caption and heading MUST offer a "Cancel amend" link to that confirmation, with or without JavaScript, except on the confirmation page itself and on the declaration page, which shows no status bar at all.
+While amending, a status bar above each page's caption and heading MUST offer a "Cancel amend" link to that confirmation, with or without JavaScript, except on the declaration page, which shows no status bar at all; the confirmation page shows no status bar either, and nothing else above its heading.
 
 #### Scenario: A Cancel amend option is offered while amending
 **ID**: SCN-LIFECYCLE-008-A
@@ -130,28 +187,28 @@ While amending, a status bar above each page's caption and heading MUST offer a 
 **ID**: SCN-LIFECYCLE-008-B
 - **GIVEN** a notification is being amended
 - **WHEN** the user selects "Cancel amend"
-- **THEN** a confirmation page explains that changes made since amending began will be discarded and the submitted version restored, with options to confirm or reject
-- **AND** a back link returns to check-your-answers without cancelling anything
+- **THEN** a confirmation page opens titled, and headed, "Are you sure you want to cancel this amendment?"
+- **AND** its whole content is that heading, the button "Yes, cancel amendment" and a link-styled "Go back", with no caption, status tag, reference or back link above the heading
 
-#### Scenario: Declining the confirmation keeps the amendment in progress
+#### Scenario: Selecting Go back keeps the amendment in progress
 **ID**: SCN-LIFECYCLE-008-C
 - **GIVEN** the user has opened the cancel-amendment confirmation page
-- **WHEN** they decline to cancel
+- **WHEN** they select "Go back"
 - **THEN** they return to the notification, still "Amend", with its edits and Change links intact
 
 #### Scenario: Confirming the cancellation restores the submitted answers
 **ID**: SCN-LIFECYCLE-008-D
 - **GIVEN** the user has changed an answer while amending and then opened the cancel-amendment confirmation page
 - **WHEN** they confirm the cancellation
-- **THEN** a message confirms the amendment was cancelled and the submitted version restored
-- **AND** the notification's status shows "Submitted" again, with the changed answer reverted and no Change links shown
+- **THEN** the notification's view opens read only, headed by its reference with the "Submitted" tag and nothing above that heading
+- **AND** the changed answer is reverted and no Change links are shown
 
 #### Scenario: Cancel amend on a question page opens the confirmation page
 **ID**: SCN-LIFECYCLE-008-E
 - **GIVEN** a notification is being amended and the user is on a question page
 - **WHEN** the user selects "Cancel amend" in the status bar
 - **THEN** the cancel-amendment confirmation page opens
-- **AND** declining returns to the notification, still "Amend"
+- **AND** "Go back" returns to the notification, still "Amend"
 
 #### Scenario: Cancel amend works without JavaScript
 **ID**: SCN-LIFECYCLE-008-F
@@ -164,6 +221,13 @@ While amending, a status bar above each page's caption and heading MUST offer a 
 - **GIVEN** a draft notification
 - **WHEN** the user views Overview or a question page
 - **THEN** the status bar shows "Draft" and the reference, and no "Cancel amend"
+
+#### Scenario: A notification nobody is amending refuses the cancel-amendment address
+**ID**: SCN-LIFECYCLE-008-H
+- **GIVEN** a notification is not being amended, a submitted one included
+- **WHEN** the user opens the cancel-amendment confirmation page, or confirms on it
+- **THEN** nothing changes
+- **AND** the notification list opens, with no message
 
 ### Requirement: Trader notification reads and writes are scoped to the caller's organisation
 **ID**: REQ-LIFECYCLE-009
@@ -269,3 +333,61 @@ The backend's fulfilments read MUST always answer yes or no to whether the notif
 - **GIVEN** a notification on which an amendment has been started
 - **WHEN** only its fulfilments payload or uploaded documents change
 - **THEN** the answers are reported as not differing
+
+### Requirement: The delete confirmation page identifies the notification in a summary before asking the trader to confirm
+**ID**: REQ-LIFECYCLE-012
+The delete confirmation page MUST show a GOV.UK summary list of the notification's reference number, commodity, number and origin, reading "Not applicable" for a row the notification has no value for. The commodity row MUST name each commodity with its species' Latin names in brackets, comma-separated, naming a commodity reference data does not name by its commodity code and naming the per-species commodity by each species' common name. The number MUST be the notification's total number of animals. Below the summary the page MUST ask the trader to confirm, "Confirm that you want to delete this notification.", and MUST warn, "This action cannot be undone." It MUST offer a red warning button "Yes, delete" and, beside it, a plain link "No, cancel". Both that link and the page's Back link MUST leave the notification unchanged and return the trader to its view, or to the journey's first question where the notification carries no answer the trader has entered. The heading MUST be the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it.
+
+#### Scenario: The summary shows the notification's reference, commodity, number and origin
+**ID**: SCN-LIFECYCLE-012-A
+- **GIVEN** a notification carrying a commodity, a number of animals and a country of origin
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the summary list shows the reference number, the commodity, the number and the origin the notification carries
+
+#### Scenario: A commodity reference data names is shown with its species' Latin names in brackets
+**ID**: SCN-LIFECYCLE-012-B
+- **GIVEN** a notification whose commodity is one reference data names
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the commodity row reads that name followed by its species' Latin names in brackets, comma-separated
+
+#### Scenario: A commodity reference data does not name is shown by its code
+**ID**: SCN-LIFECYCLE-012-C
+- **GIVEN** a notification whose commodity is one reference data does not name
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the commodity row reads that commodity's code followed by its species' Latin names in brackets
+
+#### Scenario: A commodity listed per species is shown by each species' common name
+**ID**: SCN-LIFECYCLE-012-D
+- **GIVEN** a notification whose commodity is other live mammals, listed per species
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** the commodity row shows one entry per species, each named by that species' common name
+
+#### Scenario: A row the notification has no value for reads "Not applicable"
+**ID**: SCN-LIFECYCLE-012-E
+- **GIVEN** a notification carrying no commodity line, no number of animals or no country of origin
+- **WHEN** the trader opens its delete confirmation page
+- **THEN** each such row reads "Not applicable"
+
+#### Scenario: The page asks the trader to confirm and warns the deletion cannot be undone
+**ID**: SCN-LIFECYCLE-012-F
+- **GIVEN** the delete confirmation page is open
+- **THEN** below the summary it reads "Confirm that you want to delete this notification." followed by "This action cannot be undone."
+
+#### Scenario: The two controls leave the notification for the trader to confirm or go back
+**ID**: SCN-LIFECYCLE-012-G
+- **GIVEN** a notification carrying an answer the trader has entered, and its delete confirmation page is open
+- **WHEN** the trader looks at the button group
+- **THEN** a red warning button reads "Yes, delete"
+- **AND** beside it a plain link reads "No, cancel"
+- **AND** that link, and the page's Back link, both open the notification's view, with the notification still there
+
+#### Scenario: For a notification carrying no answer, the way back is the journey's first question
+**ID**: SCN-LIFECYCLE-012-H
+- **GIVEN** a notification carries no answer the trader has entered, and its delete confirmation page is open
+- **WHEN** the trader selects "No, cancel", or the page's Back link
+- **THEN** the journey's first question opens, with the notification still there
+
+#### Scenario: The heading is the first thing on the page
+**ID**: SCN-LIFECYCLE-012-I
+- **GIVEN** the delete confirmation page is open, for a notification in any deletable status
+- **THEN** its heading is the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it

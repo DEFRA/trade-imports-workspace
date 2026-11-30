@@ -18,7 +18,7 @@ is how they are written.
 | The allowlist decides what is published                        | No allowlist: a name is published once code writes it                                                                                                                                            |
 | `@Timed` on controllers and services                           | `http.server.requests`, recorded once per request in a `response` listener                                                                                                                       |
 | `EcsEventEncoder` nests `event.*`                              | pino with `@elastic/ecs-pino-format` writes a nested object as it is given: pass `event` as an object                                                                                            |
-| Flat `error.type`, `error.message`                             | Nested `error: { type, message }`, the shape ECS pino gives its own `err`. `[UNPROVEN]` which form CDP keeps (`LOGGING.md` → "What was learned on reference-data")                               |
+| Flat `error.type`, `error.message`, no stack trace             | Nested `error: { type, message, code, stack_trace }`, the shape ECS pino gives its own `err`, with the stack trace and its causes. `[UNPROVEN]` which form CDP keeps (`LOGGING.md` → "What was learned on reference-data") |
 
 ## Where the code lives
 
@@ -195,11 +195,12 @@ logger.info(
 )
 ```
 
-A failure logs at warn, with `error: { type, message, code }` when it
-has a cause, and no stack trace. Interface ids: see "Dependency layer"
-above. Do not pass `err`: ECS pino
-writes its stack trace, and the caller logs that once where it handles
-the error. `trace.id` comes from the logger's `mixin`
+A failure logs at warn, passing the cause as `err` when it has one. The
+service's logger options (`logging/logger-options.js`) write an `err` as
+`error: { type, message, code, stack_trace }`: `code` is the error's own
+code, else its cause's, and `stack_trace` carries the causes. A failure
+judged by its answer alone (a 5xx response) has no `err` and no `error`.
+Interface ids: see "Dependency layer" above. `trace.id` comes from the logger's `mixin`
 (`@defra/hapi-tracing`), not from this code. ECS pino also writes the
 flat `event.dataset` on every line, as the Java encoder does.
 
@@ -273,7 +274,7 @@ Test paths are from the repo root.
 | Test                                                                                                                                                                                                                                                | Proves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/server/common/helpers/metrics/publish-metrics.test.js`                                                                                                                                                                                         | The namespace; a count of 1 with exactly the dimensions given; frozen dimensions still published; the empty dimension set for a count with none; a document that cannot be written logged at warn with the error, its dimensions and the metric names                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `src/server/common/helpers/metrics/external-call-metrics.test.js`                                                                                                                                                                                   | The two metrics, their units and dimensions; under a controlled clock, a 41.6 ms call logged at info with the nested `event` and a duration of 41,600,000 ns, 42 ms in the message, and 41.6 ms published; a thrown error with no status rethrown, a failure, and logged at warn with `error` and no stack trace; a response of 404 or 499 a success and of 500 or 503 a failure, each logged with `http.response.status_code`; a thrown error carrying 404 a success and 503 a failure, rethrown and logged with its status; through Wreck, a 400 a success, a 502 a failure, and a timeout a failure logged with no status; `trace.id` from a request sent with the tracing header; the call counted against the route that made it; a measured call resolving before its publish settles |
+| `src/server/common/helpers/metrics/external-call-metrics.test.js`                                                                                                                                                                                   | The two metrics, their units and dimensions; under a controlled clock, a 41.6 ms call logged at info with the nested `event` and a duration of 41,600,000 ns, 42 ms in the message, and 41.6 ms published; a thrown error with no status rethrown, a failure, and logged at warn with `error` holding its type, message, its cause's code and a stack trace that carries its cause; a response of 404 or 499 a success and of 500 or 503 a failure, each logged with `http.response.status_code`; a thrown error carrying 404 a success and 503 a failure, rethrown and logged with its status; through Wreck, a 400 a success, a 502 a failure, and a timeout a failure logged with no status; `trace.id` from a request sent with the tracing header; the call counted against the route that made it; a measured call resolving before its publish settles |
 | `src/server/common/helpers/metrics/dependency-availability.test.js`                                                                                                                                                                                 | Through `measureExternalResponse` and `measureExternalCall`: nothing for a dependency before its first call, even after a minute, nor at the call; 1, tagged `dependency` alone with unit `None`, every minute after a success; 0 after a 5xx answer and 1 after a later 404; 0 after a call that throws with no answer; a failure then a success in one minute published once as 1; each dependency published apart                                                                                                                                                                                                                                                                                                                                                                        |
 | `src/server/common/helpers/backend-client/backend-fetch.test.js`                                                                                                                                                                                    | One `animals-backend` call per use, under the operation named, timed from the first attempt when the connection is retried and counted once; a 5xx a failure, a 409 a success                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `src/server/app/services/dependency-operations.test.js`                                                                                                                                                                                             | Every HTTP call site (the backend records and document uploads, address-book, reference-data and cdp-uploader) recorded under its dependency and the operation in "Dependency layer" above, as a success on a 2xx and a failure on a 5xx                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -317,7 +318,38 @@ with `plants-backend` as its backend dependency. What differed:
   DELETE), 37 under `/high-risk-plants/notifications/{journeyId}/`, 26
   areas, of which 22 are page areas, and 41 method and area pairs.
 
-## Not done yet
+## Ported to ins-frontend
 
-- `trade-imports-ins-frontend` still publishes the old names:
-  `METRICS.md` → "A service built the old way".
+`trade-imports-ins-frontend` (EUDPA-817) has the dependency and endpoint
+layers, Redis and the test helpers at the same paths. What differed:
+
+- It has no journey engine and no journey backend, so it has no engine
+  layer, no `journey.validation.failure`, no call counts and no
+  page-request counts. `request-metrics.js` publishes only
+  `http.server.requests`, and `external-call-metrics.js` counts nothing
+  per request.
+- Its HTTP choke point is `requestDependency(call, url, init)`
+  (`src/server/app/services/http/request-dependency.js`), which every
+  client calls. Its `RefusedCallError` also carries the answer's parsed
+  problem `body`, because the address and transporter forms show the
+  address book's validation errors from it. Its dependencies:
+
+  | Dependency       | Choke point                                                                                                            | Operations                                                                                                                                                                                         |
+  | ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `address-book`   | `requestAddressBook(operation, organisationId, url, request)` (`src/server/app/services/address-book-request.js`)        | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
+  | `ins-backend`    | `requestDependency` in `ins-backend/client.js` and `address-lookup/client.js`                                           | `list-notifications`, `lookup-address`                                                                                                                                                           |
+  | `reference-data` | `requestDependency` in `countries/client.js`                                                                            | `get-countries`                                                                                                                                                                                    |
+  | `defra-id`       | as animals-frontend                                                                                                    | `openid-configuration`, `jwks`, `token-exchange`, `token-refresh`                                                                                                                                  |
+  | `idm`            | the same Defra ID calls for the hidden IDM sign-in, served only when `IDM_OIDC_CONFIGURATION_URL` is set                | `openid-configuration`, `jwks`, `token-exchange`                                                                                                                                                   |
+
+- `src/auth/get-permissions.js` simulates its RPS and Siti Agri calls with
+  mock data and makes no network call, so it is not a dependency.
+- Its service tests fake the network with nock (`real-mode.js`), not
+  `vitest-fetch-mock`, so `dependency-operations.test.js` answers every
+  method at each dependency's base URL with nock.
+- `request-metrics.test.js` also boots the service's own server and sees
+  a page request published, which turns red if `server.js` does not
+  register `requestMetrics`. The two reference frontends have no such
+  test.
+- Its route table, booted in stub mode: 32 routes (21 GET, 11 POST), 29
+  page routes in 18 areas.

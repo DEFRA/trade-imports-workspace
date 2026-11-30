@@ -269,8 +269,9 @@ This section is the one record of which services still publish the
 older PascalCase names, where, and how each moves to the dot-case names
 above. `trade-imports-reference-data` and `trade-imports-dynamics-gateway`
 publish the dot-case names, and the tables below map their old names to
-the new as the worked example. `trade-imports-animals-frontend` and
-`trade-imports-plants-frontend` publish them too, and `NODE.md` is their recipe.
+the new as the worked example. `trade-imports-animals-frontend`,
+`trade-imports-plants-frontend` and `trade-imports-ins-frontend` publish them
+too, and `NODE.md` is their recipe.
 
 Each frontend's external calls:
 
@@ -278,7 +279,7 @@ Each frontend's external calls:
 | -------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `trade-imports-animals-frontend` | `src/server/common/helpers/metrics/external-call-metrics.js` | New: `external.call.duration`, `external.call.failure`, dimensions `dependency`, `operation` |
 | `trade-imports-plants-frontend`  | `src/server/common/helpers/metrics/external-call-metrics.js` | New: `external.call.duration`, `external.call.failure`, dimensions `dependency`, `operation` |
-| `trade-imports-ins-frontend`     | `src/server/common/helpers/external-call-metrics.js`         | Old: `ExternalCallDuration`, `ExternalCallFailure`, dimensions `Dependency`, `Operation`     |
+| `trade-imports-ins-frontend`     | `src/server/common/helpers/metrics/external-call-metrics.js` | New: `external.call.duration`, `external.call.failure`, dimensions `dependency`, `operation` |
 
 The page-request counts have one name set, `page.request.backend.calls`
 and `page.request.session.resolutions` with dimension `request.kind`

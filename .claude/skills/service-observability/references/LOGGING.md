@@ -71,12 +71,12 @@ Never give these lines `event.category`, `event.action` or
 Never a field of its own such as `operation`, `status`, `journeyId` or
 `url`: CDP drops it.
 
-Each failure's stack is written once, by one line:
+Which lines write each failure's stack:
 
 | Failure                                  | The line that writes `err`                                                                                                                                                                                                                                                       |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A refusal: the dependency answered not ok | The refusal line where it is raised (`send.js` in both frontends), which marks the error as logged. The error page's `Request failed` line and the save fallback line leave `err` off a marked error, through `errFieldUnlessLogged` (`src/server/common/helpers/logging/logged-error.js`) |
-| A call that threw                        | The caller that handles the error, once, as `{ err }`. The external-call line writes only `error.type`, `error.message` and `error.code`, and no `err`                                                                                                                           |
+| A call that threw                        | Java: the caller that handles the error, once; the external-call line writes only `error.type` and `error.message`. Node: the external-call line passes `err`, so it writes the stack trace with its causes (`NODE.md` → "The log line"), and the caller that handles the error writes it again. Seen in the animals, plants and ins frontends' code and tests on EUDPA-817; the line that writes it once is not yet decided |
 
 This list covers only the lines about a call. A service's other lines
 are not yet held to CDP's schema, and many of them write fields of

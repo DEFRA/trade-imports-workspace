@@ -2,7 +2,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { TimError } from '../errors.js'
 import { writeJsonAtomic } from '../backlog/io.js'
-import { splitOffRequirements } from '../backlog/split-off.js'
+import { splitOffOf } from '../backlog/split-off.js'
 import { countOf } from '../utils/count-of.js'
 import {
   DISTIL_SCHEMA_FILES,
@@ -12,6 +12,10 @@ import {
 } from './files.js'
 import { inspectSources, readPartition, readSources } from './checks.js'
 import { problemsError, schemaProblems } from './problems.js'
+import {
+  heldRequirementsOf,
+  isRequirementToBuild
+} from './split-off-standing.js'
 
 const AREAS_LABEL = 'distil/areas.json'
 const MISSED_ID = /^(.+)-m[1-9][0-9]*$/
@@ -475,8 +479,16 @@ const requirementAreasOf = (layout, plan) => {
   return new Map([...fromPlan, ...fromMap].filter(([, area]) => isText(area)))
 }
 
-const isToBuild = (requirement) =>
-  requirement.status === 'adopted' && requirement.delta !== 'exists'
+const heldBySplitOffOf = (backlog, requirements) => {
+  const requirementsById = new Map(
+    requirements.map((requirement) => [requirement.id, requirement])
+  )
+  return new Map(
+    splitOffOf(backlog).flatMap((pointer) =>
+      heldRequirementsOf(pointer, requirementsById).map((id) => [id, pointer])
+    )
+  )
+}
 
 /**
  * One area as the consolidate step needs it: its counts, and the
@@ -485,7 +497,8 @@ const isToBuild = (requirement) =>
  * pass wrote, are listed under `unassigned` when no area is named. A
  * requirement a theme split off early holds (backlog.json's `splitOff`) is
  * the split branch's to build: it is listed under the area's `splitOff`,
- * never under `toBuild` or `unassigned`.
+ * never under `toBuild` or `unassigned`. A closed theme (its branch has
+ * merged) no longer holds what it released, which is in `toBuild` again.
  *
  * @param {object} args
  * @param {object} args.layout - From `distilLayout`
@@ -510,8 +523,9 @@ export const areaRequirements = ({ layout, schemas, workarea, areaId }) => {
   ).filter((requirement) => isText(requirement.id))
   const ofArea = (id) =>
     requirements.filter((requirement) => areaOf.get(requirement.id) === id)
-  const heldBySplitOff = splitOffRequirements(
-    readJsonLenient(layout.backlog).value
+  const heldBySplitOff = heldBySplitOffOf(
+    readJsonLenient(layout.backlog).value,
+    requirements
   )
   const isHeld = (requirement) => heldBySplitOff.has(requirement.id)
   const chosen = checked.areas.filter((area) => !areaId || area.id === areaId)
@@ -520,7 +534,7 @@ export const areaRequirements = ({ layout, schemas, workarea, areaId }) => {
       ...area,
       reconciled: ofArea(area.id).map((requirement) => requirement.id),
       toBuild: ofArea(area.id)
-        .filter(isToBuild)
+        .filter(isRequirementToBuild)
         .filter((requirement) => !isHeld(requirement))
         .map((requirement) => requirement.id),
       splitOff: ofArea(area.id)

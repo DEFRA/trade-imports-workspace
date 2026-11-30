@@ -747,7 +747,9 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
 
 7. **If the theme was split off early, apply its pick-up list first.** A re-distil never rewrites a split theme's
    own backlog, so its rows can be older than the parent's. The report's "For the split branches" section names,
-   per branch, every requirement new since the split, changed since the split, or no longer to build.
+   per branch, every requirement new since the split, changed since the split, or no longer to build. A closed theme
+   (its branch has merged, and `tim backlog split --close` dated its pointer) has no pick-up list and builds nothing
+   more.
 
    **Do not work through the list silently. Walk it:**
    [`PREFLIGHT_WALKER.md`](PREFLIGHT_WALKER.md) presents every pending requirement in one block with what it now
@@ -1521,6 +1523,11 @@ says a theme split off early waits on a row the parent no longer has, run
   every requirement it must pick up, every one that changed and every one no longer to build. Add or rewrite rows
   in the split backlog for them, then update the parent's pointer as
   [`DISTIL.md`](DISTIL.md#8-splitting-a-theme-off-early) says.
+- **Close it when its branch merges.** A merged theme takes no new work. In the parent workarea, run
+  `tim backlog split <workarea> --close <theme id> --json`, then the same with `--write`, and commit the parent
+  backlog. It refuses while the theme's backlog has a `todo` row. It empties the pointer's `pickUp` and lets go of
+  every requirement changed since the split or no longer to build. From then on a later ruling in the theme's code
+  gets a row in the main backlog at the next re-distil, never a pick-up for the merged branch.
 
 ### Moving rows to a second machine
 

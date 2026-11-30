@@ -1,9 +1,10 @@
 import { describe, test, expect } from 'vitest'
 import {
+  isClosedPointer,
   pointerOf,
   requirementsOfPointer,
   splitOffOf,
-  splitOffRequirements,
+  splitOffProblems,
   splitOffThemeIds
 } from './split-off.js'
 
@@ -76,18 +77,45 @@ describe('reading split-off pointers', () => {
   })
 
   test('holds the requirements a theme left with and the ones it picks up', () => {
-    const backlog = { splitOff: [pointer({ pickUp: ['req-007', 'req-002'] })] }
+    const held = pointer({ pickUp: ['req-007', 'req-002'] })
 
-    expect([
-      requirementsOfPointer(backlog.splitOff[0]),
-      [...splitOffRequirements(backlog).keys()]
-    ]).toEqual([
-      ['req-001', 'req-002', 'req-007'],
-      ['req-001', 'req-002', 'req-007']
+    expect(requirementsOfPointer(held)).toEqual([
+      'req-001',
+      'req-002',
+      'req-007'
     ])
   })
 
   test('reads a backlog with no splitOff as none', () => {
     expect([splitOffOf({ increments: [] }), splitOffOf(null)]).toEqual([[], []])
+  })
+
+  test('reads a pointer with a closed date as closed, and one without as open', () => {
+    expect([
+      isClosedPointer(pointer({ closed: '2026-11-30' })),
+      isClosedPointer(pointer())
+    ]).toEqual([true, false])
+  })
+})
+
+describe('splitOffProblems with a closed theme', () => {
+  test('refuses a closed theme that still has requirements to pick up', () => {
+    const backlog = {
+      increments: [],
+      splitOff: [pointer({ closed: '2026-11-30', pickUp: ['req-007'] })]
+    }
+
+    expect(splitOffProblems(backlog, new Set())).toEqual([
+      'Theme "origin" was closed on 2026-11-30: its branch has merged, so it takes no new work. Take req-007 out of its "pickUp" and cover each in a row in this backlog.'
+    ])
+  })
+
+  test('lets a closed theme with nothing to pick up pass', () => {
+    const backlog = {
+      increments: [],
+      splitOff: [pointer({ closed: '2026-11-30', pickUp: [] })]
+    }
+
+    expect(splitOffProblems(backlog, new Set())).toEqual([])
   })
 })

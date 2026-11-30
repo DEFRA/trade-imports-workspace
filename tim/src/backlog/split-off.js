@@ -45,6 +45,15 @@ export const splitOffOf = (backlog) =>
     : []
 
 /**
+ * Whether a split-off theme is closed: its branch has merged, so it takes no
+ * new work.
+ *
+ * @param {object} pointer - A `splitOff` pointer
+ * @returns {boolean}
+ */
+export const isClosedPointer = (pointer) => isText(pointer?.closed)
+
+/**
  * The ids of every theme split off the backlog.
  *
  * @param {object} backlog
@@ -79,19 +88,6 @@ export const pickUpAwaiting = (split, parent) =>
 export const requirementsOfPointer = (pointer) => [
   ...new Set([...textsIn(pointer.requirements), ...textsIn(pointer.pickUp)])
 ]
-
-/**
- * Each requirement a split-off theme holds, mapped to its pointer.
- *
- * @param {object} backlog
- * @returns {Map<string, object>}
- */
-export const splitOffRequirements = (backlog) =>
-  new Map(
-    splitOffOf(backlog).flatMap((pointer) =>
-      requirementsOfPointer(pointer).map((id) => [id, pointer])
-    )
-  )
 
 /**
  * The pointer a backlog keeps for a theme it split off.
@@ -199,6 +195,16 @@ const sharedRequirementProblems = (pointers) => {
     )
 }
 
+const closedPickUpProblems = (pointers) =>
+  pointers
+    .filter(
+      (pointer) => isClosedPointer(pointer) && textsIn(pointer.pickUp).length
+    )
+    .map(
+      (pointer) =>
+        `Theme "${pointer.theme}" was closed on ${pointer.closed}: its branch has merged, so it takes no new work. Take ${textsIn(pointer.pickUp).join(', ')} out of its "pickUp" and cover each in a row in this backlog.`
+    )
+
 // A pointer is fixed once written, so a theme it depends on must keep its id:
 // renamed or removed, the split-off theme drops out of the landing order.
 const pointerDependencyProblems = (pointers, themeIds) => {
@@ -305,8 +311,8 @@ export const movedBackProblems = (backlog) => {
  * The split-off rules a schema cannot check, for a backlog with `themes`:
  * a theme is split off once, never also in `themes`; every theme a pointer
  * depends on is still named; no row here is in a split-off theme or reuses
- * the id of a row that moved; and no requirement is held by two split-off
- * themes.
+ * the id of a row that moved; no requirement is held by two split-off
+ * themes; and a closed theme has nothing to pick up.
  *
  * @param {object} backlog
  * @param {Set<string>} themeIds - The ids in the backlog's `themes`
@@ -318,6 +324,7 @@ export const splitOffProblems = (backlog, themeIds) => {
     ...pointerCollisionProblems(pointers, themeIds),
     ...pointerDependencyProblems(pointers, themeIds),
     ...rowProblems(rowsOf(backlog), pointers),
-    ...sharedRequirementProblems(pointers)
+    ...sharedRequirementProblems(pointers),
+    ...closedPickUpProblems(pointers)
   ]
 }

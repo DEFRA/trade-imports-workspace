@@ -1,15 +1,19 @@
 import {
   COVERING_STATUSES,
-  requirementsOfPointer,
+  isClosedPointer,
   splitOffOf
 } from '../backlog/split-off.js'
 import {
   DISTIL_SCHEMA_FILES,
   isEditableRow,
   readJsonLenient,
-  requirementFingerprintOf,
   rowStatusOf
 } from './files.js'
+import {
+  heldRequirementsOf,
+  isRequirementToBuild,
+  splitOffStandingOf
+} from './split-off-standing.js'
 import { inspectSources, readSources } from './checks.js'
 import { namesId } from './ids-in-text.js'
 import {
@@ -363,26 +367,28 @@ const blockedInTodoProblems = (editable, requirementsById) =>
         )
     )
 
-const isToBuild = (requirement) =>
-  requirement.status === 'adopted' && requirement.delta !== 'exists'
+const heldElsewhereLine = (pointer, requirementId) =>
+  isClosedPointer(pointer)
+    ? `it was built on ${pointer.branch}, which has merged. Take ${requirementId} out of the row.`
+    : `it was split off to ${pointer.branch}. Take ${requirementId} out of the row. The split branch builds it.`
 
 // A requirement a theme split off early holds is the split branch's to build.
 // A row here never covers it, and the split branch picks up only what is
 // still to build.
 const splitOffHoldingProblems = ({ citing, pointers, requirementsById }) => [
   ...pointers.flatMap((pointer) =>
-    requirementsOfPointer(pointer)
+    heldRequirementsOf(pointer, requirementsById)
       .filter((requirementId) => citing.has(requirementId))
       .map(
         (requirementId) =>
-          `${citing.get(requirementId).join(', ')} covers ${requirementId}, which theme "${pointer.theme}" holds: it was split off to ${pointer.branch}. Take ${requirementId} out of the row. The split branch builds it.`
+          `${citing.get(requirementId).join(', ')} covers ${requirementId}, which theme "${pointer.theme}" holds: ${heldElsewhereLine(pointer, requirementId)}`
       )
   ),
   ...pointers.flatMap((pointer) =>
     textsIn(pointer.pickUp)
       .filter((requirementId) => {
         const requirement = requirementsById.get(requirementId)
-        return !requirement || !isToBuild(requirement)
+        return !requirement || !isRequirementToBuild(requirement)
       })
       .map(
         (requirementId) =>
@@ -401,13 +407,15 @@ const backlogProblems = ({
     COVERING_STATUSES.has(rowStatusOf(increment))
   )
   const citing = incrementsCiting(covering)
-  const heldBySplitOff = new Set(pointers.flatMap(requirementsOfPointer))
   const editable = covering.filter(isEditableRow)
   const citingToBuild = incrementsCiting(editable)
   const requirementsById = new Map(
     requirements.map((requirement) => [requirement.id, requirement])
   )
-  const mustBeBuilt = requirements.filter(isToBuild)
+  const heldBySplitOff = new Set(
+    pointers.flatMap((pointer) => heldRequirementsOf(pointer, requirementsById))
+  )
+  const mustBeBuilt = requirements.filter(isRequirementToBuild)
   const reasonNeverIn = (requirement) =>
     NEVER_IN_AN_INCREMENT[requirement.status] ??
     (requirement.status === 'adopted'
@@ -460,70 +468,6 @@ const readBacklog = (path) => {
     increments: objectsIn(read.value?.increments),
     pointers: splitOffOf(read.value),
     problems: []
-  }
-}
-
-const fingerprintChanged = (pointer, requirementsById) => (requirementId) => {
-  const kept = pointer.fingerprints?.[requirementId]
-  const requirement = requirementsById.get(requirementId)
-  return (
-    isText(kept) &&
-    Boolean(requirement) &&
-    requirementFingerprintOf(requirement) !== kept
-  )
-}
-
-const isInPlace = (requirement) =>
-  requirement?.status === 'adopted' && requirement.delta === 'exists'
-
-/**
- * What each theme split off early holds, and what has happened to it since.
- * Each requirement it held lands in at most one list: `nowInPlace` when it
- * is now adopted as already in place, which is what a branch that built and
- * merged its rows leads to; `noLongerToBuild` when it is gone, a question or
- * out of scope; `changed` when it is still to build and its fingerprint
- * changed. `pickUp` lists the ones a re-distil handed it. The report hands
- * `pickUp`, `changed` and `noLongerToBuild` to the split branch; the main
- * report already lists what is in place. `fingerprintsNow` gives the current
- * fingerprint of each changed or picked-up requirement, which the pointer
- * takes once the branch has its rows, so the report stops listing it.
- */
-const splitOffStandingOf = (pointer, requirementsById) => {
-  const requirements = textsIn(pointer.requirements)
-  const requirementOf = (requirementId) => requirementsById.get(requirementId)
-  const isStillToBuild = (requirementId) => {
-    const requirement = requirementOf(requirementId)
-    return Boolean(requirement) && isToBuild(requirement)
-  }
-  const nowInPlace = requirements.filter((requirementId) =>
-    isInPlace(requirementOf(requirementId))
-  )
-  const noLongerToBuild = requirements.filter(
-    (requirementId) =>
-      !isStillToBuild(requirementId) && !nowInPlace.includes(requirementId)
-  )
-  const pickUp = textsIn(pointer.pickUp)
-  const changed = requirements
-    .filter(isStillToBuild)
-    .filter(fingerprintChanged(pointer, requirementsById))
-  return {
-    theme: pointer.theme,
-    branch: pointer.branch,
-    workarea: pointer.workarea,
-    backlog: pointer.backlog,
-    requirements,
-    pickUp,
-    changed,
-    noLongerToBuild,
-    nowInPlace,
-    fingerprintsNow: Object.fromEntries(
-      [...changed, ...pickUp]
-        .filter((requirementId) => requirementsById.has(requirementId))
-        .map((requirementId) => [
-          requirementId,
-          requirementFingerprintOf(requirementsById.get(requirementId))
-        ])
-    )
   }
 }
 
@@ -759,10 +703,12 @@ const backlogSummaryOf = (layout, backlog, requirements) => {
     splitOffStandingOf(pointer, requirementsById)
   )
   const heldBySplitOff = new Set(
-    backlog.pointers.flatMap(requirementsOfPointer).filter((requirementId) => {
-      const requirement = requirementsById.get(requirementId)
-      return Boolean(requirement) && isToBuild(requirement)
-    })
+    backlog.pointers
+      .flatMap((pointer) => heldRequirementsOf(pointer, requirementsById))
+      .filter((requirementId) => {
+        const requirement = requirementsById.get(requirementId)
+        return Boolean(requirement) && isRequirementToBuild(requirement)
+      })
   )
   return {
     path: layout.backlog,

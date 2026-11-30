@@ -17,6 +17,15 @@
             { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/consignor-select/consignor-select.fit.spec.js", "test": "offers the three save controls", "strength": "full", "notes": "" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/parties.spec.ts", "test": "Plants for planting: a chosen consignor saves and the notification continues to scoped identification numbers", "strength": "partial", "notes": "asserts heading visible; does not assert caption/description/search copy" }
           ]
+        },
+        {
+          "id": "SCN-PLANTS-CONSIGNOR-001-B",
+          "name": "The page lists the organisation's consignor-role addresses, and any saved with no role, across its pages",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/consignor-select/consignor-select.fit.spec.js", "test": "opens on the first eight of the addresses it offers, counted against every one of them, and offers the role-less address on one of its pages and another role's on none", "strength": "full", "notes": "declared by describeAddressPicker in fit/high-risk-plants-journey.js; the consignor run offers nine addresses, so it runs to two pages, and the test walks every page asserting the role-less address is seen exactly once across them and the other-role address on none" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/services/address-book/address-book.test.js", "test": "Should not return a record whose roles belong to another role", "strength": "partial", "notes": "the role filter the consignor picker's reader applies; owned by plants/addresses REQ-PLANTS-ADDR-013" }
+          ]
         }
       ]
     },
@@ -45,7 +54,7 @@
           "name": "Choosing a consignor saves, continues to identification numbers, and persists on return",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "fit/high-risk-plants-journey.js", "test": "saves the chosen address, continues to the next page and shows it again on return", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "fit/high-risk-plants-journey.js", "test": "saves the chosen address, continues to the next page and shows it checked on return, named above the results", "strength": "full", "notes": "" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/parties.spec.ts", "test": "consignor opened from the overview goes on to identification numbers on Save and continue", "strength": "partial", "notes": "asserts identification numbers after Save and continue; does not reopen the picker" }
           ]
         },

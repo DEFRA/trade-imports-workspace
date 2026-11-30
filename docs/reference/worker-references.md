@@ -2,7 +2,7 @@
 
 Long-running fan-out workers live as `references/<NAME>.md` prose inside
 the owning skill and are spawned as `general-purpose` Task subagents
-(`Follow ~/git/defra/trade-imports-workspace/.claude/skills/<owner>/references/<NAME>.md.`).
+(`Follow .claude/skills/<owner>/references/<NAME>.md.`).
 `general-purpose` carries `Tools: *` so workers can write the on-disk
 artifacts that downstream `tools/` scripts consume.
 
@@ -24,10 +24,6 @@ artifacts that downstream `tools/` scripts consume.
 | `understanding-check` | `references/ANALYST.md` | Per-repo diff analyst — emits `analysis.{repo}.json` (one per repo, parallel) |
 | `understanding-check` | `references/QUESTION_GENERATOR.md` | One-shot — combines all per-repo analyses into `questions.json` |
 | `understanding-check` | `references/SCORER.md` | Per-question scorer — must quote the rubric clause that fired (one per question, parallel) |
-| `journey-builder` | `references/SOURCE_EXTRACTOR.md` | Per-source extraction of a target's requirement sources into `extract.<source>.json` (one per source, parallel) |
-| `journey-builder` | `references/SPEC_RECONCILER.md` | One-shot — reconciles the extracts into `journey-spec.json` and `conflicts.json` |
-| `journey-builder` | `references/INCREMENT_PLANNER.md` | Per-increment plan into the build loop's shape, written through `backlog-plan-increment.sh` (ten at a time, in dependency order) |
-| `journey-builder` | `references/MODEL_EXTENDER.md` | One gated `model-extension` increment — grows the engine's obligation vocabulary |
 | `requirements-pipeline` | `workflow/distil/briefs/characterise.md` | Per-source characterisation into `distil/extract/<slug>.partition.json`: the source cut into parts one agent each can read in full (run by `workflow/distil.js`, one per source, pipelined) |
 | `requirements-pipeline` | `workflow/distil/briefs/extract.md` + `extract-<kind>.md` | Per-part exhaustive extraction into `distil/extract/<slug>.part<N>.json`, one brief per source kind (parallel within a source; `tim distil merge-extract` joins the parts into `distil/extract/<slug>.json`) |
 | `requirements-pipeline` | `references/TRACE_EXTRACTOR.md` | The trace method `extract-trace.md` points at: mine a trace corpus or read a mined set |
@@ -36,7 +32,10 @@ artifacts that downstream `tools/` scripts consume.
 | `requirements-pipeline` | `workflow/distil/briefs/reconcile.md` | Per-area reconcile of one area's working set into `distil/areas/<id>/reconciled.json` (six at a time; `tim distil merge-reconcile` joins them), then one cross-area pass over `requirements.json` and `conflicts.json`, keeping every id on a re-distil |
 | `requirements-pipeline` | `workflow/distil/briefs/question-challenge.md` | Per-question challenge against precedence and every ruling into `distil/challenge/<conflict id>.json` (six at a time), then one apply step that rewrites the settled conflicts and their requirements |
 | `requirements-pipeline` | `workflow/distil/briefs/consolidate.md` | Per-area row drafts into `distil/areas/<id>/rows.json` (six at a time), then one combiner into `backlog.json`: thin full-stack slices, themes at feature-folder granularity, `todo` and `blocked` rows rewritten to the latest rulings, every other row held fixed |
+| `requirements-pipeline` | `workflow/distil/briefs/combine-review.md` | One-shot — merges the finished rows that suit combining, which `tim backlog combine-candidates` lists, in `backlog.json`: a row merged away keeps its id and becomes `merged-into`, naming the row it went into |
 | `requirements-pipeline` | `references/REPORT.md` | One-shot — drafts the decision-led DISTIL report, returned as text |
+| `requirements-pipeline` | `workflow/intake/briefs/read.md` | The ticket intake's reader and its one fixer — investigation, intake record and combined backlog for one ticket, run by `workflow/ticket-intake.js` |
+| `requirements-pipeline` | `workflow/intake/briefs/refute.md` | The ticket intake's refuting agent — a verdict on every row, split and statement, and a challenge on every question, run by `workflow/ticket-intake.js` |
 | `spec-catchup` | `references/CAPABILITY_JUDGE.md` | Per-capability judgement against the suite report and source — `judge-<capability>.json` only, parent applies |
 | `spec-cover` | `references/GAP_JUDGE.md` | Per-gap Then-to-assert mapping and test proposal — `judge-<id>.json` only, parent writes and probes |
 

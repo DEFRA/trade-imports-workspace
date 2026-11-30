@@ -6,6 +6,81 @@ The rules holding for every address a notification uses: how a consignment role'
 
 ## Requirements
 
+### Requirement: Each consignment role's list offers only that role's addresses, and any address saved with no role is on all of them
+**ID**: REQ-ADDR-018
+The system MUST list, for each consignment role, only the organisation's addresses saved for that role, together with any address saved with no role at all; the consignor's list is the addresses saved as consignor.
+
+#### Scenario: An address saved for one role is listed only on that role's list
+**ID**: SCN-ADDR-018-A
+- **GIVEN** an address is saved for the consignee role alone
+- **WHEN** the user opens any of the five consignment role lists
+- **THEN** the address is listed on the consignee list, and on none of the other four
+
+#### Scenario: An address saved for two roles is listed on both
+**ID**: SCN-ADDR-018-B
+- **GIVEN** an address is saved for both the consignee and the importer roles
+- **WHEN** the user opens either role's list
+- **THEN** the address is listed on both
+
+#### Scenario: An address saved with no role is listed on every role's list
+**ID**: SCN-ADDR-018-C
+- **GIVEN** an address is saved with no role at all
+- **WHEN** the user opens any of the five consignment role lists
+- **THEN** the address is listed on all five
+
+### Requirement: The list shows eight of the addresses it found a page
+**ID**: REQ-ADDR-017
+The system MUST show eight a page of the addresses a role's list found — the role's whole list, or the matches when a search narrows it — with the results heading, the count of the rows shown out of every address found, and one table, between the search box and the save controls. Where more than eight were found it MUST offer GOV.UK pagination under the table, whose links carry the search term, the page and the address held as chosen; where eight or fewer were found it MUST offer none. A submitted search MUST start again at the first page. A page past the last page MUST serve the last page, and a page that is not a page number MUST serve the first; each MUST be logged once with the page asked for and the page served.
+
+#### Scenario: A role holding more than eight addresses shows the first eight with pagination
+**ID**: SCN-ADDR-017-A
+- **GIVEN** a role's list holds more than eight addresses
+- **WHEN** the user opens that role's list
+- **THEN** the first eight are shown, between the search box and the save controls, with the results heading and the count of eight out of the total above the table
+- **AND** GOV.UK pagination is offered under the table
+
+#### Scenario: A role holding eight addresses or fewer shows no pagination
+**ID**: SCN-ADDR-017-B
+- **GIVEN** a role's list holds eight addresses or fewer
+- **WHEN** the user opens that role's list
+- **THEN** every one of them is shown, and no pagination is offered
+
+#### Scenario: A search narrowing a long list to eight or fewer shows them all, with no pagination
+**ID**: SCN-ADDR-017-F
+- **GIVEN** a role's list holds more than eight addresses
+- **WHEN** the user searches it for a term eight or fewer of them match
+- **THEN** every match is shown, counted out of the matches, and no pagination is offered
+
+#### Scenario: A submitted search starts again at the first page
+**ID**: SCN-ADDR-017-G
+- **GIVEN** the user is on a page after the first of a role's list
+- **WHEN** they submit a search
+- **THEN** the first page of the matches is shown
+
+#### Scenario: Moving to another page keeps the search term, its results and the chosen address
+**ID**: SCN-ADDR-017-C
+- **GIVEN** the user has searched a role's list, which matched more than eight addresses, and an address is chosen
+- **WHEN** they move to another page
+- **THEN** the search term is still in the box, the page holds only addresses matching it, and the chosen address is still chosen
+
+#### Scenario: Every page holds only the role's addresses
+**ID**: SCN-ADDR-017-D
+- **GIVEN** a role's list runs to more than one page
+- **WHEN** the user moves through its pages
+- **THEN** every page holds addresses saved for that role or with no role, and none saved only for another role
+
+#### Scenario: A page past the last page serves the last page
+**ID**: SCN-ADDR-017-E
+- **GIVEN** a role's list runs to two pages
+- **WHEN** the user asks for a page after the last
+- **THEN** the last page is shown, and the page asked for and the page served are logged once
+
+#### Scenario: A page that is not a page number serves the first page
+**ID**: SCN-ADDR-017-H
+- **GIVEN** the user opens a role's list
+- **WHEN** the page they ask for is not a whole number of one or more
+- **THEN** the first page is shown, and the page asked for and the page served are logged once
+
 ### Requirement: The journey reads the address book and never writes to it
 **ID**: REQ-ADDR-001
 The system MUST NOT let a user create, edit or remove an address book record from within the notification journey, by control or by URL, and MUST NOT serve its own create-address page; the book is maintained only in the address book's own service. Outside stub mode, the journey MAY hand the user off to that service's add-address page, guarded by a single-use handshake token, and MUST return them through the journey afterwards, to the page each hand-off action's own scenario names.
@@ -16,24 +91,24 @@ The system MUST NOT let a user create, edit or remove an address book record fro
 - **WHEN** they view the page
 - **THEN** no control to add a new address is offered
 
-#### Scenario: Choosing the consignment contact address offers no way to add one in stub mode
-**ID**: SCN-ADDR-001-B
-- **GIVEN** the user is choosing the consignment contact address, and the address book service is not available (stub mode)
-- **WHEN** they view the page
-- **THEN** no control to add a new address is offered
-
 #### Scenario: The create-address page is not served from the notification journey
 **ID**: SCN-ADDR-001-C
 - **GIVEN** a notification journey is in progress
 - **WHEN** the user navigates directly to that journey's create-address URL
 - **THEN** the page responds with a 404, not a create-address form
 
+#### Scenario: The consignment contact select page is not served from the notification journey
+**ID**: SCN-ADDR-001-N
+- **GIVEN** a notification journey is in progress
+- **WHEN** the user navigates directly to that journey's consignment contact select URL
+- **THEN** the page responds with a 404
+
 #### Scenario: Choosing an address links out to the address book's own service when it is available
 **ID**: SCN-ADDR-001-D
-- **GIVEN** the user is choosing an address for a consignment role or the consignment contact, and the address book service is available
+- **GIVEN** the user is choosing an address for a consignment role, and the address book service is available
 - **WHEN** they view the page
-- **THEN** for a consignment role, a button named "Add a new address" is offered beside the page heading; for the consignment contact, a link is offered
-- **AND** either leads to the address book's own add-address page, and no add-address form is served within the journey itself
+- **THEN** a button named "Add a new address" is offered beside the page heading
+- **AND** it leads to the address book's own add-address page, and no add-address form is served within the journey itself
 
 #### Scenario: Saving with Save and select lands on the consignment addresses page with the address chosen for the role
 **ID**: SCN-ADDR-001-E
@@ -77,35 +152,16 @@ The system MUST NOT let a user create, edit or remove an address book record fro
 - **THEN** the return is refused as a bad request
 - **AND** nothing is saved to the notification
 
-#### Scenario: The address book's own add-address page reached from the consignment contact page offers Back, Save and continue, and Cancel and return to address page
-**ID**: SCN-ADDR-001-K
-- **GIVEN** the user is on the consignment contact page
-- **WHEN** they follow the link to add a new address to the address book's own add-address page
-- **THEN** the page offers "Back", "Save and continue" and "Cancel and return to address page"
-
-#### Scenario: Saving an address added from the consignment contact page returns to the contact page with it chosen
-**ID**: SCN-ADDR-001-L
-- **GIVEN** the user has followed the link to add a new address from the consignment contact page to the address book's own add-address page
-- **WHEN** they save a new address there with "Save and continue"
-- **THEN** the consignment contact page opens with a "Success" banner reading "<name> address added to your address book"
-- **AND** the address is chosen as the contact address
-
-#### Scenario: Back or Cancel on the add-address page reached from the consignment contact page returns to the contact page with nothing saved
-**ID**: SCN-ADDR-001-M
-- **GIVEN** the user has followed the link to add a new address from the consignment contact page to the address book's own add-address page
-- **WHEN** they follow "Back" or "Cancel and return to address page"
-- **THEN** the consignment contact page opens
-- **AND** nothing is saved to the notification
-
 ### Requirement: A chosen address is copied onto the notification, and later changes to the address book never reach it
 **ID**: REQ-ADDR-002
-The system MUST copy the chosen address-book record onto the notification when the user picks it for a consignment role — consignor, consignee, importer, place of destination, place of origin, or the consignment contact — and MUST keep no link back to the record. A later edit or deletion of that record in the address book MUST NOT change what the notification shows or submits, whatever the notification's status.
+The system MUST copy the chosen address-book record onto the notification when the user picks it for a consignment role — consignor, consignee, importer, place of destination or place of origin — and MUST keep no link back to the record. A later edit or deletion of that record in the address book MUST NOT change what the notification shows or submits, whatever the notification's status.
 
 #### Scenario: Picking an address shows its full details on the notification
 **ID**: SCN-ADDR-002-C
 - **GIVEN** a consignment role has no address chosen
 - **WHEN** the user picks a record from the address book for it
-- **THEN** the notification shows that record's name, address lines, town or city, county, postcode, country, telephone and email
+- **THEN** the notification holds that record's name, address lines, town or city, county, postcode, country, telephone and email
+- **AND** the review reads back its name, address lines and country, each on its own line, without the telephone number or email address
 
 #### Scenario: Editing the record in the address book leaves a draft notification unchanged
 **ID**: SCN-ADDR-002-A
@@ -123,7 +179,7 @@ The system MUST copy the chosen address-book record onto the notification when t
 
 ### Requirement: A copied address can be edited on the notification without changing the address book
 **ID**: REQ-ADDR-014
-The system MUST let the user edit the details of an address copied onto the notification, for each consignment role and the consignment contact, wherever that address is shown with its actions. Each copied address MUST offer both choosing a different address from the book and editing its details on this notification. An edit MUST change only this notification — never the address book or any other notification — and MUST apply the address book's own field rules and error messages.
+The system MUST let the user edit the details of an address copied onto the notification, for each consignment role, wherever that address is shown with its actions. Each copied address MUST offer both choosing a different address from the book and editing its details on this notification. An edit MUST change only this notification — never the address book or any other notification — and MUST apply the address book's own field rules and error messages.
 
 #### Scenario: Editing a copied address changes only this notification
 **ID**: SCN-ADDR-014-A
@@ -153,7 +209,7 @@ The system MUST let the user edit the details of an address copied onto the noti
 #### Scenario: A copied address offers both choosing another address and editing its details
 **ID**: SCN-ADDR-014-E
 - **GIVEN** a role's address has been chosen for a draft notification
-- **WHEN** the user views that role on the consignment addresses page, the consignment contact page or the check-your-answers view
+- **WHEN** the user views that role on the consignment addresses page
 - **THEN** they can choose a different address from the book and they can edit this address's details, as two separate actions
 - **AND** a role with no address chosen offers only adding one
 
@@ -201,9 +257,9 @@ The system MUST refuse to continue past the review page, and refuse the submit, 
 - **WHEN** the user follows the error to edit that address and corrects it
 - **THEN** the error clears and the notification can then be submitted
 
-### Requirement: Choosing a role's address offers a search of the whole book, reporting how many matched
+### Requirement: Choosing a role's address offers a search of the role's list, reporting how many matched
 **ID**: REQ-ADDR-006
-The system MUST let the user search the whole address book when choosing an address for any consignment role, place of origin included, narrowing the list to the matching records. It MUST report under the heading "Select an address" how many were shown out of how many the book holds, and offer the addresses as one group with that name. The search box MUST be labelled "Search" with the hint "Name, address or country", and run on the server from the "Search" button or Enter.
+The system MUST let the user search the role's list when choosing an address for any consignment role, place of origin included, narrowing the list to the matching records. A record MUST match when its name, its address or its country's name contains the search term. It MUST report under the heading "Select an address" how many were shown out of how many the role's list holds, and offer the addresses as one group with that name. The search box MUST be labelled "Search" with the hint "Name, address or country", and run on the server from the "Search" button or Enter.
 
 #### Scenario: Searching narrows the list and reports the count
 **ID**: SCN-ADDR-006-A
@@ -212,11 +268,18 @@ The system MUST let the user search the whole address book when choosing an addr
 - **THEN** only the matching records are listed
 - **AND** under the heading "Select an address" the page reads "Showing 2 out of 2 results"
 
-#### Scenario: Clearing the search restores the whole book
+#### Scenario: Searching for a country's name lists the role's addresses in that country
+**ID**: SCN-ADDR-006-E
+- **GIVEN** the user is choosing an address for a consignment role, place of origin included
+- **WHEN** they search for the name of a country, such as "France" or "United Kingdom"
+- **THEN** the list is narrowed to the role's addresses in that country, whether or not the name or address holds the country's name
+- **AND** the page reports how many were found
+
+#### Scenario: Clearing the search restores the role's whole list, from its first page
 **ID**: SCN-ADDR-006-B
-- **GIVEN** the user has searched the address book
+- **GIVEN** the user has searched the role's list
 - **WHEN** they clear the search and search again with nothing entered
-- **THEN** the whole book is listed again, paginated as before
+- **THEN** the first page of the role's whole list is shown again
 
 #### Scenario: Without JavaScript, Enter in the search box narrows the list
 **ID**: SCN-ADDR-006-C
@@ -252,7 +315,7 @@ The system MUST NOT refuse a role's address page when nothing has been chosen: i
 
 #### Scenario: Saving with nothing selected keeps the address the role already holds
 **ID**: SCN-ADDR-007-C
-- **GIVEN** a consignment role holds an address whose details have been edited on the notification, so the list names no selected address
+- **GIVEN** a consignment role holds an address whose details have been edited on the notification, so no row is checked
 - **WHEN** the user reopens the list and saves without selecting another
 - **THEN** they return to the consignment addresses page, where the role still shows the address it held
 
@@ -275,7 +338,7 @@ The system MUST show an empty-state message in place of the results count when a
 
 ### Requirement: A listed address opens in the INS address book, whose Back returns to the same list
 **ID**: REQ-ADDR-009
-When the address book service is available, the system MUST end each listed address with a 'View' link, named for screen readers by the address name, that opens it in the INS address book. Its Back link MUST return the user to the same list of the same notification, with its search, page and chosen address, and, when opened to change an answer, saving MUST still return them where a change of answer does. In stub mode, the system MUST end each listed address at its country, with no 'View' link.
+When the address book service is available, the system MUST end each listed address with a 'View' link, named for screen readers by the address name, that opens it in the INS address book. Its Back link MUST return the user to the same list of the same notification, with its search, page and chosen address, and, when opened to change an answer, saving MUST still return them where a change of answer does.
 
 #### Scenario: View opens the address in the INS address book and Back returns to the list with its search
 **ID**: SCN-ADDR-009-A
@@ -285,11 +348,11 @@ When the address book service is available, the system MUST end each listed addr
 - **WHEN** they select Back
 - **THEN** they return to the same list of the same notification, with their search still applied
 
-#### Scenario: Back from View keeps the page and the chosen address while changing an answer
+#### Scenario: Back from View keeps the chosen address checked while changing an answer
 **ID**: SCN-ADDR-009-B
-- **GIVEN** the address book service is available, and the user opened the list to change a role's address, chose an address, and moved to a later page
+- **GIVEN** the address book service is available, and the user opened the list to change a role's address and chose an address
 - **WHEN** they follow an address's 'View' link and then select Back
-- **THEN** the same page of the list is shown with their chosen address still selected, and saving returns them where a change of answer does
+- **THEN** the list is shown again with their chosen address still checked, and saving returns them where a change of answer does
 
 #### Scenario: Each address ends with only a View link
 **ID**: SCN-ADDR-009-C
@@ -297,40 +360,26 @@ When the address book service is available, the system MUST end each listed addr
 - **WHEN** the list is shown
 - **THEN** each address's last column holds a single 'View' link, announced with the address's name, and nothing else
 
-#### Scenario: Each address ends at its country, with no View link, in stub mode
-**ID**: SCN-ADDR-009-D
-- **GIVEN** the user is choosing an address for a consignment role, and the address book service is not available (stub mode)
-- **WHEN** the list is shown
-- **THEN** the list's columns end at Country, and each address's last column holds its country, with no 'View' link
-
-### Requirement: Choosing a role's address is paged, and a choice made on any page is the one saved
-**ID**: REQ-ADDR-010
-The system MUST page the address book when choosing a role's address, MUST let the user move through the pages to reach a record, and MUST save the record they chose whichever page they found it on.
-
-#### Scenario: A record found on a later page is chosen and saved
-**ID**: SCN-ADDR-010-A
-- **GIVEN** the address book holds more records than fit on one page, and the record the user wants is not on the first
-- **WHEN** they move through the pages until they find it, choose it, and save
-- **THEN** they return to the consignment addresses page, and the role's row shows the record they chose
-
-### Requirement: Reopening the list names the address already chosen and keeps it on save
+### Requirement: Reopening the list shows the address already chosen checked, and keeps it on save
 **ID**: REQ-ADDR-011
-The system MUST name the address-book record a role's address was chosen from when the user reopens the list, and MUST keep the address already on the notification when they save again, even though the list reopens on its first page where the chosen record may not appear. It MUST name nothing once the address's details have been edited on the notification, or once that record has been deleted from the address book. This MUST hold without relying on client-side JavaScript.
+The system MUST name the record a role's address was chosen from above the results as "Selected address: <name>" whenever the picker holds one as chosen — saved, carried in the query string or just posted — on every page and after a search, show it as the checked row on the page that holds it, and keep the address already on the notification when they save again. It MUST show no row checked, and name no address above the results, once the address's details have been edited on the notification, or once that record has been deleted from the address book. This MUST hold without relying on client-side JavaScript.
 
-#### Scenario: Reopening the list names the saved choice and keeps it on save
+#### Scenario: Reopening the list names the saved choice above the results, checks its row, and keeps it on save
 **ID**: SCN-ADDR-011-A
-- **GIVEN** the user has chosen an address found on a later page and saved it
+- **GIVEN** the user has chosen an address and saved it
 - **WHEN** they reopen the list to change it
-- **THEN** the list opens on its first page, naming the address already selected, although that record's own row is not shown
+- **THEN** the list names that address above the results
+- **WHEN** they reach the page holding it
+- **THEN** its row is checked
 - **WHEN** they save without choosing another
 - **THEN** the role's row still shows the address they originally chose
 
-#### Scenario: Reopening the list names nothing once the address is edited here or deleted from the book
+#### Scenario: Reopening the list shows no row checked once the address is edited here or deleted from the book
 **ID**: SCN-ADDR-011-B
 - **GIVEN** the user has chosen an address and saved it
 - **AND** they have since edited its details on the notification, or the record has been deleted from the address book
 - **WHEN** they reopen the list to change it
-- **THEN** the list opens with no address named as selected
+- **THEN** the list opens with no row checked
 
 ### Requirement: The list spans the content column and shows each address on its own lines
 **ID**: REQ-ADDR-015
@@ -353,3 +402,13 @@ The system MUST lay the list of addresses for a consignment role across the full
 - **GIVEN** the user is choosing an address for a consignment role
 - **WHEN** the list is shown
 - **THEN** it spans the full width of the content column
+
+### Requirement: In stub mode a listed address ends at its country, with no View link
+**ID**: REQ-ADDR-016
+When the address book service is not available (stub mode), the system MUST end each listed address at its country, with no 'View' link.
+
+#### Scenario: Each address ends at its country, with no View link, in stub mode
+**ID**: SCN-ADDR-016-A
+- **GIVEN** the user is choosing an address for a consignment role, and the address book service is not available (stub mode)
+- **WHEN** the list is shown
+- **THEN** the list's columns end at Country, and each address's last column holds its country, with no 'View' link

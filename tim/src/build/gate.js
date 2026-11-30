@@ -6,13 +6,14 @@ import {
   acquireStack,
   releaseStack,
   readLease,
-  describeLease,
-  defaultLeasePath
+  defaultLeasePath,
+  foreignStackOwner,
+  foreignStackRefusal
 } from '../exec/stack-lease.js'
 import { refreshLeasedStack } from '../exec/stack-refresh.js'
 import { writeStackLogs } from '../exec/stack.js'
 import { backlogPathFor } from '../commands/backlog/rows.js'
-import { readEnvelopeRepos } from './envelope-repos.js'
+import { readEnvelopeRepos, reposNamedBy } from './envelope-repos.js'
 import { installStaleDependencies } from './dependencies.js'
 import {
   loadGates,
@@ -23,6 +24,11 @@ import {
   TIM_DUPLICATION,
   TIM_RUNGS
 } from './gates.js'
+import { TimError } from '../errors.js'
+import { isSpecFile } from './changed-scope.js'
+import { domainsOfSpecs } from './stack-domains.js'
+import { DOMAIN_NAMES } from '../stack/definition.js'
+import { assertBaseExists, changedFilesSince } from './duplication.js'
 import { isPortHeld, portHolder, describeHolder } from './ports.js'
 import {
   defaultMachineConfigPath,
@@ -31,6 +37,124 @@ import {
 } from './machine-config.js'
 
 export const GATE_PHASES = ['unit', 'fit', 'e2e', 'all']
+
+export const CI_E2E_EVIDENCE =
+  'the E2E Tests check (e2e-tests.yml) on each pull request, which runs what config/e2e-tests-pr-scope.json scopes for its repo and may run less than these rungs.'
+
+export const CI_PERFORMANCE_EVIDENCE =
+  'the Smoke run against the workspace stack check on the performance suite’s own pull request, which starts the whole stack on its runner and runs the suite against it.'
+
+const e2eLeftToCi = (rungs) => ({
+  where: 'ci',
+  leftToCi: rungs.map(({ repo, name }) => ({ repo, name })),
+  evidence: CI_E2E_EVIDENCE
+})
+
+const LOCAL_E2E = { where: 'local', leftToCi: [], evidence: null }
+
+const DEFAULT_CHANGE_BASE = 'origin/main'
+
+// Keyed by the envelope's repo key, which is what a --covered-spec entry names
+// and what the planner looks up. A repo's key and its folder differ: the key is
+// `tests`, the folder `trade-imports-ins-tests`.
+const byRepo = (repos, of) =>
+  Object.fromEntries(repos.map(({ key }) => [key, of(key)]))
+
+/**
+ * What a narrowed e2e run gives planRungs: each repo's own changed paths, the
+ * spec files among them, and the covered specs named for it. A covered spec
+ * names its repo first, `<repoKey>:<path>`.
+ *
+ * @param {{folder: string, path: string}[]} repos
+ * @param {string} base
+ * @param {string[]} coveredSpecs
+ * @returns {Promise<{changedByRepo: object, specsByRepo: object, coveredSpecsByRepo: object}>}
+ * @throws {TimError} NOT_FOUND when a repo does not have the base
+ */
+const narrowedScope = async (repos, base, coveredSpecs) => {
+  const changedByRepo = Object.fromEntries(
+    await Promise.all(
+      repos.map(async ({ key, path }) => {
+        await assertBaseExists(path, base)
+        return [key, await changedFilesSince(path, base)]
+      })
+    )
+  )
+  const covered = coveredSpecs.map((entry) => splitCoveredSpec(entry, repos))
+  return {
+    changedByRepo,
+    specsByRepo: byRepo(repos, (key) =>
+      changedByRepo[key].filter((path) => isSpecFile(path))
+    ),
+    coveredSpecsByRepo: byRepo(repos, (key) =>
+      covered.filter(([repoKey]) => repoKey === key).map(([, path]) => path)
+    )
+  }
+}
+
+/**
+ * One `--covered-spec` entry, as `<repoKey>:<path>`.
+ *
+ * @param {string} entry
+ * @param {{key: string}[]} repos
+ * @returns {[string, string]}
+ * @throws {TimError} USAGE when it names no repo of this run
+ */
+const splitCoveredSpec = (entry, repos) => {
+  const [key, path] = entry.split(/:(.+)/)
+  const keys = repos.map((repo) => repo.key)
+  if (!path || !keys.includes(key)) {
+    throw new TimError(
+      'USAGE',
+      `--covered-spec "${entry}" names no repo of this backlog. Write it as <repoKey>:<path>, with one of: ${keys.join(', ')}.`
+    )
+  }
+  return [key, path]
+}
+
+const SPEC_ARG = /\.spec\.[cm]?[jt]sx?$/
+
+// What the planned rungs will actually run, not what the change touched: a
+// frontend's *.fit.spec.js is a changed spec no e2e rung can run, so counting
+// changed specs would credit a row with end-to-end proof it never had.
+const plannedSpecs = (e2eRungs) => [
+  ...new Set(
+    e2eRungs.flatMap(({ scope }) => scope.filter((arg) => SPEC_ARG.test(arg)))
+  )
+]
+
+const plannedSpecCount = (e2eRungs) => plannedSpecs(e2eRungs).length
+
+const leftToCiEntries = (rungs) =>
+  rungs.map(({ repo, name }) => ({
+    repo,
+    name,
+    evidence: CI_PERFORMANCE_EVIDENCE
+  }))
+
+const performanceLine = (performanceRungs) =>
+  performanceRungs.length === 0
+    ? ''
+    : ` ${performanceRungs.length === 1 ? 'The performance rung' : 'The performance rungs'} ran nowhere here: ${CI_PERFORMANCE_EVIDENCE}`
+
+const targetedE2e = (e2eRungs, performanceRungs = []) => {
+  const specs = plannedSpecCount(e2eRungs)
+  const leftToCi = leftToCiEntries(performanceRungs)
+  if (e2eRungs.length === 0) {
+    return {
+      where: 'targeted',
+      ran: 0,
+      leftToCi,
+      evidence: `NO end-to-end test ran here: this change touched no spec file any e2e rung runs. Nothing below is end-to-end proof — the pull request’s whole-suite run is.${performanceLine(performanceRungs)}`
+    }
+  }
+  return {
+    where: 'targeted',
+    ran: specs,
+    leftToCi,
+    evidence: `Only the ${specs} spec ${specs === 1 ? 'file' : 'files'} this change touched ran here. The whole suite runs on the pull request.${performanceLine(performanceRungs)}`
+  }
+}
 
 /**
  * Who the gate takes the stack lease as when no holder is given: this gate
@@ -73,6 +197,7 @@ const machineSummary = (machine) =>
         config: machine.path,
         parallelRepos: machine.parallelRepos ?? null,
         stackAfterLocal: machine.stackAfterLocal ?? null,
+        e2e: machine.e2e ?? null,
         workers: machine.workers
       }
     : null
@@ -132,7 +257,7 @@ export const cannotRunBecause = ({ repo, path, run }) => {
 /**
  * One rung's entry in the gate result.
  *
- * @returns {{repo: string, name: string, phase: string, ok: boolean, exitCode: number|null, log: string|null, durationMs: number, reason: string|null, workers: number|null}}
+ * @returns {{repo: string, name: string, phase: string, ok: boolean, exitCode: number|null, log: string|null, durationMs: number, reason: string|null, workers: number|null, ports: {planned: number, used: number|null, heldBy: string|null}[]}}
  */
 export const rungResult = ({
   rung,
@@ -150,7 +275,8 @@ export const rungResult = ({
   log,
   durationMs,
   reason,
-  workers: rung.workers ?? null
+  workers: rung.workers ?? null,
+  ports: rung.portClaims ?? []
 })
 
 const failed = (rung, reason, extra = {}) =>
@@ -182,55 +308,68 @@ const runRung = async (rung, { logsDir, env }) => {
   }
 }
 
-const UNLEASED_STACK =
-  'Nobody holds a lease on the workspace stack, so somebody started it by hand, outside any build.'
-
-const workspaceStackNote = (lease) =>
-  lease
-    ? `The workspace stack is leased to ${describeLease(lease)}.`
-    : UNLEASED_STACK
-
-const leaseOrUnreadable = (leasePath) => {
-  try {
-    return readLease(leasePath)
-  } catch (error) {
-    return {
-      holder: `nobody tim can name (${messageOf(error)})`,
-      mode: '?',
-      acquiredAt: '?'
+const claimFirstFreePortFrom = async (base, { claimedPorts, claimant }) => {
+  const highestPort = 65535
+  for (let port = base; port <= highestPort; port++) {
+    if (!claimedPorts.has(port)) {
+      claimedPorts.set(port, claimant)
+      if (!(await isPortHeld(port))) return port
+      claimedPorts.delete(port)
     }
   }
+  return null
 }
 
-const heldPortReason = (port, holder, lease) => {
-  const reason = `Port ${port} is in use by ${describeHolder(holder)}. The rung needs it free.`
-  return holder.workspaceStack
-    ? `${reason} ${workspaceStackNote(lease)}`
-    : reason
+const describePlannedPortHolder = async (planned, { siblingRung, env }) =>
+  siblingRung
+    ? `the ${siblingRung} rung of this gate`
+    : describeHolder(await portHolder(planned, { env }))
+
+const claimPort = async (planned, { rung, claimedPorts, env }) => {
+  const siblingRung = claimedPorts.get(planned)
+  const used = await claimFirstFreePortFrom(planned, {
+    claimedPorts,
+    claimant: `${rung.repo} ${rung.name}`
+  })
+  if (used === planned || used === null) return { planned, used, heldBy: null }
+  const heldBy = await describePlannedPortHolder(planned, { siblingRung, env })
+  return { planned, used, heldBy }
 }
 
-const heldPortReasons = async (ports, context) => {
-  const reasons = []
-  for (const port of ports) {
-    if (await isPortHeld(port)) {
-      const holder = await portHolder(port, { env: context.env })
-      const lease = holder.workspaceStack
-        ? leaseOrUnreadable(context.leasePath)
-        : null
-      const reason = heldPortReason(port, holder, lease)
-      reasons.push(reason)
-      if (holder.workspaceStack && !context.held) {
-        context.held = { holder: lease?.holder ?? null, detail: reason }
-      }
-    }
+const claimPorts = async (rung, context) => {
+  const claims = []
+  for (const planned of rung.ports) {
+    claims.push(await claimPort(planned, { ...context, rung }))
   }
-  return reasons
+  return claims
 }
+
+const releasePorts = (claims, context) =>
+  claims.forEach(({ used }) => context.claimedPorts.delete(used))
+
+const servingPortEnv = (claims) =>
+  claims.length > 0 ? { PORT: String(claims[0].used) } : {}
+
+const noFreePortReason = (claims) =>
+  claims
+    .filter(({ used }) => used === null)
+    .map(({ planned }) => `No port from ${planned} upwards is free.`)
+    .join(' ')
 
 const runFitRung = async (rung, context) => {
   if (rung.refusal) return failed(rung, rung.refusal)
-  const held = await heldPortReasons(rung.ports, context)
-  return held.length > 0 ? failed(rung, held.join(' ')) : runRung(rung, context)
+  const claims = await claimPorts(rung, context)
+  const servedRung = { ...rung, portClaims: claims }
+  try {
+    const exhausted = noFreePortReason(claims)
+    if (exhausted) return failed(servedRung, exhausted)
+    return await runRung(servedRung, {
+      ...context,
+      env: { ...context.env, ...servingPortEnv(claims) }
+    })
+  } finally {
+    releasePorts(claims, context)
+  }
 }
 
 const runLocalRung = (rung, context) =>
@@ -317,7 +456,7 @@ const failAll = (rungs, reason) => rungs.map((rung) => failed(rung, reason))
 
 const messageOf = (error) => error.message ?? String(error)
 
-const takeLease = async (context) => {
+const takeLease = async (context, domains) => {
   try {
     return await acquireStack({
       workspaceRoot: context.workspaceRoot,
@@ -325,8 +464,37 @@ const takeLease = async (context) => {
       mode: 'dev',
       leasePath: context.leasePath,
       logPath: logIn(context, 'gate-stack-up.log'),
+      env: context.env,
+      domains,
+      narrow: context.narrowStack === true
+    })
+  } catch (error) {
+    return {
+      acquired: false,
+      refused: false,
+      up: null,
+      reason: `Can't tell whether the workspace stack is free: ${messageOf(error)}`
+    }
+  }
+}
+
+const refusalForOtherCloneOwner = async (context) => {
+  try {
+    const owner = await foreignStackOwner({
+      workspaceRoot: context.workspaceRoot,
+      leasePath: context.leasePath,
       env: context.env
     })
+    if (!owner) return null
+    const lease = readLease(context.leasePath)
+    return {
+      acquired: false,
+      refused: true,
+      up: owner.source === 'containers',
+      holder: lease?.holder ?? null,
+      lease,
+      reason: foreignStackRefusal(owner.workspace)
+    }
   } catch (error) {
     return {
       acquired: false,
@@ -448,6 +616,17 @@ const runLeasedRungs = async (rungs, context, lease) => {
   return { refresh: refreshed, ...(await runE2eRungs(rungs, context)) }
 }
 
+// A performance rung drives whole journeys through every service, so the
+// specs the other rungs run say nothing about what it needs: it asks for
+// every domain. Asking for none would read as asking for nothing, and a
+// stack already up for fewer domains would be reused, leaving the services
+// it measures down — the Service Bus emulator its forwarding thresholds
+// count messages on among them.
+const domainsForE2e = (e2eRungs) =>
+  e2eRungs.some(isExclusive)
+    ? [...DOMAIN_NAMES]
+    : domainsOfSpecs(plannedSpecs(e2eRungs))
+
 const runE2e = async (rungs, context) => {
   const blockers = rungs.map((rung) => rung.refusal ?? cannotRunBecause(rung))
   if (blockers.every(Boolean)) {
@@ -457,7 +636,9 @@ const runE2e = async (rungs, context) => {
     }
   }
   if (context.stackAfterLocal) await context.localDone
-  const lease = await takeLease(context)
+  const ownerRefusal = await refusalForOtherCloneOwner(context)
+  if (ownerRefusal) return refusedE2e(rungs, ownerRefusal)
+  const lease = await takeLease(context, domainsForE2e(rungs))
   if (!lease.acquired) return refusedE2e(rungs, lease)
   const keptForHolder = lease.started && lease.heldBefore === true
   const stack = {
@@ -587,8 +768,9 @@ const layerDurations = (startedAt, ran) => {
 }
 
 /**
- * Run a backlog's gate: the unit and FIT rungs (each FIT rung after a check
- * that its ports are free) and the e2e rungs against the workspace stack.
+ * Run a backlog's gate: the unit and FIT rungs (each FIT rung serving on the
+ * first free port from its planned one, passed to it as PORT) and the e2e
+ * rungs against the workspace stack.
  * By default it runs in three layers, each once the one before has
  * finished: each repo's unit and FIT rungs, in order, with other repos' at
  * the same time; then every exclusive e2e rung (a performance test) alone;
@@ -603,24 +785,39 @@ const layerDurations = (startedAt, ran) => {
  * stack lease as it found it: a stack it started for a holder that held no
  * lease is stopped and the lease cleared; a stack it started again for a
  * holder whose lease outlived the stack is left up, still leased to them.
+ * With `e2e` 'ci' (or this machine's `e2e` setting, when no `e2e` is given)
+ * the gate runs no e2e rung, takes no lease and runs no stack command: it
+ * lists those rungs under `e2e.leftToCi`, and each pull request's E2E check
+ * is their evidence. A gate whose only rungs are left to CI is green, and so
+ * is a phase the repos have no rungs in, with no rungs.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {string} args.workarea
  * @param {'unit'|'fit'|'e2e'|'all'} [args.phase]
+ * @param {string[]} [args.repoKeys] - Envelope repo keys to gate; every repo when absent or empty
  * @param {boolean} [args.serial] - Run one rung at a time, phase after phase
  * @param {string} [args.logsDir]
  * @param {string} [args.holder] - Who the gate takes the stack lease as, for its E2E phase
  * @param {string} [args.leasePath] - The stack lease file
- * @param {string} [args.machineConfigPath] - This machine's gate settings: worker counts, parallelRepos and stackAfterLocal
+ * @param {string} [args.machineConfigPath] - This machine's gate settings: worker counts, parallelRepos, stackAfterLocal and e2e
+ * @param {'local'|'targeted'|'ci'} [args.e2e] - Where the e2e rungs run, over this machine's setting (default: local). `targeted` runs only the spec files each repo changed since `base`, and plans no rung for a repo that changed nothing
+ * @param {string} [args.base] - The ref `targeted` diffs each repo against (default: origin/main)
+ * @param {string[]} [args.coveredSpecs] - Specs `targeted` runs whether or not the repo changed them, each named `<repoKey>:<path>`
+ * @param {boolean} [args.narrowStack] - Start a stack up for more domains than this gate's specs run in again for those alone, so one row's needs do not stay up for the rows after it. Costs a stack restart, so only the gate that proves a row passes it
  * @param {object} [args.env] - Extra environment for every command the gate runs
- * @returns {Promise<{green: boolean, phase: string, serial: boolean, logs: string, durationMs: number, phases: object, layers: object, rungs: object[], dependencies: object[], stack: object}>}
+ * @returns {Promise<{green: boolean, phase: string, serial: boolean, logs: string, durationMs: number, phases: object, layers: object, rungs: object[], dependencies: object[], stack: object, e2e: {where: string, leftToCi: object[], evidence: string|null}}>}
  */
 export const runGate = async ({
   workspaceRoot,
   workarea,
   phase = 'all',
+  repoKeys,
   serial = false,
+  e2e,
+  base = DEFAULT_CHANGE_BASE,
+  coveredSpecs = [],
+  narrowStack = false,
   logsDir,
   holder = defaultGateHolder(workarea),
   leasePath = defaultLeasePath(),
@@ -628,13 +825,35 @@ export const runGate = async ({
   env
 }) => {
   const startedAt = performance.now()
-  const repos = readEnvelopeRepos(workspaceRoot, workarea)
+  const repos = reposNamedBy(
+    readEnvelopeRepos(workspaceRoot, workarea),
+    repoKeys
+  )
   const gates = loadGates(workspaceRoot)
   const machine = readMachineConfig(machineConfigPath)
-  const planned = withMachineWorkers(
-    planRungs({ gates, repos, phase, workspaceRoot }),
+  const e2eWhere = e2e ?? machine?.e2e
+  const e2eScope =
+    e2eWhere === 'targeted'
+      ? await narrowedScope(repos, base, coveredSpecs)
+      : undefined
+  const wholePlan = withMachineWorkers(
+    planRungs({ gates, repos, phase, workspaceRoot, e2eScope }),
     machine
   )
+  const e2eInCi = e2eWhere === 'ci'
+  // A performance rung measures whole journeys through every service, so no
+  // spec scopes it and nothing narrows it: running it here would start the
+  // whole stack for a change its own pull request already proves against one.
+  const performanceLeftToCi =
+    e2eWhere === 'targeted' ? byPhase(wholePlan, 'e2e').filter(isExclusive) : []
+  const planned = e2eInCi
+    ? wholePlan.filter((rung) => rung.phase !== 'e2e')
+    : wholePlan.filter((rung) => !performanceLeftToCi.includes(rung))
+  const e2eReport = e2eInCi
+    ? e2eLeftToCi(byPhase(wholePlan, 'e2e'))
+    : e2eWhere === 'targeted'
+      ? targetedE2e(byPhase(planned, 'e2e'), performanceLeftToCi)
+      : LOCAL_E2E
   const logs = logsDir ?? defaultLogsDir(workspaceRoot, workarea)
   const context = {
     workspaceRoot,
@@ -645,21 +864,20 @@ export const runGate = async ({
     parallelRepos: machine?.parallelRepos ?? gates.parallelRepos,
     stackAfterLocal:
       (machine?.stackAfterLocal ?? gates.stackAfterLocal) === true,
-    held: null
+    narrowStack,
+    claimedPorts: new Map()
   }
 
   const dependencies = await installPlanDependencies(planned, context)
   const plan = refusingWhereInstallFailed(planned, dependencies)
   const ran = await (serial ? runSerially : runInLayers)(plan, context)
-  const { local, e2e } = ran
+  const { stack } = ran.e2e
 
-  const rungs = [...local.map(({ result }) => result), ...e2e.results]
+  const rungs = [...ran.local.map(({ result }) => result), ...ran.e2e.results]
   const stackClean =
-    e2e.stack.wasUp !== false ||
-    e2e.stack.stoppedAfter ||
-    e2e.stack.keptForHolder
+    stack.wasUp !== false || stack.stoppedAfter || stack.keptForHolder
   return {
-    green: rungs.length > 0 && rungs.every(({ ok }) => ok) && stackClean,
+    green: rungs.every(({ ok }) => ok) && stackClean,
     phase,
     serial,
     logs,
@@ -669,6 +887,7 @@ export const runGate = async ({
     rungs,
     machine: machineSummary(machine),
     dependencies: dependencies.filter(({ stale }) => stale),
-    stack: { ...e2e.stack, held: e2e.stack.held ?? context.held }
+    stack,
+    e2e: e2eReport
   }
 }

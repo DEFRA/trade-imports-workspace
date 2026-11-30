@@ -31,9 +31,13 @@ The user gives the workarea and the epic. Everything else is worked out or
 defaulted. Never ask for a value the list below says how to derive.
 
 ```
+workspace     the root of the workspace clone this session runs in, as a tilde
+              path: the folder `git rev-parse --show-toplevel` prints, with
+              your home folder written as ~. The run builds in that clone.
+              null makes the run resolve it from the session folder
 workarea      path under workareas/ holding backlog.json, e.g. shared/my-programme
 lifecycle     full (default) | branch. branch builds onto one existing
-              long-lived branch with no Jira and no merge: see "Branch
+              long-lived branch, raising no ticket and merging nothing: see "Branch
               lifecycle" below. Use it only when the user names such a branch
 branch        full: the BASE branch every increment cuts its own off and
               merges back into. Default main.
@@ -93,12 +97,16 @@ models        {} for the recommended split, pass that unless the user asks
               included. A tier left out takes
               its default; 'inherit' uses the session model instead. heavy is
               a deprecated alias for setting think and code together
-e2e           where a row's end-to-end proof comes from: local (the gate's e2e
-              phase against the workspace stack) or ci (no local e2e, no stack
-              lease, no images built; the baseline reads each repo's open pull
-              request with `gh pr checks`). Settle it at the launch from what
-              this machine can do, and say which evidence decided it — see
-              "Choosing e2e" below
+e2e           where a row's end-to-end proof comes from: targeted (the
+              recommended default: the baseline reads every check on each
+              repo's open pull request instead of running rungs, and the
+              ladder's e2e rung runs only the specs the change reaches),
+              local (the whole suite in the gate's e2e phase against the
+              workspace stack, and a baseline that runs every rung locally)
+              or ci (no local e2e at all, no stack lease, no images built;
+              the baseline runs unit and FIT locally and reads each repo's
+              open pull request for its e2e evidence). Pass targeted unless
+              the user asks otherwise — see "Choosing e2e" below
 resumeFrom    the earliest stage the FIRST row may enter at: null (default) to
               take it from the row's own attempt record, or build to ignore
               that record and rebuild the row from the top. Set build when a
@@ -126,6 +134,19 @@ Where the work is not on this machine, or will not go green, the row drops back
 on its own — to the top, or to the implementor. `resumeFrom: 'build'` is for the
 case where you want the record ignored anyway.
 
+**A resume stage with no attempt record behind it builds from the top.** The
+stage that reads the row reports the record and the stage to resume at
+together, and the two have to agree: the resume stage is read *from* the
+record. When one comes back without the other, the loop logs
+`resuming at <stage> needs an attempt record, and none came back — building it
+from the top` and builds the row from the plan stage, rather than entering the
+restore stage with nothing to restore. Expect that line to be rare: the
+reporting stage's schema requires both. It cost Design Release 2.1's
+manage-notifications theme a run on 27 November, when the record was optional
+and a light agent returned `resumeAt: ladder` without the attempt it had read
+that from — the restore stage then died on it and took the whole run with it,
+with no stop reason, so none of the recovery below applied.
+
 Record `resumeFrom` in `build-args.json` with the rest, but **default it back to
 null on a relaunch** rather than carrying last time's value over, which is the
 opposite of what `e2e` does. `e2e` is a property of the machine; a forced
@@ -134,19 +155,54 @@ launch would silently rebuild rows that had nothing wrong with them.
 
 ### Choosing e2e
 
-This is the one parameter to work out from the machine rather than the backlog.
-Run each, one call per command:
+**Pass `targeted` unless the user asks otherwise.** It is what a developer does:
+run the tests that cover the change, push, and let CI run everything. The two
+other values are there for the cases below, and `local` in particular is a
+deliberate choice to pay for a full local proof.
 
-```
-docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes'
-ls config/machine.json
-tim docker lease status --json
-```
+**What `targeted` does depends on the lifecycle, and only one half of it is
+lifecycle-bound.** The narrowed ladder rung applies to both. The pull-request
+baseline applies to the **branch lifecycle only**: a full-lifecycle run cuts a
+fresh branch per increment and raises its pull requests after the build, so at
+baseline time there is nothing to read, and that run keeps its local baseline
+gate — narrowed by the same `--e2e`. The loop derives this itself
+(`BASELINE_FROM_PULL_REQUESTS`), so `targeted` is safe to pass either way; this
+is what it means in each.
 
-Recommend `ci` when Docker holds under half the machine's memory, or when
-`config/machine.json` is absent so `tim build tune --write` has never run here,
-and say which of the two decided it. Recommend `local` otherwise. Give the
-recommendation and its evidence rather than asking cold.
+**Why `targeted`'s baseline reads the pull requests instead of running rungs.**
+Under the branch lifecycle every repo already has an open pull request — the run
+refuses to start without one — and at baseline time the branch holds only what
+that pull request has already run every check against, on CI's own machines. So
+the baseline's question is already answered, for free. It costs nothing extra in
+time either: the run is going to block on the pull request's slowest check
+anyway, and every other check on the same pull request arrives inside that same
+wait. Running them again locally adds tens of minutes and adds failures CI does
+not have — a suite racing a 22-service stack for one laptop's memory times out
+in ways an unloaded CI runner never does.
+
+Two real stops on Design Release 2.1's manage-notifications theme, both before
+the theme had built anything, were of exactly that kind: five `@visual`
+screenshots whose macOS baselines were stale while CI's Linux ones were current,
+and a 5-second socket timeout in a metrics test under a full stack. Neither was
+the row's doing and neither reproduced on CI.
+
+Reach for the others when:
+
+- **`local`** — there is no CI to lean on (no pull request yet, a GitHub
+  outage), or you are debugging the stack itself and want every rung run here.
+  Work out whether this machine can take it, one call per command:
+
+  ```
+  docker info --format '{{.NCPU}} CPUs, {{.MemTotal}} bytes'
+  ls config/machine.json
+  tim docker lease status --json
+  ```
+
+  Docker holding under half the machine's memory, or no `config/machine.json`
+  because `tim build tune --write` has never run here, both say this machine
+  cannot take a full local run. Say which of the two decided it.
+- **`ci`** — this machine has no stack at all, or no capacity to run one.
+  Nothing runs here.
 
 A `ci` run leaves the end-to-end proof to the pull requests, which run each
 repo's own domain plus the specs elsewhere carrying its service tag
@@ -154,6 +210,52 @@ repo's own domain plus the specs elsewhere carrying its service tag
 after deployment. The loop still stops at `ci-red`. A `local` run's gate takes the
 same scope and runs it the same way: the suites whole in its `e2e` rung, then the
 tagged specs from every domain in an `e2e-tagged` rung.
+
+Under `targeted` the gate runs its E2E rung narrowed to the row's own change:
+**the spec files the row has changed, and nothing else**. The loop passes
+`--base HEAD`, so that is the row's uncommitted work — the ladder runs before
+the land stage — rather than every row the theme has landed so far. A theme-end
+gate passes the base branch instead, because the whole branch is what it
+reviews. Imports are never followed. `tim/src/build/changed-scope.js`
+is the contract, and says why: Playwright's `--only-changed` cannot narrow this
+suite, because every spec imports the `@fixtures` barrel and that imports the
+`@page-objects` barrel, so one changed page object selects 871 tests in 173 files.
+**So a change to a page object, a fixture or a journey flow selects no spec of
+its own here, and the pull request's whole-suite run is its only proof.** A repo
+the row never touched plans no E2E rung at all.
+
+**A performance rung is left to its own pull request under `targeted`**, and
+listed in the result's `e2e.leftToCi` with the check that covers it. No spec
+scopes a performance rung, so nothing narrows it: it measures whole journeys
+through every service, and running it here starts the whole stack for a change
+its own pull request already proves against one. The perftests repo's `Smoke
+run against the workspace stack` check starts the stack on its own runner and
+runs the suite against it. Keeping it out of a targeted gate is what lets the
+stack stay as narrow as the row's own specs need, which is also the stack least
+likely to fail: the services only the performance suite reaches — the Service
+Bus emulator, the dynamics gateway, toxiproxy and mssql — stay down.
+
+Under `local` the performance rung still runs, and the gate starts the stack
+again for every domain when the lease covers fewer, because the rung asks for
+all of them.
+
+`--covered-spec` runs a spec whether or not the row changed it, named repo-first
+(`tests:tests/animals/e2e/features/amend.spec.ts`). **The loop passes none** —
+it is for a gate you run by hand. Filling it from the scenarios' coverage links
+in `openspec/coverage/` would let a row re-prove behaviour it changed without
+touching the spec that covers it; until then, that case is the pull request's
+alone.
+
+The loop passes its `e2e` to every gate it runs as `tim build gate --e2e
+<local, targeted or ci>`. Under `ci` the gate runs no E2E rung, takes no stack lease and
+starts no stack; it lists the rungs it left out in its result's
+`e2e.leftToCi`, and the loop's wait for the pull requests' checks gates the
+merge. A clone with no stack at all can also set `"e2e": "ci"` in its own
+`config/machine.json`, so a gate run by hand there leaves E2E to CI too (see
+[`machine-tuning.md`](machine-tuning.md)). It is opt-in per machine: the
+pull request's E2E run follows `config/e2e-tests-pr-scope.json` and may run
+less than the local gate would, so say so in the row's evidence when a row
+lands with only CI E2E.
 
 Record the answer in the theme's `build-args.json` so a relaunch after a stop
 defaults to it and needs a confirm rather than the question again. A relaunch is
@@ -322,7 +424,7 @@ workspace: { path: '.', github: 'DEFRA/trade-imports-workspace' }
 - **Changing the factory mid-run.** On the increment branch, a change to tim,
   `gates.json` or the stack scripts takes effect at once for the rest of that
   increment, and the gate re-ups the stack when `docker/stack` or
-  `scripts/stack` changed. A change to the loop script takes effect from the
+  `tim/src/stack` changed. A change to the loop script takes effect from the
   **next launch** only: a running loop never re-reads it.
 - **An increment that leaves the workspace out** does not touch it. A plan
   that would write there, `openspec/` included, needs `workspace` among the
@@ -335,14 +437,13 @@ They are board configuration, not constants, and a wrong one stops every
 increment at the start stage:
 
 ```bash
-tim jira transition <ANY-EXISTING-KEY> --list --workspace ~/git/defra/trade-imports-workspace
+tim jira transition <ANY-EXISTING-KEY> --list
 ```
 
 On EUDPA the working status is `In Dev` and the finished status is `Done`; the
 args use those names. The done stage closes each ticket with
-`tim jira transition <KEY> "<jiraDoneStatus>" --workspace ~/git/defra/trade-imports-workspace --json`,
-which `Bash(tim:*)` allows; `tools/jira/transition-ticket.sh` still works by hand
-but the loop no longer calls it.
+`tim jira transition <KEY> "<jiraDoneStatus>" --json`,
+which `Bash(tim:*)` allows.
 
 Do not take a status name from a command's `--help` text — that is example
 wording, not this board's workflow.
@@ -413,16 +514,19 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    freshly fetched base, in the increment's repos only.
 
    The loop's gate is `tim build gate <workarea> [--phase unit|fit|e2e|all]`: the
-   rungs in [`gates.json`](gates.json), per repo, in order — unit, then FIT with
-   a free-port check, then E2E against the workspace stack built from local
+   rungs in [`gates.json`](gates.json), per repo, in order — unit, then FIT on the
+   first free port from its planned one, then E2E against the workspace stack built from local
    source, under the run's stack lease. It refuses a stack anybody else holds.
    Every rung writes to its own log, a rung that cannot run fails with its
    reason, and the command exits 1 unless every rung passed. The baseline and the
    ladder each run it once with `--phase all`, which runs the phases side by side,
    into `<workarea>/logs/<id>-baseline/` and `<workarea>/logs/<id>-ladder/`. A
    branch-lifecycle row that owes only some phases runs those one per call. The
-   implementor and fixer run its unit and FIT phases to check themselves. No
-   agent picks a repo's test scripts. How hard the gate drives this machine
+   implementor and fixer run its unit and FIT phases to check themselves, with
+   `--repo` for each of the row's own repos, so proving their own work does not
+   re-run the suites of repos the row changes nothing in. The baseline and the
+   ladder pass no `--repo`, so they still prove the whole tree, and so does a
+   theme's engineering review. No agent picks a repo's test scripts. How hard the gate drives this machine
    (FIT and E2E worker counts, `parallelRepos`, `stackAfterLocal`) comes from
    the machine's own gitignored `config/machine.json`, never from `gates.json`;
    `tim build tune` writes it once per machine: see
@@ -439,11 +543,110 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    earlier rows copied set-up goes `baseline-red` on that rung: a person moves
    the set-up into the helper on the branch, then launches again.
 
-   **The run holds the workspace stack.** Before its first increment the loop
-   takes one lease, `tim docker lease acquire --holder "<run id>" --mode dev`,
-   which starts the stack from local source. The stack stays up across every
-   increment, and every gate call passes `--holder "<run id>"`, so the gate
-   reuses it and rebuilds only what changed. A service that caches another
+   **Ask which stack a local-E2E run should start, before it launches.** Only
+   when this machine's gate runs E2E locally — `config/machine.json` has no
+   `e2e` key, or it is `"local"`. An `e2e: "ci"` run starts no stack at all, so
+   there is nothing to ask.
+
+   ```bash
+   tim build stack-plan <workarea> --e2e <the run's e2e>
+   ```
+
+   It reads every row the run has left to build and says which services they
+   need between them, and why, row by row. A row's domain comes from its own
+   service repos: the workspace repo and the tests repo appear in nearly every
+   row and say nothing about which domain it is for, so they are left out. A
+   row that changes no service repo needs no stack — an `openspec/` edit proves
+   nothing against a running stack, and its pull request is checked by CI like
+   any other. A row that builds the performance suite, or a repo with no entry
+   in `config/e2e-tests-pr-scope.json`, needs the whole stack.
+
+   **Pass the run's `--e2e`, because it changes the answer.** A repo's `tags`
+   in the scope file name specs in *other* domains that its pull request also
+   runs. Under `local` the gate runs those too, so their services are needed.
+   Under `targeted` the gate runs only the specs the row changed, so those
+   tagged specs are the pull request's alone and their domains are left out.
+   On Design Release 2.1's manage-notifications theme that was the difference
+   between four domains and two for `inc-121`: two `@mongodb` specs in
+   `tests/animals-admin/` carry `@animals-frontend`, which pulled in the
+   dynamics gateway, toxiproxy, the Service Bus emulator and mssql — none of
+   which either spec touches, and none of which a targeted rung runs.
+
+   **You choose nothing here, and pass no `--domain`.** The loop works the
+   domains out itself from the same plan, under the run's own `e2e`
+   ([step 2](#2-launch-it)), and sizes the stack per row rather than for the
+   whole backlog — add `--next-row` to see what it starts with. Read the plan
+   so you can tell the user what the run will start and what it leaves to the
+   pull request, and say which rows drove it rather than only the number. See
+   [`machine-tuning.md`](machine-tuning.md) and
+   [`../../../../docs/analysis/local-stack-domain-subsets.md`](../../../../docs/analysis/local-stack-domain-subsets.md),
+   which carries each domain's services and the runs that proved them.
+
+   **The run holds the workspace stack, sized row by row.** Before its first
+   increment the loop takes one lease,
+   `tim docker lease acquire --holder "<run id>" --mode dev --for-workarea <workarea> --e2e <e2e> --next-row`,
+   which starts the stack from local source for **the next buildable row
+   alone** — not the whole backlog. A backlog that needs every domain, or no
+   stack at all, starts the whole stack as before. The stack stays up across
+   every increment, and every gate call passes `--holder "<run id>"`, so the
+   gate reuses it and rebuilds only what changed.
+
+   **Each row's gate asks for the domains its own specs run in**, taken from
+   the spec files its planned E2E rungs will actually run, so a stack missing
+   one of them is taken down and started again for that row, under the same
+   lease. That costs one stack restart, which the log names, and it is what
+   keeps a run from holding services no row needs: a row whose specs are all
+   in `tests/animals/` and `tests/plants/` never starts the dynamics gateway,
+   toxiproxy, the Service Bus emulator or mssql, whatever a later row needs.
+   A whole-suite run asks for no domain in particular, so it reuses whatever
+   is up. A spec in a folder that names no known domain asks for every
+   domain, because narrowing on a reach tim cannot place would run it against
+   services that are not there.
+
+   **The ladder's gate also narrows a stack wider than its specs need**, with
+   `--narrow-stack`, which only that gate passes. The launch-time estimate
+   comes from the rows' repos rather than their specs, which nothing can know
+   before a row is built, so it over-reaches: one row that owns a wide suite
+   leaves its services up for every row after it. The ladder knows exactly
+   what it is about to run, so it starts the stack again for those domains
+   alone. It costs one restart, and only at the one gate that proves a row,
+   so a row restarts the stack at most once. A gate whose specs name no
+   domain narrows nothing, and neither does a gate running a performance
+   rung: a performance test drives whole journeys through every service, so
+   the specs beside it say nothing about what it needs. Narrowing on them
+   takes away services it measures, and the run reads as a threshold failure
+   rather than a missing service — a k6 Service Bus forwarding threshold
+   fails with nothing forwarded because the emulator was never started.
+
+   **Narrowing only pays off where the domains are honest, so fix the folders
+   too.** A `tests/<domain>/` folder is the unit of service requirements, so a
+   folder holding specs that reach a service the rest do not makes every
+   estimate here crude, and no amount of narrowing recovers it: the narrowed
+   set still names that domain, and the domain still starts the service. Two
+   of the 21 specs that were in `tests/animals-admin/` drove the DLQ page,
+   which is what calls the dynamics gateway, and with it the Service Bus
+   emulator, mssql and toxiproxy; the other nineteen touch none of them. They
+   now live in `tests/animals-dlq/`, so `animals-admin` starts 13 services
+   rather than 17, proved with `tim docker domain verify animals-admin
+   --against-full`. Only with both changes does a row that touches the animals
+   backend stop starting mssql: the launch estimate still names
+   `animals-dlq`, because the backend's pull request runs those specs, and the
+   ladder is what narrows it away.
+
+   **A stack the gate re-ups keeps the lease's domains.** When
+   `docker/stack` or `tim/src/stack` has changed since the stack started, no
+   single service's refresh can apply that, so the gate starts the stack again
+   under the same lease — in the mode *and for the domains* that lease
+   started it with. Expect one such re-up on any run where `main` has moved
+   those files, because the loop takes its lease before the main sync merges
+   `main` in: the fingerprint the lease recorded is then the pre-merge one.
+   It costs one stack restart, which the gate's result names under
+   `stack.refresh.restacked` with its own log. Design Release 2.1's
+   manage-notifications theme hit exactly that on 27 November, when an nginx
+   sidecar change landed on `main` at 10:23 and the run's lease was taken at
+   12:08 — and before this was fixed the re-up started every service, widening
+   a 16-container stack back to 22 under a lease still recording two domains.
+   A service that caches another
    service's answers names it under `x-refresh-with` in
    `docker/stack/dev.compose.yml`, and the gate restarts it whenever that
    service is rebuilt or restarted. Reference-data names the stub, because it
@@ -467,8 +670,11 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    run's own lease returns `stackDown`: the loop takes the lease again, which
    brings the stack back, and runs that stage once more. A stack somebody brought up by
    hand, with no lease, counts as somebody else's: it is never reused and never
-   taken down, and so does a stack restarted by hand under a lease (its container
-   ids no longer match the lease's). The lease file is per machine
+   taken down, and so does a stack restarted by hand under a lease (it runs a
+   container id the lease never started). A stack that has merely **lost** a
+   container, which is what an OOM kill looks like, is still the run's own: the
+   acquire starts it again under the same lease rather than refusing, so one
+   dead service no longer stops every end-to-end rung. The lease file is per machine
    (`tim docker lease status` shows it), and while it is held `tim docker up`,
    `dev`, `down`, `restart` and `bounce-backend` refuse unless given `--force`,
    which the loop never passes.
@@ -590,7 +796,15 @@ died whenever the session did.
 
 **Buildability is status and dependencies. Nothing else.** A dependency is a
 `dependsOn` id in the same backlog, or an `externalDependsOn` row in another
-workarea's backlog, which must be `done` there ([Building one theme](#building-one-theme)).
+workarea's backlog ([Building one theme](#building-one-theme)). It is met by
+`done`, and by **`merged-into`** — a row whose work was combined into another
+in its own backlog and built there. Waiting for such a row to turn `done`
+waits for a row that no longer exists as a unit of work, which withholds its
+dependants for ever: `inc-120` and `inc-124` of Design Release 2.1's
+manage-notifications theme sat unbuildable behind `inc-112` of
+overview-and-review, which had merged into `inc-111` and shipped inside it on
+13 November. No other withheld status meets a dependency, because the work is
+not on the branch.
 The six withheld
 statuses (`done`, `deferred`, `dropped`, `blocked`, `rejected`, `merged-into`)
 are named explicitly and everything else counts as buildable, so an
@@ -637,6 +851,7 @@ Build the args object with every key below:
 
 ```js
 {
+  workspace: '<workspace>', // this clone's root as a tilde path, so the run builds here and not in another clone
   workarea: '<workarea>',
   branch: '<branch>',
   lifecycle: 'full', // 'branch' only for a run onto an existing branch: see "Branch lifecycle"
@@ -666,7 +881,7 @@ Build the args object with every key below:
   models: {}, // {} for the recommended split (think opus, code sonnet, light haiku); pass that unless the user asks for something else
   increments: null, // null drains the backlog. A list only where the user named the ids
   stopAfter: '<a positive number, or "all">',
-  e2e: '<local or ci>', // where a row's end-to-end proof comes from — see "Choosing e2e"
+  e2e: 'targeted', // targeted, local or ci — pass targeted unless the user asks otherwise; see "Choosing e2e"
   resumeFrom: null, // null takes each row's own attempt record; 'build' rebuilds the first row from the top
   rigour: 'standard' // full, standard or fast — see "Choosing rigour". A row's own wins for that row
 }
@@ -715,11 +930,20 @@ verification and judge stages already are the review.
 
 ### 3. Check what it landed
 
-The run returns `{increments, specChecks, reviewChecks, signedOffChecks, refutedFindings, stopped}`:
+The run returns `{increments, specChecks, reviewChecks, signedOffChecks, refutedFindings, notOurs, ticketClaim, stopped}`:
 one entry per increment it attempted, each with its `outcome`, one entry per theme whose spec it
 checked, the checks left for whoever reviews a finished theme, one entry per theme checked for
-signed-off changes (branch lifecycle), every review finding verification refuted, and one
-`stopped` saying which condition ended the run. Do not trust that report on its own.
+signed-off changes (branch lifecycle), every review finding verification refuted, every row that
+landed with a check the base branch fails the same way ([Red on the base branch
+too](#red-on-the-base-branch-too)), what claiming the run's ticket did, and one `stopped` saying
+which condition ended the run. Do not trust that report on its own.
+
+**The run's ticket.** Before any row the loop assigns the run's ticket to you and moves it onto
+the board: `epic` under the full lifecycle, or the Jira key in the branch name under the branch
+lifecycle. Both are no-ops when already so. A `ticketClaim` with `problems` did not stop the
+run: report each problem, and fix it by hand with `tim jira assign <key> me --confirm` and
+`tim jira move-to-board <key> --confirm`. The mechanics are in
+[`../workflow/README.md`](../workflow/README.md#claiming-the-runs-ticket).
 
 **The Behaviour Spec.** Every row keeps `openspec/` current, whatever its repos: its plan's
 section 8 names the edits, the implementor makes and validates them (through `frontend-change`'s
@@ -730,6 +954,33 @@ already there before the row is the row's to fix, not to report as pre-existing.
 scenarios under every prefix the theme touched. Report each `specChecks` entry in one line:
 its theme, outcome and any problems, and its `preexisting` gaps, which predate the theme and
 did not stop it.
+
+<a id="red-on-the-base-branch-too"></a>**Red on the base branch too.** A check can be red because the row broke it, because the base
+branch is red for everyone, or because this run has taken `main` into some of the branch's repos and not others. The
+watcher decides which, for every red thing, before a fixer spends an attempt — and it checks the half-taken base
+first, because that one is the run's own doing and the likeliest cause of a failure nobody recognises.
+
+**Branch lifecycle only.** A full-lifecycle row merges when it goes green, so a check the base branch fails the same
+way still has to block that merge — its watcher sets `blocked` instead, and the run stops at once rather than
+spending every fix attempt on a fixer told to change nothing. The loop keys this on the lifecycle
+(`CARRY_ON_PAST_BASE_RED`), not on `e2e`.
+
+A row whose **every** remaining red thing fails the same way on the base branch **does not stop the run**. No commit
+on the branch can clear it, so spending fix attempts on it would burn up to `ciWatchMinutes` each to reach the same
+place. Instead the row lands — built, reviewed, pushed, its PRs recorded — with its `ci` reading `red on the base
+branch too, so not this row's`, a comment on each pull request saying exactly that, and an entry in the run's
+`notOurs`. The loop carries on to the next row.
+
+That is deliberate for an unattended run: overnight you get the theme built and pushed rather than one row built and
+the rest untouched, and the person merging the theme rules on the base's own failure. It is also why the branch
+lifecycle merges nothing — the unproven specs cannot reach `main` behind anyone's back.
+
+A single failure of the row's own makes `onlyNotOurs` false, however many of the base's sit beside it: the fixer gets
+the row's, and only once those are green can the rest be read as the base's.
+
+**This is not a failure being closed.** "Pre-existing" closes nothing. Report every `notOurs` entry with its spec and
+the base run that fails the same way, and land the fix on the base branch — its own branch and PR, as the macOS
+visual baselines were on 26 November. The theme's pull requests go green on their own once it merges.
 
 <a id="the-signed-off-check"></a>**The signed-off check.** It stops a change to a signed-off scenario,
 or to a test linked to one, from reaching `main` before a person approves it. It never stops a
@@ -1116,7 +1367,7 @@ handover prompt.
 | `land-leaked` | The workspace repo's commit holds a file the workspace carried in, or run state under `workareas/` no stage reported changing. Nothing is pushed: take it out of the commit on the increment branch by hand, then launch again |
 | `workspace-not-on-base` | The increment landed, but the workspace repo would not go back onto the base branch — usually a carried file the merged change also touches. The detail quotes git. Settle that file, switch back, then launch again |
 | `pr-failed` | The branch pushed but the PRs could not be raised |
-| `ci-red` | A PR did not go green inside `ciFixAttempts`. The PR stays open, the ticket stays In Dev. Also CI red after a theme's engineering review pushed its commit, with no fix attempt: the detail says so |
+| `ci-red` | A PR did not go green inside `ciFixAttempts`, and at least one red thing was this branch's doing. The PR stays open, the ticket stays In Dev. Also CI red after a theme's engineering review pushed its commit, with no fix attempt: the detail says so. A row whose every red thing is red on the base branch too does **not** stop here — see "Red on the base branch too" below |
 | `pr-conflict` | A PR conflicts with its base, so GitHub runs no checks on it. The CI watcher reads every PR's `mergeable` and `mergeStateStatus` before it watches any checks, and stops on CONFLICTING or DIRTY, with `stopReason: "pr-conflict"` and no fix attempt spent. Nothing merged and every PR stays open. The detail names the PR: merge the base into the branch in that repo, push, then launch again. Both lifecycles |
 | `main-red` | `main` went red after a merge. **Nothing auto-reverts** — that is a human's call. With `stopReason: "base-branch-unverified"`, a workflow that `tim build push-workflows` says the merge commit starts has no run on `main`: check the repo's Actions page. A merge that starts no workflow at all (its files miss every push trigger's paths) is not a stop: it counts as green, and the run log names each workflow's reason. Nor is a run whose own status stays in progress after every job in it has passed, by `tim build run-jobs`: it counts as green, and the landed result lists it under `mainRunsGreenByJobs` |
 | `awaiting-approval` | Every PR is green but at least one that needs approval — every PR under `requireApproval: true`, otherwise a repo whose entry sets it — has no approving review inside `approvalWaitMinutes`. **Nothing merged** — all of them stay open, untouched. When the increment builds the workspace repo, the workspace stays on the increment branch |
@@ -1227,15 +1478,17 @@ conflict.
   start at once; a later theme can start once the rows it waits for are `done`. `tim backlog next` on its workarea
   prints NONE until then.
 - **`externalDependsOn` is a wait on another workarea.** A row with one is buildable only when each row it names is
-  `done` in that workarea's own `backlog.json`. `tim backlog next` and `tim build start` both read it there, so the
+  built in that workarea's own `backlog.json` — `done`, or `merged-into` by a row that built the work there.
+  `tim backlog next` and `tim build start` both read it there, so the
   other theme's landed state must be on this machine: pull the workspace repo before you launch. The loop never
   commits its `backlog.json` writes, so after a theme lands rows another theme waits for, commit and push that
   theme's `backlog.json`.
 - **Which branch.** Under the full lifecycle each increment still cuts its own branch off `main` and merges there,
   and the split's `branch` is not used. To build a theme onto one branch instead, create the split's `branch` in
   every repo of its `repos`, open each pull request, and run `lifecycle: 'branch'` with `branch` set to it (see
-  [Branch lifecycle](#branch-lifecycle)). The branch name is the same in every repo, as the workspace's branch rule
-  needs.
+  [Branch lifecycle](#branch-lifecycle)). `tim build branch <workarea> --open --json` cuts it in every repo and the
+  workspace, with one empty opening commit where a repo has none of its own, and never pushes. The branch name is the
+  same in every repo, as the workspace's branch rule needs.
 - **Keep the plan inside the theme.** The split envelope's `touches` names the code the theme owns. A plan that
   must change code outside it would conflict with another theme: stop and re-distil instead.
 - **Re-distil the parent, then split again.** Never edit a split backlog's rows by hand. A re-split keeps every row
@@ -1294,18 +1547,25 @@ repo, each with its pull request already open, and leaves the merging to a human
 When the user names an existing branch and says the work goes onto it: a programme that syncs a feature branch
 with `main`, or that finishes a branch somebody else will merge. The first user is
 `workareas/shared/frontend-alignment/sync`, which brings `feat/NO_JIRA-frontend-alignment` up to date with `main`
-across ins, animals, plants and tests. Everything else uses `lifecycle: 'full'`.
+across ins, animals, plants and tests. The second user is a ticket backlog, built on the branch its envelope names and
+opened with `tim build branch --open`: see [`TICKET.md`](TICKET.md). Everything else uses `lifecycle: 'full'`.
 
 ### What it never does
 
-- It makes no Jira call of any kind. There is no ticket and no board, so `jiraProject`, `epic`,
-  `jiraInDevStatus`, `jiraDoneStatus`, `jiraBoard`, `requireApproval` and `approvalWaitMinutes` are passed as
-  `null`. The loop refuses a value in any of them, because a value would suggest it governs the run.
+- It raises no ticket and moves no status. No row gets a ticket, so `jiraProject`, `epic`, `jiraInDevStatus`,
+  `jiraDoneStatus`, `jiraBoard`, `requireApproval` and `approvalWaitMinutes` are passed as `null`. The loop
+  refuses a value in any of them, because a value would suggest it governs the run.
 
-  A theme built this way still gets its Jira tickets, from outside the loop: the orchestrating session runs the
+  Its one Jira step is claiming the theme's ticket before the first row: when `branch` carries a Jira key
+  (`feat/EUDPA-696-overview-and-review`), the loop assigns that ticket to you and moves it onto the workspace's
+  board (`jiraBoard` in `repos.json`). Both are no-ops when already so, and a failure is reported in
+  `ticketClaim`, never a stop. A `NO_JIRA` branch claims nothing.
+
+  Everything else about the theme's tickets happens outside the loop: the orchestrating session runs the
   `theme-ticket` skill before it ("the build loop is starting on `<theme>`" — statuses to In Dev) and after it
   ("write the business tickets for `<theme>`" — one Story per service domain, acceptance criteria copied from
-  `openspec/`). Keeping it outside is what preserves this guarantee.
+  `openspec/`). A ticket backlog's own ticket gets one what-shipped comment instead, never a rewrite: see
+  [`TICKET.md`](TICKET.md).
 - It never creates a branch, and refuses `main` and `master` as `branch`.
 - It never creates, edits, retitles, un-drafts, closes or merges a pull request. Titles, bodies and draft state are
   a human's. A row whose acceptance is PR text (rewriting a PR body, lifting a draft) is not one this loop can
@@ -1352,6 +1612,8 @@ keys are, exactly as for the full lifecycle: the preflight and the branch stage 
 and the args name different repos. The worked example in
 [`../workflow/README.md`](../workflow/README.md#the-branch-lifecycle) is the one for the frontend alignment sync.
 
+For a ticket backlog, `branch` is the envelope's `branch` and `scope` is its `ticket`.
+
 ### Checking what landed
 
 A landed row is `done` in the backlog with its `commit` and `prs`, and is pushed to the branch. Nothing is merged,
@@ -1359,6 +1621,24 @@ so there is no `main-red` to watch for. Each landed entry in the result carries 
 row set `awaitCi: false`) or `none` (the row changes no backlog repo). Report a row whose CI was not awaited as
 exactly that, never as green. An entry that carries `resumedFrom` landed from an earlier attempt's work, picked up
 at that stage: say so when you report it, because it was not planned or implemented in this run.
+
+### How the session ends a ticket run
+
+A ticket backlog's run ends at green pull requests, never at a merge. The loop never creates, edits, takes out of draft or merges a pull request, so the
+session does these steps in this order, with the commands in [`TICKET.md`](TICKET.md):
+
+1. Commit the run's `leftUncommitted` workspace files by explicit path. Never use `add -A`, `commit -a` or a commit
+   without a pathspec.
+2. Push the workspace branch with the fully qualified refspec
+   (`git -C . push origin refs/heads/<branch>:refs/heads/<branch>`). Without this the workspace pull request holds
+   only its opening commit, and the ticket comment's spec links point at files GitHub does not have.
+3. Write each pull request's description with `gh pr edit`, as `docs/best-practices/pull-requests.md` says.
+4. Take each pull request out of draft with `gh pr ready`. If the signed-off check made them drafts, report the hold
+   and stop.
+5. Post the ticket's what-shipped comment, only after the workspace push.
+6. Watch each pull request's checks with a background `gh pr checks --watch`.
+7. When every check is green, post the links and the evidence, then stop for the user's go to merge.
+8. After the merge, run the comment step again so its links point at `main`, then move the ticket to Deskcheck.
 
 ### The stop reasons it adds
 
@@ -1377,6 +1657,7 @@ state the next machine cannot see.
 ````
 Resume the <programme> build with the requirements-pipeline skill's BUILD phase.
 
+workspace    <the clone's root as a tilde path>
 workarea     <workarea>
 branch       <branch>
 lifecycle    <full or branch>
@@ -1390,7 +1671,7 @@ board        <board>
 repos        <the repos table, one JSON object>
 models       {}, the recommended split (think opus, code sonnet, light haiku)
 stopAfter    <a number, or all>
-e2e          <local or ci>
+e2e          <targeted, local or ci>
 resumeFrom   null
 rigour       <full, standard or fast>, and any row that sets its own
 
@@ -1401,6 +1682,7 @@ Held for a signed-off ruling: <none, or each id and its ticket; or each theme wh
 Owed to a human: <none, or each thing and who owes it>
 Review checks for the end of the theme: <none, or each gate's check, each theme's refuted findings, and each theme engineering review's commit and unreviewed repos>
 Refuted findings not yet reviewed: <none, or each id, file and reason from refutedFindings>
+Red on the base branch, not the rows': <none, or each spec and the base run that fails it, from notOurs — land these on the base branch>
 
 Read workareas/<workarea>/PROGRAMME-NOTES.md and deferred.md before the first increment.
 Raise Dynamic workflow size in /config first.

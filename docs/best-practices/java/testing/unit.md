@@ -441,7 +441,7 @@ void deleteByReferenceNumbers_shouldCascade() {
     notificationService.deleteByReferenceNumbers(List.of("REF-1"));
 
     verify(notificationRepository).deleteAllByReferenceNumberIn(List.of("REF-1"));
-    verify(documentService).deleteForNotificationRefs(List.of("REF-1"));
+    verify(documentService).deleteForNotificationReferenceNumbers(List.of("REF-1"));
 }
 
 // Correct — fails if children are deleted after parent (orphan-window bug)
@@ -450,7 +450,7 @@ void deleteByReferenceNumbers_shouldDeleteDocumentsBeforeNotifications() {
     notificationService.deleteByReferenceNumbers(List.of("REF-1"));
 
     InOrder inOrder = inOrder(documentService, notificationRepository);
-    inOrder.verify(documentService).deleteForNotificationRefs(List.of("REF-1"));
+    inOrder.verify(documentService).deleteForNotificationReferenceNumbers(List.of("REF-1"));
     inOrder.verify(notificationRepository).deleteAllByReferenceNumberIn(List.of("REF-1"));
 }
 ```
@@ -493,7 +493,7 @@ void scanStatus_shouldRoundTripThroughJson() throws JsonProcessingException {
 }
 
 @Test
-void scanStatus_unknownValue_throwsInvalidFormatException() {
+void scanStatus_shouldThrowInvalidFormatException_whenTheValueIsUnknown() {
     assertThatThrownBy(() -> objectMapper.readValue("\"UNKNOWN\"", ScanStatus.class))
         .isInstanceOf(InvalidFormatException.class);
 }
@@ -534,9 +534,13 @@ private MethodArgumentNotValidException createValidationException(FieldError... 
 | `NotificationServiceTest` | 10 | Save new (two-phase: ID then reference), save existing (upsert), findAll, delete all-found, delete with missing (NotFoundException + FAILURE audit), delete empty list (no-op) |
 | `GlobalExceptionHandlerTest` | 9 | Validation → 400, NotFoundException → 404, ConflictException → 409, generic Exception → 500, traceId from MDC, null traceId handling |
 | `TraceIdPropagationInterceptorTest` | 6 | Header set when MDC populated, not set when null/blank/empty, overwrites existing header, body passed through unchanged |
-| `EmfMetricsPublisherTest` | ~4 | Metrics publish scheduling, meter registry interactions |
-| `MetricsConfigTest` | ~3 | MeterRegistry bean creation, publisher registration |
-| `MetricsConfigurationPropertiesTest` | ~3 | Annotation contracts: `@ConditionalOnProperty`, `@Service`, `@Scheduled(fixedRate=60000)` |
+| `MetricsConfigTest` | 9 | TimedAspect and CountedAspect beans, `EmfMeterRegistry` created or left out by `aws.emf.enabled`, the not-publishing log |
+| `EmfMeterRegistryTest` | 13 | EMF publishing from the meter registry |
+| `ExternalCallRecorderTest` | 5 | `external.call.duration` and `external.call.failure` recording |
+| `AwsCallRecorderTest` | 5 | AWS SDK call timing through the execution interceptor, which the SNS client uses |
+| `MongoCallRecorderTest` | 6 | MongoDB command timing through the driver's `CommandListener`, and which replies count as failures |
+| `MongoAvailabilityTest`, `DependencyAvailabilityMetricsTest` | 16, 6 | `external.dependency.available` for MongoDB, S3 and SNS |
+| `EcsEventEncoderTest` | 8 | `event.*` key-value pairs written as the nested event object |
 | `CertificateLoaderTest` | ~5 | null/empty/valid/invalid certificate paths |
 | `CacheConfigTest` | ~3 | Caffeine spec construction, CacheManager bean |
 | `ApplicationTest` | 0 | Placeholder only — no assertions |

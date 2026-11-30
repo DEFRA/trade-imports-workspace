@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, openSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { runGate, GATE_PHASES, defaultLogsDir } from '../../build/gate.js'
+import { E2E_LOCATIONS } from '../../build/machine-config.js'
 import { keepSystemAwakeWhile } from '../../exec/keep-awake.js'
 import {
   clearGateResult,
@@ -21,6 +22,7 @@ import { registerProbe } from './probe.js'
 import { registerDuplication } from './duplication.js'
 import { registerCoverage } from './coverage.js'
 import { registerMeasure } from './measure.js'
+import { registerStackPlan } from './stack-plan.js'
 import { registerWorkers } from './workers.js'
 import { registerRigour } from './rigour.js'
 import { registerTune } from './tune.js'
@@ -40,16 +42,23 @@ const workareaSchema = z
 const BRANCH_NAME =
   /^(?!-)(?!.*\.\.)(?!.*\/\/)(?!.*@\{)(?!.*\.lock(\/|$))[A-Za-z0-9._/-]+(?<![./])$/
 
-const branchOptionsSchema = z.object({
-  workarea: workareaSchema,
-  branch: z
-    .string()
-    .trim()
-    .regex(
-      BRANCH_NAME,
-      'The branch name is not valid. Use letters, digits and ".", "_", "-" or "/", such as feat/EUDPA-123-origin.'
-    )
-})
+const branchOptionsSchema = z
+  .object({
+    workarea: workareaSchema,
+    branch: z
+      .string()
+      .trim()
+      .regex(
+        BRANCH_NAME,
+        'The branch name is not valid. Use letters, digits and ".", "_", "-" or "/", such as feat/EUDPA-123-origin.'
+      )
+      .optional(),
+    open: z.boolean()
+  })
+  .refine(({ branch, open }) => branch !== undefined || open, {
+    message: 'Name a branch, or use --open to take it from the backlog.',
+    path: ['branch']
+  })
 
 const gateOptionsSchema = z.object({
   workarea: workareaSchema,
@@ -58,6 +67,7 @@ const gateOptionsSchema = z.object({
   }),
   logs: z.string().trim().min(1).optional(),
   result: z.string().trim().min(1).optional(),
+  repo: z.array(z.string().trim().min(1)).optional(),
   holder: z
     .string()
     .trim()
@@ -66,6 +76,14 @@ const gateOptionsSchema = z.object({
       'The holder must be one line with no quotes, backticks or $.'
     )
     .optional(),
+  e2e: z
+    .enum(E2E_LOCATIONS, {
+      message: `--e2e must be one of: ${E2E_LOCATIONS.join(', ')}.`
+    })
+    .optional(),
+  base: z.string().trim().min(1).optional(),
+  coveredSpec: z.array(z.string().trim().min(1)).optional(),
+  narrowStack: z.boolean(),
   serial: z.boolean()
 })
 
@@ -83,7 +101,9 @@ const gateWaitOptionsSchema = z.object({
     .max(MAX_WAIT_SECONDS, `--seconds must be ${MAX_WAIT_SECONDS} or fewer.`)
 })
 
-const describeBranchRepo = ({
+const shortSha = (sha) => sha?.slice(0, 12) ?? 'no commits'
+
+const describeBranchMove = ({
   repo,
   branch,
   head,
@@ -94,13 +114,35 @@ const describeBranchRepo = ({
   error
 }) => {
   if (!ok) return `  ${repo}  FAILED — ${error}`
-  const shortHead = head?.slice(0, 12) ?? 'no commits'
   if (created) {
-    return `  ${repo}  cut ${branch} from ${createdFrom} at ${shortHead}`
+    return `  ${repo}  cut ${branch} from ${createdFrom} at ${shortSha(head)}`
   }
-  if (switched) return `  ${repo}  switched to ${branch} at ${shortHead}`
-  return `  ${repo}  already on ${branch} at ${shortHead}`
+  if (switched) {
+    return `  ${repo}  switched to ${branch} at ${shortSha(head)}`
+  }
+  return `  ${repo}  already on ${branch} at ${shortSha(head)}`
 }
+
+const describeOrigin = ({ onOrigin, pushNeeded, originError }) => {
+  if (onOrigin === null) return `    origin could not be read: ${originError}`
+  if (!onOrigin) return '    not on origin yet, needs a push'
+  return pushNeeded
+    ? '    on origin at a different head, needs a push'
+    : '    on origin at the same head, no push needed'
+}
+
+const describeOpened = (repo) =>
+  repo.openingCommit === undefined
+    ? []
+    : [
+        repo.openingCommit
+          ? `    opening commit ${shortSha(repo.openingCommit)}`
+          : '    no opening commit needed',
+        describeOrigin(repo)
+      ]
+
+const describeBranchRepo = (repo) =>
+  [describeBranchMove(repo), ...describeOpened(repo)].join('\n')
 
 /**
  * The plain-text report of `tim build branch`.
@@ -127,6 +169,33 @@ const describeRung = ({
     ? `  pass  ${phase}  ${repo} ${name} (${Math.round(durationMs / 1000)}s${workersNote(workers)})`
     : `  FAIL  ${phase}  ${repo} ${name}${workers ? ` (${workers} workers)` : ''} — ${reason}`
 
+const isMovedPort = ({ planned, used }) => used !== null && used !== planned
+
+const describeMovedPort = ({ planned, used, heldBy }) =>
+  `        served on port ${used}, because ${heldBy} holds ${planned}`
+
+const describeRungAndPorts = (rung) => [
+  describeRung(rung),
+  ...(rung.ports ?? []).filter(isMovedPort).map(describeMovedPort)
+]
+
+const rungLabel = ({ repo, name }) => `${repo} ${name}`
+
+const describeE2eLeftToCi = ({
+  where,
+  leftToCi = [],
+  evidence = null
+} = {}) => {
+  if (leftToCi.length > 0) {
+    return [
+      `Left to CI, not run here: ${leftToCi.map(rungLabel).join(', ')}. The evidence is ${evidence}`
+    ]
+  }
+  // A narrowed run that selected no spec runs no E2E rung at all, and a gate
+  // that says only "passed" reads exactly like one that ran the suite.
+  return where === 'targeted' ? [evidence] : []
+}
+
 const describeMachine = (machine) =>
   machine ? [`Ran with this machine’s settings from ${machine.config}.`] : []
 
@@ -143,7 +212,7 @@ const listOrNone = (services) =>
   services.length > 0 ? services.join(', ') : 'none'
 
 const STACK_FILES_UNKNOWN =
-  ' The workspace is not a git checkout, so the gate cannot tell whether its stack files (docker/stack, scripts/stack) changed, and did not start the whole stack again.'
+  ' The workspace is not a git checkout, so the gate cannot tell whether its stack files (docker/stack, tim/src/stack) changed, and did not start the whole stack again.'
 
 const describeServices = (refresh) =>
   refresh.restacked
@@ -209,14 +278,16 @@ export const renderGateText = ({
   phases = {},
   serial = false,
   machine = null,
-  dependencies = []
+  dependencies = [],
+  e2e
 }) => {
   const failures = rungs.filter(({ ok }) => !ok).length
   return [
     green
       ? `Gate passed: ${rungs.length} rungs.`
       : `Gate failed: ${failures} of ${rungs.length} rungs failed.`,
-    ...rungs.map(describeRung),
+    ...rungs.flatMap(describeRungAndPorts),
+    ...describeE2eLeftToCi(e2e),
     ...describeDependencies(dependencies),
     ...describeMachine(machine),
     describeStack(stack),
@@ -255,8 +326,8 @@ const branchEnvelope = (outcome, ok, timVersion) => ({
   ok,
   errors: outcome.repos
     .filter((repo) => !repo.ok)
-    .map(({ repo, error }) => ({
-      code: 'CHECKOUT_FAILED',
+    .map(({ repo, error, errorCode = 'CHECKOUT_FAILED' }) => ({
+      code: errorCode,
       message: `${repo}: ${error}`
     }))
 })
@@ -281,20 +352,28 @@ const registerBranch = (build, timVersion) =>
       '<workarea>',
       'The workarea under workareas/, such as shared/my-programme'
     )
-    .argument('<branch>', 'The branch every repo in the backlog should be on')
+    .argument(
+      '[branch]',
+      'The branch every repo in the backlog should be on. Required unless --open takes it from the backlog'
+    )
+    .option(
+      '--open',
+      'Open the branch for a ticket: take the branch from the backlog when none is given, include the workspace repo, and give each repo with no commits of its own on the branch one empty opening commit. Reports for each repo whether origin has the branch, and never pushes or calls GitHub'
+    )
     .description(
-      'Put every repo the backlog builds on one branch. Checks it out where it exists, otherwise cuts it with --no-track from the repo\'s default branch. Refuses before changing anything if a repo has uncommitted work, except the workspace repo itself (path "." in the backlog\'s repos), whose uncommitted files travel with it.'
+      'Put every repo the backlog builds on one branch. Checks it out where it exists, otherwise cuts it with --no-track from the repo\'s default branch. Refuses before changing anything if a repo has uncommitted work, except the workspace repo itself (path "." in the backlog\'s repos), whose uncommitted files travel with it. With --open it also adds the workspace repo and an opening commit where a repo has none of its own.'
     )
     .addHelpText(
       'after',
-      '\nExample:\n  tim build branch shared/my-programme feat/EUDPA-123-origin --json'
+      '\nExamples:\n  tim build branch shared/my-programme feat/EUDPA-123-origin --json\n  tim build branch shared/my-programme --open --json'
     )
-    .action(async function branchAction(workarea, branch) {
+    .action(async function branchAction(workarea, branch, options) {
       const globalOpts = this.optsWithGlobals()
       try {
         const parsed = parseOptions(branchOptionsSchema, {
           workarea,
-          branch
+          branch,
+          open: options.open ?? false
         })
         const workspaceRoot = resolveWorkspaceRoot({
           explicit: globalOpts.workspace
@@ -343,6 +422,11 @@ const registerGate = (build, timVersion) =>
     )
     .option('--phase <phase>', 'unit, fit, e2e or all', 'all')
     .option(
+      '--repo <key>',
+      'Gate only this repo of the backlog envelope, by its key. Repeat for more than one. Use it where a stage proves its own work and the row changes nothing in the other repos; the baseline and the ladder leave it out, so they still prove the whole tree (default: every repo)',
+      (key, keys = []) => [...keys, key]
+    )
+    .option(
       '--logs <dir>',
       'Where each rung writes its log (default: logs/ beside the backlog)'
     )
@@ -360,15 +444,32 @@ const registerGate = (build, timVersion) =>
       false
     )
     .option(
+      '--e2e <where>',
+      'Where the E2E rungs run: local, the whole suite against the workspace stack; targeted, only the spec files the branch has changed since --base, with the whole suite left to the pull request; or ci, every E2E rung left to each pull request’s E2E Tests check, with no lease taken and no stack started (default: this machine’s e2e setting, else local)'
+    )
+    .option(
+      '--base <ref>',
+      'The ref --e2e targeted diffs the branch against to find the spec files it has changed. Imports are never followed, so a changed page object selects no spec of its own (default: origin/main)'
+    )
+    .option(
+      '--covered-spec <repoKey:path>',
+      'A spec --e2e targeted runs whether or not the branch changed it, such as one the Behaviour Spec links to a scenario this change touches, named repo-first as `tests:tests/animals/e2e/features/amend.spec.ts`. Repeat for more than one. The build loop passes none: this is for a gate you run by hand',
+      (path, paths = []) => [...paths, path]
+    )
+    .option(
+      '--narrow-stack',
+      'Start a stack up for more test domains than this gate’s specs run in again for those alone, so one row’s needs do not stay up for every row after it. It costs a stack restart, so only the gate that proves a row passes it, and a gate whose specs name no domain narrows nothing'
+    )
+    .option(
       '--detach',
       'Start the gate in its own background process and return at once, printing its process id. The gate keeps running when the shell that started it ends. Wait for it with `tim build gate-wait`; its own output goes to the result file plus `.out`'
     )
     .description(
-      "Run the backlog's rungs from gates.json: unit and FIT rungs, and E2E against the workspace stack built from local source, under a lease (see tim docker lease). It runs in three layers, each once the one before has finished (passed or not): every unit and FIT rung, each repo's in order while other repos run at the same time, at most gates.json's parallelRepos at once; then every exclusive E2E rung (a performance test) on its own; then the other E2E rungs one after another. The stack gets ready during the first layer. --serial runs one rung at a time instead. A stack this holder already leases is not rebuilt: only the services whose files changed are rebuilt or restarted, unless the workspace’s own stack files (docker/stack, scripts/stack) changed, when the whole stack starts again. A rung with a cwd runs in that folder of its repo. A stack leased to anyone else, or up with no lease, is refused and left alone, and the result's stack.held names who has it. Every rung writes to its own log. Before any rung, a repo whose installed direct dependencies differ from its package-lock.json gets `npm ci`, and then, when it uses Playwright, the browsers that version needs; each writes its own log, and a repo whose install fails has its npm rungs fail with the reason. This machine's own settings, when it has them, come from TIM_MACHINE_CONFIG or the workspace's gitignored config/machine.json (written by `tim build tune --write`): a worker count for each FIT and E2E rung it names (passed as --workers after the rung's scope), and parallelRepos and stackAfterLocal in place of gates.json's. A machine without the file runs as gates.json and each script say. See .claude/skills/requirements-pipeline/references/machine-tuning.md. On a Mac the gate stops the machine sleeping until it ends (caffeinate -s -i): a Mac left to sleep keeps waking for a few seconds and sleeping again, which freezes the stack and its tests. Exits 1 unless every rung passed."
+      "Run the backlog's rungs from gates.json: unit and FIT rungs, and E2E against the workspace stack built from local source, under a lease (see tim docker lease). It runs in three layers, each once the one before has finished (passed or not): every unit and FIT rung, each repo's in order while other repos run at the same time, at most gates.json's parallelRepos at once; then every exclusive E2E rung (a performance test) on its own; then the other E2E rungs one after another. The stack gets ready during the first layer. --serial runs one rung at a time instead. A stack this holder already leases is not rebuilt: only the services whose files changed are rebuilt or restarted, unless the workspace’s own stack files (docker/stack, tim/src/stack) changed, when the whole stack starts again. By default it runs every repo in the backlog envelope, whether the work being proved changed that repo or not; --repo narrows it to the repos named. A rung with a cwd runs in that folder of its repo. A stack leased to anyone else, or up with no lease, is refused and left alone, and the result's stack.held names who has it. Every rung writes to its own log. Before any rung, a repo whose installed direct dependencies differ from its package-lock.json gets `npm ci`, and then, when it uses Playwright, the browsers that version needs; each writes its own log, and a repo whose install fails has its npm rungs fail with the reason. This machine's own settings, when it has them, come from TIM_MACHINE_CONFIG or the workspace's gitignored config/machine.json (written by `tim build tune --write`): a worker count for each FIT and E2E rung it names (passed as --workers after the rung's scope), parallelRepos and stackAfterLocal in place of gates.json's, and e2e: \"ci\" on a clone with no stack. With --e2e ci, or that setting, the gate runs no E2E rung, takes no lease and starts no stack: it lists those rungs in the result's e2e.leftToCi, and each pull request's E2E Tests check (e2e-tests.yml, scoped by config/e2e-tests-pr-scope.json, so it may run less) is their evidence. A machine without the file runs as gates.json and each script say. See .claude/skills/requirements-pipeline/references/machine-tuning.md. On a Mac the gate stops the machine sleeping until it ends (caffeinate -s -i): a Mac left to sleep keeps waking for a few seconds and sleeping again, which freezes the stack and its tests. Exits 1 unless every rung passed."
     )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim build gate shared/my-programme --phase unit --json\n  tim build gate shared/my-programme --phase e2e --holder "ibl-20261001T150000Z" --json\n  tim build gate shared/my-programme --serial --json\n  tim build gate shared/my-programme --logs /tmp/gate-logs\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json --detach'
+      '\nExamples:\n  tim build gate shared/my-programme --phase unit --json\n  tim build gate shared/my-programme --phase e2e --holder "ibl-20261001T150000Z" --json\n  tim build gate shared/my-programme --serial --json\n  tim build gate shared/my-programme --phase unit --repo frontend --repo tests --json\n  tim build gate shared/my-programme --e2e ci --json\n  tim build gate shared/my-programme --logs /tmp/gate-logs\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json --detach'
     )
     .action(async function gateAction(workarea, opts) {
       const globalOpts = this.optsWithGlobals()
@@ -379,7 +480,12 @@ const registerGate = (build, timVersion) =>
           phase: opts.phase,
           logs: opts.logs,
           result: opts.result,
+          repo: opts.repo?.length ? opts.repo : undefined,
           holder: opts.holder,
+          e2e: opts.e2e,
+          base: opts.base,
+          coveredSpec: opts.coveredSpec?.length ? opts.coveredSpec : undefined,
+          narrowStack: opts.narrowStack === true,
           serial: opts.serial === true
         })
         const workspaceRoot = resolveWorkspaceRoot({
@@ -407,8 +513,13 @@ const registerGate = (build, timVersion) =>
           workspaceRoot,
           workarea: parsed.workarea,
           phase: parsed.phase,
+          repoKeys: parsed.repo,
           serial: parsed.serial,
           logsDir,
+          ...(parsed.e2e ? { e2e: parsed.e2e } : {}),
+          ...(parsed.base ? { base: parsed.base } : {}),
+          ...(parsed.coveredSpec ? { coveredSpecs: parsed.coveredSpec } : {}),
+          narrowStack: parsed.narrowStack === true,
           ...(parsed.holder ? { holder: parsed.holder } : {})
         })
         const envelope = gateEnvelope(outcome, timVersion)
@@ -524,6 +635,7 @@ export const register = (program, { timVersion }) => {
   registerCoverage(build, timVersion)
   registerMeasure(build, timVersion)
   registerWorkers(build, timVersion)
+  registerStackPlan(build, timVersion)
   registerRigour(build, timVersion)
   registerTune(build, timVersion)
   registerPushWorkflows(build, timVersion)

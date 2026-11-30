@@ -40,6 +40,15 @@ const parseBody = async (response, action) => {
   }
 }
 
+const jiraMessagesOf = async (response) => {
+  const text = await response.text()
+  try {
+    return JSON.parse(text)?.errorMessages ?? []
+  } catch {
+    return []
+  }
+}
+
 const authHeader = (user, token) =>
   `Basic ${Buffer.from(`${user}:${token}`).toString('base64')}`
 
@@ -86,6 +95,21 @@ const readLinkFromIssueSide = (link) => {
     otherKey: link.inwardIssue?.key ?? null
   }
 }
+
+const readLinkWithOtherIssue = (link) => {
+  const otherIssue = link.outwardIssue ?? link.inwardIssue
+  return {
+    ...readLinkFromIssueSide(link),
+    otherStatus: otherIssue?.fields?.status?.name ?? null,
+    otherSummary: otherIssue?.fields?.summary ?? ''
+  }
+}
+
+const readSubtask = (subtask) => ({
+  key: subtask.key,
+  status: subtask.fields?.status?.name ?? null,
+  summary: subtask.fields?.summary ?? ''
+})
 
 const resolutionsOffered = (transition) => {
   const resolutionField = transition.fields?.resolution
@@ -138,30 +162,50 @@ export const createJiraClient = ({
   }
   const normalisedBase = baseUrl.replace(/\/+$/, '')
 
-  const get = async (path, action) => {
-    const url = `${normalisedBase}${path}`
+  const getAndRead = async (path, action, { accept, readBody }) => {
     let response
     try {
-      response = await fetch(url, {
-        headers: {
-          Authorization: authHeader(user, token),
-          Accept: 'application/json'
-        }
+      response = await fetch(`${normalisedBase}${path}`, {
+        headers: { Authorization: authHeader(user, token), Accept: accept }
       })
     } catch (error) {
       throw new TimError('NETWORK', `${action}: ${error.message}`, error)
     }
     if (response.status === 400) {
-      throw mapBadRequest(action, await parseBody(response, action))
+      const payload = await parseBody(response, action)
+      const badRequest = mapBadRequest(action, payload)
+      badRequest.jiraMessages = payload?.errorMessages ?? []
+      throw badRequest
     }
     const mapped = mapStatus(response.status, action)
-    if (mapped) throw mapped
-    try {
-      return await response.json()
-    } catch (error) {
-      throw new TimError('PARSE', `${action}: invalid JSON response.`, error)
+    if (mapped) {
+      mapped.jiraMessages = await jiraMessagesOf(response)
+      throw mapped
     }
+    return readBody(response)
   }
+
+  const get = (path, action) =>
+    getAndRead(path, action, {
+      accept: 'application/json',
+      readBody: async (response) => {
+        try {
+          return await response.json()
+        } catch (error) {
+          throw new TimError(
+            'PARSE',
+            `${action}: invalid JSON response.`,
+            error
+          )
+        }
+      }
+    })
+
+  const getBytes = (path, action) =>
+    getAndRead(path, action, {
+      accept: '*/*',
+      readBody: async (response) => Buffer.from(await response.arrayBuffer())
+    })
 
   const sendJson = async (method, path, body, action) => {
     const url = `${normalisedBase}${path}`
@@ -189,6 +233,13 @@ export const createJiraClient = ({
 
   const postJson = (path, body, action) => sendJson('POST', path, body, action)
 
+  const commentOf = (data) => ({
+    id: data.id,
+    author: data.author?.displayName ?? null,
+    createdAt: data.created,
+    body: data.body
+  })
+
   const postIssueLink = ({ type, inwardKey, outwardKey, action }) =>
     postJson(
       '/rest/api/2/issueLink',
@@ -200,12 +251,12 @@ export const createJiraClient = ({
       action
     )
 
-  const postForNoContent = async (path, body, action) => {
+  const sendForNoContent = async (method, path, body, action) => {
     const url = `${normalisedBase}${path}`
     let response
     try {
       response = await fetch(url, {
-        method: 'POST',
+        method,
         headers: {
           Authorization: authHeader(user, token),
           'Content-Type': 'application/json',
@@ -233,6 +284,33 @@ export const createJiraClient = ({
     )
   }
 
+  const postForNoContent = (path, body, action) =>
+    sendForNoContent('POST', path, body, action)
+
+  const deleteForNoContent = async (path, { action, missing }) => {
+    const url = `${normalisedBase}${path}`
+    let response
+    try {
+      response = await fetch(url, {
+        method: 'DELETE',
+        headers: { Authorization: authHeader(user, token) }
+      })
+    } catch (error) {
+      throw new TimError(
+        'NETWORK',
+        `Could not ${action}: ${error.message}`,
+        error
+      )
+    }
+    await response.arrayBuffer()
+    if (response.status === 204) return
+    if (response.status === 403) {
+      throw new TimError('AUTH', `Not permitted to ${action}.`)
+    }
+    if (response.status === 404) throw new TimError('NOT_FOUND', missing)
+    throw new TimError('NETWORK', `Delete failed with HTTP ${response.status}.`)
+  }
+
   const postMultipart = async (path, form, action) => {
     const url = `${normalisedBase}${path}`
     let response
@@ -256,9 +334,10 @@ export const createJiraClient = ({
     return parseBody(response, action)
   }
 
-  const getTicket = async (id) => {
+  const getTicket = async (id, { withRendered = false } = {}) => {
+    const path = `/rest/api/2/issue/${encodeURIComponent(id)}`
     const data = await get(
-      `/rest/api/2/issue/${encodeURIComponent(id)}`,
+      withRendered ? `${path}?expand=renderedFields` : path,
       `getTicket(${id})`
     )
     return {
@@ -268,7 +347,15 @@ export const createJiraClient = ({
       type: data.fields?.issuetype?.name ?? null,
       assignee: data.fields?.assignee?.displayName ?? null,
       priority: data.fields?.priority?.name ?? null,
-      description: data.fields?.description ?? ''
+      parent: data.fields?.parent?.key ?? null,
+      labels: data.fields?.labels ?? [],
+      updated: data.fields?.updated ?? null,
+      description: data.fields?.description ?? '',
+      ...(withRendered
+        ? { renderedDescription: data.renderedFields?.description ?? null }
+        : {}),
+      subtasks: (data.fields?.subtasks ?? []).map(readSubtask),
+      links: (data.fields?.issuelinks ?? []).map(readLinkWithOtherIssue)
     }
   }
 
@@ -383,18 +470,34 @@ export const createJiraClient = ({
       return data.fields?.resolution?.name ?? null
     },
 
+    /**
+     * A ticket's fields, its subtasks and its links. Each link is read from
+     * this ticket's side, as `getIssueLinks` reads it, with the other
+     * issue's status and summary added.
+     *
+     * @param {string} id
+     * @param {object} [options]
+     * @param {boolean} [options.withRendered=false] - Also return `renderedDescription`: the description as Jira renders it to HTML, or null when the ticket has none
+     * @returns {Promise<{id: string, summary: string, status: string|null, type: string|null, assignee: string|null, priority: string|null, parent: string|null, labels: string[], updated: string|null, description: string, renderedDescription?: string|null, subtasks: Array<{key: string, status: string|null, summary: string}>, links: Array<{id: string|null, type: string|null, direction: 'outward'|'inward', relation: string|null, otherKey: string|null, otherStatus: string|null, otherSummary: string}>}>}
+     */
     getTicket,
+
+    /**
+     * @param {string} key
+     * @returns {string} The issue's page in the Jira web app
+     */
+    browseUrl: (key) => `${normalisedBase}/browse/${key}`,
 
     getComments: async (id) => {
       const data = await get(
         `/rest/api/2/issue/${encodeURIComponent(id)}/comment`,
         `getComments(${id})`
       )
-      return (data.comments ?? []).map((c) => ({
-        id: c.id,
-        author: c.author?.displayName ?? null,
-        createdAt: c.created,
-        body: c.body
+      return (data.comments ?? []).map((comment) => ({
+        id: comment.id,
+        author: comment.author?.displayName ?? null,
+        createdAt: comment.created,
+        body: comment.body
       }))
     },
 
@@ -410,19 +513,29 @@ export const createJiraClient = ({
         { body },
         `addComment(${key})`
       )
-      return {
-        id: data.id,
-        author: data.author?.displayName ?? null,
-        createdAt: data.created,
-        body: data.body
-      }
+      return commentOf(data)
+    },
+
+    /**
+     * @param {string} key
+     * @param {string} commentId - The comment to replace
+     * @param {string} body - Jira wiki markup, not markdown
+     * @returns {Promise<{id: string, author: string|null, createdAt: string, body: string}>}
+     * @throws {TimError} NOT_FOUND when the issue or the comment does not exist; USAGE carrying Jira's reason when it refuses the text
+     */
+    editComment: async (key, commentId, body) => {
+      const data = await sendJson(
+        'PUT',
+        `/rest/api/2/issue/${encodeURIComponent(key)}/comment/${encodeURIComponent(commentId)}`,
+        { body },
+        `editComment(${key}, ${commentId})`
+      )
+      return commentOf(data)
     },
 
     /**
      * Create an issue. `fields` is sent verbatim as Jira's `{fields: ...}`
-     * body — the caller (a manifest-to-fields mapping) owns the shape, this
-     * is a thin transport. `description` must already be Jira wiki markup,
-     * not markdown.
+     * body. `description` must be Jira wiki markup, not markdown.
      *
      * @param {object} fields
      * @returns {Promise<{key: string, id: string, url: string}>}
@@ -443,9 +556,8 @@ export const createJiraClient = ({
 
     /**
      * Change fields on an issue that already exists. `fields` is sent
-     * verbatim as Jira's `{fields: ...}` body, so the caller owns the
-     * shape — the same thin transport as `createIssue`. `description` must
-     * already be Jira wiki markup, not markdown.
+     * verbatim as Jira's `{fields: ...}` body. `description` must be Jira
+     * wiki markup, not markdown.
      *
      * @param {string} key
      * @param {object} fields
@@ -463,10 +575,9 @@ export const createJiraClient = ({
     },
 
     /**
-     * Attach each file to an issue as its own multipart POST, so one
-     * file failing (too large, a transient 5xx) never stops the rest —
-     * the caller gets a per-file result to build a partial-success receipt
-     * from, rather than the client throwing on the first failure.
+     * Attach each file to an issue as its own multipart POST. One file
+     * failing does not stop the rest, and is reported in its own result
+     * rather than thrown.
      *
      * @param {string} key
      * @param {string[]} filePaths - Absolute paths on disk
@@ -507,23 +618,65 @@ export const createJiraClient = ({
     },
 
     /**
-     * The filenames already attached to an issue, for skip-existing checks.
+     * The attachments on an issue.
      *
      * @param {string} key
-     * @returns {Promise<Array<{id: string, filename: string, size: number, created: string}>>}
+     * @returns {Promise<Array<{id: string, filename: string, mimeType: string|null, size: number, created: string}>>}
      */
     listAttachments: async (key) => {
       const data = await get(
         `/rest/api/2/issue/${encodeURIComponent(key)}?fields=attachment`,
         `listAttachments(${key})`
       )
-      return (data.fields?.attachment ?? []).map((a) => ({
-        id: a.id,
-        filename: a.filename,
-        size: a.size,
-        created: a.created
+      return (data.fields?.attachment ?? []).map((attachment) => ({
+        id: attachment.id,
+        filename: attachment.filename,
+        mimeType: attachment.mimeType ?? null,
+        size: attachment.size,
+        created: attachment.created
       }))
     },
+
+    /**
+     * The content of one attachment.
+     *
+     * @param {string} attachmentId - Jira's numeric attachment id
+     * @returns {Promise<Buffer>}
+     * @throws {TimError} AUTH when Jira refuses the credentials; NOT_FOUND when no attachment has the id; NETWORK when Jira cannot be reached
+     */
+    downloadAttachment: (attachmentId) =>
+      getBytes(
+        `/rest/api/2/attachment/content/${encodeURIComponent(attachmentId)}`,
+        `downloadAttachment(${attachmentId})`
+      ),
+
+    /**
+     * @param {string} attachmentId - Jira's numeric attachment id
+     * @returns {Promise<void>}
+     * @throws {TimError} AUTH when Jira forbids the delete; NOT_FOUND when no attachment has the id; NETWORK for any other answer than 204
+     */
+    deleteAttachment: (attachmentId) =>
+      deleteForNoContent(
+        `/rest/api/2/attachment/${encodeURIComponent(attachmentId)}`,
+        {
+          action: `delete attachment ${attachmentId}`,
+          missing: `No attachment with id ${attachmentId}.`
+        }
+      ),
+
+    /**
+     * @param {string} linkId - Jira's numeric issue link id
+     * @returns {Promise<void>}
+     * @throws {TimError} AUTH when Jira forbids the delete; NOT_FOUND when no issue link has the id; NETWORK for any other answer than 204
+     */
+    deleteIssueLink: (linkId) =>
+      deleteForNoContent(
+        `/rest/api/2/issueLink/${encodeURIComponent(linkId)}`,
+        {
+          action: `delete link ${linkId}`,
+          missing: `No issue link with id ${linkId}.`
+        }
+      ),
 
     /**
      * @param {string} key
@@ -595,13 +748,12 @@ export const createJiraClient = ({
 
     /**
      * Move an issue into the status with exactly this name. An issue already
-     * in it is left alone. The one implementation behind `tim jira
-     * transition` and `tim build start`'s move to the working status.
+     * in it is left alone.
      *
      * @param {string} key
      * @param {string} status - The status name, compared exactly
      * @param {object} [options]
-     * @param {string} [options.from] - The issue's status, when the caller already read it
+     * @param {string} [options.from] - The issue's current status; read from Jira when left out
      * @param {boolean} [options.matchTransitionName=false] - Also accept a transition with this name when no transition leads to a status with it
      * @param {string} [options.resolution] - Set this resolution as part of the move
      * @returns {Promise<{key: string, from: string|null, to: string|null, moved: boolean, transition: string|null, resolution?: string}>}
@@ -628,6 +780,41 @@ export const createJiraClient = ({
     },
 
     /**
+     * Rank one issue directly above another. Rank is one order across the
+     * project, so this moves the issue on every board and backlog that
+     * shows both.
+     *
+     * @param {string} key - The issue to move, such as `'EUDPA-300'`
+     * @param {string} beforeKey - The issue it should sit above
+     * @returns {Promise<void>}
+     * @throws {TimError} UNKNOWN when Jira answers anything but 204, naming the reasons it gave
+     */
+    rankBefore: async (key, beforeKey) => {
+      await sendForNoContent(
+        'PUT',
+        '/rest/agile/1.0/issue/rank',
+        { issues: [key], rankBeforeIssue: beforeKey },
+        `rankBefore(${key}, ${beforeKey})`
+      )
+    },
+
+    /**
+     * Whether an issue sits in a board's backlog rather than on the board.
+     *
+     * @param {number|string} boardId
+     * @param {string} key - Such as `'EUDPA-300'`
+     * @returns {Promise<boolean>}
+     */
+    isInBoardBacklog: async (boardId, key) => {
+      const jql = encodeURIComponent(`key = ${key}`)
+      const data = await get(
+        `/rest/agile/1.0/board/${encodeURIComponent(boardId)}/backlog?jql=${jql}&fields=summary&maxResults=1`,
+        `isInBoardBacklog(${boardId}, ${key})`
+      )
+      return (data.issues ?? []).some((issue) => issue.key === key)
+    },
+
+    /**
      * Open epics in a project, for a hand-off to offer as the default
      * parent when no `parent` is set in the manifest. Uses the enhanced
      * JQL search: Atlassian removed `/rest/api/{2,3}/search`, which now
@@ -646,6 +833,55 @@ export const createJiraClient = ({
         key: issue.key,
         summary: issue.fields?.summary ?? ''
       }))
+    },
+
+    /**
+     * The epics on an agile board. The board, not the issue's status
+     * category, decides whether an epic is done, so this set can differ
+     * from `listOpenEpics` for the board's project. Reads one page of up
+     * to 100 epics.
+     *
+     * @param {number|string} boardId
+     * @param {object} [options]
+     * @param {boolean} [options.includeDone=false] - Keep the epics the board marks done
+     * @returns {Promise<Array<{key: string, summary: string, done: boolean}>>}
+     */
+    listBoardEpics: async (boardId, { includeDone = false } = {}) => {
+      const data = await get(
+        `/rest/agile/1.0/board/${encodeURIComponent(boardId)}/epic?maxResults=100`,
+        `listBoardEpics(${boardId})`
+      )
+      return (data.values ?? [])
+        .filter((epic) => includeDone || epic.done === false)
+        .map(({ key, summary, done }) => ({ key, summary, done }))
+    },
+
+    /**
+     * How often each label appears on the issues in an agile board's
+     * backlog, most used first, ties in code point order. Reads one page
+     * of up to 1000 issues.
+     *
+     * @param {number|string} boardId
+     * @returns {Promise<Array<{label: string, count: number}>>}
+     */
+    listBoardLabels: async (boardId) => {
+      const data = await get(
+        `/rest/agile/1.0/board/${encodeURIComponent(boardId)}/backlog?maxResults=1000&fields=labels`,
+        `listBoardLabels(${boardId})`
+      )
+      const counts = new Map()
+      for (const issue of data.issues ?? []) {
+        for (const label of issue.fields?.labels ?? []) {
+          counts.set(label, (counts.get(label) ?? 0) + 1)
+        }
+      }
+      return [...counts]
+        .map(([label, count]) => ({ label, count }))
+        .sort(
+          (first, second) =>
+            second.count - first.count ||
+            compareCodePoints(first.label, second.label)
+        )
     },
 
     /**
@@ -719,3 +955,8 @@ export const createJiraClient = ({
 
 const MAX_CHILD_PAGES = 50
 const MAX_SEARCH_PAGE_SIZE = 100
+
+const compareCodePoints = (first, second) => {
+  if (first < second) return -1
+  return first > second ? 1 : 0
+}

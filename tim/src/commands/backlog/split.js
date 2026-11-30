@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
 import { checkBacklog } from '../../backlog/shape.js'
@@ -14,10 +13,13 @@ import {
   planMoveRowsBack
 } from '../../backlog/move-rows-back.js'
 import { planCloseSplitOff } from '../../backlog/close-split-off.js'
+import {
+  programmeWorkareasOf,
+  readIndex,
+  themesIndexPathOf
+} from '../../backlog/programme-workareas.js'
 import { splitOffOf } from '../../backlog/split-off.js'
 import {
-  THEMES_FOLDER,
-  THEMES_INDEX,
   defaultBranchPrefix,
   planRelink,
   planSplit,
@@ -255,15 +257,6 @@ const requireThemedParent = (backlog, workarea) => {
   }
 }
 
-const readIndex = (path) => (existsSync(path) ? readJsonFile(path) : null)
-
-const themesIndexPathOf = (workspaceRoot, parentWorkarea) =>
-  join(
-    workareaDirFor(workspaceRoot, parentWorkarea),
-    THEMES_FOLDER,
-    THEMES_INDEX
-  )
-
 const splitProblems = ({ splits, schema, readWorkareaBacklog }) =>
   splits.flatMap((split) =>
     checkBacklog(split.backlog, schema, { readWorkareaBacklog }).problems.map(
@@ -493,22 +486,6 @@ const requireSplitBacklog = (backlog, workarea) => {
   )
 }
 
-const textsIn = (list) =>
-  Array.isArray(list)
-    ? list.filter((value) => typeof value === 'string' && value.trim())
-    : []
-
-const programmeWorkareas = (parentWorkarea, parentBacklog, index) => [
-  parentWorkarea,
-  ...textsIn((index?.themes ?? []).map((entry) => entry?.workarea)),
-  ...splitOffOf(parentBacklog).map((pointer) => pointer.workarea),
-  ...(Array.isArray(parentBacklog?.themes)
-    ? parentBacklog.themes
-        .filter((theme) => typeof theme?.id === 'string')
-        .map((theme) => themeWorkareaOf(parentWorkarea, theme.id))
-    : [])
-]
-
 const defaultMovedTitle = (backlog, branch) =>
   `Rows moved out of theme "${backlog.theme}" to build on ${branch}`
 
@@ -542,7 +519,7 @@ const runMoveRows = ({
     toTheme: options.to,
     branch,
     readWorkareaBacklog: readFromDisk,
-    otherWorkareas: programmeWorkareas(
+    otherWorkareas: programmeWorkareasOf(
       parentWorkarea,
       readFromDisk(parentWorkarea),
       index
@@ -631,7 +608,7 @@ const runMoveRowsBack = ({
     rowIds: options.rows,
     fromTheme: options.backFrom,
     readWorkareaBacklog: readFromDisk,
-    otherWorkareas: programmeWorkareas(
+    otherWorkareas: programmeWorkareasOf(
       parentWorkarea,
       readFromDisk(parentWorkarea),
       index

@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vitest'
 import {
   isClosedPointer,
   pointerOf,
+  pointersAfterSplit,
   requirementsOfPointer,
   splitOffOf,
   splitOffProblems,
@@ -32,6 +33,42 @@ const pointer = (overrides = {}) => ({
     at: '2026-10-09T12:00:00.000Z'
   }),
   ...overrides
+})
+
+describe('pointersAfterSplit', () => {
+  const added = {
+    theme: 'catch-up',
+    requirements: ['req-001'],
+    fingerprints: { 'req-001': 'new' }
+  }
+
+  test('takes a requirement a new theme holds out of a closed theme, fingerprint included', () => {
+    const closed = pointer({
+      closed: '2026-11-30',
+      fingerprints: { 'req-001': 'old', 'req-002': 'two' }
+    })
+
+    const [after] = pointersAfterSplit([closed], [added])
+
+    expect([after.requirements, after.fingerprints]).toEqual([
+      ['req-002'],
+      { 'req-002': 'two' }
+    ])
+  })
+
+  test('leaves an open theme holding its requirements, so the clash is still refused', () => {
+    expect(
+      splitOffProblems(
+        {
+          splitOff: pointersAfterSplit([pointer()], [added]),
+          increments: []
+        },
+        new Set()
+      )
+    ).toContain(
+      'req-001 is held by more than one split-off theme: origin, catch-up. Each requirement sits in one.'
+    )
+  })
 })
 
 describe('pointerOf', () => {

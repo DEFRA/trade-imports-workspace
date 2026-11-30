@@ -89,6 +89,42 @@ export const requirementsOfPointer = (pointer) => [
   ...new Set([...textsIn(pointer.requirements), ...textsIn(pointer.pickUp)])
 ]
 
+const withoutRequirements = (pointer, taken) => {
+  const kept = textsIn(pointer.requirements).filter((id) => !taken.has(id))
+  if (kept.length === textsIn(pointer.requirements).length) return pointer
+  const fingerprints = Object.fromEntries(
+    Object.entries(pointer.fingerprints ?? {}).filter(([id]) => !taken.has(id))
+  )
+  const withoutFingerprints = Object.fromEntries(
+    Object.entries(pointer).filter(([key]) => key !== 'fingerprints')
+  )
+  return {
+    ...withoutFingerprints,
+    requirements: kept,
+    ...(Object.keys(fingerprints).length ? { fingerprints } : {})
+  }
+}
+
+/**
+ * The parent's pointers once new themes are split off beside them. A closed
+ * theme lets go of every requirement a new theme now holds: a row could only
+ * cover it once the closed theme had released it. An open theme keeps all of
+ * its requirements, so a clash with it is still refused.
+ *
+ * @param {object[]} existing - The parent's pointers before the split
+ * @param {object[]} added - The pointers for the themes being split off
+ * @returns {object[]}
+ */
+export const pointersAfterSplit = (existing, added) => {
+  const taken = new Set(added.flatMap(requirementsOfPointer))
+  return [
+    ...existing.map((pointer) =>
+      isClosedPointer(pointer) ? withoutRequirements(pointer, taken) : pointer
+    ),
+    ...added
+  ]
+}
+
 /**
  * The pointer a backlog keeps for a theme it split off.
  *

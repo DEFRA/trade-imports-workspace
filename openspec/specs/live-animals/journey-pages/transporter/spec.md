@@ -60,7 +60,7 @@ The system MUST, after the user saves a complete transporter from either add for
 
 ### Requirement: The list can be searched by name, address, approval number, type or status, narrowing as the user types
 **ID**: REQ-TRANSPORTER-002
-The system MUST offer a labelled search over the transporter list, hinted with what it matches and run from a button named "Search". It MUST narrow the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, as the user types when JavaScript is on, and MUST show a message rather than an empty table when nothing matches. A transporter with no approval number MUST be matched by the words its Approval number column shows.
+The system MUST offer a labelled search over the transporter list, hinted with what it matches and run from a button named "Search". It MUST narrow the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, as the user types when JavaScript is on, and MUST show a message rather than an empty table when nothing matches. The search MUST match every transporter the user can choose, not only the page on screen, and MUST show its matches from the first page, eight a page. A transporter with no approval number MUST be matched by the words its Approval number column shows.
 
 #### Scenario: Searching narrows the list by name, address, approval number, type or status
 **ID**: SCN-TRANSPORTER-002-A
@@ -78,20 +78,21 @@ The system MUST offer a labelled search over the transporter list, hinted with w
 
 #### Scenario: Typing narrows the list in place with bold matches and an announced count
 **ID**: SCN-TRANSPORTER-002-C
-**Signed off**: 2026-11-11
 - **GIVEN** the user is on the transporter list with JavaScript on
 - **WHEN** they type the plain letters "garcia" into the search box
 - **THEN** only the transporter named "García Livestock Transport SL" is shown, with the letters "García" in bold
 - **AND** the page does not reload and the search box keeps focus
-- **AND** the number of transporters shown is announced
+- **AND** the number of transporters found, across every page, is announced
 - **WHEN** they press the "Search" button or Enter and then type a term matching another transporter
 - **THEN** that transporter is shown
+- **WHEN** they type a term matching transporters that are not on the page on screen
+- **THEN** the first eight of the matches are shown from the first page
+- **AND** the pagination is updated to match
 
-#### Scenario: A transporter chosen before filtering stays chosen when filtered out of view
+#### Scenario: A transporter chosen before searching or paging stays chosen when its row is out of view
 **ID**: SCN-TRANSPORTER-002-D
-**Signed off**: 2026-11-11
 - **GIVEN** the user has chosen a transporter on the list with JavaScript on
-- **WHEN** they type a term that filters that transporter out of view and save
+- **WHEN** they type a term that filters that transporter out of view, or move to another page, and save
 - **THEN** the transporter they chose is the one saved
 
 #### Scenario: Without JavaScript the button or Enter narrows the list on the server
@@ -110,6 +111,46 @@ The system MUST offer a labelled search over the transporter list, hinted with w
 - **THEN** only the transporters with no approval number are shown
 - **WHEN** they search for a real approval number instead
 - **THEN** only the transporter it belongs to is shown
+
+### Requirement: The list shows eight transporters a page, under GOV.UK pagination when more than eight can be chosen
+**ID**: REQ-TRANSPORTER-011
+The system MUST show eight transporters a page, counted against every transporter the user can choose or, when they search, every transporter the search matches. It MUST show the GOV.UK pagination component under the list when more than eight are counted and no pagination otherwise. The pagination links MUST keep the search term and the transporter held as chosen. It MUST open the list on the page holding the transporter already on the notification, with its radio checked, and on the first page for a search. A page number below 1 or not a number MUST show the first page, and one above the last page MUST show the last page. Paging and search MUST work with JavaScript off.
+
+#### Scenario: More than eight transporters show the first eight with pagination, and the next page shows the others
+**ID**: SCN-TRANSPORTER-011-A
+- **GIVEN** the user has more than eight transporters to choose from
+- **WHEN** they open the transporter list
+- **THEN** the list shows the first eight, with the GOV.UK pagination component below it
+- **AND** the pagination offers "Next"
+- **WHEN** they move to another page
+- **THEN** the next transporters are shown
+
+#### Scenario: Eight transporters or fewer show all of them with no pagination
+**ID**: SCN-TRANSPORTER-011-B
+- **GIVEN** the user has eight transporters or fewer to choose from
+- **WHEN** they open the transporter list
+- **THEN** the list shows all of them, with no pagination
+
+#### Scenario: A search matches every transporter, starts at the first page and keeps its term in the pagination links
+**ID**: SCN-TRANSPORTER-011-C
+- **GIVEN** the user is on a page of the transporter list other than the first
+- **WHEN** they search with JavaScript off
+- **THEN** the search has matched every transporter, not only the page on screen
+- **AND** the results start at the first page, eight a page
+- **AND** the pagination links keep the search term
+
+#### Scenario: The list opens on the page holding the saved transporter
+**ID**: SCN-TRANSPORTER-011-D
+- **GIVEN** the notification already has a transporter saved that is not on the first page
+- **WHEN** the user opens the transporter list
+- **THEN** the list opens at the page holding that transporter, with its radio checked
+
+#### Scenario: A page number outside the list shows the first or last page
+**ID**: SCN-TRANSPORTER-011-E
+- **GIVEN** the user opens the transporter list with a page number below 1, above the last page, or not a number
+- **WHEN** the list is shown
+- **THEN** it shows the first page when the number is below 1 or not a number
+- **AND** it shows the last page when the number is above the last page
 
 ### Requirement: The page explains that only a DAERA-authorised transporter is valid, not an EU-authorised one
 **ID**: REQ-TRANSPORTER-003
@@ -149,9 +190,9 @@ The system MUST show a heading "Select a transporter" above the search box and t
 - **THEN** "Select a transporter" is shown once as a heading above the search box and the table
 - **AND** the transporter choices are offered as one group named "Select a transporter"
 
-### Requirement: The page has no serious or critical accessibility violations, in its plain state and with a refused pick
+### Requirement: The page has no serious or critical accessibility violations, in its plain state, with paging shown and with a refused pick
 **ID**: REQ-TRANSPORTER-006
-The system MUST show the transporter list with no serious or critical accessibility violations against the WCAG 2.0, 2.1 and 2.2 A and AA rules, both with nothing chosen and with a submitted pick that is not on the list refused.
+The system MUST show the transporter list with no serious or critical accessibility violations against the WCAG 2.0, 2.1 and 2.2 A and AA rules, with nothing chosen, with the pagination shown and with a submitted pick that is not on the list refused.
 
 #### Scenario: The list has no serious or critical accessibility violations, plain or with a refused pick
 **ID**: SCN-TRANSPORTER-006-A
@@ -161,6 +202,12 @@ The system MUST show the transporter list with no serious or critical accessibil
 - **THEN** the page has no serious or critical accessibility violations
 - **WHEN** the user submits a transporter that is not on the list
 - **THEN** the page, now showing the error summary and the in-fieldset error message, has no serious or critical accessibility violations
+
+#### Scenario: The list has no serious or critical accessibility violations with the pagination shown
+**ID**: SCN-TRANSPORTER-006-B
+- **GIVEN** the user has more than eight transporters to choose from
+- **WHEN** they open the transporter list
+- **THEN** the page, with the pagination shown, has no serious or critical accessibility violations
 
 ### Requirement: Each row ends with a "View details" link to that transporter's record, whose Back returns to this list
 **ID**: REQ-TRANSPORTER-008

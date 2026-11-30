@@ -26,6 +26,8 @@ import {
 } from './gates.js'
 import { TimError } from '../errors.js'
 import { isSpecFile } from './changed-scope.js'
+import { domainsOfSpecs } from './stack-domains.js'
+import { DOMAIN_NAMES } from '../stack/definition.js'
 import { assertBaseExists, changedFilesSince } from './duplication.js'
 import { isPortHeld, portHolder, describeHolder } from './ports.js'
 import {
@@ -38,6 +40,9 @@ export const GATE_PHASES = ['unit', 'fit', 'e2e', 'all']
 
 export const CI_E2E_EVIDENCE =
   'the E2E Tests check (e2e-tests.yml) on each pull request, which runs what config/e2e-tests-pr-scope.json scopes for its repo and may run less than these rungs.'
+
+export const CI_PERFORMANCE_EVIDENCE =
+  'the Smoke run against the workspace stack check on the performance suite’s own pull request, which starts the whole stack on its runner and runs the suite against it.'
 
 const e2eLeftToCi = (rungs) => ({
   where: 'ci',
@@ -112,27 +117,42 @@ const SPEC_ARG = /\.spec\.[cm]?[jt]sx?$/
 // What the planned rungs will actually run, not what the change touched: a
 // frontend's *.fit.spec.js is a changed spec no e2e rung can run, so counting
 // changed specs would credit a row with end-to-end proof it never had.
-const plannedSpecCount = (e2eRungs) =>
-  new Set(
+const plannedSpecs = (e2eRungs) => [
+  ...new Set(
     e2eRungs.flatMap(({ scope }) => scope.filter((arg) => SPEC_ARG.test(arg)))
-  ).size
+  )
+]
 
-const targetedE2e = (e2eRungs) => {
+const plannedSpecCount = (e2eRungs) => plannedSpecs(e2eRungs).length
+
+const leftToCiEntries = (rungs) =>
+  rungs.map(({ repo, name }) => ({
+    repo,
+    name,
+    evidence: CI_PERFORMANCE_EVIDENCE
+  }))
+
+const performanceLine = (performanceRungs) =>
+  performanceRungs.length === 0
+    ? ''
+    : ` ${performanceRungs.length === 1 ? 'The performance rung' : 'The performance rungs'} ran nowhere here: ${CI_PERFORMANCE_EVIDENCE}`
+
+const targetedE2e = (e2eRungs, performanceRungs = []) => {
   const specs = plannedSpecCount(e2eRungs)
+  const leftToCi = leftToCiEntries(performanceRungs)
   if (e2eRungs.length === 0) {
     return {
       where: 'targeted',
       ran: 0,
-      leftToCi: [],
-      evidence:
-        'NO end-to-end test ran here: this change touched no spec file any e2e rung runs. Nothing below is end-to-end proof — the pull request’s whole-suite run is.'
+      leftToCi,
+      evidence: `NO end-to-end test ran here: this change touched no spec file any e2e rung runs. Nothing below is end-to-end proof — the pull request’s whole-suite run is.${performanceLine(performanceRungs)}`
     }
   }
   return {
     where: 'targeted',
     ran: specs,
-    leftToCi: [],
-    evidence: `Only the ${specs} spec ${specs === 1 ? 'file' : 'files'} this change touched ran here. The whole suite runs on the pull request.`
+    leftToCi,
+    evidence: `Only the ${specs} spec ${specs === 1 ? 'file' : 'files'} this change touched ran here. The whole suite runs on the pull request.${performanceLine(performanceRungs)}`
   }
 }
 
@@ -436,7 +456,7 @@ const failAll = (rungs, reason) => rungs.map((rung) => failed(rung, reason))
 
 const messageOf = (error) => error.message ?? String(error)
 
-const takeLease = async (context) => {
+const takeLease = async (context, domains) => {
   try {
     return await acquireStack({
       workspaceRoot: context.workspaceRoot,
@@ -444,7 +464,9 @@ const takeLease = async (context) => {
       mode: 'dev',
       leasePath: context.leasePath,
       logPath: logIn(context, 'gate-stack-up.log'),
-      env: context.env
+      env: context.env,
+      domains,
+      narrow: context.narrowStack === true
     })
   } catch (error) {
     return {
@@ -594,6 +616,17 @@ const runLeasedRungs = async (rungs, context, lease) => {
   return { refresh: refreshed, ...(await runE2eRungs(rungs, context)) }
 }
 
+// A performance rung drives whole journeys through every service, so the
+// specs the other rungs run say nothing about what it needs: it asks for
+// every domain. Asking for none would read as asking for nothing, and a
+// stack already up for fewer domains would be reused, leaving the services
+// it measures down — the Service Bus emulator its forwarding thresholds
+// count messages on among them.
+const domainsForE2e = (e2eRungs) =>
+  e2eRungs.some(isExclusive)
+    ? [...DOMAIN_NAMES]
+    : domainsOfSpecs(plannedSpecs(e2eRungs))
+
 const runE2e = async (rungs, context) => {
   const blockers = rungs.map((rung) => rung.refusal ?? cannotRunBecause(rung))
   if (blockers.every(Boolean)) {
@@ -605,7 +638,7 @@ const runE2e = async (rungs, context) => {
   if (context.stackAfterLocal) await context.localDone
   const ownerRefusal = await refusalForOtherCloneOwner(context)
   if (ownerRefusal) return refusedE2e(rungs, ownerRefusal)
-  const lease = await takeLease(context)
+  const lease = await takeLease(context, domainsForE2e(rungs))
   if (!lease.acquired) return refusedE2e(rungs, lease)
   const keptForHolder = lease.started && lease.heldBefore === true
   const stack = {
@@ -771,6 +804,7 @@ const layerDurations = (startedAt, ran) => {
  * @param {'local'|'targeted'|'ci'} [args.e2e] - Where the e2e rungs run, over this machine's setting (default: local). `targeted` runs only the spec files each repo changed since `base`, and plans no rung for a repo that changed nothing
  * @param {string} [args.base] - The ref `targeted` diffs each repo against (default: origin/main)
  * @param {string[]} [args.coveredSpecs] - Specs `targeted` runs whether or not the repo changed them, each named `<repoKey>:<path>`
+ * @param {boolean} [args.narrowStack] - Start a stack up for more domains than this gate's specs run in again for those alone, so one row's needs do not stay up for the rows after it. Costs a stack restart, so only the gate that proves a row passes it
  * @param {object} [args.env] - Extra environment for every command the gate runs
  * @returns {Promise<{green: boolean, phase: string, serial: boolean, logs: string, durationMs: number, phases: object, layers: object, rungs: object[], dependencies: object[], stack: object, e2e: {where: string, leftToCi: object[], evidence: string|null}}>}
  */
@@ -783,6 +817,7 @@ export const runGate = async ({
   e2e,
   base = DEFAULT_CHANGE_BASE,
   coveredSpecs = [],
+  narrowStack = false,
   logsDir,
   holder = defaultGateHolder(workarea),
   leasePath = defaultLeasePath(),
@@ -806,13 +841,18 @@ export const runGate = async ({
     machine
   )
   const e2eInCi = e2eWhere === 'ci'
+  // A performance rung measures whole journeys through every service, so no
+  // spec scopes it and nothing narrows it: running it here would start the
+  // whole stack for a change its own pull request already proves against one.
+  const performanceLeftToCi =
+    e2eWhere === 'targeted' ? byPhase(wholePlan, 'e2e').filter(isExclusive) : []
   const planned = e2eInCi
     ? wholePlan.filter((rung) => rung.phase !== 'e2e')
-    : wholePlan
+    : wholePlan.filter((rung) => !performanceLeftToCi.includes(rung))
   const e2eReport = e2eInCi
     ? e2eLeftToCi(byPhase(wholePlan, 'e2e'))
     : e2eWhere === 'targeted'
-      ? targetedE2e(byPhase(wholePlan, 'e2e'))
+      ? targetedE2e(byPhase(planned, 'e2e'), performanceLeftToCi)
       : LOCAL_E2E
   const logs = logsDir ?? defaultLogsDir(workspaceRoot, workarea)
   const context = {
@@ -824,6 +864,7 @@ export const runGate = async ({
     parallelRepos: machine?.parallelRepos ?? gates.parallelRepos,
     stackAfterLocal:
       (machine?.stackAfterLocal ?? gates.stackAfterLocal) === true,
+    narrowStack,
     claimedPorts: new Map()
   }
 

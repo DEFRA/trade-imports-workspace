@@ -134,7 +134,7 @@ The system MUST return the user from the back link of a draft or amendment revie
 
 #### Scenario: The submitted view shown after an amendment is cancelled has a back link to the dashboard
 **ID**: SCN-CYA-003-D
-- **GIVEN** the user has just cancelled an amendment and the submitted notification's view is shown with its cancelled message
+- **GIVEN** the user has just cancelled an amendment and the submitted notification's view is shown, with nothing above its reference heading
 - **WHEN** they follow the back link
 - **THEN** the dashboard is shown
 
@@ -296,22 +296,24 @@ The system MUST refuse to continue from the review of a draft while any card sti
 
 ### Requirement: A submitted notification's view offers Amend this notification, Copy as new and Delete in its header
 **ID**: REQ-CYA-008
-The system MUST offer, in the header of a submitted notification's view, a primary "Amend this notification" button that starts an amendment, a secondary "Copy as new" button beside it, and a red "Delete" button that opens the delete confirmation. "Amend this notification" and "Copy as new" MUST each post from a form of their own carrying only what that action needs, and "Delete" MUST open the delete confirmation without being part of either form. Every action MUST work without JavaScript. The view MUST NOT offer cancel-amendment, or a submit or continue action to submit it again. A draft's review MUST NOT offer "Amend this notification".
+The system MUST offer, in the header of a submitted notification's view, a link "Amend this notification" styled as the primary action that opens the notification's amend confirmation page, a secondary "Copy as new" button beside it, and a red "Delete" link that opens the delete confirmation. "Amend this notification" and "Delete" MUST each be a link to their own confirmation page, and "Copy as new" MUST post from a form of its own carrying only what that action needs, with no action inside another action's form. Every action MUST work without JavaScript. The view MUST NOT offer cancel-amendment, or a submit or continue action to submit it again. A draft's review MUST NOT offer "Amend this notification".
 
 #### Scenario: The submitted view offers the actions open to a submitted notification
 **ID**: SCN-CYA-008-A
 - **GIVEN** a submitted notification is open on check-your-answers
 - **WHEN** the user views it
 - **THEN** the header offers "Amend this notification", then "Copy as new", then "Delete", in that order
-- **AND** "Copy as new" is a secondary button and "Delete" is a red button
-- **AND** "Amend this notification" and "Copy as new" each post from a form of their own holding only the fields that action needs, and "Delete" is a link outside both
+- **AND** "Copy as new" is a secondary button and "Delete" is a red control
+- **AND** "Amend this notification" and "Delete" are links styled as buttons to their own confirmation pages, and "Copy as new" posts from a form of its own holding only the fields that action needs
 - **AND** no cancel-amendment action is shown
 - **AND** no submit or continue action is shown
 
-#### Scenario: Amend this notification starts an amendment
+#### Scenario: Amend this notification opens the amend confirmation page, and confirming there starts an amendment
 **ID**: SCN-CYA-008-B
 - **GIVEN** a submitted notification's view
-- **WHEN** the user presses "Amend this notification"
+- **WHEN** the user selects "Amend this notification"
+- **THEN** the amend confirmation page opens, asking "Are you sure you want to change this notification?"
+- **WHEN** the user selects "Yes, continue"
 - **THEN** the notification is opened for amendment and its status bar reads "Amend"
 
 #### Scenario: Delete opens the delete confirmation
@@ -330,7 +332,7 @@ The system MUST offer, in the header of a submitted notification's view, a prima
 #### Scenario: The header actions work without JavaScript
 **ID**: SCN-CYA-008-E
 - **GIVEN** a submitted notification's view, with JavaScript off
-- **WHEN** the user presses "Amend this notification", "Copy as new" or "Delete"
+- **WHEN** the user selects "Amend this notification" and confirms on the amend confirmation page, or instead selects "Copy as new" or "Delete"
 - **THEN** the amendment review opens, a new draft's Overview opens, or the delete confirmation opens, respectively
 
 ### Requirement: Copying a submitted notification from this page opens a new draft under its own reference
@@ -907,3 +909,15 @@ The system MUST head a draft's review with its reference number and a "Draft" ta
 - **GIVEN** a draft notification
 - **WHEN** the user views its review
 - **THEN** the review ends with a "Continue" button
+
+### Requirement: Copying a notification as new from the review is refused if it has changed since the review was shown
+**ID**: REQ-CYA-034
+The system MUST refuse to copy a notification as new from the review if it has changed since that review was shown — in another tab or by another user — and MUST return the user to the review showing the notification as it now stands, under a message that it has been updated since they opened it.
+
+#### Scenario: A change made in another tab after the review was shown sends a copy pressed there back to the review
+**ID**: SCN-CYA-034-A
+- **GIVEN** a notification's review is open
+- **AND** the notification is then changed in another tab
+- **WHEN** the user copies it as new from the review
+- **THEN** the review is shown again with the changed answer, under a message that the notification has been updated since they opened it
+- **AND** no new draft is opened

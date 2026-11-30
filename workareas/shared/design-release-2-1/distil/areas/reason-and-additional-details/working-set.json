@@ -118,7 +118,7 @@
       "c-464"
     ]
   },
-  "total": 2073,
+  "total": 2075,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -17185,15 +17185,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-034",
-          "statement": "The additional details page collects two answers: what the animals are certified for, and whether the consignment contains unweaned animals.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/additional-details/controller.js:16-20",
-          "quote": "export const meta = {\n  ...page,\n  collects: ['animalsCertifiedFor', 'containsUnweanedAnimals'],\n  validation\n}",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p8-062",
           "statement": "A user reaches the main import reason question at the path segment 'import-reason' under a notification, and the page's behaviour is marked as agreed.",
           "kind": "behaviour",
@@ -17728,11 +17719,29 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p8-122",
+          "statement": "The import reason page has no serious or critical accessibility violations on first view, with any reveal open, with a reveal in error, with the purpose reveal open or in error, or with the date picker dialog open inside a reveal.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/import-reason.fit.spec.js:288-290,799-853",
+          "quote": "await expectNoSeriousOrCriticalViolations(page, copy.title)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p8-123",
           "statement": "The import reason page is offered in Welsh as well as English, and its Welsh wording covers every English string: title, hidden legend, all five reason hints, the purpose legend and all eleven purpose hints, country, port, date and all seven error messages, with no key missing or extra.",
           "kind": "copy",
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/copy/copy.cy.js:1-73 against copy/copy.en.js:1-71",
           "quote": "title: 'Prif reswm mewnforio',",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p1-034",
+          "statement": "The additional details page collects two answers: what the animals are certified for, and whether the consignment contains unweaned animals.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/additional-details/controller.js:16-20",
+          "quote": "export const meta = {\n  ...page,\n  collects: ['animalsCertifiedFor', 'containsUnweanedAnimals'],\n  validation\n}",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -17985,60 +17994,53 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p8-099-m1",
+          "id": "repo-frontend-p8-152",
+          "statement": "Where Save and continue leads from each of the three pages is worked out from the notification's scope as it stands after the save, not fixed by the page itself.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/controller.js:116-117, import-reason/controller.js:123-124, additional-details/controller.js:102",
+          "quote": "const { scope } = committed\n  return h.redirect(kit.nextTarget(request, page, scope))",
+          "confidence": "verbatim",
+          "note": "The fit specs show the destinations the stock data reaches: commodities after origin and import reason, port of entry after additional details (repo-frontend-p8-044, -115, -138).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p8-153",
+          "statement": "The additional details page has no free-text field, so it has no character limit: both of its questions are radio questions.",
+          "kind": "data",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/additional-details/template.njk:16-42",
+          "quote": "{{ govukRadios({\n      name: \"animalsCertifiedFor\",",
+          "confidence": "inferred",
+          "note": "The partition's covers asks for each field's character limit on this page; the template holds only two govukRadios calls, so none applies.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p8-154",
+          "statement": "Which later questions each main import reason puts in scope, beyond the follow-up questions revealed on the page, cannot be read from this slice: the page weighs each answer against the set's obligations, which live outside these folders.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/evaluation.js:5-22",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked in import-reason/controller.js, validate.js and evaluation.js; the scope rules are in the obligations module another part reads.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p8-155",
           "statement": "Spaces around a typed exit date are dropped before the date is checked and saved.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/validate.js:120-122",
           "quote": "[TEMPORARY_ADMISSION_DATE_FIELD]: String(\n    payload[TEMPORARY_ADMISSION_DATE_FIELD] ?? ''\n  ).trim()",
           "confidence": "verbatim",
-          "note": "mechanism: trims the free-text exit date on the import reason page before validation.",
-          "origin": "missed"
+          "note": "mechanism: trims the submitted exit date text.",
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p8-120-m1",
-          "statement": "Without JavaScript the import reason page's port and country questions are native select lists. A transit, transhipment or temporary admission answer chosen from them is saved and its port or country code offered back, and a typed exit date is accepted on save, though no test checks the date is offered back.",
+          "id": "repo-frontend-p8-156",
+          "statement": "Reopening any of the three pages puts the saved answers back through the page's own rules, so a saved answer that no longer passes is shown with its error as soon as the page opens.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/import-reason.fit.spec.js:746-797",
-          "quote": "await page.locator(TEMPORARY_ADMISSION_DATE).fill(NO_JS_EXIT_DATE)",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/controller.js:76-80, import-reason/controller.js:87-96, additional-details/controller.js:57-65",
+          "quote": "const { values, errors } = await validation.onStored(answers)\n  return render(request, h, journey, values, { errors, answers })",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p8-122-m1",
-          "statement": "The import reason page has no serious or critical accessibility violations on first view, with the temporary admission reveal refused for a missing exit date, with the transit reveal open and in error, with the internal market purpose reveal open, with that reveal in error, and with the date picker dialog open inside the temporary admission reveal.",
-          "kind": "non-functional",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/import-reason.fit.spec.js:288-290,805-853",
-          "quote": "test('has no serious or critical axe violations with a reveal open and in error'",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p8-131-m1",
-          "statement": "The additional details page decides whether to ask and check the unweaned question from the notification's scope. Only when validation is run without being told falls it back to the check your answers applicability rule on the stored answers.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/additional-details/controller.js:60,70 and validate.js:22-27",
-          "quote": "const reveal = showUnweaned ?? unweanedApplies(storedAnswers ?? {})",
-          "confidence": "verbatim",
-          "note": "mechanism: chooses which of the page's two answers are validated, from the scope or else the stored answers.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p8-104-m1",
-          "statement": "Spaces around a typed exit date are dropped before it is checked and saved.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/validate.js:120-122",
-          "quote": "  [TEMPORARY_ADMISSION_DATE_FIELD]: String(\n    payload[TEMPORARY_ADMISSION_DATE_FIELD] ?? ''\n  ).trim()",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p8-100-m1",
-          "statement": "On the import reason page the internal market purpose question is set as a medium legend, and each revealed port and country type-ahead has a small label.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/template.njk:12,31-41",
-          "quote": "label: { text: params.copy.label, classes: \"govuk-label--s\" },",
-          "confidence": "verbatim",
-          "origin": "missed"
+          "origin": "extract"
         }
       ]
     },
@@ -18102,6 +18104,15 @@
           "kind": "behaviour",
           "ref": "tests/animals/e2e/pages/import-reason.spec.ts:24-29",
           "quote": "await animalsPages.importReason.reason('Re-entry').check();\n    await animalsPages.importReason.saveAndReturnToOverview.click();\n\n    await expect(animalsPages.overview.heading).toBeVisible();",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-061",
+          "statement": "Choosing Internal market reveals a purpose question whose options include Breeding, with none of them selected, and choosing one is accepted.",
+          "kind": "behaviour",
+          "ref": "tests/animals/e2e/pages/import-reason.spec.ts:31-41",
+          "quote": "await expect(animalsPages.importReason.purpose('Breeding')).toBeVisible();\n    await expect(animalsPages.importReason.purpose('Breeding')).not.toBeChecked();",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -18286,7 +18297,7 @@
           "id": "repo-tests-p1-177",
           "statement": "The Additional details page offers a link Cancel and return to overview.",
           "kind": "copy",
-          "ref": "tests/animals/e2e/pages/animal-identification.spec.ts:160 with page-objects/shared/base-page.ts:313-315",
+          "ref": "tests/animals/e2e/pages/animal-identification.spec.ts:160 with page-objects/shared/base-page.ts:321-323",
           "quote": "await animalsPages.additionalDetails.cancelAndReturnToOverview.click();",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18312,14 +18323,22 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p1-061-m1",
-          "statement": "Choosing Internal market reveals a Breeding purpose radio that is not selected, and choosing Breeding and pressing Save and return to overview takes the trader to the overview.",
+          "id": "repo-tests-p1-200",
+          "statement": "A Temporary admission horses answer is given as an exit date typed into its box and a port of exit, such as Holyhead (GB HLY).",
           "kind": "behaviour",
-          "ref": "tests/animals/e2e/pages/import-reason.spec.ts:31-41",
-          "quote": "await expect(animalsPages.importReason.purpose('Breeding')).toBeVisible();\n    await expect(animalsPages.importReason.purpose('Breeding')).not.toBeChecked();\n\n    await animalsPages.importReason.purpose('Breeding').check();\n    await animalsPages.importReason.saveAndReturnToOverview.click();",
+          "ref": "flows/animals/journey.ts:914-917",
+          "quote": "await pages.importReason.temporaryAdmissionExitDate.fill(TEMPORARY_ADMISSION_EXIT_DATE);\n    await pages.importReason.selectTemporaryAdmissionPortOfExit('GB HLY');",
           "confidence": "verbatim",
-          "note": "Replaces repo-tests-p1-061, which generalised from Breeding to every purpose option.",
-          "origin": "missed"
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-201",
+          "statement": "A Transit answer is given as a port of exit, such as Holyhead (GB HLY), and a destination country, such as Ireland.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:952-955",
+          "quote": "await pages.importReason.selectTransitPortOfExit('GB HLY');\n    await pages.importReason.selectTransitDestinationCountry(countryCodes.eu.ireland.value);",
+          "confidence": "verbatim",
+          "origin": "extract"
         }
       ]
     },

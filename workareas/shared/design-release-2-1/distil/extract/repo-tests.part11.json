@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 11, animals visual and security suites, read at the tests repo's main (c433e6b). Read in full: the 12 visual-regression specs under tests/animals/e2e/visual (origin-of-import, import-reason, arrival-details, transited-countries, identification-card, upload-documents, party-picker, date-picker, overview-totals, review, refused-review, declaration) and the names of the 46 committed PNG baselines beside them in *-snapshots folders (listed with find, never read as pixels); the 8 frontend security specs under tests/animals/security (frontend-auth, frontend-notification-journey, frontend-conditional-pages, frontend-lifecycle, frontend-documents, frontend-draft-validation-error, frontend-dashboard-params, frontend-trail); the fixtures the two suites use (fixtures/visual.ts, fixtures/security.ts); utils/frozen-date-picker.ts; all four files of utils/zap (client.ts, prime-context.ts, check-context-sync.ts, run-and-gate.ts); config/zap.ts; the three ZAP Automation Framework plans (zap/automation-passive.yaml, zap/automation-active.yaml, zap/automation-context.yaml) and zap/rules.tsv; docs/security.md; and bin/update-visual-baselines-linux.sh. Checked as supporting context, not claimed except where a spec rests on them: utils/playwright/legacy-scrollers-browser.ts (the scroll-bar and pointer flags) and utils/playwright/shared-config.ts (the 1280x1000 project viewport).\n\nThe slice holds 23 visual test declarations across the 12 visual specs (2+5+1+2+1+1+1+5+1+1+2+1) and 9 test declarations across the 8 frontend security specs (frontend-lifecycle holds two, the other seven one each). Covered: every visual test by title with the page or component it photographs, its baseline file names, its viewport, and what is masked, pinned or frozen to make the shot stable; every baseline file name, each present for both chromium-darwin and chromium-linux; every frontend security test by title with the journey it walks for the scan; the ZAP set-up as rules (six contexts, their excluded diagnostic paths, their dataDrivenNodes, the three-plan sync rule, the DOM-XSS rule turned off, the 60-minute cap, the alert-rating gate, the truncation gate and the no-traffic gate); the scan profiles and the three lanes that run them; which services are deliberately not scanned and why; what docs/security.md says the INS attacking specs drive; and the coverage gaps the suites and docs/security.md leave open. Since the earlier extract, three things changed in the slice and got new ids: the review shot now runs to the Consignment addresses card (the contact address card is gone), the conditional-pages scan saves and returns to the overview after each page, and the attacking GitHub Action now runs on a weekday schedule. The backend security spec under tests/animals/security/backend is part 9's and is not claimed here.",
+  "structure": "Part 11, animals visual and security suites, read in full at de87883: the 12 visual-regression specs under tests/animals/e2e/visual (23 tests: origin of import 2, import reason 5 including one with JavaScript off, arrival details 1, transited countries 2, identification card 1, upload documents 1, consignor picker search row 1, arrival date picker 5, overview totals 1, review 1, refused review 2, declaration 1) and the file names of their 23 committed PNG baselines, all chromium-linux; the 8 frontend security specs under tests/animals/security (9 tests, all tagged @active: sign-in round trip, submitted journey, reason- and transporter-gated pages, two lifecycle tests, document upload, draft validation error, dashboard query parameters, review Change-link trail); the support they lean on (fixtures/visual.ts with its Linux-only skip and text pinning, fixtures/security.ts, utils/frozen-date-picker.ts, bin/update-visual-baselines-linux.sh); and the ZAP set-up as rules (config/zap.ts, zap/automation-context.yaml, automation-passive.yaml, automation-active.yaml, zap/rules.tsv, utils/zap/{client,prime-context,check-context-sync,run-and-gate}.ts, docs/security.md): six contexts, data-driven identifiers, excluded diagnostics, the 60-minute cap and truncation gate, the no-traffic gate, the risk-based alert gate with no live rule lines, domain scoping, the report landing page and the services kept out of scope with reasons. The backend security spec under tests/animals/security/backend is part 9's. Claims run visual suite first, then security; ids carried from the 27 November extract where the fact is unchanged, new ids where the Linux-only move, the animals-dlq scope and the docs changed the fact.",
   "claims": [
     {
       "id": "repo-tests-p11-001",
@@ -19,22 +19,22 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-tests-p11-003",
-      "statement": "Every visual baseline is committed twice, once for chromium-darwin and once for chromium-linux, so the same shot is pinned on a developer's Mac and on a Linux CI runner: 23 shots and 46 PNG files.",
+      "id": "repo-tests-p11-116",
+      "statement": "Every visual baseline is committed once, for chromium-linux only: 23 shots across the 12 specs, 23 PNG files, and no baseline for any other platform.",
       "kind": "non-functional",
-      "ref": "tests/animals/e2e/visual/*.visual.spec.ts-snapshots/ (46 files; e.g. review.visual.spec.ts-snapshots/review-desktop-chromium-darwin.png and review-desktop-chromium-linux.png)",
-      "quote": "review-desktop-chromium-darwin.png",
+      "ref": "tests/animals/e2e/visual/*.visual.spec.ts-snapshots/ (23 files; e.g. review.visual.spec.ts-snapshots/review-desktop-chromium-linux.png)",
+      "quote": "review-desktop-chromium-linux.png",
       "confidence": "verbatim",
-      "note": "Counted with find over the -snapshots folders; the PNGs themselves were not read."
+      "note": "Counted with find over the -snapshots folders; the PNGs themselves were not read. Replaces the earlier claim that each shot was committed for chromium-darwin and chromium-linux: every darwin baseline has been deleted."
     },
     {
-      "id": "repo-tests-p11-004",
-      "statement": "On macOS the visual suite photographs the page in a browser launched with always-shown scroll bars and a coarse pointer, whatever the developer's own mouse and scroll-bar settings, so a Mac shot matches the Linux baseline.",
+      "id": "repo-tests-p11-117",
+      "statement": "The visual tests run on Linux alone: on any other platform every visual test is skipped, with a message that the baselines are Linux-only and are updated with the Linux update script.",
       "kind": "non-functional",
-      "ref": "fixtures/visual.ts:8-19 with utils/playwright/legacy-scrollers-browser.ts:54-69",
-      "quote": "export const test = process.platform === 'darwin' ? legacyScrollersTest : base;",
+      "ref": "fixtures/visual.ts:5-14, the auto fixture skipOffLinux",
+      "quote": "testInfo.skip(process.platform !== 'linux', 'Visual baselines are Linux-only. Update them with npm run test:visual:update:linux.');",
       "confidence": "verbatim",
-      "note": "mechanism: swaps the worker's browser for a headless shell started with -AppleShowScrollBars Always and --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4, so the shot's scroll bars and hover styling do not depend on the host."
+      "note": "Replaces the earlier claim that a Mac run swapped in a browser with always-shown scroll bars to match the Linux baseline; that browser helper has been deleted and a Mac run now skips instead."
     },
     {
       "id": "repo-tests-p11-005",
@@ -43,7 +43,7 @@
       "ref": "tests/animals/e2e/visual/origin-of-import.visual.spec.ts:13-14 with page-objects/shared/base-page.ts:142-152",
       "quote": "mask: [animalsPages.originOfImport.journeyStrip],",
       "confidence": "verbatim",
-      "note": "mechanism: the journey strip locator is '.app-journey-strip', which holds the status tag and the notification reference."
+      "note": "mechanism: the journey strip locator is '.app-journey-strip', which holds the status tag and the notification reference. The three shots of seeded notifications (review, refused review and declaration) mask nothing: they pin the changing reference number, created date and dates with fixed text instead."
     },
     {
       "id": "repo-tests-p11-006",
@@ -83,11 +83,20 @@
     },
     {
       "id": "repo-tests-p11-010",
-      "statement": "Linux visual baselines are regenerated from a Mac by running the @visual suite in a Playwright Linux container against the local workspace stack, one worker at a time, with the repo bind-mounted so the updated PNGs land on the host owned by the person who ran it.",
+      "statement": "Linux visual baselines are regenerated by running the @visual suite in a Playwright Linux container against the local workspace stack, one worker at a time, with the repo bind-mounted so the updated PNGs land on the host owned by the person who ran it.",
       "kind": "non-functional",
       "ref": "bin/update-visual-baselines-linux.sh:1-10 and its final docker run",
       "quote": "run _test_docker_compose -- --grep @visual --update-snapshots --workers=1 \"$@\"",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p11-119",
+      "statement": "The baseline-update container runs in the Europe/London time zone with the sign-in password left empty, so the regenerated shots see UK local dates.",
+      "kind": "non-functional",
+      "ref": "bin/update-visual-baselines-linux.sh:56 and :63",
+      "quote": "-e TZ=Europe/London \\",
+      "confidence": "verbatim",
+      "note": "mechanism: environment for the container run that writes the baselines; the workspace stack must already be running (\"Prerequisites: workspace stack running (tim docker up).\")."
     },
     {
       "id": "repo-tests-p11-011",
@@ -376,6 +385,14 @@
       "confidence": "verbatim"
     },
     {
+      "id": "repo-tests-p11-120",
+      "statement": "The GitHub Action lane is started by the tests repo's scheduled security-scan workflow, which hands over to the workspace's attacking-scan workflow, and always runs the full attacking corpus.",
+      "kind": "integration",
+      "ref": "docs/security.md, 'How it runs' table, GitHub Action row",
+      "quote": "| **GitHub Action** | `.github/workflows/scheduled-security-scan.yml` → workspace `security-active-scan.yml`                      | `playwright.docker-compose.config.ts` | stack on the runner       | `security:active` (full corpus)         |",
+      "confidence": "verbatim"
+    },
+    {
       "id": "repo-tests-p11-111",
       "statement": "The GitHub Action that runs the attacking scan runs at 01:00 UTC on weekdays, and can also be started by hand.",
       "kind": "non-functional",
@@ -502,12 +519,13 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-tests-p11-059",
-      "statement": "An attacking run can be narrowed to one domain, and then only that domain's contexts are checked for traffic and the report is marked as a scoped run so a green scoped report is never mistaken for a full one: animals covers the animals frontend and backend, animals-admin the admin, ins the INS frontend and address book, and plants the plants backend.",
+      "id": "repo-tests-p11-118",
+      "statement": "An attacking run can be narrowed to one domain, and then only that domain's contexts are checked for traffic and the report is marked as a scoped run so a green scoped report is never mistaken for a full one: animals covers the animals frontend and backend, animals-admin and animals-dlq both cover the admin, ins the INS frontend and address book, and plants the plants backend.",
       "kind": "rule",
-      "ref": "config/zap.ts, ZAP_SCOPE_CONTEXTS and resolveZapScope; utils/zap/run-and-gate.ts, scopedSection",
-      "quote": "const ZAP_SCOPE_CONTEXTS: Record<string, readonly string[]> = {\n  animals: ['frontend', 'animals-backend'],\n  'animals-admin': ['admin'],\n  ins: ['ins', 'address-book'],\n  plants: ['plants-backend'],\n};",
-      "confidence": "verbatim"
+      "ref": "config/zap.ts:38-44, ZAP_SCOPE_CONTEXTS and resolveZapScope; utils/zap/run-and-gate.ts, scopedSection",
+      "quote": "const ZAP_SCOPE_CONTEXTS: Record<string, readonly string[]> = {\n  animals: ['frontend', 'animals-backend'],\n  'animals-admin': ['admin'],\n  'animals-dlq': ['admin'],\n  ins: ['ins', 'address-book'],\n  plants: ['plants-backend'],\n};",
+      "confidence": "verbatim",
+      "note": "Replaces the earlier claim that listed four domains: animals-dlq has been added as a fifth, scoped to the admin context."
     },
     {
       "id": "repo-tests-p11-060",
@@ -617,6 +635,14 @@
       "quote": "# No sites: filter — covers every site ZAP touched this session.",
       "confidence": "verbatim",
       "note": "Both plans title the report 'trade-imports-animals — security scan' even though it covers six services."
+    },
+    {
+      "id": "repo-tests-p11-122",
+      "statement": "In the passive plan, declaring identifiers as data only keeps the site tree and report tidy, because nothing attacks them; it is kept identical to the attacking plan so the site tree is the same either way.",
+      "kind": "non-functional",
+      "ref": "zap/automation-passive.yaml:9-12",
+      "quote": "No activeScan job in this plan, so dataDrivenNodes here only benefits\n    # site-tree/report tidiness (folding journeyId variants into one node),\n    # not attack coverage",
+      "confidence": "verbatim"
     },
     {
       "id": "repo-tests-p11-073",
@@ -836,12 +862,12 @@
     },
     {
       "id": "repo-tests-p11-096",
-      "statement": "Six of the eight animals attacking specs declare themselves slow, because each walks a whole journey or waits on a scan, so the security corpus costs considerably more time than the same pages cost the ordinary end-to-end suite.",
+      "statement": "Six of the nine tests in the eight animals attacking specs declare themselves slow, because each walks a whole journey or waits on a scan, so the security corpus costs considerably more time than the same pages cost the ordinary end-to-end suite.",
       "kind": "non-functional",
-      "ref": "tests/animals/security/frontend-notification-journey.spec.ts:7, frontend-conditional-pages.spec.ts:11, frontend-lifecycle.spec.ts:11 and :31, frontend-documents.spec.ts:8, frontend-trail.spec.ts:11",
+      "ref": "tests/animals/security/frontend-notification-journey.spec.ts:7, frontend-conditional-pages.spec.ts:10, frontend-lifecycle.spec.ts:10 and :27, frontend-documents.spec.ts:7, frontend-trail.spec.ts:11",
       "quote": "test.slow();",
-      "confidence": "verbatim",
-      "note": "Counted by test: six of the nine test declarations call it; frontend-auth and frontend-draft-validation-error and the dashboard-parameters test do not."
+      "confidence": "inferred",
+      "note": "Counted by test: frontend-auth, frontend-draft-validation-error and the dashboard-parameters test do not call it. The reason (whole journey or scan wait) is inferred from what each slow test does."
     },
     {
       "id": "repo-tests-p11-097",
@@ -866,6 +892,15 @@
       "ref": "docs/security.md, 'Running locally'",
       "quote": "Each run clears `zap-report/` first, so running two domains back to back keeps only the second domain's report.",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p11-121",
+      "statement": "The animals-dlq domain has an attacking security run only and no passive one.",
+      "kind": "rule",
+      "ref": "docs/security.md, 'Running locally' step 3",
+      "quote": "`animals-dlq` has only `test:docker-compose:animals-dlq:security:active`, no passive profile.",
+      "confidence": "verbatim",
+      "note": "The animals-dlq specs are outside this source's scope; recorded because docs/security.md, which this part reads, states it."
     },
     {
       "id": "repo-tests-p11-100",
@@ -935,6 +970,15 @@
       "quote": "Not currently\n          # hit by the security specs (no upload step in their traffic), but\n          # real app surface with the same structural problem waiting to\n          # happen the day a spec does exercise it.",
       "confidence": "inferred",
       "note": "Inferred by reading the comment against the spec that now drives that address; the spec says in its own comment that the upload identifier in the plans had nothing to fold until a spec drove it. The configuration itself is right; only the comment is stale."
+    },
+    {
+      "id": "repo-tests-p11-123",
+      "statement": "Every animals attacking spec walks the live-animals set; none walks the germinal-products set of the animals frontend, so the scan sees those pages only if some other traffic happens to reach them.",
+      "kind": "non-functional",
+      "ref": "tests/animals/security/*.spec.ts (8 specs, 9 tests) with page-objects/shared/sets.ts",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked at every test in the eight frontend security specs: the only set they name is SET_BASES.liveAnimals, and every journey uses the default animals journey. sets.ts also defines '/germinal-products'. docs/security.md says coverage is traffic-driven, so an undriven set is invisible to the attack."
     },
     {
       "id": "repo-tests-p11-108",

@@ -92,7 +92,7 @@
       "c-487"
     ]
   },
-  "total": 1740,
+  "total": 1751,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -14680,7 +14680,7 @@
           "id": "repo-frontend-p5-001",
           "statement": "A trader reaches the live-animals notification overview at GET /notifications/{journeyId} under the set base, with the notification's own reference in the path.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:133-140, with src/server/app/shared/paths.js:6",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:130-137, with src/server/app/shared/paths.js:6",
           "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: hubRoutePath(),\n    options: pageRouteOptions(hubPage),\n    handler\n  }\n]",
           "confidence": "verbatim",
           "note": "paths.js:6 is `export const hubRoutePath = () => '/notifications/{journeyId}'`.",
@@ -14690,20 +14690,30 @@
           "id": "repo-frontend-p5-002",
           "statement": "The overview takes no form submission: the hub feature registers a GET route only.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:133-140",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:130-137",
           "quote": "method: 'GET',\n    path: hubRoutePath(),",
           "confidence": "inferred",
-          "note": "Both controls on the page are govukButton calls given an href, so they render as links styled as buttons (template.njk:43-54).",
+          "note": "Both controls on the page are govukButton calls given an href, so they render as links styled as buttons (template.njk:45-56).",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-003",
           "statement": "The overview page's heading and browser title both read \"Overview\".",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:2 and controller.js:121-122",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:2 and controller.js:118-119",
           "quote": "title: 'Overview',",
           "confidence": "verbatim",
           "note": "controller.js passes `pageTitle: copy.title, heading: copy.title`, and template.njk:6 renders the heading as `<h1 class=\"govuk-heading-xl\">`.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-080",
+          "statement": "The overview carries no caption above its heading: the page opens straight on the \"Overview\" H1.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:5-6",
+          "quote": "{% block journeyContent %}\n  <h1 class=\"govuk-heading-xl\">{{ heading }}</h1>",
+          "confidence": "gap",
+          "note": "Looked at the hub template's journeyContent block (nothing before the H1), the handler's view model (no caption key, controller.js:117-127) and the hub copy file (no caption key). The set's question pages take a section caption from the journey flow, which is another part.",
           "origin": "extract"
         },
         {
@@ -14713,6 +14723,16 @@
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/page.js:1",
           "quote": "export const hubPage = { id: 'hub', maturity: 'detailing' }",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-061",
+          "statement": "The overview shows the shared journey strip for the notification, so its reference and status are on the page.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:122, template.njk:1",
+          "quote": "journeyStrip: journeyStrip(journey),",
+          "confidence": "inferred",
+          "note": "The template extends shared/layout.njk, which renders the strip; the strip's own copy belongs to the shared layout part. The notification-actions fit spec reads 'Draft' off a copied notification's overview (:47).",
           "origin": "extract"
         },
         {
@@ -14728,7 +14748,7 @@
           "id": "repo-frontend-p5-006",
           "statement": "The \"Your commodities\" section shows two half-width boxes side by side, the first for animals and the second for packages.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:10-25",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:10-27",
           "quote": "<div class=\"govuk-grid-row\">\n      <div class=\"govuk-grid-column-one-half govuk-!-margin-bottom-4\">\n        <section class=\"app-commodity-total\" aria-label=\"{{ copy.commodityTotals.animalsRegionLabel }}\">",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14743,40 +14763,60 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p5-008",
-          "statement": "The packages box reads its total, then the label \"Packages/boxes\", then the caption \"Total number of packages in this consignment\", and is announced as \"Packages summary\".",
+          "id": "repo-frontend-p5-085",
+          "statement": "The packages box reads the label \"Packages/boxes\" and the caption \"Total number of packages in this consignment\", is announced as \"Packages summary\", and shows its total above the label only when there is a number to show.",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:8-10, template.njk:19-23",
-          "quote": "packagesLabel: 'Packages/boxes',\n    packagesCaption: 'Total number of packages in this consignment',\n    packagesRegionLabel: 'Packages summary'",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:8-10, template.njk:19-25",
+          "quote": "{% if commodityTotals.packages is number %}\n            <p class=\"app-commodity-total__value\">{{ commodityTotals.packages }}</p>\n          {% endif %}",
           "confidence": "verbatim",
+          "note": "Copy: `packagesLabel: 'Packages/boxes', packagesCaption: 'Total number of packages in this consignment', packagesRegionLabel: 'Packages summary'`. The animals box has no such condition.",
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p5-009",
-          "statement": "The animals total on the overview is the sum of every commodity line's number of animals, and the packages total the sum of every line's number of packages.",
+          "id": "repo-frontend-p5-086",
+          "statement": "The animals total is the sum of the number of animals over the commodity lines that have one answered, and reads 0 when no line has one.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:102-111",
-          "quote": "const buildCommodityTotals = (answers, evaluation) => {\n  const lines = state.collectionView(answers, ['commodityLines'], evaluation)\n  return {\n    animals: sumOverLines(lines, 'numberOfAnimalsQuantity'),\n    packages: sumOverLines(lines, 'numberOfPackages')\n  }\n}",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:102-108, with commodities/lines.js totalAnimalCount",
+          "quote": "animals: totalAnimalCount(lines) ?? 0,",
           "confidence": "verbatim",
-          "note": "mechanism: adds up the commodity lines' numberOfAnimalsQuantity and numberOfPackages answers for display on the overview.",
+          "note": "mechanism: adds up the commodity lines' numberOfAnimalsQuantity answers for display; totalAnimalCount returns nothing when no line carries an answered count, which the hub shows as 0.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-087",
+          "statement": "The packages total reads 0 when the notification has no commodity line, is the sum of the number of packages over the lines that have one answered, and is blank (no figure) when lines exist but none has a number of packages.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:102-108, with commodities/lines.js totalPackageCount",
+          "quote": "packages: lines.length === 0 ? 0 : totalPackageCount(lines)",
+          "confidence": "verbatim",
+          "note": "mechanism: adds up the commodity lines' numberOfPackages answers; totalPackageCount returns nothing when no line has an answered count, and the template then shows no figure.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-010",
-          "statement": "A commodity line whose number of animals or number of packages is blank or not a number counts as zero in the overview totals rather than breaking the page.",
+          "statement": "A commodity line whose number of animals or number of packages is answered but not a number contributes zero to the overview totals rather than breaking the page.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:97-100",
-          "quote": "const toCount = (value) => {\n  const count = Number((value ?? '').toString().trim())\n  return Number.isFinite(count) ? count : 0\n}",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js countOf",
+          "quote": "const countOf = (value) => {\n  const count = Number((value ?? '').toString().trim())\n  return Number.isFinite(count) ? count : 0\n}",
           "confidence": "verbatim",
-          "note": "mechanism: coerces a commodity line's count answer to a number for the overview totals.",
+          "note": "mechanism: coerces a commodity line's count answer to a number for the overview totals. A blank count is now left out of the total rather than counted as zero (see repo-frontend-p5-087).",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-011",
           "statement": "Both totals read 0 on a notification where no commodity has been added.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:462-473",
-          "quote": "test('both boxes read 0 before a commodity is added', async ({ page }) => {\n    await startNotification(page)\n\n    await expect(\n      page.getByRole('heading', {\n        level: 2,\n        name: copy.commodityTotals.heading\n      })\n    ).toBeVisible()\n\n    await expectTotalBoxes(page, '0', '0')\n  })",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:464-475",
+          "quote": "test('both boxes read 0 before a commodity is added', async ({ page }) => {",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-089",
+          "statement": "When a commodity is chosen but its number of animals and number of packages are not yet given, the Animals box reads 0 and the Packages/boxes box shows no figure, only its label and caption.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:541-547, helper at :90-116",
+          "quote": "test('the Packages/boxes region shows no figure, and Animals reads 0, on a notification whose line holds no number of packages', async ({",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14784,8 +14824,8 @@
           "id": "repo-frontend-p5-012",
           "statement": "Each totals box reads in the order number, then label, then caption, with the \"Your commodities\" heading at level 2 and each box's label at level 3.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:475-500, with the helper at :94-113",
-          "quote": "test('each box reads as the number, then the label, then the caption', async ({\n    page\n  }) => {",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:477-502, with the helper at :90-116",
+          "quote": "test('each box reads as the number, then the label, then the caption', async ({",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14793,7 +14833,7 @@
           "id": "repo-frontend-p5-013",
           "statement": "The totals boxes hold no link and no button: they report numbers and lead nowhere.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:502-509",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:504-511",
           "quote": "test('the boxes hold no link and no button', async ({ page }) => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14802,8 +14842,8 @@
           "id": "repo-frontend-p5-014",
           "statement": "On a phone-width screen the two totals boxes stack one above the other and the overview has no horizontal overflow.",
           "kind": "non-functional",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:511-525",
-          "quote": "test('the boxes stack with no horizontal overflow on a small screen', async ({\n    page\n  }) => {",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:513-527",
+          "quote": "test('the boxes stack with no horizontal overflow on a small screen', async ({",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14811,7 +14851,7 @@
           "id": "repo-frontend-p5-015",
           "statement": "Below the commodity totals the overview shows a section headed \"Notification task list\" at level 2.",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:18, template.njk:28-29, hub.fit.spec.js:151-163",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:18, template.njk:30-31, hub.fit.spec.js:154-166",
           "quote": "taskListHeading: 'Notification task list',",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14820,18 +14860,18 @@
           "id": "repo-frontend-p5-082",
           "statement": "The task list is grouped into five numbered sections headed, in order, \"1. About the consignment\", \"2. Description of the goods\", \"3. Transport and arrival\", \"4. Documents\" and \"5. Addresses\", with nothing after them.",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:19-25, hub.fit.spec.js:151-163",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:19-25, hub.fit.spec.js:154-166",
           "quote": "groups: {\n    'about-the-consignment': '1. About the consignment',\n    'description-of-the-goods': '2. Description of the goods',\n    'transport-and-arrival': '3. Transport and arrival',\n    documents: '4. Documents',\n    'consignment-parties': '5. Addresses'\n  },",
           "confidence": "verbatim",
-          "note": "The fit test is titled 'the task list is headed \"Notification task list\" over the five numbered design sections in order, with nothing after them'. The fifth group's heading is \"5. Addresses\" while the task row inside it is titled \"Consignment addresses\". There is no contact address section.",
+          "note": "The fifth group's heading is \"5. Addresses\" while the task row inside it is titled \"Consignment addresses\". There is no contact address section.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-017",
           "statement": "Each section heading is rendered at level 3 inside its own named region, and each region holds exactly one task list.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:31-40, hub.fit.spec.js:165-183",
-          "quote": "{% for group in groups %}\n      <section aria-labelledby=\"{{ group.id }}-heading\">\n        <h3 class=\"govuk-heading-m\" id=\"{{ group.id }}-heading\">{{ group.caption }}</h3>\n        {{ govukTaskList({\n          idPrefix: group.id,\n          items: group.items,\n          classes: \"app-task-list govuk-!-margin-bottom-8\"\n        }) }}",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:33-42, hub.fit.spec.js:168-186",
+          "quote": "{% for group in groups %}\n      <section aria-labelledby=\"{{ group.id }}-heading\">\n        <h3 class=\"govuk-heading-m\" id=\"{{ group.id }}-heading\">{{ group.caption }}</h3>",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14839,7 +14879,7 @@
           "id": "repo-frontend-p5-018",
           "statement": "A journey section that owns no task row is not shown on the overview at all, which is why the start and review sections have no heading there.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:83-95",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:88-100",
           "quote": "journeySections()\n    .map((section) => ({ section, rows: taskRowsOfSection(section) }))\n    .filter(({ rows }) => rows.length > 0)",
           "confidence": "inferred",
           "note": "The journey sections live in another part's flow/journey-flow.js; the hub's own copy names only the five that carry rows.",
@@ -14849,8 +14889,8 @@
           "id": "repo-frontend-p5-019",
           "statement": "The \"Main import reason\" task sits in the first section, \"1. About the consignment\".",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:180-182",
-          "quote": "await expect(\n      sectionRegion(page, 'about-the-consignment').getByRole('link')\n    ).toContainText([copy.rows.importReason.title])",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:183-185",
+          "quote": "sectionRegion(page, 'about-the-consignment').getByRole('link')\n    ).toContainText([copy.rows.importReason.title])",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14858,8 +14898,8 @@
           "id": "repo-frontend-p5-020",
           "statement": "The second section lists its tasks in the order \"Commodity details\", \"Identification details\", \"Additional details\".",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:279-291",
-          "quote": "await expect(\n      sectionRegion(page, 'description-of-the-goods').getByRole('link')\n    ).toHaveText([\n      copy.rows.consignmentDetails.title,\n      copy.rows.animalIdentification.title,\n      copy.rows.additionalDetails.title\n    ])",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:282-294",
+          "quote": "sectionRegion(page, 'description-of-the-goods').getByRole('link')\n    ).toHaveText([\n      copy.rows.consignmentDetails.title,\n      copy.rows.animalIdentification.title,\n      copy.rows.additionalDetails.title\n    ])",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14867,7 +14907,7 @@
           "id": "repo-frontend-p5-083",
           "statement": "The overview's task list holds eleven rows: origin, commodities, import reason, commodity details, identification details, additional details, arrival details, transit countries, transport details, documents and consignment addresses. There is no contact address task.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:27-71",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:30-75",
           "quote": "export const taskRows = [\n  { id: 'origin', pages: [originPage] },",
           "confidence": "verbatim",
           "note": "The eleven row ids in task-rows.js match the eleven keys of copy.rows in the hub's copy.en.js exactly; two of them (animalIdentification, transitCountries) are conditional and may be hidden.",
@@ -14937,6 +14977,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p11-003",
+          "statement": "A user reaches the arrival details page from the overview task list by the link \"Arrival details\".",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:45-47 with hub.fit.spec.js:220-222",
+          "quote": "await page\n      .getByRole('link', { name: copy.rows.arrivalDetails.title, exact: true })\n      .click()",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p5-029",
           "statement": "The transit countries task is titled \"Transit countries\".",
           "kind": "copy",
@@ -14967,7 +15016,7 @@
           "id": "repo-frontend-p5-032",
           "statement": "The consignment addresses task carries the hint \"Consignor or Exporter, Consignee, Importer and Place of Destination\", and it is the only task on the overview with a hint.",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:56, hub.fit.spec.js:293-312",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:56, hub.fit.spec.js:296-315",
           "quote": "hint: 'Consignor or Exporter, Consignee, Importer and Place of Destination'",
           "confidence": "verbatim",
           "note": "The fit test asserts the hint is the accessible description of that row's link, followed by the status word, and that every other row's link has only its status word as its accessible description.",
@@ -14986,7 +15035,7 @@
           "id": "repo-frontend-p5-035",
           "statement": "A task on the overview shows one of exactly two status words: a green \"Complete\" tag or a blue \"To do\" tag.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:36-44, copy/copy.en.js:14-17",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:41-46, copy/copy.en.js:14-17",
           "quote": "const COMPLETE_TAG = {\n  tag: { text: copy.statuses.complete, classes: 'govuk-tag--green' }\n}\nconst TO_DO_TAG = {\n  tag: { text: copy.statuses.toDo, classes: 'govuk-tag--blue' }\n}",
           "confidence": "verbatim",
           "note": "The copy file gives `complete: 'Complete'` and `toDo: 'To do'`.",
@@ -14996,7 +15045,7 @@
           "id": "repo-frontend-p5-036",
           "statement": "A task reads \"Complete\" only when every answer it covers is given and none of its stored answers is invalid; anything else, including a part-answered or not-applicable task that is still shown, reads \"To do\".",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:43-44 and :118",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:48-49 and :115",
           "quote": "const statusTag = (status, invalid) =>\n  status === FULFILLED && !invalid ? COMPLETE_TAG : TO_DO_TAG",
           "confidence": "verbatim",
           "note": "mechanism: chooses a task-list tag from the row's computed status and the set of rows whose stored answers no longer validate (invalidRowIds).",
@@ -15006,7 +15055,7 @@
           "id": "repo-frontend-p5-037",
           "statement": "The overview never shows a task as unavailable: no \"Cannot start yet\" status is rendered, and every task shown reads Complete or To do.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:391-414, with the helper at :48-54",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:394-417, with the helper at :44-50",
           "quote": "test('leads the secondary Return to dashboard button, with no task shut as Cannot start yet', async ({",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15015,17 +15064,17 @@
           "id": "repo-frontend-p5-038",
           "statement": "Every task on the overview is a link to its first open page, and that link carries the overview as the page's return trail (?from=overview).",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:46 and :57-61",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:51 and :62-66",
           "quote": "const fromOverview = (href) => withTrail(href, [TRAIL_START.overview])",
           "confidence": "verbatim",
-          "note": "shared/trail.js:12-16 gives TRAIL_START.overview the value 'overview', so the query reads ?from=overview, as the fit spec's href assertions show.",
+          "note": "The fit spec's href assertions read ?from=overview (hub.fit.spec.js:346, :386).",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-039",
           "statement": "A conditional task is hidden from the overview when it does not apply to the notification or when none of its pages can be opened yet.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:51-55 and :73-75",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:56-60 and :78-80",
           "quote": "const isHiddenRow = (row, status, scope) =>\n  row.conditional && (status === NA || !somePageOpens(row, scope))",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15034,17 +15083,17 @@
           "id": "repo-frontend-p5-040",
           "statement": "The identification details task and the transit countries task are the only conditional tasks, so they are the only two that can be absent from the overview.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:54-63",
-          "quote": "    id: 'animalIdentification',\n    pages: [animalIdentificationPage],\n    parts: [{ collection: 'commodityLines', only: ['animalIdentifiers'] }],\n    conditional: true,\n    applies: hasAnyCommodityLine\n  },",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:57-67",
+          "quote": "    conditional: true,\n    applies: hasAnyCommodityLine,",
           "confidence": "verbatim",
-          "note": "The transit countries row is `{ id: 'transitCountries', pages: [transitCountriesPage], conditional: true }` at :63, with no `applies`, so it is hidden only while its page's gate is shut; the gate itself lives in the transport feature, another part.",
+          "note": "The transit countries row is `{ id: 'transitCountries', pages: [transitCountriesPage], conditional: true }` at :67, with no `applies`, so it is hidden only while its page's gate is shut; the gate itself lives in the transport feature, another part.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-041",
           "statement": "While no commodity has been chosen the identification details task is absent from the overview, and the \"2. Description of the goods\" heading is still shown.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:250-263",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:253-266",
           "quote": "test('overview: when no commodity is chosen, the animal identification row is absent', async ({",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15053,16 +15102,26 @@
           "id": "repo-frontend-p5-042",
           "statement": "Once a commodity that carries identifiers is chosen, the identification details task appears on the overview as a link.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:265-277",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:268-280",
           "quote": "test('overview: when a commodity carrying identifiers is chosen, the animal identification row appears', async ({",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-043",
+          "statement": "On a newly started notification the origin task already reads \"Complete\" while the commodities and commodity details tasks read \"To do\", and each is a link.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:123-152",
+          "quote": "test('renders navigation copy and the task statuses of a newly entered journey', async ({",
+          "confidence": "verbatim",
+          "note": "The same test asserts the Overview heading and all five section headings are visible.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-084",
           "statement": "Nine tasks can be opened from the overview before any commodity is chosen: origin, commodities, import reason, commodity details, additional details, arrival details, transport details, consignment addresses and documents, and each shown task reads Complete or To do.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:185-210",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:188-213",
           "quote": "const openFromTheStart = [\n      copy.rows.origin,\n      copy.rows.commodities,\n      copy.rows.importReason,\n      copy.rows.consignmentDetails,\n      copy.rows.additionalDetails,\n      copy.rows.arrivalDetails,\n      copy.rows.transporter,\n      copy.rows.addresses,\n      copy.rows.documents\n    ]",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15071,36 +15130,47 @@
           "id": "repo-frontend-p5-045",
           "statement": "The commodity details task links to the consignment-details page, and while no commodity is chosen opening it leads the trader to the \"What are you importing?\" question instead.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:233-248 and :335-350",
-          "quote": "await expect(\n      details.getByRole('link', { name: copy.rows.consignmentDetails.title })\n    ).toHaveAttribute('href', /\\/consignment-details\\?from=overview$/)",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:236-251 and :338-353",
+          "quote": "test('the commodity details task opens the commodity question while nothing is chosen', async ({",
           "confidence": "verbatim",
+          "note": "The link's href is asserted as /\\/consignment-details\\?from=overview$/ at :344-346.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-046",
           "statement": "Opening the arrival details task from the overview with only the country of origin answered shows the port of entry question, and saving it with Save and continue leads on to the \"What are you importing?\" commodity search.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:212-231",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:215-234",
           "quote": "test('saving arrival details with only the country of origin answered opens What are you importing?', async ({",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-047",
+          "statement": "Leaving a question page with \"Cancel and return to overview\" returns the trader to the overview with the answers unsaved, so the commodity details task still reads \"To do\" while the commodities task reads \"Complete\".",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:80-86 and :338-353",
+          "quote": "  await page\n    .getByRole('link', { name: sharedCopy.saveActions.cancelAndReturnToHub })\n    .click()\n  await expectHub(page)",
+          "confidence": "verbatim",
+          "note": "shared/copy.en.js gives cancelAndReturnToHub the words 'Cancel and return to overview'.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-048",
           "statement": "Saving a question page with \"Save and return to overview\" returns the trader to the overview, and the task whose answers were saved then reads \"Complete\" while the other tasks keep their statuses.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:76-82 and :352-366",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:72-78 and :355-369",
           "quote": "test('reads Complete once the numbers are saved, leaving the other rows alone', async ({",
           "confidence": "verbatim",
-          "note": "shared/copy.en.js:63 gives saveAndReturnToHub the words 'Save and return to overview'.",
+          "note": "shared/copy.en.js gives saveAndReturnToHub the words 'Save and return to overview'.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-049",
           "statement": "A task's completeness is measured over the answers assigned to it, so the commodities task ignores each commodity line's identifiers, number of animals and number of packages.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:29-42",
-          "quote": "    id: 'commodities',\n    pages: [commoditiesPage],\n    parts: [\n      {\n        collection: 'commodityLines',\n        except: [\n          'animalIdentifiers',\n          'numberOfAnimalsQuantity',\n          'numberOfPackages'\n        ]\n      }\n    ]",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:32-45",
+          "quote": "        except: [\n          'animalIdentifiers',\n          'numberOfAnimalsQuantity',\n          'numberOfPackages'\n        ]",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -15108,16 +15178,35 @@
           "id": "repo-frontend-p5-050",
           "statement": "The commodity details task is complete when every commodity line has its number of animals and number of packages, and nothing else.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:44-53",
-          "quote": "    id: 'consignmentDetails',\n    pages: [consignmentDetailsPage],\n    parts: [\n      {\n        collection: 'commodityLines',\n        only: ['numberOfAnimalsQuantity', 'numberOfPackages']\n      }\n    ]",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:47-56",
+          "quote": "        only: ['numberOfAnimalsQuantity', 'numberOfPackages']",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-088",
+          "statement": "The identification details task covers each commodity line's animal identifiers, and it does not apply at all while the notification has no commodity line.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:57-64",
+          "quote": "    parts: [{ collection: 'commodityLines', only: ['animalIdentifiers'] }],\n    conditional: true,\n    applies: hasAnyCommodityLine,",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p5-090",
+          "statement": "The identification details task stays short of complete until every commodity line of a commodity that is identified animal by animal has its number of animals, even when its identifiers are given.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:63 and :88-96, with commodities/lines.js everyIdentifyingLineHasAnimalCount",
+          "quote": "    extraAnswerGiven: everyIdentifyingLineHasAnimalCount",
+          "confidence": "verbatim",
+          "note": "rowStatus turns a fulfilled row whose extraAnswerGiven is false into IN_PROGRESS, which the hub renders as \"To do\". Which commodity codes are identified comes from services/commodities identifiedCommodityCodes, outside this part.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-052",
           "statement": "A single-species notification can reach the review with no animal identifier saved, and its identification details task still reads \"Complete\".",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:428-441",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:431-444",
           "quote": "test('a single-species notification reaches the review with no identifier saved', async ({",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15126,7 +15215,7 @@
           "id": "repo-frontend-p5-053",
           "statement": "The consignment addresses task covers two pages, the addresses page and the CPH number page, and stays short of complete until every addressable animal has a permanent address even when both pages' answers are given.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:66-70, with rowStatus at :84-92",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:70-74, with rowStatus at :88-96",
           "quote": "    id: 'addresses',\n    pages: [addressesPage, cphNumberPage],\n    extraAnswerGiven: everyAddressableAnimalHasPermanentAddress",
           "confidence": "verbatim",
           "note": "rowStatus turns a fulfilled row whose extraAnswerGiven is false into IN_PROGRESS, which the hub renders as the \"To do\" tag.",
@@ -15136,7 +15225,7 @@
           "id": "repo-frontend-p5-054",
           "statement": "A task that does not apply to the notification is reported as not applicable rather than as part-answered, which is what lets a conditional task be hidden.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:84-92",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:88-91",
           "quote": "export const rowStatus = (row, answers, inScope, evaluation) => {\n  if (!rowApplies(row, answers, evaluation)) {\n    return NA\n  }",
           "confidence": "verbatim",
           "note": "mechanism: computes a task row's status from its assigned answers, the notification's scope and the obligation evaluation.",
@@ -15146,7 +15235,7 @@
           "id": "repo-frontend-p5-055",
           "statement": "The overview ends with two buttons in order: a primary \"Review and submit\" and a secondary \"Return to dashboard\".",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:12-13, template.njk:43-54, hub.fit.spec.js:391-414",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:12-13, template.njk:45-56, hub.fit.spec.js:394-417",
           "quote": "reviewAndSubmit: 'Review and submit',\n  returnToDashboard: 'Return to dashboard',",
           "confidence": "verbatim",
           "note": "The fit test also measures the first against the GOV.UK primary button style and the second against govuk-button--secondary.",
@@ -15156,7 +15245,7 @@
           "id": "repo-frontend-p5-056",
           "statement": "\"Review and submit\" leads to the notification view at /notifications/{journeyId}/notification-view?from=overview.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:48-49, hub.fit.spec.js:374-389",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:53-54, hub.fit.spec.js:377-392",
           "quote": "const reviewHref = (journeyId) =>\n  fromOverview(pagePath(journeyId, notificationViewPage.slug))",
           "confidence": "verbatim",
           "note": "The fit test asserts the href matches /\\/notifications\\/[^/]+\\/notification-view\\?from=overview$/.",
@@ -15166,7 +15255,7 @@
           "id": "repo-frontend-p5-057",
           "statement": "\"Review and submit\" opens the review whatever state the notification is in: with only the country of origin answered it reaches the draft review, and it does so again once every answer section is complete.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:374-389 and :416-426",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:377-392 and :419-429",
           "quote": "test('opens the review from a notification with only the origin answered', async ({",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15175,58 +15264,38 @@
           "id": "repo-frontend-p5-058",
           "statement": "The overview shows nothing to say a notification is ready to review: there is no readiness banner, no progress count and no change to the Review and submit button when every task reads Complete.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:1-55 and controller.js:120-130",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:1-57 and controller.js:117-127",
           "quote": "",
           "confidence": "gap",
-          "note": "Looked in the hub template (which renders only the heading, the totals section, the task list and the two buttons), in the handler's view model (pageTitle, heading, copy, sharedCopy, journeyStrip, commodityTotals, groups, reviewHref, dashboardHref) and in the hub copy file; none holds a readiness state. The review page's own gate, readyForCheckYourAnswers, sits in another part's flow.",
+          "note": "Looked in the hub template (heading, totals section, task list and the two buttons only), in the handler's view model (pageTitle, heading, copy, sharedCopy, journeyStrip, commodityTotals, groups, reviewHref, dashboardHref) and in the hub copy file; none holds a readiness state.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-059",
           "statement": "\"Return to dashboard\" leads to the set's own notification list at the set base, and clicking it takes the trader there.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:129, hub.fit.spec.js:314-327",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:126, hub.fit.spec.js:317-330",
           "quote": "dashboardHref: dashboardPath()",
           "confidence": "verbatim",
-          "note": "shared/paths.js:15 gives `dashboardPath = () => setBase()`; the fit test asserts the button's href is the set base and that clicking it lands there.",
+          "note": "shared/paths.js gives `dashboardPath = () => setBase()`; the fit test asserts the button's href is the set base and that clicking it lands there.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-060",
           "statement": "The overview has no back link.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:314-319",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:322",
           "quote": "await expect(backLink(page)).toHaveCount(0)",
           "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-frontend-p5-061",
-          "statement": "The overview shows the shared journey strip for the notification, so its reference and status are on the page.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.js:125, template.njk:1",
-          "quote": "journeyStrip: journeyStrip(journey),",
-          "confidence": "inferred",
-          "note": "The template extends shared/layout.njk, which renders the strip; the strip's own copy ('Draft', 'Submitted' and the rest) belongs to the shared layout part. The notification-actions fit spec reads 'Draft' off a copied notification's overview.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p5-062",
           "statement": "The overview has no serious or critical accessibility violations, whether nothing but the origin is answered, the notification is part complete, or the commodity totals are showing.",
           "kind": "non-functional",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:349, :443-453 and :526-536",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/hub.fit.spec.js:352, :446-456 and :529-539",
           "quote": "await expectNoSeriousOrCriticalViolations(page, 'Hub with commodity totals')",
           "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-frontend-p5-080",
-          "statement": "The overview carries no caption above its heading: the page opens straight on the \"Overview\" H1.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/template.njk:5-7",
-          "quote": "{% block journeyContent %}\n  <h1 class=\"govuk-heading-xl\">{{ heading }}</h1>",
-          "confidence": "gap",
-          "note": "Looked at the hub template's journeyContent block (nothing before the H1), the handler's view model (no caption key, controller.js:120-130), the hub copy file (no caption key) and shared/layout.njk (which holds no caption). The set's question pages take a section caption from the journey flow, which is another part.",
           "origin": "extract"
         },
         {
@@ -15236,16 +15305,7 @@
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.cy.js:2-63 against copy/copy.en.js:1-62",
           "quote": "title: 'Trosolwg',",
           "confidence": "verbatim",
-          "note": "Both files hold title, commodityTotals (heading, animalsLabel, animalsCaption, animalsRegionLabel, packagesLabel, packagesCaption, packagesRegionLabel), reviewAndSubmit, returnToDashboard, statuses (complete, toDo), taskListHeading, groups (the five section ids) and rows (the eleven row ids, with hint only under addresses). The Welsh file is headed 'MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.'",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-frontend-p11-003",
-          "statement": "A user reaches the arrival details page from the overview task list by the link \"Arrival details\".",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:45-47 with hub.fit.spec.js:217-223",
-          "quote": "arrivalDetails: {\n      title: 'Arrival details'\n    } … await page\n      .getByRole('link', { name: copy.rows.arrivalDetails.title, exact: true })\n      .click()",
-          "confidence": "verbatim",
+          "note": "Both files hold title, commodityTotals (seven keys), reviewAndSubmit, returnToDashboard, statuses (complete, toDo), taskListHeading, groups (the five section ids) and rows (the eleven row ids, with hint only under addresses). The Welsh file is headed 'MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.'",
           "origin": "extract"
         }
       ]
@@ -15807,7 +15867,7 @@
           "id": "repo-plantsfrontend-p2-060",
           "statement": "The consignor row is conditional: it is hidden from a potato notification's hub altogether and shown for plants for planting and wood and cut trees.",
           "kind": "rule",
-          "ref": "flow/task-rows.js:35, flow/task-rows.test.js:246-257, hub.fit.spec.js:177-203",
+          "ref": "flow/task-rows.js:35, flow/task-rows.test.js:246-257, features/hub/controller.test.js:390-399, hub.fit.spec.js:177-203",
           "quote": "{ id: 'consignor', pages: [consignorPage], conditional: true },",
           "confidence": "verbatim",
           "note": "hub.fit.spec.js checks the row count is 0 for potatoes and that it reads Cannot start yet for the other two types.",
@@ -15958,17 +16018,17 @@
           "ref": "features/hub/controller.test.js:81-91, hub.fit.spec.js:81-96, features/hub/copy/copy.en.js:1-28",
           "quote": "",
           "confidence": "gap",
-          "note": "Looked in the hub controller, its unit tests, its fit spec and both copy files. The submitted and amending states are reached through the action slugs part 1 claims and the pages parts 3 to 11 claim.",
+          "note": "Looked in the hub controller, its unit tests, its fit spec and both copy files. The submitted and amending states are reached through the action slugs part 1 claims and the pages parts 3 to 12 claim.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p2-135",
           "statement": "Each time the entry guard sends a trader to the commodity type page it counts one journey.entry.redirect event in the service's metrics, and it counts none when it lets the notification through.",
           "kind": "non-functional",
-          "ref": "flow/entry-guard.js:68, entry-guard.test.js:195-215",
+          "ref": "flow/entry-guard.js:68, entry-guard.test.js:190-210",
           "quote": "countEventInBackground('journey.entry.redirect')",
           "confidence": "verbatim",
-          "note": "New since the last extract. The test asserts the metric's recorded values are [1] for a notification with no entered answer and [] for one holding commodityType 'potatoes'.",
+          "note": "The test asserts the metric's recorded values are [1] for a notification with no entered answer and [] for one holding commodityType 'potatoes'.",
           "origin": "extract"
         },
         {
@@ -16007,7 +16067,7 @@
           "ref": "features/hub/controller.test.js:50-64",
           "quote": "contentColumnClass: SURFACES.form",
           "confidence": "verbatim",
-          "note": "SURFACES lives in shared/kit.js, which part 13 claims; this records only that the hub uses the form surface.",
+          "note": "SURFACES lives in shared/kit.js, which part 14 claims; this records only that the hub uses the form surface.",
           "origin": "extract"
         },
         {
@@ -16017,17 +16077,54 @@
           "ref": "features/hub/controller.test.js:81-86",
           "quote": "expect(view.context.sharedCopy.layout.serviceName).toBe(\n      'Import notification service'\n    )",
           "confidence": "verbatim",
-          "note": "The string lives in the shared copy, which part 13 claims; the hub test pins it on this page.",
+          "note": "The string lives in the shared copy, which part 14 claims; the hub test pins it on this page.",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p2-067-m1",
-          "statement": "Once the origin is named, the contact row opens at consignment/contact/select showing Not yet started until a contact address is picked.",
+          "id": "repo-plantsfrontend-p2-144",
+          "statement": "Once the commodity type is saved, Overview shows all four group regions, the Check and submit group included, even though its single row cannot start yet.",
           "kind": "behaviour",
-          "ref": "features/hub/controller.test.js:434-443, flow/task-rows.test.js:274-275",
-          "quote": "href: `${SET_BASE}/notifications/${journeyId}/consignment/contact/select?from=overview`,\n          status: {\n            tag: {\n              text: copy.statuses.notYetStarted,",
+          "ref": "features/hub/hub.fit.spec.js:113-123, controller.js:135-139",
+          "quote": "await expect(taskListRegion(page).getByRole('region')).toHaveCount(\n      RENDERED_GROUP_IDS.length\n    )",
           "confidence": "verbatim",
-          "note": "Claim 067 gives only the blocked and Completed states; task-rows.test.js:275 gives NOT_STARTED with nothing answered.",
+          "note": "RENDERED_GROUP_IDS holds the four group ids; the review group is always built with one item, so the group filter never drops it.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-145",
+          "statement": "Each hub group's rows render as a GOV.UK task list whose ids are prefixed with the group's id.",
+          "kind": "constraint",
+          "ref": "features/hub/template.njk:12-19",
+          "quote": "{{ govukTaskList({\n          idPrefix: group.id,\n          items: group.items,\n          classes: \"govuk-!-margin-bottom-8\"\n        }) }}",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-146",
+          "statement": "The hub's H1 is extra-large, the task-list heading is a large second-level heading and each group caption is a medium third-level heading.",
+          "kind": "constraint",
+          "ref": "features/hub/template.njk:6, :9 and :13",
+          "quote": "<h1 class=\"govuk-heading-xl\">{{ heading }}</h1>",
+          "confidence": "verbatim",
+          "note": "The second- and third-level headings carry govuk-heading-l and govuk-heading-m.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-147",
+          "statement": "Every English copy string of the hub and of the section captions has a Welsh counterpart, enforced by a copy test on each.",
+          "kind": "constraint",
+          "ref": "features/hub/copy/copy.test.js:10, flow/section-captions/copy/copy.test.js:8",
+          "quote": "itHoldsCopyAtEveryLeaf(copy, cy)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-032-m1",
+          "statement": "The hub's group captions are exactly the flow sections whose task rows open on one of their pages, in flow order, plus check-and-submit last: a section with no task row gets no caption.",
+          "kind": "constraint",
+          "ref": "features/hub/copy/copy.test.js:30-42",
+          "quote": "it('Should caption every group the controller renders, and no other', () => {",
+          "confidence": "verbatim",
           "origin": "missed"
         }
       ]
@@ -16044,9 +16141,19 @@
           "id": "repo-tests-p3-066",
           "statement": "The live-animals overview page is the notification's root address, /live-animals/notifications/<reference>, and its H1 is \"Overview\".",
           "kind": "copy",
-          "ref": "page-objects/animals/overview-page.ts:5-11 with page-objects/shared/base-page.ts:333-336",
+          "ref": "page-objects/animals/overview-page.ts:5-11 with page-objects/shared/base-page.ts:341-344",
           "quote": "super(page, '');  /  return this.page.getByRole('heading', { level: 1, name: 'Overview' });",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p3-156",
+          "statement": "The overview page also holds regions named \"Animals summary\" and \"Packages summary\", and its task list's sections are regions inside the \"Notification task list\" region.",
+          "kind": "copy",
+          "ref": "page-objects/animals/overview-page.ts:17-27",
+          "quote": "return this.region('Animals summary');  /  return this.region('Packages summary');  /  return this.taskListRegion.getByRole('region');",
+          "confidence": "inferred",
+          "note": "Inferred from the page object read as context in this part; the overview specs that assert them sit in another part.",
           "origin": "extract"
         }
       ]

@@ -1,516 +1,566 @@
 {
   "source": "repo:insbackend",
-  "extractHash": "26aaca2f6d04489d5eafa19fa266cb2cfed0f761d6b3306d165691fda1b098ff",
+  "extractHash": "2821d518e6281760d75e1fd424ac877766bfcfb8bbaedb66396a90e00bbd27a7",
   "verdicts": [
     {
       "id": "repo-insbackend-p1-001",
       "holds": true,
-      "reason": "AggregatedNotification.java:13 has @Document(collection = \"notifications\"); one document per aggregate id follows from @Id on aggregateId."
+      "reason": "AggregatedNotification.java:13 has @Document(collection = \"notifications\"); one document per aggregateId (@Id)."
     },
     {
       "id": "repo-insbackend-p1-002",
       "holds": true,
-      "reason": "application.yml:33 reads database: ${MONGO_DATABASE:trade-imports-ins-backend}."
+      "reason": "application.yml:33 reads database: ${MONGO_DATABASE:trade-imports-ins-backend} verbatim."
     },
     {
       "id": "repo-insbackend-p1-003",
       "holds": true,
-      "reason": "AggregatedNotification.java:26-27 @Id private String aggregateId; NotificationUpsertService.java:28 reads body aggregateId and :79 setOnInsert(\"_id\", aggregateId)."
+      "reason": "AggregatedNotification.java:26-27 @Id String aggregateId; NotificationUpsertService.java:33 reads body aggregateId and :84 .setOnInsert(\"_id\", aggregateId)."
     },
     {
       "id": "repo-insbackend-p1-004",
       "holds": true,
-      "reason": "AggregatedNotification.java:29 private long aggregateVersion; NotificationUpsertService.java:29 reads it and :80 sets it on every applied update."
+      "reason": "AggregatedNotification.java:29 private long aggregateVersion; NotificationUpsertService.java:34 reads it, :85 sets it on every applied update."
     },
     {
       "id": "repo-insbackend-p1-005",
       "holds": true,
-      "reason": "NotificationUpsertService.java:48 reads exchangedDocument.identifier, set at :84 when present; GBN-AG-26-001 is the value the integration test stores."
+      "reason": "NotificationUpsertService.java:53 reads exchangedDocument.identifier, :89 sets referenceNumber; the example GBN-AG-26-001 is in NotificationSqsListenerIT.java:43."
     },
     {
       "id": "repo-insbackend-p1-006",
       "holds": true,
-      "reason": "NotificationUpsertService.java:38 reads organisationId and :83 sets it unconditionally."
+      "reason": "NotificationUpsertService.java:43 reads top-level organisationId and :88 sets it unconditionally on every applied update."
     },
     {
       "id": "repo-insbackend-p1-007",
       "holds": true,
-      "reason": "NotificationUpsertService.java:49 copies notificationStatusCode as text, set at :85; AggregatedNotification.java:35 types it as String with no mapping or validation."
+      "reason": "NotificationUpsertService.java:54 reads notificationStatusCode via text() and :90 sets it as-is; AggregatedNotification.java:35 types it String. No mapping or validation in the file."
     },
     {
       "id": "repo-insbackend-p1-008",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:44 asserts status DRAFT and :168 hasValue(\"SUBMITTED\"); the events send these as notificationStatusCode (:217, :231, :253)."
+      "reason": "NotificationSqsListenerIT.java:44 asserts status DRAFT and :198 hasValue(\"SUBMITTED\") after a NotificationSubmitted event."
     },
     {
       "id": "repo-insbackend-p1-009",
       "holds": true,
-      "reason": "Gap confirmed: status is a plain String, OutboxEventType lists event types not statuses, and the workspace page says the schema is not defined in this repo. The page names DELETED only as an exclusion, not as a list."
+      "reason": "Gap confirmed: status is a String with no enum in AggregatedNotification or the upsert service; the workspace page Integrations text says the schema is not defined in this repo. Only DELETED is named, in the workspace page, and no doc lists the full set."
     },
     {
       "id": "repo-insbackend-p1-010",
       "holds": true,
-      "reason": "docs/repos/trade-imports-ins-backend.md line 15 says 'Notifications with status `DELETED` are excluded.'; the inference that DELETED arrives as notificationStatusCode is sound."
+      "reason": "docs/repos/trade-imports-ins-backend.md:15 says 'Notifications with status `DELETED` are excluded.' The inference that DELETED arrives as notificationStatusCode is sound: the ingest side has no other status source."
     },
     {
       "id": "repo-insbackend-p1-011",
       "holds": true,
-      "reason": "NotificationUpsertService.java:52-53 reads specifiedConsignment.originCountry.code.value; set at :86. GB and ES are the test values."
+      "reason": "NotificationUpsertService.java:57-58 reads specifiedConsignment.originCountry.code.value, :91 sets it; GB and ES are the values in NotificationSqsListenerIT.java:45,80."
     },
     {
       "id": "repo-insbackend-p1-012",
       "holds": true,
-      "reason": "NotificationUpsertService.java:24 constant \"106\", :125-132 picks the identifier of the sub-division whose functionTypeCode.content is 106; architecture.md:60 names it UNCL3227 'Region of origin'."
+      "reason": "NotificationUpsertService.java:26 LOCATION_FUNCTION_SUBDIVISION_OF_ORIGIN = \"106\", :144-151 picks the sub-division whose functionTypeCode.content is 106; architecture.md:71 names UNCL3227 'Region of origin'; ES-CN in the IT at :81."
     },
     {
       "id": "repo-insbackend-p1-013",
       "holds": true,
-      "reason": "architecture.md:60 quote verbatim; the loop at NotificationUpsertService.java:126-130 matches by function, not index."
+      "reason": "architecture.md:71 quote verbatim; the loop at NotificationUpsertService.java:145-149 matches by function code, not index."
     },
     {
       "id": "repo-insbackend-p1-014",
       "holds": true,
-      "reason": "architecture.md:60 and :80 say INS does not store a region of origin code; no regionOfOriginCode field on the document."
+      "reason": "architecture.md:71 quote verbatim, and :91 says regionOfOriginCode is not stored; the document has no such field."
     },
     {
       "id": "repo-insbackend-p1-015",
       "holds": true,
-      "reason": "NotificationUpsertService.java:120-121 unsets originCountrySubdivisionCode when originCountry is present and no subdivision found; architecture.md:61 quote verbatim."
+      "reason": "NotificationUpsertService.java:139-140 unsets originCountrySubdivisionCode when originCountry is present and no subdivision found; architecture.md:72 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-016",
       "holds": true,
-      "reason": "NotificationUpsertService.java:116-123 does nothing when both are null; architecture.md:61 quote verbatim."
+      "reason": "NotificationUpsertService.java:135-142 does nothing when both originCountry and the subdivision are null; architecture.md:72 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-017",
       "holds": true,
-      "reason": "NotificationUpsertService.java:64-66 takes includedConsignmentItem[0].includedTradeLineItem[0] and :102 its description[0]."
+      "reason": "NotificationUpsertService.java:69-71 takes includedConsignmentItem[0].includedTradeLineItem[0], and :121 description[0]."
     },
     {
       "id": "repo-insbackend-p1-018",
       "holds": true,
-      "reason": "NotificationUpsertService.java:106-111 falls back to commonName and logs aggregateId and aggregateVersion; architecture.md:82 quote verbatim."
+      "reason": "NotificationUpsertService.java:125-130 falls back to commonName and logs aggregateId and aggregateVersion at info; architecture.md:93 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-019",
       "holds": true,
-      "reason": "Sound inference from the index-0 paths at NotificationUpsertService.java:64-66; note starts with mechanism:."
+      "reason": "Sound inference: only path(0) of includedConsignmentItem and includedTradeLineItem is read (NotificationUpsertService.java:69-71). Note correctly starts with mechanism:."
     },
     {
       "id": "repo-insbackend-p1-020",
       "holds": true,
-      "reason": "NotificationUpsertService.java:58-62 reads mainCarriageLogisticsTransportMovement[0].arrivalEvent[0].scheduledOccurrenceDateTime and :73-75 parses it as an Instant and takes atZone(UTC).toLocalDate()."
+      "reason": "NotificationUpsertService.java:63-67 reads mainCarriageLogisticsTransportMovement[0].arrivalEvent[0].scheduledOccurrenceDateTime and :78-81 parses it as an Instant and takes .atZone(ZoneOffset.UTC).toLocalDate(). Handler code: it reshapes an instant to a day, so it would want a mechanism: note."
     },
     {
       "id": "repo-insbackend-p1-021",
       "holds": true,
-      "reason": "architecture.md:54 quote verbatim."
+      "reason": "architecture.md:65 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-022",
       "holds": true,
-      "reason": "LocalDateStringConverters.java:13-29 writes LocalDate.toString and parses back; registered in MongoConfig.java:65-70; architecture.md:53 quote verbatim."
+      "reason": "LocalDateStringConverters.java:13-29 write LocalDate.toString() and read LocalDate.parse; MongoConfig.java:71-76 registers both; architecture.md:64 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-023",
       "holds": true,
-      "reason": "architecture.md:53 quote verbatim."
+      "reason": "architecture.md:64 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-024",
       "holds": true,
-      "reason": "NotificationUpsertService.java:50 reads issueDateTime, :69-71 parses it as an Instant, :81 sets lastUpdated; architecture.md:55 quote verbatim."
+      "reason": "NotificationUpsertService.java:55 reads exchangedDocument.issueDateTime, :74-76 parses it, :86 sets lastUpdated; architecture.md:66 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-025",
       "holds": true,
-      "reason": "NotificationUpsertService.java:69-71 quote verbatim; Instant.now() when issueDateTime is absent. Note starts with mechanism:."
+      "reason": "NotificationUpsertService.java:74-76 quote verbatim: Instant.now() when issueDateTime is absent."
     },
     {
       "id": "repo-insbackend-p1-026",
       "holds": true,
-      "reason": "AggregatedNotification.java:25-40 declares exactly these ten fields; the absence of other fields is a sound inference from the class."
+      "reason": "AggregatedNotification.java:25-40 declares exactly these 10 fields. The classCode 01059900 is in the IT test event at NotificationSqsListenerIT.java:275 and is not read by the upsert. Sound inference."
     },
     {
       "id": "repo-insbackend-p1-027",
       "holds": true,
-      "reason": "NotificationUpsertService.java:84-89 set fields only when non-null and text() at :143-145 returns null for missing, blank or non-text nodes; :80-83 always set aggregateVersion, lastUpdated, organisationId. Note starts with mechanism:."
+      "reason": "NotificationUpsertService.java:83-94 sets the optional fields only when non-null, and text() at :162-164 returns null for missing, non-textual or blank nodes. Only aggregateVersion, lastUpdated and organisationId are set unconditionally (plus _id on insert)."
     },
     {
       "id": "repo-insbackend-p1-028",
       "holds": true,
-      "reason": "NotificationUpsertService.java:91-95 query _id is aggregateId and aggregateVersion lt incoming, one mongoTemplate.upsert; architecture.md:59 quote verbatim."
+      "reason": "NotificationUpsertService.java:96-101 query on _id and aggregateVersion lt incoming; architecture.md:70 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-029",
       "holds": true,
-      "reason": "NotificationUpsertService.java:95 mongoTemplate.upsert inserts when no document matches; setOnInsert of _id at :79."
+      "reason": "NotificationUpsertService.java:101 mongoTemplate.upsert with setOnInsert _id: no stored document means the query misses and a new one is inserted."
     },
     {
-      "id": "repo-insbackend-p1-030",
+      "id": "repo-insbackend-p1-149",
       "holds": true,
-      "reason": "Test name at NotificationUpsertServiceTest.java:148 verbatim; the service has no own staleness check, only the lt filter at :91-93."
+      "reason": "NotificationUpsertService.java:100-106 quote verbatim: DuplicateKeyException is caught, logged as stale and returns SKIPPED_STALE. Equal versions also fail lt, so duplicates are covered. Mechanism note present."
     },
     {
-      "id": "repo-insbackend-p1-031",
+      "id": "repo-insbackend-p1-150",
       "holds": true,
-      "reason": "Sound inference: query misses for a stale event while _id is fixed, so the upsert insert collides; NotificationErrorHandler.java:47-55 returns the unclassified throwable and :42-44 discards it. Quote is at NotificationUpsertService.java:92-93. Note starts with mechanism:."
+      "reason": "Info log at NotificationUpsertService.java:103-104 with aggregateId, incoming and stored version (storedVersion at :112-117); NotificationSqsListener.java:72 records skipped and returns normally, so the message is acknowledged; architecture.md:59 quote verbatim."
+    },
+    {
+      "id": "repo-insbackend-p1-151",
+      "holds": true,
+      "reason": "NotificationUpsertService.java:108 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-032",
       "holds": true,
-      "reason": "NotificationUpsertService.java:31-33 quote verbatim."
+      "reason": "NotificationUpsertService.java:36-38 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-033",
       "holds": true,
-      "reason": "NotificationUpsertService.java:29 defaults a missing version to -1 and :34-36 throws; quote verbatim."
+      "reason": "NotificationUpsertService.java:34 asLong(-1) for missing, :39-41 throws for negative; quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-034",
       "holds": true,
-      "reason": "NotificationUpsertService.java:38-42 quote verbatim; text() treats blank as missing."
+      "reason": "NotificationUpsertService.java:43-47 quote verbatim; text() also returns null for blank or non-text values."
     },
     {
       "id": "repo-insbackend-p1-035",
       "holds": true,
-      "reason": "NotificationUpsertService.java:70 parses issueDateTime with Instant.parse and :134-141 throws SqsNonRetryableException on failure."
+      "reason": "NotificationUpsertService.java:153-160 Instant.parse with DateTimeParseException rethrown as SqsNonRetryableException; used for issueDateTime at :75."
     },
     {
       "id": "repo-insbackend-p1-036",
       "holds": true,
-      "reason": "Test name at NotificationUpsertServiceTest.java:138 verbatim; Instant.parse at :74 rejects a bare date."
+      "reason": "NotificationUpsertServiceTest.java:141 test name verbatim, with eventScheduledToArriveAt(\"2026-07-21\") and SqsNonRetryableException expected; parseInstant at :79."
     },
     {
       "id": "repo-insbackend-p1-037",
       "holds": true,
-      "reason": "Test name at NotificationUpsertServiceTest.java:160 verbatim; code at NotificationUpsertService.java:78-89 sets only the three always-set fields when data is absent."
+      "reason": "NotificationUpsertServiceTest.java:179 test name verbatim; it asserts set fields containsOnlyKeys aggregateVersion, lastUpdated, organisationId and no unset."
     },
     {
       "id": "repo-insbackend-p1-038",
       "holds": true,
-      "reason": "NotificationSqsListener.java:34 @SqsListener(\"${aws.sqs.notification.queue-url}\") and application.yml:69 queue-url: ${NOTIFICATION_SQS_QUEUE_URL:}; FIFO per README and the workspace page."
+      "reason": "NotificationSqsListener.java:28 quote verbatim; application.yml:69 queue-url: ${NOTIFICATION_SQS_QUEUE_URL:}. FIFO is stated in README.md:37 and the workspace page."
     },
     {
       "id": "repo-insbackend-p1-039",
       "holds": true,
-      "reason": "Workspace page Integrations table rows at lines 31-32 name the queue, the SNS FIFO topic, raw message delivery and the animals backend publisher."
+      "reason": "docs/repos/trade-imports-ins-backend.md:31-32 names the queue and the SNS FIFO topic with raw message delivery and the animals backend as publisher; quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-040",
       "holds": true,
-      "reason": "Sound inference: the only named publisher is trade-imports-animals-backend and the queue is the animals_eu_notifications one; no plants topic in the slice."
+      "reason": "Sound inference: the only named publisher is trade-imports-animals-backend (workspace page :32) and the queue is animals_eu_notifications (README.md:67); no plants topic or queue is named in the slice."
     },
     {
       "id": "repo-insbackend-p1-041",
       "holds": true,
-      "reason": "Workspace page line 41 quote verbatim; NotificationUpsertService.java:44-46 reads data.exchangedDocument and data.specifiedConsignment."
+      "reason": "Workspace page :41 quote verbatim; NotificationUpsertService.java:49-51 reads data.exchangedDocument and data.specifiedConsignment."
+    },
+    {
+      "id": "repo-insbackend-p1-178",
+      "holds": true,
+      "reason": "NotificationEventEnvelope.java:44-60 withData builds the four header fields plus data; headerOnly at :17-28 has no data. Quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-042",
       "holds": true,
-      "reason": "NotificationSqsListener.java:37 binds the message group id header to aggregateId and :44-46 throws; workspace page line 14 says the group id is the aggregate id."
+      "reason": "NotificationSqsListener.java:32 binds the message group id header to aggregateId and :50-52 throws; workspace page :14 says the group id is the aggregate id."
     },
     {
       "id": "repo-insbackend-p1-043",
       "holds": true,
-      "reason": "Sound inference: the listener passes only parsedBody to upsert (:69) and the upsert takes aggregateId from the body (NotificationUpsertService.java:28); no comparison anywhere."
+      "reason": "Sound inference: NotificationSqsListener.java:46-73 never compares the header to the body, and the upsert takes aggregateId from the body (NotificationUpsertService.java:33)."
     },
     {
       "id": "repo-insbackend-p1-044",
       "holds": true,
-      "reason": "NotificationSqsListener.java:48-50 rejects a null or blank body; quote verbatim."
+      "reason": "NotificationSqsListener.java:54-56 quote verbatim; null or blank body."
     },
     {
       "id": "repo-insbackend-p1-045",
       "holds": true,
-      "reason": "NotificationSqsListener.java:52-57 quote verbatim."
+      "reason": "NotificationSqsListener.java:58-63 quote verbatim."
     },
     {
       "id": "repo-insbackend-p1-046",
       "holds": true,
-      "reason": "NotificationSqsListener.java:59-66 logs at error and throws SqsNonRetryableException; the code comment says rather than silently acknowledge."
+      "reason": "NotificationSqsListener.java:66-67 quote verbatim; the error-level log is NotificationErrorHandler.java:44-46, as the note says. A missing eventType becomes \"\" (asText) and is refused the same way."
     },
     {
       "id": "repo-insbackend-p1-047",
       "holds": true,
-      "reason": "OutboxEventType.java:7-14 quote verbatim."
+      "reason": "OutboxEventType.java:7-14 quote verbatim, eight values."
     },
     {
       "id": "repo-insbackend-p1-048",
       "holds": true,
-      "reason": "NotificationSqsListener.java:68-69 calls upsertService.upsert(parsedBody) for every resolved type; no branching on the type."
+      "reason": "NotificationSqsListener.java:69-70: the resolved type is only logged at debug and the whole parsed body goes to upsertService.upsert; no switch on the type."
     },
     {
       "id": "repo-insbackend-p1-049",
       "holds": true,
-      "reason": "Sound inference: no remove for these types in the listener or upsert; the only remove is in AggregatedNotificationIndexMaintenance.java:50-60 for missing organisationId."
+      "reason": "Sound inference: no remove in the listener or upsert service; deleted events go through the same upsert."
     },
     {
       "id": "repo-insbackend-p1-050",
       "holds": true,
-      "reason": "NotificationSqsListener.java:28-31 build the counter with outcome processed and :70 increments it after the upsert."
+      "reason": "NotificationSqsListener.java:71 quote verbatim; NotificationMessageMetrics.java:16,39-43 registers notification.ins.sqs.messages with outcome processed."
     },
     {
       "id": "repo-insbackend-p1-051",
       "holds": true,
-      "reason": "NotificationSqsListener.java:41-42 quote verbatim; logs body length, not the body."
+      "reason": "NotificationSqsListener.java:47-48 logs aggregateId, receiveCount and bodyLength at info, not the body."
     },
     {
-      "id": "repo-insbackend-p1-052",
+      "id": "repo-insbackend-p1-157",
       "holds": true,
-      "reason": "NotificationErrorHandler.java:20-23 retry counter and :35-40 increment, log.warn with aggregateId, messageId and the throwable, then rethrow so the message is not acknowledged."
+      "reason": "NotificationSqsListener.java:38-44 traceIdOf quote verbatim; NotificationErrorHandler.java:24-29 uses the same traceIdOf around its outcome."
     },
     {
-      "id": "repo-insbackend-p1-053",
+      "id": "repo-insbackend-p1-158",
       "holds": true,
-      "reason": "NotificationErrorHandler.java:24-27 discarded counter described as message deleted, and :42-44 increment and log.error with aggregateId, messageId and the throwable."
+      "reason": "architecture.md:57 quote verbatim."
+    },
+    {
+      "id": "repo-insbackend-p1-159",
+      "holds": true,
+      "reason": "NotificationSqsListener.java:29 @Timed(\"listener.notification.time\") and NotificationUpsertService.java:31 @Timed(\"service.upsertNotification.time\")."
+    },
+    {
+      "id": "repo-insbackend-p1-152",
+      "holds": true,
+      "reason": "NotificationErrorHandler.java:37-42 quote verbatim; rethrowing leaves the message unacknowledged. NotificationMessageMetrics.java:19 names outcome retried."
+    },
+    {
+      "id": "repo-insbackend-p1-153",
+      "holds": true,
+      "reason": "NotificationErrorHandler.java:44-46 quote verbatim; the handler returns without rethrowing, so the message is acknowledged (deleted), as the log line says. NotificationMessageMetrics.java:20 outcome discarded."
     },
     {
       "id": "repo-insbackend-p1-054",
       "holds": true,
-      "reason": "NotificationErrorHandler.java:47-56 walks the cause chain and returns t when none is classified; only SqsRetryableException is rethrown, so everything else is discarded."
+      "reason": "NotificationErrorHandler.java:49-53 walks the cause chain for the first classified cause; :32-34 keeps it only if retryable, otherwise falls to discard at :44. Ref range 31-53 is right."
     },
     {
       "id": "repo-insbackend-p1-055",
       "holds": true,
-      "reason": "Confirmed by grep: SqsRetryableException is only defined and checked, never thrown in src/main, so a Mongo failure is unclassified and discarded. Sound inference."
+      "reason": "Sound inference: grep of src/main finds SqsRetryableException only in its own constructors, so no ingest code raises it, and an unclassified error such as a Mongo failure is discarded (NotificationErrorHandler.java:44-46)."
     },
     {
-      "id": "repo-insbackend-p1-056",
+      "id": "repo-insbackend-p1-154",
       "holds": true,
-      "reason": "Workspace page line 17 quote verbatim and the listener log at :63 says dead-lettering, while the handler only deletes; no redrive config found under src/main or floci/ by grep. Sound inference."
+      "reason": "Quote is in docs/architecture.md:59 (Metrics bullet). 'Deleted, not dead-lettered' follows from NotificationErrorHandler.java:44-46, which logs 'Non-retryable error, message will be deleted' and does not rethrow. Workspace page line 17 does say 'Retry versus dead-letter classification', as the note says. No redrive policy in floci/ (grep found none), so the note's caveat stands."
+    },
+    {
+      "id": "repo-insbackend-p1-155",
+      "holds": true,
+      "reason": "Verbatim in docs/architecture.md:59, the quote's ellipsis eliding the outcome list."
+    },
+    {
+      "id": "repo-insbackend-p1-156",
+      "holds": true,
+      "reason": "Verbatim at the end of docs/architecture.md:59."
     },
     {
       "id": "repo-insbackend-p1-057",
       "holds": true,
-      "reason": "application.yml:70 wait-time-seconds: ${SQS_WAIT_TIME_SECONDS:10}; NotificationSqsConfig.java:13 @Min(0) @Max(20)."
+      "reason": "application.yml:70 'wait-time-seconds: ${SQS_WAIT_TIME_SECONDS:10}' and NotificationSqsConfig.java:13 '@Min(0) @Max(20) int waitTimeSeconds,'."
     },
     {
       "id": "repo-insbackend-p1-058",
       "holds": true,
-      "reason": "application.yml:71 max-messages: ${SQS_MAX_MESSAGES:10}; NotificationSqsConfig.java:14 @Min(1) @Max(10). README calls it maximum concurrent SQS messages."
+      "reason": "application.yml:71 'max-messages: ${SQS_MAX_MESSAGES:10}' and NotificationSqsConfig.java:14 '@Min(1) @Max(10) int maxMessages) {'. README:39 does call it 'Maximum concurrent SQS messages'."
     },
     {
       "id": "repo-insbackend-p1-059",
       "holds": true,
-      "reason": "NotificationSqsConfig.java:12 @NotBlank String queueUrl, and the record is @Validated."
+      "reason": "NotificationSqsConfig.java:12 '@NotBlank String queueUrl,' on a @Validated config record."
     },
     {
       "id": "repo-insbackend-p1-060",
       "holds": true,
-      "reason": "AggregatedNotification.java:14-16 @CompoundIndex with def {'organisationId': 1, 'status': 1, 'arrivalDate': -1, 'lastUpdated': -1} and name ORGANISATION_STATUS_SORT_INDEX, which :23 sets to organisation_status_sort_fields."
+      "reason": "AggregatedNotification.java:14-16 declares the compound index def verbatim; line 23 names it organisation_status_sort_fields."
     },
     {
       "id": "repo-insbackend-p1-061",
       "holds": true,
-      "reason": "AggregatedNotification.java:31-32 has @Indexed on referenceNumber, exactly as quoted."
+      "reason": "AggregatedNotification.java:31-32 '@Indexed private String referenceNumber;'."
     },
     {
       "id": "repo-insbackend-p1-062",
       "holds": true,
-      "reason": "application.yml:34 sets spring.data.mongodb.auto-index-creation: true, so Spring Data creates the declared indexes at start-up."
+      "reason": "application.yml:34 'auto-index-creation: true'. Spring Data creates the annotated indexes at start-up."
     },
     {
       "id": "repo-insbackend-p1-063",
       "holds": true,
-      "reason": "Sound inference: the class declares only the compound index (organisationId, status, arrivalDate, lastUpdated, lines 14-16) and @Indexed referenceNumber (31-32); originCountry, originCountrySubdivisionCode and commodity (36-38) carry no index annotation."
+      "reason": "Sound inference: the only index declarations on the class are the compound index (organisationId, status, arrivalDate, lastUpdated) and @Indexed on referenceNumber; originCountry, originCountrySubdivisionCode and commodity (lines 36-38) carry none."
     },
     {
       "id": "repo-insbackend-p1-064",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenance.java:22,30-37 drops status_sort_fields and catches RuntimeException with a debug log, so start-up carries on; README.md:75-76 has the quoted words."
+      "reason": "README.md:75-76 verbatim; AggregatedNotificationIndexMaintenance.java:22,30-37 drops status_sort_fields and catches RuntimeException, logging 'No legacy index {} to drop' at debug, so start-up carries on."
     },
     {
       "id": "repo-insbackend-p1-065",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenance.java:39-60 removes documents where organisationId isNull (Mongo matches null or missing) or is \"\", and logs the quoted message only when removed > 0."
+      "reason": "AggregatedNotificationIndexMaintenance.java:39-60: removes where organisationId isNull (which in Mongo also matches a missing field) or is \"\", and logs the quoted message only when removed > 0."
     },
     {
       "id": "repo-insbackend-p1-066",
       "holds": true,
-      "reason": "Line 26 has the quoted @Value with default true; README.md:77-78 and the workspace page say it is turned off by false; application.yml's notification block (150-153) sets only list.page-size."
+      "reason": "AggregatedNotificationIndexMaintenance.java:26-27 '@Value(\"${notification.delete-missing-organisation-id-at-startup:true}\")'; grep of src/main/resources finds no setting for the key. README:77-78 and the workspace page line 16 agree."
     },
     {
       "id": "repo-insbackend-p1-067",
       "holds": true,
-      "reason": "application.yml:35-36 quoted verbatim; MongoConfig.java:44-53 applies both to the client settings."
+      "reason": "application.yml:35-36 verbatim; MongoConfig.java:46-47,58-59 apply them to the client settings."
     },
     {
       "id": "repo-insbackend-p1-068",
       "holds": true,
-      "reason": "application.yml:37-41 quoted verbatim; MongoConfig.java:24-38 builds the pool from those keys."
+      "reason": "application.yml:38-41 verbatim; MongoConfig.java:26-40 builds the pool from these four values."
     },
     {
       "id": "repo-insbackend-p1-069",
       "holds": true,
-      "reason": "application.yml:42-43 ssl.enabled: true; MongoConfig.java:55-59 applies TrustStoreConfiguration's context, which combines the JVM default trust store with the TRUSTSTORE_CDP_ROOT_CA certificate. 'the CDP trust store' is slightly loose but right."
+      "reason": "application.yml:42-43 'ssl: enabled: true'; MongoConfig.java:61-65 applies trustStoreConfiguration.customSslContext(). 'CDP trust store' rests on TrustStoreConfiguration and cdp.certificate (TRUSTSTORE_CDP_ROOT_CA, application.yml:54) rather than on the quote; a fair reading."
     },
     {
       "id": "repo-insbackend-p1-070",
       "holds": true,
-      "reason": "application.yml:32 quoted verbatim; README.md:80 says the platform supplies MongoDB credentials as environment variables in CDP."
-    },
-    {
-      "id": "repo-insbackend-p1-071",
-      "holds": true,
-      "reason": "application.yml:150-153 notification.list.page-size: ${NOTIFICATION_LIST_PAGE_SIZE:25}; README.md:40 agrees."
+      "reason": "application.yml:32 verbatim; README.md:80-81 'In CDP environments the platform supplies the MongoDB credentials as environment variables'."
     },
     {
       "id": "repo-insbackend-p1-072",
       "holds": true,
-      "reason": "Workspace page 'Does not own' lines 22-23 quoted verbatim, and says AggregatedNotificationController serves only GET."
+      "reason": "Workspace page docs/repos/trade-imports-ins-backend.md:22-23 (Does not own): quote verbatim, and 'Any write API for notifications. AggregatedNotificationController serves only GET'."
     },
     {
       "id": "repo-insbackend-p1-073",
       "holds": true,
-      "reason": "README.md:3-4 quoted verbatim; workspace page Purpose (line 7) says the query API is used by the INS dashboard."
+      "reason": "README.md:3-4 verbatim; the workspace page line 7 adds 'serves a read-only REST query API used by the INS dashboard'."
     },
     {
       "id": "repo-insbackend-p1-074",
       "holds": true,
-      "reason": "Workspace page line 24 quoted verbatim; application.yml:21-26 excludes the security auto-configurations."
+      "reason": "Workspace page line 24 verbatim; application.yml:21-26 excludes the security auto-configurations."
     },
     {
       "id": "repo-insbackend-p1-075",
       "holds": true,
-      "reason": "compose/mongo/10-init.js:1-6 holds only comments, including the quoted line; nothing is inserted."
+      "reason": "compose/mongo/10-init.js:1-6 holds only comments, including the quoted line and an example for cdp-node-backend-template; it inserts nothing."
     },
     {
       "id": "repo-insbackend-p1-076",
       "holds": true,
-      "reason": "Gap confirmed: AggregatedNotification.java fields (27-40) have no category, journey or set field, and a grep for category, journey or germinal in the notification package, architecture.md and AGENTS.md finds only the 'cross-journey' wording."
+      "reason": "Gap confirmed: AggregatedNotification.java:20-41 has no category, journey or set field, and grep for category|journey|notificationSet|germinal in the notification package finds only the controller's OpenAPI tag text 'cross-journey'."
     },
     {
       "id": "repo-insbackend-p1-077",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:33-37 verifies upsert and the notification.ins.sqs.messages counter with outcome=processed equals 1."
+      "reason": "NotificationSqsListenerTest.java:52 and :59 are the two quoted tests; they assert the upsert ($setOnInsert _id, $set aggregateVersion 1 and organisationId) and processed count 1."
     },
     {
       "id": "repo-insbackend-p1-078",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:40-48 asserts SqsNonRetryableException containing 'Unrecognised eventType' and upsert never called."
+      "reason": "NotificationSqsListenerTest.java:79 case, run by the parameterised test at :67, which asserts SqsNonRetryableException with the message and verifyNoInteractions(mongoTemplate)."
     },
     {
       "id": "repo-insbackend-p1-079",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:51-56: empty body gives SqsNonRetryableException ('Empty message body'), upsert never called."
+      "reason": "NotificationSqsListenerTest.java:80 case of the :67 test; asserts non-retryable 'Empty message body' and no Mongo interaction."
     },
     {
       "id": "repo-insbackend-p1-080",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:59-64: null body gives SqsNonRetryableException ('Empty message body'), upsert never called."
+      "reason": "NotificationSqsListenerTest.java:81 case of the :67 test."
     },
     {
       "id": "repo-insbackend-p1-081",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:67-72: 'not json {{' gives SqsNonRetryableException containing 'not valid JSON', upsert never called."
+      "reason": "NotificationSqsListenerTest.java:82 case of the :67 test."
     },
     {
       "id": "repo-insbackend-p1-082",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:75-80: empty message group id gives SqsNonRetryableException containing 'MESSAGE_GROUP_ID', upsert never called."
+      "reason": "NotificationSqsListenerTest.java:83 case: the aggregate id argument is the message group id header passed to receive; asserts 'MESSAGE_GROUP_ID' in the message."
     },
     {
       "id": "repo-insbackend-p1-083",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:83-88: null message group id gives SqsNonRetryableException containing 'MESSAGE_GROUP_ID', upsert never called."
+      "reason": "NotificationSqsListenerTest.java:84 case of the :67 test."
+    },
+    {
+      "id": "repo-insbackend-p1-160",
+      "holds": true,
+      "reason": "NotificationSqsListenerTest.java:67-75 test name verbatim; line 74 asserts processedCount() is zero for every case at :79-84."
+    },
+    {
+      "id": "repo-insbackend-p1-161",
+      "holds": true,
+      "reason": "NotificationSqsListenerTest.java:88-96: upsert throws DuplicateKeyException, asserts skipped counter 1 and processed 0."
     },
     {
       "id": "repo-insbackend-p1-084",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:91-94 verifies upsert for NotificationCreated."
+      "reason": "NotificationSqsListenerTest.java:98-106 @ValueSource lists NotificationCreated; the test asserts the upsert happened."
     },
     {
       "id": "repo-insbackend-p1-085",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:97-100 verifies upsert for NotificationAmendmentRequested."
+      "reason": "NotificationSqsListenerTest.java:101 in the @ValueSource of the :106 test."
     },
     {
       "id": "repo-insbackend-p1-086",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:103-106 verifies upsert for NotificationAmendmentCancelled."
+      "reason": "NotificationSqsListenerTest.java:102 in the @ValueSource of the :106 test."
     },
     {
       "id": "repo-insbackend-p1-087",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:109-112 verifies upsert for NotificationDeleted, with the same assertion as every other type."
+      "reason": "NotificationSqsListenerTest.java:103 in the @ValueSource; asserted stored like the others."
     },
     {
       "id": "repo-insbackend-p1-088",
       "holds": true,
-      "reason": "NotificationSqsListenerTest.java:115-118 verifies upsert for NotificationSubmissionDeleted, with the same assertion as every other type."
+      "reason": "NotificationSqsListenerTest.java:104 in the @ValueSource; asserted stored like the others."
     },
     {
       "id": "repo-insbackend-p1-089",
       "holds": true,
-      "reason": "Gap confirmed: the listener test sends only Edited, Created, AmendmentRequested, AmendmentCancelled, Deleted and SubmissionDeleted; a grep of src/test finds NotificationSubmissionAmended only in OutboxEventTypeTest and NotificationSubmitted in OutboxEventTypeTest and NotificationSqsListenerIT. kind 'behaviour' is loose for a test-coverage gap, but the claim is right."
+      "reason": "Gap confirmed: grep of src/test finds NotificationSubmitted only in OutboxEventTypeTest, NotificationEventEnvelope and NotificationSqsListenerIT (:72, :91, :188), and NotificationSubmissionAmended only in OutboxEventTypeTest:22-24. Kind 'behaviour' is loose for a test-coverage gap, but the claim holds."
     },
     {
       "id": "repo-insbackend-p1-090",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:50-71 asserts _id agg-1, aggregateVersion $lt 3, $setOnInsert _id, and $set referenceNumber, status DRAFT, originCountry GB and organisationId."
+      "reason": "NotificationUpsertServiceTest.java:53-74: query has _id agg-1 and aggregateVersion $lt 3, $setOnInsert _id, $set referenceNumber GBN-AG-26-001, status DRAFT, originCountry GB, organisationId."
     },
     {
       "id": "repo-insbackend-p1-091",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:74-81 asserts SqsNonRetryableException containing 'aggregateId'."
+      "reason": "NotificationUpsertServiceTest.java:77-84, asserts SqsNonRetryableException containing 'aggregateId'."
     },
     {
       "id": "repo-insbackend-p1-092",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:84-91 asserts SqsNonRetryableException containing 'aggregateVersion'."
+      "reason": "NotificationUpsertServiceTest.java:87-94, asserts non-retryable containing 'aggregateVersion'."
     },
     {
       "id": "repo-insbackend-p1-093",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:94-102 asserts the message contains 'organisationId' and 'agg-1'."
+      "reason": "NotificationUpsertServiceTest.java:97-105, asserts message contains 'organisationId' and 'agg-1'."
     },
     {
       "id": "repo-insbackend-p1-094",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:105-123: issueDateTime 'not-a-date' gives SqsNonRetryableException containing 'issueDateTime' and 'agg-1'."
+      "reason": "NotificationUpsertServiceTest.java:108-126, issueDateTime 'not-a-date', asserts message contains 'issueDateTime' and 'agg-1'."
     },
     {
       "id": "repo-insbackend-p1-095",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:125-135 is parameterised over WEST_OF_UTC and EAST_OF_UTC and asserts arrivalDate LocalDate 2026-07-21 for 2026-07-21T00:00:00Z."
+      "reason": "NotificationUpsertServiceTest.java:128-138, parameterised over WEST_OF_UTC and EAST_OF_UTC JVM default zones, asserts arrivalDate LocalDate 2026-07-21."
     },
     {
       "id": "repo-insbackend-p1-096",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:138-145: '2026-07-21' gives SqsNonRetryableException containing 'scheduledOccurrenceDateTime' and 'agg-1'."
+      "reason": "NotificationUpsertServiceTest.java:141-148, scheduledOccurrenceDateTime '2026-07-21', asserts the field name and 'agg-1'."
     },
     {
-      "id": "repo-insbackend-p1-097",
+      "id": "repo-insbackend-p1-162",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:148-157: a version-1 event still calls mongoTemplate.upsert with aggregateVersion $lt 1."
+      "reason": "NotificationUpsertServiceTest.java:151-160, version 1 event, asserts aggregateVersion filter {$lt: 1}."
+    },
+    {
+      "id": "repo-insbackend-p1-163",
+      "holds": true,
+      "reason": "NotificationUpsertServiceTest.java:163-167 asserts Outcome.STORED."
+    },
+    {
+      "id": "repo-insbackend-p1-164",
+      "holds": true,
+      "reason": "NotificationUpsertServiceTest.java:170-176, DuplicateKeyException gives Outcome.SKIPPED_STALE."
     },
     {
       "id": "repo-insbackend-p1-098",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:160-169: header-only event, $set containsOnlyKeys aggregateVersion, lastUpdated, organisationId, and $unset is null."
+      "reason": "NotificationUpsertServiceTest.java:179-188: $set containsOnlyKeys aggregateVersion, lastUpdated, organisationId and $unset is null."
     },
     {
       "id": "repo-insbackend-p1-099",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:172-181 with fixture 259-283: a functionTypeCode 44 entry comes first, then ES-CN with 106; asserts originCountry ES, subdivision ES-CN and no value ES-12345."
+      "reason": "NotificationUpsertServiceTest.java:191-200 with fixture at :272-295: a function-44 sub-division listed first, then ES-CN with function 106, regionOfOriginCode ES-12345; asserts ES, ES-CN and doesNotContainValue ES-12345."
     },
     {
       "id": "repo-insbackend-p1-100",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:184-206: description ['Live bovine animals'] plus commonName 'Domestic cattle' stores commodity 'Live bovine animals'."
+      "reason": "NotificationUpsertServiceTest.java:203-225: description ['Live bovine animals'] and commonName 'Domestic cattle'; asserts commodity 'Live bovine animals'."
     },
     {
       "id": "repo-insbackend-p1-101",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:209-230: commonName only stores commodity 'Domestic cattle'."
+      "reason": "NotificationUpsertServiceTest.java:228-249: only commonName; asserts commodity 'Domestic cattle'."
     },
     {
       "id": "repo-insbackend-p1-102",
       "holds": true,
-      "reason": "NotificationUpsertServiceTest.java:233-243: origin GB, $set has no originCountrySubdivisionCode and $unset contains it."
+      "reason": "NotificationUpsertServiceTest.java:252-262: originCountry GB with no subdivision; asserts $set lacks and $unset contains originCountrySubdivisionCode."
     },
     {
       "id": "repo-insbackend-p1-103",
@@ -555,197 +605,237 @@
     {
       "id": "repo-insbackend-p1-111",
       "holds": true,
-      "reason": "OutboxEventTypeTest.java:58-61: UnknownEvent wire value returns empty."
+      "reason": "OutboxEventTypeTest.java:58-61 asserts fromWireValue(\"...UnknownEvent\") is empty."
     },
     {
       "id": "repo-insbackend-p1-112",
       "holds": true,
-      "reason": "OutboxEventTypeTest.java:64-66: null returns empty."
+      "reason": "OutboxEventTypeTest.java:64-66 asserts fromWireValue(null) is empty."
     },
     {
       "id": "repo-insbackend-p1-113",
       "holds": true,
-      "reason": "OutboxEventTypeTest.java:69-75 asserts every value's wireValue starts with 'uk.gov.defra.imports.notification.'."
+      "reason": "OutboxEventTypeTest.java:69-75 loops every value and asserts wireValue startsWith \"uk.gov.defra.imports.notification.\"."
     },
     {
       "id": "repo-insbackend-p1-114",
       "holds": true,
-      "reason": "NotificationErrorHandlerTest.java:25-41 asserts a single log event containing aggregateId=agg-1 and messageId=<id> with the throwable 'poison'; the handler logs at error (NotificationErrorHandler.java:43-44)."
+      "reason": "NotificationErrorHandlerTest.java:25-38: singleElement log event containing aggregateId=agg-1 and messageId, throwable message \"poison\". 'Logged once' follows from singleElement."
     },
     {
-      "id": "repo-insbackend-p1-115",
+      "id": "repo-insbackend-p1-165",
       "holds": true,
-      "reason": "NotificationErrorHandlerTest.java:57-66 asserts rethrow, retry counter 1 and discarded 0; the handler logs 'message left for retry' (line 37)."
+      "reason": "NotificationErrorHandlerTest.java:41-50 asserts the single log event's MDC trace id is the correlationId \"correlation-1\"."
     },
     {
-      "id": "repo-insbackend-p1-116",
+      "id": "repo-insbackend-p1-166",
       "holds": true,
-      "reason": "NotificationErrorHandlerTest.java:69-77 asserts no exception, discarded 1 and retry 0; 'deleted' rests on the handler's 'message will be deleted' log and counter description (NotificationErrorHandler.java:26,43)."
+      "reason": "NotificationErrorHandlerTest.java:53-63: with no correlation header, MDC trace id equals the message header id."
     },
     {
-      "id": "repo-insbackend-p1-117",
+      "id": "repo-insbackend-p1-167",
       "holds": true,
-      "reason": "NotificationErrorHandlerTest.java:80-89 wraps an SqsRetryableException in two RuntimeExceptions and asserts it is rethrown and counted as retry."
+      "reason": "NotificationErrorHandlerTest.java:66-71 asserts the SqsRetryableException is thrown back out."
     },
     {
-      "id": "repo-insbackend-p1-118",
+      "id": "repo-insbackend-p1-168",
       "holds": true,
-      "reason": "NotificationErrorHandlerTest.java:92-99: IllegalStateException is not rethrown and discarded counter is 1."
+      "reason": "NotificationErrorHandlerTest.java:74-81: notification.ins.sqs.messages outcome=retried is 1 and discarded is 0."
+    },
+    {
+      "id": "repo-insbackend-p1-169",
+      "holds": true,
+      "reason": "NotificationErrorHandlerTest.java:84-88 asserts no exception is thrown for SqsNonRetryableException; that this means deletion is the listener's ack behaviour, read from part 1, not asserted here."
+    },
+    {
+      "id": "repo-insbackend-p1-170",
+      "holds": true,
+      "reason": "NotificationErrorHandlerTest.java:91-98: discarded is 1, retried is 0."
+    },
+    {
+      "id": "repo-insbackend-p1-171",
+      "holds": true,
+      "reason": "NotificationErrorHandlerTest.java:101-107: RuntimeException(outer) -> RuntimeException(middle) -> SqsRetryableException root; the retryable exception is thrown."
+    },
+    {
+      "id": "repo-insbackend-p1-172",
+      "holds": true,
+      "reason": "NotificationErrorHandlerTest.java:110-117 asserts retried count 1 for the nested cause."
+    },
+    {
+      "id": "repo-insbackend-p1-173",
+      "holds": true,
+      "reason": "NotificationErrorHandlerTest.java:120-124: IllegalStateException handled with no exception thrown."
+    },
+    {
+      "id": "repo-insbackend-p1-174",
+      "holds": true,
+      "reason": "NotificationErrorHandlerTest.java:127-133 asserts discarded count 1 for an IllegalStateException."
     },
     {
       "id": "repo-insbackend-p1-119",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceTest.java:39-46 sets the clean-up false, verifies dropIndex(status_sort_fields) and remove never called."
+      "reason": "AggregatedNotificationIndexMaintenanceTest.java:39-46: with the flag false, verifies dropIndex(LEGACY_STATUS_SORT_INDEX) and never remove. The index name status_sort_fields comes from the constant, not the test."
     },
     {
       "id": "repo-insbackend-p1-120",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceTest.java:49-58: dropIndex throws RuntimeException 'no such index' and afterPropertiesSet completes."
+      "reason": "AggregatedNotificationIndexMaintenanceTest.java:49-58: dropIndex throws, afterPropertiesSet completes and dropIndex was attempted."
     },
     {
       "id": "repo-insbackend-p1-121",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceTest.java:61-67 sets deleteMissingOrganisationIdAtStartup false and verifies remove is never called."
+      "reason": "AggregatedNotificationIndexMaintenanceTest.java:61-67: flag false, remove never called."
     },
     {
       "id": "repo-insbackend-p1-122",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceTest.java:70-78 sets the flag true and verifies remove is called on AggregatedNotification."
+      "reason": "AggregatedNotificationIndexMaintenanceTest.java:70-78: flag true, remove(any(Query), AggregatedNotification) is called. The test does not check the query's criteria, so 'without an organisation id' rests on the test name and the IT (p1-135), not this assertion."
     },
     {
       "id": "repo-insbackend-p1-123",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceTest.java:81-89: remove returns 0 deleted and the only assertion is that remove was called; the note about the unasserted log is accurate."
+      "reason": "AggregatedNotificationIndexMaintenanceTest.java:81-89: DeleteResult of 0, only verifies remove was called; the note correctly says the log is not asserted."
     },
     {
       "id": "repo-insbackend-p1-124",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:37-51 asserts referenceNumber GBN-AG-26-001, DRAFT, GB, Dog, version 1, ORGANISATION_ID and arrivalDate 2026-08-20; the event data carries commonName Dog (line 242) and no description."
+      "reason": "NotificationSqsListenerIT.java:37-51 asserts referenceNumber GBN-AG-26-001, status DRAFT, originCountry GB, commodity Dog, version 1, organisationId and arrivalDate 2026-08-20; Dog comes from commonName in NOTIFICATION_EDITED_DATA (:276)."
     },
     {
       "id": "repo-insbackend-p1-125",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:54-64 asserts stored arrivalDate equals the string 2026-08-20 and lastUpdated as a Date equal to 2026-08-19T10:00:00Z, the event's issueDateTime (line 232)."
+      "reason": "NotificationSqsListenerIT.java:54-64: raw document arrivalDate equals \"2026-08-20\" and lastUpdated as Date equals 2026-08-19T10:00:00Z."
     },
     {
       "id": "repo-insbackend-p1-126",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:67-83 sends NOTIFICATION_SUBMITTED with ES and subdivision ES-CN (function 106) and asserts both are stored. 'Canary Islands' is the reader's gloss of ES-CN; the test does not name it."
+      "reason": "NotificationSqsListenerIT.java:67-83: NOTIFICATION_SUBMITTED with ES and subdivision ES-CN stored. 'Canary Islands' is the reader's gloss on ES-CN, not source text."
     },
     {
       "id": "repo-insbackend-p1-127",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:86-116: after ES-CN is stored, notificationEdited(2) with origin GB leaves originCountry GB and subdivision null."
+      "reason": "NotificationSqsListenerIT.java:86-116: ES-CN stored, then a version 2 edited event with origin GB leaves originCountry GB and subdivision null."
     },
     {
       "id": "repo-insbackend-p1-128",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:119-142 sends the same event with no issueDateTime twice and asserts the raw stored document equals the one after the first delivery."
+      "reason": "NotificationSqsListenerIT.java:119-142: an event with no issueDateTime sent twice; the raw document equals the one after the first delivery. The test uses only the no-issueDateTime event."
     },
     {
       "id": "repo-insbackend-p1-129",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:145-155 stores version 5, sends version 3, and asserts for 5 seconds that the version stays 5."
+      "reason": "NotificationSqsListenerIT.java:145-155: version 5 then version 3; aggregateVersion stays 5 for at least 5 seconds."
+    },
+    {
+      "id": "repo-insbackend-p1-175",
+      "holds": true,
+      "reason": "NotificationSqsListenerIT.java:158-170: skipped count rises by one, discarded unchanged."
+    },
+    {
+      "id": "repo-insbackend-p1-176",
+      "holds": true,
+      "reason": "NotificationSqsListenerIT.java:173-185: second delivery of version 1 raises skipped by one, discarded unchanged."
     },
     {
       "id": "repo-insbackend-p1-130",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:158-171 and helper 207-225: a SUBMITTED event with no includedConsignmentItem moves DRAFT to SUBMITTED and the commodity stays Dog."
+      "reason": "NotificationSqsListenerIT.java:188-201 with notificationSubmittedWithNoCommodity (:241-259, no includedConsignmentItem): status DRAFT to SUBMITTED, commodity stays Dog."
     },
     {
       "id": "repo-insbackend-p1-131",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:174-182 sends UnknownEvent, waits for the queue to empty and asserts no document for the aggregate."
+      "reason": "NotificationSqsListenerIT.java:204-212: UnknownEvent body; queue empties and nothing stored for the aggregate id."
     },
     {
       "id": "repo-insbackend-p1-132",
       "holds": true,
-      "reason": "NotificationSqsListenerIT.java:185-190 sends 'not valid json {{{', waits for the queue to empty and asserts the repository count is zero."
+      "reason": "NotificationSqsListenerIT.java:215-220: \"not valid json {{{\"; queue empties and repository count is zero."
     },
     {
       "id": "repo-insbackend-p1-133",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceIT.java:34-48 creates the legacy index on status, arrivalDate, lastUpdated, runs afterPropertiesSet and asserts it is gone."
+      "reason": "AggregatedNotificationIndexMaintenanceIT.java:30-44 creates the legacy index on status, arrivalDate, lastUpdated and asserts it is gone after afterPropertiesSet."
     },
     {
       "id": "repo-insbackend-p1-134",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceIT.java:51-68 asserts the keys organisationId, status, arrivalDate, lastUpdated with directions ASC, ASC, DESC, DESC on ORGANISATION_STATUS_SORT_INDEX."
+      "reason": "AggregatedNotificationIndexMaintenanceIT.java:47-64: keys organisationId, status, arrivalDate, lastUpdated with ASC, ASC, DESC, DESC. Name organisation_status_sort_fields comes from the constant ORGANISATION_STATUS_SORT_INDEX, not shown in the test."
     },
     {
       "id": "repo-insbackend-p1-135",
       "holds": true,
-      "reason": "AggregatedNotificationIndexMaintenanceIT.java:71-105 seeds missing-org, with-org and empty-org (organisationId \"\") and asserts only with-org remains."
+      "reason": "AggregatedNotificationIndexMaintenanceIT.java:67-101: missing-org and empty-org removed, only with-org remains."
     },
     {
       "id": "repo-insbackend-p1-136",
       "holds": true,
-      "reason": "MongoConfigIT.java:26-30 asserts getDb().getName() equals trade-imports-ins-backend."
+      "reason": "MongoConfigIT.java:26-30 asserts db name \"trade-imports-ins-backend\"."
     },
     {
       "id": "repo-insbackend-p1-137",
       "holds": true,
-      "reason": "MongoConfigIT.java:33-40 asserts the cluster description has non-empty server descriptions."
+      "reason": "MongoConfigIT.java:33-39 asserts cluster server descriptions not empty."
     },
     {
-      "id": "repo-insbackend-p1-138",
+      "id": "repo-insbackend-p1-177",
       "holds": true,
-      "reason": "MongoConfigIT.java:43-48: the only assertion is readPreference isNotNull, as the statement and note say."
+      "reason": "MongoConfigIT.java:42-45 asserts read preference equals ReadPreference.secondary()."
     },
     {
       "id": "repo-insbackend-p1-139",
       "holds": true,
-      "reason": "MongoConfigIT.java:51-56 asserts writeConcern.getWObject() equals \"majority\"."
+      "reason": "MongoConfigIT.java:48-52 asserts write concern w is \"majority\"."
     },
     {
       "id": "repo-insbackend-p1-140",
       "holds": true,
-      "reason": "MongoConfigIT.java:59-75 inserts a TestDocument into test-collection and finds it by id with the right name."
+      "reason": "MongoConfigIT.java:55-65 inserts and finds a TestDocument in a scratch collection."
     },
     {
       "id": "repo-insbackend-p1-141",
       "holds": true,
-      "reason": "NotificationSqsConfigTest.java:23-25 validates config(VALID_URL, 10, 10) with no violations."
+      "reason": "NotificationSqsConfigTest.java:23-25: config(VALID_URL, 10, 10) has no violations."
     },
     {
       "id": "repo-insbackend-p1-142",
       "holds": true,
-      "reason": "NotificationSqsConfigTest.java:28-35: an empty queue URL gives exactly a queueUrl violation."
+      "reason": "NotificationSqsConfigTest.java:28-35: empty URL gives exactly a queueUrl violation."
     },
     {
       "id": "repo-insbackend-p1-143",
       "holds": true,
-      "reason": "NotificationSqsConfigTest.java:38-45: wait time -1 gives a waitTimeSeconds violation."
+      "reason": "NotificationSqsConfigTest.java:38-45: wait -1 flags waitTimeSeconds."
     },
     {
       "id": "repo-insbackend-p1-144",
       "holds": true,
-      "reason": "NotificationSqsConfigTest.java:48-55: wait time 21 gives a waitTimeSeconds violation."
+      "reason": "NotificationSqsConfigTest.java:48-55: wait 21 flags waitTimeSeconds."
     },
     {
       "id": "repo-insbackend-p1-145",
       "holds": true,
-      "reason": "NotificationSqsConfigTest.java:58-65: maxMessages 0 gives a maxMessages violation."
+      "reason": "NotificationSqsConfigTest.java:58-65: maxMessages 0 flagged."
     },
     {
       "id": "repo-insbackend-p1-146",
       "holds": true,
-      "reason": "NotificationSqsConfigTest.java:68-75: maxMessages 11 gives a maxMessages violation."
+      "reason": "NotificationSqsConfigTest.java:68-75: maxMessages 11 flagged."
     },
     {
       "id": "repo-insbackend-p1-147",
       "holds": true,
-      "reason": "LocalDateStringConvertersTest.java:23-29 converts 2026-07-21 to \"2026-07-21\" with the JVM zone set west and east of UTC."
+      "reason": "LocalDateStringConvertersTest.java:23-29: parameterised over zones west and east of UTC, LocalDate 2026-07-21 converts to \"2026-07-21\"."
     },
     {
       "id": "repo-insbackend-p1-148",
       "holds": true,
-      "reason": "LocalDateStringConvertersTest.java:31-37 parses \"2026-07-21\" back to the same LocalDate under both zones."
+      "reason": "LocalDateStringConvertersTest.java:31-37: \"2026-07-21\" parses to the same LocalDate in both zones."
     },
     {
       "id": "repo-insbackend-p2-001",
       "holds": true,
-      "reason": "AggregatedNotificationController.java:21-37: @RequestMapping(\"/notifications\"), the read-only tag description and the summary/description quoted verbatim; the controller has one @GetMapping only."
+      "reason": "AggregatedNotificationController.java:21-37: @RequestMapping(\"/notifications\"), the Tag description and the Operation summary/description quoted match; only @GetMapping is declared."
     },
     {
       "id": "repo-insbackend-p2-002",
@@ -755,112 +845,112 @@
     {
       "id": "repo-insbackend-p2-003",
       "holds": true,
-      "reason": "@Min(1) at controller line 46; AggregatedNotificationControllerTest.java:49-61 asserts 400 for page 0 (with verifyNoInteractions on the service) and -1. 'The query is not run' is proven only for page 0."
+      "reason": "@Min(1) at controller :46; ControllerTest :49-61 asserts 400 for 0 (with verifyNoInteractions) and -1; ControllerIT :126-130 asserts 400 for 0. The 'query not run' part is proven only for 0, as the note says."
     },
     {
       "id": "repo-insbackend-p2-004",
       "holds": true,
-      "reason": "GlobalExceptionHandler.java:60-84 maps ConstraintViolationException to 400 with that type, title, detail and errors keyed by the last path segment; GlobalExceptionHandlerTest.java:91-115 builds findAll.page with 'must be greater than or equal to 1' and asserts errors.page. The inference that a class-level @Validated controller raises ConstraintViolationException is sound and stated in the note."
+      "reason": "GlobalExceptionHandler.java:60-84 sets status 400, type validation-error, title Validation Error, detail and errors keyed by the last path segment; GlobalExceptionHandlerTest :92-116 builds findAll.page with that message. Inference that the controller's @Validated @Min raises ConstraintViolationException is sound."
     },
     {
       "id": "repo-insbackend-p2-005",
       "holds": true,
-      "reason": "Only @Min(1) is declared (controller line 46) and the list path passes PageRequest.of(page - 1, ...) to the repository (query service line 33, 54-55). Sound inference; untested, as the note says. With a referenceNumber, any page is answered as page 1 instead (query service 59-66)."
+      "reason": "Only @Min(1) at controller :46 and PageRequest.of(page - 1, ...) at QueryService :34; Spring Data returns an empty content page past the end. Inferred, untested, as the note says."
     },
     {
       "id": "repo-insbackend-p2-006",
       "holds": true,
-      "reason": "GlobalExceptionHandler.java:142-164 catches RuntimeException as a 500 'An unexpected error occurred. Please try again later.'; no handler for a type mismatch and the class does not extend ResponseEntityExceptionHandler, so a MethodArgumentTypeMismatchException (a RuntimeException) would land there. Sound inference, untested, as the note says."
+      "reason": "GlobalExceptionHandler.java:142-164 catches RuntimeException as 500 and the class does not extend ResponseEntityExceptionHandler; Spring's type mismatch exception is a RuntimeException, so the advice wins over the default 400 resolver. Sound inference, untested."
     },
     {
       "id": "repo-insbackend-p2-007",
       "holds": true,
-      "reason": "application.yml:150-153 notification.list.page-size: ${NOTIFICATION_LIST_PAGE_SIZE:25}; AggregatedNotificationQueryService.java:24-28 injects it. The ref's line range is off by one (the block starts at 150)."
+      "reason": "application.yml:161-163 page-size: ${NOTIFICATION_LIST_PAGE_SIZE:25}; QueryService :24-29 injects it."
     },
     {
       "id": "repo-insbackend-p2-008",
       "holds": true,
-      "reason": "AggregatedNotificationController.java:45-52: findAll takes only page, sort, referenceNumber and the organisation header; no size parameter."
+      "reason": "Controller :45-52: parameters are page, sort, referenceNumber and the header only; no size."
     },
     {
       "id": "repo-insbackend-p2-009",
       "holds": true,
-      "reason": "AggregatedNotificationQueryService.java:33 PageRequest.of(page - 1, listPageSize, ...); AggregatedNotificationQueryServiceTest.java:58-69 asserts page 2 reaches the repository as page number 1. Carries the mechanism note."
+      "reason": "QueryService :34 PageRequest.of(page - 1, listPageSize, ...); QueryServiceTest :58-69 asserts page 2 gives repository page 1. Correctly noted as mechanism."
     },
     {
       "id": "repo-insbackend-p2-010",
       "holds": true,
-      "reason": "AggregatedNotificationController.java:35-36 and 47: the description string quoted verbatim and an optional sort parameter."
+      "reason": "Controller :35-36 Operation description lists the four sort options with arrivalDate,desc as default; sort is @RequestParam(required = false) at :47."
     },
     {
       "id": "repo-insbackend-p2-011",
       "holds": true,
-      "reason": "AggregatedNotificationSort.java:18-20 and 39-41; AggregatedNotificationSortTest.java:10-22 asserts DESC arrivalDate for null and \"  \"."
+      "reason": "AggregatedNotificationSort.java:18-20 and :39-41; SortTest :10-22 covers null and \"  \"."
     },
     {
       "id": "repo-insbackend-p2-012",
       "holds": true,
-      "reason": "AggregatedNotificationSort.java:22-25 and AggregatedNotificationSortTest.java:24-29 (\"arrivalDate\" falls back). Slightly loose: Java's split drops trailing empty strings, so \"arrivalDate,asc,\" still splits into two parts and sorts ascending; the statement's 'exactly one comma' overstates that edge."
+      "reason": "AggregatedNotificationSort.java:22-25 parts.length != 2 returns default; SortTest :24-29 uses \"arrivalDate\"."
     },
     {
       "id": "repo-insbackend-p2-013",
       "holds": true,
-      "reason": "AggregatedNotificationSort.java:32-36 switch with default -> defaultSort(); AggregatedNotificationSortTest.java:31-36 asserts commodity,asc falls back to DESC arrivalDate."
+      "reason": "AggregatedNotificationSort.java:32-36 switch default; SortTest :31-36 \"commodity,asc\" gives arrivalDate DESC."
     },
     {
       "id": "repo-insbackend-p2-014",
       "holds": true,
-      "reason": "AggregatedNotificationSort.java:27 strips the field and line 32 switches on it as a string, which is case-sensitive; sound inference, untested, as the note says."
+      "reason": "AggregatedNotificationSort.java:27 strips then :32 switches on the exact string, so case matters; inferred and untested, as noted."
     },
     {
       "id": "repo-insbackend-p2-015",
       "holds": true,
-      "reason": "AggregatedNotificationSort.java:28-30 \"asc\".equalsIgnoreCase(parts[1].strip()); AggregatedNotificationSortTest.java:59-64 asserts arrivalDate,ASC is ascending."
+      "reason": "AggregatedNotificationSort.java:28-30 uses \"asc\".equalsIgnoreCase(parts[1].strip()); AggregatedNotificationSortTest.java:59-64 toSort_shouldIgnoreCase_inDirection proves arrivalDate,ASC is ascending."
     },
     {
       "id": "repo-insbackend-p2-016",
       "holds": true,
-      "reason": "AggregatedNotificationSortTest.java:66-71 asserts arrivalDate,sideways gives DESC arrivalDate; follows from lines 28-30."
+      "reason": "Any non-asc direction falls to Sort.Direction.DESC (Sort.java:28-30); AggregatedNotificationSortTest.java:66-71 proves arrivalDate,sideways sorts DESC on arrivalDate with no exception."
     },
     {
       "id": "repo-insbackend-p2-017",
       "holds": true,
-      "reason": "AggregatedNotificationSortTest.java:38-43 asserts arrivalDate,asc gives ASC arrivalDate."
+      "reason": "AggregatedNotificationSortTest.java:38-43 quote matches; Sort.java:33 maps arrivalDate with the parsed direction."
     },
     {
       "id": "repo-insbackend-p2-018",
       "holds": true,
-      "reason": "AggregatedNotificationSortTest.java:45-50 asserts lastUpdated,desc gives DESC lastUpdated."
+      "reason": "AggregatedNotificationSortTest.java:45-50 quote matches; Sort.java:34 maps lastUpdated."
     },
     {
       "id": "repo-insbackend-p2-019",
       "holds": true,
-      "reason": "AggregatedNotificationSortTest.java:52-57 asserts lastUpdated,asc gives ASC lastUpdated."
+      "reason": "AggregatedNotificationSortTest.java:52-57 quote matches."
     },
     {
       "id": "repo-insbackend-p2-020",
       "holds": true,
-      "reason": "AggregatedNotificationControllerIT.java:64-81 seeds 2026-01-02, 2025-12-31 and 2026-09-30 and asserts the orders quoted for asc and desc, against Testcontainers Mongo."
+      "reason": "AggregatedNotificationControllerIT.java:59-76 seeds 2026-01-02 (GBN-AG-26-001), 2025-12-31 (GBN-AG-25-012) and 2026-09-30 (GBN-AG-25-001) and asserts the CSV orders quoted; IntegrationBase runs against a Testcontainers MongoDB."
     },
     {
       "id": "repo-insbackend-p2-021",
       "holds": true,
-      "reason": "Gap confirmed: AggregatedNotificationSort.java:32-41 builds Sort.by on one field only, the query service adds none, and no test in ControllerIT or SortTest seeds equal dates or a missing arrival date."
+      "reason": "Gap confirmed: every Sort.by in AggregatedNotificationSort.java:33-40 names a single field and the query service adds no secondary sort; no test seeds equal dates. The compound index includes lastUpdated but that is not a sort order on the query."
     },
     {
       "id": "repo-insbackend-p2-022",
       "holds": true,
-      "reason": "AggregatedNotificationControllerTest.java:63-72 verifies findOrganisationPage(1, \"lastUpdated,asc\", null, ORGANISATION_ID)."
+      "reason": "AggregatedNotificationControllerTest.java:63-72 verifies findOrganisationPage(1, \"lastUpdated,asc\", null, ORGANISATION_ID); controller line 53 passes sort straight through."
     },
     {
       "id": "repo-insbackend-p2-023",
       "holds": true,
-      "reason": "AggregatedNotificationControllerTest.java:96-108 sends page 2, verifies the service gets 2 and asserts page 2, totalElements 120, totalPages 5 from the stubbed response."
+      "reason": "AggregatedNotificationControllerTest.java:96-108 quote matches; the page/total values come from the mocked service response, which the statement correctly frames as 'the query gives'."
     },
     {
       "id": "repo-insbackend-p2-024",
       "holds": true,
-      "reason": "AggregatedNotificationControllerTest.java:33-47 asserts 200, empty content array, page 1, size 25, totalElements 0 and verifies findOrganisationPage(1, null, null, ORGANISATION_ID). The service is mocked, so size 25 is the stub's value, not proof of the config."
+      "reason": "AggregatedNotificationControllerTest.java:33-47 quote matches. Size 25 here is the mocked service's value, consistent with the configured default of 25."
     },
     {
       "id": "repo-insbackend-p2-025",
@@ -870,285 +960,295 @@
     {
       "id": "repo-insbackend-p2-026",
       "holds": true,
-      "reason": "AggregatedNotificationControllerTest.java:74-83 verifies findOrganisationPage(1, null, \"GBN-AG-26-001\", ORGANISATION_ID)."
+      "reason": "AggregatedNotificationControllerTest.java:74-83 quote matches."
     },
     {
       "id": "repo-insbackend-p2-027",
       "holds": true,
-      "reason": "AggregatedNotificationQueryService.java:35 StringUtils.trimToNull; AggregatedNotificationQueryServiceTest.java:115-125 verifies the padded reference reaches the repository trimmed."
+      "reason": "AggregatedNotificationQueryService.java:36 StringUtils.trimToNull; AggregatedNotificationQueryServiceTest.java:115-125 verifies the padded value is looked up trimmed."
     },
     {
       "id": "repo-insbackend-p2-028",
       "holds": true,
-      "reason": "AggregatedNotificationQueryService.java:35-36 and AggregatedNotificationQueryServiceTest.java:127-136: \"   \" calls findAllByOrganisationIdAndStatusNot and never the reference lookup."
+      "reason": "trimToNull of spaces returns null so the list branch runs (QueryService.java:36-37,55-56); AggregatedNotificationQueryServiceTest.java:127-136 verifies the list query runs and the reference lookup never does."
     },
     {
       "id": "repo-insbackend-p2-029",
       "holds": true,
-      "reason": "AggregatedNotificationControllerIT.java:83-99 seeds GBN-AG-26-001 and -002, searches -002 and asserts one result with that reference and totalElements 1."
+      "reason": "AggregatedNotificationControllerIT.java:78-94 quote matches; two notifications seeded, only GBN-AG-26-002 returned."
     },
     {
       "id": "repo-insbackend-p2-030",
       "holds": true,
-      "reason": "AggregatedNotificationRepository.java:13-14 returns Optional; AggregatedNotificationQueryService.java:59-66 wraps a match in PageImpl(List.of(notification), firstPage, 1) or an empty first page."
+      "reason": "Repository.java:13-14 returns Optional; QueryService.java:60-67 wraps it in PageImpl(List.of(notification), firstPage, 1) or an empty page."
     },
     {
       "id": "repo-insbackend-p2-031",
       "holds": true,
-      "reason": "AggregatedNotificationControllerIT.java:101-110 asserts 200, empty content and totalElements 0 for GBN-AG-26-999; AggregatedNotificationQueryServiceTest.java:86-97 asserts the same at service level."
+      "reason": "AggregatedNotificationControllerIT.java:96-105 asserts 200, empty content, total 0; QueryServiceTest.java:86-97 mirrors it at service level."
     },
     {
       "id": "repo-insbackend-p2-032",
       "holds": true,
-      "reason": "AggregatedNotificationRepository.java:13-14 is a derived query, which Spring Data turns into an equality match on referenceNumber; sound inference, untested, as the note says."
+      "reason": "Sound inference: a Spring Data derived findByReferenceNumber... is an equality match, and the service only trims. Note says no test sends a partial or mixed-case reference, which is correct."
     },
     {
       "id": "repo-insbackend-p2-033",
       "holds": true,
-      "reason": "Gap confirmed: the controller takes only page, sort and referenceNumber, and the repository has two derived queries, findAllByOrganisationIdAndStatusNot and findByReferenceNumberAndOrganisationIdAndStatusNot, the second an exact equality match. No partial, prefix or free-text search exists."
+      "reason": "Gap confirmed: controller takes only page, sort, referenceNumber and the header; the repository has two derived equality queries and nothing like a regex or prefix query."
     },
     {
       "id": "repo-insbackend-p2-034",
       "holds": true,
-      "reason": "QueryServiceTest:99-113 asks for page 3 with a matching reference and asserts page 1 and totalPages 1; QueryService asSingleFirstPage (59-66) builds the PageImpl on PageRequest.of(0, ...) with total 1."
+      "reason": "QueryService.java:62 builds firstPage as PageRequest.of(0, ...) whatever page was asked; QueryServiceTest.java:99-113 asks for page 3 and asserts page 1, totalPages 1."
     },
     {
       "id": "repo-insbackend-p2-035",
       "holds": true,
-      "reason": "QueryService:65 returns Page.empty(firstPage), a PageImpl over page 0 with total 0, so the response maps number 0 to page 1 and Spring's getTotalPages gives ceil(0/25) = 0. The inference is sound and the note says the tests assert only empty content and total 0."
+      "reason": "Sound inference from QueryService.java:66 Page.empty(firstPage): number 0 (sent as page 1 by PageResponse.java:21), total 0 and, with a non-zero size, total pages 0. Tests assert only empty content and total 0, as the note says."
     },
     {
       "id": "repo-insbackend-p2-036",
       "holds": true,
-      "reason": "QueryService:36-46 returns early on a non-blank reference; QueryServiceTest:71-84 verifies findAllByOrganisationIdAndStatusNot is never called. Sort cannot reorder a page of at most one item, so that part follows."
+      "reason": "QueryService.java:37-47 returns from the reference branch before the list query; the sort only feeds the firstPage pageable and cannot reorder one item. QueryServiceTest.java:71-84 verifies findAll... never called."
     },
     {
       "id": "repo-insbackend-p2-037",
       "holds": true,
-      "reason": "QueryServiceTest:39-56 verifies findByReferenceNumberAndOrganisationIdAndStatusNot is never called when the reference is null. Quote matches line 55."
+      "reason": "QueryServiceTest.java:39-56 line 55 verifies findByReferenceNumber... never called when no reference is given."
     },
     {
       "id": "repo-insbackend-p2-038",
       "holds": true,
-      "reason": "QueryServiceTest:48-51 captures the pageable passed with eq(ORGANISATION_ID) and asserts page number zero and size PAGE_SIZE (25). Quote matches."
+      "reason": "QueryServiceTest.java:48-51 captures the pageable: page number 0 and size PAGE_SIZE (25), with organisation id and DELETED passed; application.yml:163 defaults the size to 25."
     },
     {
       "id": "repo-insbackend-p2-039",
       "holds": true,
-      "reason": "QueryService:19 DELETED_STATUS and :54-55 the StatusNot list query; IT:34-62 seeds four including one DELETED and asserts content size 3."
+      "reason": "QueryService.java:19 and 55-56 pass DELETED to findAllByOrganisationIdAndStatusNot; ControllerIT.java:29-57 seeds four including a DELETED one and gets three."
     },
     {
       "id": "repo-insbackend-p2-040",
       "holds": true,
-      "reason": "QueryService:41-43 passes DELETED_STATUS to the reference lookup; IT:112-121 seeds GBN-AG-26-003 as DELETED and asserts empty content and totalElements 0."
+      "reason": "QueryService.java:42-44 passes DELETED to the reference lookup; ControllerIT.java:107-116 quote matches."
     },
     {
       "id": "repo-insbackend-p2-041",
       "holds": true,
-      "reason": "IT:49 and :54 assert DRAFT and SUBMITTED in the content; the only status rule in QueryService is StatusNot DELETED and the controller has no status parameter."
+      "reason": "ControllerIT.java:44,49 assert DRAFT and SUBMITTED returned; the only status condition anywhere is StatusNot DELETED and no status parameter exists."
     },
     {
       "id": "repo-insbackend-p2-042",
       "holds": true,
-      "reason": "IT:34-62 asserts order 002, 001, 004 (arrival 2026-08-20, 08-01, 07-15) with DELETED left out, page 1 and total 3. The test asserts each listed field only on some items (lastUpdated only on content[1], content[2] only by reference), but the document is serialised whole so 'for each' follows from the response shape."
+      "reason": "ControllerIT.java:29-57 quote matches. Slight overreach: lastUpdated is asserted only on content[1] and the third item only on its reference, so 'for each' rests on the document being serialised whole rather than on the test."
     },
     {
       "id": "repo-insbackend-p2-043",
       "holds": true,
-      "reason": "IT:123-129 findAll_shouldReturnEmptyContent_whenStoreIsEmpty asserts 200, empty content and totalElements 0. Quote matches."
+      "reason": "ControllerIT.java:118-124 quote matches."
     },
     {
       "id": "repo-insbackend-p2-044",
       "holds": true,
-      "reason": "Gap confirmed: controller:45-52 has no status parameter and neither repository method filters on a chosen status."
+      "reason": "Gap confirmed: controller lines 45-52 have no status parameter; repository has no status filter beyond StatusNot."
     },
     {
       "id": "repo-insbackend-p2-045",
       "holds": true,
-      "reason": "Gap confirmed: no originCountry parameter in the controller or repository; originCountry is a field of AggregatedNotification and returned."
+      "reason": "Gap confirmed: no originCountry parameter or repository query."
     },
     {
       "id": "repo-insbackend-p2-046",
       "holds": true,
-      "reason": "Gap confirmed: no commodity parameter in the controller or repository; commodity is returned."
+      "reason": "Gap confirmed: no commodity parameter or repository query."
     },
     {
       "id": "repo-insbackend-p2-047",
       "holds": true,
-      "reason": "Gap confirmed: no date parameters in the controller or repository; AggregatedNotificationSort accepts arrivalDate and lastUpdated only for ordering."
+      "reason": "Gap confirmed: no date parameters or Between/After queries in the repository."
     },
     {
       "id": "repo-insbackend-p2-048",
       "holds": true,
-      "reason": "Gap confirmed: the controller has one @GetMapping with no path under @RequestMapping(\"/notifications\"). A grep of src/main finds NotFoundException only declared and handled, never thrown. Kind integration is acceptable."
+      "reason": "Gap confirmed: the controller has one @GetMapping with no path under /notifications; nothing in the slice throws NotFoundException."
     },
     {
       "id": "repo-insbackend-p2-049",
       "holds": true,
-      "reason": "Controller:49-53 reads the header and passes it as organisationId; both repository methods (10-14) take organisationId. Quote matches."
+      "reason": "Controller.java:49-53 quote matches; both repository methods take organisationId."
     },
     {
       "id": "repo-insbackend-p2-050",
       "holds": true,
-      "reason": "IT:143-152 seeds for ORGANISATION_ID and lists for OTHER_ORGANISATION_ID, asserting 200, empty content and total 0."
+      "reason": "ControllerIT.java:138-147 quote matches, total 0 asserted at line 146."
     },
     {
       "id": "repo-insbackend-p2-051",
       "holds": true,
-      "reason": "IT:154-163 searches GBN-AG-26-001 as OTHER_ORGANISATION_ID and asserts 200, empty content and total 0, so not 403 or 404."
+      "reason": "ControllerIT.java:149-158 quote matches; 200 with empty content and total 0."
     },
     {
       "id": "repo-insbackend-p2-052",
       "holds": true,
-      "reason": "Filter:37-43 shouldNotFilter returns true for non-GET and for any servlet path other than exactly /notifications; FilterTest:39-58 covers POST, /health and GET /notifications as the note says."
+      "reason": "TraderOrganisationHeaderFilter.java:37-43 quote matches; FilterTest.java:39-58 has the three tests named in the note."
     },
     {
       "id": "repo-insbackend-p2-053",
       "holds": true,
-      "reason": "Filter:50-59 rejects null or isBlank() and returns without calling the chain; FilterTest:71-93 covers missing and '   ' and verifies chain never called."
+      "reason": "Filter.java:50-59 quote matches; FilterTest.java:71-93 verifies the chain is never called for missing and blank headers."
     },
     {
       "id": "repo-insbackend-p2-054",
       "holds": true,
-      "reason": "Filter:31-33 header and type URI, :77-85 detail 'Missing required header ' + header, title 'Bad Request', status 400 and content type application/problem+json. FilterTest:95-103 asserts each (detail by contains). Blank uses the same rejectMissingHeader, as the note says."
+      "reason": "Filter.java:31-33,77-85 build the detail, type, title and problem+json content type; FilterTest.java:95-103 asserts status, content type, type, title and a detail containing the header name."
     },
     {
       "id": "repo-insbackend-p2-055",
       "holds": true,
-      "reason": "Filter:52-56 log.warn with method, request URI and header name. Quote matches."
+      "reason": "Filter.java:52-56 quote matches."
     },
     {
       "id": "repo-insbackend-p2-056",
       "holds": true,
-      "reason": "FilterTest:60-69 adds the header and verifies chain.doFilter with the same request and response."
+      "reason": "FilterTest.java:60-69 quote matches."
     },
     {
       "id": "repo-insbackend-p2-057",
       "holds": true,
-      "reason": "ControllerTest:85-94 asserts 400, $.status 400, $.title 'Bad Request' and verifyNoInteractions(queryService); IT:137-141 asserts 400 on the full application context."
+      "reason": "ControllerTest.java:85-94 quote matches; ControllerIT.java:132-136 asserts 400 with the full Spring Boot context (IntegrationBase is @SpringBootTest via MockMvc), so 'running service' is slightly loose but fair."
     },
     {
       "id": "repo-insbackend-p2-058",
       "holds": true,
-      "reason": "Inference sound: Filter:50-61 checks only null or blank, and the controller passes the raw header value (no trim) to the query, which matches organisationId by equality. Nothing in the slice ties the header to an authenticated identity. Worded in general terms, as the security rule asks."
+      "reason": "Sound inference: Filter.java:50-61 checks only null/blank; controller and service pass the value on untrimmed; nothing in the slice compares it with a signed-in identity. Stated in general terms."
     },
     {
       "id": "repo-insbackend-p2-059",
       "holds": true,
-      "reason": "PageResponse:10-26 record with content, page, size, numberOfElements, totalElements, totalPages; page is getNumber() + 1."
+      "reason": "AggregatedNotificationPageResponse.java:10-26 record components and getNumber() + 1 match."
     },
     {
       "id": "repo-insbackend-p2-060",
       "holds": true,
-      "reason": "PageResponse:6-9 Javadoc quote matches; content is List<AggregatedNotification>."
+      "reason": "PageResponse.java:6-9 Javadoc quote matches; content is List<AggregatedNotification>."
     },
     {
       "id": "repo-insbackend-p2-061",
       "holds": true,
-      "reason": "AggregatedNotification.java:25-40 declares exactly those ten fields and the class is serialised directly. Inferred is right: no @JsonInclude or default-property-inclusion was found in src/main."
+      "reason": "AggregatedNotification.java:25-40 fields match the quote; the inference that all are serialised follows from the document being the content type. Note correctly records which fields the tests assert."
     },
     {
       "id": "repo-insbackend-p2-062",
       "holds": true,
-      "reason": "IT:165-181 seeds originCountry ES with subdivision ES-CN and asserts both in the JSON. Quote matches."
+      "reason": "ControllerIT.java:160-176 quote matches."
     },
     {
       "id": "repo-insbackend-p2-063",
       "holds": true,
-      "reason": "IT:52 asserts arrivalDate '2026-08-20'; OpenApiDateFormatTest:18-21 row 'arrivalDate, date'; the field is a LocalDate."
+      "reason": "ControllerIT.java:47 asserts \"2026-08-20\"; OpenApiDateFormatTest.java:19 expects format date."
     },
     {
       "id": "repo-insbackend-p2-064",
       "holds": true,
-      "reason": "IT:58 asserts lastUpdated '2026-08-19T10:00:00Z'; OpenApiDateFormatTest row 'lastUpdated, date-time'; the field is an Instant."
+      "reason": "ControllerIT.java:53 asserts \"2026-08-19T10:00:00Z\"; lastUpdated is an Instant; OpenApiDateFormatTest.java:20 expects date-time."
     },
     {
       "id": "repo-insbackend-p2-065",
       "holds": true,
-      "reason": "OpenApiDateFormatTest:17-41 reads the swagger model schemas of AggregatedNotification and AggregatedNotificationPageResponse and asserts every arrivalDate/lastUpdated property has only the expected format. It checks the model converter output, not the served /v3/api-docs, so 'published' is slightly loose, but the claim holds."
+      "reason": "OpenApiDateFormatTest.java:17-41 reads every schema of AggregatedNotification and the page response and asserts containsOnly the expected format."
     },
     {
       "id": "repo-insbackend-p2-066",
       "holds": true,
-      "reason": "Controller:38-43 two @ApiResponse annotations with those descriptions verbatim. The note is right: no @ApiResponse covers the page-below-1 validation 400 or a 500."
+      "reason": "Controller.java:38-43 quote matches; no 400 for page below 1 is documented beyond the header one, as the note says."
     },
     {
       "id": "repo-insbackend-p2-067",
       "holds": true,
-      "reason": "ProblemDetailsFactory:20-23 and each GlobalExceptionHandler method (44-46, 73-75, 109-111, 132-134, 159-161) set traceId only when MDC trace.id is non-null; ProblemDetailsFactoryTest:20 and :32 and the handler tests' shouldHandleNullTraceId match the note. 'Every' is right for problem details this service builds; Spring's own default error responses are not covered by this code."
+      "reason": "ProblemDetailsFactory.java:21-24 and every GlobalExceptionHandler method (lines 44-46, 73-75, 109-111, 132-134, 159-161) set traceId only when MDC holds one; ProblemDetailsFactoryTest.java:20-44 and the handler shouldHandleNullTraceId tests prove both cases."
     },
     {
       "id": "repo-insbackend-p2-068",
       "holds": true,
-      "reason": "GlobalExceptionHandler:142-164 handles RuntimeException, IllegalStateException and IllegalArgumentException with 500, the fixed detail, the internal-error type and title 'Internal Server Error'; ex.getMessage() is not used. Tests at 213-256 match the note."
+      "reason": "GlobalExceptionHandler.java:142-164 quote matches; GlobalExceptionHandlerTest.java:213-275 asserts the fixed detail, not the exception message ('Unexpected database error')."
     },
     {
       "id": "repo-insbackend-p2-069",
       "holds": true,
-      "reason": "GlobalExceptionHandler:149 log.error with trace id and the exception. Quote matches."
+      "reason": "GlobalExceptionHandler.java:149 quote matches."
     },
     {
       "id": "repo-insbackend-p2-070",
       "holds": true,
-      "reason": "GlobalExceptionHandler:31-55 MethodArgumentNotValidException handler: 400, type validation-error, title 'Validation Error', the fixed detail and an errors map of field to default message; test at 42-69. The endpoint has no @RequestBody, so this handler is not reached from it (its @Min violation goes through the ConstraintViolationException handler at 60-84, as p2-004 records)."
+      "reason": "GlobalExceptionHandler.java:31-55 quote matches; GlobalExceptionHandlerTest.java:42-70 proves the errors map. GET /notifications has no request body, so it cannot raise MethodArgumentNotValidException."
     },
     {
       "id": "repo-insbackend-p2-071",
       "holds": true,
-      "reason": "GlobalExceptionHandler:96-114 404 with not-found type, title 'Resource Not Found' and ex.getMessage() as detail; a grep of src/main finds no throw of NotFoundException."
+      "reason": "GlobalExceptionHandler.java:96-114 quote matches; test at 137-173 asserts the message as detail; nothing in the query slice throws NotFoundException."
     },
     {
       "id": "repo-insbackend-p2-072",
       "holds": true,
-      "reason": "GlobalExceptionHandler:119-137 409 with conflict type, title 'Resource Conflict' and ex.getMessage() as detail; a grep of src/main finds no throw of ConflictException."
+      "reason": "GlobalExceptionHandler.java:119-137 quote matches; test at 175-211; nothing in the query slice throws ConflictException."
     },
     {
       "id": "repo-insbackend-p2-073",
       "holds": true,
-      "reason": "GlobalExceptionHandler:34, 63, 99 and 122 log.warn with trace id and exception; the quote lists all four, constraint violation included."
+      "reason": "GlobalExceptionHandler.java:34,63,99,122 log.warn lines match the quote. The statement's 'validation' covers both the body-validation and constraint-violation handlers, which the quote shows."
     },
     {
       "id": "repo-insbackend-p2-074",
       "holds": true,
-      "reason": "Controller:44 @Timed(\"controller.getAllNotifications.time\") on findAll. Quote matches."
+      "reason": "AggregatedNotificationController.java:44 @Timed(\"controller.getAllNotifications.time\")."
     },
     {
       "id": "repo-insbackend-p2-075",
       "holds": true,
-      "reason": "QueryService:37-40 and :48-53 log.debug messages verbatim, with page, listPageSize, sort and organisationId, or reference and organisationId."
+      "reason": "AggregatedNotificationQueryService.java:38-41 logs \"Fetching notification by reference {} organisationId={}\" with the trimmed reference and organisation id, and :49-54 logs \"Fetching notifications page {} (size {}) with sort {} organisationId={}\" with page, listPageSize, the raw sort and organisation id, both via log.debug. Quote and statement match."
     },
     {
-      "id": "repo-insbackend-p2-076",
+      "id": "repo-insbackend-p2-077",
       "holds": true,
-      "reason": "QueryService:14 Javadoc quote matches."
+      "reason": "@Timed(\"service.findOrganisationPage.time\") is at AggregatedNotificationQueryService.java:31 on findOrganisationPage, which serves both the reference search and the list branch, so both are timed. \"Also\" rightly refers to the controller metric in p2-074."
+    },
+    {
+      "id": "repo-insbackend-p2-078",
+      "holds": true,
+      "reason": "IntegrationBase.java:41 @SpringBootTest(webEnvironment = RANDOM_PORT), :54 MONGO_IMAGE = DockerImageName.parse(\"mongo:7.0\") in a MongoDBContainer, :80-83 listNotificationsFor sends the organisation header (ORGANISATION_ID 5900001 at :48); AggregatedNotificationControllerIT.java:24-27 drops the AggregatedNotification collection before each test and each test seeds via mongoTemplate.save (:216). Requests go through MockMvc against the full application context rather than the random port, which the statement's 'whole service' does not contradict."
+    },
+    {
+      "id": "repo-insbackend-p2-079",
+      "holds": true,
+      "reason": "asSingleFirstPage (AggregatedNotificationQueryService.java:60-67) builds PageRequest.of(0, pageable.getPageSize(), ...) where pageable was built with listPageSize (:34); PageImpl/Page.empty over that pageable report getSize() as the page size, and AggregatedNotificationPageResponse.from (:18-26) passes pageResult.getSize() as size. Inference is sound; no test asserts size on a reference search, as the note says."
     }
   ],
   "missed": [
     {
-      "id": "repo-insbackend-p1-029-m1",
-      "statement": "Each applied upsert is logged at info with the aggregate id and the incoming aggregate version.",
+      "id": "repo-insbackend-p1-003-m1",
+      "statement": "The aggregate id the integration tests use has the form Imports.Notification.GBN-AG.<reference number>, so the document id carries the notification's reference number.",
+      "kind": "data",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/NotificationSqsListenerIT.java:22",
+      "quote": "private static final String AGGREGATE_ID = \"Imports.Notification.GBN-AG.GBN-AG-26-001\";",
+      "confidence": "inferred",
+      "note": "Inferred from the test fixture only; the service itself does not parse or check the id's form."
+    },
+    {
+      "id": "repo-insbackend-p1-149-m1",
+      "statement": "When an event is skipped as stale, the service makes a second Mongo read of the stored document's aggregateVersion only to put it in the log line.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationUpsertService.java:103-104,112-117",
+      "quote": "query.fields().include(AGGREGATE_VERSION);\n        AggregatedNotification stored = mongoTemplate.findOne(query, AggregatedNotification.class);",
+      "confidence": "verbatim",
+      "note": "mechanism: reads the stored aggregateVersion for the stale-event log; logs null when no document is found."
+    },
+    {
+      "id": "repo-insbackend-p1-050-m1",
+      "statement": "The notification.ins.sqs.messages counter and the listener timer are published only because application.yml lists them on the metrics allowlist; a meter not on it is a no-op.",
       "kind": "non-functional",
-      "ref": "main/notification/NotificationUpsertService.java:97",
-      "quote": "log.info(\"Upserted aggregatedNotification: aggregateId={}, aggregateVersion={}\", aggregateId, incomingVersion);",
+      "ref": "src/main/resources/application.yml:121-137; docs/architecture.md:54",
+      "quote": "# A meter not listed here is a no-op: no error, nothing published.",
       "confidence": "verbatim"
-    },
-    {
-      "id": "repo-insbackend-p2-003-m1",
-      "statement": "Integration test: against the real stack, a request for page 0 is refused with HTTP 400.",
-      "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:131-135",
-      "quote": "findAll_shouldReturnBadRequest_whenPageIsZero() ... mockMvc.perform(listNotificationsFor(ORGANISATION_ID).param(\"page\", \"0\")) .andExpect(status().isBadRequest());",
-      "confidence": "verbatim",
-      "note": "The extract cites only the unit-level controller test for the page minimum; this Testcontainers test proves it with the full application context."
-    },
-    {
-      "id": "repo-insbackend-p2-052-m1",
-      "statement": "The header check works out the request path from the servlet path, or, when that is empty, from the request URI with any context path removed, and it guards only that exact path /notifications.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/filter/TraderOrganisationHeaderFilter.java:64-75",
-      "quote": "String servletPath = request.getServletPath(); if (servletPath != null && !servletPath.isEmpty()) { return servletPath; } String uri = request.getRequestURI(); String contextPath = request.getContextPath(); if (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) { return uri.substring(contextPath.length()); }",
-      "confidence": "verbatim",
-      "note": "mechanism: resolves the request path the organisation header filter matches against."
     }
   ]
 }

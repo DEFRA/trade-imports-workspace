@@ -14291,53 +14291,53 @@
           "origin": "extract"
         },
         {
-          "id": "repo-addressbook-p4-044-m1",
-          "statement": "A transporter response writes every field, optional ones included: an unset addressLine2, county or approvalNumber appears in the JSON as null rather than being left out, because the response's JSON has all 16 properties even for a stored transporter with no addressLine2 or county.",
-          "kind": "data",
-          "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterMapperTest.java:57-81; TransporterTestSupport.java:43-60; src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/JacksonConfig.java",
-          "quote": "assertThat(propertyNames(json))\n        .containsExactlyInAnyOrder(\n            \"id\",\n            \"name\",\n            \"addressLine1\",\n            \"addressLine2\",",
-          "confidence": "inferred",
-          "note": "storedTransporter sets no addressLine2 or county, yet both are property names in the serialised JSON; JacksonConfig sets no NON_NULL inclusion. Corrects repo-addressbook-p4-044.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-addressbook-p4-033-m1",
-          "statement": "A request with no type that carries an approval number is refused on approvalNumber with \"A private transporter must not have an approval number\" as well as on type, because the approval rule treats anything not COMMERCIAL as private.",
+          "id": "repo-addressbook-p4-095",
+          "statement": "A request with no type but with an approval number is refused on type and also on approvalNumber with the private message, because the approval rule treats any type other than COMMERCIAL as private.",
           "kind": "rule",
           "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterApprovalRequirementValidator.java:14-21",
           "quote": "boolean isCommercial = request.type() == TransporterType.COMMERCIAL;",
           "confidence": "inferred",
-          "note": "Inferred from the validator: a null type makes isCommercial false, so a non-blank approval number takes the private branch. Not tested.",
-          "origin": "missed"
+          "note": "Inferred from the validator: a null type is not COMMERCIAL, so a non-blank approval number reports \"A private transporter must not have an approval number\". The commercial country check is likewise skipped when the type is missing. No test drives this case.",
+          "origin": "extract"
         },
         {
-          "id": "repo-addressbook-p4-034-m1",
-          "statement": "A commercial transporter sent with a blank country code gets two errors on countryCode: \"Select a country\" and \"A commercial transporter must be in Northern Ireland\".",
-          "kind": "rule",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/CommercialTransporterCountryValidator.java:15-21; TransporterRequest.java:65",
-          "quote": "if (NORTHERN_IRELAND_COUNTRY_CODE.equals(request.countryCode())) {\n      return true;\n    }\n    return ClassLevelViolations.reportOn(context, \"countryCode\");",
-          "confidence": "inferred",
-          "note": "Inferred: the field @NotBlank and the class-level commercial check both run and neither defers to the other. Not tested; how the problem body shows two messages on one field is not in this slice.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-addressbook-p4-052-m1",
-          "statement": "Replacing a transporter keeps its optimistic-locking version from the stored row, so a write that lands between the replace's read and its save makes the replace fail rather than be overwritten.",
+          "id": "repo-addressbook-p4-096",
+          "statement": "The service never removes a transporter document: the transporter repository offers only save and find by id within an organisation, so delete is always a soft delete.",
           "kind": "constraint",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterMapper.java:29,33-34; src/test/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterMapperTest.java:105-119",
-          "quote": "assertThat(existing.getVersion()).isEqualTo(2L);",
-          "confidence": "verbatim",
-          "note": "mechanism: the mapper ignores version on the transporter document, so updateEntity leaves the stored @Version in place before save.",
-          "origin": "missed"
+          "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterRepository.java:7-12",
+          "quote": "Transporter save(Transporter transporter);\n\n  Optional<Transporter> findByIdAndOrganisationId(String id, String organisationId);",
+          "confidence": "inferred",
+          "note": "Inferred from the repository extending the bare Repository interface with no delete method. Removal by a non-prod expiry index is part 3's question (see repo-addressbook-p4-087).",
+          "origin": "extract"
         },
         {
-          "id": "repo-addressbook-p4-072-m1",
-          "statement": "A q that is absent, empty or only spaces adds no text search: the term is trimmed to empty and no text match is built, so with no countryCode or searchType either, every live transporter (of any kept types) is listed.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/RequestedTransporterListFilters.java:22; src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterService.java:96-100",
-          "quote": "searchTerm = searchTerm == null ? \"\" : searchTerm.trim();",
+          "id": "repo-addressbook-p4-097",
+          "statement": "Every transporter read and write looks the transporter up by its id and the caller's organisation together, so a transporter is never fetched by id alone.",
+          "kind": "rule",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterService.java:147-149,163-168,186-190",
+          "quote": "return repository.findByIdAndOrganisationId(id, organisationId);",
           "confidence": "verbatim",
-          "note": "mechanism: trims the list's search term and skips the text match when it is empty. TransporterService.matchesOf adds TextMatching only when !requested.searchTerm().isEmpty().",
+          "note": "get, update and delete all use findByIdAndOrganisationId; the list query passes the organisation id to the shared organisation-scoped list (TransporterListQuery: \"the query never reads another organisation\").",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-addressbook-p4-098",
+          "statement": "The README's worked example creates a commercial transporter named Lough Neagh Livestock Ltd at 4 Quay Road, Belfast, BT1 3LG, country GB-NIR, with approval number UK/BELF/T2/00104115.",
+          "kind": "data",
+          "ref": "README.md:230-247",
+          "quote": "\"name\": \"Lough Neagh Livestock Ltd\",\n    \"addressLine1\": \"4 Quay Road\",\n    \"townOrCity\": \"Belfast\",\n    \"postcode\": \"BT1 3LG\",\n    \"countryCode\": \"GB-NIR\",",
+          "confidence": "verbatim",
+          "note": "Example data only, sent with the Trade-Imports-Organisation-Id header to POST /organisation/{orgId}/transporters.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-addressbook-p4-044-m1",
+          "statement": "A transporter response writes an optional field with no value as JSON null rather than leaving it out, so a private transporter's approvalNumber, and an empty addressLine2 or county, appear with value null.",
+          "kind": "data",
+          "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterMapperTest.java:57-81; src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/JacksonConfig.java:21-27",
+          "quote": "assertThat(propertyNames(json))\n        .containsExactlyInAnyOrder(\n            \"id\",\n            \"name\",\n            \"addressLine1\",\n            \"addressLine2\",",
+          "confidence": "inferred",
+          "note": "Inferred because the storedTransporter fixture leaves addressLine2 and county null, yet the serialised JSON has both property names. JacksonConfig sets no NON_NULL inclusion, and src/main has no default-property-inclusion setting.",
           "origin": "missed"
         }
       ]
@@ -15164,6 +15164,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-insfrontend-p7-090",
+          "statement": "A private transporter may be in any country the form offers, Northern Ireland included; only a commercial one is tied to Northern Ireland.",
+          "kind": "rule",
+          "ref": "src/server/app/features/address-book/transporter-fields.js:45-51; services/transporters/stub.js:65-83",
+          "quote": "a country the trader chooses from the offered list",
+          "confidence": "inferred",
+          "note": "Neither the private rules nor the stub place any country limit on a private transporter.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-insfrontend-p7-091",
           "statement": "The stub's transporter search matches the term, ignoring case, in name, address lines, town, county, postcode or approval number, or matches a chosen country or a chosen search type; any one match is enough.",
           "kind": "behaviour",
@@ -15555,8 +15565,27 @@
           "origin": "extract"
         },
         {
+          "id": "repo-insfrontend-p7-134",
+          "statement": "Creating a transporter from the address book logs it at info with the organisation id and the new transporter's id.",
+          "kind": "non-functional",
+          "ref": "src/server/app/features/address-book/transporter-save.js:32-36",
+          "quote": "'A transporter is created from the address book'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p7-017-m1",
+          "statement": "Going back and choosing a different transporter type part-way through an add keeps the values already entered: choosing a type is merged into the in-progress entry rather than replacing it, and only opening the question with start=true clears it.",
+          "kind": "behaviour",
+          "ref": "src/server/app/features/address-book/transporter-in-progress.js:3-7; transporter/transporter-type.controller.js:61-62,86",
+          "quote": "request.yar.set(SESSION_KEY, {\n    ...request.yar.get(SESSION_KEY),\n    transporterType\n  })",
+          "confidence": "inferred",
+          "note": "mechanism: storeChosenTransporterType spreads the existing transporterAddInProgress entry, so formValues survive a type change; the private and commercial forms both reload them. No fit test covers a type change.",
+          "origin": "missed"
+        },
+        {
           "id": "repo-insfrontend-p7-009-m1",
-          "statement": "The warning icon on the transporter type question has the screen-reader fallback text 'Warning', hard-coded in English in the template rather than taken from the copy file, so it is not translated on the Welsh page.",
+          "statement": "The duplicate warning on the transporter type question uses the fixed English 'Warning' as its icon fallback text, in Welsh as well as English.",
           "kind": "copy",
           "ref": "src/server/app/features/address-book/transporter/transporter-type.njk:12-15",
           "quote": "iconFallbackText: \"Warning\"",
@@ -15564,41 +15593,22 @@
           "origin": "missed"
         },
         {
-          "id": "repo-insfrontend-p7-017-m1",
-          "statement": "Choosing a transporter type adds the type to the in-progress session entry and keeps any values already entered on a form, so going back and switching type does not clear them. Only opening the type question with start=true or cancelling clears them. This is inferred because storeChosenTransporterType spreads the existing entry and sets only transporterType.",
+          "id": "repo-insfrontend-p7-041-m1",
+          "statement": "On the commercial form the fixed-country error is shown on the disabled Country dropdown, which posts nothing itself; the hidden countryCode field carries the value.",
           "kind": "behaviour",
-          "ref": "src/server/app/features/address-book/transporter-in-progress.js:3-7; transporter/transporter-type.controller.js:86",
-          "quote": "request.yar.set(SESSION_KEY, {\n    ...request.yar.get(SESSION_KEY),\n    transporterType\n  })",
-          "confidence": "inferred",
-          "note": "mechanism: merges transporterType into the transporterAddInProgress session entry, leaving formValues in place.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-insfrontend-p7-038-m1",
-          "statement": "The private add and edit forms read no approval number from the post, so an approval number sent with a private transporter is dropped and never saved.",
-          "kind": "rule",
-          "ref": "src/server/app/features/address-book/transporter-fields.js:35-38",
-          "quote": "export const privateTransporterFormValuesOf = (payload = {}) => ({\n  ...transporterFormValuesOf(payload),\n  countryCode: (payload.countryCode ?? '').trim()\n})",
+          "ref": "src/server/app/features/address-book/transporter/transporter-fields.njk:104-113",
+          "quote": "name: \"countryCodeDisplay\",",
           "confidence": "verbatim",
-          "note": "mechanism: shapes the private form's posted values; the commercial twin adds approvalNumber.",
           "origin": "missed"
         },
         {
           "id": "repo-insfrontend-p7-068-m1",
-          "statement": "On the private transporter edit page the country dropdown leaves out the 'Select a country' placeholder when the stored country is in the offered list, and shows it first when it is not.",
+          "statement": "On a private transporter's edit page the country dropdown has no 'Select a country' placeholder when its stored country is in the offered list; only when the stored country is not offered does the list start with the placeholder.",
           "kind": "behaviour",
-          "ref": "src/server/app/features/address-book/transporter/edit-form.js:34-39; address-countries.js:44-55",
-          "quote": "countryItemsFor: (countries, selectedCountryCode) =>\n    buildEditCountrySelectItems(\n      countries,\n      selectedCountryCode,\n      bundle.privateTransporterForm.countryPlaceholder\n    ),",
+          "ref": "src/server/app/features/address-book/transporter/edit-form.js:34-39; src/server/app/features/address-book/address-countries.js buildEditCountrySelectItems",
+          "quote": "return isOffered\n    ? buildCountryItems(countries)\n    : buildCountrySelectItems(countries, placeholder)",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-insfrontend-p7-073-m1",
-          "statement": "After saving an edit or confirming a delete, the user always lands on the Transporter tab of the address book, not on any return-to destination the transporter's pages carried.",
-          "kind": "behaviour",
-          "ref": "src/server/app/features/address-book/transporter/edit.controller.js:154; delete.controller.js:113",
-          "quote": "return toolkit.redirect(transporterTabPath())",
-          "confidence": "verbatim",
+          "note": "address-countries.js is a shared helper outside the part's read list; edit-form.js calls it with bundle.privateTransporterForm.countryPlaceholder.",
           "origin": "missed"
         }
       ]
@@ -15611,6 +15621,16 @@
       "slug": "repo-tests",
       "everyArea": false,
       "claims": [
+        {
+          "id": "repo-tests-p2-179",
+          "statement": "The INS address book's own transporter forms carry an address line 2 and a county, as its canned private and commercial transporter details hold both.",
+          "kind": "data",
+          "ref": "domain/ins/constants/trader-transporter.ts:8-30",
+          "quote": "addressLine2: 'Unit 2',\n  townOrCity: 'Antrim',\n  county: 'County Antrim',",
+          "confidence": "inferred",
+          "note": "Inferred from the details' shape, typed by the INS address book page objects; those pages' specs sit in another part.",
+          "origin": "extract"
+        },
         {
           "id": "repo-tests-p15-001",
           "statement": "Choosing Transporter on the address book's address type question opens a transporter type question of its own at /address-book/add/transporter?start=true.",
@@ -15664,15 +15684,6 @@
           "quote": "hint: 'This can only be a commercial transporter from Northern Ireland.',",
           "confidence": "verbatim",
           "note": "The spec asserts a hint only where the option declares one, so the Private option is proven to carry none only in that the suite never expects one.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p15-007",
-          "statement": "The transporter type question's only submit control is a button reading 'Continue'.",
-          "kind": "copy",
-          "ref": "page-objects/ins/address-book/transporter-type-page.ts:29-31, tests/ins/e2e/features/transporters/transporter-type.spec.ts:28",
-          "quote": "return this.page.getByRole('button', { name: 'Continue', exact: true });",
-          "confidence": "verbatim",
           "origin": "extract"
         },
         {
@@ -15908,15 +15919,6 @@
           "kind": "copy",
           "ref": "page-objects/ins/address-book/commercial-transporter-page.ts:13-15, tests/ins/e2e/features/transporters/commercial-transporter.spec.ts:20",
           "quote": "return this.page.getByRole('heading', { level: 1, name: 'Add a commercial transporter' });",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p15-034",
-          "statement": "The commercial transporter form asks for an approval number, in a field labelled 'Approval number', which the private form does not have.",
-          "kind": "data",
-          "ref": "domain/ins/constants/transporter-form.ts:1, page-objects/ins/address-book/commercial-transporter-page.ts:17-19, tests/ins/e2e/features/transporters/commercial-transporter.spec.ts:21",
-          "quote": "export const TRANSPORTER_APPROVAL_NUMBER_LABEL = 'Approval number';",
           "confidence": "verbatim",
           "origin": "extract"
         },

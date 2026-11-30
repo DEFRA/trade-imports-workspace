@@ -1,6 +1,6 @@
 {
   "source": "repo:plantsfrontend",
-  "structure": "Part 8, place of destination picker and party edit, read on main at 2f2b07f. Read in full every file of features/place-of-destination/ (evaluation.js, page.js, fields.js, controller.js, controller.test.js, place-of-destination.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js, view-model/index.js, view-model/view-model.test.js) and of features/party-edit/ (page.js, party-edit.controller.js, party-edit.controller.test.js, party-edit.njk, party-edit.fit.spec.js, edit-href.js, address-rules.js, address-rules.test.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js). Read for context only, claimed by other parts: parties/picked-party.js and parties/index.js (the party registry with each party's slug, edit slug and address-book role), address-book-picker/template.njk and its copy (the picker shell), obligations/sections/destination.js, and the three callers of edit-href.js (address-book-picker/render.js, check-answers/controller.js, check-answers/view-model/index.js). Covered: the place of destination picker at destinations/select (its caption, three-state heading and description in English and Welsh, the rule choosing the state from commodity type and arrival status, its PLACE_OF_DESTINATION address-book role, its one radio answer, its refusal sentence, save controls, hub row link, Back link, held-copy card and Edit details link, and all 7 of its own fit tests plus the shared picker suites it runs); the party-edit page served at consignors/edit, destinations/edit and consignment/contact/edit (caption, heading, notification-only hint, nine fields with labels, hint, autofill, widths and required-ness, every address-rules.js rule with its English and Welsh error messages, the address-book country list, Save changes and Cancel, the return-marker rules, the redirect to the picker when no copy is held or the party is not owed, the failed-save path, and all 5 of its fit tests); edit-href.js and the three places that offer an Edit details link; and the mechanism claims for the destination view model and address-rules.js. All earlier p8 claims are kept with the same ids except 031, 032 and 038, which rest on context-only files other parts now claim; refs for 116 to 118 are updated to the callers' current lines.",
+  "structure": "Part 8 read, in full, every file of features/place-of-destination (page.js, fields.js, controller.js, controller.test.js, evaluation.js, place-of-destination.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js, view-model/index.js, view-model/view-model.test.js) and every file of features/party-edit (page.js, party-edit.controller.js, party-edit.controller.test.js, party-edit.njk, party-edit.fit.spec.js, edit-href.js, address-rules.js, address-rules.test.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js), plus parties/picked-party.js, address-book-picker/template.njk and obligations/sections/destination.js as context only. It covers two pages. The place of destination picker (slug destinations/select) is a thin binding onto the shared address-book picker: one field (placeOfDestination), the PLACE_OF_DESTINATION address-book role, one refusal sentence, and a heading and description chosen from three states (potatoes, not-yet-arrived, already-arrived) by whether the notification owes an arrival status and what it says; its fit spec runs the shared picker suites plus 7 tests of its own (4 feature, 2 accessibility, 1 already-arrived). The party-edit page is served at each party's edit slug (consignors/edit, destinations/edit, consignment/contact/edit), reached from a picker's or check-your-answers' Edit details link built by edit-href.js; it asks for nine address details under the INS address book's rules (address-rules.js), saves only to the notification's copy, honours a return marker only for check-your-answers or a picker, and its fit spec has 5 tests run against the contact address. Claims kept from the earlier extract where they still say the same thing; the save-fallback log claim changed (the test no longer asserts the failure is logged) and has a new id; claims the earlier extract took from the obligation file and the picker template, now part 13's and part 9's, are left to those parts.",
   "claims": [
     {
       "id": "repo-plantsfrontend-p8-001",
@@ -710,14 +710,6 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-plantsfrontend-p8-091",
-      "statement": "A failed save on the party-edit page is logged once, with the notification's id and the failure itself.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.controller.test.js:282-285",
-      "quote": "expectOneSaveFallbackLogged(result.logger, {\n      journeyId: result.journeyId,\n      err: failure\n    })",
-      "confidence": "verbatim"
-    },
-    {
       "id": "repo-plantsfrontend-p8-092",
       "statement": "The details a notifier may edit, their lengths and whether each is required are copied from the INS address book's own rules rather than set for this journey.",
       "kind": "constraint",
@@ -1097,6 +1089,49 @@
       "quote": "errorMessage: errors.name and { text: errors.name }",
       "confidence": "verbatim",
       "note": "Each of the nine fields carries the same errorMessage pattern (party-edit.njk:25, :35, :45, :55, :65, :75, :84, :96, :108); the summary links use '#<field>' anchors."
+    },
+    {
+      "id": "repo-plantsfrontend-p8-138",
+      "statement": "A failed save on the party-edit page is logged once as a save fallback, with the notification's id.",
+      "kind": "non-functional",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.controller.test.js:270-285",
+      "quote": "expectOneSaveFallbackLogged(result.logger, {\n      journeyId: result.journeyId\n    })",
+      "confidence": "verbatim",
+      "note": "Replaces repo-plantsfrontend-p8-091: the test no longer passes the failure itself to the log assertion."
+    },
+    {
+      "id": "repo-plantsfrontend-p8-139",
+      "statement": "The destination picker's search is held to the shared submitted-search contract: a search for Denmark finds 'Copenhagen Exports ApS', and the destination-role record 'Tech Imports Ltd' is listed.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/place-of-destination/place-of-destination.fit.spec.js:95-100",
+      "quote": "describeSubmittedSearchPicker({\n  pickerName: 'place of destination',\n  openPicker: startAtDestination,\n  roleAddress: TECH_IMPORTS_NAME,\n  denmarkMatch: COPENHAGEN\n})",
+      "confidence": "inferred",
+      "note": "Inferred from the arguments handed to the shared suite; its assertions are in the fit harness and part 9's picker shell. Names are the stubbed address book's seed data."
+    },
+    {
+      "id": "repo-plantsfrontend-p8-140",
+      "statement": "The destination picker's fit run opens the page for a potato notification whose origin is France, reaching it by its address rather than through the journey.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/place-of-destination/place-of-destination.fit.spec.js:67-75",
+      "quote": "await chooseCommodityType(page, POTATOES)\n  await addCommodityLine(page, SEED_POTATOES, SEED_POTATO_LINE_FIELDS)\n  await saveOrigin(page, reference, FRANCE)\n  await page.goto(destinationPathOf(reference))",
+      "confidence": "verbatim",
+      "note": "Test set-up, recorded so the reconciler knows which state the 7 destination tests prove (potatoes, apart from the already-arrived test, which uses wood and cut trees)."
+    },
+    {
+      "id": "repo-plantsfrontend-p8-141",
+      "statement": "The party-edit page's end-to-end tests reach it from the contact-address picker: pick 'Tech Imports Ltd', save, reopen the picker and follow the Edit details link on the current contact address card, landing on consignment/contact/edit with a return marker back to consignment/contact/select.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.fit.spec.js:25-55",
+      "quote": "const EDIT_URL = notificationPageWithTrail(\n  'consignment/contact/edit\\\\?return=consignment%2Fcontact%2Fselect',\n  []\n)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p8-142",
+      "statement": "The party-edit page's country drop-down opens on the country the notification already holds, shown pre-selected as GB for a copied UK address.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.fit.spec.js:76, party-edit.njk:83",
+      "quote": "await expect(page.getByLabel(copy.fields.countryCode)).toHaveValue('GB')",
+      "confidence": "verbatim"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "source": "repo:stub",
-  "structure": "Part 6, MDM ports of entry. Read in full: PortsOfEntryController.java (one GET handler at /mdm/trade/bcp/poes taking the Ocp-Apim-Subscription-Key header and an optional system parameter, answering the fixture loaded at start-up with the shared trace header), PortsOfEntryControllerTest.java (three tests: whole list in MDM order, traffic types, missing key refused), MdmStubResponses.java (the header name and trace-header helper, used here; the shared plumbing itself is part 2's), MdmStubRequests.java (the test helper that adds the key), and portsOfEntryResponse.json (a result array of 78 port records, 16 lines each, with id, activeFrom, activeTo, code, name, townCity, county, postCode, countryCode, traffic and status). Claims 001-036 cover the endpoint, its header and parameter, the response shape, counts of traffic types (Airport 18, Port 59, Rail 1) and statuses (all active, Approved-Live), the empty-field, duplicate-name and odd-copy records, each test, and three gaps. Claims 037-114 are one per port record, in saved order.",
+  "structure": "Part 6 read in full, at repo HEAD c7409f0: stubs/mdm/poe/PortsOfEntryController.java (34 lines, one GET handler on /mdm/trade/bcp/poes that needs the Ocp-Apim-Subscription-Key header, takes an optional system parameter it ignores, and answers 200 with the stub trace header and the saved file loaded once at start-up), stubs/mdm/MdmStubResponses.java (14 lines, the header name and the x-ms-middleware-request-id trace header; claimed here only as the ports call uses them), PortsOfEntryControllerTest.java (3 tests) and responses/portsOfEntryResponse.json (1,252 lines: {result: [...]} holding 78 records of 16 lines each, every one with id, activeFrom, activeTo, code, name, townCity, county, postCode, countryCode, traffic and status {code, description}). The records run 11 airports by name, 38 ports by name, the Folkestone rail record, then 28 records by code with empty town, county and postcode. Traffic: 18 Airport, 59 Port, 1 Rail. Status: all 78 active / Approved-Live; activeFrom and activeTo null on all; countryCode GB on all. None of these four files changed between the last extract (8c54f56) and c7409f0, so all 114 earlier claims are kept by id: 36 on the endpoint, the record set as a whole, its oddities, the tests and three gaps, then one per record (repo-stub-p6-037 to -114, result[0] to result[77]). Three line ranges were corrected to the file's real end (line 1251, not 1254) and Tilbury Port's record start (771).",
   "claims": [
     {
       "statement": "The stub answers GET /mdm/trade/bcp/poes with the list of ports of entry.",
@@ -97,7 +97,7 @@
     {
       "statement": "The stub returns 78 port records.",
       "kind": "data",
-      "ref": "src/main/resources/responses/portsOfEntryResponse.json:2-1254; src/test/java/uk/gov/defra/trade/imports/stubs/mdm/poe/PortsOfEntryControllerTest.java:27",
+      "ref": "src/main/resources/responses/portsOfEntryResponse.json:2-1251; src/test/java/uk/gov/defra/trade/imports/stubs/mdm/poe/PortsOfEntryControllerTest.java:27",
       "quote": ".andExpect(jsonPath(\"$.result.length()\").value(78))",
       "confidence": "verbatim",
       "id": "repo-stub-p6-012"
@@ -122,7 +122,7 @@
     {
       "statement": "The records come in MDM's saved order, not sorted: 11 airports first, then 38 ports by name from Aberdeen Harbour to Tilbury Port, then the Folkestone rail record, then 28 further records sorted by code from GB AVO to GB TIL.",
       "kind": "data",
-      "ref": "src/main/resources/responses/portsOfEntryResponse.json:3-1254",
+      "ref": "src/main/resources/responses/portsOfEntryResponse.json:3-1250",
       "quote": "\"code\": \"GB DYC\",",
       "confidence": "inferred",
       "note": "Read from the record order in the file; the test title calls it MDM order. A consumer that wants the list sorted must sort it itself.",
@@ -165,7 +165,7 @@
     {
       "statement": "29 records have an empty townCity, county and postCode: Tilbury Port and the 28 records from GB AVO to GB TIL.",
       "kind": "data",
-      "ref": "src/main/resources/responses/portsOfEntryResponse.json:775-790, 807-1254",
+      "ref": "src/main/resources/responses/portsOfEntryResponse.json:771-786, 803-1250",
       "quote": "\"townCity\": \"\",\n      \"county\": \"\",\n      \"postCode\": \"\",",
       "confidence": "verbatim",
       "id": "repo-stub-p6-020"

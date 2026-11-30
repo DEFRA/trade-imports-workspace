@@ -1,8 +1,8 @@
 {
   "source": "repo:insfrontend",
-  "structure": "repos/trade-imports-ins-frontend on main at 59fa027: the Import Notification Service front door, a Hapi and Nunjucks app. Its pages live in src/server/app (about 30,000 lines with unit tests, about 9,000 without). src/server/app/features holds the routed features, listed in features/index.js: dashboard (the INS home at '/', about 260 lines of code and template plus a 137-line fit spec), notification-type (the choose-a-notification-type page and the hand-over into the animals and plants journeys, about 270 lines plus a 179-line fit spec), and address-book (about 4,000 lines of code, templates and copy plus about 4,000 lines of fit specs and fit helpers in address-book/fit): the list with tabs and type filter, add with its address-type step, view, edit and delete for addresses, and transporter type, private and commercial add, view, edit and delete pages, plus the hand-off context, journey registry and return-to logic that let a journey borrow the address book. address-lookup-spike is a dev-and-local-only page routed from app/routes.js. src/server/app/shared holds the layout, error templates, page kit, paths, list-page helper and shared copy (English and Welsh); page-maturity holds the maturity banner; app/auth holds the sign-in templates; lib/validate the form validators; services the address-book, transporters, ins-backend, countries and address-lookup clients and their stubs; docs the repo's own feature and architecture notes. There is no rulings or decisions ledger in the repo (no spec/ or decisions file). Left out of scope: the server plumbing in src/auth, src/plugins, src/config and src/server outside app (sign-in mechanics, CSRF, session cache, logging, health), the client JavaScript and stylesheets, the lighthouse tooling, the unit tests (*.test.js; the fit specs are the scope's tests), src/server/common/test-helpers except the journey hand-shake helper, and the developer process docs docs/testing.md, docs/lighthouse.md and docs/add-a-page.md. The capture fixture services/_capture/fixtures/countries.json is reference data, MDM's content, and is not read. The scope is cut into 8 parts by what a user sees.\n\nExtracted in 8 parts:\nPart 1, Shared layout, copy and page kit: Part 1, shared layout, copy and page kit. Read in full: src/server/app/routes.js and features/index.js (route composition); shared/layout.njk (GOV.UK template with header, service navigation, phase banner, maturity banner include, back link, recoverable-error banner, journey strip, two-thirds or full content column, footer); shared/error.njk and error-summary.njk; shared/copy.js, copy.en.js, copy.cy.js and copy-leaves.js (locale resolution, the shared chrome copy and validator default messages in English and machine-draft Welsh); shared/kit.js (base view model, surfaces, error summary model, draft journey strip, organisation guard, page route builder); shared/paths.js (every INS page path and the two section tests that drive the active navigation item); shared/list-page.js (page parsing, clamping, results label and pagination links); shared/escape-html.js; page-maturity/banner.njk, levels.js, page-maturity.js and its en/cy copy (four maturity levels shown as a second phase banner); app/auth/page.js and the four sign-in templates (unauthorised and the three hidden IDM test pages); src/config/nunjucks/context/context.js (view context: nav urls, active item, user session, crumb, maturity); the fit specs features/page-title.fit.spec.js (9 tests) and fit/smoke.fit.spec.js (1 test) and the fit helpers fit/error-focus.js and fit/axe.js; and the repo's notes docs/README.md (served route list), architecture.md (chassis and application split, error and auth pages, templates, client assets, enforced boundaries, how INS differs from the journey frontends), features.md (feature shapes, paths, page kit, controller shape, copy and templates, validation, client JavaScript, the temporary address-lookup spike, tests) and services.md (barrel/client/stub shape, run mode, each service's contract, configuration, out of scope). Claims cover the chrome every page shares, every shared copy string with its Welsh twin, every path builder, the paging helper, the maturity levels, the sign-in templates, every test in the two specs and the conventions the docs record, as existing rulings. Feature-specific detail the docs repeat for the address book's own pages (fields, roles, tabs, return-to) is left to the parts that own those pages.\nPart 2, INS home dashboard: Part 2, the INS home dashboard. Read in full: features/dashboard/page.js (page id and maturity), controller.js (the GET route at '/', query parsing, the calls to countries and ins-backend, the view model and the outage branch), template.njk (heading, Create new button, search form, sort form, empty, no-results, results label, clear search, table and pagination), view-model/list.js (the four sort options, query string building, row mapping, the link rule by status, arrival date formatting), copy/copy.en.js and copy/copy.cy.js (every string, English and machine-draft Welsh), fit/dashboard.js (the fit helpers), dashboard.fit.spec.js (8 tests), and services/ins-backend client.js, index.js and stub.js (the GET /notifications request, the organisation guard and the four seeded stub notifications). To check what the code does, I also looked at shared/paths.js, shared/list-page.js, the recoverable-error banner lines of shared/layout.njk and shared/kit.js, lib/validate/calendar.js's display date format, common/helpers/set-base-url.js and services/stub-seed.js. I claim only what those files do on this page. The page has no status tags, no filters other than search and sort, and no summary counts or cards. Those are recorded as gaps where the scope expects them.\nPart 3, Notification type and journey hand-shake: Part 3, notification type and journey hand-shake. Read in full: the notification-type feature (page.js, controller.js, destinations.js, template.njk, copy.en.js, copy.cy.js, fit/notification-type.js and notification-type.fit.spec.js, with its imported hand-overs.test-support.js), common/constants/journey-set-bases.js, and the address-book hand-shake modules (handshake-context.js, journey-registry.js, return-to.js, success-message.js, record-id-params.js, fit/return-query.js) plus common/test-helpers/journey-handshake.js. Also read, for context only, common/helpers/set-base-url.js (how a set base URL is joined), shared/paths.js (the notification-type path and the dashboard section) and a few lines of address-book/add/add.controller.js where the hand-shake's cancel and landing values are used. Covered: the /notification-type page (route, maturity, heading, caption, four radio options and their order, the validation error, the Continue button, the back link, the hand-over to the animals and plants start entries, and the returning-notification path back to a live animals notification's origin page), the three journey set bases and the frontend each points at, the hand-shake context (the four query or payload fields, refusal when incomplete or unlisted, session storage), the journey registry (two journey types, five party fulfilment ids and the role each maps to, the return URL shape and its landing values), the return query rules (which returns are honoured and which refused), the success message carried in the session, the record id validation, and all nine tests of the notification-type fit spec. The address book pages themselves are other parts.\nPart 4, Address book list: Part 4, Address book list. Read in full: features/address-book/list/page.js (1 line, maturity), list.controller.js (395 lines: the GET handler, tab and type-filter selection, page loading and clamping, table heads and rows for addresses and transporters, the failed-load view), list.njk (101 lines: success banner, h1, intro, Add a new address button, the Filter addresses details holding the search box, search button and Type select, the MOJ sub-navigation tabs, panel h2, results line, Clear search link, table and pagination), view-model/list.js (134 lines: query strings, name lines, results label, role and transporter-type label search, row mapping for both tables), address-book-tabs.js (43 lines: three tabs and their type filters), copy/copy.en.js and copy/copy.cy.js (only the list keys and notApplicable are claimed here; the rest belongs to other parts), services/address-book client.js, index.js, stub.js, address-types.js, typed-seed.js and services/address-book-request.js (what the list sends to and gets from the address-book API, the stub's seeds and matching), and the fit helpers address-book-list.js, address-book-list-text.js, seed-address.js and every test in list.fit.spec.js (45 tests in 13 describe blocks, counting each parameterised case once per loop). To read cells and paging exactly, shared/list-page.js, shared/paths.js, address-book/fields.js and address-book/address-countries.js were also read, and are cited only where a list claim rests on them. Covered: the list route and heading, intro, add button, success banner slot, filter disclosure, search box with label and hint, Type filter and its options per tab, Clear search, the three tabs and their headings, both tables' columns and how each cell reads, results line and empty state, page size, pagination and page clamping, the load-failure behaviour, the address types and roles and how they group, the list request the client sends, the stub's list behaviour and seeds, the Welsh twins of the list keys, and every fit test. Not covered here: the add, view, edit and delete pages and the transporter tab's own pages, and the shared recoverable-error copy (shared layout part).\nPart 5, Add an address: Part 5, Add an address. Read in full: the address-type step (address-type/page.js, address-type.controller.js, address-type.njk), the add page (add/page.js, add.controller.js, add.njk), the shared address-fields.njk macro, fields.js (field rules), field-rule.js, address-countries.js, add-in-progress.js (the session store for an add in progress), stored-address.js, lines-html.js, the address-book copy in English and Welsh (copy.en.js, copy.cy.js; only the add, addressType, form, roles, add success banner and field error keys claimed here), lib/validate (index.js, run.js, validators.js, calendar.js), the countries service (client.js, index.js, stub.js), and the fit helper address-form.js with the two fit specs add.fit.spec.js and address-type.fit.spec.js. Also looked up, for routes and roles only: shared/paths.js (address-book, add and address-type paths and the start query) and services/address-book/address-types.js (address types, form types, roles by type, place roles), and the ROLES_BY_PARTY table in common/test-helpers/journey-handshake.js. Covered: two pages. The address-type page at /address-book/add/address-type (three radio options with hints, one error, Continue, Back, where each option leads, the start query that clears an add in progress). The add page at /address-book/add in its two modes: the address-book mode (after the address-type step, roles question by address type, Save and continue, Cancel and return to address book, success banner and landing on the type's list tab) and the role-handshake mode a notification journey opens (journey strip, the other-roles question, Save and select, Save and return to address page, Cancel and return to hub). For both: every address and contact field with label, hint, width, autocomplete, required and maximum length, the country select and how its list is built from reference data, every validation message in English and Welsh, error handling when the address book refuses or fails, and what is saved. Every validator exported by lib/validate with its limits, and which ones the address fields use. Every test in the two fit specs, a looped test claimed once naming its instances. The handshake context, return URL and journey registry mechanics themselves are part 3's; the list the add lands on is part 4's; view, edit and delete are part 6's.\nPart 6, View, edit and delete an address: Part 6, View, edit and delete an address. Read in full: the view, edit and delete feature folders under src/server/app/features/address-book (page.js, controller, njk for each), the shared address-fields.njk macro, copy/copy.en.js and copy/copy.cy.js (claiming only the view, edit, delete, success-banner, notApplicable and form keys these pages render), and the fit specs view.fit.spec.js (17 tests incl. 3 generated ignored-return tests), edit.fit.spec.js (18 tests) and delete.fit.spec.js (14 tests). Supporting files consulted for accuracy only, not claimed in full: shared/paths.js (routes), return-to.js (return and leave destinations) and fields.js (field list and display text). Covered: three pages. View at /address-book/{id}: heading is the address name, a summary list of the address and contact fields, Edit and Delete buttons, Back link, dead-link redirects. Edit at /address-book/{id}/edit: prefilled address-fields form under Address and Contact details, Save changes and Cancel, validation re-render, save to the address book keeping roles, success banner on the list. Delete at /address-book/{id}/delete: one-row Address summary, confirmation and warning paragraphs, Yes, delete and No, cancel, success banner only when landing on the list, stale and dead-link handling. Field validation rules themselves are part 5's.\nPart 7, Transporters: Part 7, Transporters. Read in full: the 18 files under src/server/app/features/address-book/transporter/ (page.js; the transporter type, private add and commercial add controllers and views; the shared transporter-fields.njk macros; transporter-summary.js and transporter-return.js; the view, edit (edit.controller.js, edit-form.js, edit-private.njk, edit-commercial.njk) and delete controllers and views), the address-book helpers transporter-fields.js, transporter-navigation.js, transporter-save.js, transporter-in-progress.js and stored-transporter.js, the address-book copy.en.js and copy.cy.js (only transporter keys claimed: transporterType, privateTransporterForm, commercialTransporterForm, editTransporter, deleteTransporter, the transporter success banners, the transporter errors, plus list.transporterTypes, list.table.approvalNumber/type and view.edit/delete as the view page uses them), the transporters service (client.js, index.js, stub.js, transporter-types.js), the fit helper transporter-form.js and the 5 transporter fit specs (type 6 tests, forms 11 tests, view 4, edit 4, delete 3). Route paths were confirmed from shared/paths.js lines 3-28. Covered: the 7 transporter pages (type question at /address-book/add/transporter, private add at /private, commercial add at /commercial, view at /address-book/transporter/{id}, edit at /edit with a private and a commercial form, delete at /delete), their copy, fields, validation, navigation, session state and saving; the PRIVATE and COMMERCIAL types and the Northern Ireland country rule; the address-book transporters API client and in-memory stub; the Welsh twins; and every fit test. The list's Transporter tab itself is part 4's.\nPart 8, Address lookup spike: Part 8, Address lookup spike. Read in full: src/server/app/routes.js (the spike's conditional registration only), src/server/app/features/address-lookup-spike/ page.js, is-dev-or-local.js, controller.js, template.njk, detect-search-mode.js, map-to-address-fields.js, copy/copy.en.js and copy/copy.cy.js, plus src/server/app/services/address-lookup/ client.js, index.js and stub.js, and kit.pageRoutes for the route shape. The slice is one page at /address-lookup-spike, registered only in the dev and local environments. It has a single form (search term), a postcode-or-free-text mode detection, a results list where each result has a 'Use this address' button, a backend timings table, a mapped-address summary list with the fields the lookup could not fill, and a raw-JSON details block. The service layer calls the INS backend's /address-lookup endpoint, or an in-memory stub of three fixed addresses in stub mode. The page has no links and saves nothing. Claims cover the route and its gate, every branch of the POST handler, the mode detection, the field mapping and its gap messages, every English copy string and its Welsh twin, the client request and the stub response.",
+  "structure": "repos/trade-imports-ins-frontend on main at 65ee37c (tag 0.81.0; the only change since the last extract at 59fa027 is the out-of-scope countries capture fixture): the Import Notification Service front door, a Hapi and Nunjucks app. Its pages live in src/server/app (about 30,000 lines with unit tests, about 9,000 without). src/server/app/features holds the routed features, listed in features/index.js: dashboard (the INS home at '/', about 260 lines of code and template plus a 137-line fit spec), notification-type (the choose-a-notification-type page and the hand-over into the animals and plants journeys, about 270 lines plus a 179-line fit spec), and address-book (about 4,000 lines of code, templates and copy plus about 4,000 lines of fit specs and fit helpers in address-book/fit): the list with tabs and type filter, add with its address-type step, view, edit and delete for addresses, and transporter type, private and commercial add, view, edit and delete pages, plus the hand-off context, journey registry and return-to logic that let a journey borrow the address book. address-lookup-spike is a dev-and-local-only page routed from app/routes.js. src/server/app/shared holds the layout, error templates, page kit, paths, list-page helper and shared copy (English and Welsh); page-maturity holds the maturity banner; app/auth holds the sign-in templates; lib/validate the form validators; services the address-book, transporters, ins-backend, countries and address-lookup clients and their stubs; docs the repo's own feature and architecture notes. There is no rulings or decisions ledger in the repo (no spec/ or decisions file). Left out of scope: the server plumbing in src/auth, src/plugins, src/config and src/server outside app (sign-in mechanics, CSRF, session cache, logging, health), the client JavaScript and stylesheets, the lighthouse tooling, the unit tests (*.test.js; the fit specs are the scope's tests), src/server/common/test-helpers except the journey hand-shake helper, and the developer process docs docs/testing.md, docs/lighthouse.md and docs/add-a-page.md. The capture fixture services/_capture/fixtures/countries.json is reference data, MDM's content, and is not read. The scope is cut into 8 parts by what a user sees.\n\nExtracted in 8 parts:\nPart 1, Shared layout, copy and page kit: Part 1, shared layout, copy and page kit, read at 65ee37c (unchanged for this slice since 59fa027). Read in full: src/server/app/routes.js and features/index.js (route composition, the dev/local-only spike gate); shared/layout.njk (GOV.UK template with header, service navigation shown only to a signed-in user, phase banner, maturity banner include, back link, recoverable-error banner, draft journey strip, two-thirds or full content column, footer, CSRF meta, one stylesheet and one module script); shared/error.njk and error-summary.njk; shared/copy.js, copy.en.js, copy.cy.js and copy-leaves.js (locale resolution with English fallback, the shared chrome copy and validator default messages in English and machine-draft Welsh, the copy leaf rule); shared/kit.js (session route options, page route options, base view model, the form and display surfaces, error summary model, draft journey strip, organisation guard, page route builder); shared/paths.js (every INS page path, the two start queries and the two section tests that drive the active navigation item); shared/list-page.js (page parsing, clamping, results range and pagination links with ellipses); shared/escape-html.js; page-maturity/banner.njk, levels.js, page-maturity.js and its en/cy copy (four levels shown as a second phase banner, off for the error page, routes with no page and when the config switch is off); app/auth/page.js and the four sign-in templates (unable to sign in and the three hidden IDM test pages); src/config/nunjucks/context/context.js (nav urls, active item, user session and display name, crumb, maturity); the fit specs features/page-title.fit.spec.js (9 tests) and fit/smoke.fit.spec.js (1 test) and the fit helpers fit/error-focus.js and fit/axe.js; and the repo's notes docs/README.md (served route list, chassis routes, hand-overs to the journey frontends), architecture.md (chassis and application split, sign-in routes and callbacks, error and auth pages, templates, client assets, enforced boundaries, how INS differs from the journey frontends), features.md (feature shapes, paths, page kit, controller shape, copy and templates, validation, client JavaScript, the temporary address-lookup spike, tests) and services.md (barrel/client/stub shape, run mode, each service's contract, configuration, out of scope). Claims cover the chrome every page shares, every shared copy string with its Welsh twin, every path builder, the paging helper, the maturity levels and when the banner shows, the sign-in templates, every test in the two specs and the two fit checks, and the conventions the docs record, as existing rulings. All 172 earlier claims are kept unchanged; 13 new claims add the sign-in routes and callbacks, the address book and transporter service contracts, the country list rules and stubs the docs record, and the clamped current page. Feature-specific detail the docs repeat for the address book's own pages (fields, roles, tabs, return-to, autocomplete) is left to the parts that own those pages. The IDM page titles and token-response labels live in chassis code outside this slice and are recorded as a gap.\nPart 2, INS home dashboard: Part 2, the INS home dashboard, read in full at repos/trade-imports-ins-frontend main 65ee37c: the dashboard feature folder (page.js, controller.js, template.njk, view-model/list.js, copy/copy.en.js, copy/copy.cy.js, fit/dashboard.js, dashboard.fit.spec.js) and the ins-backend service (client.js, index.js, stub.js). Shared helpers the dashboard calls (shared/list-page.js, shared/paths.js, common/helpers/organisation-scoped-headers.js, common/helpers/set-base-url.js, services/stub-seed.js) were checked only for the lines the dashboard relies on. The page is one GET route at '/': an h1, a Create new button to the notification type page, a reference search form, a sort form shown only with rows, three exclusive states (empty, no search results, table) plus an outage state, a six-column table with a View link per row, a results label and GOV.UK pagination. Covered: every copy string in English and Welsh, the ins-backend request and response shape, the stub's seed data and its search, sort, paging and deleted-hiding behaviour, and all 8 fit tests. No dashboard code changed since the earlier extract, so every earlier claim in this slice is kept under its id; five new claims add what the earlier extract left out.\nPart 3, Notification type and journey hand-shake: Part 3 of repos/trade-imports-ins-frontend at 65ee37c (main, tag 0.81.0): the choose-a-notification-type page and the hand-shake by which a journey on the animals frontend borrows the address book. Read in full: notification-type page.js, controller.js, destinations.js, template.njk, copy.en.js and copy.cy.js, fit/notification-type.js and notification-type.fit.spec.js (9 tests); common/constants/journey-set-bases.js; address-book handshake-context.js, journey-registry.js, return-to.js, success-message.js, record-id-params.js and fit/return-query.js; and common/test-helpers/journey-handshake.js. Covered: the /notification-type route, maturity, heading, caption, the four radio options (no hints), the one error message, the Continue button, the back link, each option's hand-over (live animals to the animals frontend, the three plants options to one plants start entry), the returning-notification path (only live animals returns, to its origin page), all three journey set bases and their frontends, the Welsh copy and its machine-draft warning, every fit test; then the hand-shake's four values, its refusals (400 incomplete, 404 unlisted), session keeping, the two registered journeys (gbn-ag, gbn-ag-germinal-products) and five party fulfilment ids, the role rules, the address-return URL with its landing values, the return query's honoured and refused returns, the one-time success message (address book list only), the record id rule, and the test hand-shake data. Shared paths.js, set-base-url.js, hand-overs.test-support.js and add.controller.js lines are cited for context only; the address book pages themselves are other parts'. Every earlier claim in this slice still holds at this commit and keeps its id; four new claims add the trimming of values, the unknown-journey guard, the landing-on-list check and the test hand-shakes per party.\nPart 4, Address book list: Part 4, Address book list, read in full at 65ee37c (unchanged since 59fa027 in every file of this part): list/page.js (maturity), list/list.controller.js (the GET /address-book route: tab selection, Type filter, search term, country and role search mapping, paging with clamp, address and transporter table rows, load-failure view), list/list.njk (success banner, h1, intro, Add a new address button, Filter addresses disclosure with Search input, icon button and Type select, MOJ sub-navigation tabs, panel h2, results line, Clear search, table, pagination), view-model/list.js (query string, name lines, role and type labels, country labels, transporter rows), address-book-tabs.js (three tabs, role and type filters), copy/copy.en.js and copy/copy.cy.js (only the list keys, notApplicable, successBanner.title and the commercial fixed country claimed), services/address-book/client.js, index.js, stub.js, address-types.js, typed-seed.js, services/address-book-request.js, and the fit helpers address-book-list.js, address-book-list-text.js, seed-address.js with every one of the 51 tests in list.fit.spec.js. Covered: route, heading, intro, add button, tabs and what each lists, Type options per tab, search field, label, hint and button, Clear search, results line and empty line, 8-a-page pagination and page clamping, every column and cell, View links, load failure, the address types and roles, the list request's parameters and response, the stub's seeds, search and role rules, the Welsh twins, and each fit test. No sort control and no empty-state message exist; both are recorded as gaps. Earlier claims p4-001 to p4-134 are kept as they still say the same thing; p4-135 to p4-144 are new.\nPart 5, Add an address: Part 5, Add an address. repos/trade-imports-ins-frontend at 65ee37c; the code in this slice is unchanged since the earlier extract at 59fa027 (git diff shows only the out-of-scope countries capture fixture), so every earlier claim was re-checked against the files and kept. Read in full: the address-type step (address-type/page.js, address-type.controller.js, address-type.njk), the add page (add/page.js, add.controller.js, add.njk), the shared address-fields.njk macro, fields.js (field rules), field-rule.js, address-countries.js, add-in-progress.js (the session store for an add in progress), stored-address.js, lines-html.js, the address-book copy in English and Welsh (copy.en.js, copy.cy.js; only the add, addressType, form, roles, add success banner and field error keys claimed here), lib/validate (index.js, run.js, validators.js, calendar.js), the countries service (client.js, index.js, stub.js), the fit helper address-form.js and the two fit specs add.fit.spec.js (every test, loops claimed once naming their instances) and address-type.fit.spec.js (every test). Covered: two pages. The address-type page at /address-book/add/address-type (three radio options with hints, one error, Continue, Back, where each option leads, the start query that clears an add in progress). The add page at /address-book/add in its two modes: the address-book mode (after the address-type step, roles question by address type, Save and continue, Cancel and return to address book, success banner and landing on the type's list tab) and the role-handshake mode a notification journey opens (journey strip, the other-roles question, Save and select, Save and return to address page, Cancel and return to hub). For both: every address and contact field with label, hint, width, autocomplete, required and maximum length, the country select and how its list is built from reference data, every validation message in English and Welsh, error handling when the address book refuses or fails, logging, the session-held add in progress, and what is saved. Every validator and date helper exported by lib/validate with its limits, and which ones the address fields use. The handshake context, return URL and journey registry mechanics are part 3's; the list the add lands on is part 4's; view, edit and delete are part 6's.\nPart 6, View, edit and delete an address: Part 6 read in full the view, edit and delete feature folders of the address book (page.js, controller and template for each), the shared address-fields.njk macro, copy.en.js and copy.cy.js, and the three fit specs view.fit.spec.js (16 tests, three from the ignored-return loop), edit.fit.spec.js (17 tests) and delete.fit.spec.js (12 tests). Three pages: the address view page at /address-book/{id} (h1 the address name, a summary list of nine fields with blank optional rows dropped, Edit and Delete buttons, Back to the list or an honoured return); the edit page at /address-book/{id}/edit (heading, Address and Contact details groups of nine prefilled fields, Save changes and Cancel, validation and service-refusal handling, update keeping stored roles, success banner on the list); and the delete confirmation at /address-book/{id}/delete (one-row Address summary, confirmation and warning lines, Yes, delete and No, cancel, deleted banner only when landing on the list). Also claimed: dead-link, malformed-id, other-organisation and stale-page redirects, return handling, logging, CSRF and novalidate, axe checks, maturity, and the English and Welsh view, edit, delete, banner and form copy keys. Field rules themselves are left to part 5. Earlier claims 001-100 are kept unchanged after checking each against the current files; 101-105 are new.\nPart 7, Transporters: Part 7, Transporters, on main at 65ee37c (unchanged in this slice since 59fa027; the one commit between touches only the out-of-scope countries capture fixture). Read in full: the 18 files under src/server/app/features/address-book/transporter/ (page.js; the transporter type, private add and commercial add controllers and views; the shared transporter-fields.njk macros; transporter-summary.js and transporter-return.js; the view, edit (edit.controller.js, edit-form.js, edit-private.njk, edit-commercial.njk) and delete controllers and views), the address-book helpers transporter-fields.js, transporter-navigation.js, transporter-save.js, transporter-in-progress.js and stored-transporter.js, the address-book copy.en.js and copy.cy.js (only transporter keys claimed: transporterType, privateTransporterForm, commercialTransporterForm, editTransporter, deleteTransporter, the transporter success banners, the transporter errors, plus list.transporterTypes, list.table.approvalNumber/type and view.edit/delete as the view page uses them), the transporters service (client.js, index.js, stub.js, transporter-types.js), the fit helper transporter-form.js and the 5 transporter fit specs (type 6 tests, forms 11 tests, view 4, edit 4, delete 3). Route paths were confirmed from shared/paths.js. Covered: the 7 transporter pages (type question at /address-book/add/transporter, private add at /private, commercial add at /commercial, view at /address-book/transporter/{id}, edit at /edit with a private and a commercial form, delete at /delete), their copy, fields, validation, navigation, session state and saving; the PRIVATE and COMMERCIAL types and the Northern Ireland country rule; the address-book transporters API client and in-memory stub; the Welsh twins; and every fit test. The list's Transporter tab itself is part 4's.\nPart 8, Address lookup spike: Part 8, Address lookup spike: read in full src/server/app/features/address-lookup-spike/page.js, is-dev-or-local.js, controller.js, template.njk, detect-search-mode.js, map-to-address-fields.js, copy/copy.en.js and copy/copy.cy.js, plus services/address-lookup/client.js, index.js and stub.js, and app/routes.js for how the spike is registered. One page, /address-lookup-spike (GET shows the search form; POST either searches or maps a chosen result), registered only when cdpEnvironment is dev or local, maturity 'exploring', with no links in or out. Covered: heading and caption, the one 'term' field with label, hint, button and required-term error; postcode-versus-free-text detection and postcode normalisation; the results view (outcome tag, mode line, count, each result with match line and 'Use this address'), the failed, nothing-returned, network and unreadable-choice messages and their logging; the timings table and trace id line; the mapped summary list, the address-line composition rules, the mapping gaps (hard-coded English, no Welsh) and the raw-result details; every English and Welsh copy string; the client's GET /address-lookup?postcode= or ?find= to the INS backend with its headers, the stub-mode switch, and the stub's three fixed addresses and response shape. The repo moved from 59fa027 to 65ee37c with no change inside this slice, so every earlier claim still says the same thing and all 81 ids are kept; the add page belongs to part 5 and is not claimed here.",
   "scopeHash": "e0f79dbce4f14a47640db22bef29252c0faa09883eda87bb6a5c28455271a296",
-  "repoHead": "59fa02710fabdb9d53d03eee130eb65ed6a73b49",
+  "repoHead": "65ee37c20fd5639592c077bf69cd2dd3c744ee42",
   "claims": [
     {
       "id": "repo-insfrontend-p1-001",
@@ -1400,6 +1400,114 @@
       "confidence": "verbatim"
     },
     {
+      "id": "repo-insfrontend-p1-173",
+      "statement": "In stub mode the sign-in routes are '/auth/sign-in', '/auth/stub-sign-in' and '/auth/sign-out', served without an identity provider.",
+      "kind": "behaviour",
+      "ref": "src/server/app/docs/README.md:39-41",
+      "quote": "In stub mode `/auth/*` is `/auth/sign-in`,\n`/auth/stub-sign-in` and `/auth/sign-out`, served by the stub plugin without\nan identity provider.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-174",
+      "statement": "The hidden IDM sign-in adds '/auth/idm/sign-in', '/auth/idm/go-to-defra-id', '/auth/callback', '/auth/idm/signed-in' and '/auth/signed-out', none of them linked from the service.",
+      "kind": "behaviour",
+      "ref": "src/server/app/docs/README.md:41-44",
+      "quote": "the hidden IDM sign-in adds `/auth/idm/sign-in`,\n`/auth/idm/go-to-defra-id`, `/auth/callback`, `/auth/idm/signed-in` and\n`/auth/signed-out`, none of them linked from the service.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-175",
+      "statement": "For a user signed in with RPA credentials, the sign-in callback asks the RPS and Siti Agri APIs for the user's permissions, because the token's roles carry only the role name.",
+      "kind": "integration",
+      "ref": "src/server/app/docs/architecture.md:112-116",
+      "quote": "The token's\n`roles` carry the role name, not its permissions, for a user signed in with\nRPA credentials, so the callback asks `getPermissions`",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-176",
+      "statement": "The sign-out callback checks the state value only when the query carries one, because a local sign-out returns without it.",
+      "kind": "rule",
+      "ref": "src/server/app/docs/architecture.md:117-119",
+      "quote": "The sign-out callback (`/auth/sign-out-oidc`) checks `state` only when the\nquery carries one: Defra ID sends it, but a local sign-out returns without\nit.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-177",
+      "statement": "The address book client sends the organisation both in a 'Trade-Imports-Organisation-Id' header and in the request path, with the trace id in the tracing header.",
+      "kind": "integration",
+      "ref": "src/server/app/docs/services.md:60-64",
+      "quote": "The [client](../services/address-book/client.js) sends the organisation as\nthe `Trade-Imports-Organisation-Id` header and in the path",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-178",
+      "statement": "An address book list request sends each wanted role as a repeated 'role' parameter, keeping an address that holds any of them, and each search role as a repeated 'searchRole' parameter.",
+      "kind": "integration",
+      "ref": "src/server/app/docs/services.md:66-68",
+      "quote": "A list sends each of the\nquery's `roles` as a repeated `role` parameter (an address holding any of\nthem is kept), and each of its `searchRoles` as a repeated `searchRole`.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-179",
+      "statement": "Three of the four address types group roles for INS screens only; the fourth, Transporter, names transporters, which are their own records on the address book's transporter route with no roles and a private-or-commercial type, so choosing it leads to the add-a-transporter pages rather than the address form.",
+      "kind": "data",
+      "ref": "src/server/app/docs/services.md:22-34",
+      "quote": "The fourth, Transporter, names the service's\ntransporters instead — their own records on their own address-book route,\ncarrying no roles and an intrinsic private-or-commercial type — so it leads\nto the add-a-transporter pages rather than the address form",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-180",
+      "statement": "The address book refuses a transporter create with no approval number on a commercial transporter, with one on a private transporter, or with a commercial country that is not Northern Ireland, and the transporters stub refuses the same.",
+      "kind": "rule",
+      "ref": "src/server/app/docs/services.md:99-105",
+      "quote": "refuses a create the way the\naddress book refuses it: a missing approval number on a commercial\ntransporter, one present on a private transporter, or a commercial country\nthat is not Northern Ireland.",
+      "confidence": "verbatim",
+      "note": "The transporter pages' own validation belongs to the transporters part."
+    },
+    {
+      "id": "repo-insfrontend-p1-181",
+      "statement": "Address forms list the countries alphabetically, with United Kingdom in its alphabetical place, and an empty country list from reference data fails with a 503.",
+      "kind": "rule",
+      "ref": "src/server/app/docs/services.md:120-121; src/server/app/docs/features.md:54-55",
+      "quote": "lists the countries alphabetically, United Kingdom included in its place, and rejects the same way on an empty list.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-182",
+      "statement": "In stub mode the country list is a capture of reference-data's unfiltered '/countries' list, and nothing is fetched.",
+      "kind": "integration",
+      "ref": "src/server/app/docs/services.md:110-119",
+      "quote": "in stub mode,\nthe list captured from reference-data's unfiltered `/countries`\n(`services/_capture/fixtures/countries.json`, refreshed with\n`npm run capture:ins`).",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p1-183",
+      "statement": "The INS backend stub holds four notifications for every organisation, one of them soft-deleted and never returned, except an organisation whose id ends '-empty', which has none.",
+      "kind": "data",
+      "ref": "src/server/app/docs/services.md:129-131",
+      "quote": "The stub holds four, one soft-deleted and never returned, for\nevery organisation except one whose id ends `-empty`, which has none.",
+      "confidence": "verbatim",
+      "note": "Stub data for local runs, not a requirement of what the dashboard shows."
+    },
+    {
+      "id": "repo-insfrontend-p1-184",
+      "statement": "An address lookup that fails downstream or finds nothing comes back from the INS backend as a success whose outcome says so, while an INS backend error or network failure makes the call fail.",
+      "kind": "integration",
+      "ref": "src/server/app/docs/services.md:136-146",
+      "quote": "A lookup that fails downstream — for example a hop\nanswering 503 — or finds nothing comes back as a 200 whose `outcome`\nsays so (`FAILED` with a `failureReason`, or `RESULTS` with no results).",
+      "confidence": "verbatim",
+      "note": "Used only by the temporary address lookup spike, which another part owns."
+    },
+    {
+      "id": "repo-insfrontend-p1-185",
+      "statement": "The pagination's current page and page numbers are marked from the clamped page, so an out-of-range request marks the last page current.",
+      "kind": "behaviour",
+      "ref": "src/server/app/shared/list-page.js:36-51",
+      "quote": "const currentPage = clampPage(page, totalPages)",
+      "confidence": "inferred",
+      "note": "Inferred: buildPaginationLinks clamps the page before building items, so a page beyond the last is shown as the last."
+    },
+    {
       "id": "repo-insfrontend-p2-001",
       "statement": "The INS home dashboard is served at the root path '/' by a GET route.",
       "kind": "behaviour",
@@ -2066,6 +2174,50 @@
       "quote": "",
       "confidence": "gap",
       "note": "Read all 8 tests in the spec; none of them uses the sort select, page links, results label, Clear search or a failing backend."
+    },
+    {
+      "id": "repo-insfrontend-p2-082",
+      "statement": "Searching or changing the sort always returns to page 1: neither the search form nor the sort form carries the current page.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/dashboard/template.njk:16-17,35-36",
+      "quote": "<input type=\"hidden\" name=\"sort\" value=\"{{ sort }}\" />",
+      "confidence": "inferred",
+      "note": "Each form carries only the other control's value as a hidden field; there is no hidden page field, so the controller's parsePage reads page 1."
+    },
+    {
+      "id": "repo-insfrontend-p2-083",
+      "statement": "In stub mode every organisation, other than one whose id ends in '-empty', sees the same four seeded notifications.",
+      "kind": "rule",
+      "ref": "src/server/app/services/ins-backend/stub.js:56-57",
+      "quote": "const seedNotificationsFor = (organisationId) =>\n  isEmptySeedOrganisation(organisationId) ? [] : NOTIFICATIONS",
+      "confidence": "verbatim",
+      "note": "mechanism: stub seeding by organisation id; the stub does no other organisation scoping"
+    },
+    {
+      "id": "repo-insfrontend-p2-084",
+      "statement": "The stub's paged response also carries numberOfElements, and reports at least one page even when it has no notifications. The dashboard reads neither.",
+      "kind": "data",
+      "ref": "src/server/app/services/ins-backend/stub.js:75,79-86",
+      "quote": "const totalPages = Math.max(1, Math.ceil(totalElements / pageSize))",
+      "confidence": "verbatim",
+      "note": "mechanism: stub response shape; numberOfElements is not used by the controller's paginationOf"
+    },
+    {
+      "id": "repo-insfrontend-p2-085",
+      "statement": "In the stub, only the SUBMITTED notification has a commodity ('Cattle'); the DRAFT and AMEND ones have none, so their commodity cell is blank.",
+      "kind": "data",
+      "ref": "src/server/app/services/ins-backend/stub.js:11,22,32",
+      "quote": "commodity: null,",
+      "confidence": "verbatim",
+      "note": "Demo fixtures for the stub."
+    },
+    {
+      "id": "repo-insfrontend-p2-086",
+      "statement": "The fit tests recognise the dashboard by its URL '/' and a level-one heading 'Dashboard', and search by filling the field labelled 'Search by notification reference' and pressing 'Search'.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/dashboard/fit/dashboard.js:5-18",
+      "quote": "await dashboardSearchField(page).fill(referenceNumber)\n  await page.getByRole('button', { name: 'Search' }).click()",
+      "confidence": "verbatim"
     },
     {
       "id": "repo-insfrontend-p3-001",
@@ -2767,6 +2919,42 @@
       "quote": "notificationId = 'GBN-AG-26-4F7K2P'",
       "confidence": "verbatim",
       "note": "Test data, not a production rule; shows the GBN-AG reference shape the journey passes."
+    },
+    {
+      "id": "repo-insfrontend-p3-086",
+      "statement": "The hand-shake values and the returning notification's notification-id and current-notification-type are read with surrounding whitespace trimmed, so a blank value counts as missing.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/handshake-context.js:52-58,70-76; src/server/app/features/notification-type/controller.js:34-38",
+      "quote": "const reference = trimmedField(source, 'notification-id')",
+      "confidence": "inferred",
+      "note": "mechanism: trims query and form values; inferred from the helper's name trimmedField, which is outside this slice."
+    },
+    {
+      "id": "repo-insfrontend-p3-087",
+      "statement": "Building a return URL for a journey type that is not registered, or for a hand-shake missing its notification id or fulfilment id, fails as a server error rather than redirecting.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/journey-registry.js:91-105",
+      "quote": "throw new Error(`Unknown journey type \"${context.journeyType}\"`)",
+      "confidence": "inferred",
+      "note": "mechanism: a guard on the hand-shake context; the hand-shake reader already refuses such contexts, so a trader should not reach it. That it surfaces as a 500 is inferred."
+    },
+    {
+      "id": "repo-insfrontend-p3-088",
+      "statement": "The address book can tell whether a leaving destination is the address book list itself, by its path alone, ignoring any query.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/return-to.js:137-138",
+      "quote": "export const landsOnAddressBook = (destination) =>\n  pathnameOf(destination) === addressBookPath()",
+      "confidence": "verbatim",
+      "note": "mechanism: compares a destination's path with the address book list path; the caller decides what follows, in another part."
+    },
+    {
+      "id": "repo-insfrontend-p3-089",
+      "statement": "The tests hold a hand-shake for every one of the five parties in both registered journeys, and an unregistered journey type 'not-a-journey' for refusal tests.",
+      "kind": "data",
+      "ref": "src/server/common/test-helpers/journey-handshake.js:18-52,122",
+      "quote": "export const UNREGISTERED_JOURNEY_TYPE = 'not-a-journey'",
+      "confidence": "verbatim",
+      "note": "Test data, not a production rule."
     },
     {
       "id": "repo-insfrontend-p4-001",
@@ -3868,7 +4056,94 @@
       "ref": "src/server/app/features/address-book/fit/list.fit.spec.js",
       "quote": "",
       "confidence": "gap",
-      "note": "Walked all 45 tests in list.fit.spec.js; these behaviours in the controller and template have no list fit test. Other parts' fit specs may cover the success banner and View links."
+      "note": "Walked all 51 tests in list.fit.spec.js; these behaviours in the controller and template have no list fit test. Other parts fit specs may cover the success banner and View links."
+    },
+    {
+      "id": "repo-insfrontend-p4-135",
+      "statement": "When a page past the last is clamped, the log records the length of the search term rather than the term itself.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/list/list.controller.js:157-166",
+      "quote": "searchTermLength: searchTerm?.length ?? 0,",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p4-136",
+      "statement": "The address-book API's base URL comes from the tradeImportsAddressBookApi.baseUrl setting.",
+      "kind": "integration",
+      "ref": "src/server/app/services/address-book-request.js:10",
+      "quote": "const addressBookUrl = config.get('tradeImportsAddressBookApi.baseUrl')",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p4-137",
+      "statement": "In the stub, fetching one address by id finds it even when it has been deleted, and an unknown id is not found.",
+      "kind": "behaviour",
+      "ref": "src/server/app/services/address-book/stub.js:145-153",
+      "quote": "const address = addressesOf(organisationId).find(\n    (storedAddress) => storedAddress.id === addressId\n  )\n  if (!address) {\n    throw notFound()\n  }",
+      "confidence": "verbatim",
+      "note": "mechanism: the stub's single-address read over stored addresses; the view page that uses it is another part."
+    },
+    {
+      "id": "repo-insfrontend-p4-138",
+      "statement": "In the stub, updating an address that is unknown or deleted is refused as not found, and an update is checked against the same role rules as an add.",
+      "kind": "behaviour",
+      "ref": "src/server/app/services/address-book/stub.js:155-166",
+      "quote": "(storedAddress) => storedAddress.id === addressId && isLive(storedAddress)",
+      "confidence": "verbatim",
+      "note": "mechanism: the stub's update over stored addresses; the edit page is another part."
+    },
+    {
+      "id": "repo-insfrontend-p4-139",
+      "statement": "In the stub, deleting an address marks it deleted rather than removing it, and deleting an unknown id is refused as not found.",
+      "kind": "behaviour",
+      "ref": "src/server/app/services/address-book/stub.js:168-175",
+      "quote": "addresses[index] = { ...addresses[index], deleted: true }",
+      "confidence": "verbatim",
+      "note": "mechanism: the stub's soft delete; the delete page is another part."
+    },
+    {
+      "id": "repo-insfrontend-p4-140",
+      "statement": "Each stub seed address has the email stub-farm-{n}@example.com and the phone number 01234567890, with address line 2 and county blank.",
+      "kind": "data",
+      "ref": "src/server/app/services/address-book/stub.js:15-29",
+      "quote": "email: `stub-farm-${index}@example.com`,\n  phone: '01234567890',",
+      "confidence": "verbatim",
+      "note": "mechanism: stub test data."
+    },
+    {
+      "id": "repo-insfrontend-p4-141",
+      "statement": "The -roles-paged stub seed holds 10 'Stub Hill Pasture' addresses and 1 'Stub Brook Pasture' holding Place of origin only, and 2 'Stub Hill Yard' and 9 'Stub Brook Yard' addresses holding Place of origin and Consignor, in that order.",
+      "kind": "data",
+      "ref": "src/server/app/services/address-book/stub.js:37-47",
+      "quote": "{ namePrefix: 'Stub Hill Pasture', count: 10, details: originOnly },\n    { namePrefix: 'Stub Hill Yard', count: 2 },\n    { namePrefix: 'Stub Brook Yard', count: 9 },\n    { namePrefix: 'Stub Brook Pasture', count: 1, details: originOnly }",
+      "confidence": "verbatim",
+      "note": "mechanism: stub test data keyed on an organisation id suffix."
+    },
+    {
+      "id": "repo-insfrontend-p4-142",
+      "statement": "The list page is laid out in the wide 'display' content column rather than the narrower form column.",
+      "kind": "constraint",
+      "ref": "src/server/app/features/address-book/list/list.controller.js:134",
+      "quote": "contentColumnClass: kit.surfaceClass('display'),",
+      "confidence": "inferred",
+      "note": "Inferred from the surface name; shared/kit.js, which maps it to a column class, was not read."
+    },
+    {
+      "id": "repo-insfrontend-p4-143",
+      "statement": "The Name cell of a one-word name shows that word on a single line, and a blank name shows nothing.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/view-model/list.js:40-45",
+      "quote": "[firstWord].filter(Boolean)",
+      "confidence": "verbatim",
+      "note": "mechanism: splits a stored name into display lines."
+    },
+    {
+      "id": "repo-insfrontend-p4-144",
+      "statement": "Transporter tab rows use the same name split, View link and visually hidden name as the address rows, under the Transporter table's own column order.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/list/list.controller.js:90-101",
+      "quote": "{ html: linesHtml(transporter.nameLines) },\n    { html: linesHtml(transporter.postalLines, { lineEnding: ',' }) },\n    { text: transporter.approvalNumberText },\n    { text: transporter.typeLabel },",
+      "confidence": "verbatim"
     },
     {
       "id": "repo-insfrontend-p5-001",
@@ -4785,7 +5060,7 @@
     },
     {
       "id": "repo-insfrontend-p5-112",
-      "statement": "In Welsh the field errors read: 'Rhowch enw neu sefydliad', 'Rhowch linell gyfeiriad 1', 'Rhowch dref neu ddinas', 'Rhowch god post neu god zip', 'Dewiswch wlad', 'Rhowch rif ffôn', 'Rhowch gyfeiriad e-bost', 'Rhowch gyfeiriad e-bost yn y fformat cywir', the roles error 'Dewiswch ar gyfer beth y gellir defnyddio’r cyfeiriad hwn', and each length error as 'Rhaid i’r <field> fod yn <max> nod neu lai'.",
+      "statement": "In Welsh the field errors read: 'Rhowch enw neu sefydliad', 'Rhowch linell gyfeiriad 1', 'Rhowch dref neu ddinas', 'Rhowch god post neu god zip', 'Dewiswch wlad', 'Rhowch rif ffôn', 'Rhowch gyfeiriad e-bost', 'Rhowch gyfeiriad e-bost yn y fformat cywir', the roles error 'Dewiswch ar gyfer beth y gellir defnyddio’r cyfeiriad hwn', and each length error as 'Rhaid i’r <field> fod yn <max> nod neu lai' (address lines read 'Rhaid i linell gyfeiriad <n> fod yn <max> nod neu lai').",
       "kind": "copy",
       "ref": "src/server/app/features/address-book/copy/copy.cy.js:257-293",
       "quote": "required: 'Rhowch enw neu sefydliad',\n      maxLength: (max) => `Rhaid i’r enw fod yn ${max} nod neu lai`",
@@ -5280,6 +5555,121 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked through the add template, the address fields macro and the add controller; the dev-only address lookup spike is part 8's."
+    },
+    {
+      "id": "repo-insfrontend-p5-172",
+      "statement": "lib/validate's optionalText accepts any text, blank included, trimmed of surrounding spaces.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/validators.js:50-51",
+      "quote": "export const optionalText = (name) =>\n  single(name, Joi.string().trim().allow(''))",
+      "confidence": "verbatim",
+      "note": "Not used by the address fields; claimed because the scope asks for every validator in lib/validate."
+    },
+    {
+      "id": "repo-insfrontend-p5-173",
+      "statement": "lib/validate builds a required text field with a maximum length as one rule rather than combining the required and maximum-length rules, because combining them would let a blank value pass.",
+      "kind": "constraint",
+      "ref": "src/server/app/lib/validate/validators.js:63-77",
+      "quote": "// Not `compose(requiredText, maxText)`: composing schemas merges `maxText`'s\n// `.allow('')` onto the required rule, so blank would then pass.",
+      "confidence": "verbatim",
+      "note": "mechanism: how the required address fields (name, address line 1, town or city, postcode, phone) are checked."
+    },
+    {
+      "id": "repo-insfrontend-p5-174",
+      "statement": "lib/validate writes a date as d/M/yyyy (day and month without leading zeros), the same shape its date text validators accept.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/calendar.js:80-81",
+      "quote": "export const formatDateText = (date) =>\n  `${date.getUTCDate()}/${date.getUTCMonth() + 1}/${date.getUTCFullYear()}`",
+      "confidence": "verbatim",
+      "note": "mechanism: date helpers exported by lib/validate; not used by the add pages."
+    },
+    {
+      "id": "repo-insfrontend-p5-175",
+      "statement": "lib/validate adds months to a date by keeping the day of the month, moved back to the last day of the target month when that month is shorter.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/calendar.js:50-63",
+      "quote": "Math.min(date.getUTCDate(), lastDayOfTargetMonth)",
+      "confidence": "verbatim",
+      "note": "mechanism: date arithmetic helper exported by lib/validate (with addUtcDays, startOfUtcDay and utcMidnightOfDayInZone, which takes today's date in a named time zone); not used by the add pages."
+    },
+    {
+      "id": "repo-insfrontend-p5-176",
+      "statement": "lib/validate can work out the calendar day a moment falls on in a named time zone, as midnight UTC of that day.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/calendar.js:27-39",
+      "quote": "export const utcMidnightOfDayInZone = (date, timeZone) => {",
+      "confidence": "verbatim",
+      "note": "mechanism: date helper exported by lib/validate; not used by the add pages."
+    },
+    {
+      "id": "repo-insfrontend-p5-177",
+      "statement": "Starting a new address from the address book (the address-type page opened with start=true) is logged with the organisation id and path.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/address-type/address-type.controller.js:54-62",
+      "quote": "'Starting a new address, clearing the address being added'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p5-178",
+      "statement": "A successful add is logged: from the address book with the organisation id, the new address id and the address type; from a journey with the organisation id, journey type, notification id, fulfilment id, new address id and the landing chosen.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/add/add.controller.js:91-99,194-201,302-305",
+      "quote": "'Address added from the address book'",
+      "confidence": "verbatim",
+      "note": "The journey hand-back logs 'Address handed back to the journey'."
+    },
+    {
+      "id": "repo-insfrontend-p5-179",
+      "statement": "The address-type form and the add form each carry a hidden crumb field, the anti-forgery token every post must send back.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/address-type/address-type.njk:12; src/server/app/features/address-book/add/add.njk:13",
+      "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p5-180",
+      "statement": "Changing the address type part-way through an add keeps the values already entered: choosing a type stores it alongside the entered address rather than replacing it, and only the roles the newly chosen type offers can show ticked.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/add-in-progress.js:7-11; src/server/app/features/address-book/add/add.controller.js:116-136",
+      "quote": "request.yar.set(SESSION_KEY, {\n    ...request.yar.get(SESSION_KEY),\n    addressType\n  })",
+      "confidence": "inferred",
+      "note": "mechanism: the add in progress is one session entry; inferred because no test switches type with values entered."
+    },
+    {
+      "id": "repo-insfrontend-p5-181",
+      "statement": "When saving fails with an error already shaped as an HTTP error, such as reference data being unavailable, the add page is not shown again: the error goes to the service's error page.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/add/add.controller.js:311-314,366-368",
+      "quote": "if (Boom.isBoom(err)) {\n    throw err\n  }",
+      "confidence": "inferred",
+      "note": "mechanism: the country list is loaded before the save is tried, so an unavailable country list fails the post the same way it fails the page."
+    },
+    {
+      "id": "repo-insfrontend-p5-182",
+      "statement": "When a saved address or record cannot be loaded, a not-found answer becomes a not-found page and any other unexpected failure is logged and becomes a server error page.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/stored-address.js:52-69",
+      "quote": "if (isNotFound(err)) {\n    return Boom.notFound()\n  }",
+      "confidence": "verbatim",
+      "note": "mechanism: shared helper the view, edit and delete pages use; claimed here because the file is in this part's read."
+    },
+    {
+      "id": "repo-insfrontend-p5-183",
+      "statement": "Each stored address line is HTML-escaped before it is shown on its own line, so text a user typed is shown as text and never as markup.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/lines-html.js:3-4",
+      "quote": "lines.map(escapeHtml).join(`${lineEnding}<br> `)",
+      "confidence": "verbatim",
+      "note": "mechanism: formats postal lines for display in the list and summaries."
+    },
+    {
+      "id": "repo-insfrontend-p5-184",
+      "statement": "The add in progress (chosen address type, entered values and ticked roles) is held in the user's server-side session, under one entry, until the add is saved or a new add is started.",
+      "kind": "data",
+      "ref": "src/server/app/features/address-book/add-in-progress.js:3,7-30",
+      "quote": "const SESSION_KEY = 'addressBookAddInProgress'",
+      "confidence": "verbatim",
+      "note": "mechanism: the session store for an add in progress."
     },
     {
       "id": "repo-insfrontend-p6-001",
@@ -6096,6 +6486,48 @@
       "quote": "",
       "confidence": "gap",
       "note": "Every assertion in the three specs uses English strings."
+    },
+    {
+      "id": "repo-insfrontend-p6-101",
+      "statement": "When a delete is confirmed for an address that is no longer live, the page logs that at info with the organisation id and address id before redirecting.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/delete/delete.controller.js:86-92",
+      "quote": "'Address not live, nothing to delete'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p6-102",
+      "statement": "The edit and delete forms post back to their own URL, query string included, so a return the page was opened with is still honoured when the form is submitted.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/edit/edit.njk:10; delete/delete.njk:18; edit/edit.controller.js:186; delete/delete.controller.js:83",
+      "quote": "<form method=\"post\" novalidate>",
+      "confidence": "inferred",
+      "note": "The forms have no action attribute, so the browser posts to the current URL; both POST handlers read the return with honouredReturnOf(request). delete.fit.spec.js 'Yes, delete lands on the return page' proves it for delete."
+    },
+    {
+      "id": "repo-insfrontend-p6-103",
+      "statement": "When saving an edit fails with an HTTP error raised while loading the address or countries, the edit page is not re-rendered: the request ends in that error response.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/edit/edit.controller.js:171-173",
+      "quote": "if (Boom.isBoom(err)) {\n      throw err\n    }",
+      "confidence": "verbatim",
+      "note": "mechanism: rethrows Boom errors from the edit save instead of showing the recoverable error state."
+    },
+    {
+      "id": "repo-insfrontend-p6-104",
+      "statement": "The view page's Edit and Delete buttons sit together in a GOV.UK button group below the summary list.",
+      "kind": "constraint",
+      "ref": "src/server/app/features/address-book/view/view.njk:12-23",
+      "quote": "<div class=\"govuk-button-group\">",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p6-105",
+      "statement": "On the delete page, the 'Yes, delete' button and the 'No, cancel' link sit together in a GOV.UK button group below the confirmation and warning paragraphs.",
+      "kind": "constraint",
+      "ref": "src/server/app/features/address-book/delete/delete.njk:15-26",
+      "quote": "<div class=\"govuk-button-group\">",
+      "confidence": "verbatim"
     },
     {
       "id": "repo-insfrontend-p7-001",
@@ -7179,6 +7611,14 @@
       "confidence": "verbatim"
     },
     {
+      "id": "repo-insfrontend-p7-134",
+      "statement": "Creating a transporter from the address book logs it at info with the organisation id and the new transporter's id.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/transporter-save.js:32-36",
+      "quote": "'A transporter is created from the address book'",
+      "confidence": "verbatim"
+    },
+    {
       "id": "repo-insfrontend-p8-001",
       "statement": "The address lookup spike page is served at /address-lookup-spike for both GET and POST.",
       "kind": "behaviour",
@@ -7209,7 +7649,7 @@
       "ref": "src/server/app/features/address-lookup-spike/template.njk; src/server/app/routes.js",
       "quote": "",
       "confidence": "gap",
-      "note": "Looked in the template (no <a> or link component) and in routes.js, which only registers the routes. Other parts' files were not searched for a link to this path."
+      "note": "Looked in the template (no <a> or link component) and in routes.js, which only registers the routes. A search of src for 'address-lookup-spike' finds it only in routes.js, the spike's own files, unit tests and the repo's docs: no template links to it."
     },
     {
       "id": "repo-insfrontend-p8-005",

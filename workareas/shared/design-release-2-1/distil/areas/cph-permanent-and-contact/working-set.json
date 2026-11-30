@@ -113,7 +113,14 @@
       "req-2740",
       "req-2741",
       "req-2742",
-      "req-2743"
+      "req-2743",
+      "req-2976",
+      "req-2977",
+      "req-2978",
+      "req-2980",
+      "req-2981",
+      "req-2982",
+      "req-2983"
     ],
     "conflicts": [
       "c-110",
@@ -153,7 +160,7 @@
       "c-484"
     ]
   },
-  "total": 1951,
+  "total": 1956,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -16722,7 +16729,7 @@
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/write.js:6-23 and :37-49",
           "quote": "            permanentAddressOrigin: answer.permanentAddressOrigin,\n            permanentAddress: answer.permanentAddress",
           "confidence": "verbatim",
-          "note": "mechanism: writes each answered animal's permanent-address choice and address onto that animal's entry in the notification's commodityLines, grouping the answers by line so each line is committed once. The page itself collects no answer of its own (controller.js:27, collects: []).",
+          "note": "mechanism: writes each answered animal's permanent-address choice and address onto that animal's entry in the notification's commodityLines, grouping the answers by line so each line is committed once. The page itself collects no answer of its own (controller.js:34, collects: []).",
           "origin": "extract"
         },
         {
@@ -16907,33 +16914,81 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p16-020-m1",
-          "statement": "Each CPH box shows one message at a time, in the order required, then length, then digits only: a box of the wrong length that also holds a non-digit, such as 'abc' in County, is refused with the length message, not the numbers-only one.",
+          "id": "repo-frontend-p16-109",
+          "statement": "The CPH page trims leading and trailing spaces from each of the three boxes before it checks or saves them.",
           "kind": "rule",
-          "ref": "src/server/app/lib/validate/validators.js:42-51 with lib/validate/run.js:1-7, used by cph-number/validate.js:67-81",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/validate.js:36-39 and :55-60",
+          "quote": "const readTrimmedParts = (payload) =>\n  Object.fromEntries(\n    PART_ORDER.map(([part]) => [part, String(payload[part] ?? '').trim()])\n  )",
+          "confidence": "verbatim",
+          "note": "mechanism: normalises the three posted CPH parts before validation.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p16-110",
+          "statement": "A place-of-destination refusal on the permanent address page is shown on the animal's card as well as in the error summary, and its summary link moves focus to that card's 'Same as the place of destination (POD)' radio.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/template.njk:61-68, asserted at permanent-address.fit.spec.js:533-556",
+          "quote": "test('refuses the same-as-destination choice before one exists, and the summary link moves focus to the first radio'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p16-111",
+          "statement": "A refused permanent address page shows the error summary headed 'There is a problem', and each refused box's own message beside it reads 'Error: <message>', such as 'Error: Enter a name or organisation name'.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/permanent-address.fit.spec.js:505-526 and :603-619",
+          "quote": "summary.getByRole('heading', { name: 'There is a problem' })\n---\n).toHaveText(`Error: ${copy.errors.nameOrOrganisationName}`)",
+          "confidence": "verbatim",
+          "note": "Proved both with JavaScript and without it; without JavaScript the blank new address gives six summary links and the revealed boxes stay visible.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p16-112",
+          "statement": "While the CPH page holds an answer, opening it with the stored number runs no part-by-part checks: only the saved-number-no-longer-valid check applies to a stored value.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/validate.js:62-65 with controller.js:78",
+          "quote": "const fields = (values, { stored } = {}) => {\n  if (stored || isBlank(values)) {\n    return compose()\n  }",
+          "confidence": "verbatim",
+          "note": "mechanism: the GET handler validates stored answers with onStored, which passes stored: true.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p16-014-m1",
+          "statement": "Each CPH box is checked for its length before its content, so an entry of the wrong length that also holds a non-digit is refused with the part's length message ('County must be 2 digits' and so on), and only an entry of the right length holding a non-digit gets the 'must only contain numbers' message.",
+          "kind": "rule",
+          "ref": "src/server/app/lib/validate/validators.js:42-51 with cph-number/validate.js:67-81",
           "quote": "Joi.string().required().length(digitCount).pattern(/^\\d+$/).messages({",
           "confidence": "inferred",
-          "note": "Inferred from the rule order and run.js toFieldErrors keeping only the first detail per field (errors[field] === undefined) with abortEarly false. No fit test covers a wrong-length non-digit box.",
+          "note": "Joi reports the first failing rule in chain order (length then pattern); no fit test posts a wrong-length non-digit part.",
           "origin": "missed"
         },
         {
           "id": "repo-frontend-p16-022-m1",
-          "statement": "On a refused CPH page only the boxes whose own part is wrong take the error border; a box whose part passed keeps its normal border.",
+          "statement": "A refused CPH page marks the whole question: the one form group takes the error class, one error message above the boxes lists every refusal separated by line breaks and is part of the group's description, no box has its own error message, and each box that is itself wrong takes the GOV.UK error border while a correct box does not.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/template.njk:46, :60, :74",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/template.njk:36-38, :46, :60, :74, :85-92",
           "quote": "classes: \"govuk-input--width-2\" + (\" govuk-input--error\" if errors.cphCounty else \"\"),",
           "confidence": "verbatim",
-          "note": "The fit spec at cph-number.fit.spec.js:379-398 sees all three bordered only because its data makes all three parts wrong.",
+          "note": "Corrects repo-frontend-p16-022, which said all three boxes take the border; that only follows when all three parts are wrong, as in the fit test.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-frontend-p16-047-m1",
+          "statement": "The address boxes on a permanent address card are checked only when that card's chosen option is 'Enter a new address'; a card answered 'Same as the place of destination (POD)' has anything typed in its boxes ignored and saves the place of destination instead.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/validate.js:42-49 with answers.js:28-35",
+          "quote": "      .filter(({ key }) => optionChosenFor(payload, key) === NEW_ADDRESS)\n      .flatMap(({ key }) =>\n        ADDRESS_FIELDS.map((field) => addressFieldRule(field, key))\n      )",
+          "confidence": "verbatim",
           "origin": "missed"
         },
         {
           "id": "repo-frontend-p16-053-m1",
-          "statement": "A refusal on any permanent address card saves nothing for any animal on the page: the page is shown again with HTTP 400 before any answer is written, so a valid card's answer is kept only on the page until the trader fixes the refused card and saves again.",
-          "kind": "rule",
+          "statement": "A refusal on any one permanent address card saves nothing for any animal: the page is shown again with every card's entries, and no answer is written until every card passes.",
+          "kind": "behaviour",
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.js:233-251",
           "quote": "  if (Object.keys(fieldErrors).length > 0) {\n    logPlaceOfDestinationUnknown(request, placeOfDestinationErrors)\n    return render(",
-          "confidence": "inferred",
-          "note": "writeAnswers (:251) is reached only after the refusal branch returns nothing, so a refusal on one card blocks the save of every card.",
+          "confidence": "verbatim",
+          "note": "writeAnswers (controller.js:249-251) is reached only when fieldErrors is empty.",
           "origin": "missed"
         }
       ]

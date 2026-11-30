@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 2 read, in full, all 53 files its partition names: the shared layout (layout.njk), the shared kit (kit.js: route options, page widths, status strip, error summary, save targets, recoverable save, stale-action redirect, date field), the save-actions, error-summary, error and section-caption templates, render-macro.js, the copy resolver (copy.js), the English and Welsh shared copy and copy-leaves.js, paths.js, paging.js, trail.js and set-context.js; the page-maturity banner (template, levels, context builder, SCSS, English and Welsh copy); the accessible autocomplete, multi-select search and submitted search components (macros, SCSS, READMEs) and the shared remove-action button; the client entry point and its five enhancements (accessible autocomplete, multi-select search, transporter filter, region-code prefix, status announcer) with the search-fold, bold-matches and Welsh result-count helpers; the service stylesheet entry, core, components and helpers SCSS; and the type-ahead fit spec. To confirm reach it also looked, read-only, at the config switch for the maturity banner, the view context that sets the address book URL, the check-answers page descriptor, and the callers of the submitted search, the remove-action button and the paging helper. It covers the chrome every page shares (GOV.UK template, header, service navigation, phase and maturity banners, back link, page width, banners, status strip, footer, browser title), the save buttons and where each save goes, the error summary and inline errors, the trail behind the back link, URL shapes and set mounting, every shared copy key in English with Welsh parity, the search components and their behaviour with and without JavaScript, the custom SCSS against the GOV.UK components each extends, the paging helper, and every behaviour the type-ahead fit spec proves. Claims kept from the earlier extract keep their ids, with line references moved where kit.js has shifted; the earlier claim that a recoverable save fallback is logged as a warning is replaced, because it now logs at info.",
+  "structure": "Part 2 read the service-wide chrome of repos/trade-imports-animals-frontend at b5d2c9d7: src/server/app/shared/ (layout.njk, kit.js, save-actions.njk, error-summary.njk, error.njk, section-caption.njk, render-macro.js, copy.js, copy.en.js, copy.cy.js, copy-leaves.js, paths.js, paging.js, trail.js, set-context.js), src/server/app/page-maturity/ (banner, levels, context builder, SCSS, English and Welsh copy), the accessible-autocomplete, multi-select-search and submitted-search macros with their SCSS and READMEs, the remove-action button helper, the client JavaScript (application.js and the accessible-autocomplete, autocomplete-text, multi-select-search, transporter-filter, region-code-prefix and status-announcer modules, plus the search-fold, bold-matches and Welsh results helpers), the service's own SCSS (application, main, header, notification list, notifications pagination, task list, date picker, table, commodity total, summary-card error, links, icon button) and the type-ahead fit spec. None of these files changed between the last extract's commit (e09a93aa) and HEAD (git diff over every path in read is empty), so every earlier claim in the slice is kept under its id, and the reread added six claims the earlier extract missed. Covered: the GOV.UK template the layout extends; the browser title pattern and Error prefix; the header, service navigation (Dashboard, Address book, Manage account, Log out, signed-in only), Alpha phase banner and feedback email, footer links; the Back link and the trail behind it (from parameter, starts, fallback, 40-place cap, return marker); the two content widths; the recoverable-error, stale-action, success banners and the status strip with Cancel amend; the section caption; the save-actions buttons and link with their labels; the error summary and inline field errors; where Save and continue and Save and return go; the date field; logging of refusals, fallbacks and stale saves; every key of shared copy.en.js and the Welsh parity; the maturity banner's four levels, colours, default and switch; the three search components and their scripts; the transporter filter, region prefix and delayed status announcer; each custom SCSS component and the GOV.UK component it extends; the paging helper (no shared page size: a gap); the set mount prefix and URL builders; and the remove-action button.",
   "claims": [
     {
       "id": "repo-frontend-p1-002",
@@ -1579,6 +1579,57 @@
       "quote": "export const runInRequestContext = (request, setId, fn) =>\n  withOrganisationId(organisationIdOf(request), () => withSetContext(setId, fn))",
       "confidence": "inferred",
       "note": "mechanism: the organisation id is carried in async context for the request; how services use it is outside this part"
+    },
+    {
+      "id": "repo-frontend-p2-180",
+      "statement": "Save and continue carries the trail the trader arrived with plus the page just saved, so Back on the next page returns to the page saved; a page that is skipped or saved without joining the trail passes the trail on unchanged.",
+      "kind": "behaviour",
+      "ref": "src/server/app/shared/kit.js:250-275, src/server/app/shared/trail.js:151-173",
+      "quote": "export const nextTarget = (request, page, scope, { saveChoice } = {}) =>\n  hubExitTarget(request, { saveChoice }) ??\n  pushTrail(request, nextPagePath(request, page, scope), page.slug)",
+      "confidence": "verbatim",
+      "note": "nextTargetKeepingTrail is the variant that carries the trail unchanged; Save and return to overview carries no trail"
+    },
+    {
+      "id": "repo-frontend-p2-181",
+      "statement": "Leaving a search box on text that matches no entry's name exactly leaves nothing chosen in the list, even if an entry was chosen before.",
+      "kind": "behaviour",
+      "ref": "src/client/javascripts/components/accessible-autocomplete.js:57-69",
+      "quote": "selectElement.value = ''\n  const selectedOption = selectOptions.find(\n    (option) => (option.textContent || option.innerText) === chosen\n  )\n  if (selectedOption) {\n    selectedOption.selected = true\n  }",
+      "confidence": "verbatim",
+      "note": "mechanism: clears the native select before choosing the option whose text equals what was typed; the change is announced once because the value changed"
+    },
+    {
+      "id": "repo-frontend-p2-182",
+      "statement": "The transporter list matches each row against search text the page puts on the row, and bolds the matching letters in the row's marked cells, inside a status tag where the cell holds one.",
+      "kind": "behaviour",
+      "ref": "src/client/javascripts/components/transporter-filter.js:4-35",
+      "quote": "const wordsTargetOf = (cell) => cell.querySelector('.govuk-tag') ?? cell",
+      "confidence": "verbatim",
+      "note": "mechanism: rows carry data-search-text and their cells data-search-words; what the transporter page puts there belongs to that page's part"
+    },
+    {
+      "id": "repo-frontend-p2-183",
+      "statement": "The commodity search page is the first page to use the multi-select search.",
+      "kind": "behaviour",
+      "ref": "src/server/common/components/multi-select-search/README.md:12-13",
+      "quote": "The commodity search page is the first page to use it.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p2-184",
+      "statement": "A multi-select search's results route may keep the search rows it showed, so the page's later save can check each choice against rows the trader was actually offered.",
+      "kind": "rule",
+      "ref": "src/server/common/components/multi-select-search/README.md:21-26",
+      "quote": "The route may store\n  the search rows it shows, as the page's own search does, so a later save can\n  check a choice against them.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p2-185",
+      "statement": "The multi-select search's results wrapper carries the words a screen reader is told after a search, and the page builds those words as its own copy.",
+      "kind": "behaviour",
+      "ref": "src/server/common/components/multi-select-search/macro.njk:62-66, src/server/common/components/multi-select-search/README.md:27-29",
+      "quote": "<div data-multi-select-search-results data-announcement=\"{{ params.announcement }}\">",
+      "confidence": "verbatim"
     }
   ]
 }

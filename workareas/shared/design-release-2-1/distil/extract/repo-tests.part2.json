@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 2 of repos/trade-imports-ins-tests at c433e6b (main, 26 November 2026): the live-animals journey's per-page specs for transit countries, the permanent address page and the four transporter pages. Read in full: 7 specs under tests/animals/e2e/pages (transited-countries 10 tests in two describes, one without JavaScript; permanent-address 5; private-transporter 2; commercial-transporter 4; transporter 12 in two describes, one without JavaScript; transporter-add 7; transporter-add-save-cancel 2), the 9 animals page objects they drive (transited countries, permanent address, consignment addresses, party picker, party edit, transporter list, transporter type, private and commercial transporter forms), the shared page objects (party edit form, address picker results, base page, type-ahead, summary list, journey checks), the domain constants for transit countries, consignment addresses, transporters, country codes, journey party names, address types, test record names, INS transporter types, trader transporter, trader address and address details, the address book seed flow, the animals journey flow, the ui fixture and the transit countries assertion helper. The contact address page and its spec were removed from the suite (no contact-address spec or page object remains); the journey's overview task lists and Save and continue walk now end at Consignment addresses, which leads on to the review. Claims cover every test by title, every label, option, error message and control the page objects and constants name for these pages, the party pickers and party edit form as far as this part's files show them (the specs that exercise pickers and edit sit in the address-book parts), and gaps where a constant or locator is named but no test in this part asserts it.",
+  "structure": "Part 2 read in full the 7 animals page specs for transit countries (10 tests plus one without JavaScript), permanent address (5 tests), private transporter (2), commercial transporter (4), the transporter list (11 tests plus one without JavaScript), the transporter type question (7) and transporter save-and-cancel (2); the page objects for those pages plus the consignment addresses page, the party pickers and the party edit form; the shared base page, type-ahead, picker results, summary list and journey checks; the domain constants for transit countries, consignment addresses, transporters, country codes, party names, address types, test record names and the INS transporter and address constants; the address book seed, the animals journey flow, the UI fixtures and the transit list assertion. It covers the transit countries page (empty state, add, remove, order, territories, error, no-JavaScript), the permanent address page (cards per animal, the two options, the hand-entered fields, the one proven validation message, the cat-only rule and redirect), the party pickers and party edit form as page objects only (no spec in this part opens them), the transporter list, type question and both add forms (fields, verbatim blank-save messages, redirects, status strip, save and cancel), where these pages sit in the journey's order, and that the journey has no contact address page. Since the earlier extract only the shared base page (two banner locators, shifting line numbers) and the summary list (a row-by-key helper) changed; neither touches this part's pages.",
   "claims": [
     {
       "id": "repo-tests-p2-001",
@@ -674,7 +674,7 @@
       "id": "repo-tests-p2-104",
       "statement": "The commercial transporter add form's cancel control is a button reading \"Cancel and return to dashboard\", and pressing it lands the trader on the notification dashboard.",
       "kind": "behaviour",
-      "ref": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts:49-51, page-objects/shared/base-page.ts:317-319",
+      "ref": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts:49-51, page-objects/shared/base-page.ts:325-327",
       "quote": "await animalsPages.commercialTransporter.cancelAndReturnToDashboard.click();\n\n    await expect(animalsPages.dashboard.heading).toBeVisible();",
       "confidence": "verbatim"
     },
@@ -857,7 +857,7 @@
       "id": "repo-tests-p2-129",
       "statement": "Every page in this part lives under the live-animals set at an address of the form /notifications/<reference>/<page>, and the page may carry a trail of the places the trader came by as a query.",
       "kind": "constraint",
-      "ref": "page-objects/shared/base-page.ts:333-346",
+      "ref": "page-objects/shared/base-page.ts:341-359",
       "quote": "expectedUrl(referenceNumber: string): string {\n    const suffix = this.slug ? `/${this.slug}` : '';\n    return `${this.setBase}/notifications/${referenceNumber}${suffix}`;\n  }",
       "confidence": "verbatim"
     },
@@ -899,7 +899,7 @@
       "id": "repo-tests-p2-139",
       "statement": "The save-and-return control on this part's pages reads \"Save and return to overview\": on the transit countries page, the transporter list and the consignment addresses page.",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:321-323, domain/animals/constants/transit-countries-page.ts:10, flows/animals/journey.ts:414, tests/animals/e2e/pages/transporter.spec.ts:47",
+      "ref": "page-objects/shared/base-page.ts:329-331, domain/animals/constants/transit-countries-page.ts:10, flows/animals/journey.ts:414, tests/animals/e2e/pages/transporter.spec.ts:47",
       "quote": "get saveAndReturnToOverview(): Locator {\n    return this.page.getByRole('button', { name: 'Save and return to overview', exact: true });\n  }",
       "confidence": "verbatim"
     },
@@ -907,7 +907,7 @@
       "id": "repo-tests-p2-140",
       "statement": "The suite still holds \"Save and return to hub\" and \"Cancel and return to hub\" controls and a save-controls layout check, but no test in this part uses them now that the contact address page has gone, so no page in this part is proven to use the hub wording.",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:325-331, page-objects/shared/journey-checks.ts:67-82",
+      "ref": "page-objects/shared/base-page.ts:333-339, page-objects/shared/journey-checks.ts:67-82",
       "quote": "get cancelAndReturnToHub(): Locator {\n    return this.page.getByRole('link', { name: 'Cancel and return to hub', exact: true });\n  }\n\n  get saveAndReturnToHub(): Locator {\n    return this.page.getByRole('button', { name: 'Save and return to hub', exact: true });\n  }",
       "confidence": "gap",
       "note": "Looked through the 7 specs of this part: none calls saveAndReturnToHub, cancelAndReturnToHub or expectSaveControlsLayout."
@@ -1151,6 +1151,104 @@
       "ref": "page-objects/animals/transporter-page.ts:47-53, page-objects/shared/address-picker-results.ts:82-92",
       "quote": "export function pickerSearchBox(page: Page): Locator {\n  return page.getByLabel('Search', { exact: true });\n}",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p2-169",
+      "statement": "The transporter type question's private option is labelled \"Private transporter\" with no hint, as the suite's own option list holds it.",
+      "kind": "copy",
+      "ref": "domain/ins/constants/transporter-types.ts:15-16, page-objects/animals/transporter-add-page.ts:21-25",
+      "quote": "{ transporterType: transporterTypes.private, label: 'Private transporter' },",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p2-170",
+      "statement": "The suite's hand-typed commercial transporter is a Northern Irish haulier: \"Lough Neagh Livestock Haulage Ltd\", 4 Shore Road, Antrim, BT41 4LB, with a +44 28 phone number and an email address, and its form details carry no country.",
+      "kind": "data",
+      "ref": "domain/animals/constants/transporters.ts:27-35",
+      "quote": "export const handTypedCommercialTransporter = {\n  approvalNumber: 'NI/TA/2026/0041',\n  name: 'Lough Neagh Livestock Haulage Ltd',\n  addressLine1: '4 Shore Road',\n  townOrCity: 'Antrim',\n  postalOrZipCode: 'BT41 4LB',",
+      "confidence": "verbatim",
+      "note": "Canned test data used by specs in other parts; no test in this part saves it. Consistent with the commercial-country ruling in repo-tests-p2-101."
+    },
+    {
+      "id": "repo-tests-p2-171",
+      "statement": "Commercial transporters added by tests are given a random suffix on their name, so two tests running at once never add two transporters with the same name.",
+      "kind": "non-functional",
+      "ref": "domain/animals/constants/transporters.ts:37-41",
+      "quote": "/** Tests run in parallel and can start in the same millisecond, so the name takes a random part. */\nexport const uniquelyNamedCommercialTransporter = () => ({",
+      "confidence": "verbatim",
+      "note": "mechanism: test-data naming for the shared organisation's address book; says nothing about whether the service refuses duplicate names."
+    },
+    {
+      "id": "repo-tests-p2-172",
+      "statement": "The transporter list offers \"J & G Campbell LTD\", the transporter a horse consignment arriving by sea chooses.",
+      "kind": "data",
+      "ref": "flows/animals/journey.ts:103-104, flows/animals/journey.ts:944",
+      "quote": "export const HORSE_TRANSPORT_ID = 'STENA ADVENTURER';\nexport const HORSE_TRANSPORTER = 'J & G Campbell LTD';",
+      "confidence": "verbatim",
+      "note": "The horse-by-sea walk that picks it is used by journey specs in another part."
+    },
+    {
+      "id": "repo-tests-p2-173",
+      "statement": "Choosing a transporter on the list and pressing Save and continue opens the Upload documents page.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:826-830, flows/animals/journey.ts:844-848",
+      "quote": "await pages.transporter.transporter(MANDATORY_ANSWERS.transporter.display).check();\n    await pages.transporter.saveAndContinue.click();\n\n    await pages.accompanyingDocuments.heading.waitFor(pageLoadWait);",
+      "confidence": "verbatim",
+      "note": "A journey flow step; the walks that drive it are used by journey specs in another part."
+    },
+    {
+      "id": "repo-tests-p2-174",
+      "statement": "Choosing an address in a party picker and pressing Save and continue returns the trader to the consignment addresses page.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:382-390",
+      "quote": "await this.animalsPages.addresses.addParty(role).click();\n      await picker.select(name);\n      await picker.saveAndContinue.click();\n      await this.animalsPages.addresses.heading.waitFor(pageLoadWait);",
+      "confidence": "verbatim",
+      "note": "A journey flow step; no test in this part opens a picker."
+    },
+    {
+      "id": "repo-tests-p2-175",
+      "statement": "\"Add a CPH number\" on the consignment addresses page opens the CPH number page, and Save and continue there returns to the consignment addresses page.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:399-407",
+      "quote": "await this.animalsPages.addresses.addCph.click();\n      await this.animalsPages.cphNumber.heading.waitFor(pageLoadWait);\n      await this.animalsPages.cphNumber.fillCphNumber(cph);\n      await this.animalsPages.cphNumber.saveAndContinue.click();\n      await this.animalsPages.addresses.heading.waitFor(pageLoadWait);",
+      "confidence": "verbatim",
+      "note": "A journey flow step; the CPH page's own specs sit in another part."
+    },
+    {
+      "id": "repo-tests-p2-176",
+      "statement": "A party picker's chosen address is only kept once the picker is searched again after the radio is ticked.",
+      "kind": "behaviour",
+      "ref": "page-objects/animals/party-picker-page.ts:133-137",
+      "quote": "/** Ticks the named party's radio, then re-searches to commit it. */\n  async selectAndCommit(name: string): Promise<void> {",
+      "confidence": "inferred",
+      "note": "mechanism: a test helper for the picker's radio choice surviving a fresh search; the specs that use it sit in the address-book part."
+    },
+    {
+      "id": "repo-tests-p2-177",
+      "statement": "On the review page the addresses are summarised under \"5. Addresses\", with a \"Change consignment addresses\" link, and an incomplete addresses section reads \"Complete consignment addresses\".",
+      "kind": "copy",
+      "ref": "domain/animals/constants/consignment-addresses-page.ts:1-5",
+      "quote": "export const CONSIGNMENT_ADDRESSES_CHANGE_LINK = 'Change consignment addresses';\nexport const ADDRESSES_CAPTION = 'Addresses';\nexport const ADDRESSES_SECTION = `5. ${ADDRESSES_CAPTION}`;\nexport const CONSIGNMENT_ADDRESSES_INCOMPLETE = 'Complete consignment addresses';",
+      "confidence": "inferred",
+      "note": "Constants read by this part; where they are shown is inferred from their names, and the review specs that assert them sit in another part. The file also names the review cards Origin of import, Main import reason, Additional details and Arrival details."
+    },
+    {
+      "id": "repo-tests-p2-178",
+      "statement": "The suite holds address book test data whose country code \"XX\" is one the country list does not offer, and a blank-fields address that leaves name, country, postcode and phone empty, but no test in this part uses either.",
+      "kind": "data",
+      "ref": "domain/ins/constants/trader-address.ts:4-20, domain/ins/constants/address-details.ts:4-8",
+      "quote": "export const UNOFFERED_COUNTRY_CODE = 'XX';",
+      "confidence": "gap",
+      "note": "Looked through the 7 specs of this part: none imports trader-address or address-details. They belong to the INS address book's own specs."
+    },
+    {
+      "id": "repo-tests-p2-179",
+      "statement": "The INS address book's own transporter forms carry an address line 2 and a county, as its canned private and commercial transporter details hold both.",
+      "kind": "data",
+      "ref": "domain/ins/constants/trader-transporter.ts:8-30",
+      "quote": "addressLine2: 'Unit 2',\n  townOrCity: 'Antrim',\n  county: 'County Antrim',",
+      "confidence": "inferred",
+      "note": "Inferred from the details' shape, typed by the INS address book page objects; those pages' specs sit in another part."
     }
   ]
 }

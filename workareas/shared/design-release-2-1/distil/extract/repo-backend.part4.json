@@ -1,7 +1,16 @@
 {
   "source": "repo:backend",
-  "structure": "Part 4 read, in full on branch main, the 10 files of src/main/java/uk/gov/defra/trade/imports/animals/outbox/ (the outbox event record, its metadata, actor and status-change types, the event-type enum, the repository, the write service, the scheduled poller, the SNS publish service and the replay service), the 22 files of outbox/gbnag/ (GbnAgEventData and its mapper, then one record per part of the GBN-AG body: ExchangedDocument, Authentication and Clause, SpecifiedConsignment, TradeParty, DefinedContact, TradeAddress, TradeCountry, TradeCountrySubDivision, LogisticsLocation, LogisticsTransportMovement, TransportEvent, ReferencedDocument, ConsignmentItem, TradeLineItem, ApplicableClassification, CodedValue, LineTradeDelivery, LogisticsPackage, TradeProductInstance) and configuration/OutboxConfig.java, plus the outbox block of src/main/resources/application.yml. To say what triggers each event type and which notification fields go unpublished, it also looked, without claiming their own behaviour, at the call sites in notification/NotificationService.java and NotificationController.java (the replay and outbox-events routes, and the actor builder) and at the field lists of the notification model (NotificationBase, NotificationAggregate, Origin, AdditionalDetails, Transport, Transporter, Commodity, Species, AnimalIdentifier, ConsignmentParty, Address) and AccompanyingDocument and DocumentType. It covers: all 8 event types with their wire values, schema URLs and triggers; the event envelope (ids, aggregate version, organisation, metadata, actor, status changes, versionId); where events go (one SNS FIFO topic), the poller, batching, ordering, failure handling and replay; every field of the GBN-AG body and the notification field it comes from, with every fixed code the mapping writes (5 purpose codes, 11 internal-market purpose codes, 16 goods-certified-as codes, 4 transport mode codes, 4 transport-document type codes, 13 accompanying-document type codes, the CN classification, the 106 subdivision function code, 4 animal identifier types and 8 reference-list URLs); the notification fields the mapper does not publish; and gaps for the germinal products details, trade-line typeCodes and notification category the programme expects and main does not have.",
+  "structure": "Part 4, what the backend publishes, read on main at a7ff86f. Read in full: the 10 files of outbox/ (the OutboxEvent document in the outbox collection, its metadata, Actor and StatusChange; OutboxEventType's eight event types with their wire values and schema URLs; OutboxService, which writes one event per lifecycle step with its aggregateVersion, status history and versionId; OutboxPoller and OutboxPublishService, which send unpublished events to one SNS FIFO topic; OutboxReplayService, which re-sends a notification's events and audits the replay; the repository), the 22 files of outbox/gbnag/ (the GBN-AG body: $model and $type, exchangedDocument with its clauses and referenced documents, specifiedConsignment with parties, addresses, countries, locations, the transport movement, consignment item, trade lines, packages and product instances), configuration/OutboxConfig.java (poller and topic settings), and the record files NotificationBase, NotificationAggregate, Commodity, Species and AnimalIdentifier, read only to say which fields the body leaves out. The jackson block of application.yml was checked to see whether unset fields are dropped. Covered: every event type and the versionId rule for each, the envelope and its metadata, publishing, ordering, retries and failure handling, replay and its audit, every field of the GBN-AG body with the notification field it comes from and every fixed code, list URL and type code (purposes, internal market purposes, goods certified as including GERMINAL_PRODUCTS, document types, transport mode and transport document codes, identifier types, subdivision function 106), the record fields not published, and gap claims for germinal products details, trade-line typeCodes and the unpublished notification category. Which lifecycle step writes which event, the outbox admin endpoints and the environment variables in application.yml sit in part 2's files and are not claimed here.",
   "claims": [
+    {
+      "id": "repo-backend-p2-111",
+      "statement": "Each replay writes an audit record with action REPLAY_EVENTS, the one reference number, the number of events, the trace id and user id, and result FAILURE when an event cannot be serialised, otherwise SUCCESS.",
+      "kind": "behaviour",
+      "ref": "outbox/OutboxReplayService.java:36-67",
+      "quote": ".action(Action.REPLAY_EVENTS) .result(result) .notificationReferenceNumbers(List.of(referenceNumber)) .numberOfNotifications(1) .numberOfEvents(count)",
+      "confidence": "verbatim",
+      "note": "The replay returns the total number of events found even when it stopped at a bad event (OutboxReplayService.java:53)."
+    },
     {
       "id": "repo-backend-p4-001",
       "statement": "The backend emits eight notification event types: NotificationSubmitted, NotificationSubmissionAmended, NotificationEdited, NotificationCreated, NotificationAmendmentRequested, NotificationAmendmentCancelled, NotificationDeleted and NotificationSubmissionDeleted.",
@@ -25,88 +34,6 @@
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxEventType.java:52-53",
       "quote": "this.schemaUrl = \"https://github.com/DEFRA/trade-imports-schemas/blob/main/\"\n            + \"schemas/profiles/imports/gb/events/\" + schemaUrl;",
       "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-004",
-      "statement": "A NotificationCreated event is written when a new notification is created, with the notification in DRAFT status.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:462-468",
-      "quote": "NotificationStatus.DRAFT,\n                    OutboxEventType.NOTIFICATION_CREATED,",
-      "confidence": "verbatim",
-      "note": "The lifecycle that writes events is part 2's; this records only which event each lifecycle step writes."
-    },
-    {
-      "id": "repo-backend-p4-005",
-      "statement": "A NotificationEdited event is written each time a DRAFT or AMEND notification's content is replaced, and the status is left as it was.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:124-125",
-      "quote": "return saveWithStatusAndOutboxEvent(notificationAggregate, referenceNumber, correlationId,\n            notificationAggregate.getStatus(), OutboxEventType.NOTIFICATION_EDITED, actor);",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-006",
-      "statement": "Submitting a DRAFT notification writes a NotificationSubmitted event and sets the status to SUBMITTED.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:215-225",
-      "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.AMEND\n            ? OutboxEventType.NOTIFICATION_SUBMISSION_AMENDED\n            : OutboxEventType.NOTIFICATION_SUBMITTED;",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-007",
-      "statement": "Submitting a notification that is in AMEND writes a NotificationSubmissionAmended event and sets the status to SUBMITTED.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:215-225",
-      "quote": "? OutboxEventType.NOTIFICATION_SUBMISSION_AMENDED",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-008",
-      "statement": "Starting an amendment of a SUBMITTED notification writes a NotificationAmendmentRequested event and sets the status to AMEND.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:249-256",
-      "quote": "NotificationStatus.AMEND,\n            OutboxEventType.NOTIFICATION_AMENDMENT_REQUESTED,",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-009",
-      "statement": "Cancelling an amendment writes a NotificationAmendmentCancelled event and sets the status back to SUBMITTED.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:282-289",
-      "quote": "NotificationStatus.SUBMITTED,\n            OutboxEventType.NOTIFICATION_AMENDMENT_CANCELLED,",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-010",
-      "statement": "Deleting a DRAFT notification writes a NotificationDeleted event and sets the status to DELETED.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:381-390",
-      "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.DRAFT\n            ? OutboxEventType.NOTIFICATION_DELETED\n            : OutboxEventType.NOTIFICATION_SUBMISSION_DELETED;",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-011",
-      "statement": "Deleting a SUBMITTED or AMEND notification writes a NotificationSubmissionDeleted event and sets the status to DELETED.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:381-390",
-      "quote": ": OutboxEventType.NOTIFICATION_SUBMISSION_DELETED;",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-012",
-      "statement": "Deleting a notification that is already DELETED writes no event, because the delete returns before any save.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:372-375",
-      "quote": "log.info(\"Notification {} is already DELETED, nothing changed\", referenceNumber);\n            return notificationAggregate;",
-      "confidence": "inferred"
-    },
-    {
-      "id": "repo-backend-p4-013",
-      "statement": "The event is written in the same step as the notification save, under a per-notification outbox lock, so a notification change and its event are recorded together (a transactional outbox).",
-      "kind": "constraint",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:299-307",
-      "quote": "NotificationAggregate saved = notificationRepository.save(notification);\n                outboxService.appendEvent(saved, eventType, correlationId, actor);",
-      "confidence": "inferred",
-      "note": "mechanism: the save and appendEvent run inside executeWithOutboxLock in @Transactional service methods; the transaction handling itself is part 2's."
     },
     {
       "id": "repo-backend-p4-014",
@@ -213,14 +140,6 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-backend-p4-027",
-      "statement": "The actor's organisationId on an event is the organisation the request was made for, not a value the caller supplies in the actor.",
-      "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:283-290",
-      "quote": ".organisationId(organisationId)",
-      "confidence": "verbatim"
-    },
-    {
       "id": "repo-backend-p4-028",
       "statement": "Each event carries the notification's full status history as statusChanges, each entry with the status, the date it changed and the actor who changed it.",
       "kind": "data",
@@ -278,14 +197,6 @@
       "note": "Follows because these types are neither in NO_VERSION_ID_EVENTS nor in SUBMISSION_EVENTS."
     },
     {
-      "id": "repo-backend-p4-035",
-      "statement": "Events are published to one Amazon SNS topic, named by the outbox.sns.topic-arn setting, which reads the OUTBOX_SNS_TOPIC_ARN environment variable and is empty by default.",
-      "kind": "integration",
-      "ref": "src/main/resources/application.yml:159-160; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:49",
-      "quote": "topic-arn: ${OUTBOX_SNS_TOPIC_ARN:}",
-      "confidence": "verbatim"
-    },
-    {
       "id": "repo-backend-p4-036",
       "statement": "When no SNS topic is configured, the outbox publishes nothing and the events wait unpublished.",
       "kind": "behaviour",
@@ -324,22 +235,6 @@
       "kind": "non-functional",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPoller.java:25; src/main/resources/application.yml:153",
       "quote": "@Scheduled(fixedDelayString = \"${outbox.poller.interval-ms:2000}\")",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-041",
-      "statement": "The poller reads unpublished events in batches of 10.",
-      "kind": "non-functional",
-      "ref": "src/main/resources/application.yml:154; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:34-36",
-      "quote": "batch-size: 10",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-042",
-      "statement": "One poller run handles at most 500 events, a limit the OUTBOX_POLLER_MAX_EVENTS_PER_RUN environment variable can change.",
-      "kind": "non-functional",
-      "ref": "src/main/resources/application.yml:155; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:37-39",
-      "quote": "max-events-per-run: ${OUTBOX_POLLER_MAX_EVENTS_PER_RUN:500}",
       "confidence": "verbatim"
     },
     {
@@ -416,44 +311,11 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-backend-p4-052",
-      "statement": "An operator can list every outbox event for a notification, oldest version first, at GET /notifications/{referenceNumber}/outbox-events.",
-      "kind": "integration",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:226-236",
-      "quote": "@GetMapping(\"/{referenceNumber}/outbox-events\")",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-053",
-      "statement": "An operator can re-publish every outbox event for a notification, in aggregate version order, with POST /notifications/{referenceNumber}/replay, which returns the number of events replayed.",
-      "kind": "integration",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:238-255",
-      "quote": "Re-publishes all outbox events for a notification to SNS FIFO in aggregate version order.",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-054",
-      "statement": "A replay changes nothing in the outbox and re-sends each event with the same message group id and deduplication id as its first publish.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:240-242; OutboxReplayService.java:37-39",
-      "quote": "The outbox is read-only — no data is mutated. Each event is re-published with the same \"\n            + \"MessageGroupId (aggregateId) and MessageDeduplicationId (eventId) as the original publish.",
-      "confidence": "verbatim",
-      "note": "Within SNS FIFO's deduplication window a replayed event with the same deduplication id may be dropped by SNS."
-    },
-    {
       "id": "repo-backend-p4-055",
       "statement": "A replay for a notification with no outbox events fails as not found, with \"No outbox events found for: <reference number>\".",
       "kind": "rule",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:30-33",
       "quote": "throw new NotFoundException(\"No outbox events found for: \" + referenceNumber);",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-backend-p4-056",
-      "statement": "A replay needs the calling user's id in a request header.",
-      "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:251",
-      "quote": "@RequestHeader(value = HEADER_USER_ID, required = true) String userId",
       "confidence": "verbatim"
     },
     {
@@ -1067,11 +929,12 @@
     },
     {
       "id": "repo-backend-p4-133",
-      "statement": "specifiedConsignment.finalDestinationLocation is the destination holding's County Parish Holding number, with urlId https://refdata.tbc.defra.gov.uk/cph_number, and is left out when no CPH number is given.",
+      "statement": "specifiedConsignment.finalDestinationLocation is the destination holding's County Parish Holding number, with urlId https://refdata.tbc.defra.gov.uk/cph_number, and is not set when no CPH number is given.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/SpecifiedConsignment.java:37; LogisticsLocation.java:11,22-27",
       "quote": "private static final String CPH_REGISTER = \"https://refdata.tbc.defra.gov.uk/cph_number\";",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means the key carries null rather than being dropped (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-134",
@@ -1092,27 +955,30 @@
     },
     {
       "id": "repo-backend-p4-136",
-      "statement": "specifiedConsignment.transitTradeCountry lists each transited country by its code only, and is left out when there are none.",
+      "statement": "specifiedConsignment.transitTradeCountry lists each transited country by its code only, and is not set when there are none.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/SpecifiedConsignment.java:39; TradeCountry.java:31-38",
       "quote": ".map(code -> new TradeCountry(CodedValue.of(code), null, null))",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-137",
-      "statement": "specifiedConsignment.isOrHasUnweanedAnimals is true when the unweaned animals answer is yes (any case), false for any other answer, and left out when not answered.",
+      "statement": "specifiedConsignment.isOrHasUnweanedAnimals is true when the unweaned animals answer is yes (any case), false for any other answer, and not set when not answered.",
       "kind": "rule",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/SpecifiedConsignment.java:40,44-49",
       "quote": "return Optional.of(\"yes\".equalsIgnoreCase(additionalDetails.getUnweanedAnimals()));",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-138",
-      "statement": "specifiedConsignment.includedConsignmentItem holds a single consignment item whose includedTradeLineItem lists the trade lines of every commodity, and is left out when the notification has no commodities.",
+      "statement": "specifiedConsignment.includedConsignmentItem holds a single consignment item whose includedTradeLineItem lists the trade lines of every commodity, and is not set when the notification has no commodities.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/ConsignmentItem.java:10-19",
       "quote": "return List.of(new ConsignmentItem(lines));",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-139",
@@ -1172,11 +1038,12 @@
     },
     {
       "id": "repo-backend-p4-146",
-      "statement": "The origin country's code.value is the country of origin code, and the origin country is left out when no country is given.",
+      "statement": "The origin country's code.value is the country of origin code, and the origin country is not set when no country is given.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeCountry.java:20-25",
       "quote": "if (origin == null || origin.getCountryCode() == null) {\n            return null;",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-147",
@@ -1253,11 +1120,12 @@
     },
     {
       "id": "repo-backend-p4-156",
-      "statement": "The transport movement's transportContractRelatedReferencedDocument is the transport document reference as identifier, left out when no reference is given.",
+      "statement": "The transport movement's transportContractRelatedReferencedDocument is the transport document reference as identifier, and is not set when no reference is given.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/ReferencedDocument.java:25-30",
       "quote": "return List.of(new ReferencedDocument(transportDocumentTypeCode(meansOfTransport), null, null, reference, null));",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "LogisticsTransportMovement has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-157",
@@ -1269,11 +1137,12 @@
     },
     {
       "id": "repo-backend-p4-158",
-      "statement": "The transport movement's arrivalEvent carries the arrival date as scheduledOccurrenceDateTime, sent as the start of that day in UTC (such as 2026-07-21T00:00:00Z), and is left out when no arrival date is given.",
+      "statement": "The transport movement's arrivalEvent carries the arrival date as scheduledOccurrenceDateTime, sent as the start of that day in UTC (such as 2026-07-21T00:00:00Z), and is not set when no arrival date is given.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TransportEvent.java:15-32",
       "quote": "PIMS receives an instant, so the arrival date is sent as the start of that day in UTC, for\n     * example {@code 2026-07-21T00:00:00Z}.",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "LogisticsTransportMovement has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-159",
@@ -1301,19 +1170,21 @@
     },
     {
       "id": "repo-backend-p4-162",
-      "statement": "A trade line's applicableClassification is the commodity code in the CN system (systemId CN, classCode.value the code), with no system name or class name, and is left out when there is no commodity code.",
+      "statement": "A trade line's applicableClassification is the commodity code in the CN system (systemId CN, classCode.value the code), with no system name or class name, and is not set when there is no commodity code.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeLineItem.java:49-56; ApplicableClassification.java:12-19",
       "quote": "private static final String SYSTEM_ID_CN = \"CN\";",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "TradeLineItem has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-163",
-      "statement": "A trade line's description is the commodity description, as a one-item list, left out when blank.",
+      "statement": "A trade line's description is the commodity description, as a one-item list, and is not set when blank.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeLineItem.java:81-87",
       "quote": "return List.of(commodityDescription);",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "TradeLineItem has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-164",
@@ -1365,11 +1236,12 @@
     },
     {
       "id": "repo-backend-p4-170",
-      "statement": "An animal's identifiers are published in the order ear tag, passport, microchip, tattoo, with typeCodes EAR_TAG, PASSPORT, MICROCHIP and TATTOO and urlId https://codelists.tbc.defra.gov.uk/animal_identifier_types; a blank identifier is left out, and none at all leaves the list out.",
+      "statement": "An animal's identifiers are published in the order ear tag, passport, microchip, tattoo, with typeCodes EAR_TAG, PASSPORT, MICROCHIP and TATTOO and urlId https://codelists.tbc.defra.gov.uk/animal_identifier_types; a blank identifier is left out of the list, and with none at all the list is not set.",
       "kind": "data",
       "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeProductInstance.java:17-22,43-57",
       "quote": "static final String ANIMAL_IDENTIFIER_TYPES = \"https://codelists.tbc.defra.gov.uk/animal_identifier_types\";",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "TradeProductInstance has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191)."
     },
     {
       "id": "repo-backend-p4-171",
@@ -1440,6 +1312,178 @@
       "quote": "",
       "confidence": "gap",
       "note": "The goal records that the 9 October ruling's notification category is stored on the record only and not published; main has no category anywhere, so this absence matches that ruling for publishing, while storing it is part 1's concern."
+    },
+    {
+      "id": "repo-backend-p4-179",
+      "statement": "The outbox poller reads unpublished events in batches of 10 by default.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:14,34-36",
+      "quote": "poll every 2 seconds, batch size 10, at most 500 events published per poll.",
+      "confidence": "verbatim",
+      "note": "A configured batch size of zero or less falls back to 10 (repo-backend-p4-045)."
+    },
+    {
+      "id": "repo-backend-p4-180",
+      "statement": "One poller run publishes at most 500 events by default.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:14,37-39",
+      "quote": "poll every 2 seconds, batch size 10, at most 500 events published per poll.",
+      "confidence": "verbatim",
+      "note": "Events skipped for having no data count towards the 500 as well (OutboxPublishService.java:58)."
+    },
+    {
+      "id": "repo-backend-p4-181",
+      "statement": "Events are published to one Amazon SNS topic, named by the outbox.sns.topic-arn setting.",
+      "kind": "integration",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:17,49; outbox/OutboxPublishService.java:37,108-109",
+      "quote": "public record Sns(@NotBlank String topicArn) {}",
+      "confidence": "verbatim",
+      "note": "The environment variable behind the setting lives in application.yml, outside this part's read."
+    },
+    {
+      "id": "repo-backend-p4-182",
+      "statement": "The outbox configuration marks the SNS topic ARN as required, while the publisher also handles a blank topic by publishing nothing, so it is ambiguous whether a service with no topic starts at all.",
+      "kind": "constraint",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:16,49; outbox/OutboxPublishService.java:37-41",
+      "quote": "@Validated\n@ConfigurationProperties(prefix = \"outbox\")",
+      "confidence": "inferred",
+      "note": "The record is @Validated with @NotBlank on topicArn, which would refuse a blank value at start-up; OutboxPublishService still guards for a blank one. Recorded as an ambiguity, not settled."
+    },
+    {
+      "id": "repo-backend-p4-183",
+      "statement": "A replay re-sends every outbox event for the notification, in aggregate version order, whether or not each was published before.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:30,37-39; OutboxService.java:131-135; OutboxEventRepository.java:15",
+      "quote": "List<OutboxEvent> findAllByAggregateIdOrderByAggregateVersionAsc(String aggregateId);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-184",
+      "statement": "A replay changes nothing in the outbox: it does not record a publish time or save any event, so an event the poller has not yet sent is still sent by the poller afterwards.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:37-48",
+      "quote": "outboxPublishService.publishToSns(event, topicArn);",
+      "confidence": "inferred",
+      "note": "mechanism: the replay loop calls publishToSns only; publishedAt is set and saved only in OutboxPublishService.publishBatch."
+    },
+    {
+      "id": "repo-backend-p4-185",
+      "statement": "A replayed event is sent with the same message group id (the aggregateId) and deduplication id (the eventId) as its first publish.",
+      "kind": "integration",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:39; OutboxPublishService.java:106-114",
+      "quote": ".messageGroupId(event.getAggregateId())\n            .messageDeduplicationId(event.getEventId())",
+      "confidence": "verbatim",
+      "note": "Within the SNS FIFO deduplication window, a replayed event may be dropped as a duplicate."
+    },
+    {
+      "id": "repo-backend-p4-186",
+      "statement": "A replay does not check that an SNS topic is configured before sending, unlike the poller.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:35-39",
+      "quote": "String topicArn = outboxConfig.sns().topicArn();",
+      "confidence": "inferred",
+      "note": "The poller returns early on a blank topic (OutboxPublishService.java:38-41); the replay passes the topic straight to publishToSns."
+    },
+    {
+      "id": "repo-backend-p4-187",
+      "statement": "Each replay is logged at info with the number of events, the reference number and the user id.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:51-52",
+      "quote": "log.info(\"Replayed {} event(s) for referenceNumber={} by userId={}\",",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-188",
+      "statement": "Each event written to the outbox is logged at info with its aggregateId, version and correlation id.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxService.java:117-118",
+      "quote": "log.info(\"Outbox event written: aggregateId={} version={} correlationId={}\",",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-189",
+      "statement": "An event with no data stays at the head of the unpublished queue and is skipped again on every page and every run, counting towards the per-run limit each time, so enough of them could stop later events being published.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:48-62,71-77",
+      "quote": "handled += outcome.published() + outcome.skipped();",
+      "confidence": "inferred",
+      "note": "mechanism: a skipped event keeps publishedAt null, and each page re-reads from page 0 oldest first, so the same skipped events are read again until handled reaches maxEventsPerRun."
+    },
+    {
+      "id": "repo-backend-p4-190",
+      "statement": "A poller run ends when a page returns fewer events than it asked for, when no unpublished events are left, when a publish fails, or when the per-run limit is reached.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:48-62",
+      "quote": "if (outcome.stoppedOnError() || events.size() < pageSize) {\n                break;",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-191",
+      "statement": "Only the actor, exchangedDocument, referenced documents, trade countries and country subdivisions drop unset fields from the JSON; everywhere else in the GBN-AG body (specifiedConsignment, parties, addresses, locations, transport movements, trade lines, packages, product instances, clauses) an unset field is carried with a null value.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/Actor.java:10; outbox/gbnag/ExchangedDocument.java:11; ReferencedDocument.java:9; TradeCountry.java:13; TradeCountrySubDivision.java:5; src/main/resources/application.yml:27-31",
+      "quote": "@JsonInclude(JsonInclude.Include.NON_NULL)",
+      "confidence": "inferred",
+      "note": "Only these five records carry @JsonInclude(NON_NULL), and application.yml sets no default property inclusion. The body is turned into a map with convertValue and stored in Mongo before it is serialised; whether Mongo keeps null map entries is not shown in this part's files."
+    },
+    {
+      "id": "repo-backend-p4-192",
+      "statement": "The outbox is indexed for its two reads: unpublished events in timestamp and version order, and a notification's events by event type.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxEvent.java:20-24",
+      "quote": "@CompoundIndex(name = \"unpublished_poll_order\",\n    def = \"{'publishedAt': 1, 'timestamp': 1, 'aggregateVersion': 1}\",\n    partialFilter = \"{'publishedAt': null}\")",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-193",
+      "statement": "Each event type is emitted by the notification lifecycle, and its name says which lifecycle step it reports; only NotificationSubmitted and NotificationSubmissionAmended are submissions.",
+      "kind": "integration",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxEventType.java:6-7,42-45",
+      "quote": "Names of the outbox event types emitted by the notification lifecycle.",
+      "confidence": "inferred",
+      "note": "Which service step writes which event type is in NotificationService, part 2's slice; this part's files name the types only."
+    },
+    {
+      "id": "repo-backend-p4-194",
+      "statement": "A new status change in the history is dated with the event's own timestamp and names the actor of that event.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxService.java:60,71-75",
+      "quote": ".status(notificationAggregate.getStatus())\n                .dateChanged(now)\n                .actor(actor)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-195",
+      "statement": "An event cannot be written for a notification record with no content: building the GBN-AG body fails with \"NotificationAggregate has no notification sub-object\".",
+      "kind": "rule",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationAggregate.java:72-75; outbox/gbnag/GbnAgEventData.java:29; ExchangedDocument.java:26",
+      "quote": "return requireNonNull(notification, \"NotificationAggregate has no notification sub-object\");",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-196",
+      "statement": "The notification's internal id and its concurrency token are not published in the GBN-AG body.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationAggregate.java:38-47; outbox/gbnag/ExchangedDocument.java:22-36",
+      "quote": "@Version\n    private Long concurrencyToken;",
+      "confidence": "inferred",
+      "note": "ExchangedDocument reads only referenceNumber, status and updated from the aggregate."
+    },
+    {
+      "id": "repo-backend-p4-197",
+      "statement": "A party's email and phone are the only contact details published, and no published contact carries a person's name.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/DefinedContact.java:3-7; TradeParty.java:35",
+      "quote": "new DefinedContact(null, party.getEmail(), party.getPhone())",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p4-198",
+      "statement": "A coded value such as a country or commodity code is published with its value only; its name is never set, and its list (urlId) is set only for the carrier's type.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/CodedValue.java:3-11; TradeParty.java:43; TradeCountry.java:25,36; ApplicableClassification.java:18",
+      "quote": "return new CodedValue(value, null, null);",
+      "confidence": "inferred",
+      "note": "Every CodedValue.of call in gbnag/ passes no name; only TradeParty passes a urlId."
     }
   ]
 }

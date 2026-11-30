@@ -2,43 +2,40 @@
   "area": "declaration-and-submitted",
   "rows": [
     {
-      "title": "The germinal products notification submitted page gives germinal transport guidance and reminds the trader to upload a missing ITAHC",
-      "detail": "A trader who has just submitted a germinal products notification needs the guidance that fits germinal products. The germinal set has its own copy of the notification submitted page. Its 'Transporting the consignment' section tells the trader the consignment must go directly to the place of destination and may need to be inspected, and says nothing about animals staying at the destination, since germinal products do not stay there for a certificate's time or 48 hours. Like the live animals page, it lists uploading the ITAHC as still to do whenever no uploaded document is an ITAHC, whatever else was uploaded, a veterinary health certificate included. The live animals page keeps its stay sentence and bullets.",
+      "title": "The live animals declaration opens ticked when the notification already holds a confirmed declaration, and submitting keeps recording the submitted date",
+      "detail": "A trader resubmitting an amendment has already confirmed the declaration once. Today the live animals declaration always opens unticked, because the review's Continue shows the page with a blank answer rather than the one last saved. Afterwards the page shows the saved tick, as plants' declaration already does. Submitting still records the day the notification was declared and submitted, which the notification view's 'Date submitted' line reads, and the notification record keeps no list of outstanding items: nothing reads one until the outstanding-actions banner is designed.",
       "acceptanceCriteria": [
-        "On a submitted germinal products notification's confirmation page, the 'Transporting the consignment' section shows two paragraphs, 'Tell the transporter that this consignment must go directly to the place of destination on entry to Great Britain.' then 'The animals or consignment may need to be inspected.', and the next heading after them is 'How to view or amend this notification' (prototype:dr2-1-source prototype-dr2-1-source-p11-214; prototype:dr2-1-specs prototype-dr2-1-specs-p6-102; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-056)",
-        "A germinal products notification submitted with no uploaded document of type ITAHC shows, on its confirmation page, the heading 'Before the consignment is imported', 'You still need to:' and a bullet reading 'upload the ITAHC and any other required documents' (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-001, ruling-sam-2026-11-27-p1-008; ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-021; repo:frontend repo-frontend-p7-064)",
-        "A germinal products notification submitted with a veterinary health certificate uploaded and no document of type ITAHC still shows the bullet 'upload the ITAHC and any other required documents' on its confirmation page (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-008; ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-021)",
-        "A germinal products notification submitted with a document of type ITAHC uploaded and an identifier saved for every selected species shows 'Transporting the consignment' as the first heading after the reference panel on its confirmation page (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-008; repo:frontend repo-frontend-p7-063, repo-frontend-p7-064)",
-        "On a submitted live animals notification's confirmation page, the 'Transporting the consignment' section shows 'Tell the transporter that this consignment must go directly to the place of destination on entry to Great Britain.', 'The animals or consignment may need to be inspected.', 'If so, the animals must stay at the place of destination for either:' and the bullets 'the time stated on the health certificate' and '48 hours if no time is specified' (prototype:dr2-1-source prototype-dr2-1-source-p11-214; repo:frontend repo-frontend-p7-071)"
+        "Pressing Continue on the review of a draft notification that has never been declared shows the declaration page with the checkbox 'I confirm that I have reviewed and comply with this declaration and that the information submitted in this notification is true and correct.' unticked (repo:frontend p7-005, p7-023; ruling:sam-2026-10-09-pm point 7a)",
+        "Pressing Continue on the review of an amendment to a notification that was submitted with the declaration ticked shows the declaration page with that checkbox ticked (repo:frontend p7-005, p7-023; repo:plantsfrontend p11-018; ruling:sam-2026-10-09-pm point 7a)",
+        "Pressing Continue on the declaration page with the checkbox shown ticked, without changing it, submits the notification and opens the 'Import notification submitted' confirmation page (repo:frontend p7-031, p7-032)",
+        "Unticking the checkbox shown ticked and pressing Continue re-shows the declaration page with a 400 status and the error 'Confirm that you have reviewed and comply with this declaration', and the notification stays unsubmitted (repo:frontend p7-024 to p7-026)",
+        "After a draft is submitted, its notification view shows 'Date submitted:' followed by the day it was submitted, as day, full month name and year (ruling:sam-2026-11-19 applied call 1; ruling:sam-2026-11-16 claim 2; repo:frontend p7-031)",
+        "After an amendment is resubmitted, its notification view shows 'Date submitted:' followed by the day of the resubmission (ruling:sam-2026-11-19 applied call 1; repo:backend docs/design-notes.md submittedAt)",
+        "The confirmation page after submitting is the same, panel and sections, whether the declaration was ticked by the trader or shown already ticked (prototype:dr2-1-source app/routes.js:13970-13976; repo:frontend p7-058 to p7-084)"
       ],
-      "requirements": ["req-2755", "req-2756"],
+      "requirements": ["req-920", "req-909"],
       "sources": [
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p11-214 (app/views/design-release-2.1/notification-submitted.html:45-51)" },
-        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p6-102 (e2e/journeys.fit.spec.js:214)" },
-        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-001, ruling-sam-2026-11-27-p1-008" },
-        { "source": "ruling:sam-2026-10-26", "ref": "ruling-sam-2026-10-26-p1-021" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p2-056" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p7-063, repo-frontend-p7-064, repo-frontend-p7-071" }
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:214-218 (p7-005), template.njk:55 (p7-023), controller.js:111-114 (p7-031)" },
+        { "source": "repo:plantsfrontend", "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js:74 (p11-018)" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "point 7a, plants and live animals consistent on the declaration" },
+        { "source": "ruling:sam-2026-11-19", "ref": "applied call 1: outstanding items list not stored, submitted date still recorded" },
+        { "source": "ruling:sam-2026-11-16", "ref": "claim 2, submitting records its date" },
+        { "source": "prototype:dr2-1-source", "ref": "app/routes.js:13970-13976, 7541-7543" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": [
-        "Pass 1 gives two slices on one page, the germinal confirmation page: its shorter transport section (req-2755) and its ITAHC outstanding item (req-2756). Pass 2 combines them: the same submitted germinal notification set-up, the same page render and the same ladder.",
-        "c-364 (precedence): the 27 November ruling keeps the default, so the germinal copy names a missing ITAHC on the live-animals condition, and plants' confirmation gains no outstanding list. Nothing is overruled; this row touches no plants code.",
-        "Both requirements already sit in the existing row inc-105 (theme germinal-products), which builds the germinal copy of the review and confirmation pages. This draft names it as existingRow, so the combiner keeps them there; its criteria match inc-105's last five.",
-        "The fifth criterion is a no-change guard on the live animals page, proving the stay sentence was left out of the germinal copy only. It asks for no edit to the live-animals confirmation folder, which the overview-and-review branch owns.",
-        "The fourth criterion assumes the germinal set's identifier rule (a species counts as identified once it has one identifier), which inc-183 builds."
-      ],
+      "notes": "Combines two slices on the same declaration submit step: the saved tick shown on re-entry (req-920) and the submitted date kept with no outstanding items list (req-909). Both are proved through the same submit and amend set-up in the declaration and amend-resubmit specs. req-909 looks already met on main: the animals backend at origin/main a7ff86f has no OutstandingItem enum or outstanding items field, stamps submittedAt on submit and refreshes it on resubmit, and the live animals view reads it for 'Date submitted:'. The row therefore expects no backend change and proves the date line with tests; if the builder finds an outstanding items list still stored on its branch, removing it (field and rule) is in scope and adds the backend repo before frontend. c-411: the 19 November ruling overrides the 16 November one on the outstanding items only; the submitted date stands. The germinal products declaration is the germinal products split-off theme's copy and is not changed here.",
       "touches": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/confirmation",
-        "tests:tests/animals/e2e/germinal-products",
-        "tests:page-objects/germinal-products"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/declaration",
+        "tests:tests/animals/e2e/pages/declaration.spec.ts",
+        "tests:page-objects/animals/declaration-page.ts",
+        "tests:tests/animals/e2e/features/amend-resubmit.spec.ts"
       ],
       "shared": [],
-      "existingRow": "inc-105"
+      "existingRow": null
     }
   ],
   "unobservable": [],

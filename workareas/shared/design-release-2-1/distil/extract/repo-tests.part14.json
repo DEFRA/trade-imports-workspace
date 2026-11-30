@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 14 of 16, 'ins e2e: the INS front door, dashboard and notification type'. Read in full, at repos/trade-imports-ins-tests HEAD c433e6b: the five flat specs under tests/ins/e2e/features (notification-dashboard-navigation.spec.ts, organisation-scoped-dashboard.spec.ts, aggregated-notification.spec.ts, page-titles.spec.ts, cross-service-sessions.spec.ts) and tests/ins/e2e/features/notification-type/notification-type.spec.ts; the page objects page-objects/ins/dashboard-page.ts, page-objects/ins/notification-type-page.ts, page-objects/ins/index.ts, page-objects/shared/base-page.ts, page-objects/shared/dashboard-copy.ts, page-objects/shared/sets.ts, page-objects/shared/layout-checks.ts, page-objects/shared/opens-at-expected-url.ts, page-objects/shared/auth/sign-in-page.ts, page-objects/shared/auth/organisation-picker-page.ts and page-objects/animals/dashboard-page.ts; the domain files domain/ins/constants/notification-types.ts, domain/ins/constants/dashboard-sort-values.ts and domain/ins/models/db/aggregated-notification-document.ts; flows/ins/journey.ts and flows/shared/journey-context.ts; fixtures/ui.ts and fixtures/auth-state.ts; config/service-base-urls.ts and config/users.ts. For accuracy on what the specs drive, a few out-of-slice files were consulted and are cited only where a claim rests on them: adapters/http/ins-notification-api-client.ts, adapters/http/organisation.ts, the INS hand-over methods in flows/animals/journey.ts (lines 180-200), the two date formatters in utils/date-utils.ts (lines 157-179), the aggregate id builder in domain/animals/models/db/outbox-event-document.ts (line 157) and the status values in domain/animals/models/api/notification-status.ts.\n\nThe slice is laid out as six specs in four describe-blocked areas. The INS home and dashboard: one spec proves a submitted notification reaches the INS dashboard and its View link opens the notification in the owning journey frontend; one, in two tests, proves the dashboard is organisation-scoped, first through the INS backend's own notification list and then through the dashboard page itself, signed in as a second identity of another organisation who gets 'No notifications found'; one (compose and Mongo only) proves the aggregated notification document the dashboard reads is created at draft and updated in place on submit. The notification-type question: one spec, in three describe blocks, covering the question's own content and validation, the hand-over to the animals and plants services for each of the four options, the Create new button on the INS home, and the round trip back to the question from a started animals draft. Page titles: one spec of nine titles across the INS home, the address book pages and a missing page. Cross-service sessions: one spec proving one browser holds the animals, INS and plants sessions at once.\n\nWhat changed in this slice since the 26 November extract: the organisation-scoped spec gained its dashboard-page test (new claims repo-tests-p14-101 to 107); the home and missing-page title tests now also run on iPhones (p14-110); the question's content test and its Live animals hand-over test now run cross-browser (p14-109); the aggregated spec builds its aggregate id from the shared outbox model and its draft status from the shared status values, with the same values. The earlier gap repo-tests-p14-092 (sort order, results label and empty state unproven) no longer holds because the empty state is now asserted; it is replaced by the narrower gap p14-111. Every other kept claim says the same thing, with its line refs moved to this commit.\n\nTest declarations present at this commit: notification-type.spec.ts 12 declarations (14 tests at run time, because one is generated in a loop over the three plants options), page-titles.spec.ts 9, organisation-scoped-dashboard.spec.ts 2, and 1 each in aggregated-notification.spec.ts, cross-service-sessions.spec.ts and notification-dashboard-navigation.spec.ts: 26 declarations, 28 tests at run time; every one is claimed by its title. Covered as gaps: the dashboard sort control and its four sort labels, the results label's wording, the aggregated read model's sort order, signing out of one service, and the absence of a germinal products option. The address book's own behaviour (parts 12 and 13), the transporter, a11y and security specs (part 15) are out of this slice; the address book page titles are claimed here because the page-titles spec is in this slice.",
+  "structure": "Part 14 read the five flat INS e2e specs under tests/ins/e2e/features (notification-dashboard-navigation, organisation-scoped-dashboard, aggregated-notification, page-titles, cross-service-sessions) and the notification-type spec, in full, with every page object, constant, model, flow, fixture and config file the partition names (the INS dashboard and notification-type page objects, the shared base page, sets, layout checks, opens-at-expected-url, sign-in and organisation picker pages, the animals dashboard page object, the notification-type and dashboard sort constants, the aggregated notification document model, the INS journey flow, journey context, the ui and auth-state fixtures, service base URLs and users), plus the INS notification API client and organisation header adapter the organisation-scoped spec drives. It covers 28 tests: 1 dashboard navigation, 2 organisation scoping, 1 aggregated store lifecycle, 9 page titles, 1 cross-service sessions and 14 notification-type (3 of them generated from the plants options loop). Claims run: the INS home (heading, search, rows, View link, Create new, empty state, untested sort and results label), page titles, the dashboard hand-over into the animals service, organisation scoping, the aggregated read model, the notification-type question (copy, options, validation, hand-overs to animals and plants, round trips and re-sign-in), cross-service sessions and sign-in, and the suite constraints (tags, slow tests, base URLs). layout-checks.ts and opens-at-expected-url.ts are helpers no spec in this slice uses, so they give no claim. The earlier extract's claims were kept where the source still says the same thing; refs into base-page.ts and auth-state.ts were updated to today's line numbers.",
   "claims": [
     {
       "id": "repo-tests-p14-001",
@@ -400,10 +400,10 @@
       "id": "repo-tests-p14-048",
       "statement": "The notification-type question shows no journey strip, so no notification reference or status is shown before a type is chosen.",
       "kind": "behaviour",
-      "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:72, with page-objects/shared/base-page.ts:142-152",
+      "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:72, with page-objects/shared/base-page.ts:150-160",
       "quote": "await expect(notificationTypePage.journeyStrip).toHaveCount(0);",
       "confidence": "verbatim",
-      "note": "The journey strip is where the suite reads a notification's status tag and reference (base-page.ts:146-152)."
+      "note": "The journey strip is where the suite reads a notification's status tag and reference (base-page.ts:154-160)."
     },
     {
       "id": "repo-tests-p14-049",
@@ -642,7 +642,7 @@
       "id": "repo-tests-p14-077",
       "statement": "A notification is returned to the user's own trail: the animals origin page can be opened carrying 'ins' as where the user came from.",
       "kind": "behaviour",
-      "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:213, with page-objects/shared/base-page.ts:29 and 33-35",
+      "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:213, with page-objects/shared/base-page.ts:25-35 and 384-388",
       "quote": "await animalsPages.originOfImport.openOnTrail(reference, ['ins']);",
       "confidence": "verbatim",
       "note": "mechanism: the trail is a `?from=` query listing the places the trader came by, newest last (base-page.ts:32-35); 'ins' is one of three recognised starts, with 'overview' and 'dashboard'."
@@ -662,7 +662,7 @@
       "ref": "fixtures/auth-state.ts:21-41, asserted at tests/ins/e2e/features/cross-service-sessions.spec.ts:45-52",
       "quote": "const COMPOSE_AUTH_COOKIE_NAMES: Record<string, string> = { ins: 'ins-sid', plants: 'plants-sid' };",
       "confidence": "verbatim",
-      "note": "The suite's own words: 'The services share the localhost cookie domain but keep separate session-store prefixes, so a sid minted against one is a cache miss against the others.' (auth-state.ts:76-77)"
+      "note": "The suite's own words: 'The services share the localhost cookie domain but keep separate session-store prefixes, so a sid minted against one is a cache miss against the others.' (auth-state.ts:77-78)"
     },
     {
       "id": "repo-tests-p14-080",
@@ -692,7 +692,7 @@
       "id": "repo-tests-p14-083",
       "statement": "A signed-in identity belonging to more than one organisation is asked 'Choose your organisation' and picks one by its SBI before reaching the service.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/auth/organisation-picker-page.ts:3-26, with page-objects/shared/base-page.ts:239-249",
+      "ref": "page-objects/shared/auth/organisation-picker-page.ts:3-26, with page-objects/shared/base-page.ts:247-257",
       "quote": "defra-id-stub's \"Choose your organisation\" screen, shown after sign-in only\n * for identities with more than one organisation (POST /organisations, radio\n * value keyed by sbi).",
       "confidence": "verbatim",
       "note": "Driven in this slice by the organisation-scoped dashboard test, which signs in as Sarah Plumber and picks Farms Ltd (repo-tests-p14-105); every other INS spec here runs as the default single-organisation identity."
@@ -701,7 +701,7 @@
       "id": "repo-tests-p14-084",
       "statement": "A failed sign-in shows a page offering a 'try again' link, and the suite treats a second failure as unrecoverable.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:191-202",
+      "ref": "page-objects/shared/base-page.ts:191-212",
       "quote": "throw new Error(`Sign-in failed twice: \"${new SignInErrorPage(this.page).headingName}\" was shown again after trying again.`);",
       "confidence": "verbatim",
       "note": "mechanism: the suite's own sign-in retry, over the sign-in error page's 'try again' link."
@@ -728,7 +728,7 @@
       "id": "repo-tests-p14-087",
       "statement": "Only the session cookie is carried between a worker's tests: the journey state cookie is dropped, so each test starts with a signed-in user and no part-answered notification.",
       "kind": "rule",
-      "ref": "fixtures/auth-state.ts:153-160",
+      "ref": "fixtures/auth-state.ts:154-161",
       "quote": "/** The yar `session` cookie carries per-user journey state that would bleed across a worker's tests. */",
       "confidence": "verbatim",
       "note": "mechanism: the suite's own session reuse, not service behaviour."
@@ -878,7 +878,7 @@
       "id": "repo-tests-p14-105",
       "statement": "The other organisation's INS dashboard is reached by signing in as a second identity, Sarah Plumber (user ID 2100010102), who chooses Farms Ltd (SBI 110100102) on the organisation picker.",
       "kind": "data",
-      "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55-62, with config/users.ts:12-21 and page-objects/shared/base-page.ts:239-249",
+      "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55-62, with config/users.ts:12-21 and page-objects/shared/base-page.ts:247-257",
       "quote": "sarah: {\n    crn: '2100010102',\n    displayName: 'Sarah Plumber',\n    organisations: {\n      /** SBI for Gatwick Airport — needed when Sarah picks among multiple orgs. */\n      gatwickAirport: '110100101',\n      /** SBI for Farms Ltd, a different organisation from Andrew's Gatwick Airport. */\n      farmsLtd: '110100102',\n    },\n  },",
       "confidence": "verbatim"
     },
@@ -895,7 +895,7 @@
       "id": "repo-tests-p14-107",
       "statement": "Seeing the dashboard as another organisation needs a fresh browser session: a session already signed in as the default user cannot switch to another identity or organisation.",
       "kind": "constraint",
-      "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55, with page-objects/shared/base-page.ts:224-237",
+      "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55, with page-objects/shared/base-page.ts:232-245",
       "quote": "`Already signed in with the default organisation, so cannot select SBI ${options.organisationSbi}. ` +\n          'Start cold instead: browser.newContext({ storageState: COLD_START }) for one context, or test.use({ storageState: COLD_START }) for the spec.',",
       "confidence": "verbatim",
       "note": "mechanism: the suite's own sign-in guard over its saved session; it says nothing about whether the INS lets a user switch organisation."
@@ -933,6 +933,59 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked in all five flat specs under tests/ins/e2e/features and in the notification-type spec: none references dropdownSort, sortBy, btnUpdateSort or resultsLabel, and dashboardSortValues is used only as a type by the dashboard page object. The empty state, once part of this gap, is now asserted (repo-tests-p14-104)."
+    },
+    {
+      "id": "repo-tests-p14-112",
+      "statement": "The animals service's home, reached at '/live-animals', is headed 'Import notification service', where the INS home is headed 'Dashboard'.",
+      "kind": "copy",
+      "ref": "page-objects/animals/dashboard-page.ts:13-17, asserted at tests/ins/e2e/features/cross-service-sessions.spec.ts:21 and 31",
+      "quote": "readonly expectedUrl = SET_BASES.liveAnimals;\n\n  get heading(): Locator {\n    return this.page.getByRole('heading', { level: 1, name: 'Import notification service' });",
+      "confidence": "verbatim",
+      "note": "The animals dashboard itself belongs to the animals parts; recorded here because the cross-service spec asserts its heading."
+    },
+    {
+      "id": "repo-tests-p14-113",
+      "statement": "The Government Gateway sign-in page asks for a 'Government Gateway user ID' and a 'Password', submitted with a 'Sign in' button.",
+      "kind": "copy",
+      "ref": "page-objects/shared/auth/sign-in-page.ts:15-25",
+      "quote": "return this.page.getByRole('textbox', { name: 'Government Gateway user ID' });\n  }\n\n  get inputPassword(): Locator {\n    return this.page.getByRole('textbox', { name: 'Password' });\n  }\n\n  get btnSignIn(): Locator {\n    return this.page.getByRole('button', { name: 'Sign in' });",
+      "confidence": "verbatim",
+      "note": "Driven by every spec in this slice that signs in; the page is the Defra ID stub's, not a trade imports service's."
+    },
+    {
+      "id": "repo-tests-p14-114",
+      "statement": "On the 'Choose your organisation' page each organisation is a radio option whose label ends with 'SBI <number>', and the choice is confirmed with a 'Continue' button.",
+      "kind": "copy",
+      "ref": "page-objects/shared/auth/organisation-picker-page.ts:11-26",
+      "quote": "return this.page.getByRole('radio', { name: new RegExp(`SBI ${sbi}$`) });\n  }\n\n  get btnContinue(): Locator {\n    return this.page.getByRole('button', { name: 'Continue' });",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p14-115",
+      "statement": "A signed-in identity with more than one organisation cannot reach a service without choosing one: the suite stops a test that signs in as such an identity without naming an organisation.",
+      "kind": "rule",
+      "ref": "page-objects/shared/base-page.ts:247-257",
+      "quote": "throw new Error('Signed-in identity has more than one organisation but no organisationSbi was provided to select one.');",
+      "confidence": "inferred",
+      "note": "mechanism: the suite's own sign-in helper over the organisation picker. Follows because the helper treats the picker appearing with no organisation given as a failure, so the picker is held to stand between sign-in and the service."
+    },
+    {
+      "id": "repo-tests-p14-116",
+      "statement": "Searching the animals service's own dashboard by reference uses a field labelled 'Keyword or reference' and carries the reference in the address as a 'referenceNumber' query value.",
+      "kind": "behaviour",
+      "ref": "page-objects/animals/dashboard-page.ts:35-45 and 100-106, used at tests/ins/e2e/features/notification-type/notification-type.spec.ts:218",
+      "quote": "return this.searchForm.getByLabel('Keyword or reference');\n  }\n\n  get btnSearch(): Locator {\n    return this.searchForm.getByRole('button', { name: 'Search' });",
+      "confidence": "verbatim",
+      "note": "Recorded because the notification-type spec uses it to find the abandoned animals draft; the INS home labels its search 'Search by notification reference' instead (repo-tests-p14-013)."
+    },
+    {
+      "id": "repo-tests-p14-117",
+      "statement": "A notification abandoned for another type is still listed on the animals service's own dashboard as a card showing its reference, with its Status shown as 'Draft'.",
+      "kind": "behaviour",
+      "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:217-220, with page-objects/animals/dashboard-page.ts:55-65",
+      "quote": "await expect(animalsPages.dashboard.notificationCard(reference)).toBeVisible();\n    await expect(animalsPages.dashboard.cardStatusTag(reference)).toHaveText('Draft');",
+      "confidence": "verbatim",
+      "note": "Splits the dashboard half out of repo-tests-p14-070, which states the overall rule."
     }
   ]
 }

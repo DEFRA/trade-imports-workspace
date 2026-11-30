@@ -2,43 +2,136 @@
   "area": "arrival-and-transit",
   "rows": [
     {
-      "title": "The germinal products set asks transit countries for rail and road, with the same page, list, cap and overview task as live animals",
-      "detail": "The germinal products set takes live animals as its reference point for everything, and the data dictionary marks transit countries for germinal products as well as animals. So a germinal products notification whose means of transport is rail or road is asked which countries the consignment travels through, on a page that asks the same question with the same country list, the same twelve-country cap and the same rules as the live animals page, and its overview shows the matching task while it applies.",
+      "title": "Arrival details: today's date as the hint example, and Save and continue back to the overview",
+      "detail": "Two changes to the live animals arrival details and transit countries pages. The arrival date hint keeps the design's wording but its example becomes today's date, so a trader who copies the example is never refused by the arrival window (7 days before today to 6 months after). And a trader who opened arrival details or transit countries from the notification overview goes back to the overview when they press Save and continue, rather than on to the next page in the journey.",
       "acceptanceCriteria": [
-        "Save and continue on a germinal products notification's arrival details opens its transit countries page when the means of transport is Rail or Road, and the transporter list when it is Air or Sea. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; confluence:6497338582 confluence-6497338582-p2-183; repo:frontend repo-frontend-p11-043)",
-        "The germinal products transit countries page has the heading 'Which countries will the consignment travel through?', the caption 'Movement' and the browser tab title 'Transit countries - Import notification service - GOV.UK', and opens straight on a country search labelled 'Enter a country' with the hint 'Enter each country that the consignment will travel through'. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002; repo:frontend repo-frontend-p11-053)",
-        "Opening or posting a germinal products notification's transit countries page when its saved means of transport is Air or Sea, or none is chosen, shows the notification overview. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002; repo:frontend repo-frontend-p11-043)",
-        "The germinal products transit country search offers the same countries and subdivisions as the live animals one, each subdivision labelled '<territory> (<parent>)', in alphabetical order by that label. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; repo:frontend repo-frontend-p11-053)",
-        "Added germinal transit countries are listed in a table headed 'Country', one row per country in the order added, each with a Remove control whose accessible name is 'Remove <country>', and they are listed again in that order when the trader returns to the page. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002; repo:frontend repo-frontend-p11-053)",
-        "Once twelve germinal transit countries are added, the page shows 'Maximum of 12 countries reached. Remove a country to add another.' in place of the search and the Add country button, and saving more than twelve is refused with 'Select up to 12 countries'. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; repo:frontend repo-frontend-p11-053)",
-        "Save and continue on the germinal products transit countries page with no country added goes to the transporter list, as it does with countries added. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002; repo:frontend repo-frontend-p11-053)",
-        "Saving a germinal products notification's arrival details with the means of transport Air or Sea clears its saved transit countries, so the transit countries page shows an empty list when the means of transport is next changed to Rail or Road. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002; repo:frontend repo-frontend-p11-043)",
-        "A germinal products notification's overview shows a 'Transit countries' task between 'Arrival details' and 'Transport details' while its saved means of transport is Rail or Road, reading 'To do' with no country added and 'Complete' once one is. (ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; confluence:6497338582 confluence-6497338582-p2-183, -p2-184)"
+        "The arrival date field's hint reads 'The expected date of arrival at the port of entry. For example, <today>', where <today> is today's date in the service time zone written d/m/yyyy, such as 'For example, 30/11/2026' on 30 November 2026. (prototype:dr2-1-source prototype-dr2-1-source-p6-014; ruling:sam-2026-10-07 ruling-sam-2026-10-07-p1-010; trace:e2e trace-e2e-p10-007; trace:animals-fit trace-animals-fit-p16-014; repo:frontend repo-frontend-p11-008)",
+        "Entering the hint's example date as the arrival date, with every other answer on the page valid, saves the page with no error. (ruling:sam-2026-10-07 ruling-sam-2026-10-07-p1-010; repo:frontend repo-frontend-p11-011)",
+        "With Welsh chosen, the arrival date hint shows in Welsh with the same today's date example, written d/m/yyyy. (repo:frontend repo-frontend-p11-008)",
+        "The end-to-end arrival details check expects the hint's example to be the day the test runs. (repo:tests repo-tests-p1-093; trace:e2e trace-e2e-p10-007)",
+        "A trader who opens arrival details from the overview's 'Arrival details' task and presses Save and continue with valid answers has them saved and sees the notification overview. (prototype:dr2-1-source prototype-dr2-1-source-p6-012, prototype-dr2-1-source-p6-053; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-196, ruling-sam-2026-10-09-p1-198; trace:e2e trace-e2e-p10-001, trace-e2e-p10-028)",
+        "A trader who opens transit countries from the overview's 'Transit countries' task and presses Save and continue has the list saved and sees the notification overview. (prototype:dr2-1-source prototype-dr2-1-source-p6-067, prototype-dr2-1-source-p6-081; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-196, ruling-sam-2026-10-09-p1-198)",
+        "A trader who reaches arrival details by walking on from the page before it and presses Save and continue sees transit countries when the means of transport is rail or road, and the transporter list when it is air or sea. (repo:frontend repo-frontend-p11-043; prototype:dr2-1-source prototype-dr2-1-source-p6-053)",
+        "A trader who reaches transit countries by walking on from arrival details and presses Save and continue sees the transporter list. (prototype:dr2-1-source prototype-dr2-1-source-p6-081)"
       ],
-      "requirements": ["req-2631"],
+      "requirements": ["req-280", "req-327"],
       "sources": [
-        { "source": "ruling:sam-2026-11-10", "ref": "ruling-sam-2026-11-10-p1-002, -p1-009" },
-        { "source": "confluence:6497338582", "ref": "confluence-6497338582-p2-183, -p2-184 (§Transited Countries)" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p11-043, -p11-053 (the live-animals transit countries page and its rail-or-road condition)" }
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p6-012, p6-014, p6-053, p6-067, p6-081" },
+        { "source": "repo:frontend", "ref": "features/transport (repo-frontend-p11-008, p11-011, p11-042, p11-043)" },
+        { "source": "repo:tests", "ref": "tests/animals/e2e/pages/arrival-details.spec.ts (repo-tests-p1-093)" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p10-001, p10-007, p10-028" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p16-014, p16-028" },
+        { "source": "ruling:sam-2026-10-07", "ref": "ruling-sam-2026-10-07-p1-010" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-196, p1-198" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": "One slice: the germinal set's transit countries page, the rail-or-road condition that shows it and its overview task share one page and one obligation, so building them apart would repeat the same set-up. Re-distil 27 November: req-2631 already sits in inc-283 (theme germinal-products); this draft restates it unchanged so the combiner keeps that id. inc-283 also carries req-1839 (the overview's section ordering), which the overview area drafts; its criterion is left to that area's draft. c-469 is ruled: the 10 November ruling breaks the data dictionary's tie, so the germinal set asks transit countries on the same rail-or-road condition as live animals. The germinal set does not exist yet (repos/trade-imports-animals-frontend has only live-animals under sets/), so its pages are copies of the live-animals transport pages that the split-off arrival-and-transit branch changes first; inc-283 keeps its externalDependsOn on that branch's inc-028 and inc-029, and its dependsOn on inc-182, which builds the germinal set. Not split off: its code is the germinal-products set's folders, which the arrival-and-transit pointer's touches (live-animals and plants folders only) do not name.",
+      "notes": "Combines the hint example slice (req-280) with the return-to-overview slice (req-327): both change the same transport feature folder, its two controllers, its copy and the same fit and end-to-end specs. c-050 (precedence): the arrival window outranks the design's fixed example, so the hint keeps the design's words with today's date as the example; trace-prototype-dr2-1-p8-007 and prototype-dr2-1-specs-p3-006 are overruled and not cited. Only the arrival date hint's example moves: the shared dateExample copy that other pages' hints use stays, so the transport copy builds its own example from today. Ruling ruling-sam-2026-10-09-p1-198: no from=hub marker is added; the live flow's fallback changes so an overview-opened page returns to the overview. Builder: the trail mechanism the journey foundation built may already return an overview-opened page there; if so, prove it with the criteria's tests and say so. Plants' arrival details return to the overview (req-1934) is another area's requirement, so this row changes live animals only.",
       "touches": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries",
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry",
-        "frontend:src/server/app/sets/germinal-products/obligations/sections/arrival.js",
-        "tests:tests/animals/e2e/germinal-products"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/port-of-entry",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/copy",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+        "tests:tests/animals/e2e/pages/arrival-details.spec.ts",
+        "tests:tests/animals/e2e/pages/transited-countries.spec.ts",
+        "tests:tests/animals/e2e/features/save-and-return-to-overview.spec.ts"
       ],
       "shared": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/hub"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/flow",
+        "frontend:src/server/app/shared/copy.en.js",
+        "frontend:src/server/app/shared/copy.cy.js",
+        "frontend:fit/live-animals-journey.js"
       ],
-      "existingRow": "inc-283"
+      "existingRow": null
+    },
+    {
+      "title": "Overview: a stale arrival date and an empty transit list show To do",
+      "detail": "The notification overview's task statuses for arrival and transit follow what the trader can still act on. A saved arrival date that has since fallen more than 7 days into the past turns the 'Arrival details' task back to To do, because the window is measured from today. The 'Transit countries' task reads Complete only once a country is listed, and To do with none. The transit countries answer itself stays optional, so a notification with no transit country can still be submitted.",
+      "acceptanceCriteria": [
+        "When the saved arrival date is more than 7 days before today, the overview's 'Arrival details' task shows the status 'To do'. (prototype:dr2-1-source prototype-dr2-1-source-p6-057; repo:frontend repo-frontend-p11-014)",
+        "When the saved arrival date is between 7 days before today and 6 months after today and every other arrival details answer is given, the overview's 'Arrival details' task shows the status 'Complete'. (prototype:dr2-1-source prototype-dr2-1-source-p6-057; repo:frontend repo-frontend-p11-011)",
+        "When the means of transport is rail or road and no transit country has been added, the overview's 'Transit countries' task shows the status 'To do'. (prototype:dr2-1-source prototype-dr2-1-source-p6-078; trace:e2e trace-e2e-p10-044)",
+        "When at least one transit country has been added, the overview's 'Transit countries' task shows the status 'Complete'. (prototype:dr2-1-source prototype-dr2-1-source-p6-078; trace:e2e trace-e2e-p10-043)",
+        "A notification sent by rail or road with no transit country added, and every required answer given, can be submitted from check your answers. (prototype:dr2-1-source prototype-dr2-1-source-p6-076; repo:frontend repo-frontend-p11-081, repo-frontend-p11-110)",
+        "With Welsh chosen, both tasks show the Welsh status for To do and Complete. (repo:frontend repo-frontend-p11-110)"
+      ],
+      "requirements": ["req-332", "req-372"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p6-057, p6-076, p6-078" },
+        { "source": "repo:frontend", "ref": "features/transport and features/hub (repo-frontend-p11-011, p11-014, p11-081, p11-110)" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p10-043, p10-044" }
+      ],
+      "repos": ["frontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Look at how the overview shows a task To do while its answer stays optional for submission (the empty transit list), and at the stale arrival date reverting to To do, before other optional or date-windowed tasks copy the pattern.",
+      "openQuestions": [
+        "What the overview shows beyond the task tag when the only task left To do is an empty, optional transit list: the design shows the tag only. Default, which the builder follows and says so: the task tag reads 'To do' and nothing else on the overview changes, so check your answers and submission behave as they do today."
+      ],
+      "notes": "Combines the stale arrival date status slice (req-332) with the empty transit list status slice (req-372): both change how the overview works out a transport task's status from the same transport evaluation and obligations, and are proven by the same overview checks. c-345 (precedence): the data dictionary's mandatory column reads Optional, so the transit answer stays optional for submission; its condition bullet only brings the question into the journey for rail and road. Only the overview's task status changes for an empty list. The page's own stale date message already exists and is not part of this row. The end-to-end check of a stale date seeds a saved date out of the window, as the existing out-of-window spec does.",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/evaluation.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/port-of-entry/arrival-window.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/hub",
+        "tests:tests/animals/e2e/features/arrival-date-out-of-window.spec.ts",
+        "tests:tests/animals/e2e/features/transit-means-scope.spec.ts",
+        "tests:tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/live-animals/obligations/sections/transport.js",
+        "frontend:src/server/app/sets/live-animals/obligations/sections/arrival.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js",
+        "frontend:src/server/app/model/obligations"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Ports fixtures recaptured from the tidied list in both frontends",
+      "detail": "Both frontends keep a captured copy of the ports-of-entry list for stub mode and their feature specs. The stub's list has been tidied, so each frontend reruns its capture and its specs assert the ports the list holds now. Plants' place of landing list then reads in the same order as the animals port of entry list: airports, then seaports, then rail ports, each group A to Z by name. Plants has no port of exit.",
+      "acceptanceCriteria": [
+        "The animals frontend's captured ports-of-entry fixture lists the ports the stub serves through reference data, with the same names, codes, types and order. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-157; document:dr1-parity-notes document-dr1-parity-notes-p1-043)",
+        "The animals capture script lists its ports-of-entry target as a built endpoint, in the same form as its other targets. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-158)",
+        "The animals arrival details feature specs assert the port names, the number of ports and the order the recaptured fixture holds, and pass. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-157)",
+        "The plants frontend's captured ports-of-entry fixture lists the ports the stub serves through reference data, with the same names, codes, types and order. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-030)",
+        "The place of landing list on plants' arrival details page reads airports, then seaports, then rail ports, each group A to Z by name, and shows each port as its name then its code, such as 'Port of Dover - GB DVR'. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-013, ruling-sam-2026-10-09-pm-p3-029; repo:plantsfrontend repo-plantsfrontend-p6-036)",
+        "Every plants spec that names a port or counts the ports asserts a name and a number the recaptured fixture holds, and passes. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-030; repo:plantsfrontend repo-plantsfrontend-p6-036)"
+      ],
+      "requirements": ["req-1814", "req-1932", "req-1933"],
+      "sources": [
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-157, p1-158" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-013, p3-029, p3-030" },
+        { "source": "document:dr1-parity-notes", "ref": "document-dr1-parity-notes-p1-043" },
+        { "source": "repo:plantsfrontend", "ref": "features/arrival-details (repo-plantsfrontend-p6-036)" }
+      ],
+      "repos": ["frontend", "plantsfrontend"],
+      "kind": "chore",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Combines the animals recapture (req-1814), the plants recapture (req-1933) and plants' port order (req-1932): one capture rerun against the same tidied stub list in each frontend, and plants' order follows from the list it captures. Ruling ruling-sam-2026-10-09-pm-p3-013 has a change both frontends share land in both at once. The stub's list was tidied by the reference lists work already merged, so this row changes no stub or reference data code. Builder: today's capture script may already name the ports target plainly, and plants' fixture may already be grouped by type; where a criterion already holds, prove it with the specs and say so. Run each capture against the workspace stack's stub.",
+      "touches": [
+        "frontend:src/server/app/services/_capture",
+        "plantsfrontend:src/server/app/services/_capture",
+        "plantsfrontend:src/server/app/services/ports",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+        "frontend:fit/live-animals-journey.js",
+        "plantsfrontend:fit/high-risk-plants-journey.js"
+      ],
+      "existingRow": null
     }
   ],
   "unobservable": [],
-  "splitOff": []
+  "splitOff": [
+    { "requirement": "req-2631", "theme": "germinal-products", "why": "The open split-off theme germinal-products already holds it in its pointer's requirements." },
+    { "requirement": "req-290", "theme": "type-question-and-templates", "why": "The open split-off theme type-question-and-templates already holds it in its pointer's requirements." },
+    { "requirement": "req-291", "theme": "type-question-and-templates", "why": "The open split-off theme type-question-and-templates already holds it in its pointer's requirements." },
+    { "requirement": "req-2632", "theme": "type-question-and-templates", "why": "The open split-off theme type-question-and-templates already has it in its pointer's pickUp." },
+    { "requirement": "req-2633", "theme": "type-question-and-templates", "why": "The open split-off theme type-question-and-templates already has it in its pointer's pickUp." }
+  ]
 }

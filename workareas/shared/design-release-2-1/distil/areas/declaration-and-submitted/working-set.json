@@ -65,7 +65,7 @@
       "c-364"
     ]
   },
-  "total": 1596,
+  "total": 1602,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -13896,7 +13896,7 @@
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:222, src/server/app/sets/live-animals/journeys/linear/features/declaration/page.js:3",
           "quote": "export const routes = kit.pageRoutes(page, { get, post })",
           "confidence": "verbatim",
-          "note": "slug is 'declaration' and src/server/app/shared/paths.js:5 builds the path as `/notifications/{journeyId}/${slug}`.",
+          "note": "slug is 'declaration' and src/server/app/shared/paths.js builds the path as `/notifications/{journeyId}/${slug}`.",
           "origin": "extract"
         },
         {
@@ -13921,7 +13921,7 @@
           "id": "repo-frontend-p7-004",
           "statement": "A typed or bookmarked declaration URL sends the user to the review page instead.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:250-258",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:239-247",
           "quote": "test('sends a typed or bookmarked declaration URL back to the review', async ({\n    page\n  }) => {\n    await startNotification(page)\n\n    await page.goto(journeyUrl(page, 'declaration'))\n\n    await expect(page).toHaveURL(REVIEW_URL)\n  })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -13948,7 +13948,7 @@
           "id": "repo-frontend-p7-007",
           "statement": "A hand-crafted Continue posted from a browser that never opened the review page is sent back to the review and the declaration is not shown.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:260-271",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:249-260",
           "quote": "await postJourneyFormToDeclaration(page, { step: 'review' })\n\n    await expect(page).toHaveURL(REVIEW_URL)\n    await expect(page.getByRole('heading', { name: copy.title })).toHaveCount(0)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -13967,7 +13967,7 @@
           "id": "repo-frontend-p7-009",
           "statement": "The declaration page has no caption or other content above its heading: the H1 is the first thing in the page content.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:160-164",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:149-153",
           "quote": "test('starts the page with the heading', async ({ page }) => {\n    const title = page.getByRole('heading', { level: 1, name: copy.title })\n    await expect(title).toBeVisible()\n    await expect(title.locator('xpath=preceding-sibling::*')).toHaveCount(0)\n  })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -13985,10 +13985,10 @@
           "id": "repo-frontend-p7-011",
           "statement": "The declaration page's back link returns to the notification view (the review page).",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:52, src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:188-197",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:52, src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:177-186",
           "quote": "backLink: pagePath(journey.journeyId, kit.CYA_SLUG),",
           "confidence": "verbatim",
-          "note": "kit.CYA_SLUG is 'notification-view' (src/server/app/shared/kit.js:69); the fit spec clicks the back link and expects the review URL.",
+          "note": "kit.CYA_SLUG is 'notification-view'; the fit spec checks the href and clicks the back link to land on the review URL.",
           "origin": "extract"
         },
         {
@@ -14087,7 +14087,7 @@
           "id": "repo-frontend-p7-022",
           "statement": "The confirmation checkbox sits in a fieldset whose legend is the visually hidden text \"Declaration confirmation\".",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:28, template.njk:44-49",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:28, template.njk:44-49, declaration.fit.spec.js:128-136",
           "quote": "legend: {\n          text: copy.declarationLegend,\n          classes: \"govuk-visually-hidden\"\n        }",
           "confidence": "verbatim",
           "note": "copy.declarationLegend is 'Declaration confirmation'; the fit spec checks the checkbox is inside a group of that name.",
@@ -14125,7 +14125,7 @@
           "id": "repo-frontend-p7-026",
           "statement": "The declaration error appears both in the error summary and as the field's own error message, and the summary link moves focus to the still-unticked checkbox.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:166-186",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:155-175",
           "quote": "await declarationError.click()\n    await expect(\n      page.getByRole('checkbox', { name: copy.declarationLabel })\n    ).toBeFocused()\n    await expect(\n      page.getByRole('checkbox', { name: copy.declarationLabel })\n    ).not.toBeChecked()",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14144,7 +14144,7 @@
           "id": "repo-frontend-p7-028",
           "statement": "The date of declaration is shown as a long day-month-year date, such as \"3 November 2026\".",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:149-158",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:138-147",
           "quote": "await expect(date).toHaveText(/^\\d{1,2} [A-Z][a-z]+ \\d{4}$/)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14201,7 +14201,7 @@
           "id": "repo-frontend-p7-033",
           "statement": "After a notification is submitted, returning to its declaration URL shows the confirmation page instead, so a second submit cannot be made.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:203-214",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:192-203",
           "quote": "await expect(page).toHaveURL(CONFIRMATION_URL)\n    await page.goto(declarationUrl)\n    await expect(page).toHaveURL(CONFIRMATION_URL)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14219,7 +14219,7 @@
           "id": "repo-frontend-p7-035",
           "statement": "When another browser tab submitted the same notification first, submitting the declaration still shows that notification's confirmation page with its reference number.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:229-240",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:218-229",
           "quote": "await expect(page).toHaveURL(CONFIRMATION_URL)\n    await expect(page.getByText(reference, { exact: true })).toBeVisible()",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14228,7 +14228,7 @@
           "id": "repo-frontend-p7-036",
           "statement": "A declaration submitted after the notification changed since the review was shown is refused and the user is returned to the review page with a changed-notification banner.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:188-194, declaration.fit.spec.js:91-96",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:188-194, declaration.fit.spec.js:205-216",
           "quote": "if (reviewedConcurrencyToken !== journey.concurrencyToken) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.changedSinceReview,\n      target: reviewHref(journey.journeyId, { changed: true })\n    })\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14237,7 +14237,7 @@
           "id": "repo-frontend-p7-037",
           "statement": "The changed-notification refusal lands on the review URL with the query staleAction=1 and shows the shared stale-action banner, the current edited value and a draft review ending with Continue.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:36-38, 216-227",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:36-38, 205-216",
           "quote": "const CHANGED_REVIEW_URL = urlUnderBase(\n  '/notifications/[^/]+/notification-view\\\\?staleAction=1'\n)",
           "confidence": "verbatim",
           "note": "the banner text comes from sharedCopy.staleActionRejected.title, owned by shared/ and not claimed here.",
@@ -14275,7 +14275,7 @@
           "id": "repo-frontend-p7-041",
           "statement": "A declaration ticked on a notification whose document is still being virus-scanned is refused, and the review page is shown as a draft with the still-scanning error in the summary and on that document's card.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:273-303",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:262-292",
           "quote": "await expect(page).toHaveURL(REFUSED_REVIEW_URL)\n    await expect(\n      errorSummaryLinks(page, documentsCopy.errors.someStillScanning, {\n        exact: true\n      })\n    ).toBeVisible()",
           "confidence": "verbatim",
           "note": "REFUSED_REVIEW_URL is '/notifications/[^/]+/notification-view\\?refused=1'; the message text is owned by the documents feature.",
@@ -14285,17 +14285,17 @@
           "id": "repo-frontend-p7-134",
           "statement": "A declaration ticked on an incomplete notification is refused, and the review page's error summary lists one message for each unfinished card, in order: what are you importing, main import reason, commodity details, additional details, arrival details, transport details, consignment addresses. There is no contact-address card in the list.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:44-52, 305-321",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:44-52, 294-310",
           "quote": "const UNFINISHED_CARD_MESSAGES = [\n  checkAnswersCopy.errors.cards.whatAreYouImporting,\n  checkAnswersCopy.errors.cards.mainImportReason,\n  checkAnswersCopy.errors.cards.commodityDetails,\n  checkAnswersCopy.errors.cards.additionalDetails,\n  checkAnswersCopy.errors.cards.arrivalDetails,\n  checkAnswersCopy.errors.cards.transportDetails,\n  checkAnswersCopy.errors.cards.consignmentAddresses\n]",
           "confidence": "verbatim",
-          "note": "replaces repo-frontend-p7-042, which listed eight cards ending with contact address; the contact address card has left the review since the last extract. The seven messages are check-answers copy (part 6); only the ordering and the refusal are claimed here.",
+          "note": "The seven messages are check-answers copy (part 6); only the ordering and the refusal are claimed here.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p7-043",
           "statement": "A declaration ticked on an otherwise complete notification whose main import reason was left blank is refused and the review names only the main-import-reason card, showing that row as missing.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:331-336, 354-379",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:320-325, 343-368",
           "quote": "await expect(errorSummary(page).getByRole('link')).toHaveText([\n        cardMessage\n      ])",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14304,7 +14304,7 @@
           "id": "repo-frontend-p7-044",
           "statement": "A declaration ticked on an otherwise complete notification whose certified-for answer was left blank is refused and the review names only the additional-details card, showing certified-for as missing while the unweaned row still reads \"No\".",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:337-344, 354-379",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:326-333, 343-368",
           "quote": "{\n      question: 'certified-for answer',\n      unanswered: 'certifiedFor',\n      cardMessage: checkAnswersCopy.errors.cards.additionalDetails,\n      blankRowLabel: checkAnswersCopy.rows.certifiedFor,\n      answeredRowLabel: checkAnswersCopy.rows.unweaned,\n      answeredRowValue: 'No'\n    },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14313,7 +14313,7 @@
           "id": "repo-frontend-p7-045",
           "statement": "A declaration ticked on an otherwise complete notification whose unweaned answer was left blank is refused and the review names only the additional-details card, showing unweaned as missing while the certified-for row still reads \"Slaughter\".",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:345-352, 354-379",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:334-341, 343-368",
           "quote": "{\n      question: 'unweaned answer',\n      unanswered: 'unweaned',\n      cardMessage: checkAnswersCopy.errors.cards.additionalDetails,\n      blankRowLabel: checkAnswersCopy.rows.unweaned,\n      answeredRowLabel: checkAnswersCopy.rows.certifiedFor,\n      answeredRowValue: 'Slaughter'\n    }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14322,8 +14322,8 @@
           "id": "repo-frontend-p7-046",
           "statement": "Pressing Continue on the review page when the notification changed in another tab is refused and the review is redisplayed with the changed banner and the new value.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:382-396",
-          "quote": "await expectChangedBanner(page)\n    await expect(page.getByText(EDITED_REFERENCE)).toBeVisible()",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:371-385",
+          "quote": "await expectChangedBanner(page)\n    await expect(page.getByText(ANOTHER_TAB_INTERNAL_REFERENCE)).toBeVisible()",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14352,7 +14352,7 @@
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:70-80",
           "quote": "request.logger.info(\n    {\n      journeyId: journey.journeyId,\n      status: journey.status,\n      refusal,\n      concurrencyToken: journey.concurrencyToken,\n      postedConcurrencyToken: postedConcurrencyToken(request.payload ?? {})\n    },\n    'Declaration refused'\n  )",
           "confidence": "verbatim",
-          "note": "the seven refusal reasons are already-submitted, opened-before-review, unknown-step, changed-since-review, review-not-recorded, review-refused and not-ready-to-submit.",
+          "note": "the seven refusal reasons are already-submitted, opened-before-review, unknown-step, changed-since-review, review-not-recorded, review-refused and not-ready-to-submit (controller.js:24-32).",
           "origin": "extract"
         },
         {
@@ -14378,7 +14378,7 @@
           "id": "repo-frontend-p7-052",
           "statement": "The declaration page has no serious or critical accessibility violations.",
           "kind": "non-functional",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:199-201",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:188-190",
           "quote": "test('has no serious or critical axe violations', async ({ page }) => {\n    await expectNoSeriousOrCriticalViolations(page, 'Declaration')\n  })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14404,6 +14404,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p7-136",
+          "statement": "The declaration fit spec proves every declaration statement, both bulleted lists, the checkbox, the \"Date of declaration:\" line and the Continue button are shown once the user continues from the review.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:95-126",
+          "quote": "test('renders every declaration statement and the current date', async ({",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p7-055",
           "statement": "The confirmation page lives at /notifications/{journeyId}/confirmation and answers GET only, so it cannot be posted to.",
           "kind": "behaviour",
@@ -14417,7 +14426,7 @@
           "statement": "Opening the confirmation page for a notification that has not been submitted redirects to its declaration page, which in turn sends the user to the review page.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:24-35, confirmation.fit.spec.js:89-105",
-          "quote": "if (journey.status !== state.SUBMITTED) {\n      request.logger.info(\n        {\n          journeyId: journey.journeyId,\n          status: journey.status,\n          organisationId: organisationIdOf(request),\n          refusal: 'not-submitted'\n        },\n        'Confirmation refused'\n      )\n      return h.redirect(pagePath(journey.journeyId, declarationPage.slug))\n    }",
+          "quote": "if (journey.status !== state.SUBMITTED) {\n    request.logger.info(\n      {\n        journeyId: journey.journeyId,\n        status: journey.status,\n        organisationId: organisationIdOf(request),\n        refusal: 'not-submitted'\n      },\n      'Confirmation refused'\n    )\n    return h.redirect(pagePath(journey.journeyId, declarationPage.slug))\n  }",
           "confidence": "verbatim",
           "note": "the fit spec proves the chain ends on the review page showing a draft review.",
           "origin": "extract"
@@ -14706,22 +14715,22 @@
         },
         {
           "id": "repo-frontend-p7-009-m1",
-          "statement": "When the declaration is refused for an unticked box, the page's error summary is rendered at the top of the content, above the Declaration H1.",
+          "statement": "When the declaration is refused for an unticked box, the error summary is shown at the top of the page content, above the Declaration heading.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:5-8",
-          "quote": "{% block journeyContent %}\n  {% include \"shared/error-summary.njk\" %}\n\n  <h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:6-8, controller.js:62",
+          "quote": "{% include \"shared/error-summary.njk\" %}\n\n  <h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>",
           "confidence": "verbatim",
-          "note": "controller.js:62 passes errorSummary: kit.errorSummary(errors), so the summary has content only when errors exist.",
+          "note": "errorSummary is kit.errorSummary(errors), so with no errors nothing precedes the H1 (p7-009).",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p7-038-m1",
-          "statement": "Pressing Continue on the review (step=review) goes through the same refusal checks as a declaration submit, and in the same order, before the declaration page is shown: already submitted, unknown step, changed since review, review not recorded in this browser, review refused. So the declaration page only ever opens for a notification whose current version this browser reviewed and whose review was not refused.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:166-219",
-          "quote": "if (payload.step === reviewStep) {\n    return render(h, journey, reviewedConcurrencyToken, {\n      declaration: ''\n    })\n  }\n  return declare(request, h, journey, reviewedConcurrencyToken)",
-          "confidence": "inferred",
-          "note": "Inferred from the order of the post handler: every refusal at lines 170-212 runs before the step=review branch at 214, and step=declare then also faces validation and submitJourney's readiness result.",
+          "id": "repo-frontend-p7-059-m1",
+          "statement": "The confirmation page's browser title is \"Import notification submitted\", the same words as its panel title.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:2, controller.js:37",
+          "quote": "title: 'Import notification submitted',",
+          "confidence": "verbatim",
+          "note": "controller.js:37 passes copy.title to base() as the page title; the panel uses copy.panel.title, a separate key with the same words.",
           "origin": "missed"
         }
       ]
@@ -15058,17 +15067,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js:132 and src/server/app/shared/kit.js:330-361",
           "quote": "export const routes = kit.pageRoutes(page, { get, post })\n…\nconst redirectOnStaleAction = (post) => async (request, h) => {\n…\n      query.set('staleAction', '1')\n      return h.redirect(`${request.path}?${query.toString()}`)",
           "confidence": "inferred",
-          "note": "The declaration builds its routes with kit.pageRoutes, which wraps every POST in the stale-token redirect. The delete and cancel-amend pages in this slice build their routes by hand and so do not get it.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p11-115",
-          "statement": "A notifier reaches the declaration page by pressing Continue on the notification view, and pressing the declaration's Continue with the checkbox ticked opens the confirmation page.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:40-48",
-          "quote": "  const reference = await completePotatoNotification(page)\n  await page.getByRole('button', { name: copy.continue, exact: true }).click()\n  await page\n    .getByRole('checkbox', { name: declarationCopy.declarationLabel })\n    .check()\n  await page\n    .getByRole('button', { name: declarationCopy.continueButton, exact: true })\n    .click()\n  await expect(page).toHaveURL(/\\/confirmation$/)",
-          "confidence": "verbatim",
-          "note": "The declaration fit specs reach the page through the openDeclaration helper in fit/high-risk-plants-journey.js, outside this part's read; this claim rests on the cancel-amend spec's set-up, which drives the same path inline.",
+          "note": "The declaration builds its routes with kit.pageRoutes, which wraps every POST in the stale-token redirect. The redirect logs once at info as 'Save refused: the notification changed since the page was shown' with the journey id and the posted concurrency token (kit.js:335-341, part 14's).",
           "origin": "extract"
         },
         {
@@ -15327,7 +15326,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/copy/copy.cy.js:1-18 and copy/copy.test.js:7",
           "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator.\nexport const copy = {\n  title: 'Hysbysiad wedi’i gyflwyno',\n…\n  itHoldsCopyAtEveryLeaf(en, cy)",
           "confidence": "verbatim",
-          "note": "The Welsh leaves are title 'Hysbysiad wedi’i gyflwyno', reference 'Cyfeirnod eich hysbysiad', body, dateOfNotification 'Dyddiad yr hysbysiad:', late.title 'Pwysig', late.heading, late.accepted, both late rule sentences, viewNotification 'Gweld eich hysbysiad' and returnToDashboard 'Dychwelyd i’r dangosfwrdd'. Unlike the English file its header omits the Welsh Language Standards sign-off warning the other three features carry.",
+          "note": "The Welsh leaves are title 'Hysbysiad wedi’i gyflwyno', reference 'Cyfeirnod eich hysbysiad', body, dateOfNotification 'Dyddiad yr hysbysiad:', late.title 'Pwysig', late.heading, late.accepted, both late rule sentences, viewNotification 'Gweld eich hysbysiad' and returnToDashboard 'Dychwelyd i’r dangosfwrdd'. Unlike the declaration's Welsh file, its header omits the Welsh Language Standards sign-off warning.",
           "origin": "extract"
         },
         {
@@ -15337,7 +15336,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/copy/copy.cy.js:3-17",
           "quote": "  title: 'Hysbysiad wedi’i gyflwyno',\n  reference: 'Cyfeirnod eich hysbysiad',\n  body: 'Mae eich hysbysiad wedi’i gyflwyno. Cadwch y cyfeirnod ar gyfer eich cofnodion.',\n  dateOfNotification: 'Dyddiad yr hysbysiad:',\n  late: {\n    title: 'Pwysig',\n    heading: 'Gwnaed eich hysbysiad y tu allan i’r amser gofynnol',\n    accepted: 'Mae wedi cael ei dderbyn a’i gofnodi o hyd.',\n    potatoes: (days) =>\n      `Rhaid gwneud hysbysiadau am datws o leiaf ${days} diwrnod cyn y dyddiad cyrraedd disgwyliedig.`,\n    plantsAndWood: (days) =>\n      `Rhaid gwneud hysbysiadau am blanhigion i’w plannu a phren heb fod yn hwyrach na ${days} diwrnod ar ôl y dyddiad cyrraedd.`\n  },\n  viewNotification: 'Gweld eich hysbysiad',\n  returnToDashboard: 'Dychwelyd i’r dangosfwrdd'",
           "confidence": "verbatim",
-          "note": "Machine-draft Welsh, unreviewed by a translator. Unlike the other three features' Welsh files, this one's header omits the 'Do not ship user-facing without Welsh Language Standards sign-off' warning.",
+          "note": "Machine-draft Welsh, unreviewed by a translator. Unlike the declaration's Welsh file, this one's header omits the 'Do not ship user-facing without Welsh Language Standards sign-off' warning.",
           "origin": "extract"
         },
         {
@@ -15351,23 +15350,70 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p11-037",
-          "statement": "A notifier reaches the declaration page by pressing Continue at the foot of the notification view.",
+          "id": "repo-plantsfrontend-p11-119",
+          "statement": "Neither ending page is a pop-up or dialog: the declaration and the confirmation are each a full page with its own address under the notification.",
           "kind": "behaviour",
-          "ref": "fit/high-risk-plants-journey.js:991-1000",
-          "quote": "export const openDeclaration = async (page, options) => {\n  const reference = await completePotatoNotification(page, options)\n  await page\n    .getByRole('button', { name: checkAnswersCopy.continue, exact: true })\n    .click()\n  await expect(page).toHaveURL(\n    new RegExp(`${BASE}/notifications/${reference}/declaration$`)\n  )",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js:132 and confirmation/controller.js:47-54",
+          "quote": "export const routes = kit.pageRoutes(page, { get, post })\n…\n    method: 'GET',\n    path: pageRoutePath(page.slug),",
+          "confidence": "inferred",
+          "note": "Both features declare server routes and extend shared/layout.njk, and the fit specs reach each by a full page load. Narrows earlier claim p11-112, which also spoke for the delete and cancel-amend pages that are no longer in this part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p11-120",
+          "statement": "The notifier reaches the declaration from the notification view, the page before it in the review section; the declaration's Back link returns there.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/controller.test.js:34-37 and declaration/declaration.fit.spec.js:22 and 36-41",
+          "quote": "    ).toEqual(['notification-view', 'declaration', 'confirmation'])\n…\n  const reference = await openDeclaration(page)",
+          "confidence": "inferred",
+          "note": "The fit specs open the declaration through the openDeclaration helper in fit/high-risk-plants-journey.js, outside this part's read; the order is pinned by the confirmation's unit test and the Back link by the declaration spec.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p11-121",
+          "statement": "A notification flagged late can still be confirmed and submitted: lateness never blocks the declaration, and the notifier reaches the confirmation page.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/declaration.fit.spec.js:107-119",
+          "quote": "test('accepts a late notification and shows the stored late banner on the read-only view', async ({\n…\n  await submitDeclarationFromCheckAnswers(page, reference)\n  await expect(\n    page.getByRole('heading', { name: confirmationCopy.title, level: 1 })\n  ).toBeVisible()",
           "confidence": "verbatim",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p11-030-m1",
-          "statement": "The declaration checks that the notification's answers are complete before it checks the tick, so a notifier who presses Continue without ticking on an incomplete notification is sent back to the notification view with the refusal logged, not shown the 'Confirm that the information is true and correct before submitting' error.",
+          "id": "repo-plantsfrontend-p11-122",
+          "statement": "The confirmation page's browser title is 'Notification submitted', the same words as its panel heading.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/controller.js:36 and controller.test.js:49",
+          "quote": "    ...kit.base(copy.title, { journey, page }),\n…\n        pageTitle: copy.title,",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p11-123",
+          "statement": "The confirmation page shows its late banner, with its timing rule, for a plants-for-planting or wood consignment as well as for potatoes, picking the rule that matches the commodity type.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/controller.js:41 and controller.test.js:134-147",
+          "quote": "    lateRule: lateRuleText(answers.commodityType, copy.late),\n…\n  it('Should quote the plants and wood window for a plants consignment', async () => {",
+          "confidence": "verbatim",
+          "note": "mechanism: lateRuleText in review/late-rule.js (outside this part's read) chooses the sentence by commodity type; what it does for a commodity type that has no timing window is not shown in this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p11-124",
+          "statement": "The confirmation page shows the date of notification in plain text, while the declaration page shows its date in bold.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/template.njk:12 and declaration/template.njk:40",
+          "quote": "<p class=\"govuk-body\">{{ copy.dateOfNotification }} {{ notificationDate }}</p>\n…\n<p class=\"govuk-body\">{{ copy.dateOfDeclaration }} <strong>{{ submissionDate }}</strong></p>",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p11-037",
+          "statement": "A notifier reaches the declaration page by pressing Continue at the foot of the notification view.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js:83-94",
-          "quote": "  if (await isReviewRefused(current)) {\n    return refuseDeclaration(request, h, journey, DECLARATION_REFUSAL.review)\n  }\n\n  const payload = request.payload ?? {}\n  const values = { declaration: payload.declaration ?? '' }\n  const { errors, value } = validate(fields, payload)",
-          "confidence": "inferred",
-          "note": "Follows from the order of the two checks in post; no test drives an unticked post on an incomplete notification.",
-          "origin": "missed"
+          "ref": "fit/high-risk-plants-journey.js:1060-1069",
+          "quote": "export const openDeclaration = async (page, options) => {\n  const reference = await completePotatoNotification(page, options)\n  await page\n    .getByRole('button', { name: checkAnswersCopy.continue, exact: true })\n    .click()\n  await expect(page).toHaveURL(\n    new RegExp(`${BASE}/notifications/${reference}/declaration$`)\n  )",
+          "confidence": "verbatim",
+          "origin": "extract"
         }
       ]
     },
@@ -15383,7 +15429,7 @@
           "id": "repo-tests-p3-001",
           "statement": "The live-animals declaration page is at /live-animals/notifications/<reference>/declaration.",
           "kind": "behaviour",
-          "ref": "page-objects/animals/declaration-page.ts:7 with page-objects/shared/base-page.ts:262 and :333-336",
+          "ref": "page-objects/animals/declaration-page.ts:7 with page-objects/shared/base-page.ts:269-271 and :341-344",
           "quote": "super(page, 'declaration');  /  liveAnimals: '/live-animals'  /  return `${this.setBase}/notifications/${referenceNumber}${suffix}`;",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15465,7 +15511,7 @@
           "id": "repo-tests-p3-010",
           "statement": "The first element in the declaration page's two-thirds column reads \"Declaration\", for a draft and for an amendment alike, so nothing is shown above the heading.",
           "kind": "copy",
-          "ref": "tests/animals/e2e/pages/declaration.spec.ts:105-119 with page-objects/shared/declaration-content.ts:20-22",
+          "ref": "tests/animals/e2e/pages/declaration.spec.ts:104-118 with page-objects/shared/declaration-content.ts:20-22",
           "quote": "test(`starts the declaration of ${state} with the Declaration heading`  /  await expect(animalsPages.declaration.content.firstContentElement).toHaveText('Declaration');  /  return this.page.locator('main .govuk-grid-column-two-thirds > :first-child');",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15474,7 +15520,7 @@
           "id": "repo-tests-p3-011",
           "statement": "A declaration posted for an unfinished draft is refused back to the review at /notification-view?refused=1 and the notification stays a draft.",
           "kind": "rule",
-          "ref": "tests/animals/e2e/pages/declaration.spec.ts:36-55 with flows/animals/seeded-journey.ts:89-95",
+          "ref": "tests/animals/e2e/pages/declaration.spec.ts:36-55 with flows/animals/seeded-journey.ts:96-102",
           "quote": "test('a declaration posted for an unfinished draft is refused back to the review, naming each unfinished card, and the notification stays a draft'  /  { redirectsTo: /\\/notification-view\\?refused=1$/ }  /  await expect(animalsPages.notificationView.viewHeader.statusTag).toHaveText('Draft');",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15483,7 +15529,7 @@
           "id": "repo-tests-p3-013",
           "statement": "An otherwise complete draft whose main import reason is blank is refused with only \"Complete main import reason\", and the \"Main import reason\" card's \"Main import reason\" row reads \"Missing\".",
           "kind": "rule",
-          "ref": "tests/animals/e2e/pages/declaration.spec.ts:58-101",
+          "ref": "tests/animals/e2e/pages/declaration.spec.ts:57-101",
           "quote": "question: 'main import reason', unanswered: 'mainImportReason', errorLink: 'Complete main import reason', card: 'Main import reason', blankRow: 'Main import reason', answeredRows: []  /  await expect(notificationView.summaryValue(notificationView.summaryCard(card), blankRow)).toHaveText('Missing');",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15492,7 +15538,7 @@
           "id": "repo-tests-p3-014",
           "statement": "An otherwise complete draft whose certified-for answer is blank is refused with only \"Complete additional details\"; the \"Additional details\" card shows \"Certified for\" as \"Missing\" and keeps the answered \"Includes unweaned animals\" value.",
           "kind": "rule",
-          "ref": "tests/animals/e2e/pages/declaration.spec.ts:67-74",
+          "ref": "tests/animals/e2e/pages/declaration.spec.ts:66-73",
           "quote": "question: 'certified-for answer', unanswered: 'certifiedFor', errorLink: 'Complete additional details', card: 'Additional details', blankRow: 'Certified for', answeredRows: [{ key: 'Includes unweaned animals', value: MANDATORY_ANSWERS.unweanedAnimals }],",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15501,7 +15547,7 @@
           "id": "repo-tests-p3-015",
           "statement": "An otherwise complete draft whose unweaned answer is blank is refused with only \"Complete additional details\"; the \"Additional details\" card shows \"Includes unweaned animals\" as \"Missing\" and keeps \"Certified for\" at its answer.",
           "kind": "rule",
-          "ref": "tests/animals/e2e/pages/declaration.spec.ts:75-82",
+          "ref": "tests/animals/e2e/pages/declaration.spec.ts:74-81",
           "quote": "question: 'unweaned answer', unanswered: 'unweaned', errorLink: 'Complete additional details', card: 'Additional details', blankRow: 'Includes unweaned animals', answeredRows: [{ key: 'Certified for', value: MANDATORY_ANSWERS.certifiedFor.display }],",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15510,16 +15556,26 @@
           "id": "repo-tests-p3-016",
           "statement": "An unanswered question's value on a review summary card reads \"Missing\".",
           "kind": "copy",
-          "ref": "tests/animals/e2e/pages/declaration.spec.ts:96",
+          "ref": "tests/animals/e2e/pages/declaration.spec.ts:95",
           "quote": "await expect(notificationView.summaryValue(notificationView.summaryCard(card), blankRow)).toHaveText('Missing');",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p3-017",
+          "statement": "A declaration can only be posted with the concurrency token the review page rendered; a review page that renders no token leaves nothing to declare against.",
+          "kind": "constraint",
+          "ref": "flows/animals/seeded-journey.ts:31-39 and :104-107",
+          "quote": "throw new Error(`The ${slug} page rendered no concurrencyToken field, so there is nothing to declare against.`);  /  const concurrencyToken = await this.reviewConcurrencyToken(referenceNumber);",
+          "confidence": "verbatim",
+          "note": "mechanism: works on the hidden concurrencyToken field the review and declaration pages render, which the prototype cannot express.",
           "origin": "extract"
         },
         {
           "id": "repo-tests-p3-018",
           "statement": "Submitting a notification is two posts to the declaration path, the review step then the declare step, and the second redirects to /confirmation.",
           "kind": "behaviour",
-          "ref": "flows/animals/seeded-journey.ts:102-111",
+          "ref": "flows/animals/seeded-journey.ts:109-118",
           "quote": "const declaration = await this.forms.postFormReturningHtml(declarationPath, { ...declarationStep.review, concurrencyToken });\n    await this.forms.postForm(\n      declarationPath,\n      { ...declarationStep.declare, concurrencyToken: concurrencyTokenIn(declaration, declarationStep.slug) },\n      { redirectsTo: /\\/confirmation$/ },\n    );",
           "confidence": "verbatim",
           "note": "mechanism: drives the declaration form posts directly rather than through the pages.",
@@ -15532,6 +15588,7 @@
           "ref": "tests/animals/e2e/pages/declaration.spec.ts:7, confirmation.spec.ts:11 and :44 and :57, notification-view-states.spec.ts:19",
           "quote": "test.describe('Declaration page', { tag: '@duplicated-in-frontend' }  /  test.describe('Import notification submitted page', { tag: '@duplicated-in-frontend' }  /  test.describe('Notification view states', { tag: '@duplicated-in-frontend' }",
           "confidence": "verbatim",
+          "note": "The confirmation spec's two later describes (a document other than the ITAHC uploaded, and animal identifiers incomplete) carry no such tag, nor do the dashboard, pagination, sort and search specs.",
           "origin": "extract"
         },
         {

@@ -115,7 +115,7 @@
       "c-519"
     ]
   },
-  "total": 2112,
+  "total": 2144,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -15352,15 +15352,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p2-109",
-          "statement": "Where a page shows the dialling or region prefix that goes with a country, the prefix changes as soon as the trader changes the country, and is blank for a country with none.",
-          "kind": "behaviour",
-          "ref": "src/client/javascripts/components/region-code-prefix.js:13-16",
-          "quote": "countrySelect.addEventListener('change', () => {\n      prefixText.textContent = prefixes.get(countrySelect.value) ?? ''\n    })",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p2-110",
           "statement": "A message a page wants a screen reader to read on arrival is announced a moment after the page loads rather than with it, so the reader notices it.",
           "kind": "behaviour",
@@ -15913,6 +15904,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p2-165",
+          "statement": "A page can set the width of the submitted search box and button together; the address picker sets it to one half of the column and the transporter list leaves it at full width.",
+          "kind": "behaviour",
+          "ref": "src/server/common/components/submitted-search/macro.njk:15-16 and :51-53; src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/_address-picker.njk:71-79; src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.njk:69-76",
+          "quote": "wrapperClasses: \"govuk-!-width-one-half\"",
+          "confidence": "verbatim",
+          "note": "these two pages are the submitted search's only direct callers; the multi-select search also renders it",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p2-166",
           "statement": "The shared remove action is a submit button styled as a GOV.UK link, posting action with the value naming what to remove, so it sits inside the page's form rather than being a link.",
           "kind": "behaviour",
@@ -16045,43 +16046,105 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p2-071-m1",
-          "statement": "A page whose route carries its page descriptor shows how settled its design is, as a second phase banner under the Alpha one, while the maturity banner switch is on.",
+          "id": "repo-frontend-p2-180",
+          "statement": "Save and continue carries the trail the trader arrived with plus the page just saved, so Back on the next page returns to the page saved; a page that is skipped or saved without joining the trail passes the trail on unchanged.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/layout.njk:65, src/server/app/page-maturity/banner.njk:2-11, src/server/app/page-maturity/page-maturity.js:39-55",
-          "quote": "{%- if pageMaturity -%}",
+          "ref": "src/server/app/shared/kit.js:250-275, src/server/app/shared/trail.js:151-173",
+          "quote": "export const nextTarget = (request, page, scope, { saveChoice } = {}) =>\n  hubExitTarget(request, { saveChoice }) ??\n  pushTrail(request, nextPagePath(request, page, scope), page.slug)",
           "confidence": "verbatim",
-          "note": "replaces p2-071, whose 'every page' overreaches; banner.njk renders a govukPhaseBanner with the level's tag and text",
+          "note": "nextTargetKeepingTrail is the variant that carries the trail unchanged; Save and return to overview carries no trail",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p2-181",
+          "statement": "Leaving a search box on text that matches no entry's name exactly leaves nothing chosen in the list, even if an entry was chosen before.",
+          "kind": "behaviour",
+          "ref": "src/client/javascripts/components/accessible-autocomplete.js:57-69",
+          "quote": "selectElement.value = ''\n  const selectedOption = selectOptions.find(\n    (option) => (option.textContent || option.innerText) === chosen\n  )\n  if (selectedOption) {\n    selectedOption.selected = true\n  }",
+          "confidence": "verbatim",
+          "note": "mechanism: clears the native select before choosing the option whose text equals what was typed; the change is announced once because the value changed",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p2-182",
+          "statement": "The transporter list matches each row against search text the page puts on the row, and bolds the matching letters in the row's marked cells, inside a status tag where the cell holds one.",
+          "kind": "behaviour",
+          "ref": "src/client/javascripts/components/transporter-filter.js:4-35",
+          "quote": "const wordsTargetOf = (cell) => cell.querySelector('.govuk-tag') ?? cell",
+          "confidence": "verbatim",
+          "note": "mechanism: rows carry data-search-text and their cells data-search-words; what the transporter page puts there belongs to that page's part",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p2-183",
+          "statement": "The commodity search page is the first page to use the multi-select search.",
+          "kind": "behaviour",
+          "ref": "src/server/common/components/multi-select-search/README.md:12-13",
+          "quote": "The commodity search page is the first page to use it.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p2-184",
+          "statement": "A multi-select search's results route may keep the search rows it showed, so the page's later save can check each choice against rows the trader was actually offered.",
+          "kind": "rule",
+          "ref": "src/server/common/components/multi-select-search/README.md:21-26",
+          "quote": "The route may store\n  the search rows it shows, as the page's own search does, so a later save can\n  check a choice against them.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p2-185",
+          "statement": "The multi-select search's results wrapper carries the words a screen reader is told after a search, and the page builds those words as its own copy.",
+          "kind": "behaviour",
+          "ref": "src/server/common/components/multi-select-search/macro.njk:62-66, src/server/common/components/multi-select-search/README.md:27-29",
+          "quote": "<div data-multi-select-search-results data-announcement=\"{{ params.announcement }}\">",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p2-109-m1",
+          "statement": "Where a page shows the region code prefix that goes with the chosen country, the prefix changes as soon as the trader changes the country, and is blank for a country the page has no prefix for.",
+          "kind": "behaviour",
+          "ref": "src/client/javascripts/components/region-code-prefix.js:13-16, used at src/server/app/sets/live-animals/journeys/linear/features/origin/template.njk:32-50",
+          "quote": "countrySelect.addEventListener('change', () => {\n      prefixText.textContent = prefixes.get(countrySelect.value) ?? ''\n    })",
+          "confidence": "verbatim",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p2-047-m1",
-          "statement": "Save and continue adds the page just saved to the trail, so Back on the next page returns to it; a page that moves on without joining the trail passes the trail on unchanged.",
-          "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:250-275",
-          "quote": "pushTrail(request, nextPagePath(request, page, scope), page.slug)",
+          "id": "repo-frontend-p2-077-m1",
+          "statement": "The maturity banner's Welsh copy is a machine draft no translator has reviewed, and is marked as not to be shown to users without Welsh Language Standards sign-off.",
+          "kind": "constraint",
+          "ref": "src/server/app/page-maturity/copy/copy.cy.js:1",
+          "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
           "confidence": "verbatim",
-          "note": "nextTargetKeepingTrail at :268-275 uses carryTrail instead of pushTrail",
           "origin": "missed"
         },
         {
           "id": "repo-frontend-p2-089-m1",
-          "statement": "In Welsh the search box says \"Dim canlyniadau wedi'u darganfod\" when nothing matches, unless the page gives its own no-results message, and its assistive hint reads \"Pan fydd canlyniadau awtogwblhau ar gael, defnyddiwch y saethau i fyny ac i lawr i'w hadolygu a phwyswch y fysell 'enter' i'w dewis. Gall defnyddwyr dyfeisiau cyffwrdd, archwilio drwy gyffwrdd â'r sgrin neu drwy sweipio.\"",
+          "statement": "In Welsh a search box with no message of its page's own for no matches says \"Dim canlyniadau wedi'u darganfod\"; a page's own no-matches message is used in either language.",
           "kind": "copy",
-          "ref": "src/client/javascripts/components/accessible-autocomplete.js:37-45",
-          "quote": "tNoResults: noResults\n    ? () => noResults\n    : () => \"Dim canlyniadau wedi'u darganfod\",\n  tStatusNoResults: () => 'Dim canlyniadau chwilio',",
+          "ref": "src/client/javascripts/components/accessible-autocomplete.js:42-44 and :108-110",
+          "quote": "tNoResults: noResults\n    ? () => noResults\n    : () => \"Dim canlyniadau wedi'u darganfod\",",
           "confidence": "verbatim",
-          "note": "the Welsh is marked machine-draft in welsh-results-available.js, not reviewed by a translator",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p2-115-m1",
-          "statement": "A date box left blank, or holding only spaces, is read as an empty day, month and year rather than as text.",
-          "kind": "rule",
-          "ref": "src/server/app/shared/kit.js:420-424",
-          "quote": "const raw = String(payload[name] ?? '').trim()\n  if (raw === '') {\n    return { day: '', month: '', year: '' }\n  }",
+          "id": "repo-frontend-p2-090-m1",
+          "statement": "The Welsh result-count wording for the search box is a machine draft no translator has reviewed, and is marked as not to be shown to users without Welsh Language Standards sign-off.",
+          "kind": "constraint",
+          "ref": "src/client/common/helpers/welsh-results-available.js:1",
+          "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
           "confidence": "verbatim",
-          "note": "mechanism: reads a date-picker text answer into stored { day, month, year } parts",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-frontend-p2-161-m1",
+          "statement": "The submitted search box can show an inline GOV.UK error message, which the page passes in.",
+          "kind": "behaviour",
+          "ref": "src/server/common/components/submitted-search/macro.njk:12 and :49",
+          "quote": "errorMessage   (object)  optional: the govukInput error message",
+          "confidence": "verbatim",
           "origin": "missed"
         }
       ]
@@ -17662,50 +17725,144 @@
           "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p1-013-m1",
-          "statement": "The 'Manage account' and 'Log out' navigation links are never marked active; only 'Dashboard' and 'Address book' can be.",
-          "kind": "rule",
-          "ref": "src/server/app/shared/layout.njk:42-49",
-          "quote": "text: sharedCopy.layout.serviceNavigation.manageAccount,\n        href: manageAccountUrl",
+          "id": "repo-insfrontend-p1-173",
+          "statement": "In stub mode the sign-in routes are '/auth/sign-in', '/auth/stub-sign-in' and '/auth/sign-out', served without an identity provider.",
+          "kind": "behaviour",
+          "ref": "src/server/app/docs/README.md:39-41",
+          "quote": "In stub mode `/auth/*` is `/auth/sign-in`,\n`/auth/stub-sign-in` and `/auth/sign-out`, served by the stub plugin without\nan identity provider.",
           "confidence": "verbatim",
-          "note": "The two items carry no active key, unlike the dashboard and address book items at layout.njk:35,40.",
-          "origin": "missed"
+          "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p1-027-m1",
-          "statement": "When a page shows both, the recoverable error banner sits above the journey strip, and both sit above the page's own content.",
+          "id": "repo-insfrontend-p1-174",
+          "statement": "The hidden IDM sign-in adds '/auth/idm/sign-in', '/auth/idm/go-to-defra-id', '/auth/callback', '/auth/idm/signed-in' and '/auth/signed-out', none of them linked from the service.",
+          "kind": "behaviour",
+          "ref": "src/server/app/docs/README.md:41-44",
+          "quote": "the hidden IDM sign-in adds `/auth/idm/sign-in`,\n`/auth/idm/go-to-defra-id`, `/auth/callback`, `/auth/idm/signed-in` and\n`/auth/signed-out`, none of them linked from the service.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-175",
+          "statement": "For a user signed in with RPA credentials, the sign-in callback asks the RPS and Siti Agri APIs for the user's permissions, because the token's roles carry only the role name.",
+          "kind": "integration",
+          "ref": "src/server/app/docs/architecture.md:112-116",
+          "quote": "The token's\n`roles` carry the role name, not its permissions, for a user signed in with\nRPA credentials, so the callback asks `getPermissions`",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-176",
+          "statement": "The sign-out callback checks the state value only when the query carries one, because a local sign-out returns without it.",
+          "kind": "rule",
+          "ref": "src/server/app/docs/architecture.md:117-119",
+          "quote": "The sign-out callback (`/auth/sign-out-oidc`) checks `state` only when the\nquery carries one: Defra ID sends it, but a local sign-out returns without\nit.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-177",
+          "statement": "The address book client sends the organisation both in a 'Trade-Imports-Organisation-Id' header and in the request path, with the trace id in the tracing header.",
+          "kind": "integration",
+          "ref": "src/server/app/docs/services.md:60-64",
+          "quote": "The [client](../services/address-book/client.js) sends the organisation as\nthe `Trade-Imports-Organisation-Id` header and in the path",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-178",
+          "statement": "An address book list request sends each wanted role as a repeated 'role' parameter, keeping an address that holds any of them, and each search role as a repeated 'searchRole' parameter.",
+          "kind": "integration",
+          "ref": "src/server/app/docs/services.md:66-68",
+          "quote": "A list sends each of the\nquery's `roles` as a repeated `role` parameter (an address holding any of\nthem is kept), and each of its `searchRoles` as a repeated `searchRole`.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-179",
+          "statement": "Three of the four address types group roles for INS screens only; the fourth, Transporter, names transporters, which are their own records on the address book's transporter route with no roles and a private-or-commercial type, so choosing it leads to the add-a-transporter pages rather than the address form.",
+          "kind": "data",
+          "ref": "src/server/app/docs/services.md:22-34",
+          "quote": "The fourth, Transporter, names the service's\ntransporters instead — their own records on their own address-book route,\ncarrying no roles and an intrinsic private-or-commercial type — so it leads\nto the add-a-transporter pages rather than the address form",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-180",
+          "statement": "The address book refuses a transporter create with no approval number on a commercial transporter, with one on a private transporter, or with a commercial country that is not Northern Ireland, and the transporters stub refuses the same.",
+          "kind": "rule",
+          "ref": "src/server/app/docs/services.md:99-105",
+          "quote": "refuses a create the way the\naddress book refuses it: a missing approval number on a commercial\ntransporter, one present on a private transporter, or a commercial country\nthat is not Northern Ireland.",
+          "confidence": "verbatim",
+          "note": "The transporter pages' own validation belongs to the transporters part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-181",
+          "statement": "Address forms list the countries alphabetically, with United Kingdom in its alphabetical place, and an empty country list from reference data fails with a 503.",
+          "kind": "rule",
+          "ref": "src/server/app/docs/services.md:120-121; src/server/app/docs/features.md:54-55",
+          "quote": "lists the countries alphabetically, United Kingdom included in its place, and rejects the same way on an empty list.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-182",
+          "statement": "In stub mode the country list is a capture of reference-data's unfiltered '/countries' list, and nothing is fetched.",
+          "kind": "integration",
+          "ref": "src/server/app/docs/services.md:110-119",
+          "quote": "in stub mode,\nthe list captured from reference-data's unfiltered `/countries`\n(`services/_capture/fixtures/countries.json`, refreshed with\n`npm run capture:ins`).",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-183",
+          "statement": "The INS backend stub holds four notifications for every organisation, one of them soft-deleted and never returned, except an organisation whose id ends '-empty', which has none.",
+          "kind": "data",
+          "ref": "src/server/app/docs/services.md:129-131",
+          "quote": "The stub holds four, one soft-deleted and never returned, for\nevery organisation except one whose id ends `-empty`, which has none.",
+          "confidence": "verbatim",
+          "note": "Stub data for local runs, not a requirement of what the dashboard shows.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-184",
+          "statement": "An address lookup that fails downstream or finds nothing comes back from the INS backend as a success whose outcome says so, while an INS backend error or network failure makes the call fail.",
+          "kind": "integration",
+          "ref": "src/server/app/docs/services.md:136-146",
+          "quote": "A lookup that fails downstream — for example a hop\nanswering 503 — or finds nothing comes back as a 200 whose `outcome`\nsays so (`FAILED` with a `failureReason`, or `RESULTS` with no results).",
+          "confidence": "verbatim",
+          "note": "Used only by the temporary address lookup spike, which another part owns.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-185",
+          "statement": "The pagination's current page and page numbers are marked from the clamped page, so an out-of-range request marks the last page current.",
+          "kind": "behaviour",
+          "ref": "src/server/app/shared/list-page.js:36-51",
+          "quote": "const currentPage = clampPage(page, totalPages)",
+          "confidence": "inferred",
+          "note": "Inferred: buildPaginationLinks clamps the page before building items, so a page beyond the last is shown as the last.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p1-029-m1",
+          "statement": "Inside the content column, the recoverable error banner comes first, then the journey strip, then the page's own content.",
           "kind": "behaviour",
           "ref": "src/server/app/shared/layout.njk:75-88",
           "quote": "{% if recoverableError %}",
           "confidence": "verbatim",
+          "note": "Order read from layout.njk: the notification banner block (75-81), the journey strip block (82-87), then the journeyContent block (88).",
           "origin": "missed"
         },
         {
-          "id": "repo-insfrontend-p1-093-m1",
-          "statement": "When IDM_OIDC_CONFIGURATION_URL is set, in stub or Defra ID mode, the hidden IDM sign-in adds the routes '/auth/idm/sign-in', '/auth/idm/go-to-defra-id', '/auth/callback', '/auth/idm/signed-in' and '/auth/signed-out', none of them linked from the service.",
-          "kind": "behaviour",
-          "ref": "src/server/app/docs/README.md:41-44",
-          "quote": "When `IDM_OIDC_CONFIGURATION_URL` is set, in either\nmode, the hidden IDM sign-in adds `/auth/idm/sign-in`,\n`/auth/idm/go-to-defra-id`, `/auth/callback`, `/auth/idm/signed-in` and\n`/auth/signed-out`, none of them linked from the service.",
+          "id": "repo-insfrontend-p1-174-m1",
+          "statement": "When HTTP_PROXY is set, as CDP sets it, the hidden IDM sign-in sends its HTTPS calls to IDM (discovery, token exchange and keys) through that proxy; calls to every other host, the Defra ID stub included, go direct.",
+          "kind": "non-functional",
+          "ref": "src/server/app/docs/architecture.md:27-34",
+          "quote": "When `HTTP_PROXY` is set, as CDP sets it,\nit sends its HTTPS Wreck calls to IDM through that proxy, Bell's token\nexchange included",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-insfrontend-p1-168-m1",
-          "statement": "For a user signed in with RPA credentials, the sign-in callback asks a permissions lookup for the user's scope, because their token carries the role name rather than its permissions. The lookup calls the RPS and Siti Agri APIs with the Defra ID token.",
-          "kind": "integration",
-          "ref": "src/server/app/docs/architecture.md:112-116",
-          "quote": "The token's\n`roles` carry the role name, not its permissions, for a user signed in with\nRPA credentials, so the callback asks `getPermissions`\n([`src/auth/get-permissions.js`](../../../auth/get-permissions.js)) for the\nscope; those calls go to the RPS and Siti Agri APIs with the Defra ID token.",
-          "confidence": "verbatim",
-          "note": "Chassis sign-in behaviour recorded in the part's architecture doc. The source's scope leaves src/auth itself out.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-insfrontend-p1-168-m2",
-          "statement": "The sign-out callback checks the state value only when the query carries one: Defra ID sends it, but a local sign-out returns without it.",
-          "kind": "behaviour",
-          "ref": "src/server/app/docs/architecture.md:117-119",
-          "quote": "The sign-out callback (`/auth/sign-out-oidc`) checks `state` only when the\nquery carries one: Defra ID sends it, but a local sign-out returns without\nit.",
-          "confidence": "verbatim",
+          "note": "mechanism: routes the hidden IDM sign-in's outbound calls through the CDP squid proxy, which allows only allowlisted domains.",
           "origin": "missed"
         }
       ]
@@ -17920,7 +18077,7 @@
           "id": "repo-plantsfrontend-p13-022",
           "statement": "The status strip's tag reads Draft in blue, Submitted in green, Amend in yellow or Deleted in grey, according to the notification's status.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:52",
+          "ref": "src/server/app/shared/kit.js:59",
           "quote": "[DRAFT]: {\n    text: sharedCopy.journeyStrip.draft,\n    classes: 'govuk-tag--blue'\n  },\n  [SUBMITTED]: {\n    text: sharedCopy.journeyStrip.submitted,\n    classes: 'govuk-tag--green'\n  },\n  [AMEND]: {\n    text: sharedCopy.journeyStrip.amend,\n    classes: 'govuk-tag--yellow'\n  },\n  [DELETED]: {\n    text: sharedCopy.journeyStrip.deleted,\n    classes: 'govuk-tag--grey'\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17939,27 +18096,27 @@
           "id": "repo-plantsfrontend-p13-024",
           "statement": "Cancel amend is offered only while a notification is being amended, and it goes to that notification's cancel-amend page.",
           "kind": "rule",
-          "ref": "src/server/app/shared/kit.js:81",
+          "ref": "src/server/app/shared/kit.js:88",
           "quote": "journey.status === AMEND\n    ? {\n        href: pagePath(journey.journeyId, CANCEL_AMEND_SLUG),\n        text: sharedCopy.journeyStrip.cancelAmend\n      }\n    : undefined",
           "confidence": "verbatim",
-          "note": "kit.test.js:94 holds it for an amending and a draft notification.",
+          "note": "kit.test.js:105 holds it for an amending and a draft notification.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-025",
           "statement": "A page may turn the Cancel amend control off while still showing the status strip, and may leave the status strip off the page altogether.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:98",
+          "ref": "src/server/app/shared/kit.js:105",
           "quote": "export const journeyStrip = (journey, { offerCancelAmend = true } = {}) =>",
           "confidence": "verbatim",
-          "note": "kit.test.js:106 and kit.test.js:115 hold both, and hold that the concurrency token is still carried when the strip is off.",
+          "note": "kit.test.js:117 and kit.test.js:126 hold both, and hold that the concurrency token is still carried when the strip is off.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-026",
           "statement": "A notification's reference shown in the status strip is its journey id.",
           "kind": "data",
-          "ref": "src/server/app/shared/kit.js:101",
+          "ref": "src/server/app/shared/kit.js:108",
           "quote": "reference: journey.journeyId,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18005,7 +18162,7 @@
           "id": "repo-plantsfrontend-p13-031",
           "statement": "A page's content sits in one column that is two-thirds of the page width by default, and a page that shows data rather than asking questions takes the full container width.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/layout.njk:73, src/server/app/shared/kit.js:38",
+          "ref": "src/server/app/shared/layout.njk:73, src/server/app/shared/kit.js:45",
           "quote": "form: 'govuk-grid-column-two-thirds',\n  display: 'govuk-grid-column-full'",
           "confidence": "verbatim",
           "note": "layout.test.js:222 holds both, including that no page renders an empty class attribute.",
@@ -18015,17 +18172,26 @@
           "id": "repo-plantsfrontend-p13-032",
           "statement": "A page that asks for a width the service does not define is refused outright rather than rendered without a width, and an inherited Object property name is not accepted as a width.",
           "kind": "constraint",
-          "ref": "src/server/app/shared/kit.js:43",
+          "ref": "src/server/app/shared/kit.js:50",
           "quote": "throw new Error(\n      `Unknown surface '${surface}'. Expected one of: ${Object.keys(SURFACES).join(', ')}`\n    )",
           "confidence": "verbatim",
           "note": "layout.test.js:249 and layout.test.js:255 hold both refusals.",
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p13-033",
+          "statement": "Every page of the service requires a signed-in session.",
+          "kind": "constraint",
+          "ref": "src/server/app/shared/kit.js:31",
+          "quote": "export const routeOptions = { auth: 'session' }",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p13-034",
           "statement": "Every collecting page of a notification is reachable at /notifications/{journeyId}/<page slug>, answering both a request to show the page and a request to save it.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:342, src/server/app/shared/paths.js:5",
+          "ref": "src/server/app/shared/kit.js:350, src/server/app/shared/paths.js:5",
           "quote": "export const pageRoutePath = (slug) => `/notifications/{journeyId}/${slug}`",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18034,7 +18200,7 @@
           "id": "repo-plantsfrontend-p13-035",
           "statement": "A page's maturity level travels with its route, which is how the maturity banner knows what to say about the page being shown.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:33",
+          "ref": "src/server/app/shared/kit.js:40",
           "quote": "export const pageRouteOptions = (page) => ({ ...routeOptions, app: { page } })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18062,10 +18228,10 @@
           "id": "repo-plantsfrontend-p13-038",
           "statement": "Pressing \"Save and return to overview\" saves the page's answers and goes to the notification's overview.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:167",
+          "ref": "src/server/app/shared/kit.js:174",
           "quote": "export const hubExitTarget = (request) =>\n  request.payload?.exit === 'hub' ? hubPath(request.params.journeyId) : null",
           "confidence": "verbatim",
-          "note": "kit.test.js:304 holds that only the named hub exit goes to the overview. save-actions.test.js:46 holds that the secondary button posts exit=hub.",
+          "note": "kit.test.js:378 holds that only the named hub exit goes to the overview. save-actions.test.js:46 holds that the secondary button posts exit=hub.",
           "origin": "extract"
         },
         {
@@ -18109,15 +18275,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p13-043",
-          "statement": "The save controls are built from the GOV.UK button component and its button group, with no custom markup of their own.",
-          "kind": "constraint",
-          "ref": "src/server/app/shared/save-actions.njk:1",
-          "quote": "{% from \"govuk/components/button/macro.njk\" import govukButton %}",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p13-044",
           "statement": "The service's save controls are worded \"Save and continue\", \"Save and return to overview\" and \"Cancel and return to overview\".",
           "kind": "copy",
@@ -18131,17 +18288,17 @@
           "id": "repo-plantsfrontend-p13-045",
           "statement": "Saving a valid page goes to the next page of the journey that applies, and when no page is left it goes to the notification's review page at the slug notification-view.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:170",
+          "ref": "src/server/app/shared/kit.js:177",
           "quote": "const landing = nextStepLanding(page.id, scope, journeyId)\n  if (!landing) {\n    return pagePath(journeyId, CYA_SLUG)\n  }",
           "confidence": "verbatim",
-          "note": "CYA_SLUG is 'notification-view' (kit.js:71).",
+          "note": "CYA_SLUG is 'notification-view' (kit.js:78).",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-046",
           "statement": "When the next page that applies needs a required earlier answer the trader has not given, saving opens the page that asks for that earlier answer instead.",
           "kind": "rule",
-          "ref": "src/server/app/shared/kit.js:175",
+          "ref": "src/server/app/shared/kit.js:183",
           "quote": "'Save and continue opened the page that asks for a missing earlier answer'",
           "confidence": "verbatim",
           "note": "The move is logged once with the notification id, the page saved, the page opened and the missing answer ids.",
@@ -18151,7 +18308,7 @@
           "id": "repo-plantsfrontend-p13-047",
           "statement": "Saving a page records the page just saved on the trail the next page carries, so that page's Back link returns to it.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:202",
+          "ref": "src/server/app/shared/kit.js:209",
           "quote": "export const nextTarget = (request, page, scope) =>\n  hubExitTarget(request) ??\n  pushTrail(request, nextPagePath(request, page, scope), page.slug)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18160,17 +18317,17 @@
           "id": "repo-plantsfrontend-p13-048",
           "statement": "A page's error summary is titled \"There is a problem\" and lists one entry per field error, each linking to the field on the page.",
           "kind": "copy",
-          "ref": "src/server/app/shared/kit.js:123, src/server/app/shared/copy.en.js:31",
+          "ref": "src/server/app/shared/kit.js:130, src/server/app/shared/copy.en.js:31",
           "quote": "titleText: sharedCopy.errorSummary.title,\n    disableAutoFocus,\n    errorList: entries.map(([field, text]) => ({ text, href: href(field) }))",
           "confidence": "verbatim",
-          "note": "errorSummary.title is 'There is a problem'; the default link is the in-page anchor `#` plus the field name (kit.js:107).",
+          "note": "errorSummary.title is 'There is a problem'; the default link is the in-page anchor `#` plus the field name (kit.js:114).",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-049",
           "statement": "A page with no field errors shows no error summary.",
           "kind": "rule",
-          "ref": "src/server/app/shared/kit.js:127",
+          "ref": "src/server/app/shared/kit.js:134",
           "quote": "const entries = Object.entries(fieldErrors ?? {})\n  if (entries.length === 0) {\n    return null\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18179,7 +18336,7 @@
           "id": "repo-plantsfrontend-p13-050",
           "statement": "A page may point its error summary entries somewhere other than the field on the page, such as another page, and may leave the caret where it is instead of moving it to the summary when the trader was not just refused.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:109",
+          "ref": "src/server/app/shared/kit.js:124",
           "quote": "@param {boolean} [options.disableAutoFocus] - keep the caret where it is\n * instead of moving it to the summary. Set it on a page that renders the\n * summary without the user having just been refused.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18197,7 +18354,7 @@
           "id": "repo-plantsfrontend-p13-052",
           "statement": "A field that was answered wrongly shows its message against the field itself, as well as in the summary.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:138",
+          "ref": "src/server/app/shared/kit.js:145",
           "quote": "export const fieldError = (fieldErrors, field) =>\n  fieldErrors?.[field] ? { text: fieldErrors[field] } : undefined",
           "confidence": "verbatim",
           "note": "mechanism: turns the page's map of field key to message into the error-message parameter a GOV.UK form component takes.",
@@ -18236,7 +18393,7 @@
           "id": "repo-plantsfrontend-p13-057",
           "statement": "A page that sits outside every notification set, such as the sign-in error page, is shown in chrome whose Dashboard link goes to the site root, with no status strip.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:214",
+          "ref": "src/server/app/shared/kit.js:221",
           "quote": "export const serverWideBase = (title) => ({\n  layout: SERVER_WIDE_LAYOUT,\n  pageTitle: title,\n  homeUrl: '/',\n  journeyStrip: null,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18245,7 +18402,7 @@
           "id": "repo-plantsfrontend-p13-058",
           "statement": "A page that may or may not belong to a notification set is shown in the chrome of whichever set its URL falls under, and in the site-wide chrome when it falls under none.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:234",
+          "ref": "src/server/app/shared/kit.js:241",
           "quote": "const setId = setIdForPath(requestPath)\n  return setId\n    ? withSetContext(setId, () => base(title))\n    : serverWideBase(title)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18254,10 +18411,10 @@
           "id": "repo-plantsfrontend-p13-059",
           "statement": "A page of a notification is given the caption naming the section of the journey it belongs to, and a page the journey deliberately leaves uncaptioned shows none.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:268",
+          "ref": "src/server/app/shared/kit.js:275",
           "quote": "caption: journeySectionCaption(page?.id),",
           "confidence": "verbatim",
-          "note": "kit.test.js:27 holds all three cases: a captioned page, a page the journey leaves bare, and a page that supplies no identity at all.",
+          "note": "kit.test.js:38 holds all three cases: a captioned page, a page the journey leaves bare, and a page that supplies no identity at all.",
           "origin": "extract"
         },
         {
@@ -18274,7 +18431,7 @@
           "id": "repo-plantsfrontend-p13-061",
           "statement": "Every page of a notification carries a link to that notification's overview and the token that proves which version of the notification the trader is looking at.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:271",
+          "ref": "src/server/app/shared/kit.js:278",
           "quote": "hubHref: hasJourney ? hubPath(journeyId) : undefined,\n    journeyStrip: showJourneyStrip\n      ? journeyStrip(journey, { offerCancelAmend })\n      : null,\n    concurrencyToken: journey?.concurrencyToken ?? null,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18283,7 +18440,7 @@
           "id": "repo-plantsfrontend-p13-062",
           "statement": "When a trader saves a page after the notification has changed underneath them, the save is refused and the page is shown again with the stale-action banner, keeping any trail the URL carried.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:322",
+          "ref": "src/server/app/shared/kit.js:342",
           "quote": "const query = request.url.searchParams\n      query.set('staleAction', '1')\n      return h.redirect(`${request.path}?${query.toString()}`)",
           "confidence": "verbatim",
           "note": "kit.test.js:137 holds the redirect to `/notifications/journey-1/origin?from=notification-view&staleAction=1` and the single info log naming the notification id and the token posted.",
@@ -18293,37 +18450,37 @@
           "id": "repo-plantsfrontend-p13-064",
           "statement": "When the backend is briefly unavailable the page's own fallback is shown and the failure is logged once as a warning with the notification id and the error, and the page keeps working.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:294",
+          "ref": "src/server/app/shared/kit.js:302",
           "quote": "'Save failed on a recoverable backend error, fallback response sent'",
           "confidence": "verbatim",
-          "note": "kit.test.js:167 holds that a save that succeeds logs nothing, that a recoverable failure logs one warning carrying the error and answers with the fallback, that extra ids the page passes are logged beside the notification id, and that a stale token or any other error is passed on unlogged.",
+          "note": "kit.test.js:172 holds that a save that succeeds logs nothing, that a recoverable failure logs one warning carrying the error and answers with the fallback, that extra ids the page passes are logged beside the notification id, and that a stale token or any other error is passed on unlogged.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-065",
           "statement": "A date is asked for as a single text box ten characters wide, written as d/m/yyyy, shown through the Ministry of Justice date picker, with an optional hint and an optional earliest and latest date.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:399",
+          "ref": "src/server/app/shared/kit.js:407",
           "quote": "classes: 'govuk-input--width-10',\n    label: { text: label, classes: labelClasses },\n    hint: hint ? { text: hint } : undefined,\n    errorMessage: error ? { text: error } : undefined,\n    value: dateInputValue(value),\n    minDate,\n    maxDate,",
           "confidence": "verbatim",
-          "note": "kit.test.js:43 holds that supplied bounds and the value come through as d/m/yyyy text and that both bounds are left out when none are given.",
+          "note": "kit.test.js:54 holds that supplied bounds and the value come through as d/m/yyyy text and that both bounds are left out when none are given.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-066",
           "statement": "A date field's label is small by default and the page may ask for a larger one; its form group always carries the house date-picker class, followed by any extra classes the page passes.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:422",
+          "ref": "src/server/app/shared/kit.js:430",
           "quote": "formGroup: {\n      classes: ['app-date-picker', formGroupClasses].filter(Boolean).join(' ')\n    }",
           "confidence": "verbatim",
-          "note": "kit.test.js:64 pins the class alone and the class followed by the page's own, and kit.test.js:81 pins the medium and small label sizes.",
+          "note": "kit.test.js:75 pins the class alone and kit.test.js:81 the class followed by the page's own, and kit.test.js:92 pins the medium and small label sizes.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-067",
           "statement": "A date the trader typed is read back as its day, month and year when it is written as d/m/yyyy, comes back empty when the box was left blank, and is shown back to them unchanged when it is written any other way.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:357",
+          "ref": "src/server/app/shared/kit.js:365",
           "quote": "const match = /^(?<day>\\d{1,2})\\/(?<month>\\d{1,2})\\/(?<year>\\d{4})$/.exec(raw)\n  if (!match) {\n    return raw\n  }",
           "confidence": "verbatim",
           "note": "mechanism: turns the single date text box's posted string into the day, month and year parts the notification stores, and back again for display.",
@@ -18426,6 +18583,16 @@
           "quote": "export const TRAIL_PARAMETER = 'from'\nexport const TRAIL_SEPARATOR = ','",
           "confidence": "verbatim",
           "note": "trail.test.js:40 pins the built URL as `?x=1&from=overview%2Cscalars%2Citems`, joining a query string the href already had.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-078",
+          "statement": "A page sent to from elsewhere can be told which page to return to afterwards, carried in the URL as \"return\", and that instruction is honoured only when it names one of the pages the sending page allows.",
+          "kind": "rule",
+          "ref": "src/server/app/shared/trail.js:95",
+          "quote": "if (allowedSlugs.includes(marker)) {\n    return { honouredSlug: marker }\n  }",
+          "confidence": "verbatim",
+          "note": "trail.test.js:202 holds that no marker and an allowed marker log nothing, and an unallowed one is dropped and logged once at warn. Claimed as a weakness already closed: a URL cannot redirect the trader off the service.",
           "origin": "extract"
         },
         {
@@ -18820,6 +18987,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p13-119",
+          "statement": "The service's chrome copy tests hold the English status strip, phase banner, navigation, error page and save control wording exactly, the Welsh save controls and status strip words exactly, GOV.UK as the closing brand word in both languages, and the same keys in Welsh as in English.",
+          "kind": "constraint",
+          "ref": "src/server/app/shared/copy.test.js:25-124",
+          "quote": "it('Should close every page title with the GOV.UK brand word in both locales', () => {",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p13-120",
           "statement": "A page's Back link, or Save and continue, that carries no trail leaves the link unchanged, with no empty from parameter added.",
           "kind": "behaviour",
@@ -18830,53 +19006,133 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p13-033-m1",
-          "statement": "Every collecting page of a notification, registered through the shared page routes, requires a signed-in session; health, static assets and the stub sign-in routes do not.",
+          "id": "repo-plantsfrontend-p14-111",
+          "statement": "A set that is active but never registered a URL prefix is refused when anything asks for its base URL, with an error saying it has no registered mount; an active set that did register one answers with its own prefix.",
           "kind": "constraint",
-          "ref": "src/server/app/shared/kit.js:31, src/server/app/shared/kit.js:40, src/server/app/shared/kit.js:350",
-          "quote": "export const routeOptions = { auth: 'session' }",
+          "ref": "src/server/app/shared/set-context.js:67",
+          "quote": "throw new Error(`Set \"${setId}\" has no registered mount`)",
           "confidence": "verbatim",
-          "note": "pageRoutes uses pageRouteOptions, which spreads routeOptions. stub-sign-in.js, health/index.js and serve-static-files.js declare auth: false.",
-          "origin": "missed"
+          "note": "mechanism: resolves the URL prefix every path in paths.js is built on. set-context.test.js:84 and :95 hold both cases.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-112",
+          "statement": "Before any notification set has been mounted, anything that needs the current set fails with an error saying no set is mounted.",
+          "kind": "constraint",
+          "ref": "src/server/app/shared/set-context.js:56",
+          "quote": "`No set context — no active set, and ${\n        mounts.size === 0\n          ? 'no set is mounted'",
+          "confidence": "verbatim",
+          "note": "mechanism: resolves the current set id. set-context.test.js:49 holds the message 'No set context — no active set, and no set is mounted'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-113",
+          "statement": "Wrapping a set's routes in its set context keeps everything else each route declares: the other options an extension entry carries, an auth setting, a pre entry's assign name, and a route that declares its handler in options gains no second handler.",
+          "kind": "behaviour",
+          "ref": "src/server/app/shared/set-context.js:143",
+          "quote": "export const routeWithSetContext = (setId, route) => ({\n  ...route,\n  ...(route.options && { options: contextualOptions(setId, route.options) }),\n  ...(route.handler && { handler: contextualMethod(setId, route.handler) })\n})",
+          "confidence": "verbatim",
+          "note": "mechanism: rewrites a route's handler, options.handler, ext and pre so each runs in its set. set-context.test.js:220, :246, :303, :307 and :322 hold each case.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-114",
+          "statement": "The service lists the notification sets it has mounted in the order they were mounted.",
+          "kind": "behaviour",
+          "ref": "src/server/app/shared/set-context.js:18",
+          "quote": "export const mountedSetIds = () => [...mounts.keys()]",
+          "confidence": "verbatim",
+          "note": "mechanism: reads the mount registry. set-context.test.js:36 holds the order.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-115",
+          "statement": "The Welsh recoverable-error banner is titled \"Mae problem\" and reads \"Mae'n ddrwg gennym, mae problem gyda'r gwasanaeth. Mae eich atebion ar y dudalen hon wedi'u cadw. Rhowch gynnig arall arni ymhen ychydig funudau.\"",
+          "kind": "copy",
+          "ref": "src/server/app/shared/copy.cy.js:35",
+          "quote": "recoverableError: {\n    title: 'Mae problem',\n    body: \"Mae'n ddrwg gennym, mae problem gyda'r gwasanaeth. Mae eich atebion ar y dudalen hon wedi'u cadw. Rhowch gynnig arall arni ymhen ychydig funudau.\"\n  }",
+          "confidence": "verbatim",
+          "note": "Machine-draft Welsh (copy.cy.js:1); no page resolves it today.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-116",
+          "statement": "The Welsh stale-notification banner reads \"Cafodd yr hysbysiad hwn ei ddiweddaru ers i chi ei agor. Adolygwch y manylion a rhowch gynnig arall arni.\"",
+          "kind": "copy",
+          "ref": "src/server/app/shared/copy.cy.js:46",
+          "quote": "body: 'Cafodd yr hysbysiad hwn ei ddiweddaru ers i chi ei agor. Adolygwch y manylion a rhowch gynnig arall arni.'",
+          "confidence": "verbatim",
+          "note": "Its title, 'Mae’r hysbysiad wedi cael ei ddiweddaru', is in repo-plantsfrontend-p13-103.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-117",
+          "statement": "The Welsh notification-action confirmations read \"Hysbysiad wedi'i gopïo\" / \"Mae hysbysiad drafft newydd wedi cael ei greu.\" for a copy and \"Hysbysiad wedi'i ddileu\" / \"Mae'r hysbysiad wedi cael ei ddileu.\" for a delete.",
+          "kind": "copy",
+          "ref": "src/server/app/shared/copy.cy.js:50",
+          "quote": "successTitle: \"Hysbysiad wedi'i gopïo\",\n      successBody: 'Mae hysbysiad drafft newydd wedi cael ei greu.'",
+          "confidence": "verbatim",
+          "note": "Delete wording at copy.cy.js:58-59: successTitle \"Hysbysiad wedi'i ddileu\", successBody \"Mae'r hysbysiad wedi cael ei ddileu.\"",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-118",
+          "statement": "A page of a notification set is drawn in the layout the set's journey names, while a page outside every set is drawn in the shared layout itself.",
+          "kind": "behaviour",
+          "ref": "src/server/app/shared/kit.js:213, src/server/app/shared/kit.js:273",
+          "quote": "export const SERVER_WIDE_LAYOUT = 'shared/layout.njk'",
+          "confidence": "verbatim",
+          "note": "mechanism: base() sets layout to journeyLayout() from the flow, serverWideBase() to shared/layout.njk. Which layout the high-risk plants journey names is outside this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-119",
+          "statement": "Every feature's Welsh copy, not only the shared copy, is a machine draft awaiting translator sign-off, and a parity test keeps each Welsh bundle the same shape as its English one.",
+          "kind": "constraint",
+          "ref": "src/server/app/shared/copy.js:6",
+          "quote": "Both locale bundles\n * exist and `copy-parity.test.js` keeps them structure-identical; every\n * `copy.cy.js` is machine-draft Welsh awaiting translator sign-off.",
+          "confidence": "verbatim",
+          "note": "copy-parity.test.js itself is outside this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-120",
+          "statement": "A date field's id and name are both the field's own key, so its label and any error summary link point at it by that key.",
+          "kind": "data",
+          "ref": "src/server/app/shared/kit.js:420",
+          "quote": "id: name,\n    name,",
+          "confidence": "verbatim",
+          "note": "mechanism: dateField view model.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-121",
+          "statement": "A page may name its own place for Back to go when the URL carries no trail; with no trail Back goes there, or to the overview when the page names none, and nothing is logged.",
+          "kind": "behaviour",
+          "ref": "src/server/app/shared/trail.js:197",
+          "quote": "const fallbackHref = fallback ?? hubPath(journeyId)",
+          "confidence": "verbatim",
+          "note": "trail.test.js:133 holds the page's own fallback with an empty log; trail.test.js:142 the overview.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p14-122",
+          "statement": "The shared slice does not show which page renders the sign-in failure copy, the error-page copy or the notification-action copy: those keys are defined here and rendered from files outside src/server/app/shared.",
+          "kind": "copy",
+          "ref": "src/server/app/shared/copy.en.js:25-60",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked in every file of src/server/app/shared/. copy.test.js:87 says the error-page messages serve 'the catch-all', and repo-plantsfrontend-p13-092 notes the list page renders the notification actions; the sign-in failure page and the catch-all live outside this part's slice.",
+          "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p13-069-m1",
-          "statement": "Dashboard is marked as the current navigation item on every page of a notification (its overview and each of its pages), as well as on the notification list, because every path under the set's /notifications counts as the dashboard section.",
+          "statement": "Dashboard stays marked as the current navigation item on every page inside a notification, not only on the notification list, because every path under the set's /notifications/ counts as the dashboard section; a path that merely begins with the word, such as /notificationsomething, does not.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/paths.js:17, src/config/nunjucks/context/context.js:40",
-          "quote": "path.startsWith(`${createPath()}/`)",
+          "ref": "src/server/app/shared/paths.js:17-20",
+          "quote": "path === createPath() ||\n  path.startsWith(`${createPath()}/`)",
           "confidence": "verbatim",
-          "note": "mechanism: decides from the request path which navigation item is active. context.js's JSDoc says a notification page is in the dashboard's section; outside every set nothing is active.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p13-075-m1",
-          "statement": "A dropped trail is logged at warn with the message \"Trail not recognised, trail dropped\", carrying the notification id, the route, the trail received and where Back fell back to. A refused return marker is logged at warn with \"Return marker not recognised, marker dropped\", carrying the notification id, the route and the value received.",
-          "kind": "non-functional",
-          "ref": "src/server/app/shared/trail.js:60-69, src/server/app/shared/trail.js:103-110",
-          "quote": "'Trail not recognised, trail dropped'",
-          "confidence": "verbatim",
-          "note": "trail.js:109 holds the second message, 'Return marker not recognised, marker dropped'. trail.test.js:161-170 and :232-240 pin both messages and their fields.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p13-078-m1",
-          "statement": "A page can be sent a 'return' marker naming the page to go back to afterwards. The page that reads the marker names the slugs it accepts, and it honours the marker only when it names one of them. Any other value is dropped.",
-          "kind": "rule",
-          "ref": "src/server/app/shared/trail.js:86-112",
-          "quote": "@param {string[]} allowedSlugs - the page slugs the marker may name.",
-          "confidence": "verbatim",
-          "note": "Corrects p13-078, which says the sending page owns the allow-list. trail.test.js:202-241 holds an allowed marker honoured and any other value, such as '//evil.example', refused. Claimed as a weakness already closed: a URL cannot send the trader off the service.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p13-083-m1",
-          "statement": "Anything that asks for the active set's URL prefix fails with an error when that set never registered a mount.",
-          "kind": "constraint",
-          "ref": "src/server/app/shared/set-context.js:67-74",
-          "quote": "throw new Error(`Set \"${setId}\" has no registered mount`)",
-          "confidence": "verbatim",
-          "note": "mechanism: resolves the set base every path in paths.js is built on. set-context.test.js:95-103 holds it.",
+          "note": "config/nunjucks/context/context.test.js:271-283 holds the dashboard marked at <base>/notifications/abc-123/origin and nothing marked at <base>/notificationsomething.",
           "origin": "missed"
         }
       ]
@@ -18889,6 +19145,36 @@
       "slug": "repo-tests",
       "everyArea": false,
       "claims": [
+        {
+          "id": "repo-tests-p1-213",
+          "statement": "A search box built on the accessible autocomplete is described to assistive technology as \"When autocomplete results are available use up and down arrows to review and enter to select. Touch device users, explore by touch or with swipe gestures.\"",
+          "kind": "copy",
+          "ref": "domain/shared/constants/type-ahead.ts:1-2",
+          "quote": "'When autocomplete results are available use up and down arrows to review and enter to select. Touch device users, explore by touch or with swipe gestures.'",
+          "confidence": "verbatim",
+          "note": "Not asserted by any spec in this part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-214",
+          "statement": "An autocomplete search box's search button is GOV.UK blue, rgb(29, 112, 184), with a white search icon drawn from a mask image.",
+          "kind": "non-functional",
+          "ref": "page-objects/shared/type-ahead-checks.ts:15-20 with domain/shared/constants/type-ahead.ts:4-5",
+          "quote": "await expect(typeAhead.searchButton).toHaveCSS('background-color', GOVUK_BLUE);\n  await expect.poll(() => typeAhead.searchIconBackgroundColour()).toBe(WHITE);",
+          "confidence": "verbatim",
+          "note": "A shared check; none of this part's eight specs calls it (see claim 016).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-215",
+          "statement": "An autocomplete's search button is hidden from assistive technology and skipped by Tab, and clicking it only focuses the search box without leaving the page.",
+          "kind": "non-functional",
+          "ref": "page-objects/shared/type-ahead-checks.ts:22-36",
+          "quote": "await expect(typeAhead.searchButton).toHaveAttribute('aria-hidden', 'true');\n  await expect(typeAhead.searchButton).not.toHaveAttribute('tabindex');",
+          "confidence": "verbatim",
+          "note": "A shared check; none of this part's eight specs calls it.",
+          "origin": "extract"
+        },
         {
           "id": "repo-tests-p6-067",
           "statement": "Opening the animals notification dashboard while signed out lands the user on the sign-in page.",
@@ -18913,7 +19199,7 @@
           "id": "repo-tests-p6-069",
           "statement": "Signing in with valid credentials lands the user on the animals dashboard at /live-animals, headed \"Import notification service\".",
           "kind": "behaviour",
-          "ref": "tests/animals/e2e/features/auth.spec.ts:19-23 (\"allows signing into the notification dashboard\"), page-objects/animals/dashboard-page.ts:14-18, page-objects/shared/sets.ts:2",
+          "ref": "tests/animals/e2e/features/auth.spec.ts:19-23 (\"allows signing into the notification dashboard\"), page-objects/animals/dashboard-page.ts:13-17, page-objects/shared/sets.ts:2",
           "quote": "await pages.signIn.signIn();\n    await expect(pages.page).toHaveURL(animalsPages.dashboard.expectedUrl);\n    await expect(animalsPages.dashboard.heading).toBeVisible();",
           "confidence": "verbatim",
           "note": "Tagged { tag: ['@smoke', '@cross-browser'] }. The dashboard's address is the live animals set base, '/live-animals'.",
@@ -18935,6 +19221,16 @@
           "ref": "tests/animals/e2e/features/auth.spec.ts:31-35 (\"displays an error message when signing in with invalid password\")",
           "quote": "await pages.signIn.signIn({ password: 'invalid' });\n    await expect(pages.page).toHaveURL(pages.signIn.expectedUrl);\n    await expect(pages.signIn.errorSummary).toContainText('Enter a valid 10-digit customer reference number (CRN) and password');",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p6-113",
+          "statement": "No test in this slice proves the sign-in error for an empty user id or an empty password, only for values that are present but invalid.",
+          "kind": "copy",
+          "ref": "tests/animals/e2e/features/auth.spec.ts:25-35",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Both error tests pass the literal 'invalid'. Whether a blank field gives the same message, or names the missing field, is unproven in this part.",
           "origin": "extract"
         },
         {
@@ -18999,7 +19295,7 @@
           "id": "repo-tests-p6-078",
           "statement": "The dashboard starts a notification from a button reading \"Start a new notification\", which opens the origin page of a new notification with its reference in the address.",
           "kind": "behaviour",
-          "ref": "page-objects/animals/dashboard-page.ts:20-22; tests/animals/e2e/features/auth.spec.ts:71-72",
+          "ref": "page-objects/animals/dashboard-page.ts:19-21; tests/animals/e2e/features/auth.spec.ts:71-72",
           "quote": "await animalsPages.dashboard.btnCreateNewNotification.click();\n      referenceNumber = animalsPages.originOfImport.referenceNumberFromUrl();",
           "confidence": "verbatim",
           "origin": "extract"
@@ -19008,7 +19304,7 @@
           "id": "repo-tests-p6-079",
           "statement": "A failed sign-in shows a page headed \"Sorry, we are unable to sign you in.\" carrying a \"try again\" link, and signing in a second time from it either succeeds or raises the same failure.",
           "kind": "behaviour",
-          "ref": "page-objects/shared/auth/sign-in-error-page.ts:4, page-objects/shared/base-page.ts:190-202",
+          "ref": "page-objects/shared/auth/sign-in-error-page.ts:4, page-objects/shared/base-page.ts:191-212",
           "quote": "readonly headingName = 'Sorry, we are unable to sign you in.';",
           "confidence": "verbatim",
           "note": "mechanism: the suite retries once through the 'try again' link and throws 'Sign-in failed twice' if the error page comes back, so a single transient sign-in failure does not fail a test.",
@@ -19021,7 +19317,17 @@
           "ref": "page-objects/shared/auth/organisation-picker-page.ts:3-26",
           "quote": "/**\n * defra-id-stub's \"Choose your organisation\" screen, shown after sign-in only\n * for identities with more than one organisation (POST /organisations, radio\n * value keyed by sbi).\n */",
           "confidence": "verbatim",
-          "note": "Driven in this part by the organisation-scoped notification page test, which signs a second identity in with an explicit organisationSbi. Signing in without naming one, when the picker appears, raises 'Signed-in identity has more than one organisation but no organisationSbi was provided to select one.' (page-objects/shared/base-page.ts:239-249).",
+          "note": "Driven in this part by the organisation-scoped notification page test, which signs a second identity in with an explicit organisationSbi. Signing in without naming one, when the picker appears, raises 'Signed-in identity has more than one organisation but no organisationSbi was provided to select one.' (page-objects/shared/base-page.ts:247-257).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p6-114",
+          "statement": "No test in this slice drives the organisation picker as a journey of its own: no test signs in with the two-organisation identity, reads the picker's heading and options and then switches organisation.",
+          "kind": "behaviour",
+          "ref": "page-objects/shared/auth/organisation-picker-page.ts (whole file); tests/animals/e2e/features/auth.spec.ts (whole file)",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked through auth.spec.ts and organisation-scoped-notification-page.spec.ts: the picker is only passed through by naming an SBI up front, so its heading, its radio labels and what happens when a user picks the other organisation are unproven. The spec that does use it is proving scoping, not the picker.",
           "origin": "extract"
         },
         {
@@ -19032,6 +19338,26 @@
           "quote": "sarah: {\n    crn: '2100010102',\n    displayName: 'Sarah Plumber',\n    organisations: {\n      /** SBI for Gatwick Airport — needed when Sarah picks among multiple orgs. */\n      gatwickAirport: '110100101',\n      /** SBI for Farms Ltd, a different organisation from Andrew's Gatwick Airport. */\n      farmsLtd: '110100102',\n    },\n  },",
           "confidence": "verbatim",
           "note": "The CRNs and organisations mirror trade-imports-defra-id-stub's mock data. The sign-in password comes from the environment with a hard-coded fallback: [REDACTED].",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p6-105",
+          "statement": "The signed-in session is held in a cookie named sid, with per-service names ins-sid and plants-sid when the services run on the local stack.",
+          "kind": "integration",
+          "ref": "fixtures/auth-state.ts:21-41",
+          "quote": "export const AUTH_COOKIE_NAME = 'sid';\n\nconst LOCAL_STACK_HOSTS = ['localhost', '127.0.0.1', 'cdp-docker.test'];\n\nconst COMPOSE_AUTH_COOKIE_NAMES: Record<string, string> = { ins: 'ins-sid', plants: 'plants-sid' };",
+          "confidence": "verbatim",
+          "note": "The services share the localhost cookie domain but keep separate session-store prefixes, so a session minted against one is not valid against the others (fixtures/auth-state.ts:76-79).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p6-106",
+          "statement": "The animals service's landing page after sign-in is its dashboard at the service root.",
+          "kind": "behaviour",
+          "ref": "fixtures/auth-state.ts:64-73 (AUTH_TARGETS)",
+          "quote": "animals: { landingPath: '/', landingHeading: (page) => new AnimalsDashboardPage(page).heading },",
+          "confidence": "verbatim",
+          "note": "The INS service lands on /address-book instead, and animals-admin and plants on their own roots.",
           "origin": "extract"
         },
         {
@@ -19082,6 +19408,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p6-112",
+          "statement": "No test in this slice proves a refusal message body or problem detail for the organisation-scoped API refusals: only the status codes are asserted.",
+          "kind": "rule",
+          "ref": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts:14, :40-45; adapters/http/expect-api-refusal.ts:10-13",
+          "quote": "",
+          "confidence": "gap",
+          "note": "expectRefusalWith checks the error is a RestClientError and its status, and returns the error, but neither organisation-scoping test reads anything from it. What the API says in the body of a 403 or 404 is unproven here.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p6-087",
           "statement": "A signed-in user of another organisation who opens a notification's page by its address is shown the 404 Page not found page.",
           "kind": "rule",
@@ -19107,7 +19443,17 @@
           "ref": "tests/animals/e2e/features/organisation-scoped-notification-page.spec.ts:11-18",
           "quote": "const sarahsContext = await browser.newContext({ storageState: COLD_START });\n    try {\n      const sarahsPages = createAnimalsPages(await sarahsContext.newPage());\n      await sarahsPages.overview.open(reference, {\n        userId: users.sarah.crn,\n        organisationSbi: users.sarah.organisations.farmsLtd,\n      });",
           "confidence": "verbatim",
-          "note": "Signing in as another user from an already-signed-in context is refused by the suite with a message telling the author to start cold instead (page-objects/shared/base-page.ts:224-237).",
+          "note": "Signing in as another user from an already-signed-in context is refused by the suite with a message telling the author to start cold instead (page-objects/shared/base-page.ts:232-245).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p6-115",
+          "statement": "No test in this slice proves that another organisation's user is refused a notification's view page as well as its Overview page.",
+          "kind": "rule",
+          "ref": "tests/animals/e2e/features/organisation-scoped-notification-page.spec.ts:14-22",
+          "quote": "",
+          "confidence": "gap",
+          "note": "The one UI scoping test opens the Overview address of a started draft. Whether the notification-view, declaration, cancel-amend and delete addresses refuse the same way is covered only on the API, by status code.",
           "origin": "extract"
         },
         {
@@ -19130,46 +19476,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p6-112",
-          "statement": "No test in this slice proves a refusal message body or problem detail for the organisation-scoped API refusals: only the status codes are asserted.",
-          "kind": "rule",
-          "ref": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts:14, :40-45; adapters/http/expect-api-refusal.ts:10-13",
-          "quote": "",
-          "confidence": "gap",
-          "note": "expectRefusalWith checks the error is a RestClientError and its status, and returns the error, but neither organisation-scoping test reads anything from it. What the API says in the body of a 403 or 404 is unproven here.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p6-113",
-          "statement": "No test in this slice proves the sign-in error for an empty user id or an empty password, only for values that are present but invalid.",
-          "kind": "copy",
-          "ref": "tests/animals/e2e/features/auth.spec.ts:25-35",
-          "quote": "",
-          "confidence": "gap",
-          "note": "Both error tests pass the literal 'invalid'. Whether a blank field gives the same message, or names the missing field, is unproven in this part.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p6-114",
-          "statement": "No test in this slice drives the organisation picker as a journey of its own: no test signs in with the two-organisation identity, reads the picker's heading and options and then switches organisation.",
-          "kind": "behaviour",
-          "ref": "page-objects/shared/auth/organisation-picker-page.ts (whole file); tests/animals/e2e/features/auth.spec.ts (whole file)",
-          "quote": "",
-          "confidence": "gap",
-          "note": "Looked through auth.spec.ts and organisation-scoped-notification-page.spec.ts: the picker is only passed through by naming an SBI up front, so its heading, its radio labels and what happens when a user picks the other organisation are unproven. The spec that does use it is proving scoping, not the picker.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p6-115",
-          "statement": "No test in this slice proves that another organisation's user is refused a notification's view page as well as its Overview page.",
-          "kind": "rule",
-          "ref": "tests/animals/e2e/features/organisation-scoped-notification-page.spec.ts:14-22",
-          "quote": "",
-          "confidence": "gap",
-          "note": "The one UI scoping test opens the Overview address of a started draft. Whether the notification-view, declaration, cancel-amend and delete addresses refuse the same way is covered only on the API, by status code.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-tests-p14-078",
           "statement": "One browser can hold signed-in sessions for the animals, INS and plants services at the same time, and reopening each service's home needs no further sign-in.",
           "kind": "rule",
@@ -19185,7 +19491,7 @@
           "ref": "fixtures/auth-state.ts:21-41, asserted at tests/ins/e2e/features/cross-service-sessions.spec.ts:45-52",
           "quote": "const COMPOSE_AUTH_COOKIE_NAMES: Record<string, string> = { ins: 'ins-sid', plants: 'plants-sid' };",
           "confidence": "verbatim",
-          "note": "The suite's own words: 'The services share the localhost cookie domain but keep separate session-store prefixes, so a sid minted against one is a cache miss against the others.' (auth-state.ts:76-77)",
+          "note": "The suite's own words: 'The services share the localhost cookie domain but keep separate session-store prefixes, so a sid minted against one is a cache miss against the others.' (auth-state.ts:77-78)",
           "origin": "extract"
         },
         {
@@ -19219,7 +19525,7 @@
           "id": "repo-tests-p14-083",
           "statement": "A signed-in identity belonging to more than one organisation is asked 'Choose your organisation' and picks one by its SBI before reaching the service.",
           "kind": "behaviour",
-          "ref": "page-objects/shared/auth/organisation-picker-page.ts:3-26, with page-objects/shared/base-page.ts:239-249",
+          "ref": "page-objects/shared/auth/organisation-picker-page.ts:3-26, with page-objects/shared/base-page.ts:247-257",
           "quote": "defra-id-stub's \"Choose your organisation\" screen, shown after sign-in only\n * for identities with more than one organisation (POST /organisations, radio\n * value keyed by sbi).",
           "confidence": "verbatim",
           "note": "Driven in this slice by the organisation-scoped dashboard test, which signs in as Sarah Plumber and picks Farms Ltd (repo-tests-p14-105); every other INS spec here runs as the default single-organisation identity.",
@@ -19229,7 +19535,7 @@
           "id": "repo-tests-p14-084",
           "statement": "A failed sign-in shows a page offering a 'try again' link, and the suite treats a second failure as unrecoverable.",
           "kind": "behaviour",
-          "ref": "page-objects/shared/base-page.ts:191-202",
+          "ref": "page-objects/shared/base-page.ts:191-212",
           "quote": "throw new Error(`Sign-in failed twice: \"${new SignInErrorPage(this.page).headingName}\" was shown again after trying again.`);",
           "confidence": "verbatim",
           "note": "mechanism: the suite's own sign-in retry, over the sign-in error page's 'try again' link.",
@@ -19259,41 +19565,40 @@
           "id": "repo-tests-p14-087",
           "statement": "Only the session cookie is carried between a worker's tests: the journey state cookie is dropped, so each test starts with a signed-in user and no part-answered notification.",
           "kind": "rule",
-          "ref": "fixtures/auth-state.ts:153-160",
+          "ref": "fixtures/auth-state.ts:154-161",
           "quote": "/** The yar `session` cookie carries per-user journey state that would bleed across a worker's tests. */",
           "confidence": "verbatim",
           "note": "mechanism: the suite's own session reuse, not service behaviour.",
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p14-088",
-          "statement": "Every INS page carries the same service navigation: Home, About, Address book and Dashboard links, the signed-in user's email, and a 'Log out' link.",
-          "kind": "behaviour",
-          "ref": "page-objects/shared/base-page.ts:53-75",
-          "quote": "get linkSignOut(): Locator {\n    return this.page.getByRole('link', { name: 'Log out', exact: true });\n  }\n\n  get linkAddressBook(): Locator {\n    return this.page.getByRole('link', { name: 'Address book', exact: true });\n  }\n\n  get linkDashboard(): Locator {\n    return this.page.getByRole('link', { name: 'Dashboard', exact: true });\n  }",
-          "confidence": "inferred",
-          "note": "Follows because the shared base page every INS page extends exposes these as page-wide controls; of them, only the Dashboard link is asserted by a test in this slice (repo-tests-p14-054).",
+          "id": "repo-tests-p14-113",
+          "statement": "The Government Gateway sign-in page asks for a 'Government Gateway user ID' and a 'Password', submitted with a 'Sign in' button.",
+          "kind": "copy",
+          "ref": "page-objects/shared/auth/sign-in-page.ts:15-25",
+          "quote": "return this.page.getByRole('textbox', { name: 'Government Gateway user ID' });\n  }\n\n  get inputPassword(): Locator {\n    return this.page.getByRole('textbox', { name: 'Password' });\n  }\n\n  get btnSignIn(): Locator {\n    return this.page.getByRole('button', { name: 'Sign in' });",
+          "confidence": "verbatim",
+          "note": "Driven by every spec in this slice that signs in; the page is the Defra ID stub's, not a trade imports service's.",
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p6-079-m1",
-          "statement": "The sign-in failure page is what the service shows when its sign-in callback receives an invalid code and state.",
-          "kind": "behaviour",
-          "ref": "page-objects/shared/auth/sign-in-error-page.ts:12-15 (openUnauthorised)",
-          "quote": "await this.page.goto('/auth/sign-in-oidc?code=invalid&state=invalid');\n    await this.heading.waitFor();",
-          "confidence": "inferred",
-          "note": "The page object opens the callback with invalid values and waits for the 'Sorry, we are unable to sign you in.' heading, so the suite holds that page to be the callback's failure response. No test in this part calls openUnauthorised.",
-          "origin": "missed"
+          "id": "repo-tests-p14-114",
+          "statement": "On the 'Choose your organisation' page each organisation is a radio option whose label ends with 'SBI <number>', and the choice is confirmed with a 'Continue' button.",
+          "kind": "copy",
+          "ref": "page-objects/shared/auth/organisation-picker-page.ts:11-26",
+          "quote": "return this.page.getByRole('radio', { name: new RegExp(`SBI ${sbi}$`) });\n  }\n\n  get btnContinue(): Locator {\n    return this.page.getByRole('button', { name: 'Continue' });",
+          "confidence": "verbatim",
+          "origin": "extract"
         },
         {
-          "id": "repo-tests-p14-083-m1",
-          "statement": "On the organisation picker, each organisation is a radio option whose label ends 'SBI <number>', and the user confirms with a 'Continue' button.",
-          "kind": "copy",
-          "ref": "page-objects/shared/auth/organisation-picker-page.ts:15-26",
-          "quote": "return this.page.getByRole('radio', { name: new RegExp(`SBI ${sbi}$`) });",
-          "confidence": "verbatim",
-          "note": "Driven by the organisation-scoped dashboard test when Sarah Plumber picks Farms Ltd.",
-          "origin": "missed"
+          "id": "repo-tests-p14-115",
+          "statement": "A signed-in identity with more than one organisation cannot reach a service without choosing one: the suite stops a test that signs in as such an identity without naming an organisation.",
+          "kind": "rule",
+          "ref": "page-objects/shared/base-page.ts:247-257",
+          "quote": "throw new Error('Signed-in identity has more than one organisation but no organisationSbi was provided to select one.');",
+          "confidence": "inferred",
+          "note": "mechanism: the suite's own sign-in helper over the organisation picker. Follows because the helper treats the picker appearing with no organisation given as a failure, so the picker is held to stand between sign-in and the service.",
+          "origin": "extract"
         }
       ]
     },

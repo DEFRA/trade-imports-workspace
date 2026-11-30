@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 12, the transporter list and choosing a transporter. Read in full: transport/page.js (page ids, slugs and maturity), transporters/ (transporters.controller.js, rows.js, transporters.njk, _cells.njk, validate.js, transporter-record.js; *.test.js unit tests skipped as the partition says), transporter-add/ (transporter-add.controller.js, transporter-add.njk), transporter-add-session.js (flow-only keys transporterTypeChosen, transporterAddInProgress, justAddedTransporterName, transporterTypeRestart), own-transporter-type.js (the details-form guard that redirects to the type question), test-support.js (shared unit-test helpers for the guard, cancel, refused-save memory and Change-link trail), copy/copy.en.js and copy/copy.cy.js (transporters and transporterAdd keys only), fit/transporters.fit.spec.js (all 1508 lines; details-form tests left to part 13) and src/client/javascripts/components/transporter-filter.js (the in-page filter). Pages covered: the transporter list at /notifications/{journeyId}/transporters (H1 'Transporter details', intro, authorisation guidance, 'Select a transporter' heading, search box, Add a transporter button, seven-column table with radio, name, address, approval number, type, status tag and View details link to the INS address book, count announcer, no-matches line, success banner after an add, Save and continue with return controls, two validation messages) and the transporter type question at /notifications/{journeyId}/transporters/add (H1 'Choose a transporter type', caption 'Add a new transporter', duplicate warning, Private and Commercial radios, one validation message, Continue only, routes to the private and commercial details forms). There is no separate add-transporter choice page: the Add a transporter button goes straight to the type question, recorded as an inferred claim. The list has no paging and no change or remove controls, recorded as inferred claims. The source matches the earlier extract line for line, so every kept id still holds; new claims 094-104 add the restart flag, out-of-list refusals, the clearing of the chosen type on save, the no-JS search keeping a pick, the filter's on-load and guard behaviour, the Back link and the radio style.",
+  "structure": "Part 12, the transporter list and choosing a transporter. Read in full: features/transport/transporters/ (transporters.controller.js, rows.js, transporter-record.js, validate.js, transporters.njk, _cells.njk; the *.test.js unit tests left out as the partition says), features/transport/transporter-add/ (transporter-add.controller.js, transporter-add.njk), transporter-add-session.js, own-transporter-type.js, test-support.js, page.js, copy/copy.en.js and the matching transporters and transporterAdd branches of copy/copy.cy.js, fit/transporters.fit.spec.js (all 1508 lines), and src/client/javascripts/components/transporter-filter.js. None of these files changed between the earlier extract's commit and HEAD, so every earlier claim in this slice is kept under its id. Covered: the list page at /notifications/{journeyId}/transporters (H1 'Transporter details', section caption, introduction, authorisation guidance, the 'Select a transporter' heading, the search row with its search box and Add a transporter button, the seven-column table, each row's radio, cells, status tag and View details link to the INS address book, the no-matches line used as the empty state, the shown-count status region, filtering with JavaScript on and searching on the server with JavaScript off, no pagination, no change or remove controls, the pick validation and the no-longer-available check, what a pick saves, the one-shot success banner after an add, the recoverable-error path); the transporter type question at /notifications/{journeyId}/transporters/add (H1 'Choose a transporter type', 'Add a new transporter' caption, duplicate warning, Private and Commercial options with the Commercial hint, validation, routing to the private and commercial details forms, Back link, Continue alone, no journey strip, restart-blank rule). There is no separate add-transporter choice page: the type question is the only choice before a details form. Mechanism claims cover the flow-only session keys (transporterTypeChosen, transporterAddInProgress, justAddedTransporterName, transporterTypeRestart) and the own-type guard that sends a details form back to the type question. Fit-spec behaviours about the two details forms' own fields and validation are left to part 13.",
   "claims": [
     {
       "id": "repo-frontend-p1-041",
@@ -900,6 +900,58 @@
       "quote": "name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()",
       "confidence": "inferred",
       "note": "The example follows from the code; the source gives no example. Proper nouns after the first word lose their capitals, which a designer may not intend."
+    },
+    {
+      "id": "repo-frontend-p12-105",
+      "statement": "Opening the transporter list with nothing yet chosen shows no error: the 'pick one from the list' rule is only applied when the trader saves, and on opening the page only checks that an already-saved pick is still available.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/validate.js:33-46, transporters/transporters.controller.js:141-147",
+      "quote": "const fields = (_values, context = {}) =>\n  context.stored\n    ? compose()\n    : compose(\n        requiredOneOf(",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p12-106",
+      "statement": "A refused save on the transporter list, and a refused answer on the transporter type question, both come back with HTTP status 400 Bad Request.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js:188-193, transporter-add/transporter-add.controller.js:89-98",
+      "quote": "return render(request, h, journey, values, { errors }).code(\n      HTTP_STATUS_BAD_REQUEST\n    )",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p12-107",
+      "statement": "The browser tab title of the transporter list is built from its heading 'Transporter details', and that of the type question from 'Choose a transporter type', in the service's '<heading> - Import notification service - GOV.UK' pattern.",
+      "kind": "copy",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js:63, transporter-add/transporter-add.controller.js:42, fit/transporters.fit.spec.js:896-898",
+      "quote": "...kit.base(copy.title, {",
+      "confidence": "inferred",
+      "note": "It follows because both pages pass their title to kit.base, the same call the private details form uses, and the fit spec proves that form's tab reads '<title> - Import notification service - GOV.UK'. The spec does not assert the tab title of the list or the type question themselves."
+    },
+    {
+      "id": "repo-frontend-p12-108",
+      "statement": "Cancelling an add after typing a name leaves the transporter already chosen still ticked on the list, and no half-typed transporter appears on it.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1351-1371",
+      "quote": "test('keeping the stored type: leaves the chosen transporter alone and returns to the dashboard with no error'",
+      "confidence": "verbatim",
+      "note": "The cancel control itself belongs to the details forms (part 13); this claim is what the list shows afterwards."
+    },
+    {
+      "id": "repo-frontend-p12-109",
+      "statement": "On the list, the search button and the Save and continue button submit the same form, told apart by the value of the action they send: 'search' narrows the list, 'save' saves the pick.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js:44, :174, transporters/transporters.njk:101-105, src/client/javascripts/components/transporter-filter.js:42-44",
+      "quote": "primary: { text: sharedCopy.saveActions.saveAndContinue, name: \"action\", value: \"save\" },",
+      "confidence": "verbatim",
+      "note": "mechanism: the search button's own name and value come from the shared submitted-search macro, outside this slice; the client filter finds it as button[name=\"action\"][value=\"search\"]."
+    },
+    {
+      "id": "repo-frontend-p12-110",
+      "statement": "When the browser filter narrows a list that opened with a term already in the box, it does not announce the shown count; the count is announced only after the trader types or presses the search button.",
+      "kind": "behaviour",
+      "ref": "src/client/javascripts/components/transporter-filter.js:64-78",
+      "quote": "if (searchBox.value) {\n      filter()\n    }\n    searchBox.addEventListener('input', filterAndAnnounce)",
+      "confidence": "verbatim",
+      "note": "mechanism: the load-time call is filter(), not filterAndAnnounce(), so the status region stays empty until the first input or click."
     }
   ]
 }

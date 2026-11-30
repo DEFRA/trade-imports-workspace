@@ -2,44 +2,63 @@
   "area": "whole-journeys",
   "rows": [
     {
-      "title": "End-to-end proof: a germinal products notification for bovine semen, from create to submitted",
-      "detail": "Every whole journey the tests walk today is a live animals one, so nothing proves the germinal products set end to end. A germinal products notification starts on its own origin page, with no notification type question, and runs through its own opening run: it has no Additional details step, keeps each species' total gross weight on Commodity details, and asks Transit countries only for rail or road. This row walks a bovine semen notification through that run in the animals test project, checks the overview once every task is done, checks the review shows the answers given and checks the confirmation shows the reference.",
+      "title": "A complete live animals notification's opening run ends on its overview, and the poultry-by-rail transit walk reaches submitted",
+      "detail": "Once every task is complete, Save and continue on Consignment addresses opens the notification's overview, where every task row reads Complete and 'Review and submit' opens the review. An incomplete notification still ends its opening run on the draft review that names what is outstanding. With that end of run in place, the overland transit shape (chicken by rail, Transit with a port of exit and destination country, transit through Belgium then France) is walked from create to submitted in the tests repo, which today stops it at the review because the stubbed reference data refuses Continue for that commodity.",
       "acceptanceCriteria": [
-        "A spec in the animals test project's germinal products folder, under tests/animals/e2e/germinal-products, walks a germinal products notification for bovine semen from create to submitted, travelling by road. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062; trace:prototype-dr2-1 trace-prototype-dr2-1-p14-005; repo:tests repo-tests-p8-152)",
-        "Starting a germinal products notification from the germinal products set opens the 'Origin of the import' page straight away, with no notification type question before it. (trace:prototype-dr2-1 trace-prototype-dr2-1-p14-004; prototype:dr2-1-specs prototype-dr2-1-specs-p6-003; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-009)",
-        "From the origin page onward the walked notification is a germinal products one: its review shows 'Certified for' reading 'Germinal products'. (trace:prototype-dr2-1 trace-prototype-dr2-1-p14-004; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-011)",
-        "In the road walk, 'Save and continue' takes the notification through 'Origin of the import', 'What are you importing?', 'Main import reason', 'Commodity details', 'Identification details', 'Arrival details', 'Transit countries', 'Transport details', 'Upload documents' and 'Consignment addresses', in that order. (trace:prototype-dr2-1 trace-prototype-dr2-1-p14-005; prototype:dr2-1-specs prototype-dr2-1-specs-p6-022; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004)",
-        "In the walk the total gross weight is entered in the bovine semen species block on 'Commodity details', with the species' quantity and number of packages, and 'Save and continue' there opens 'Identification details'. (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004; prototype:dr2-1-specs prototype-dr2-1-specs-p6-019)",
-        "In the walk 'Save and continue' on a valid 'Identification details' page opens 'Arrival details'. (trace:prototype-dr2-1 trace-prototype-dr2-1-p14-006; prototype:dr2-1-specs prototype-dr2-1-specs-p6-030)",
-        "Once every task is done, the notification's overview lists 'Commodity details' then 'Identification details' in its goods section, and 'Arrival details', 'Transit countries' then 'Transport details' in its transport and arrival section, each reading 'Complete'. (trace:prototype-dr2-1 trace-prototype-dr2-1-p14-006; prototype:dr2-1-specs prototype-dr2-1-specs-p6-030; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004)",
-        "Before declaring, the walk checks the review page shows each answer it gave, the total gross weight against the bovine semen species included. (trace:prototype-dr2-1 trace-prototype-dr2-1-p14-005; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004)",
-        "Ticking the declaration and continuing submits the notification and opens 'Import notification submitted', a confirmation panel showing 'Your reference number' and the notification's reference. (trace:prototype-dr2-1 trace-prototype-dr2-1-p14-046; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062)",
-        "The walk runs in the animals test project under its existing browser configuration, with no new test project added. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062; repo:tests repo-tests-p8-152)"
+        "On a live animals notification whose every task is complete, Save and continue on Consignment addresses opens that notification's overview, headed 'Overview' (prototype:dr2-1-specs e2e/journeys.fit.spec.js:150-151; trace:prototype-dr2-1 cattle-air actions 142-144; repo:tests page-objects/animals/overview-page.ts:9-35)",
+        "On that overview every task row reads 'Complete' (trace:prototype-dr2-1 poultry-rail action 153; repo:tests tests/animals/e2e/journeys/poultry-rail-transit.spec.ts:10)",
+        "'Review and submit' on that overview opens the notification's review page (trace:prototype-dr2-1 poultry-rail action 153; repo:frontend fit/live-animals-journey.js:1664-1669)",
+        "On a live animals notification with a task still to do, Save and continue on Consignment addresses opens the draft review, which names what is outstanding (repo:frontend fit/live-animals-journey.js:1294-1310; repo:tests flows/animals/journey.ts:860-862)",
+        "The tests repo's whole-journey walks that save a complete notification's Consignment addresses land on the overview, and reach the review through 'Review and submit' (repo:tests tests/animals/e2e/journeys/save-and-continue.spec.ts:21-22; prototype:dr2-1-specs e2e/journeys.fit.spec.js:150-151)",
+        "A chicken consignment of 400 animals with no identifier, main import reason Transit with port of exit Holyhead Port and destination country Ireland, arriving at Port of Dover by rail, through Belgium then France, with the García Livestock Transport transporter, a certificate document, five parties and a CPH number, is walked from create to submitted in the tests repo (trace:prototype-dr2-1 poultry-rail actions 56-88 and 128-149; repo:tests flows/animals/journey.ts:948-984; repo:tests docs/animals-journey.md:47)",
+        "Continue on that poultry notification's review opens the declaration, and ticking the declaration and continuing shows the confirmation page with the notification's reference (trace:prototype-dr2-1 cattle-air actions 214-218; repo:tests docs/animals-journey.md:47)",
+        "Before submission, that poultry notification's review shows its main import reason card with the rows 'Main import reason', 'Port of exit' and 'Destination country', in that order, reading Transit, Holyhead Port and Ireland (repo:tests tests/animals/e2e/journeys/poultry-rail-transit.spec.ts:31-37; ruling:sam-2026-11-17 claim 1)",
+        "Before submission, that poultry notification's Arrival details card shows 'Belgium, France' against 'Countries that the consignment will travel through' (prototype:dr2-1-specs e2e/journeys.fit.spec.js:270; repo:tests tests/animals/e2e/journeys/poultry-rail-transit.spec.ts:40-42)",
+        "Before submission, that poultry notification's species block is headed for Gallus gallus and shows 400 as the number of animals (prototype:dr2-1-specs e2e/journeys.fit.spec.js:249-250,267; repo:tests tests/animals/e2e/journeys/poultry-rail-transit.spec.ts:25-27)"
       ],
-      "requirements": ["req-2902", "req-2903", "req-2917"],
+      "requirements": ["req-2909", "req-2916"],
       "sources": [
-        { "source": "trace:prototype-dr2-1", "ref": "trace germinal-products-bovine-semen actions 8-139, snapshot 228 (trace-prototype-dr2-1-p14-004, -p14-005, -p14-006, -p14-046)" },
-        { "source": "prototype:dr2-1-specs", "ref": "e2e/journeys.fit.spec.js:57-62, 97-102, 314-337; e2e/support/journey.js:169-179 (prototype-dr2-1-specs-p6-003, -p6-019, -p6-022, -p6-030)" },
-        { "source": "ruling:sam-2026-11-27", "ref": "claim 1 (ruling-sam-2026-11-27-p1-004)" },
-        { "source": "ruling:sam-2026-10-09", "ref": "claims 9, 11 and 62 (ruling-sam-2026-10-09-p1-009, -p1-011, -p1-062)" },
-        { "source": "repo:tests", "ref": "tests/animals/e2e/journeys (repo-tests-p8-152)" }
+        { "source": "trace:prototype-dr2-1", "ref": "cattle-air actions 142-144 and 214-218; poultry-rail actions 56-88, 128-149 and 153" },
+        { "source": "prototype:dr2-1-specs", "ref": "e2e/journeys.fit.spec.js:150-151, 249-250, 267, 270" },
+        { "source": "repo:frontend", "ref": "fit/live-animals-journey.js:1294-1310, 1664-1669" },
+        { "source": "repo:tests", "ref": "tests/animals/e2e/journeys/poultry-rail-transit.spec.ts; tests/animals/e2e/journeys/save-and-continue.spec.ts:21-22; flows/animals/journey.ts:860-862, 948-984; docs/animals-journey.md:47; page-objects/animals/overview-page.ts:9-35" },
+        { "source": "repo:stub", "ref": "src/main/resources/responses/mdmProductSpeciesResponses.json" },
+        { "source": "ruling:sam-2026-11-17", "ref": "claim 1" }
       ],
-      "repos": ["tests"],
-      "kind": "test",
+      "repos": ["stub", "frontend", "tests"],
+      "kind": "feat",
       "status": "todo",
-      "gate": null,
+      "gate": "Check the end of the opening run: a complete notification lands on the overview and an incomplete one still lands on the draft review; every whole-journey walk in the tests repo and the frontend's journey driver now passes through the overview.",
       "openQuestions": [],
-      "notes": "Combines three whole-journey slices that share one germinal walk: the germinal start on its origin page (req-2902), the germinal opening run and completed overview (req-2903) and the bovine semen walk to submitted (req-2917). This area's share of existing row inc-184, which also holds req-1899 from the germinal-products area; the combiner keeps inc-184's id, theme germinal-products, repos and dependsOn. req-2903's statement still names a Total gross weight step and overview row; c-461 and c-486, both settled by precedence on the 27 November ruling, keep the weight per species on Commodity details with no separate page and no overview row, so the criteria follow them and inc-184's open question on c-461 is dropped as settled. 'Labelled Germinal products' is read as the certified-for value every germinal draft carries from creation. A proof row, tests only: the pages it walks are built by the germinal rows it depends on, so it is observable once they land, locally and in CI. The tests folders it creates do not exist yet and fall in no split-off theme's touches.",
+      "notes": "Combines two slices that share the same set-up: where the opening run ends (req-2909, decided by c-517 precedence: complete goes to the overview, incomplete keeps the draft review) and the poultry-by-rail transit walk taken on to submission (req-2916). Both rewrite the tests repo's whole-journey walks and the frontend's journey driver at the same step, so building them apart would change the same walk helpers twice. Where Save and continue lands after the last answer page is decided in the shared navigation kit (frontend:src/server/app/shared/kit.js, nextTarget falls back to the review today), which the closed journey-foundation theme owned; the germinal products set on its split branch shares that kit, so it inherits the change when it next takes main. The poultry walk is refused at the review today because the MDM stub serves no species page for its commodity (repo-tests-p8-086); the plan stage confirms whether the fix sits in the stub's species responses or in the frontend's species lookup before building. The k6 journey walker opens the review by its own path and is not affected; the plan stage checks it. 'Port of exit' wording and the three-row transit card already exist; they are criteria here because the walk to submission must keep them.",
       "touches": [
-        "tests:tests/animals/e2e/germinal-products",
-        "tests:page-objects/germinal-products"
+        "frontend:src/server/app/shared/kit.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/fit",
+        "stub:src/main/resources/responses/mdmProductSpeciesResponses.json",
+        "tests:tests/animals/e2e/journeys/poultry-rail-transit.spec.ts",
+        "tests:tests/animals/e2e/journeys/save-and-continue.spec.ts",
+        "tests:page-objects/shared/journey-checks.ts"
       ],
       "shared": [
-        "tests:page-objects/shared/sets.ts"
+        "frontend:fit/live-animals-journey.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/flow",
+        "tests:flows/animals/journey.ts",
+        "tests:docs/animals-journey.md"
       ],
-      "existingRow": "inc-184"
+      "existingRow": null
     }
   ],
   "unobservable": [],
-  "splitOff": []
+  "splitOff": [
+    {
+      "requirement": "req-2364",
+      "theme": "germinal-products",
+      "why": "It changes the germinal products notification's view header, under frontend:src/server/app/sets/germinal-products, which theme germinal-products owns; that set exists only on its split branch."
+    },
+    {
+      "requirement": "req-2365",
+      "theme": "germinal-products",
+      "why": "Its live animals and plants halves are already met on main: both view headers render 'Amend this notification' as a link to the amend confirmation page, outside the Copy as new form, and confirming there starts the amendment. The work left is the germinal products view header, under frontend:src/server/app/sets/germinal-products, which theme germinal-products owns."
+    }
+  ]
 }

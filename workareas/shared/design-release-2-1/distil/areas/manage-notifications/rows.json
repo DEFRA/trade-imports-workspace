@@ -2,13 +2,157 @@
   "area": "manage-notifications",
   "rows": [
     {
+      "title": "The amend confirmation page asks 'Amend this notification?' with a summary of the notification and 'Yes, amend' or 'No, cancel', and plants' amend review offers Delete",
+      "detail": "A trader who chooses Amend on a submitted notification, from its view header or its card in the notification list, lands on a confirmation page before anything changes. The page now carries the design's wording: the question 'Amend this notification?' as its title and heading, a summary that names the notification, a 'Yes, amend' button and a 'No, cancel' link back to the view. The summary rows read the same way as on the delete page: the commodity with its species' Latin names, the number of animals in live animals, plants' own reference, commodity, quantity and origin, and 'Not applicable' for a row with no value. The page is built the same in live animals, plants and the germinal products copy of live animals, with Welsh for every changed string. In the same pass plants' amend review gains the warning-styled Delete that live animals already offers, so a trader can delete a notification while amending it in either service. The plants feature tests, the end-to-end suite's amend page object and the k6 amendment journey follow the new pages.",
+      "acceptanceCriteria": [
+        "In live animals, 'Amend this notification' on a submitted notification's view page and the Amend action on its card in the notification list each open the amend confirmation page, whose page title and level-1 heading read 'Amend this notification?', and the notification stays Submitted until the trader confirms (prototype:dr2-1-source prototype-dr2-1-source-p12-126, prototype-dr2-1-source-p12-130; prototype:dr2-1-specs prototype-dr2-1-specs-p7-089; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-047; ruling:ian-2026-11-25b ruling-ian-2026-11-25b-p1-007; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-025; repo:frontend repo-frontend-p7-171, repo-frontend-p7-174)",
+        "In the high-risk plants frontend, 'Amend this notification' on a submitted plants notification's view page and the Amend action on its card in the plants notification list each open plants' amend confirmation page, whose page title and level-1 heading read 'Amend this notification?', and the notification stays Submitted until the trader confirms (ruling:interaction-designer-2026-11-09 ruling-interaction-designer-2026-11-09-p1-021; ruling:ian-2026-11-25b ruling-ian-2026-11-25b-p1-011; repo:plantsfrontend repo-plantsfrontend-p12-119, repo-plantsfrontend-p12-122)",
+        "On the amend confirmation page in live animals and in plants, 'Yes, amend' is a primary button in a form that posts the crumb and starts the amendment, landing on the notification's amend review (prototype:dr2-1-source prototype-dr2-1-source-p12-140; prototype:dr2-1-specs prototype-dr2-1-specs-p7-102; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-052; repo:frontend repo-frontend-p7-179; repo:plantsfrontend repo-plantsfrontend-p12-125)",
+        "On the amend confirmation page in live animals and in plants, 'No, cancel' is a link beside 'Yes, amend' in the same button group, and it and the page's Back link both return to the notification's view page with the notification still Submitted (prototype:dr2-1-source prototype-dr2-1-source-p12-141; prototype:dr2-1-specs prototype-dr2-1-specs-p7-103; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-053, trace-prototype-dr2-1-p16-054; repo:frontend repo-frontend-p7-184, repo-frontend-p7-185; repo:plantsfrontend repo-plantsfrontend-p12-135, repo-plantsfrontend-p12-136)",
+        "In live animals, the amend confirmation page's Commodity row lists each commodity line's common name with its species' Latin names in brackets, the lines comma-separated, such as 'Sheep (Ovis aries), Goat (Capra hircus)', each Latin name written exactly as the service holds it (prototype:dr2-1-source prototype-dr2-1-source-p12-135; prototype:dr2-1-specs prototype-dr2-1-specs-p7-100; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-091; repo:frontend repo-frontend-p7-139; c-510 default)",
+        "In live animals, the amend confirmation page's Number row shows the notification's total number of animals across all its commodity lines (prototype:dr2-1-source prototype-dr2-1-source-p12-136; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-050; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-057; repo:frontend repo-frontend-p7-140)",
+        "In plants, the amend confirmation page's 'Reference number', 'Commodity', 'Number' and 'Origin' rows show the plants notification's reference, the distinct commodity categories its lines carry, its total quantity and its country of origin by name (prototype:dr2-1-source prototype-dr2-1-source-p12-133; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-057; repo:plantsfrontend repo-plantsfrontend-p12-170, repo-plantsfrontend-p12-171, repo-plantsfrontend-p12-172, repo-plantsfrontend-p12-173)",
+        "A summary row on the amend confirmation page with no value from the notification reads 'Not applicable', in live animals and in plants (prototype:dr2-1-source prototype-dr2-1-source-p12-138; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-061; repo:frontend repo-frontend-p7-142; repo:plantsfrontend repo-plantsfrontend-p12-175)",
+        "In the germinal products set, the amend confirmation page reads 'Amend this notification?' as its title and heading, offers 'Yes, amend' and 'No, cancel' as live animals does, lists the Commodity row as live animals does and shows 'Not applicable' in a row with no value (ruling:ian-2026-11-25b ruling-ian-2026-11-25b-p1-001; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-025; prototype:dr2-1-source prototype-dr2-1-source-p12-144; c-510 default)",
+        "Plants' amend review ends with a button group of 'Continue', a secondary 'Cancel amend' and a warning-styled 'Delete' that opens the notification's delete confirmation page, and confirming that delete removes the amending notification from the plants list (trace:prototype-dr2-1 trace-prototype-dr2-1-p16-062, trace-prototype-dr2-1-p16-099; prototype:dr2-1-source prototype-dr2-1-source-p11-185; prototype:dr2-1-specs prototype-dr2-1-specs-p7-105; repo:plantsfrontend repo-plantsfrontend-p11-100, repo-plantsfrontend-p12-181)",
+        "With the service in Welsh, every changed or new string on the amend confirmation page and on plants' amend review shows Welsh text of the same shape in live animals and in plants, and each page's copy test pins the new English and Welsh strings (repo:frontend repo-frontend-p7-195; repo:plantsfrontend repo-plantsfrontend-p12-141, repo-plantsfrontend-p12-142)",
+        "Plants' feature tests assert the amend confirmation page's heading, summary rows, 'Yes, amend' and 'No, cancel', with the heading the first thing in the page's content column, Delete on the amending view, and Copy as new from the view header landing on the new draft's overview with no message; they still assert the delete page's summary and wording, the cancel-amendment page, the deleted and cancelled markers, the restored Submitted notification and no serious or critical axe violations (repo:plantsfrontend repo-plantsfrontend-p12-142, repo-plantsfrontend-p12-153, repo-plantsfrontend-p12-154, repo-plantsfrontend-p12-177, repo-plantsfrontend-p12-183, repo-plantsfrontend-p11-100; ruling:ian-2026-11-25b ruling-ian-2026-11-25b-p1-017)",
+        "The end-to-end suite's amend page object confirms an amendment with 'Yes, amend' on the page headed 'Amend this notification?', and every animals and plants spec that amends a notification passes on the workspace stack (repo:tests repo-tests-p6-121, repo-tests-p6-122, repo-tests-p6-123, repo-tests-p3-146, repo-tests-p3-147)",
+        "The k6 amendment journey, run against the workspace stack, checks that confirming Amend lands on the notification's amend review, edits the origin page, and then either cancels at cancel amendment, landing on the view page with cancelled=1, or resubmits through the review and the declaration (repo:tests repo-tests-p6-002, repo-tests-p6-003, repo-tests-p6-045; ruling:sam-2026-10-07 ruling-sam-2026-10-07-p1-002)"
+      ],
+      "requirements": ["req-1391", "req-1392", "req-1441", "req-1443", "req-1444", "req-1445", "req-1480", "req-1877", "req-2053", "req-2054"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p12-126, p12-130, p12-132 to p12-144, p11-185" },
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p7-089, p7-099, p7-100, p7-102, p7-103, p7-105" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p16-011, p16-047, p16-050, p16-052 to p16-054, p16-062, p16-091, p16-099" },
+        { "source": "ruling:interaction-designer-2026-11-09", "ref": "ruling-interaction-designer-2026-11-09-p1-021, p1-023" },
+        { "source": "ruling:ian-2026-11-25b", "ref": "ruling-ian-2026-11-25b-p1-001, p1-002, p1-007, p1-011, p1-017" },
+        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-025" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-057, p1-121" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p1-034, p1-076, p1-078, p1-083, p3-013, p3-020, p3-057, p3-059, p3-061" },
+        { "source": "ruling:sam-2026-10-07", "ref": "ruling-sam-2026-10-07-p1-002" },
+        { "source": "repo:frontend", "ref": "features/amend (repo-frontend-p7-171 to p7-185, p7-195); features/delete-notification view-model/summary (repo-frontend-p7-139 to p7-144)" },
+        { "source": "repo:plantsfrontend", "ref": "features/amend, delete-notification, cancel-amend, check-answers (repo-plantsfrontend-p11-075 to p11-100, p12-119 to p12-187)" },
+        { "source": "repo:tests", "ref": "repo-tests-p6-002, p6-003, p6-045, p6-102, p6-121 to p6-124, p3-146 to p3-149" }
+      ],
+      "repos": ["plantsfrontend", "frontend", "tests", "perftests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Look at the amend confirmation page in live animals, plants and germinal products side by side with the delete confirmation page: the two summaries should read alike, and the delete page's summary builder should be the one both pages use in each frontend.",
+      "openQuestions": [
+        "Should the confirmation pages capitalise every word of a species' Latin name ('Bison Bison') when the review page and the species data write it 'Bison bison'? Default, which the builder follows and says so: no re-casing; the amend and delete confirmation pages in live animals and germinal products show each Latin name exactly as the service holds it, and plants shows its own commodity names as plants holds them (c-510).",
+        "The germinal products set is built as a copy of live animals on its own branch. Default, which the builder follows and says so: the germinal amend confirmation page takes the same changes in this increment, so the two animals sets stay copies of each other, as the deletion message does under c-511's default."
+      ],
+      "notes": [
+        "Combines four thin slices that share one page and one ladder: the amend confirmation page's wording and buttons (req-1391, req-1392), its summary rows (req-1443, req-1444, req-1445, req-2053), plants' Delete on the amend review (req-1441), and the Welsh, feature-test, end-to-end and k6 follow-ups those pages force (req-1480, req-2054, req-1877). Each is too small to plan alone and every one walks the same submit-then-amend set-up.",
+        "The summary list's existence and its confirm sentence 'Confirm that you want to amend this notification.' are req-2861 and req-2862, which sit in the deferred inc-284 and are not this row's to claim. This row fills the summary's rows; the builder builds the list that holds them and says so. The person who replans inc-284 should take the overlap into account.",
+        "req-1877: the k6 script already posts the amend confirmation and checks it lands on the notification view, and cancel amendment already checks cancelled=1. The builder confirms the k6 checks pass against the new pages and changes the script only where the new wording or form breaks it.",
+        "The tests repo is in repos because its amend page object pins today's 'Amend notification', 'Yes, continue' and 'No, go back'; a red test on the branch is the builder's to fix. The wider end-to-end rewrite of the amend, cancel amendment, copy and delete specs is req-1479, in the deferred inc-284.",
+        "The germinal products criterion can only be observed once the germinal products set has merged to main, so the row waits on the germinal products branch's own amend, cancel amendment, copy and delete row (germinal-products inc-185), as inc-126 does for the deletion message.",
+        "req-1441's live animals half already holds: live animals offers Delete on the amend review and deletes an amending notification. Only plants changes."
+      ],
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/amend",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/amend",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/template.njk",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/controller.js",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js",
+        "tests:page-objects/animals/notification-amend-page.ts",
+        "tests:tests/animals/e2e/features/amend-resubmit.spec.ts",
+        "tests:tests/animals/e2e/features/amend-from-a-later-session.spec.ts",
+        "tests:tests/plants/e2e/features/amend-from-a-later-session.spec.ts",
+        "perftests:src/k6/journeys.js"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/amend",
+        "plantsfrontend:src/server/app/shared/copy.en.js",
+        "plantsfrontend:src/server/app/shared/copy.cy.js"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "While amending, question pages end with 'Save and return', 'Save and continue' and 'Save and return to overview', and all three make the same checks",
+      "detail": "Today a page opened while amending ends with 'Save and continue' and 'Save and return to overview' and a 'Cancel and return to overview' link that throws away what was typed, and 'Save and return to overview' lets a missing answer through to the review. The design lets the trader go straight back to the amend review after a change, or carry on. Each question page now ends with a primary 'Save and return' that saves and goes to the amend review, a secondary 'Save and continue' and a link-styled 'Save and return to overview'; the party pickers, the CPH number page and the permanent address page offer the first two only. Every one of these buttons makes exactly the same checks on the page's answers, so a trader who leaves a page by any of them is told what is missing or wrong. The change is made once in each frontend's shared save actions, so live animals, the germinal products copy and plants all take it.",
+      "acceptanceCriteria": [
+        "While a live animals notification is being amended, each question page the overview links to, including one opened from the amend review, ends with a primary 'Save and return' button, a secondary 'Save and continue' button and a link-styled 'Save and return to overview' button, and nothing else below them (prototype:dr2-1-specs prototype-dr2-1-specs-p7-107, prototype-dr2-1-specs-p7-111; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-067, trace-prototype-dr2-1-p16-068; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-089; repo:tests repo-tests-p6-012, repo-tests-p6-013)",
+        "While amending, 'Save and return' saves the page and lands on the amend review, which shows the changed answer; 'Save and continue' saves and goes to the next page; 'Save and return to overview' saves and goes to the overview (prototype:dr2-1-specs prototype-dr2-1-specs-p7-107, prototype-dr2-1-specs-p7-108; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-070; repo:tests repo-tests-p6-017, repo-tests-p6-018, repo-tests-p6-019)",
+        "The three amend buttons post the service's own form fields: 'Save and return to overview' posts exit=hub, and a page opened from the amend review keeps ?change=1 (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-089; c-267)",
+        "While amending, the party pickers, the CPH number page and the permanent address page end with a primary 'Save and return' and a secondary 'Save and continue', and nothing else below them (document:dr1-parity-notes document-dr1-parity-notes-p1-055; repo:tests repo-tests-p6-020, repo-tests-p6-021, repo-tests-p6-023; c-210)",
+        "While a plants notification is being amended, each plants question page ends with the same three buttons, 'Save and return', 'Save and continue' and 'Save and return to overview', posting plants' own fields (exit=hub, ?change=1), and plants' address pickers end with 'Save and return' and 'Save and continue' (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-013, ruling-sam-2026-10-09-pm-p3-028; repo:plantsfrontend repo-plantsfrontend-p11-103, repo-plantsfrontend-p11-104)",
+        "In the germinal products set, the same buttons appear while amending on each page the germinal overview links to, as in live animals (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-011, ruling-sam-2026-11-27-p1-013)",
+        "While amending, in live animals, germinal products and plants, pressing any of 'Save and return', 'Save and continue' or 'Save and return to overview' with an answer missing or not valid keeps the trader on the page with an error message for each one and what they entered still in the fields (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-001, ruling-sam-2026-10-26-p1-002, ruling-sam-2026-10-26-p1-008; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-011; repo:tests repo-tests-p6-026; c-370)",
+        "While amending, with every answer on the page given and valid, each of the three buttons saves the answers and goes where its own wording says (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-003, ruling-sam-2026-10-26-p1-005)",
+        "While amending, on the CPH number, permanent address and plants consignment contact pages, each save button refuses to move on until the page has what it needs, with an error for each missing answer (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-013, ruling-sam-2026-10-26-p1-014, ruling-sam-2026-10-26-p1-015)",
+        "While amending, on the upload documents page each save button refuses a part-filled document with an error for each missing detail, and saves and keeps a complete document (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-019, ruling-sam-2026-10-26-p1-024)",
+        "With the service in Welsh, the 'Save and return' button shows Welsh text of the same shape in live animals and in plants",
+        "The end-to-end suite on the workspace stack asserts the three amend buttons and their landings in live animals and plants, and that 'Save and return to overview' with a cleared mandatory answer keeps the trader on the page with its error (repo:tests repo-tests-p6-012, repo-tests-p6-016, repo-tests-p6-026; trace:e2e trace-e2e-p14-047)"
+      ],
+      "requirements": ["req-1403", "req-2068", "req-2188"],
+      "sources": [
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p7-107, p7-108, p7-111" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p16-067, p16-068, p16-070" },
+        { "source": "document:dr1-parity-notes", "ref": "document-dr1-parity-notes-p1-055" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-014, p1-089" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-013, p3-028" },
+        { "source": "ruling:sam-2026-10-26", "ref": "ruling-sam-2026-10-26-p1-001 to p1-024" },
+        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-011, p1-013" },
+        { "source": "repo:tests", "ref": "repo-tests-p6-012 to p6-026" },
+        { "source": "repo:plantsfrontend", "ref": "repo-plantsfrontend-p11-103, p11-104, p12-154" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p14-047" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p3-030-m1" }
+      ],
+      "repos": ["plantsfrontend", "frontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Sets the save-actions pattern every question page copies while amending. Look at one question page, one picker and the documents page in each set: the three buttons, their order and styling, and that a cleared answer is refused by every one of them.",
+      "openQuestions": [
+        "The germinal products set is built as a copy of live animals on its own branch. Default, which the builder follows and says so: the germinal pages take the same amend buttons and checks in this increment, through the shared save actions they already use, so the two animals sets stay copies of each other."
+      ],
+      "notes": [
+        "Combines the live animals endings (req-1403), plants' endings (req-2068) and the same-checks rule (req-2188): all three change the same shared save actions and the same amend POST handling in each frontend, and one walk of the amend pages proves them.",
+        "Welsh for 'Save and return' follows the frontend's standing rule that every new string has a Welsh version of the same shape.",
+        "The germinal products criteria can only be observed once the germinal products set has merged to main, so the row waits on the germinal products branch's amend row (germinal-products inc-185).",
+        "The amend review's own Continue, Cancel amend and Delete are the previous row's (plants) or already built (live animals)."
+      ],
+      "touches": [
+        "frontend:src/server/app/shared/save-actions.njk",
+        "frontend:src/server/app/shared/kit.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/amend-endings.test.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/save-actions.test.js",
+        "plantsfrontend:src/server/app/shared/save-actions.njk",
+        "plantsfrontend:src/server/app/shared/kit.js",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/amend-endings.test.js",
+        "tests:tests/animals/e2e/features/amend-endings.spec.ts",
+        "tests:tests/animals/e2e/features/save-and-return-to-overview.spec.ts",
+        "tests:tests/animals/e2e/features/task-page-exits.spec.ts",
+        "tests:tests/animals/e2e/features/documents-save-buttons.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/shared/copy.en.js",
+        "frontend:src/server/app/shared/copy.cy.js",
+        "plantsfrontend:src/server/app/shared/copy.en.js",
+        "plantsfrontend:src/server/app/shared/copy.cy.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/cph-number",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/permanent-address",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/documents",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/consignment-contact-select"
+      ],
+      "existingRow": null
+    },
+    {
       "title": "The deletion message reads 'Notification has been deleted.' on the live animals and plants notification lists",
-      "detail": "After a delete the trader lands on the set's own notification list, whose address marks the deletion so the list shows the message straight away. That address carries no reference, so the list does not know which notification was deleted, and the message names none. The wording goes in each frontend's own list copy, with a Welsh draft beside it, and the shared action wording other pages use stays as it is. Once this lands both the live animals list and the high-risk plants list show the new message after a delete, and the end-to-end suite proves it on each.",
+      "detail": "After a delete the trader lands on the set's notification list, which shows a success message. The message now reads 'Notification has been deleted.' in live animals and in plants, with a Welsh draft beside it, and the end-to-end suite proves it on each. This draft carries this area's one requirement in the existing row; the notification list area's draft carries the rest of that row.",
       "acceptanceCriteria": [
         "After 'Yes, delete' on a live animals notification's delete page, the trader lands on the live animals notification list, which shows a success message reading 'Notification has been deleted.' (prototype:dr2-1-source prototype-dr2-1-source-p11-217; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-101; repo:frontend repo-frontend-p7-096)",
         "In the high-risk plants frontend, after 'Yes, delete' on a plants notification's delete page, the trader lands on the plants notification list, which shows a success message reading 'Notification has been deleted.' (prototype:dr2-1-source prototype-dr2-1-source-p11-217; repo:plantsfrontend repo-plantsfrontend-p11-078; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-070)",
-        "With the service in Welsh, the deletion message on the live animals list and on the plants list shows Welsh text of the same shape, marked as a machine draft that ships only once a translator signs it off (repo:frontend repo-frontend-p7-096; repo:plantsfrontend repo-plantsfrontend-p11-078; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-069)",
-        "The end-to-end suite on the workspace stack deletes a notification in live animals and in plants and asserts the list's message 'Notification has been deleted.' on each, and its smoke-tagged delete case still runs in the smoke suite against the new wording (repo:tests repo-tests-p6-048; trace:e2e trace-e2e-p3-067, trace-e2e-p3-068; trace:animals-fit trace-animals-fit-p3-017, trace-animals-fit-p3-018)"
+        "After 'Yes, delete' on a germinal products notification's delete page, the trader lands on the germinal products notification list, which shows a success message reading 'Notification has been deleted.' (c-511 default; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-022, ruling-sam-2026-11-27-p1-027)",
+        "With the service in Welsh, the deletion message on the live animals list and on the plants list shows Welsh text of the same shape (repo:frontend repo-frontend-p7-096; repo:plantsfrontend repo-plantsfrontend-p11-078; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-069)",
+        "The end-to-end suite on the workspace stack deletes a notification in live animals and in plants and asserts the list's message 'Notification has been deleted.' on each (repo:tests repo-tests-p6-048; trace:e2e trace-e2e-p3-067, trace-e2e-p3-068)"
       ],
       "requirements": ["req-1455"],
       "sources": [
@@ -18,73 +162,91 @@
         { "source": "repo:frontend", "ref": "repo-frontend-p7-096" },
         { "source": "repo:plantsfrontend", "ref": "repo-plantsfrontend-p11-078" },
         { "source": "repo:tests", "ref": "repo-tests-p6-048" },
-        { "source": "trace:e2e", "ref": "trace-e2e-p3-067, p3-068" },
-        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p3-017, p3-018" }
+        { "source": "trace:e2e", "ref": "trace-e2e-p3-067, p3-068" }
       ],
-      "repos": ["plantsfrontend", "frontend", "tests"],
+      "repos": ["backend", "plantsfrontend", "frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
-      "openQuestions": [],
-      "notes": "Redraft of inc-126's req-1455 slice; the combiner merges it back into inc-126 (theme animals-dashboard) with the notification-list area's draft, since one delete walk proves both. The banner is rendered by each set's dashboard feature; today's wording sits in each frontend's shared copy (src/server/app/shared/copy.en.js and copy.cy.js), which the split-off journey-foundation theme owns, so this row moves the deletion message into each dashboard feature's own copy rather than editing the shared wording. c-513 settles the message as 'Notification has been deleted.' with a closing full stop, and that the reference form is unreachable on ?deleted=1, so it has no criterion. The 'Success' title is req-1086's. The germinal list's message is a question (req-2860, c-511) and is not here. The delete fit specs (delete-notification folders) and the e2e notification-delete spec sit in the split-off manage-notifications theme; whichever lands second brings their assertion of the message in step. Keep inc-126's externalDependsOn on the split themes.",
+      "openQuestions": [
+        "Once the live animals deletion message reads 'Notification has been deleted.', does the germinal products list take the same wording, or keep today's (c-511)? Default, which the builder follows and says so: the germinal products list takes 'Notification has been deleted.' in this increment, together with the live animals list, so the two lists stay copies of each other."
+      ],
+      "notes": [
+        "Keeps inc-126 as it stands: req-1455 is this area's only requirement in it, and its criteria are unchanged. Merge with the notification list area's draft of inc-126, which carries the card and banner requirements.",
+        "Keep inc-126's dependsOn, externalDependsOn and theme as they are."
+      ],
       "touches": [
         "frontend:src/server/app/sets/live-animals/journeys/linear/features/dashboard",
         "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard",
         "tests:page-objects/animals/dashboard-page.ts",
-        "tests:page-objects/plants/dashboard-page.ts"
+        "tests:page-objects/plants/dashboard-page.ts",
+        "tests:tests/animals/e2e/features/notification-delete.spec.ts"
       ],
       "shared": [
-        "frontend:src/server/app/shared/copy.en.js",
-        "frontend:src/server/app/shared/copy.cy.js",
-        "plantsfrontend:src/server/app/shared/copy.en.js",
-        "plantsfrontend:src/server/app/shared/copy.cy.js",
-        "frontend:src/server/app/sets/live-animals/journeys/linear/features/delete-notification",
-        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification",
-        "tests:tests/animals/e2e/features/notification-delete.spec.ts"
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/dashboard"
       ],
       "existingRow": "inc-126"
     },
     {
-      "title": "Amend, cancel amendment, copy as new and delete for germinal products notifications",
-      "detail": "A submitted germinal products notification is managed on the germinal set's own copies of the live animals amend, cancel-amendment, notification actions and delete pages, taken from those pages once their own work has changed them. The germinal copies count the quantity in units or pieces where live animals count animals, and a copy of a germinal notification stays a germinal notification, so it opens in the germinal set and nowhere else. Every action lands on the germinal set's own pages and list.",
+      "title": "A completed notification can be copied and deleted but not amended",
+      "detail": "The design gives a completed notification, tagged 'Past', Copy as new and Delete and no Amend. The service holds no completed status yet: it waits until the authorities' case system sends post-submission outcomes, including completed, to the notification record. Once that exists, a completed live animals or germinal products notification offers Copy as new and Delete, refuses amend like any other status that cannot be amended, and is soft-deleted with the same event as any other.",
       "acceptanceCriteria": [
-        "A submitted germinal products notification's view page offers 'Amend this notification', 'Copy as new' and 'Delete', and each opens the germinal set's own page for that action, with JavaScript turned on or off (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
-        "'Amend this notification' on a submitted germinal notification opens the germinal set's amend confirmation page, headed 'Amend this notification?', with a summary list of 'Reference number', 'Commodity', 'Number' and 'Origin', the sentence 'Confirm that you want to amend this notification.', a 'Yes, amend' button and a 'No, cancel' link; 'Yes, amend' opens the germinal notification's review page and 'No, cancel' returns to its view page with the notification still submitted (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024, ruling-sam-2026-11-27-p1-025; prototype:dr2-1-source prototype-dr2-1-source-p12-133, prototype-dr2-1-source-p12-139)",
-        "On the germinal set's amend confirmation page and delete page, the Number row shows the notification's total quantity in units or pieces across its lines (prototype:dr2-1-source prototype-dr2-1-source-p11-175, prototype-dr2-1-source-p12-125, prototype-dr2-1-source-p12-136; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-057; c-234)",
-        "Cancelling the amendment of a germinal notification on the germinal set's cancel-amendment page returns the trader to the notification's view page, with the notification submitted and showing the answers it was submitted with (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
-        "'Yes, delete' on the germinal set's delete page lands the trader on the germinal set's own notification list, which no longer lists the deleted notification (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, ruling-sam-2026-10-09-p1-110)",
-        "Amend, cancel amendment, copy as new or delete for a germinal notification that cannot take that action changes nothing and returns the trader to the germinal set's own notification list with no message (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-110)",
-        "'Copy as new' on a submitted germinal notification makes a germinal products draft with a new GBN-AG reference and takes the trader to its overview in the germinal set; the draft opens in the germinal set and not in the live animals set, and copying a live animals notification still makes a live animals draft (repo:backend repo-backend-p2-039; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-027, ruling-sam-2026-10-09-p1-029, ruling-sam-2026-10-09-p1-030, ruling-sam-2026-10-09-p1-031)",
-        "The end-to-end suite on the workspace stack amends, cancels the amendment of, copies and deletes a submitted germinal notification and asserts each landing above (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-106)"
+        "A completed live animals notification's view page, tagged 'Past', offers Copy as new and Delete and no Amend this notification (trace:prototype-dr2-1 trace-prototype-dr2-1-p16-004, trace-prototype-dr2-1-p16-012; prototype:dr2-1-specs prototype-dr2-1-specs-p7-095)",
+        "Copy as new on a completed notification makes a new draft with its own reference and leaves the completed notification unchanged (trace:prototype-dr2-1 trace-prototype-dr2-1-p16-012; ruling:sam-2026-11-16 ruling-sam-2026-11-16-p1-020)",
+        "Opening or posting the amend route for a completed notification changes nothing and returns the trader to the notification list, as it does for any other status that cannot be amended (prototype:dr2-1-specs prototype-dr2-1-specs-p7-095; repo:frontend repo-frontend-p7-094)",
+        "Confirming Delete on a completed notification soft-deletes it, removes it from the list and publishes a NotificationSubmissionDeleted event (trace:prototype-dr2-1 trace-prototype-dr2-1-p16-004; repo:frontend repo-frontend-p7-094)",
+        "The germinal products set does the same for a completed germinal products notification (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-071)"
       ],
-      "requirements": ["req-1878", "req-1880", "req-2863"],
+      "requirements": ["req-2114"],
       "sources": [
-        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-024, p1-025" },
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-006, p1-014, p1-027, p1-029 to p1-031, p1-057, p1-110" },
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p11-175, p12-125, p12-133, p12-136, p12-139" },
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p16-106" },
-        { "source": "repo:backend", "ref": "repo-backend-p2-039" }
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p16-004, p16-012, p16-102" },
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p7-095" },
+        { "source": "ruling:sam-2026-11-16", "ref": "ruling-sam-2026-11-16-p1-017, p1-020" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p2-071, p3-065" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p7-094" },
+        { "source": "repo:tests", "ref": "repo-tests-p6-052" }
       ],
       "repos": ["backend", "frontend", "tests"],
       "kind": "feat",
-      "status": "todo",
+      "status": "blocked",
       "gate": null,
-      "openQuestions": [],
-      "notes": "Redraft of inc-185 (theme germinal-products), unchanged in substance: it covers req-1878 (the Number row as the germinal total quantity, c-234), req-1880 (a copy keeps its category) and req-2863 (the germinal actions are copies of the live animals features as the manage-notifications theme leaves them). Keep inc-185's id, theme, dependsOn (inc-182, inc-126) and externalDependsOn on the manage-notifications rows it copies (inc-120, inc-121, inc-123, inc-124, inc-125). req-1880 changes the backend copy (NotificationCopyMapper.java), which the split-off manage-notifications theme owns; it stays here, listed under shared, because the category it keeps is the germinal theme's own (inc-176 stores it) and the backend on main has no category yet, so on the manage-notifications branch it could not be observed. The row lands after that branch merges, through its externalDependsOn. The ruling leaves open which later design changes reach manage notifications (ruling-sam-2026-11-27-p1-026); they go to that theme's branch and these copies follow it. The germinal list's deletion message (req-2860) and the Latin-name capitalisation (req-2859) are questions with no criterion here.",
+      "openQuestions": [
+        "Blocked: a real source of completion must reach the notification record. The authorities' case system (PIMS Dynamics) must send post-submission outcomes, including completed, before the service can hold a completed status; the 16 November ruling holds the status out until then. Who: the PIMS Dynamics integration owners. Whether plants takes the status is decided when this unblocks."
+      ],
+      "notes": [
+        "Kept apart so the rest of the area builds now. It shares its blocker with the completed status itself (req-1082)."
+      ],
       "touches": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/amend",
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/cancel-amend",
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/delete-notification",
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/notification-actions",
-        "tests:page-objects/germinal-products",
-        "tests:tests/animals/e2e/germinal-products"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/notification-actions",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/delete-notification",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/check-answers/view-model/view-header.js",
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification",
+        "tests:tests/animals/e2e/features/notification-copy.spec.ts",
+        "tests:tests/animals/e2e/features/notification-delete.spec.ts"
       ],
       "shared": [
-        "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationCopyMapper.java"
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features"
       ],
-      "existingRow": "inc-185"
+      "existingRow": null
     }
   ],
-  "unobservable": [],
-  "splitOff": []
+  "unobservable": [
+    {
+      "requirement": "req-1435",
+      "environment": "every environment (stub mode, the workspace stack, CDP dev and test)",
+      "why": "Live animals, and the germinal products copy of it, hold no contact address answer, so a live animals copy has no Contact address to show as To do. Plants holds a contact address, but what plants' Copy as new carries is decided by the plants backend, which is not a repo this programme builds, and plants' Copy as new carrying rules sit in the deferred inc-284 (req-2055). Reconcile should say which set this applies to, or take it out of scope."
+    },
+    {
+      "requirement": "req-2205",
+      "environment": "the workspace stack and CDP dev and test (real mode)",
+      "why": "Live animals already switches the heading to 'Review before re-submitting' on the animals backend's answers-differ-from-submitted value, and the germinal products copy inherits it. Plants has no such value: in real mode the submitted snapshot lives only in the plants backend, which exposes no comparison and is not a repo this programme builds, so the plants heading switch can be built and observed in stub mode only. Reconcile should add the plants backend to the programme or scope plants out of this requirement."
+    }
+  ],
+  "splitOff": [
+    {
+      "requirement": "req-1429",
+      "theme": "germinal-products",
+      "why": "Live animals already carries the certified-for and unweaned-animals answers on a copy and holds no storage temperature. The change is only that the germinal products set, which asks for a storage temperature, carries it on a copy: the germinal products set's code, which theme germinal-products owns."
+    }
+  ]
 }

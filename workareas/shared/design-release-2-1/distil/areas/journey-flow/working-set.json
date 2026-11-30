@@ -90,7 +90,8 @@
       "req-2533",
       "req-2534",
       "req-2899",
-      "req-2900"
+      "req-2900",
+      "req-2950"
     ],
     "conflicts": [
       "c-202",
@@ -111,7 +112,7 @@
       "c-452"
     ]
   },
-  "total": 2401,
+  "total": 2456,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -16602,16 +16603,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-027",
-          "statement": "Ten route bundles serve pages the journey flow does not sequence at all: the overview (hub), the party picker, the address return, the party edit, transporter add, commercial transporter details, private transporter details, cancel amend, notification actions and delete notification.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:47-75; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73",
-          "quote": "...partyPicker.routes,\n  ...addressReturn.routes,\n  ...partyEdit.routes,\n...\n  ...transporterAdd.routes,\n  ...commercialTransporterDetails.routes,\n  ...privateTransporterDetails.routes,\n...\n  ...cancelAmend.routes,\n  ...notificationActions.routes,\n  ...deleteNotification.routes,",
-          "confidence": "inferred",
-          "note": "These bundles are reachable by URL but are in no journey section, so Save and continue never lands on them and the task list never counts them.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p1-028",
           "statement": "A page claims an obligation by naming it in the `collects` list on the page's meta, and the page that claims a group also owns every obligation nested inside it, because ownership is resolved by walking up the obligation's dotted path to the nearest claimed ancestor.",
           "kind": "behaviour",
@@ -16713,6 +16704,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p1-057",
+          "statement": "A section with no authored gate opens when its prerequisite answers are all given and at least one obligation its pages collect is in scope; a section whose pages collect nothing opens unconditionally.",
+          "kind": "rule",
+          "ref": "src/server/app/flow/gates.js:19-24,40-49",
+          "quote": "const prerequisitesMet = (prerequisiteIds, scope) =>\n  prerequisiteIds.every((id) => scope.answered(id))\n\nconst inScopeReachable = (obligationIds, scope) =>\n  obligationIds.length === 0 ||\n  obligationIds.some((id) => scope.inScope.has(id))\n...\n  return (\n    prerequisitesMet(sectionPrerequisites(section), scope) &&\n    inScopeReachable(sectionObligationIds(section), scope)\n  )",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p1-058",
           "statement": "A page with no authored gate applies when at least one obligation it collects is in scope; a page that collects nothing always applies.",
           "kind": "rule",
@@ -16779,7 +16779,7 @@
           "id": "repo-frontend-p1-067",
           "statement": "The permanent address page is in the journey's sections but in no task row, so it is reachable only from another page, not from the task list.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:27-71; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:64-67",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:30-75; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:64-67",
           "quote": "pages: [cphNumberPage, permanentAddressPage, addressesPage]",
           "confidence": "inferred",
           "note": "The 11 task rows list the CPH number page (inside the addresses row) but never the permanent address page.",
@@ -16825,7 +16825,7 @@
           "id": "repo-frontend-p1-073",
           "statement": "The origin task row covers the origin page alone, and its status comes from the five answers that page collects.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:28,75-76",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:31,79-80",
           "quote": "{ id: 'origin', pages: [originPage] },\n...\nexport const rowParts = (row) =>\n  row.parts ?? row.pages.flatMap((page) => collectsOf(page.id))",
           "confidence": "verbatim",
           "note": "The origin page's meta collects countryOfOrigin, countryOfOriginSubdivisionCode, regionOfOriginCodeRequirement, regionOfOriginCode and internalReferenceNumber (features/origin/controller.js:23-29, read only to confirm the count).",
@@ -16835,7 +16835,7 @@
           "id": "repo-frontend-p1-074",
           "statement": "The commodities task row covers the commodities page and counts every answer in a commodity line except the animal identifiers, the number of animals and the number of packages, so the counts and identifiers belong to other rows.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:29-42",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:32-45",
           "quote": "{\n    id: 'commodities',\n    pages: [commoditiesPage],\n    parts: [\n      {\n        collection: 'commodityLines',\n        except: [\n          'animalIdentifiers',\n          'numberOfAnimalsQuantity',\n          'numberOfPackages'\n        ]\n      }\n    ]\n  },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16844,7 +16844,7 @@
           "id": "repo-frontend-p1-075",
           "statement": "The import reason task row covers the import reason page alone.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:43",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:46",
           "quote": "{ id: 'importReason', pages: [importReasonPage] },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16853,7 +16853,7 @@
           "id": "repo-frontend-p1-076",
           "statement": "The consignment details task row covers the consignment details page and counts only two answers per commodity line, the number of animals and the number of packages.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:44-53",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:47-56",
           "quote": "{\n    id: 'consignmentDetails',\n    pages: [consignmentDetailsPage],\n    parts: [\n      {\n        collection: 'commodityLines',\n        only: ['numberOfAnimalsQuantity', 'numberOfPackages']\n      }\n    ]\n  },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16862,16 +16862,17 @@
           "id": "repo-frontend-p1-077",
           "statement": "The animal identification task row covers the animal identification page, counts only the animal identifiers of each commodity line, is shown as a conditional row, and reads not applicable until the consignment has at least one commodity line.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:54-60",
-          "quote": "{\n    id: 'animalIdentification',\n    pages: [animalIdentificationPage],\n    parts: [{ collection: 'commodityLines', only: ['animalIdentifiers'] }],\n    conditional: true,\n    applies: hasAnyCommodityLine\n  },",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:57-64",
+          "quote": "{\n    id: 'animalIdentification',\n    pages: [animalIdentificationPage],\n    parts: [{ collection: 'commodityLines', only: ['animalIdentifiers'] }],\n    conditional: true,\n    applies: hasAnyCommodityLine,\n    extraAnswerGiven: everyIdentifyingLineHasAnimalCount\n  },",
           "confidence": "verbatim",
+          "note": "The row also has an extra answer since the manage-notifications change: see repo-frontend-p1-266.",
           "origin": "extract"
         },
         {
           "id": "repo-frontend-p1-078",
           "statement": "The additional details task row covers the additional details page alone.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:61",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:65",
           "quote": "{ id: 'additionalDetails', pages: [additionalDetailsPage] },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16880,7 +16881,7 @@
           "id": "repo-frontend-p1-079",
           "statement": "The arrival details task row covers the port of entry page alone, so one row stands for the arrival date, the port, the means of transport, the transport identification and the transport document reference.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:62",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:66",
           "quote": "{ id: 'arrivalDetails', pages: [portOfEntryPage] },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16889,7 +16890,7 @@
           "id": "repo-frontend-p1-080",
           "statement": "The transit countries task row covers the transit countries page and is shown as a conditional row, with no condition of its own beyond the scope of the answer it counts.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:63",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:67",
           "quote": "{ id: 'transitCountries', pages: [transitCountriesPage], conditional: true },",
           "confidence": "verbatim",
           "note": "The row carries `conditional: true` but no `applies`, so whether it reads not applicable falls to the transitedCountries obligation's own land-transport gate.",
@@ -16899,7 +16900,7 @@
           "id": "repo-frontend-p1-081",
           "statement": "The transporter task row covers the transporters page alone.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:64",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:68",
           "quote": "{ id: 'transporter', pages: [transportersPage] },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16908,7 +16909,7 @@
           "id": "repo-frontend-p1-082",
           "statement": "The documents task row covers the accompanying documents page alone.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:65",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:69",
           "quote": "{ id: 'documents', pages: [documentsPage] },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16917,7 +16918,7 @@
           "id": "repo-frontend-p1-083",
           "statement": "The addresses task row groups two pages, the addresses page and the CPH number page, and does not read as finished until every animal that needs a permanent address has one, even when all the answers the two pages collect are given.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:66-70",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:70-74",
           "quote": "{\n    id: 'addresses',\n    pages: [addressesPage, cphNumberPage],\n    extraAnswerGiven: everyAddressableAnimalHasPermanentAddress\n  },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16926,7 +16927,7 @@
           "id": "repo-frontend-p1-085",
           "statement": "A row's status is worked out in three steps: a row whose condition does not apply reads not applicable; otherwise the row's parts are rolled up into a status; and a rolled-up fulfilled is demoted to in progress when the row's extra answer is still missing.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:78-92",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:82-96",
           "quote": "const rowApplies = (row, answers, evaluation) =>\n  row.applies?.(answers, evaluation) ?? true\n\nconst extraAnswerGiven = (row, answers, evaluation) =>\n  row.extraAnswerGiven?.(answers, evaluation) ?? true\n\nexport const rowStatus = (row, answers, inScope, evaluation) => {\n  if (!rowApplies(row, answers, evaluation)) {\n    return NA\n  }\n  const status = statusOf(rowParts(row), answers, inScope, evaluation)\n  return status === FULFILLED && !extraAnswerGiven(row, answers, evaluation)\n    ? IN_PROGRESS\n    : status\n}",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16935,7 +16936,7 @@
           "id": "repo-frontend-p1-086",
           "statement": "A row that does not author its own parts counts the obligations its pages collect, so the task list follows the dispatch ownership map by default.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:75-76",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:79-80",
           "quote": "export const rowParts = (row) =>\n  row.parts ?? row.pages.flatMap((page) => collectsOf(page.id))",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17033,23 +17034,13 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-101",
-          "statement": "Nothing in the set's flow sends a trader to the INS notification-type question: the entry guard's only target is the notification's own origin page, and the INS URL is handed to the journey flow for some other caller to use.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/entry-guard.js:59-73; src/server/app/routes-live-animals.js:73-82; src/server/app/flow/journey-flow.js:31-32",
-          "quote": "export const journeyInsTypeQuestionUrl = (...args) =>\n  configured().insTypeQuestionUrl(...args)",
-          "confidence": "gap",
-          "note": "The part's scope expects the entry guard to say when a trader is sent back to the INS type question. entry-guard.js returns only the origin page path, and the INS URL is exposed through journeyInsTypeQuestionUrl for a caller outside this part's files. Looked in entry-guard.js, journey-flow.js and routes-live-animals.js; the caller that uses it is not in this slice.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p1-102",
           "statement": "A notification has four actions addressed by slug: amend, cancel amend, copy and delete.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/notification-action-slugs.js:4-9; src/server/app/shared/kit.js:71; src/server/app/sets/live-animals/journeys/linear/features/delete-notification/page.js:1-5",
-          "quote": "export const notificationActionSlugs = Object.freeze({\n  amend: 'amend',\n  cancelAmend: CANCEL_AMEND_SLUG,\n  copy: 'copy',\n  delete: deleteNotificationPage.slug\n})",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/notification-action-slugs.js:1-10; src/server/app/sets/live-animals/journeys/linear/features/amend/page.js:1-5; src/server/app/shared/kit.js:71; src/server/app/sets/live-animals/journeys/linear/features/delete-notification/page.js:1-5",
+          "quote": "export const notificationActionSlugs = Object.freeze({\n  amend: amendPage.slug,\n  cancelAmend: CANCEL_AMEND_SLUG,\n  copy: 'copy',\n  delete: deleteNotificationPage.slug\n})",
           "confidence": "verbatim",
-          "note": "CANCEL_AMEND_SLUG is 'cancel-amend' and the delete page's slug is 'delete', so the four paths are .../amend, .../cancel-amend, .../copy and .../delete.",
+          "note": "The amend page's slug is 'amend', CANCEL_AMEND_SLUG is 'cancel-amend' and the delete page's slug is 'delete', so the four paths are .../amend, .../cancel-amend, .../copy and .../delete.",
           "origin": "extract"
         },
         {
@@ -17180,6 +17171,16 @@
           "ref": "src/server/app/sets/live-animals/journeys/linear/config.js:6; src/server/app/bridge/obligation-source.js:38-45",
           "quote": "flowOnlyAnswers: 'liveAnimalsFlowOnlyAnswers',\n---\nexport const flowOnlyAnswersFrom = (answers) =>\n  Object.fromEntries(\n    flowOnlyKeys()\n      .filter(\n        (key) => Object.hasOwn(answers ?? {}, key) && answers[key] !== undefined\n      )\n      .map((key) => [key, answers[key]])\n  )",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p1-122",
+          "statement": "Three of the 51 obligations are groups that hold others inside them: the commodity lines, the animal identifier records inside a line, and the documents.",
+          "kind": "data",
+          "ref": "src/server/app/sets/live-animals/obligations/index.js:178-180",
+          "quote": "export const groups = obligations.filter((obligation) =>\n  obligations.some((other) => other.within === obligation)\n)",
+          "confidence": "inferred",
+          "note": "commodityLine, unitRecord (animalIdentifiers) and documents are the only obligations named as another obligation's `within`. The earlier extract said 52 obligations; the manifest lists 51 (see repo-frontend-p1-243), so the count is corrected here and the fact is unchanged.",
           "origin": "extract"
         },
         {
@@ -17881,15 +17882,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-205",
-          "statement": "The stub's commodity groups are captured fixtures of the real reference data rather than a hand-written list.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/services/commodities/stub.js:1-3",
-          "quote": "import { commodityGroups } from '../../../../services/_capture/fixtures.js'\n\nexport const COMMODITY_GROUPS = commodityGroups",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p1-206",
           "statement": "The commodity service's own test support shows a ferret search returning two species under code 01061900, 'Mustela spp.' described as 'Weasels (including ermines, polecats, ferrets, and related species)' and 'Mustela putorius furo' described as 'Ferret'.",
           "kind": "data",
@@ -18075,16 +18067,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-231",
-          "statement": "The journey's own section order and the caption groupings disagree in three places: animal identification is captioned 'About the consignment' although the flow puts it in description of the goods, transit countries is captioned 'Movement' although the flow puts it in transport and arrival, and the permanent address page is captioned 'Addresses' although the flow puts it in consignment parties before the addresses page.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/section-captions/index.js:28-56; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73",
-          "quote": "{ id: 'movement', pages: [transitCountriesPage] },\n  { id: 'transportAndArrival', pages: [portOfEntryPage, transportersPage] },",
-          "confidence": "inferred",
-          "note": "Recorded as an ambiguity for the reconciler: a page's caption is not derived from the journey section it sits in, so the two lists can drift.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p1-232",
           "statement": "No machine-readable rulings ledger governs the set's wiring, flow or obligations: the rulings in this slice are recorded only as code comments naming V4, a Confluence page or a design release.",
           "kind": "constraint",
@@ -18131,6 +18113,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p11-083",
+          "statement": "The overview shows a transit countries task row only while the page applies, which is why the row is marked conditional.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:66-67 with fit/arrival-transit.fit.spec.js:697-703",
+          "quote": "{ id: 'arrivalDetails', pages: [portOfEntryPage] },\n  { id: 'transitCountries', pages: [transitCountriesPage], conditional: true }, … await expect(\n      page.getByRole('link', {\n        name: hubCopy.rows.transitCountries.title,\n        exact: true\n      })\n    ).toHaveCount(0)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p14-007",
           "statement": "The page sits in the journey's consignment-parties section alongside the CPH number page and the permanent address page.",
           "kind": "behaviour",
@@ -18143,7 +18134,7 @@
           "id": "repo-frontend-p14-008",
           "statement": "A trader reaches the page from the notification overview's addresses task row, which covers the addresses page and the CPH number page.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:66-70",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:70-74",
           "quote": "id: 'addresses',\n    pages: [addressesPage, cphNumberPage],\n    extraAnswerGiven: everyAddressableAnimalHasPermanentAddress",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18152,7 +18143,7 @@
           "id": "repo-frontend-p14-009",
           "statement": "The addresses task row is not complete until every animal that needs a permanent address has one, even when all five parties are chosen and the CPH number is given.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:69, features/permanent-address/cards.js:57-63",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:73, features/permanent-address/cards.js:57-63",
           "quote": "extraAnswerGiven: everyAddressableAnimalHasPermanentAddress  …  export const everyAddressableAnimalHasPermanentAddress = (\n  answers,\n  evaluation\n) =>\n  addressableUnits(answers, evaluation).every(({ unit }) =>\n    isPartyHeld(unit.permanentAddress)\n  )",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18187,20 +18178,10 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-235",
-          "statement": "The set's routes are composed from 27 controller route bundles: dashboard, hub, origin, commodities search, consignment details, animal identification, import reason, additional details, documents, addresses, party picker, address return, party edit, CPH number, permanent address, port of entry, transit countries, transporters, transporter add, commercial transporter details, private transporter details, check answers, cancel amend, notification actions, delete notification, declaration and confirmation.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:47-75",
-          "quote": "export const allRoutes = [\n  ...dashboard.routes,\n  ...hub.routes,\n  ...origin.routes,\n  ...commoditiesSearch.routes,\n  ...consignmentDetails.routes,\n  ...animalIdentification.routes,\n  ...importReason.routes,\n  ...additionalDetails.routes,\n  ...documents.routes,\n  ...addresses.routes,\n  ...partyPicker.routes,\n  ...addressReturn.routes,\n  ...partyEdit.routes,\n  ...cphNumber.routes,\n  ...permanentAddress.routes,\n  ...portOfEntry.routes,\n  ...transitCountries.routes,\n  ...transporters.routes,\n  ...transporterAdd.routes,\n  ...commercialTransporterDetails.routes,\n  ...privateTransporterDetails.routes,\n  ...cya.routes,\n  ...cancelAmend.routes,\n  ...notificationActions.routes,\n  ...deleteNotification.routes,\n  ...declaration.routes,\n  ...confirmation.routes\n]",
-          "confidence": "verbatim",
-          "note": "There is no contact select bundle in the route list.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p1-236",
           "statement": "Only 14 of the set's pages declare the obligations they collect, and those 14 build the obligation-to-page index: origin, commodities, consignment details, animal identification, import reason, additional details, documents, addresses, CPH number, permanent address, port of entry, transit countries, transporters and declaration.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:29-45",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:30-46",
           "quote": "/** The pages whose page-side `collects` build the obligation->page index. */\nexport const dispatchPages = [\n  origin.meta,\n  commoditiesSearch.meta,\n  consignmentDetails.meta,\n  animalIdentification.meta,\n  importReason.meta,\n  additionalDetails.meta,\n  documents.meta,\n  addresses.meta,\n  cphNumber.meta,\n  permanentAddress.meta,\n  portOfEntry.meta,\n  transitCountries.meta,\n  transporters.meta,\n  declaration.meta\n]",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18209,7 +18190,7 @@
           "id": "repo-frontend-p1-237",
           "statement": "Every one of the 14 pages that declare collects also appears in the journey flow; three of the flow's 17 pages declare no collects at all: the dashboard, the notification view and the confirmation.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:30-45; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:30-46; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73",
           "quote": "export const sections = [\n  {\n    id: 'start',\n    pages: [dashboardPage]\n  },\n...\n    pages: [notificationViewPage, declarationPage, confirmationPage]",
           "confidence": "inferred",
           "note": "Compared the 14 dispatchPages metas against the 17 pages the 7 sections list. No page is in dispatchPages but missing from the flow.",
@@ -18237,7 +18218,7 @@
           "id": "repo-frontend-p1-240",
           "statement": "The journey has eleven task rows, in this order: origin, commodities, import reason, consignment details, animal identification, additional details, arrival details, transit countries, transporter, documents and addresses.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:27-71",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:30-75",
           "quote": "export const taskRows = [\n  { id: 'origin', pages: [originPage] },\n  {\n    id: 'commodities',\n...\n  { id: 'importReason', pages: [importReasonPage] },\n...\n    id: 'consignmentDetails',\n...\n    id: 'animalIdentification',\n...\n  { id: 'additionalDetails', pages: [additionalDetailsPage] },\n  { id: 'arrivalDetails', pages: [portOfEntryPage] },\n  { id: 'transitCountries', pages: [transitCountriesPage], conditional: true },\n  { id: 'transporter', pages: [transportersPage] },\n  { id: 'documents', pages: [documentsPage] },\n  {\n    id: 'addresses',\n    pages: [addressesPage, cphNumberPage],\n    extraAnswerGiven: everyAddressableAnimalHasPermanentAddress\n  }\n]",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18246,7 +18227,7 @@
           "id": "repo-frontend-p1-241",
           "statement": "The set asks for no contact address: there is no contact-address obligation in the manifest, no contact section in the journey, no contact task row, no contact route bundle and no contact feature binding.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/obligations/index.js:124-176; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73; .../flow/task-rows.js:27-71; .../features/index.js:47-75; .../features/evaluation.js:11-21",
+          "ref": "src/server/app/sets/live-animals/obligations/index.js:124-176; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73; .../flow/task-rows.js:30-75; .../features/index.js:48-77; .../features/evaluation.js:11-21",
           "quote": "export const obligations = [\n  poApprovedReferenceNumber,\n...\n  internalReferenceNumber,\n  animalsCertifiedFor,\n  commodityLine,",
           "confidence": "inferred",
           "note": "Inferred from absence across every wiring file in the slice. The source's partition structure says the contact feature folder and its contact-address section were removed from the journey.",
@@ -18458,71 +18439,102 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-062-m1",
-          "statement": "An answer enforced at Save and continue whose owning page is in no journey section never holds any page back.",
-          "kind": "rule",
-          "ref": "src/server/app/flow/prerequisites.js:10-11,25-28",
-          "quote": "(owner) => owner.flowIndex !== -1 && owner.flowIndex < flowIndex",
+          "id": "repo-frontend-p1-264",
+          "statement": "The set's routes are composed from 28 controller route bundles: dashboard, hub, origin, commodities search, consignment details, animal identification, import reason, additional details, documents, addresses, party picker, address return, party edit, CPH number, permanent address, port of entry, transit countries, transporters, transporter add, commercial transporter details, private transporter details, check answers, amend, cancel amend, notification actions, delete notification, declaration and confirmation.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:1-28,48-77",
+          "quote": "  ...cya.routes,\n  ...amend.routes,\n  ...cancelAmend.routes,\n  ...notificationActions.routes,\n  ...deleteNotification.routes,\n  ...declaration.routes,\n  ...confirmation.routes\n]",
           "confidence": "verbatim",
-          "note": "flowIndexOfPage answers -1 for a page in no section, and such owners are filtered out before the earlier-than test.",
-          "origin": "missed"
+          "note": "Replaces repo-frontend-p1-235, which counted 27 bundles before the amend bundle was added after check answers.",
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p1-028-m1",
-          "statement": "A stored answer addressed with list positions, such as one item of a commodity line, is owned by the same page as its template path, because list positions are stripped before the owner is looked up.",
+          "id": "repo-frontend-p1-265",
+          "statement": "Eleven route bundles serve pages the journey flow does not sequence at all: the overview (hub), the party picker, the address return, the party edit, transporter add, commercial transporter details, private transporter details, amend, cancel amend, notification actions and delete notification.",
           "kind": "behaviour",
-          "ref": "src/server/app/flow/dispatch.js:33-34",
-          "quote": "let current = address.replace(/\\[\\d+\\]/g, '')",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:48-77; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73",
+          "quote": "  ...hub.routes,\n...\n  ...partyPicker.routes,\n  ...addressReturn.routes,\n  ...partyEdit.routes,\n...\n  ...transporterAdd.routes,\n  ...commercialTransporterDetails.routes,\n  ...privateTransporterDetails.routes,\n  ...cya.routes,\n  ...amend.routes,\n  ...cancelAmend.routes,\n  ...notificationActions.routes,\n  ...deleteNotification.routes,",
+          "confidence": "inferred",
+          "note": "Compared the 28 route bundles against the 17 pages the 7 sections list. Replaces repo-frontend-p1-027, which named ten bundles before amend was added.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p1-266",
+          "statement": "The animal identification task row does not read as finished until every commodity line whose code is in the identified list has a number of animals, even when every animal identifier the row counts is given; a fulfilled roll-up is shown as in progress instead.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:57-64,85-96; src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:57-62",
+          "quote": "    applies: hasAnyCommodityLine,\n    extraAnswerGiven: everyIdentifyingLineHasAnimalCount",
           "confidence": "verbatim",
-          "note": "mechanism: normalises an obligation address to its template path before resolving the owning page.",
-          "origin": "missed"
+          "note": "What everyIdentifyingLineHasAnimalCount checks was read from features/commodities/lines.js, which is another part's file: it filters the lines to those whose commodityCode is in identifiedCommodityCodes() and requires each to have an animal count.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p1-267",
+          "statement": "A notification's amend action is addressed by the amend page's own slug, 'amend', so the amend action path now opens the set's amend page.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/notification-action-slugs.js:2,6; src/server/app/sets/live-animals/journeys/linear/features/amend/page.js:1-5",
+          "quote": "import { amendPage } from '../features/amend/page.js'\n...\n  amend: amendPage.slug,",
+          "confidence": "verbatim",
+          "note": "The amend page itself (heading, buttons) is part 7's. Its page.js gives id 'amend', slug 'amend' and maturity 'detailing'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p1-268",
+          "statement": "The amend page is not one of the pages that build the obligation-to-page index: it declares no obligations it collects and sits in no journey section or task row.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/index.js:30-46; src/server/app/sets/live-animals/journeys/linear/flow/flow.js:39-73; src/server/app/sets/live-animals/journeys/linear/flow/task-rows.js:30-75",
+          "quote": "export const dispatchPages = [\n  origin.meta,\n...\n  declaration.meta\n]",
+          "confidence": "inferred",
+          "note": "Inferred from the absence of amend.meta in dispatchPages and of amendPage in sections and taskRows.",
+          "origin": "extract"
         },
         {
           "id": "repo-frontend-p1-019-m1",
-          "statement": "As the last step of boot, after the routes are registered, the set is checked as fully configured, and boot is refused otherwise.",
+          "statement": "As the last step of mounting, boot refuses the set when it has left any required seam unconfigured or has not registered every journey cookie, naming the set and each missing seam or cookie.",
           "kind": "constraint",
-          "ref": "src/server/app/routes-live-animals.js:31,103",
-          "quote": "assertSetConfigured(server, SET_ID)",
-          "confidence": "inferred",
-          "note": "Inferred from the assertion's name and its place after server.route; its body is in set-completeness.js, outside this part's slice.",
+          "ref": "src/server/app/routes-live-animals.js:103; src/server/app/set-completeness.js:6-38",
+          "quote": "assertSetConfigured(server, SET_ID)\n...\n      `Set \"${setId}\" mounted without configuring: ${missing.join(', ')}`\n...\n      `Set \"${setId}\" mounted without its journey cookies: ${missing.join(', ')} — ` +\n        'registerJourneyCookie() must run, and must run after configureSession()'",
+          "confidence": "verbatim",
+          "note": "mechanism: a boot-time completeness check over the set's configured seams and session cookies. set-completeness.js is outside the part's read list but the call is in routes-live-animals.js, which is in it.",
           "origin": "missed"
         },
         {
           "id": "repo-frontend-p1-136-m1",
-          "statement": "When the countries transited are in scope, the reason given is the code obligation.transitedCountries.applicable.becauseLandTransport.",
+          "statement": "When the countries transited are in scope, the reason given is the code obligation.transitedCountries.applicable.becauseLandTransport: they apply when the means of transport is RAILWAY or ROAD_VEHICLE.",
           "kind": "rule",
           "ref": "src/server/app/sets/live-animals/obligations/sections/transport.js:17-21",
           "quote": "const transitedCountriesReason = {\n  code: 'obligation.transitedCountries.applicable.becauseLandTransport',\n  explanation:\n    'transitedCountries applies when meansOfTransport is RAILWAY or ROAD_VEHICLE'\n}",
           "confidence": "verbatim",
+          "note": "The extract's other reason-code claims (p1-251 to p1-261) cover the remaining conditional obligations, but none covers transited countries.",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p1-181-m1",
-          "statement": "A commodity search with no page given asks for the first page, page 0.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/services/commodities/search.js:13",
-          "quote": "export const search = (term, { page = 0, size }) =>",
-          "confidence": "verbatim",
+          "id": "repo-frontend-p1-231-m1",
+          "statement": "Two further pages are captioned differently from the flow section they sit in: the additional details page is captioned 'Commodity details' although the flow puts it in description of the goods, and the CPH number page is captioned 'Addresses' although the flow puts it in consignment parties.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/flow/section-captions/index.js:40-44; .../section-captions/copy/copy.en.js:10-11; .../flow/flow.js:48-67",
+          "quote": "{ id: 'additionalDetails', pages: [additionalDetailsPage] },\n  {\n    id: 'addresses',\n    pages: [addressesPage, cphNumberPage, permanentAddressPage]\n  },\n---\n    additionalDetails: 'Commodity details',\n    addresses: 'Addresses',\n---\n    id: 'description-of-the-goods',\n    pages: [\n      consignmentDetailsPage,\n      animalIdentificationPage,\n      additionalDetailsPage\n    ]\n...\n    id: 'consignment-parties',\n    pages: [cphNumberPage, permanentAddressPage, addressesPage]",
+          "confidence": "inferred",
+          "note": "Completes p1-231's list of caption and flow-section disagreements; read by comparing the two lists.",
           "origin": "missed"
         },
         {
           "id": "repo-frontend-p1-202-m1",
-          "statement": "In stub mode a commodity search ignores letter case and treats any run of characters other than letters and digits as a break between words.",
+          "statement": "Stub commodity search matching ignores case and treats any run of characters other than letters and digits as a word break, in both the term and the name.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/live-animals/services/commodities/stub.js:5-9",
           "quote": "const wordsOf = (text) =>\n  String(text ?? '')\n    .toLowerCase()\n    .split(/[^a-z0-9]+/)\n    .filter(Boolean)",
           "confidence": "verbatim",
-          "note": "mechanism: the stub's word splitting over the captured commodity fixtures' Latin and common names and the search term.",
+          "note": "mechanism: splits the search term and the stub's species names into lower-case words.",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p1-202-m2",
-          "statement": "In stub mode an empty or all-space search term matches every commodity group, because an empty term is a prefix of every CN code, so every species comes back.",
+          "id": "repo-frontend-p1-181-m1",
+          "statement": "A commodity search with no page given returns the first page, page 0.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/services/commodities/stub.js:24-34",
-          "quote": "export const matchesCodePrefix = (code, term) =>\n  code.startsWith(String(term ?? '').trim())\n...\nconst matchingSpecies = (group, term) =>\n  matchesCodePrefix(group.code, term)\n    ? group.species",
-          "confidence": "inferred",
-          "note": "mechanism: stub search over the captured fixtures. ''.startsWith('') is true for every code; whether a page ever sends an empty term is for the search feature's part to say.",
+          "ref": "src/server/app/sets/live-animals/services/commodities/search.js:13",
+          "quote": "export const search = (term, { page = 0, size }) =>",
+          "confidence": "verbatim",
           "origin": "missed"
         }
       ]
@@ -18602,7 +18614,7 @@
           "id": "repo-plantsfrontend-p2-081",
           "statement": "The declaration is the journey's only flow-only answer: it is not a notification answer, so it never counts as something the trader has committed.",
           "kind": "rule",
-          "ref": "flow/flow.js:18, flow/entry-guard.test.js:93-97",
+          "ref": "flow/flow.js:18, flow/entry-guard.test.js:91-95",
           "quote": "export const FLOW_ONLY_KEYS = ['declaration']",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18620,7 +18632,7 @@
           "id": "repo-plantsfrontend-p2-083",
           "statement": "Every page of the journey renders inside one shared layout.",
           "kind": "constraint",
-          "ref": "journeys/linear/config.js:1-2, test-support.js:110-119",
+          "ref": "journeys/linear/config.js:1-2, test-support.js:114-129",
           "quote": "export const TEMPLATES = 'high-risk-plants/journeys/linear'\nexport const LAYOUT = 'shared/layout.njk'",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18714,7 +18726,7 @@
           "ref": "flow/save-and-continue.test.js (whole file), flow/navigation.test.js (whole file), shared/save-actions.njk:22-35",
           "quote": "",
           "confidence": "gap",
-          "note": "Looked in both flow tests, which only exercise nextTarget and nextStepLanding. The control itself is shared/save-actions.njk, which part 13 claims: a secondary button named exit with value hub.",
+          "note": "Looked in both flow tests, which only exercise nextTarget and nextStepLanding. The control itself is shared/save-actions.njk, which part 14 claims: a secondary button named exit with value hub.",
           "origin": "extract"
         },
         {
@@ -18739,16 +18751,17 @@
           "id": "repo-plantsfrontend-p2-097",
           "statement": "The entry guard lets each notification action through: amend, cancel-amend, copy and delete.",
           "kind": "behaviour",
-          "ref": "flow/entry-guard.js:20 and :29-31, entry-guard.test.js:61-65 and :163-172",
+          "ref": "flow/entry-guard.js:20 and :29-31, flow/notification-action-slugs.js, entry-guard.test.js:61-65 and :158-167",
           "quote": "for (const slug of ['amend', 'cancel-amend', 'copy', 'delete']) {",
           "confidence": "verbatim",
+          "note": "The exempt slugs are the values of notificationActionSlugs, which part 1 claims; the amend slug now comes from the amend page's own slug, and the tests still pin it as 'amend'.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p2-098",
           "statement": "The entry guard covers the Overview hub and every journey page beyond the commodity type page, the review page, the declaration and the confirmation page included.",
           "kind": "behaviour",
-          "ref": "flow/entry-guard.test.js:67-72 and :141-161",
+          "ref": "flow/entry-guard.test.js:67-70 and :139-156",
           "quote": "'Should send %s of a notification with no entered answer to the entry page',",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18757,7 +18770,7 @@
           "id": "repo-plantsfrontend-p2-099",
           "statement": "A notification counts as started only when the trader has entered an answer themselves: a system-populated value or a flow-only answer such as the declaration does not count, and neither does an empty value.",
           "kind": "rule",
-          "ref": "flow/entry-guard.js:38-46, entry-guard.test.js:75-98",
+          "ref": "flow/entry-guard.js:38-46, entry-guard.test.js:73-96 and :212-216",
           "quote": "export const hasCommittedNotificationAnswers = (answers) =>\n  Object.entries(answers ?? {}).some(\n    ([key, value]) => userEntered(key) && isAnswered(value)\n  )",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18766,7 +18779,7 @@
           "id": "repo-plantsfrontend-p2-100",
           "statement": "Opening a guarded page of a notification with no entered answer sends the trader to the commodity type page instead, whether they asked for the hub or deep-linked to a later page.",
           "kind": "behaviour",
-          "ref": "flow/entry-guard.js:56-70, entry-guard.test.js:125-139 and :217-221",
+          "ref": "flow/entry-guard.js:56-70, entry-guard.test.js:123-137",
           "quote": "return pagePath(request.params.journeyId, commodityTypePage.slug)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18775,7 +18788,7 @@
           "id": "repo-plantsfrontend-p2-101",
           "statement": "That redirect is logged once at info as \"No answer entered, sent to the first page\", with the journey reference and the path asked for.",
           "kind": "behaviour",
-          "ref": "flow/entry-guard.js:64-67, entry-guard.test.js:174-187",
+          "ref": "flow/entry-guard.js:64-67, entry-guard.test.js:169-182",
           "quote": "'No answer entered, sent to the first page'",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18784,7 +18797,7 @@
           "id": "repo-plantsfrontend-p2-102",
           "statement": "A guarded path naming a notification that does not exist is refused as not found.",
           "kind": "behaviour",
-          "ref": "flow/entry-guard.test.js:117-123",
+          "ref": "flow/entry-guard.test.js:115-121",
           "quote": ").rejects.toMatchObject({ isBoom: true, output: { statusCode: 404 } })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18793,7 +18806,7 @@
           "id": "repo-plantsfrontend-p2-103",
           "statement": "A notification that holds an answer the trader entered is let through to the page asked for, and an exempt path is let through without the notification being read at all.",
           "kind": "behaviour",
-          "ref": "flow/entry-guard.js:57-63, entry-guard.test.js:108-115 and :189-193",
+          "ref": "flow/entry-guard.js:57-63, entry-guard.test.js:106-113 and :184-188",
           "quote": "it('Should never consult the journey for an exempt path', async () => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18802,7 +18815,7 @@
           "id": "repo-plantsfrontend-p2-104",
           "statement": "A journey page's way out leads to the Overview hub once the trader has entered a notification answer, and to the dashboard while nothing is entered.",
           "kind": "rule",
-          "ref": "flow/entry-guard.js:48-51, entry-guard.test.js:224-236",
+          "ref": "flow/entry-guard.js:48-51, entry-guard.test.js:219-231",
           "quote": "export const leaveJourneyLink = (journey, answers) =>\n  hasCommittedNotificationAnswers(answers)\n    ? hubPath(journey.journeyId)\n    : dashboardPath()",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18811,7 +18824,7 @@
           "id": "repo-plantsfrontend-p2-105",
           "statement": "The journey sends a trader who wants to change what they are importing back to the Import Notification Service's own notification-type question, at the same URL for every notification.",
           "kind": "integration",
-          "ref": "flow/entry-guard.js:53-54, entry-guard.test.js:238-246",
+          "ref": "flow/entry-guard.js:53-54, entry-guard.test.js:233-241",
           "quote": "export const insTypeQuestionUrl = () =>\n  buildInsFrontendUrl('/notification-type')",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18912,7 +18925,7 @@
           "id": "repo-plantsfrontend-p2-117",
           "statement": "A potato notification is asked for the arrival time and the proposed place of landing, which plants and wood are not, and is not asked for an arrival status or a consignor.",
           "kind": "data",
-          "ref": "journeys/linear/test-support.js:257-267",
+          "ref": "journeys/linear/test-support.js:266-276",
           "quote": "export const POTATO_IN_SCOPE = [\n  'commodityType',\n  'commodityLines',\n  'countryOfOrigin',\n  'arrivalDate',\n  'arrivalTime',\n  'proposedPlaceOfLanding',\n  'placeOfDestination',\n  'consignmentNumber',\n  'contactAddress'\n]",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18951,7 +18964,7 @@
           "id": "repo-plantsfrontend-p2-121",
           "statement": "Back on a journey page goes where the trader came from: the page Save and continue was pressed on, Overview when they came from Overview, the dashboard when they came from a dashboard card, and the review page when they followed a Change link, amending or not.",
           "kind": "rule",
-          "ref": "journeys/linear/test-support.js:132-192",
+          "ref": "journeys/linear/test-support.js:141-201",
           "quote": "'the review when opened from a Change link while amending',",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18960,7 +18973,7 @@
           "id": "repo-plantsfrontend-p2-122",
           "statement": "Back falls back to Overview when nothing says where the trader came from, or when the trail names a place the journey does not have.",
           "kind": "rule",
-          "ref": "journeys/linear/test-support.js:163-172",
+          "ref": "journeys/linear/test-support.js:172-181",
           "quote": "'Overview when nothing says where the trader came from',",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18969,7 +18982,7 @@
           "id": "repo-plantsfrontend-p2-123",
           "statement": "Back and the Cancel and return to overview link both go to the dashboard while nothing is committed, and to Overview once the commodity type is answered.",
           "kind": "rule",
-          "ref": "journeys/linear/test-support.js:216-243",
+          "ref": "journeys/linear/test-support.js:225-252",
           "quote": "it(`Should send ${linkName} to the overview once the commodity type is answered`, async () => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18978,7 +18991,7 @@
           "id": "repo-plantsfrontend-p2-124",
           "statement": "A complete potato notification holds the commodity type, one commodity line, the country of origin, the arrival date, time and proposed place of landing, the place of destination, the producer and crop identification numbers and the contact address.",
           "kind": "data",
-          "ref": "journeys/linear/test-support.js:65-87",
+          "ref": "journeys/linear/test-support.js:74-96",
           "quote": "export const COMPLETE_NOTIFICATION = Object.freeze({\n  ...COMPLETE_POTATO_CONSIGNMENT,\n  contactAddress: TECH_IMPORTS_COPY,\n  producerIdentificationNumber: 'P123',\n  cropIdentificationNumber: 'C123',",
           "confidence": "verbatim",
           "note": "mechanism: the seed the journey's tests use for a notification with every question in scope answered.",
@@ -18988,7 +19001,7 @@
           "id": "repo-plantsfrontend-p2-125",
           "statement": "A complete plants for planting notification holds the commodity type, one line with its genus and quantity, the country of origin, the arrival status and date, the place of destination, the consignor, a supplier identification number, a consignment number and the contact address.",
           "kind": "data",
-          "ref": "journeys/linear/test-support.js:89-103",
+          "ref": "journeys/linear/test-support.js:98-112",
           "quote": "/** A plants-for-planting notification with every question in scope answered. */\nexport const COMPLETE_PLANTS_NOTIFICATION = Object.freeze({",
           "confidence": "verbatim",
           "note": "mechanism: the seed the journey's tests use for a complete plants notification.",
@@ -18998,7 +19011,7 @@
           "id": "repo-plantsfrontend-p2-126",
           "statement": "A complete potato commodity line answers its category, quantity, potato variety and intended use.",
           "kind": "data",
-          "ref": "journeys/linear/test-support.js:65-75",
+          "ref": "journeys/linear/test-support.js:74-84",
           "quote": "commodityLines: [\n    {\n      category: 'seed-potatoes',\n      quantity: '250',\n      potatoVariety: 'Maris Piper',\n      potatoIntendedUse: 'Planting'\n    }\n  ]",
           "confidence": "verbatim",
           "origin": "extract"
@@ -19054,13 +19067,81 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p2-142",
+          "statement": "When Save and continue on origin finds the commodity type missing on a plants or wood notification, the page it could not open is the arrival status question and the missing answer it names is the commodity type.",
+          "kind": "behaviour",
+          "ref": "flow/navigation.test.js:96-106, flow/save-and-continue.test.js:22-50",
+          "quote": "pageId: arrivalStatusPage.id,\n      missingAnswerIds: ['commodityType']",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-143",
+          "statement": "Save and continue on the commodities list goes to origin even when only the commodity type and country of origin are in scope, and when the commodity type is saved but the country of origin is not.",
+          "kind": "behaviour",
+          "ref": "flow/navigation.test.js:72-76 and :108-115",
+          "quote": "it('Should go from the commodities list to origin when the commodity type is saved and the country of origin is not', () => {",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-148",
+          "statement": "When a save is refused and the page is shown again, the response is a 400 and Back goes to the page Save and continue was pressed on.",
+          "kind": "rule",
+          "ref": "journeys/linear/test-support.js:203-223",
+          "quote": "expect(result.response.statusCode).toBe(HTTP_STATUS_BAD_REQUEST)\n    expectBackLinkIsPath(\n      result,\n      withTrail(pagePath(result.journeyId, savedPage), [TRAIL_START.overview])\n    )",
+          "confidence": "verbatim",
+          "note": "A shared test helper the journey's page tests register; the pages themselves are other parts'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-149",
+          "statement": "The set plugs its journey into the shared engine by registering its sections, task rows, row status, flow-only keys, entry guard, section captions, the Import Notification Service type question URL and its layout.",
+          "kind": "integration",
+          "ref": "journeys/linear/test-support.js:114-134",
+          "quote": "configureJourneyFlow(SET_ID, {\n    sections,\n    taskRows,\n    rowStatus,\n    insTypeQuestionUrl,\n    flowOnlyKeys: FLOW_ONLY_KEYS,\n    entryGuardTarget,\n    sectionCaption: sectionCaptionOf,\n    layout: LAYOUT\n  })",
+          "confidence": "inferred",
+          "note": "mechanism: this is the test install; the production wiring is in the route registration part 13 claims. Inferred that it mirrors production because the tests use it to drive the real handlers.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-150",
+          "statement": "Nothing in this part says which answers make a notification ready for check your answers, the condition that opens the review section and the Check and submit row.",
+          "kind": "rule",
+          "ref": "flow/flow.js:45, test-support.js:14-15 and :116",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked in flow.js, the hub controller and its tests, and test-support.js, which wires readyForCheckYourAnswers from flow/section-status.js, a generic engine file outside this source's scope. No hub test opens the review row.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-151",
+          "statement": "Every happy-path case adds its commodity line by opening the commodity details page twice, first with only the category and then with the full line at index 0, before saving the commodities list with no fields.",
+          "kind": "data",
+          "ref": "flow/fixtures/happy-path.json:13-32",
+          "quote": "\"slug\": \"commodities/details\",\n        \"fields\": {\n          \"category\": \"ware-potatoes\"\n        }",
+          "confidence": "verbatim",
+          "note": "mechanism: the fixture drives the pages' forms in order; the details page behaviour is part 4's.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p2-152",
+          "statement": "In every happy-path case the place of destination and the contact address are picked as the tech-imports-ltd record, and the plants and wood cases pick northgate-trading-ag as the consignor.",
+          "kind": "data",
+          "ref": "flow/fixtures/happy-path.json:49-67 and :265-270",
+          "quote": "\"consignor\": \"northgate-trading-ag\"",
+          "confidence": "verbatim",
+          "note": "mechanism: the pickers take an address-book record id as their answer.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p8-031",
           "statement": "One notification-level place of destination is owed for every commodity type, and it is never behind a gate; which of the three sentences a notifier sees is the page's business, decided from the arrival status.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/destination.js:1-15",
           "quote": "One notification-level answer for every commodity type: reg 24A(2)(c)\n// asks potatoes for their intended destination and reg 26(2)(b) asks plants\n// and wood for the intended destination or the current location. The matter\n// owed is the same one, so it is one obligation and never a gate; which of the\n// three sentences a notifier is shown is the page's business, decided from the\n// arrival status.",
           "confidence": "verbatim",
-          "note": "The obligation file itself is part 12's; quoted here because it carries the ruling behind the destination page's three-state wording. Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p12-059 and -060 say the same from this part.",
+          "note": "The obligation file itself is part 12's; quoted here because it carries the ruling behind the destination page's three-state wording. Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p13-174 and -175 say the same from this part.",
           "origin": "extract"
         },
         {
@@ -19070,11 +19151,11 @@
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/destination.js:9-10",
           "quote": "The answer is a copy of a record in the organisation's address book, taken\n// when it is picked; a later change to the record does not reach it.",
           "confidence": "verbatim",
-          "note": " Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p12-059 and -060 say the same from this part.",
+          "note": " Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p13-174 and -175 say the same from this part.",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-001",
+          "id": "repo-plantsfrontend-p13-121",
           "statement": "The whole high-risk plants notification journey is served under the path prefix /high-risk-plants.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/set.js:6-7, src/server/app/routes-high-risk-plants.js:56, src/server/router.js:25-27",
@@ -19084,7 +19165,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-002",
+          "id": "repo-plantsfrontend-p13-122",
           "statement": "Visiting the site root redirects to the set base, so a user who types the bare host lands on the plants notification list.",
           "kind": "behaviour",
           "ref": "src/server/router.js:29-33",
@@ -19094,7 +19175,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-003",
+          "id": "repo-plantsfrontend-p13-123",
           "statement": "None of the journey's routes exist unless authentication is switched on, so with sign-in disabled the service serves no notification pages at all.",
           "kind": "constraint",
           "ref": "src/server/router.js:24-34",
@@ -19104,17 +19185,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-004",
-          "statement": "The set registers one flat route table assembled from eighteen feature route modules: cancel-amend, confirmation, declaration, check-answers, consignment contact, identification numbers, dashboard, hub, delete-notification, commodity type, the commodities list, the commodity details sub-page, origin, arrival status, arrival details, consignor, place of destination and party edit.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:40-59",
-          "quote": "export const allRoutes = [\n  ...cancelAmend.routes,\n  ...confirmation.routes,\n  ...declaration.routes,\n  ...checkAnswers.routes,\n  ...contact.routes,\n  ...identificationNumbers.routes,\n  ...dashboard.routes,\n  ...hub.routes,\n  ...deleteNotification.routes,\n  ...commodityType.routes,\n  ...commoditiesList.routes,\n  ...commodityDetails.routes,\n  ...origin.routes,\n  ...arrivalStatus.routes,\n  ...arrivalDetails.routes,\n  ...consignor.routes,\n  ...placeOfDestination.routes,\n  ...partyEdit.routes\n]",
-          "confidence": "verbatim",
-          "note": "The eighteen modules register 40 routes in total: 2 cancel-amend, 1 confirmation, 2 declaration, 2 notification-view, 2 contact picker, 2 identification-numbers, 4 dashboard, 1 hub, 2 delete, 2 commodity-type, 2 commodities, 2 commodities/details, 2 origin, 2 arrival-status, 2 arrival-details, 2 consignors/select, 2 destinations/select and 6 party-edit.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p12-005",
+          "id": "repo-plantsfrontend-p13-124",
           "statement": "The notification list is served at the set base itself, /high-risk-plants.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:159-163, src/server/app/shared/paths.js:9",
@@ -19123,7 +19194,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-006",
+          "id": "repo-plantsfrontend-p13-125",
           "statement": "A GET of /high-risk-plants/start starts a new notification.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:178-183, src/server/app/shared/paths.js:8",
@@ -19132,7 +19203,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-007",
+          "id": "repo-plantsfrontend-p13-126",
           "statement": "A POST of /high-risk-plants/notifications creates a notification.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:172-177, src/server/app/shared/paths.js:7",
@@ -19141,17 +19212,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-008",
-          "statement": "An amendment is begun by a POST to /high-risk-plants/notifications/{journeyId}/amend, never by following a link, so the action cannot be reached by typing a URL.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:166-171",
-          "quote": "  {\n    method: 'POST',\n    path: pageRoutePath(notificationActionSlugs.amend),\n    options: kit.routeOptions,\n    handler: amendPost\n  }",
-          "confidence": "verbatim",
-          "note": "No GET is registered for the amend slug: the only amend route is the POST.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p12-009",
+          "id": "repo-plantsfrontend-p13-127",
           "statement": "The task-list hub for one notification is served at /high-risk-plants/notifications/{journeyId}, and only as a GET.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/hub/controller.js:154-161, src/server/app/shared/paths.js:6",
@@ -19160,7 +19221,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-010",
+          "id": "repo-plantsfrontend-p13-128",
           "statement": "Every page of one notification sits under /high-risk-plants/notifications/{journeyId}/ followed by the page's own slug.",
           "kind": "constraint",
           "ref": "src/server/app/shared/paths.js:5",
@@ -19169,17 +19230,17 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-011",
+          "id": "repo-plantsfrontend-p13-129",
           "statement": "Each collecting page is served by a pair of routes at one path, a GET that shows the page and a POST that saves it.",
           "kind": "behaviour",
-          "ref": "src/server/app/shared/kit.js:349-363",
+          "ref": "src/server/app/shared/kit.js:350-363",
           "quote": "export const pageRoutes = (page, { get, post }) => [\n  {\n    method: 'GET',\n    path: pageRoutePath(page.slug),\n    options: pageRouteOptions(page),\n    handler: get\n  },\n  {\n    method: 'POST',\n    path: pageRoutePath(page.slug),\n    options: pageRouteOptions(page),\n    handler: redirectOnStaleAction(post)\n  }\n]",
           "confidence": "verbatim",
           "note": "mechanism: wraps every page POST handler in a stale-action redirect, so a submission aimed at a page the notification has moved past is redirected rather than saved. The route builder itself belongs to the shared kit part; it is quoted here because the route inventory rests on it.",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-012",
+          "id": "repo-plantsfrontend-p13-130",
           "statement": "The commodity type question is served at the commodity-type slug.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodity-type/page.js:3, .../commodity-type/controller.js:151",
@@ -19188,7 +19249,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-013",
+          "id": "repo-plantsfrontend-p13-131",
           "statement": "The commodity list is served at the commodities slug and the details sub-page at commodities/details, so a line is added one level below the list.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/page.js:2-9",
@@ -19198,7 +19259,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-014",
+          "id": "repo-plantsfrontend-p13-132",
           "statement": "The origin question is served at the origin slug.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/origin/page.js:3, .../origin/controller.js:165",
@@ -19207,7 +19268,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-015",
+          "id": "repo-plantsfrontend-p13-133",
           "statement": "The arrival status question is served at the arrival-status slug and the arrival details at arrival-details.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-status/page.js:3, .../arrival-details/page.js:3",
@@ -19216,7 +19277,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-016",
+          "id": "repo-plantsfrontend-p13-134",
           "statement": "The three party pickers are served at consignors/select, destinations/select and consignment/contact/select.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/consignor-select/page.js:3, .../place-of-destination/page.js:3, .../consignment-contact-select/page.js:3",
@@ -19225,7 +19286,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-017",
+          "id": "repo-plantsfrontend-p13-135",
           "statement": "Each party picker is served by the same GET and POST pair as any other collecting page, and a picker whose question does not apply to the notification redirects to the overview instead of showing.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/picker-routes.js:189-199",
@@ -19235,7 +19296,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-018",
+          "id": "repo-plantsfrontend-p13-136",
           "statement": "The identification numbers page is served at the identification-numbers slug.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/identification-numbers/page.js:3, .../identification-numbers/controller.js:93",
@@ -19244,7 +19305,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-019",
+          "id": "repo-plantsfrontend-p13-137",
           "statement": "Check your answers is served at the notification-view slug, so reviewing a notification and viewing a submitted one share one address.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/page.js:2-3",
@@ -19253,7 +19314,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-020",
+          "id": "repo-plantsfrontend-p13-138",
           "statement": "The declaration is served at the declaration slug with a GET and a POST.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/page.js:3, .../declaration/controller.js:132",
@@ -19262,7 +19323,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-021",
+          "id": "repo-plantsfrontend-p13-139",
           "statement": "The confirmation page is served at the confirmation slug as a GET only, so it cannot be submitted.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/controller.js:47-54",
@@ -19271,7 +19332,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-022",
+          "id": "repo-plantsfrontend-p13-140",
           "statement": "A notification is deleted through a GET and a POST at the delete slug, which is a confirmation page rather than a link that deletes.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/page.js:2-3, .../delete-notification/controller.js:78-91",
@@ -19280,7 +19341,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-023",
+          "id": "repo-plantsfrontend-p13-141",
           "statement": "An amendment is abandoned through a GET and a POST at the cancel-amend slug.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:85-98, src/server/app/shared/kit.js:80",
@@ -19289,26 +19350,16 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-024",
+          "id": "repo-plantsfrontend-p13-142",
           "statement": "A notification carries four actions: amend, cancel-amend, copy and delete.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/flow/notification-action-slugs.js:4-9",
-          "quote": "export const notificationActionSlugs = Object.freeze({\n  amend: 'amend',\n  cancelAmend: CANCEL_AMEND_SLUG,\n  copy: 'copy',\n  delete: deleteNotificationPage.slug\n})",
+          "quote": "export const notificationActionSlugs = Object.freeze({\n  amend: amendPage.slug,\n  cancelAmend: CANCEL_AMEND_SLUG,\n  copy: 'copy',\n  delete: deleteNotificationPage.slug\n})",
           "confidence": "verbatim",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-025",
-          "statement": "Copying a notification is named as an action but is not served: no route in the set registers the copy slug, so a request to it is a 404.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/flow/notification-action-slugs.js:7, src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:40-59",
-          "quote": "  copy: 'copy',",
-          "confidence": "inferred",
-          "note": "Follows from the action slug being declared and treated as an action by the entry guard while no module in allRoutes registers a path ending in the copy slug — only amend (POST), cancel-amend and delete have routes.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p12-026",
+          "id": "repo-plantsfrontend-p13-143",
           "statement": "A picked party's own copy of the address is edited at consignors/edit, destinations/edit and consignment/contact/edit, one GET and POST pair for each of the three parties.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.controller.js:127-132, src/server/app/sets/high-risk-plants/journeys/linear/parties/index.js:23-36",
@@ -19317,34 +19368,17 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-027",
+          "id": "repo-plantsfrontend-p13-144",
           "statement": "Thirteen pages are dispatch pages — confirmation, declaration, check answers, the consignment contact picker, identification numbers, commodity type, the commodities list, the commodity details sub-page, origin, arrival status, arrival details, the consignor picker and the place-of-destination picker.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:24-38",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:22-37",
           "quote": "export const dispatchPages = [\n  confirmation.meta,\n  declaration.meta,\n  checkAnswers.meta,\n  contact.meta,\n  identificationNumbers.meta,\n  commodityType.meta,\n  commoditiesList.meta,\n  commodityDetails.meta,\n  origin.meta,\n  arrivalStatus.meta,\n  arrivalDetails.meta,\n  consignor.meta,\n  placeOfDestination.meta\n]",
           "confidence": "verbatim",
+          "note": "The list is documented as \"The pages whose page-side `collects` build the obligation->page index.\"",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-028",
-          "statement": "The notification list and the task-list hub are not journey pages: they collect nothing, are never gated and are never a task row.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:20-23",
-          "quote": "// Neither the dashboard nor the hub exports meta: they collect nothing, are\n// never gated and are never a task row, so they stay out of the dispatch index.",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p12-029",
-          "statement": "Deleting a notification and cancelling an amendment are actions on a notification rather than steps in the journey, and the party-edit page is reached only from a picked address's Edit details link.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:22-23",
-          "quote": "// Delete-notification and cancel-amend are action slugs, not journey pages, and\n// party-edit is reached only from a picked address's Edit details link.",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p12-030",
+          "id": "repo-plantsfrontend-p13-145",
           "statement": "Every request to the set is checked by the journey entry guard before the page runs, and a request that fails it is redirected away rather than served.",
           "kind": "behaviour",
           "ref": "src/server/app/routes-high-risk-plants.js:85-94",
@@ -19353,7 +19387,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-031",
+          "id": "repo-plantsfrontend-p13-146",
           "statement": "The set refuses to start if any of its configuration seams is unfilled or any of its journey cookies is unregistered, so a misconfigured journey fails at boot rather than serving half a journey.",
           "kind": "constraint",
           "ref": "src/server/app/routes-high-risk-plants.js:98, src/server/app/set-completeness.js:26-37",
@@ -19363,7 +19397,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-032",
+          "id": "repo-plantsfrontend-p13-147",
           "statement": "The set wires one thing at a time at boot: its obligation manifest, its fulfilment bindings, its journey flow (sections, task rows, row status, flow-only keys, entry guard target, section caption and layout), its check-your-answers readiness rule, its page dispatch, its record and session stores and its journey cookie.",
           "kind": "integration",
           "ref": "src/server/app/routes-high-risk-plants.js:66-84",
@@ -19373,7 +19407,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-033",
+          "id": "repo-plantsfrontend-p13-148",
           "statement": "Every request is tagged with the set it belongs to before authentication runs, so the service can serve more than one journey set from one host.",
           "kind": "integration",
           "ref": "src/server/app/routes-high-risk-plants.js:56-65",
@@ -19383,7 +19417,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-034",
+          "id": "repo-plantsfrontend-p13-149",
           "statement": "The model holds no display words: the set is refused at boot if any obligation carries a label, title or hint.",
           "kind": "constraint",
           "ref": "src/server/app/routes-high-risk-plants.js:79, src/server/app/obligation-purity.js:4-9",
@@ -19392,7 +19426,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-035",
+          "id": "repo-plantsfrontend-p13-150",
           "statement": "The notification's rule manifest holds twenty-five obligations.",
           "kind": "data",
           "ref": "src/server/app/sets/high-risk-plants/obligations/index.js:61-87",
@@ -19402,7 +19436,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-036",
+          "id": "repo-plantsfrontend-p13-151",
           "statement": "The service records whether a notification was made late, as an optional system value the notifier never answers.",
           "kind": "data",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/review.js:1-6",
@@ -19412,7 +19446,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-037",
+          "id": "repo-plantsfrontend-p13-152",
           "statement": "A notification must carry a contact address, for every commodity type, collected by the consignment contact picker.",
           "kind": "data",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/contact.js:1-5",
@@ -19422,7 +19456,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-038",
+          "id": "repo-plantsfrontend-p13-153",
           "statement": "A supplier identification number is required only when the notification is for plants for planting, and is out of scope for every other commodity type.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:29-39",
@@ -19432,7 +19466,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-039",
+          "id": "repo-plantsfrontend-p13-154",
           "statement": "A producer identification number is required only when the notification is for potatoes.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:41-51",
@@ -19442,7 +19476,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-040",
+          "id": "repo-plantsfrontend-p13-155",
           "statement": "A crop identification number is required only when the notification is for potatoes.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:53-63",
@@ -19452,7 +19486,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-041",
+          "id": "repo-plantsfrontend-p13-156",
           "statement": "A consignment number may be given on any notification and is never required.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:65-69",
@@ -19462,7 +19496,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-042",
+          "id": "repo-plantsfrontend-p13-157",
           "statement": "A consignor is required only for plants for planting and for wood and cut trees, and a potato notification is never asked for one.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:7-27",
@@ -19472,7 +19506,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-043",
+          "id": "repo-plantsfrontend-p13-158",
           "statement": "Every notification must say what is being imported — its commodity type — and the question applies whatever the answer.",
           "kind": "data",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:4-8",
@@ -19482,7 +19516,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-044",
+          "id": "repo-plantsfrontend-p13-159",
           "statement": "A notification must carry at least one commodity line, and a notification with no line at all is refused with the code obligation.commodityLines.atLeastOne.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:14-21",
@@ -19492,7 +19526,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-045",
+          "id": "repo-plantsfrontend-p13-160",
           "statement": "The commodity lines are a group that is always in scope, and a notification holding no line satisfies it vacuously as far as the fields below it are concerned.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:10-13",
@@ -19501,7 +19535,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-046",
+          "id": "repo-plantsfrontend-p13-161",
           "statement": "Every commodity line must say which category it is, and that answer decides which of the other per-line questions the line is asked.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:23-30",
@@ -19511,7 +19545,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-047",
+          "id": "repo-plantsfrontend-p13-162",
           "statement": "Every commodity line must carry a quantity, whichever category it is, and it is the one per-line field with no category condition.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:32-40",
@@ -19520,7 +19554,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-048",
+          "id": "repo-plantsfrontend-p13-163",
           "statement": "Genus, species, commodity code, potato variety, potato intended use, EPPO code, size of tree and phytosanitary treatments are each required on a commodity line only when the line's category asks for that field, and the list of categories that ask for it comes from the set's own commodity service rather than the manifest.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:49-109",
@@ -19530,7 +19564,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-049",
+          "id": "repo-plantsfrontend-p13-164",
           "statement": "Each per-line field's reason for applying is recorded in the words \"<field> applies on lines whose category asks for it\", under the code obligation.<field>.applicable.becauseCategory.",
           "kind": "copy",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:42-47",
@@ -19539,7 +19573,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-050",
+          "id": "repo-plantsfrontend-p13-165",
           "statement": "Which categories ask for a per-line field is looked up only when the rule is checked, so the manifest reads no reference data when the service starts.",
           "kind": "non-functional",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:49-57",
@@ -19548,7 +19582,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-051",
+          "id": "repo-plantsfrontend-p13-166",
           "statement": "A notification carries one country of origin for the whole consignment, whatever its commodity type, and must give it.",
           "kind": "data",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/origin.js:1-14",
@@ -19558,7 +19592,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-052",
+          "id": "repo-plantsfrontend-p13-167",
           "statement": "Which countries a particular category may come from — ware potatoes from four countries, conifer wood without bark from four others, everything else from an EU member State — is checked on the origin page against the set's own commodity service, not by the manifest's rules, because the category sits on each commodity line while the origin is one answer for the notification.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/origin.js:5-9",
@@ -19567,7 +19601,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-053",
+          "id": "repo-plantsfrontend-p13-168",
           "statement": "Whether the consignment has already arrived in Great Britain is asked only of notifications for plants for planting and for wood and cut trees.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:20-54",
@@ -19577,7 +19611,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-054",
+          "id": "repo-plantsfrontend-p13-169",
           "statement": "The notifier says whether the consignment has arrived rather than the service working it out from the arrival date, because one branch of the rules turns on arrival in the country and the other on arrival at the destination, and a date alone cannot tell them apart.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:28-39",
@@ -19586,7 +19620,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-055",
+          "id": "repo-plantsfrontend-p13-170",
           "statement": "When a change of commodity type takes the arrival status out of scope, the answer already given is removed rather than kept.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:36-39",
@@ -19595,7 +19629,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-056",
+          "id": "repo-plantsfrontend-p13-171",
           "statement": "Every notification must give an arrival date, whatever its commodity type, and the three different ways the question is worded are a matter for the arrival-details page, not for the rule.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:56-70",
@@ -19605,7 +19639,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-057",
+          "id": "repo-plantsfrontend-p13-172",
           "statement": "An expected time of arrival is asked only of potato notifications, and the answer is removed if the notification changes to another commodity type.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:79-101",
@@ -19615,7 +19649,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-058",
+          "id": "repo-plantsfrontend-p13-173",
           "statement": "A proposed place of landing is asked only of potato notifications; plants and wood are never asked for one.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:110-131",
@@ -19625,7 +19659,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-059",
+          "id": "repo-plantsfrontend-p13-174",
           "statement": "Every notification must give one place of destination — where the consignment is going, or where it is being kept once it is here — and which of those three questions the notifier is shown is decided from the arrival status by the page, not by the rule.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/destination.js:1-15",
@@ -19635,7 +19669,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-060",
+          "id": "repo-plantsfrontend-p13-175",
           "statement": "The place of destination a notification holds is a copy of the organisation's address-book record taken when it was picked, and a later change to that record does not reach the notification.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/destination.js:9-10",
@@ -19644,7 +19678,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-061",
+          "id": "repo-plantsfrontend-p13-176",
           "statement": "The commodity lines are the manifest's only group, and the set of groups is worked out from what the other obligations sit within rather than listed by hand.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/index.js:89-91, src/server/app/sets/high-risk-plants/obligations/coverage.test.js:91-104",
@@ -19654,7 +19688,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-062",
+          "id": "repo-plantsfrontend-p13-177",
           "statement": "No two obligations may share an id or a name, because a duplicate would make one of them silently invisible to the service and corrupt every lookup by name.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/obligations/coverage.test.js:67-80",
@@ -19663,7 +19697,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-063",
+          "id": "repo-plantsfrontend-p13-178",
           "statement": "Every chain of obligations nested inside another must end, so no obligation can sit inside itself or inside a loop.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/obligations/coverage.test.js:82-89",
@@ -19672,7 +19706,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-064",
+          "id": "repo-plantsfrontend-p13-179",
           "statement": "Every conditional obligation must declare which answers its condition reads, so the service can always say what a question depends on.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/obligations/coverage.test.js:106-121",
@@ -19681,7 +19715,16 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-066",
+          "id": "repo-plantsfrontend-p13-180",
+          "statement": "The commodity type and the country of origin are both enforced when the user presses Continue, so a page cannot be left without them.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/coverage.test.js:123-133",
+          "quote": "  it('Should enforce commodityType when the user continues', () => {\n    // A contains check, never an equality one: the test fixtures merge their\n    // own entries into this module-level Set at setup.\n    expect(ENFORCED_AT_CONTINUE).toContain(COMMODITY_TYPE)\n  })",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-181",
           "statement": "Every per-line question but the category must be a field the set's own commodity service names, and the service's field list must have a question for every field in it, so the manifest and the catalogue cannot drift apart.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/obligations/whitelists.test.js:48-66",
@@ -19690,7 +19733,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-067",
+          "id": "repo-plantsfrontend-p13-182",
           "statement": "Every per-line field except the quantity is conditional on the line's category, and the quantity carries no condition at all.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/obligations/whitelists.test.js:68-78",
@@ -19700,7 +19743,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-068",
+          "id": "repo-plantsfrontend-p13-183",
           "statement": "No per-line question may be scoped to no category at all, or to a category the commodity service does not offer.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/obligations/whitelists.test.js:81-96",
@@ -19709,7 +19752,7 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-069",
+          "id": "repo-plantsfrontend-p13-184",
           "statement": "No per-line question may be scoped to a category that no commodity type offers, because it could then never come into scope on any notification.",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/obligations/whitelists.test.js:98-111",
@@ -20004,16 +20047,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-101",
-          "statement": "Accents do not have to match: typing \"Dóv\" suggests Port of Dover and typing \"Cást\" suggests Castanea, each with the unaccented letters bolded, and typing an accented name such as Réunion matches the accented entry.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/type-ahead.fit.spec.js:181-193",
-          "quote": "    test(`shows ${accentedBold} in bold in the ${accentedSuggestion} suggestion after typing ${accentedTyped}`, async ({",
-          "confidence": "verbatim",
-          "note": "The origin entry's accented case types 'Réunion' and expects the FR-LRE entry's whole name bolded.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p12-102",
           "statement": "A page with a search box has no serious or critical accessibility violations, with the button showing and with a suggestion list open.",
           "kind": "non-functional",
@@ -20130,6 +20163,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p12-114",
+          "statement": "Every page of the journey requires a signed-in user: all three cross-page specs sign in before they can reach a page.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/page-title.fit.spec.js:21-24, .../section-caption.fit.spec.js:10-12, .../type-ahead.fit.spec.js:119-122",
+          "quote": "  test.beforeEach(async ({ page }) => {\n    await signIn(page)\n    await startAtCommodityType(page)\n  })",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p12-115",
           "statement": "The caption pattern is proven on the notification list alone: no spec in this part asserts the caption above the heading of any collecting page, so what caption each journey section shows is not held to by a cross-page test.",
           "kind": "behaviour",
@@ -20170,22 +20212,406 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-065-m1",
-          "statement": "A notification cannot move on from a page with Continue until that page has collected the commodity type and the country of origin: these two are the only answers enforced at Continue.",
-          "kind": "rule",
-          "ref": "src/server/app/bridge/obligation-source.js:37-42, src/server/app/sets/high-risk-plants/obligations/coverage.test.js:123-133",
-          "quote": "// Obligations a page must have collected before \"Continue\" may advance past\n// it.\nexport const ENFORCED_AT_CONTINUE = new Set([\n  'commodityType',\n  'countryOfOrigin'\n])",
+          "id": "repo-plantsfrontend-p13-185",
+          "statement": "The set registers one flat route table assembled from twenty feature route modules: amend, cancel-amend, confirmation, declaration, check answers, the consignment contact picker, identification numbers, the dashboard, the hub, delete-notification, notification actions (copy), commodity type, the commodities list, the commodity details sub-page, origin, arrival status, arrival details, the consignor picker, the place-of-destination picker and party edit.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:39-60",
+          "quote": "export const allRoutes = [\n  ...amend.routes,\n  ...cancelAmend.routes,\n  ...confirmation.routes,\n  ...declaration.routes,\n  ...checkAnswers.routes,\n  ...contact.routes,\n  ...identificationNumbers.routes,\n  ...dashboard.routes,\n  ...hub.routes,\n  ...deleteNotification.routes,\n  ...notificationActions.routes,\n  ...commodityType.routes,\n  ...commoditiesList.routes,\n  ...commodityDetails.routes,\n  ...origin.routes,\n  ...arrivalStatus.routes,\n  ...arrivalDetails.routes,\n  ...consignor.routes,\n  ...placeOfDestination.routes,\n  ...partyEdit.routes\n]",
           "confidence": "verbatim",
-          "note": "obligation-source.js is outside this part's read list. It is quoted because coverage.test.js imports it, and it pins what 'enforced at Continue' means.",
-          "origin": "missed"
+          "note": "Replaces the earlier extract's claim p12-004 (that id now belongs to part 12), which counted eighteen modules: the amend and notification-actions modules are now registered too.",
+          "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p12-063-m1",
-          "statement": "The manifest checks are held to running against real data: the manifest must hold obligations, and one of them must be the commodity type, so that the identity, chain, group and dependsOn checks cannot pass on an empty manifest.",
-          "kind": "constraint",
-          "ref": "src/server/app/sets/high-risk-plants/obligations/coverage.test.js:58-65",
-          "quote": "  it('Should hold obligations, so every check below runs against real data', () => {\n    // Without this the identity, chain, group and dependsOn checks below all\n    // pass on an empty or half-built manifest and prove nothing.\n    expect(obligations).not.toHaveLength(0)\n    expect(obligations.map(nameOf)).toContain(COMMODITY_TYPE)\n  })",
+          "id": "repo-plantsfrontend-p13-186",
+          "statement": "An amendment is begun at /high-risk-plants/notifications/{journeyId}/amend, served by a GET that shows a page and a POST that starts the amendment.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/controller.js:80-93, .../amend/page.js:1-5",
+          "quote": "export const amendPage = {\n  id: 'amend',\n  slug: 'amend',\n  maturity: 'exploring'\n}",
           "confidence": "verbatim",
+          "note": "Replaces the earlier extract's claim p12-008 (that id now belongs to part 12), which saw amend as a POST-only dashboard route. What the amend page shows and does belongs to the amend page's part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-187",
+          "statement": "The notification list registers three routes: a GET of the set base that shows the list, a POST of /notifications that creates a notification and a GET of /start that starts one; it registers no amend route.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:132-151",
+          "quote": "  {\n    method: 'GET',\n    path: dashboardRoutePath(),\n    options: kit.pageRouteOptions(dashboardPage),\n    handler: listGet\n  },\n  {\n    method: 'POST',\n    path: createRoutePath(),\n    options: kit.routeOptions,\n    handler: createPost\n  },\n  {\n    method: 'GET',\n    path: startRoutePath(),\n    options: kit.routeOptions,\n    handler: startGet\n  }",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-188",
+          "statement": "Copying a notification is served as a POST to /high-risk-plants/notifications/{journeyId}/copy and only as a POST, so it is reached by submitting a form, never by following a link.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/notification-actions/controller.js:54-61, .../notification-actions/page.js:1-4",
+          "quote": "export const routes = [\n  {\n    method: 'POST',\n    path: pageRoutePath(notificationActionSlugs.copy),\n    options: kit.pageRouteOptions(notificationActionsPage),\n    handler: copyPost\n  }\n]",
+          "confidence": "verbatim",
+          "note": "Replaces the earlier extract's claim p12-025 (that id now belongs to part 12), which found no route for the copy slug. What the copy does belongs to the notification-actions part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-189",
+          "statement": "The amend action's slug is taken from the amend page itself, so the action and the amend page share one address.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/flow/notification-action-slugs.js:1-10",
+          "quote": "  amend: amendPage.slug,",
+          "confidence": "verbatim",
+          "note": "mechanism: names the notification action slugs from the page descriptors.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-190",
+          "statement": "The notification list and the task-list hub are not dispatch pages: neither is listed among the pages whose collects build the obligation-to-page index, so neither collects an answer.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:22-37",
+          "quote": "/** The pages whose page-side `collects` build the obligation->page index. */",
+          "confidence": "inferred",
+          "note": "Inferred from dashboard.meta and hub.meta being absent from dispatchPages while their routes are in allRoutes. Replaces the earlier extract's claim p12-028 (that id now belongs to part 12), whose quoted comment has been removed from the file.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-191",
+          "statement": "Amend, cancel-amend, delete, copy and party edit register routes but are not dispatch pages, so none of them collects an answer the notification owes.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/index.js:22-60",
+          "quote": "export const dispatchPages = [\n  confirmation.meta,\n  declaration.meta,\n  checkAnswers.meta,\n  contact.meta,\n  identificationNumbers.meta,\n  commodityType.meta,\n  commoditiesList.meta,\n  commodityDetails.meta,\n  origin.meta,\n  arrivalStatus.meta,\n  arrivalDetails.meta,\n  consignor.meta,\n  placeOfDestination.meta\n]",
+          "confidence": "inferred",
+          "note": "Inferred from the five modules being in allRoutes and absent from dispatchPages. Replaces the earlier extract's claim p12-029 (that id now belongs to part 12), whose quoted comment has been removed.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-192",
+          "statement": "Every page of the set is at maturity 'exploring': none is agreed or ready for live, so no page in the set is signed off.",
+          "kind": "constraint",
+          "ref": "page.js of commodity-type, commodities (both pages), origin, arrival-status, arrival-details, consignor-select, place-of-destination, consignment-contact-select, identification-numbers, check-answers, declaration, delete-notification, amend and notification-actions under src/server/app/sets/high-risk-plants/journeys/linear/features/",
+          "quote": "maturity: 'exploring'",
+          "confidence": "verbatim",
+          "note": "Every page.js this part read carries the same line.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-193",
+          "statement": "Every route the set registers, page or action, requires a signed-in session.",
+          "kind": "constraint",
+          "ref": "src/server/app/shared/kit.js:31-40",
+          "quote": "export const routeOptions = { auth: 'session' }",
+          "confidence": "verbatim",
+          "note": "pageRouteOptions spreads routeOptions and adds the page descriptor as app.page; the dashboard's create and start routes use routeOptions directly.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-194",
+          "statement": "The service mounts one journey set, high-risk plants: the service routes are that set's plugin alone.",
+          "kind": "integration",
+          "ref": "src/server/app/routes.js:1",
+          "quote": "export { highRiskPlants as serviceRoutes } from './routes-high-risk-plants.js'",
+          "confidence": "verbatim",
+          "note": "mechanism: the service's route entry point re-exports the one set plugin.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-195",
+          "statement": "The health check is served whether or not sign-in is switched on, and so are the static assets.",
+          "kind": "behaviour",
+          "ref": "src/server/router.js:16-36",
+          "quote": "      await server.register([health])",
+          "confidence": "verbatim",
+          "note": "mechanism: router registration order. Static files are registered after the auth-gated block with `await server.register([serveStaticFiles])`.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-196",
+          "statement": "A call-counts endpoint is served only when its config switch is on.",
+          "kind": "behaviour",
+          "ref": "src/server/router.js:20-22",
+          "quote": "      if (config.get('callCounts.endpoint.enabled')) {\n        await server.register([callCountsRoutes])\n      }",
+          "confidence": "verbatim",
+          "note": "mechanism: an operational endpoint, outside the journey.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-197",
+          "statement": "Nothing is registered with the fulfilment registry for the notification actions (amend, cancel-amend, copy and delete): the registry binds features to the answers they collect, and no action has a binding.",
+          "kind": "integration",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/evaluation.js:13-24, src/server/app/bridge/fulfilment-registry.js:130-172",
+          "quote": "export const featureEvaluationBindings = Object.freeze([\n  review,\n  contact,\n  identificationNumbers,\n  commodityType,\n  commodities,\n  origin,\n  arrivalStatus,\n  arrivalDetails,\n  placeOfDestination,\n  consignor\n])",
+          "confidence": "inferred",
+          "note": "mechanism: the registry is built only from featureEvaluationBindings, which names none of the action features.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-198",
+          "statement": "The service refuses to start if two features register under the same name, or a feature declares no name or bindings.",
+          "kind": "constraint",
+          "ref": "src/server/app/bridge/fulfilment-registry.js:105-113",
+          "quote": "    fail(`feature name \"${featureBinding.name}\" is registered twice`)",
+          "confidence": "verbatim",
+          "note": "mechanism: boot-time validation of the feature binding list.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-199",
+          "statement": "The service refuses to start if a feature binds an obligation that is not the manifest's own obligation object.",
+          "kind": "constraint",
+          "ref": "src/server/app/bridge/fulfilment-registry.js:33-40",
+          "quote": "      `binding for \"${binding?.field ?? '(unknown)'}\" must import its obligation object from the manifest`",
+          "confidence": "verbatim",
+          "note": "mechanism: boot-time validation of each binding.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-200",
+          "statement": "A per-line question cannot be saved as a notification-level answer, and a grouped answer's storage path must follow the manifest's grouping exactly, or the service refuses to start.",
+          "kind": "constraint",
+          "ref": "src/server/app/bridge/fulfilment-registry.js:42-78",
+          "quote": "      `scalar binding \"${binding.field}\" cannot own grouped obligation ${binding.obligation.name}`",
+          "confidence": "verbatim",
+          "note": "mechanism: a grouped binding's depth must equal the obligation's ancestor chain and each level must name the matching group; the error reads \"does not match the manifest within chain\".",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-201",
+          "statement": "A stored answer's field name may not contain a dot, square bracket, slash or asterisk, and a group token must be letters and hyphens starting with a letter, or the service refuses to start.",
+          "kind": "constraint",
+          "ref": "src/server/app/bridge/fulfilment-registry.js:8-23, :63-67",
+          "quote": "const FIELD_UNSAFE = /[.[\\]/*]/\nconst TOKEN = /^[A-Za-z][A-Za-z-]*$/",
+          "confidence": "verbatim",
+          "note": "mechanism: protects the store-path grammar the registry builds paths with.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-202",
+          "statement": "The fulfilment registry is built inside the set being configured, so its bindings are checked against that set's own obligations even when several sets are mounted.",
+          "kind": "integration",
+          "ref": "src/server/app/bridge/fulfilment-registry.js:180-189",
+          "quote": "  store.configure(\n    setId,\n    withSetContext(setId, () => createFulfilmentRegistry(features))\n  )",
+          "confidence": "verbatim",
+          "note": "mechanism: per-set registry keyed by set id.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-203",
+          "statement": "The late notification indicator (obligation id c9e1043b-7fba-42d2-80c2-6d6384d9630c) is optional, is a system value, sits in no group, has no condition, and is bound to the review feature rather than to a question page.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/review.js:1-6, .../features/review/evaluation.js:7-12",
+          "quote": "export const lateNotificationIndicator = {\n  id: 'c9e1043b-7fba-42d2-80c2-6d6384d9630c',\n  name: 'lateNotificationIndicator',\n  status: 'optional',\n  system: true\n}",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-204",
+          "statement": "The contact address (obligation id a9e33c57-8b13-4c7d-92db-0460fd0d2f68) is mandatory for submission on every notification, sits in no group, has no condition, and is collected by the consignment contact picker.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/contact.js:1-5, .../features/consignment-contact-select/evaluation.js:8",
+          "quote": "  scalar({ field: 'contactAddress', obligation: contactAddress })",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-205",
+          "statement": "The supplier, producer and crop identification numbers and the consignment number (obligation ids 26c11d80-6b9c-4211-9fad-1e47046658cb, 3c59568c-1954-4cae-9c96-65274ea68b1c, 33d7105c-776d-475d-8653-414f326182cd and 1d3e1a55-6e0e-4322-ae2c-48a43b6c7b71) are all notification-level answers, in no group, collected by the identification numbers page.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:29-69, .../features/identification-numbers/evaluation.js:11-25",
+          "quote": "export const evaluationBindings = feature('identification-numbers', [",
+          "confidence": "verbatim",
+          "note": "Their conditions are repo-plantsfrontend-p13-153 to -156.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-206",
+          "statement": "The consignor (obligation id 478148de-8e15-4c44-a435-15f24a1c177b) is a notification-level answer in no group, mandatory when in scope, explained by the code obligation.consignor.applicable.becauseCommodityType, and collected by the consignor picker.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:7-27, .../features/consignor-select/evaluation.js:8",
+          "quote": "          code: 'obligation.consignor.applicable.becauseCommodityType',\n          explanation:\n            'consignor applies to plants for planting and wood and cut trees'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-207",
+          "statement": "The commodity type (obligation id 9f2c4b71-3e58-4a6d-9c02-71d8f5a3e6b4) is mandatory, in no group, unconditional, required before the user can continue past its page, and collected by the commodity type page.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:4-8, src/server/app/bridge/obligation-source.js:37-42, .../features/commodity-type/evaluation.js:8",
+          "quote": "export const ENFORCED_AT_CONTINUE = new Set([\n  'commodityType',\n  'countryOfOrigin'\n])",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-208",
+          "statement": "The commodity lines (obligation id a3d6c1f0-5b27-4e93-9a41-0c8b6e2d7f15) are a repeating group with a floor of one entry and no ceiling, stored as commodityLines with the token 'line', and collected by the commodities feature.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:14-21, .../features/commodities/evaluation.js:19-23",
+          "quote": "  requires: {\n    minEntries: 1,\n    errorCode: 'obligation.commodityLines.atLeastOne'\n  }",
+          "confidence": "verbatim",
+          "note": "No maxEntries is declared anywhere in the manifest, so no obligation has an upper limit on entries.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-209",
+          "statement": "A commodity line's category (obligation id b47e2d18-6c39-4f05-8b52-1d9c7f3e8a26) and quantity (obligation id c58f3e29-7d4a-4016-9c63-2e0d8a4f9b37) are each mandatory, sit within the commodity lines, carry no condition, and are collected by the commodities feature.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:25-40, .../features/commodities/evaluation.js:29-34",
+          "quote": "  lineLeaf('category', category),",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-210",
+          "statement": "The eight category-gated per-line fields have these obligation ids: genus d6903f3a-8e5b-4127-8d74-3f1e9b5a0c48, species e7a14b4b-9f6c-4238-9e85-401fac6b1d59, commodity code f8b25c5c-a07d-4349-8f96-512abd7c2e6a, potato variety 09c36d6d-b18e-445a-9007-623bce8d3f7b, potato intended use 1ad47e7e-c29f-456b-8118-734cdf9e408c, EPPO code 2be58f8f-d3a0-467c-9229-845de0af519d, size of tree 3cf69090-e4b1-478d-833a-956ef1b062ae and phytosanitary treatments 4d07a1a1-f5c2-489e-944b-a67f02c173bf; each sits within the commodity lines and is collected by the commodities feature.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/commodity.js:71-109, .../features/commodities/evaluation.js:28-39",
+          "quote": "export const genus = gatedOnCategory(\n  'd6903f3a-8e5b-4127-8d74-3f1e9b5a0c48',\n  'genus'\n)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-211",
+          "statement": "The country of origin (obligation id 5e18b2b2-06d3-49af-a55c-b78013d284c0) is mandatory, in no group, unconditional, required before the user can continue past its page, and collected by the origin page.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/origin.js:10-14, src/server/app/bridge/obligation-source.js:39-42, .../features/origin/evaluation.js:8",
+          "quote": "  scalar({ field: 'countryOfOrigin', obligation: countryOfOrigin })",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-212",
+          "statement": "The arrival status (obligation id 6f29c3c3-17e4-45b0-b66d-c89124e395d1) is a notification-level answer in no group, mandatory when in scope, explained by the code obligation.arrivalStatus.applicable.becauseCommodityType, and collected by the arrival status page.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:20-54, .../features/arrival-status/evaluation.js:8",
+          "quote": "    code: 'obligation.arrivalStatus.applicable.becauseCommodityType',\n    explanation:\n      'arrivalStatus applies to notifications for plants for planting and for wood and cut trees'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-213",
+          "statement": "The arrival date, expected time of arrival and proposed place of landing (obligation ids 63e22d64-b9a0-40b4-aec6-0f5f48bdd556, 0d05c100-b887-4a12-8251-673bc1e1ac31 and 1c706e7c-6d61-4e47-8bb4-e53efcd72809) are notification-level answers in no group, all collected by the arrival details page.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:66-131, .../features/arrival-details/evaluation.js:11-18",
+          "quote": "export const evaluationBindings = feature('arrival-details', [\n  scalar({ field: 'arrivalDate', obligation: arrivalDate }),\n  scalar({ field: 'arrivalTime', obligation: arrivalTime }),",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-214",
+          "statement": "The expected time of arrival and the proposed place of landing are explained, when in scope, by the codes obligation.arrivalTime.applicable.becauseCommodityType and obligation.proposedPlaceOfLanding.applicable.becauseCommodityType, in the words 'arrivalTime applies to notifications for potatoes' and 'proposedPlaceOfLanding applies to notifications for potatoes'.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:72-77, :103-108",
+          "quote": "    explanation: 'arrivalTime applies to notifications for potatoes'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-215",
+          "statement": "The supplier, producer and crop identification numbers carry no reason code when they come into scope, unlike the consignor, arrival status, arrival time and place of landing.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/parties.js:33-38",
+          "quote": "    { inScope: true, status: 'mandatory' },",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-216",
+          "statement": "The place of destination (obligation id 7eb0d717-f852-43f7-9377-c6a9c301d702) is mandatory, in no group, unconditional, and collected by the place-of-destination picker.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/obligations/sections/destination.js:11-15, .../features/place-of-destination/evaluation.js:8",
+          "quote": "  scalar({ field: 'placeOfDestination', obligation: placeOfDestination })",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-217",
+          "statement": "Only the commodity type and the country of origin are required before the user can continue; every other mandatory answer is owed only at submission.",
+          "kind": "rule",
+          "ref": "src/server/app/bridge/obligation-source.js:37-42",
+          "quote": "// Obligations a page must have collected before \"Continue\" may advance past\n// it.\nexport const ENFORCED_AT_CONTINUE = new Set([\n  'commodityType',\n  'countryOfOrigin'\n])",
+          "confidence": "inferred",
+          "note": "Inferred: the set names only these two as continue-enforced; that the others are owed at submission follows from their mandatory status. The file is outside this part's read list and was read for this claim only.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-218",
+          "statement": "The amend-endings test renders every task-row page twice, once as a draft and once while amending, with the consignor page seeded as a plants for planting notification from France and every other page seeded as a complete notification.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend-endings.test.js:25-37",
+          "quote": "const seedFor = (page) =>\n  page.id === consignorPage.id\n    ? { commodityType: 'plants-for-planting', countryOfOrigin: 'FR' }\n    : COMPLETE_NOTIFICATION",
+          "confidence": "verbatim",
+          "note": "The pages tested are every page of every task row, taken from flow/task-rows.js.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-219",
+          "statement": "The save controls a question page ends with read 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'.",
+          "kind": "copy",
+          "ref": "src/server/app/shared/copy.en.js:61-65, src/server/app/sets/high-risk-plants/journeys/linear/features/amend-endings.test.js:85-97",
+          "quote": "    saveAndContinue: 'Save and continue',\n    saveAndReturnToHub: 'Save and return to overview',\n    cancelAndReturnToHub: 'Cancel and return to overview'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-220",
+          "statement": "Typing an accented string still suggests the unaccented name: typing 'Bélg' in the country box suggests Belgium with 'Belg' in bold, 'Dóv' suggests Port of Dover - GB DVR and 'Cást' suggests Castanea, each with the matched letters bolded unaccented.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/type-ahead.fit.spec.js:52-54, :68-70, :84-86, :181-193",
+          "quote": "    accentedTyped: 'Bélg',\n    accentedSuggestion: belgium.name,\n    accentedBold: 'Belg',",
+          "confidence": "verbatim",
+          "note": "Replaces the earlier extract's claim p12-101 (that id now belongs to part 12), whose country case typed 'Réunion'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-221",
+          "statement": "The proposed place of landing search box is reached on a potato notification, and the genus search box on a wood and cut trees notification with a hardwood chips line.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/type-ahead.fit.spec.js:37-41, :73",
+          "quote": "  await chooseCommodityType(page, 'wood-and-cut-trees')\n  await chooseCommodityCategory(page, 'hardwood-chips')",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-222",
+          "statement": "Without JavaScript, the first option of each select reads the page's own prompt: 'Select a country' on the origin page, 'Select a place of landing' on the arrival details page and 'Select a genus' on the genus field.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/type-ahead.fit.spec.js:228, .../origin/copy/copy.en.js:9, .../arrival-details/copy/copy.en.js:26, .../commodities/copy/copy.en.js:84",
+          "quote": "    selectText: 'Select a country',",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-223",
+          "statement": "Leaving the country of origin empty and pressing Save and continue shows the country-required error in the error summary.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/type-ahead.fit.spec.js:413-420",
+          "quote": "    await saveAndContinue(page).click()\n    await expect(\n      errorSummaryLinks(page, originCopy.errors.countryRequired)\n    ).toBeVisible()",
+          "confidence": "verbatim",
+          "note": "The words of the error belong to the origin page's part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-224",
+          "statement": "Pressing Save and continue on the commodity type page with nothing chosen shows the commodity type error in the error summary.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/page-title.fit.spec.js:37-43",
+          "quote": "    await expect(\n      errorSummaryLinks(page, commodityTypeCopy.errors.commodityType)\n    ).toBeVisible()",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-225",
+          "statement": "The type-ahead spec holds 18 tests: eight per search box run for each of the three boxes, three on the country change announcement, three on the country announcements and four on the country box's styles.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/type-ahead.fit.spec.js:100-436",
+          "quote": "for (const typeAhead of typeAheads) {",
+          "confidence": "verbatim",
+          "note": "18 test declarations; 34 test runs once the per-box loop expands.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p13-200-m1",
+          "statement": "Every answer binding must be either a notification-level (scalar) or a grouped binding, and a grouped binding must declare the collection path it is stored under, or the service refuses to start.",
+          "kind": "constraint",
+          "ref": "src/server/app/bridge/fulfilment-registry.js:50-53, :80-92",
+          "quote": "    fail(`grouped binding \"${binding.field}\" must declare a collection path`)",
+          "confidence": "verbatim",
+          "note": "mechanism: boot-time validation of binding kinds; an unknown kind fails with 'has unknown kind'.",
           "origin": "missed"
         }
       ]
@@ -20202,7 +20628,7 @@
           "id": "repo-tests-p1-001",
           "statement": "Every live-animals question page is addressed at /live-animals/notifications/<reference number>/<page slug>.",
           "kind": "behaviour",
-          "ref": "page-objects/shared/base-page.ts:333-336 with page-objects/shared/sets.ts",
+          "ref": "page-objects/shared/base-page.ts:341-344 with page-objects/shared/sets.ts",
           "quote": "return `${this.setBase}/notifications/${referenceNumber}${suffix}`;",
           "confidence": "verbatim",
           "note": "setBase for these pages is SET_BASES.liveAnimals, '/live-animals'.",
@@ -20270,8 +20696,17 @@
           "id": "repo-tests-p1-007",
           "statement": "Each live-animals question page offers a button labelled exactly Save and continue.",
           "kind": "copy",
-          "ref": "page-objects/shared/base-page.ts:285-287",
+          "ref": "page-objects/shared/base-page.ts:293-295",
           "quote": "return this.page.getByRole('button', { name: 'Save and continue', exact: true });",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-008",
+          "statement": "Each live-animals question page offers a second button labelled exactly Save and return to overview.",
+          "kind": "copy",
+          "ref": "page-objects/shared/base-page.ts:329-331",
+          "quote": "return this.page.getByRole('button', { name: 'Save and return to overview', exact: true });",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -20279,7 +20714,7 @@
           "id": "repo-tests-p1-009",
           "statement": "A live-animals question page carries a link labelled exactly Back.",
           "kind": "copy",
-          "ref": "page-objects/shared/base-page.ts:138-140",
+          "ref": "page-objects/shared/base-page.ts:146-148",
           "quote": "return this.page.getByRole('link', { name: 'Back', exact: true });",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20288,7 +20723,7 @@
           "id": "repo-tests-p1-010",
           "statement": "A live-animals question page carries a journey strip holding the notification's status tag and its reference number.",
           "kind": "behaviour",
-          "ref": "page-objects/shared/base-page.ts:142-152",
+          "ref": "page-objects/shared/base-page.ts:150-160",
           "quote": "get journeyStrip(): Locator {\n    return this.page.locator('.app-journey-strip');\n  }\n\n  get statusTag(): Locator {\n    return this.journeyStrip.locator('.govuk-tag');\n  }\n\n  get notificationReference(): Locator {\n    return this.journeyStrip.locator('.govuk-body');\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20340,15 +20775,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p1-180",
-          "statement": "Yes and No answers on these pages are shown and submitted as the words Yes and No.",
-          "kind": "data",
-          "ref": "domain/shared/constants/yes-no-values.ts:1-4",
-          "quote": "export const yesNoValues = {\n  yes: 'Yes',\n  no: 'No',\n} as const;",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-tests-p1-181",
           "statement": "Every spec in this part is tagged @duplicated-in-frontend, saying each of these eight pages is also covered by the animals frontend's own fit suite.",
           "kind": "constraint",
@@ -20361,7 +20787,7 @@
           "id": "repo-tests-p1-182",
           "statement": "These page tests run against whichever animals frontend TRADE_IMPORTS_ANIMALS_FRONTEND_BASE_URL names, and refuse to run when it is not set.",
           "kind": "integration",
-          "ref": "page-objects/shared/base-page.ts:17-23 and :154-157",
+          "ref": "page-objects/shared/base-page.ts:11-23 and :162-165",
           "quote": "throw new Error(`${envVar} is not set. Ensure Playwright config applies project base URLs before running tests.`);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20393,6 +20819,143 @@
           "quote": "",
           "confidence": "gap",
           "note": "Looked in tests/animals/e2e/pages/README.md and every file the part's read names; the README states only the folder's purpose.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-193",
+          "statement": "Save and continue on the commodity selection page, with species chosen, takes the trader to the Main import reason page.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:203-209 and :794-803",
+          "quote": "await this.answerOriginAndSelectSpecies(species, originOptions);\n\n    await this.animalsPages.importReason.heading.waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-194",
+          "statement": "Save and continue on the Main import reason page with no reason chosen is not refused: it moves the trader on to Commodity details. Inferred because the walk presses Save and continue there without choosing a reason and waits for Commodity details.",
+          "kind": "rule",
+          "ref": "flows/animals/journey.ts:806-812",
+          "quote": "await pages.importReason.saveAndContinue.click();\n\n    await pages.consignmentDetails.heading.waitFor(pageLoadWait);",
+          "confidence": "inferred",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-195",
+          "statement": "The number of packages may be left blank: a number of animals given alone and saved with Save and continue moves the trader on to Identification details. Inferred from walks that fill only the number of animals.",
+          "kind": "rule",
+          "ref": "flows/animals/journey.ts:812-816 and :957-961",
+          "quote": "await pages.consignmentDetails.numberOfAnimals.fill('400');\n    await pages.consignmentDetails.saveAndContinue.click();\n\n    await pages.animalIdentification.heading.waitFor(pageLoadWait);",
+          "confidence": "inferred",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-196",
+          "statement": "Save and continue on Identification details with no identifier given moves the trader on to Additional details, including for a chicken line. Inferred from walks that press it on an empty page.",
+          "kind": "rule",
+          "ref": "flows/animals/journey.ts:816-819 and :961-964",
+          "quote": "await pages.animalIdentification.saveAndContinue.click();\n\n    await pages.additionalDetails.heading.waitFor(pageLoadWait);",
+          "confidence": "inferred",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-197",
+          "statement": "Save and continue on Additional details with neither question answered moves the trader on to Arrival details. Inferred from a walk that presses it without answering.",
+          "kind": "rule",
+          "ref": "flows/animals/journey.ts:819-822",
+          "quote": "await pages.additionalDetails.saveAndContinue.click();\n\n    await pages.arrivalDetails.heading.waitFor(pageLoadWait);",
+          "confidence": "inferred",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-198",
+          "statement": "Save and continue on Arrival details with Air as the means of transport goes straight to Transport details, without a Transit countries page.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:822-826",
+          "quote": "await pages.arrivalDetails.chooseMeansOfTransport(meansOfTransport.airplane.display);\n    await pages.arrivalDetails.saveAndContinue.click();\n\n    await pages.transporter.heading.waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-199",
+          "statement": "Save and continue on Arrival details with Rail as the means of transport goes to the Transit countries page.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:968-977",
+          "quote": "await pages.arrivalDetails.saveAndContinue.click();\n\n    await pages.transitedCountries.heading.waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-205",
+          "statement": "The suite holds that the frontend requires, for a cattle notification, a country of origin, the region of origin answer, commodity lines, a main import reason, an internal market purpose, what the animals are certified for, the unweaned answer, five parties, a CPH number, an arrival date, a port of entry, a means of transport, a transport identification, a transport document reference and a transporter.",
+          "kind": "rule",
+          "ref": "domain/animals/constants/journey-options.ts:50-70",
+          "quote": "Only the answers the frontend requires, so a missing one is a compile error.",
+          "confidence": "verbatim",
+          "note": "Required to complete the notification, not to save a page: claims 194, 196 and 197 show blank saves moving on.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-206",
+          "statement": "The suite holds that the frontend leaves optional, for a cattle notification, the region of origin code (asked when the origin needs one), the internal reference, the transited countries (asked only of rail and road consignments) and an accompanying document.",
+          "kind": "rule",
+          "ref": "domain/animals/constants/journey-options.ts:72-80",
+          "quote": "/** The answers the frontend leaves optional for cattle. */",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-207",
+          "statement": "Beyond what each species requires, the frontend also offers a number of packages, cattle a passport and a tattoo, a cat a microchip and a tattoo and an optional second address line and county, and an ostrich a description.",
+          "kind": "data",
+          "ref": "domain/animals/constants/journey-commodity-line-answers.ts:69-92",
+          "quote": "/** One animal per line, answering every field the frontend offers that species. */",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-208",
+          "statement": "Answering the origin and the commodity pages opens the notification's other tasks.",
+          "kind": "behaviour",
+          "ref": "flows/animals/seed-form-steps.ts:14-18",
+          "quote": "`unlocked` answers origin and commodity, which opens the other tasks;",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-209",
+          "statement": "A question page's address may carry a from= trail naming the places the trader came through, newest last, comma-joined, and may carry a return= marker before it.",
+          "kind": "behaviour",
+          "ref": "page-objects/shared/base-page.ts:25-40",
+          "quote": "/** `?from=` followed by `places`, newest last, URI-encoded and joined by commas. */",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-210",
+          "statement": "Each Save and continue opens the next page with the page just saved added to the end of its from= trail.",
+          "kind": "behaviour",
+          "ref": "page-objects/shared/journey-checks.ts:28-46",
+          "quote": "checking before every press that the stop is open at its exact address, carrying\n * the places already saved as its trail",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-211",
+          "statement": "A Change link on the review page opens the question page with the review page added to its from= trail.",
+          "kind": "behaviour",
+          "ref": "page-objects/shared/journey-checks.ts:48-60",
+          "quote": "carrying the trail a review page's Change link writes: the review page's\n * slug after any `placesBeforeReview`.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-212",
+          "statement": "A question page's button group holds exactly Save and continue then Save and return to overview, and sits wholly above the Cancel and return to overview link.",
+          "kind": "copy",
+          "ref": "page-objects/shared/journey-checks.ts:67-82",
+          "quote": "await expect(saveButtons.getByRole('button')).toHaveText(['Save and continue', saveAndReturnLabel]);\n  await expectEntirelyAbove(saveButtons, cancelAndReturnLink);",
+          "confidence": "verbatim",
+          "note": "A shared check in this part's read; none of this part's eight specs calls it.",
           "origin": "extract"
         },
         {
@@ -21166,7 +21729,7 @@
           "id": "repo-tests-p4-085",
           "statement": "The overview heads its task list \"Notification task list\" as a visible level-2 heading.",
           "kind": "copy",
-          "ref": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts:26; page-objects/shared/base-page.ts:30,265-267",
+          "ref": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts:26; page-objects/shared/base-page.ts:30,273-275",
           "quote": "export const TASK_LIST_NAME = 'Notification task list';",
           "confidence": "verbatim",
           "origin": "extract"
@@ -21240,7 +21803,7 @@
           "id": "repo-tests-p4-093",
           "statement": "The overview is headed \"Overview\" at level 1, and each task row carries a status beside its link.",
           "kind": "copy",
-          "ref": "page-objects/animals/overview-page.ts:9-11,45-54",
+          "ref": "page-objects/animals/overview-page.ts:9-11,53-62",
           "quote": "return this.page.getByRole('heading', { level: 1, name: 'Overview' });",
           "confidence": "verbatim",
           "origin": "extract"
@@ -21656,6 +22219,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p4-141",
+          "statement": "The reference strip stays on the overview and on every post-origin task page once the first save has committed answers, each showing the Draft tag and the reference.",
+          "kind": "behaviour",
+          "ref": "tests/animals/e2e/features/reference-strip.spec.ts:30-51",
+          "quote": "await expect(strip).toBeVisible();\n    await expect(strip.locator('.govuk-tag')).toHaveText('Draft');\n    await expect(strip).toContainText(GBN_REFERENCE);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p4-142",
           "statement": "The Consignment addresses task reads To do while every party is answered but a permanent address is still owed, and reads Complete once the permanent address is given.",
           "kind": "rule",
@@ -21696,7 +22268,7 @@
           "id": "repo-tests-p4-146",
           "statement": "A notification page's address is the set base, then /notifications/, then the reference number, then the page's own slug; the trail a trader came by is carried as a from query after it.",
           "kind": "behaviour",
-          "ref": "page-objects/shared/base-page.ts:25,32-35,333-351",
+          "ref": "page-objects/shared/base-page.ts:25,32-35,341-359",
           "quote": "expectedUrl(referenceNumber: string): string {\n    const suffix = this.slug ? `/${this.slug}` : '';\n    return `${this.setBase}/notifications/${referenceNumber}${suffix}`;\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -21705,7 +22277,7 @@
           "id": "repo-tests-p4-148",
           "statement": "The overview's task statuses are read as the text beside each task link, with To do and Complete the values the suite asserts.",
           "kind": "behaviour",
-          "ref": "page-objects/animals/overview-page.ts:45-59; tests/animals/e2e/features/save-and-return-to-overview.spec.ts:10",
+          "ref": "page-objects/animals/overview-page.ts:53-67; tests/animals/e2e/features/save-and-return-to-overview.spec.ts:10",
           "quote": "const TO_DO = 'To do';",
           "confidence": "verbatim",
           "origin": "extract"
@@ -21788,7 +22360,7 @@
           "id": "repo-tests-p4-157",
           "statement": "A notification is created by posting to the live-animals notifications path, which answers with a redirect to the new notification's origin page carrying its reference.",
           "kind": "integration",
-          "ref": "flows/animals/seeded-journey.ts:24-52",
+          "ref": "flows/animals/seeded-journey.ts:29-57",
           "quote": "export const CREATE_PATH = `${SET_BASES.liveAnimals}/notifications`;\nexport const CREATED_AT_ORIGIN = new RegExp(`^${CREATE_PATH}/(?<referenceNumber>[^/?]+)/origin${OPTIONAL_RETURN_AND_TRAIL_PATTERN}$`);",
           "confidence": "verbatim",
           "note": "mechanism: the seeded journey posts each page's form directly to build a draft; it is how the suite seeds a one-page assertion rather than a page a trader sees.",
@@ -21865,26 +22437,16 @@
           "id": "repo-tests-p4-166",
           "statement": "Opening the overview, a question page or check your answers requires a signed-in trader, and a trader whose identity has more than one organisation is asked which to use.",
           "kind": "constraint",
-          "ref": "page-objects/shared/base-page.ts:179-249,371-380",
+          "ref": "page-objects/shared/base-page.ts:187-257,379-388",
           "quote": "throw new Error('Signed-in identity has more than one organisation but no organisationSbi was provided to select one.');",
           "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p4-167",
-          "statement": "A notification page offers either an overview-worded or a hub-worded pair of exits: Save and return to overview with Cancel and return to overview, or Save and return to hub with Cancel and return to hub, and a Cancel and return to dashboard button.",
-          "kind": "copy",
-          "ref": "page-objects/shared/base-page.ts:313-331",
-          "quote": "get cancelAndReturnToHub(): Locator {\n    return this.page.getByRole('link', { name: 'Cancel and return to hub', exact: true });\n  }",
-          "confidence": "verbatim",
-          "note": "The specs in this slice drive the overview-worded pair and the dashboard button; no animals flow or spec in this slice uses the hub-worded pair, which the shared page object still names.",
           "origin": "extract"
         },
         {
           "id": "repo-tests-p4-168",
           "statement": "A refused page shows a GOV.UK error summary whose links name each problem, and a field error is shown beside the field under the id <field>-error.",
           "kind": "behaviour",
-          "ref": "page-objects/shared/base-page.ts:85-136,277-279; page-objects/shared/type-ahead.ts:50-52",
+          "ref": "page-objects/shared/base-page.ts:93-144,285-287; page-objects/shared/type-ahead.ts:50-52",
           "quote": "errorSummaryLink(message: string | RegExp): Locator {\n    return this.errorSummary.getByRole('link', { name: message, exact: true });\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -21979,78 +22541,41 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p4-023-m1",
-          "statement": "Once a CPH number is saved, the consignment addresses page's only CPH link reads \"Change county parish holding (CPH) number\".",
-          "kind": "copy",
-          "ref": "tests/animals/e2e/features/cph-scope.spec.ts:52 with page-objects/animals/addresses-page.ts:7 and :102-104",
-          "quote": "const CPH_SECTION_HEADING = 'County parish holding (CPH) number';  /  return { change: `Change ${CPH_SECTION_HEADING.toLowerCase()}` };  /  await expect(cphLinks).toHaveText([animalsPages.addresses.cphLinkNames.change]);",
+          "id": "repo-tests-p1-180-m1",
+          "statement": "The origin page's region of origin code question is answered on the form as lower-case yes or no, even though its radios are labelled Yes and No.",
+          "kind": "data",
+          "ref": "flows/animals/seed-form-steps.ts originStep",
+          "quote": "regionOfOriginCodeRequirement: answers.requiresRegionCode.toLowerCase(),",
           "confidence": "verbatim",
+          "note": "mechanism: the seeded journey posts the form directly; the radio values the page submits are lower case.",
           "origin": "missed"
         },
         {
           "id": "repo-tests-p4-070-m1",
-          "statement": "Choosing a port from the port of entry suggestions fills the box with that port's display label.",
+          "statement": "Choosing a port of entry from the type-ahead fills the box with the port's display text, such as Aberdeen Harbour's option label.",
           "kind": "behaviour",
           "ref": "tests/animals/e2e/features/port-of-entry-select.spec.ts:25-26",
           "quote": "await animalsPages.arrivalDetails.portOfEntry.choose(PORT_OPTION);\n    await expect(combobox).toHaveValue(PORT_OPTION);",
           "confidence": "verbatim",
+          "note": "PORT_OPTION is pointOfEntries.aberdeenHarbour.display; repo-tests-p1-096 says a port displays as name, hyphen, code.",
           "origin": "missed"
         },
         {
-          "id": "repo-tests-p4-047-m1",
-          "statement": "After a domestic cat's identifiers are saved, the cat's first saved-animal row shows the passport number that was entered.",
+          "id": "repo-tests-p4-117-m1",
+          "statement": "The Main import reason card on check your answers carries a Change link reading \"Change main import reason\", which opens the main import reason page.",
+          "kind": "copy",
+          "ref": "tests/animals/e2e/features/change-from-cya.spec.ts:48-49,69-70",
+          "quote": "await animalsPages.notificationView.changeLink('Change main import reason').click();\n    await expect(animalsPages.importReason.heading).toBeVisible();",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-tests-p4-118-m1",
+          "statement": "Changing the purpose in the market from Breeding to Research through the review's Change link and walking Save and continue back to the review shows Research as the purpose.",
           "kind": "behaviour",
-          "ref": "tests/animals/e2e/features/animal-identifiers-conditional.spec.ts:34-35",
-          "quote": "const unitRow = animalsPages.animalIdentification.savedAnimalRow(catLine.species, 1);\n    await expect(unitRow.getByRole('cell', { name: catLine.passportNumber, exact: true })).toBeVisible();",
+          "ref": "tests/animals/e2e/features/change-from-cya.spec.ts:64-79",
+          "quote": "await expect(purposeValue).toContainText('Breeding');\n    await animalsPages.notificationView.changeLink('Change main import reason').click();\n    await expect(animalsPages.importReason.heading).toBeVisible();\n    await animalsPages.importReason.purpose('Research').check();",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p4-053-m1",
-          "statement": "After the donkey card's identifiers are saved, the donkey's first saved-animal row shows the passport number that was entered.",
-          "kind": "behaviour",
-          "ref": "tests/animals/e2e/features/animal-identifiers-conditional.spec.ts:100-101",
-          "quote": "const savedRow = identification.savedAnimalRow(commodityLines.donkey, 1);\n    await expect(savedRow.getByRole('cell', { name: donkeyLine.passportNumber, exact: true })).toBeVisible();",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p4-102-m1",
-          "statement": "A cattle species block on check your answers shows the entered ear tag, passport number and tattoo as cells of its identification table.",
-          "kind": "behaviour",
-          "ref": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts:137-140",
-          "quote": "const { earTag, passportNumber, tattoo } = cowLine;\n    await expect(speciesBlock.getByRole('cell', { name: earTag, exact: true })).toBeVisible();\n    await expect(speciesBlock.getByRole('cell', { name: passportNumber, exact: true })).toBeVisible();\n    await expect(speciesBlock.getByRole('cell', { name: tattoo, exact: true })).toBeVisible();",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p4-141-m1",
-          "statement": "After the first save, the reference strip shows the Draft tag and the GBN-AG reference on the overview and on the What are you importing? page, and the reference on the reopened origin page.",
-          "kind": "behaviour",
-          "ref": "tests/animals/e2e/features/reference-strip.spec.ts:35-51",
-          "quote": "await animalsPages.overview.task('What are you importing?').click();\n    await expect(animalsPages.commoditySelection.searchBox).toBeVisible();\n    await expect(strip).toBeVisible();\n    await expect(strip.locator('.govuk-tag')).toHaveText('Draft');\n    await expect(strip).toContainText(GBN_REFERENCE);",
-          "confidence": "verbatim",
-          "note": "The proven scope of the refuted repo-tests-p4-141, which claimed every post-origin task page.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p4-184-m1",
-          "statement": "Each of the five parties has its own edit page beside its picker: consignors/edit, destinations/edit, place-of-origin/edit, consignees/edit and importers/edit, for Consignor, Place of destination, Place of origin, Consignee and Importer.",
-          "kind": "behaviour",
-          "ref": "page-objects/animals/index.ts:45-49",
-          "quote": "consignorEdit: new AnimalsPartyEditPage(page, 'consignors/edit', 'Consignor'),\n    destinationEdit: new AnimalsPartyEditPage(page, 'destinations/edit', 'Place of destination'),\n    placeOfOriginEdit: new AnimalsPartyEditPage(page, 'place-of-origin/edit', 'Place of origin'),\n    consigneeEdit: new AnimalsPartyEditPage(page, 'consignees/edit', 'Consignee'),\n    importerEdit: new AnimalsPartyEditPage(page, 'importers/edit', 'Importer'),",
-          "confidence": "verbatim",
-          "note": "Page objects only. No spec in parts 4 or 5 opens a party edit page.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p4-158-m1",
-          "statement": "The declaration is posted against the concurrency token the review page (notification-view) rendered, and the final declare post carries the token the declaration page rendered, redirecting to confirmation.",
-          "kind": "constraint",
-          "ref": "flows/animals/seeded-journey.ts:97-111",
-          "quote": "const concurrencyToken = await this.reviewConcurrencyToken(referenceNumber);\n    const declaration = await this.forms.postFormReturningHtml(declarationPath, { ...declarationStep.review, concurrencyToken });\n    await this.forms.postForm(\n      declarationPath,\n      { ...declarationStep.declare, concurrencyToken: concurrencyTokenIn(declaration, declarationStep.slug) },\n      { redirectsTo: /\\/confirmation$/ },\n    );",
-          "confidence": "verbatim",
-          "note": "mechanism: the seeded journey's declaration posts, which must carry the token each page rendered.",
           "origin": "missed"
         }
       ]

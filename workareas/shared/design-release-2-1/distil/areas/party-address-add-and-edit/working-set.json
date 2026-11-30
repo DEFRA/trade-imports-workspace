@@ -106,7 +106,8 @@
       "req-2734",
       "req-2735",
       "req-2736",
-      "req-2737"
+      "req-2737",
+      "req-2979"
     ],
     "conflicts": [
       "c-106",
@@ -124,7 +125,7 @@
       "c-483"
     ]
   },
-  "total": 2001,
+  "total": 2009,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -15431,6 +15432,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p15-024",
+          "statement": "The search box sits directly above the results heading, with the results heading below the box and the count straight under the heading.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/fit/hub-picker.fit.spec.js:130-134, :606-618",
+          "quote": "const expectSearchBoxDirectlyAboveResultsHeading = async (page) => {\n  await expect(elementBeforeResultsHeading(page)).toHaveClass(\n    /govuk-form-group/\n  )\n}",
+          "confidence": "verbatim",
+          "note": "Holds when no address is chosen: with a chosen address the Selected address inset text sits between the search box and the results heading (see repo-frontend-p15-050).",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p15-025",
           "statement": "The results table has four columns: a visually hidden 'Select' column, then 'Name', 'Address' and 'Country'.",
           "kind": "copy",
@@ -16388,6 +16399,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p15-134",
+          "statement": "The same address rules are used to judge whether a party's stored copy is complete, so a party whose copy breaks any of them is not treated as answered.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.js:135-136",
+          "quote": "export const isValidParty = (party, countryCodes) =>\n  validate(addressRules(countryCodes), formValuesOf(party)).errors === null",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p15-135",
           "statement": "A link into a party's edit form can carry both a return marker naming where to come back to and the trail of pages the trader walked.",
           "kind": "behaviour",
@@ -16739,91 +16759,69 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p15-024-m1",
-          "statement": "The results heading sits below the search box with the count straight under it; when an address is chosen, the 'Selected address: <name>' inset sits between the search box and the results heading, otherwise the search box is directly above the heading.",
+          "id": "repo-frontend-p15-173",
+          "statement": "Searching on the picker keeps the address already ticked or carried forward, so it stays named above the new results and stays ticked where it appears in them.",
           "kind": "behaviour",
-          "ref": "features/addresses/party-picker/_address-picker.njk (addressPicker macro), fit/hub-picker.fit.spec.js:130-140",
-          "quote": "{% if picker.selected %}\n      {{ govukInsetText({ text: copy.selectedAddress(picker.selected.name) }) }}\n    {% endif %}\n\n    {{ addressPickerResults(picker, copy) }}",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/party-picker.controller.js:188-198",
+          "quote": "const selectedId = payload.party || payload.selected || ''\n  const orgId = organisationIdOf(request)\n\n  if (isSearchAction(payload)) {\n    const { journey } = await state.get(request, h)\n    return render(request, h, orgId, journey, party, {\n      query,\n      page: FIRST_PAGE,\n      selectedId,",
           "confidence": "verbatim",
-          "origin": "missed"
+          "note": "No fit test proves it; the search re-render passes the selection straight through to the view-model.",
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p15-035-m1",
-          "statement": "The return path a View link hands the INS address book also carries the chosen address as selected and the trail the trader arrived on, so coming back restores the picker as they left it.",
-          "kind": "integration",
-          "ref": "features/addresses/party-picker/view-model/index.js:26-33, party-picker/view-model/results-href.js",
-          "quote": "const hrefForPage = (number) =>\n    resultsHref(journey.journeyId, party.slug, {\n      query,\n      page: number,\n      selectedId,\n      trail\n    })\n  const viewReturnPath = withViewLinks && hrefForPage(page)",
-          "confidence": "verbatim",
-          "note": "resultsHref sets q, page (past the first), selected, then withTrail.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p15-073-m1",
-          "statement": "When a refusal comes after a search that matched nothing, the picker shows the refusal message below 'No addresses match your search.' in a form group marked as in error, since there is no table to put it above.",
+          "id": "repo-frontend-p15-174",
+          "statement": "The first number in the picker's results count is the number of rows on the page being shown, and the second is the total found for the role and search, so the last page of the consignor book reads the remainder out of the total.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/_address-picker.njk:52-58",
-          "quote": "{% else %}\n    <p class=\"govuk-body\">{{ copy.noMatches }}</p>\n    {% if picker.error %}\n      <div class=\"govuk-form-group govuk-form-group--error\">\n        {{ pickerError(picker, copy) }}\n      </div>\n    {% endif %}",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/index.js:45, fit/hub-picker.fit.spec.js:864-874",
+          "quote": "resultsCount: copy.resultsCount(rows.length, found.length),",
           "confidence": "verbatim",
-          "origin": "missed"
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p15-053-m1",
-          "statement": "Searching on the picker commits nothing and keeps the address the trader had ticked or carried: the results reopen with it still chosen and named above the results when it is on the page of results shown.",
+          "id": "repo-frontend-p15-175",
+          "statement": "A picker row's Name cell shows the address book record's name as plain text.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/party-picker.controller.js:185-199, party-picker/request-params.js:1",
-          "quote": "const selectedId = payload.party || payload.selected || ''\n...\n  if (isSearchAction(payload)) {\n    const { journey } = await state.get(request, h)\n    return render(request, h, orgId, journey, party, {\n      query,\n      page: FIRST_PAGE,\n      selectedId,",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/table-rows.js:11-16, view-model/index.js:11",
+          "quote": "{ text: row.name },",
           "confidence": "verbatim",
-          "note": "The search button posts action=search (isSearchAction reads payload.action === 'search'). The inset naming the choice shows whenever the carried id is still a valid record for the role, whichever page is shown.",
-          "origin": "missed"
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p15-106-m1",
-          "statement": "Posting the edit form for a party that has nothing chosen sends the trader to that party's picker, carrying the trail, without validating or saving. Cancel is checked first and always returns without saving.",
+          "id": "repo-frontend-p15-176",
+          "statement": "Both the picker form and the edit form turn off the browser's own validation, so every rule is checked by the service and shown in GOV.UK error messages.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/_address-picker.njk:63, party-edit/party-edit.njk:14",
+          "quote": "<form method=\"post\" novalidate>",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p15-177",
+          "statement": "The addresses view-model also lists an address's non-blank parts in order, address lines 1 to 3 then town or city, county and postcode, for use outside the picker table.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.js:79-90",
-          "quote": "if (payload.cancel) {\n    return h.redirect(returnHref(request))\n  }\n\n  const { journey, answers } = await state.get(request, h)\n  if (!answers[party.id]) {\n    return h.redirect(\n      kit.carryTrail(request, pagePath(journey.journeyId, party.slug))\n    )\n  }",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/address-lines.js:13-16",
+          "quote": "export const addressParts = (address = {}) =>\n  [...STREET_PARTS, ...LOCALITY_PARTS]\n    .map((part) => address[part])\n    .filter((part) => !isBlank(part))",
           "confidence": "verbatim",
-          "note": "repo-frontend-p15-131 covers the GET redirect only.",
-          "origin": "missed"
+          "note": "mechanism: lists the filled parts of an address record, leaving the country out. Its caller is outside this part's read.",
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p15-134-m1",
-          "statement": "A party already chosen whose stored copy breaks any of the edit form's address rules is flagged with an error on the notification review; a party not yet chosen is not flagged.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.js:135-136, check-answers/view-model/invalid-parties.js",
-          "quote": "const answered = PARTIES.filter((party) => answers[party.id])\n  ...\n      .filter((party) => !isValidParty(answers[party.id], countryCodes))\n      .map((party) => [party.id, copy.errors.parties[party.id]])",
-          "confidence": "verbatim",
-          "note": "invalid-parties.js sits in check-answers, outside this part's read; it is the only caller of isValidParty. The review's message per party is in check-answers copy.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p15-151-m1",
-          "statement": "An edit saved after the notification changed since the form was shown is refused and the trader is sent back to the same edit page with a staleAction marker, because the edit routes are built by kit.pageRoutes, which wraps the POST in the stale-action redirect.",
+          "id": "repo-frontend-p15-178",
+          "statement": "The edit form's country select is the only field with no width class, so it takes the GOV.UK select's own width.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.js:124-129, src/server/app/shared/kit.js:381-418",
-          "quote": "handler: redirectOnStaleAction(post)",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.njk:77-84, party-edit/address-rules.js:39-48",
+          "quote": "{{ govukSelect({\n      id: \"countryCode\",\n      name: \"countryCode\",\n      label: { text: copy.fields.countryCode },\n      items: countryItems,\n      value: values.countryCode,",
           "confidence": "verbatim",
-          "note": "The edit form posts a concurrencyToken (party-edit.njk:16).",
-          "origin": "missed"
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p15-151-m2",
-          "statement": "The picker's routes are declared by hand with a bare POST handler, not through kit.pageRoutes, so a picker save against a notification that changed since the page was shown does not get the stale-action redirect back to the page that the edit form gets.",
+          "id": "repo-frontend-p15-040-m1",
+          "statement": "The picker's pagination offers a Previous link only on a page after the first and a Next link only on a page before the last, and renders no pagination at all when there is only one page.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/party-picker.controller.js:234-247, src/server/app/shared/kit.js:362-364",
-          "quote": "{\n    method: 'POST',\n    path: pageRoutePath(party.slug),\n    options: pageRouteOptions(addressesPage),\n    handler: post(party)\n  }",
-          "confidence": "inferred",
-          "note": "recoverableSave rethrows a stale concurrency refusal, and nothing in the picker's POST catches it, so it reaches the generic error handling. The picker form still posts a concurrencyToken. What the trader then sees was not read in this part.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p15-132-m1",
-          "statement": "A failed edit save is logged at info as a save fallback with the journey id and route only, without the party id, whereas the picker's fallback log names the party and the address id.",
-          "kind": "non-functional",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.js:104-116, party-picker/party-picker.controller.js:176, src/server/app/shared/kit.js:353-375",
-          "quote": "{ partyId: party.id, addressId: chosen.id }",
-          "confidence": "inferred",
-          "note": "The edit controller passes no ids argument to kit.recoverableSave, which logs ...ids, journeyId and route.",
+          "ref": "src/server/app/shared/paging.js:13-29, party-picker/view-model/pagination.js:38-47",
+          "quote": "previous:\n      page > FIRST_PAGE\n        ? { href: hrefFor(page - 1), text: labels.previous }\n        : undefined,\n    next:\n      page < totalPages\n        ? { href: hrefFor(page + 1), text: labels.next }\n        : undefined",
+          "confidence": "verbatim",
+          "note": "previousAndNextLinks returns null when totalPages < 2, and paginationLinks then returns null, so _address-picker.njk renders no govukPagination.",
           "origin": "missed"
         }
       ]
@@ -17191,15 +17189,6 @@
           "quote": "const { honouredSlug } = kit.readReturnMarker(request, [\n    kit.CYA_SLUG,\n    ...PARTIES.map((p) => p.slug)\n  ])\n  return kit.carryTrail(\n    request,\n    pagePath(request.params.journeyId, honouredSlug ?? party.slug)\n  )",
           "confidence": "verbatim",
           "note": "A security claim in general terms: an off-site return value is not followed.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p8-089",
-          "statement": "The trail of pages a notifier came through is carried on the way back from the party-edit page, so a change reached from check-your-answers returns there marked as coming from it.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.controller.test.js:211-221",
-          "quote": "expect(result.response).toEqual({\n      redirect: `${pagePath(result.journeyId, consignor.slug)}?from=${CYA_SLUG}`\n    })",
-          "confidence": "verbatim",
           "origin": "extract"
         },
         {
@@ -17572,6 +17561,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p8-131",
+          "statement": "The destination picker does not list an address-book record that holds a different role ('Northgate Trading AG') or no role at all ('Unlisted Traders Ltd'), while it does list a second record holding the destination role ('Import Co'). Inferred because the shared picker suites are handed these names as the wrong-role, roleless and second-role addresses; the assertions themselves sit in the shared harness.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/place-of-destination/place-of-destination.fit.spec.js:102-118, controller.test.js:91-110",
+          "quote": "secondRoleAddress: IMPORT_CO,\n  rolelessAddress: 'Unlisted Traders Ltd',\n  otherRoleAddress: 'Northgate Trading AG',",
+          "confidence": "inferred",
+          "note": "The shared picker suites (describeAddressPicker, describeAddressBookPickerController) are part 9's and the fit harness's; the names are the stubbed address book's seed data.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p8-132",
           "statement": "The party-edit page's browser title is 'Edit address details', the same words as its heading.",
           "kind": "copy",
@@ -17629,6 +17628,54 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p8-138",
+          "statement": "A failed save on the party-edit page is logged once as a save fallback, with the notification's id.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.controller.test.js:270-285",
+          "quote": "expectOneSaveFallbackLogged(result.logger, {\n      journeyId: result.journeyId\n    })",
+          "confidence": "verbatim",
+          "note": "Replaces repo-plantsfrontend-p8-091: the test no longer passes the failure itself to the log assertion.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p8-139",
+          "statement": "The destination picker's search is held to the shared submitted-search contract: a search for Denmark finds 'Copenhagen Exports ApS', and the destination-role record 'Tech Imports Ltd' is listed.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/place-of-destination/place-of-destination.fit.spec.js:95-100",
+          "quote": "describeSubmittedSearchPicker({\n  pickerName: 'place of destination',\n  openPicker: startAtDestination,\n  roleAddress: TECH_IMPORTS_NAME,\n  denmarkMatch: COPENHAGEN\n})",
+          "confidence": "inferred",
+          "note": "Inferred from the arguments handed to the shared suite; its assertions are in the fit harness and part 9's picker shell. Names are the stubbed address book's seed data.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p8-140",
+          "statement": "The destination picker's fit run opens the page for a potato notification whose origin is France, reaching it by its address rather than through the journey.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/place-of-destination/place-of-destination.fit.spec.js:67-75",
+          "quote": "await chooseCommodityType(page, POTATOES)\n  await addCommodityLine(page, SEED_POTATOES, SEED_POTATO_LINE_FIELDS)\n  await saveOrigin(page, reference, FRANCE)\n  await page.goto(destinationPathOf(reference))",
+          "confidence": "verbatim",
+          "note": "Test set-up, recorded so the reconciler knows which state the 7 destination tests prove (potatoes, apart from the already-arrived test, which uses wood and cut trees).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p8-141",
+          "statement": "The party-edit page's end-to-end tests reach it from the contact-address picker: pick 'Tech Imports Ltd', save, reopen the picker and follow the Edit details link on the current contact address card, landing on consignment/contact/edit with a return marker back to consignment/contact/select.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.fit.spec.js:25-55",
+          "quote": "const EDIT_URL = notificationPageWithTrail(\n  'consignment/contact/edit\\\\?return=consignment%2Fcontact%2Fselect',\n  []\n)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p8-142",
+          "statement": "The party-edit page's country drop-down opens on the country the notification already holds, shown pre-selected as GB for a copied UK address.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.fit.spec.js:76, party-edit.njk:83",
+          "quote": "await expect(page.getByLabel(copy.fields.countryCode)).toHaveValue('GB')",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p8-038",
           "statement": "The state's heading is the page's only level-one heading, and the state's description is the paragraph under it.",
           "kind": "behaviour",
@@ -17639,9 +17686,37 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p8-133-m1",
-          "statement": "The party-edit page's email field turns off the browser's spellcheck.",
+          "id": "repo-plantsfrontend-p8-089-m1",
+          "statement": "Saving an edit, after a valid edit, to a return marker that names a party's picker sends the notifier to that picker still carrying the check-your-answers trail, so the picker knows the notifier came from check-your-answers.",
           "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.controller.test.js:211-221",
+          "quote": "it('Should carry the trail on the way back to the picker', async () => {",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p8-079-m1",
+          "statement": "A save posted to a party's edit page with no copy held sends the notifier to the picker while keeping the trail it arrived with, so a change started from check-your-answers is still marked as coming from it.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.controller.test.js:96-105, party-edit.controller.js:38-39",
+          "quote": "redirect: `${pagePath(result.journeyId, party.slug)}?from=${CYA_SLUG}`",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p8-112-m1",
+          "statement": "Every text detail on the party-edit page is trimmed of surrounding spaces before it is checked and saved, so a required detail of spaces alone is refused with its 'Enter …' message and a saved detail keeps no leading or trailing spaces.",
+          "kind": "rule",
+          "ref": "src/server/app/lib/validate/validators.js:78-105, party-edit/address-rules.js:44-62, party-edit/party-edit.controller.js:97-110",
+          "quote": "Joi.string()\n      .trim()\n      .required()\n      .max(max)",
+          "confidence": "inferred",
+          "note": "mechanism: the shared validators requiredMaxText, maxText and requiredEmail trim each address value before their required and length checks, and the controller saves validate's returned value through partyFrom. Inferred from the shared validators, which this part did not own; no party-edit test proves it.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p8-133-m1",
+          "statement": "The email field on the party-edit page has the browser's spell check turned off.",
+          "kind": "non-functional",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/party-edit/party-edit.njk:107",
           "quote": "spellcheck: false,",
           "confidence": "verbatim",
@@ -18022,15 +18097,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p7-060",
-          "statement": "Saving an edit of a copied address changes this notification only: the Consignment addresses page and the review both show the edited name, town and postcode and no longer the original town.",
-          "kind": "behaviour",
-          "ref": "tests/animals/e2e/features/address-book/addresses-edit.spec.ts:34-48",
-          "quote": "await expect(consignorRow).not.toContainText('Carlisle');",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-tests-p7-061",
           "statement": "An edit made in the journey leaves the address book record exactly as it was created, and not deleted.",
           "kind": "rule",
@@ -18084,6 +18150,16 @@
           "quote": "`${CONSIGNMENT_ADDRESSES_CHANGE_LINK} (${CONSIGNMENT_ADDRESSES})`,",
           "confidence": "verbatim",
           "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p7-060-m1",
+          "statement": "Saving an edit of a copied address changes this notification only: the Consignment addresses page shows the edited name in the party's section, and the review shows the edited name, town and postcode and no longer the original town.",
+          "kind": "behaviour",
+          "ref": "tests/animals/e2e/features/address-book/addresses-edit.spec.ts:40-48",
+          "quote": "await expect(animalsPages.addresses.partySection('Consignor')).toContainText(editedName);",
+          "confidence": "verbatim",
+          "note": "Replaces repo-tests-p7-060, which said the Consignment addresses page also shows the edited town and postcode; only the review asserts those.",
+          "origin": "missed"
         }
       ]
     },

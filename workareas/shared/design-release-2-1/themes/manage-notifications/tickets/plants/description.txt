@@ -1,0 +1,170 @@
+h3. Background
+
+A trader who has submitted a high-risk plants notification can amend it, copy it as a new one, or delete it. Until now each of those went straight through: choosing Amend opened the notification for editing with no confirmation, and choosing Delete asked a bare question that did not say which notification was about to go. This change puts a confirmation page in front of amending and a summary in front of deleting, and specifies what the notification view's header offers in each status.
+
+The live animals journey gets the same four pages, specified separately in its own ticket. Two differences are deliberate. The plants delete summary shows the distinct commodity categories and a quantity, where animals shows a commodity and a number of animals. And a plants copy carries every answer, where an animals copy carries only the trade answers and leaves the shipment answers to do — giving plants that split needs the plants backend and is raised as a follow-up, so it is not in this change.
+
+This work is merged to main.
+
+h3. What changes for the user
+
+h4. Amending asks first
+
+Choosing Amend — from the dashboard card or from the notification view's header — now opens a page headed "Amend notification" asking "Are you sure you want to change this notification?". Nothing changes until the trader selects "Yes, continue". "No, go back" and the Back link both return to the notification's view, still Submitted. The header's Amend is now a link rather than a button, so the first click changes nothing and the back button does not re-submit it.
+
+h4. What the notification view offers
+
+The view's header is now specified per status. A draft invites the trader to continue to the declaration, and its header offers "Copy as new" and a red "Delete notification". A submitted notification is read-only — no Change links, no continue action — and its header offers "Amend this notification", "Copy as new" and "Delete notification", each going to its own confirmation page. Delete is offered in the header only, not at the foot of the view.
+
+h4. Cancelling an amendment
+
+The cancel-amendment page is one question and two controls. Selecting "Go back" returns to the notification with its edits intact. Opening the page for a notification nobody is amending changes nothing and opens the notification list.
+
+h4. Copy as new
+
+Copying a submitted notification from its view creates a separate draft under its own reference, leaving the source unchanged. A copy pressed on a page that has gone stale, because the notification changed in another tab, copies nothing and shows the page again under a message saying it has been updated.
+
+h4. The delete confirmation page says what is being deleted
+
+The page summarises the notification's reference, the categories its commodity lines carry, the quantity and the origin, asks the trader to confirm, and warns the deletion cannot be undone. "Yes, delete" is a red warning button; beside it "No, cancel" is a plain link back to the notification's view. Deleting a notification part-way through an amendment removes it from the dashboard.
+
+h3. Acceptance criteria
+
+h4. Amending asks first
+
+h5. Choosing Amend asks for confirmation before anything changes
+* *GIVEN* a submitted notification exists
+* *WHEN* the user chooses Amend, on its dashboard card or from its notification view header
+* *THEN* a page opens titled and headed "Amend notification", asking "Are you sure you want to change this notification?"
+* *AND* its status strip shows the notification's reference and "Submitted"
+* *AND* a Back link above the heading opens the notification's view
+* *AND* nothing about the notification has changed
+
+h5. Amend this notification opens the amend confirmation page, and confirming there starts an amendment
+* *GIVEN* a submitted notification is open on check-your-answers
+* *WHEN* the user selects "Amend this notification"
+* *THEN* the amend confirmation page opens, asking "Are you sure you want to change this notification?"
+* *WHEN* the user selects "Yes, continue"
+* *THEN* the notification is opened for amendment and its status bar reads "Amend"
+
+h5. Going back from the confirmation page leaves the notification unchanged
+* *GIVEN* the user has opened the amend confirmation page
+* *WHEN* they select "No, go back"
+* *THEN* they return to the notification's view, still "Submitted", with no Change links
+
+h5. Confirming without JavaScript starts the amendment, from either entry
+* *GIVEN* JavaScript is off and a submitted notification exists
+* *WHEN* the user chooses Amend, from the dashboard card or from the notification view header, and selects "Yes, continue" on the confirmation page
+* *THEN* the notification shows "Amend"
+
+h5. A refused amend changes nothing and opens the notification list
+* *GIVEN* a notification's amend address is opened or posted to for a reference that is unknown, has been deleted, is a draft, or is already being amended
+* *WHEN* the request is made
+* *THEN* nothing changes
+* *AND* the notification list opens, with no message
+
+Two more scenarios cover the confirmation page's Back link returning to the notification's view, and the page opening straight into its heading with no part name above it.
+
+h4. What the notification view offers
+
+h5. The submitted view is read-only and offers Amend this notification, Copy as new and Delete notification
+* *GIVEN* a submitted notification is open on check-your-answers
+* *WHEN* the user views it
+* *THEN* the status tag in the header reads "Submitted"
+* *AND* no Change or Edit details links and no continue action are offered
+* *AND* the header offers "Amend this notification" and "Delete notification" as links to their own confirmation pages, and "Copy as new" posting from a form of its own
+* *AND* no cancel-amendment action is shown
+* *AND* Delete notification is offered only in the header, and not at the foot of the view
+
+h5. The draft view invites submission, and its header offers Copy as new and Delete notification
+* *GIVEN* a draft notification is open on check-your-answers
+* *WHEN* the user views it
+* *THEN* it invites them to continue to the declaration to submit
+* *AND* the continue action is followed by "Save and return to overview"
+* *AND* the "Cancel and return to overview" link stays below the buttons
+* *AND* the header offers "Copy as new" then a red "Delete notification" button, neither beside the continue action
+* *AND* no cancel-amendment action is offered
+
+One further scenario repeats, for a draft viewed from its check answers, that the header offers Copy as new and Delete notification and no Amend.
+
+h4. Cancelling an amendment
+
+h5. Selecting Go back keeps the amendment in progress
+* *GIVEN* the user has opened the cancel-amendment confirmation page
+* *WHEN* they select "Go back"
+* *THEN* they return to the notification, still "Amend", with its edits intact
+
+h5. A notification nobody is amending refuses the cancel-amendment address
+* *GIVEN* a notification is not being amended, a submitted one included
+* *WHEN* the user opens the cancel-amendment confirmation page, or confirms on it
+* *THEN* nothing changes
+* *AND* the notification list opens, with no message
+
+h4. Copy as new
+
+h5. Copying a notification from its view creates a separate draft
+* *GIVEN* a submitted plants notification
+* *WHEN* the trader copies it from its view
+* *THEN* a new draft notification exists under its own reference number
+* *AND* the source notification is unchanged
+* *AND* both the source and the copy are listed separately afterwards
+
+h5. A change made in another tab after check answers was shown sends a copy pressed there back to the page, copying nothing
+* *GIVEN* a notification's check answers is open
+* *AND* the notification is then changed in another tab
+* *WHEN* the user copies it as new from check answers
+* *THEN* check answers is shown again under a message that the notification has been updated since they opened it
+* *AND* no new draft is opened
+
+h4. The delete confirmation page says what is being deleted
+
+h5. The summary shows the notification's reference, commodity, quantity and origin
+* *GIVEN* a notification carrying a commodity line, a quantity and a country of origin
+* *WHEN* the trader opens its delete confirmation page
+* *THEN* the summary list shows the reference number, the distinct categories its lines carry, the quantity and the origin the notification carries
+
+h5. The page asks the trader to confirm and warns the deletion cannot be undone
+* *GIVEN* the delete confirmation page is open
+* *THEN* below the summary it reads "Confirm that you want to delete this notification." followed by "This action cannot be undone."
+
+h5. The two controls leave the notification for the trader to confirm or go back
+* *GIVEN* a notification carrying an answer the trader has entered, and its delete confirmation page is open
+* *WHEN* the trader looks at the button group
+* *THEN* a red warning button reads "Yes, delete"
+* *AND* beside it a plain link reads "No, cancel"
+* *AND* that link, and the page's Back link, both open the notification's view, with the notification still there
+
+h5. Deleting a notification being amended removes it from the dashboard
+* *GIVEN* an amendment is in progress on a submitted notification
+* *WHEN* the user confirms its deletion from its dashboard card
+* *THEN* a message confirms the notification has been deleted
+* *AND* searching the dashboard for its reference number shows no card
+
+h5. A row the notification has no value for reads "Not applicable"
+* *GIVEN* a notification carrying no commodity line, no quantity or no country of origin
+* *WHEN* the trader opens its delete confirmation page
+* *THEN* each such row reads "Not applicable"
+
+Two more scenarios cover a notification carrying no answer at all, where "No, cancel" and the Back link open the commodity-type question, and the heading being the first thing on the page with no status tag above it.
+
+h3. The work behind this change
+
+Each row below is one increment of the build. A row appears in both this ticket and the live animals ticket when it changed both services, which all five of these did: the two journeys share the same pages and the same wording.
+
+|| Row || What it changed || State ||
+| inc-120 | Amend goes through a confirmation page, then opens the amend review | Done |
+| inc-121 | The cancel-amendment page is one question and two controls, and returns to the submitted notification with no banner | Done |
+| inc-123 | Copy as new carries over the trade answers and clears the shipment answers, from the submitted version — the carrying half is animals only, and plants gains the shared confirmation behaviour | Done |
+| inc-124 | A stale Copy as new from the view page returns to the view page and says the notification has been updated | Done |
+| inc-125 | The delete confirmation page identifies the notification in a summary, with shorter wording and a plain link back | Done |
+
+h3. Where this is specified
+
+This ticket's behaviour is specified in 3 files, which gained 22 scenarios between them. The theme added 50 scenarios across 9 files in total; the rest are the live animals journey's, in its own ticket.
+
+|| Specification || Scenarios added ||
+| [plants/notification-lifecycle|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/plants/notification-lifecycle/spec.md] | 16 |
+| [plants/journey-pages/check-your-answers|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/plants/journey-pages/check-your-answers/spec.md] | 5 |
+| [plants/journey-section-captions|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/plants/journey-section-captions/spec.md] | 1 |
+
+This description is generated from the behaviour specification and regenerated whenever that specification changes. The acceptance criteria above are copied from it; where a family of near-identical scenarios has been collapsed into one, the sentence below it says what the rest cover, and every file is linked so nothing is hidden.

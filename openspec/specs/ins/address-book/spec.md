@@ -69,7 +69,7 @@ The system MUST persist every field entered for a new address, including its opt
 
 ### Requirement: The add and edit forms ask for the same Standard Address Block, with two fields optional
 **ID**: REQ-INS-ADDR-005
-The system MUST ask for name, address line 1, town or city, postcode, country, phone number and email address as mandatory, and address line 2 and county as optional, on both the add and the edit form, MUST hint that an international phone number should include its country code, and MUST offer every country the reference data service serves in the country field wherever the country is not fixed, by its served name, in alphabetical order, with United Kingdom in its alphabetical place.
+The system MUST ask for name, address line 1, town or city, postcode, country, phone number and email address as mandatory, and address line 2 and county as optional, on both the add and the edit form, MUST hint that an international phone number should include its country code, and MUST offer every country the reference data service serves in the country field, by its served name, in alphabetical order, with United Kingdom in its alphabetical place.
 
 #### Scenario: The add form asks for every field, marking address line 2 and county optional
 **ID**: SCN-INS-ADDR-005-A
@@ -81,7 +81,7 @@ The system MUST ask for name, address line 1, town or city, postcode, country, p
 
 #### Scenario: The country field lists every country alphabetically, United Kingdom in its place
 **ID**: SCN-INS-ADDR-005-B
-- **GIVEN** the user opens the address book's add form after choosing 'Origin or Consignor', the address book's edit form, or the add form reached from a notification's place of origin or consignor picker or its consignment contact page
+- **GIVEN** the user opens the address book's add form after choosing 'Origin or Consignor' or 'Destination, Consignee or Importer', the address book's edit form, or the add form reached from any of a notification's role pickers
 - **WHEN** the country list is read in full
 - **THEN** after any placeholder it offers United Kingdom and every country the reference data service serves, by their served names, in alphabetical order
 
@@ -339,11 +339,11 @@ The system MUST refuse the add-address page when the request carries a journey h
 
 ### Requirement: A missing name, postcode, country or phone number is named in the words the form uses for it
 **ID**: REQ-INS-ADDR-018
-The system MUST tell the user 'Enter a name or organisation', 'Enter a postcode or Zip code', 'Select a country' (also when the country is not one offered) or 'Enter a phone number' when that field is missing, in the 'There is a problem' summary and against the field, on the edit form and on each add form that offers a choice of country. The address book MUST refuse a create or update missing any of them with the same message, keyed by that field.
+The system MUST tell the user 'Enter a name or organisation', 'Enter a postcode or Zip code', 'Select a country' (also when the country is not one offered) or 'Enter a phone number' when that field is missing, in the 'There is a problem' summary and against the field, on the edit form and on every add form. The address book MUST refuse a create or update missing any of them with the same message, keyed by that field.
 
 #### Scenario: Leaving name, postcode, country and phone blank on add names each in the form's words
 **ID**: SCN-INS-ADDR-018-A
-- **GIVEN** the user is adding an address on the address book's add form after choosing 'Origin or Consignor', or on the add form reached from a notification's place of origin or consignor picker or its consignment contact page
+- **GIVEN** the user is adding an address on the address book's add form after choosing any address type, or on the add form reached from a notification's place of origin or consignor picker
 - **WHEN** they leave the name, postcode and phone number blank, with no country chosen (clearing the United Kingdom the address book's add form opens with), and save
 - **THEN** the summary and each field show 'Enter a name or organisation', 'Enter a postcode or Zip code', 'Select a country' and 'Enter a phone number'
 
@@ -356,7 +356,7 @@ The system MUST tell the user 'Enter a name or organisation', 'Enter a postcode 
 
 #### Scenario: A country that is not offered is refused as if none were chosen
 **ID**: SCN-INS-ADDR-018-C
-- **GIVEN** the user is adding an address on the address book's add form after choosing 'Origin or Consignor', editing an address on the edit form, or adding one from a notification's place of origin or consignor picker or its consignment contact page
+- **GIVEN** the user is adding an address on the address book's add form after choosing 'Origin or Consignor', editing an address on the edit form, or adding one from a notification's place of origin or consignor picker
 - **WHEN** the form is saved with a country that is not one the list offers
 - **THEN** the save is blocked and 'Select a country' is shown
 
@@ -453,7 +453,7 @@ The system MUST take the user to the address book list, with no 'Page not found'
 
 ### Requirement: The view and delete pages return the user to the page they opened the address from
 **ID**: REQ-INS-ADDR-024
-The system MUST honour a return given when the view or delete page is opened, if it is a page of this service or, outside stub mode, exactly that environment's animals frontend, and MUST ignore any other. The view page's Back MUST go to it, and Edit and Delete MUST carry it on. The delete page's Back and 'No, cancel' MUST go to the view page still carrying it. 'Yes, delete' and a dead link MUST land on it, or on the list when it is one of that address's own pages.
+The system MUST honour a return given when the view or delete page is opened, if it is a page of this service or, outside stub mode, that environment's animals frontend (a '/live-animals' path being a page there), and MUST ignore any other. Back, Edit, Delete, 'No, cancel', 'Yes, delete' and a dead link MUST follow or carry it, landing on the list when it is one of that address's own pages.
 
 #### Scenario: Back from the view page follows a return to a page of this service
 **ID**: SCN-INS-ADDR-024-A
@@ -503,7 +503,7 @@ The system MUST honour a return given when the view or delete page is opened, if
 #### Scenario: In stub mode only a return to a page of this service is honoured
 **ID**: SCN-INS-ADDR-024-H
 - **GIVEN** the service runs in stub mode
-- **WHEN** an address is opened with a return on the animals frontend
+- **WHEN** an address is opened with a return on the animals frontend, as a URL or as a '/live-animals' path
 - **THEN** Back goes to the address book list
 
 #### Scenario: A dead link carrying an honoured return lands on it
@@ -511,6 +511,12 @@ The system MUST honour a return given when the view or delete page is opened, if
 - **GIVEN** a view or delete link for an address that is not live in the book carries an honoured return that is not one of that address's own pages
 - **WHEN** it is opened
 - **THEN** the return page opens, not the address book and not a 'Page not found' page
+
+#### Scenario: A return given as a live-animals path opens that page on the animals frontend
+**ID**: SCN-INS-ADDR-024-J
+- **GIVEN** an address opened from a live-animals party picker with a return that is the picker's own '/live-animals' path, carrying its search
+- **WHEN** they select Back
+- **THEN** that picker opens on the animals frontend, with the search kept
 
 ### Requirement: The edit page is headed 'Edit address and contact details' and returns the user to where they opened it
 **ID**: REQ-INS-ADDR-025
@@ -566,9 +572,9 @@ The system MUST show the edit form's Country select with no blank option and the
 - **THEN** the Country select opens on a blank option
 - **AND** no country is selected
 
-### Requirement: The add form names its first field 'Name or organisation' and, wherever it offers every country, opens its Country select on 'Select a country' first, with United Kingdom selected from the address book after choosing 'Origin or Consignor' and no country chosen from the place of origin and consignor pickers and the consignment contact page
+### Requirement: The add form names its first field 'Name or organisation' and opens its Country select on 'Select a country' first, with United Kingdom selected from the address book and from the consignee, importer and place of destination pickers, and no country chosen from the place of origin and consignor pickers
 **ID**: REQ-INS-ADDR-027
-The system MUST label the add form's name 'Name or organisation', keep 'County (optional)' on it, and, wherever it offers every country, open its Country select on a blank first option reading 'Select a country', selecting United Kingdom after 'Origin or Consignor' and none from the journey pickers or the consignment contact page.
+The system MUST label the add form's name 'Name or organisation', keep 'County (optional)' on it, and open its Country select on a blank first option reading 'Select a country', selecting United Kingdom from the address book whatever type is chosen and from a notification's consignee, importer or place of destination picker, and none from its place of origin or consignor picker.
 
 #### Scenario: The add form names the name field 'Name or organisation' and keeps County
 **ID**: SCN-INS-ADDR-027-A
@@ -579,14 +585,14 @@ The system MUST label the add form's name 'Name or organisation', keep 'County (
 
 #### Scenario: The add form opened from the address book selects United Kingdom
 **ID**: SCN-INS-ADDR-027-B
-- **GIVEN** the user opens the add form from the address book after choosing 'Origin or Consignor'
+- **GIVEN** the user opens the add form from the address book after choosing 'Origin or Consignor' or 'Destination, Consignee or Importer'
 - **WHEN** the page is shown
 - **THEN** United Kingdom is selected
 - **AND** the Country select's blank first option reads 'Select a country'
 
-#### Scenario: The add form opened from a journey's pickers selects no country
+#### Scenario: The add form opened from the place of origin or consignor picker selects no country
 **ID**: SCN-INS-ADDR-027-D
-- **GIVEN** the user opens the add form from a notification's place of origin or consignor picker or its consignment contact page
+- **GIVEN** the user opens the add form from a notification's place of origin or consignor picker
 - **WHEN** the page is shown
 - **THEN** no country is selected
 - **AND** the Country select's blank first option reads 'Select a country'
@@ -750,12 +756,6 @@ The system MUST match the trimmed search text, ignoring case and anywhere inside
 - **WHEN** they search for 'Consignor'
 - **THEN** the list shows the added address
 
-#### Scenario: A role label the Type filter shows finds an address whose Type column reads otherwise
-**ID**: SCN-INS-ADDR-032-G
-- **GIVEN** the address book holds an address with the branch address role whose name and address do not contain the word 'branch'
-- **WHEN** the user searches the Branch tab for 'branch address'
-- **THEN** the list shows that address, with 'Branch' as its Type
-
 ### Requirement: The add page is headed 'Add address and contact details' under the caption 'Add new address', and shows the notification's status block when reached from a journey
 **ID**: REQ-INS-ADDR-033
 The system MUST head the add page 'Add address and contact details' under the caption 'Add new address', from the address book or from a notification journey. Reached from a journey's 'Add a new address', it MUST also show the notification's status block above the caption, and keep it when a refused save shows the page again.
@@ -804,9 +804,9 @@ The system MUST give the address lines the autocomplete hints 'address-line1' an
 - **THEN** the address line 1, address line 2, town or city, postcode, email and phone fields carry the hints 'address-line1', 'address-line2', 'address-level2', 'postal-code', 'email' and 'tel'
 - **AND** the name, County and Country fields carry none
 
-### Requirement: The add page reached from a notification's role picker offers any country for a place of origin or consignor and the United Kingdom alone for a consignee, importer or place of destination
+### Requirement: The add page reached from a notification's role picker offers every country, opening on 'Select a country' for a place of origin or consignor and on United Kingdom for a consignee, importer or place of destination
 **ID**: REQ-INS-ADDR-035
-The system MUST show every address and contact field, with no address search, on the add page reached from a notification's role picker. From the place of origin or consignor picker it MUST offer every served country, opening the Country select on 'Select a country'; the Country field there is a drop-down list. From the consignee, importer or place of destination picker it MUST offer only 'United Kingdom', selected, and MUST save that country whatever country is posted.
+The system MUST show every address and contact field, with no address search, on the add page reached from a notification's role picker, and MUST offer every served country there in a drop-down list, saving the country chosen. From the place of origin or consignor picker it MUST open the Country select on 'Select a country'; from the consignee, importer or place of destination picker it MUST open it on 'United Kingdom'.
 
 #### Scenario: The place of origin and consignor pages offer every country, opening on Select a country
 **ID**: SCN-INS-ADDR-035-A
@@ -816,23 +816,23 @@ The system MUST show every address and contact field, with no address search, on
 - **AND** the Country select's first option reads 'Select a country' and no country is selected
 - **AND** after 'Select a country' the select offers 'United Kingdom' and every country the reference data service serves, and no other, by their served names, in alphabetical order
 
-#### Scenario: The consignee, importer and place of destination pages offer the United Kingdom alone
+#### Scenario: The consignee, importer and place of destination pages offer every country, opening on United Kingdom
 **ID**: SCN-INS-ADDR-035-B
 - **GIVEN** a trader on a notification's consignee, importer or place of destination picker
 - **WHEN** they choose 'Add a new address'
 - **THEN** every address and contact field is shown, with no address search
-- **AND** the Country select offers only 'United Kingdom'
-- **AND** 'United Kingdom' is selected
+- **AND** the Country select's first option reads 'Select a country' and 'United Kingdom' is selected
+- **AND** after 'Select a country' the select offers 'United Kingdom' and every country the reference data service serves, and no other, by their served names, in alphabetical order
 
-#### Scenario: A consignee, importer or place of destination address is saved as United Kingdom whatever country is posted
+#### Scenario: A consignee, importer or place of destination address is saved with the country chosen
 **ID**: SCN-INS-ADDR-035-C
 - **GIVEN** a trader on the add page reached from a notification's consignee, importer or place of destination picker
-- **WHEN** a save is posted with a country other than the United Kingdom
-- **THEN** the address is stored with the country United Kingdom
+- **WHEN** they choose France and save a valid address
+- **THEN** the address is stored with the country France
 
-#### Scenario: A place of origin or consignor address with no country, or one the list does not offer, is refused
+#### Scenario: An address from any role picker with no country, or one the list does not offer, is refused
 **ID**: SCN-INS-ADDR-035-D
-- **GIVEN** a trader on the add page reached from a notification's place of origin or consignor picker
+- **GIVEN** a trader on the add page reached from any of a notification's role pickers
 - **WHEN** they save with no country chosen, or with a country the list does not offer
 - **THEN** 'Select a country' is shown in the summary and against the Country select
 - **AND** nothing is saved
@@ -861,7 +861,7 @@ The system MUST show every address and contact field, with no address search, on
 
 ### Requirement: The add page reached from a notification journey returns through the journey to the page each control names
 **ID**: REQ-INS-ADDR-036
-The system MUST, on the add page reached from a notification's role picker, offer 'Back' to that picker, a primary 'Save and select', a secondary 'Save and return to address page' and a 'Cancel and return to hub' link. From the consignment contact page it MUST offer 'Back', 'Save and continue' and a secondary 'Cancel and return to address page'. Each MUST return the user to the journey, and the address book's own success banner MUST NOT show.
+The system MUST, on the add page reached from a notification's role picker, offer 'Back' to that picker, a primary 'Save and select', a secondary 'Save and return to address page' and a 'Cancel and return to hub' link. Each MUST return the user to the journey, and the address book's own success banner MUST NOT show.
 
 #### Scenario: A role's add page offers Back, Save and select, Save and return to address page and Cancel and return to hub
 **ID**: SCN-INS-ADDR-036-A
@@ -888,16 +888,6 @@ The system MUST, on the add page reached from a notification's role picker, offe
 - **WHEN** they follow 'Cancel and return to hub'
 - **THEN** the journey is handed back to the notification's hub, and the address book holds nothing new
 
-#### Scenario: The consignment contact's add page offers Back, Save and continue and Cancel and return to address page
-**ID**: SCN-INS-ADDR-036-E
-- **GIVEN** a trader on the consignment contact page
-- **WHEN** they choose to add a new address
-- **THEN** the add page offers a 'Back' link, a primary 'Save and continue' button and a secondary 'Cancel and return to address page' button
-- **WHEN** they save a valid address with 'Save and continue'
-- **THEN** the journey is handed the new address to select as the contact address
-- **WHEN** they choose 'Cancel and return to address page' instead
-- **THEN** the journey is handed back with no address
-
 #### Scenario: Save and return to address page makes the same checks as Save and select
 **ID**: SCN-INS-ADDR-036-F
 - **GIVEN** a trader on the add page reached from the consignee picker who has entered a name, ticked 'Importer' and left the address line 1, town or city, postcode, email address and phone number blank
@@ -905,9 +895,9 @@ The system MUST, on the add page reached from a notification's role picker, offe
 - **THEN** they stay on the add page and the error summary lists 'Enter address line 1', 'Enter a town or city', 'Enter a postcode or Zip code', 'Enter an email address' and 'Enter a phone number', in that order, each also shown on its field
 - **AND** the name entered and 'Importer' are still shown, and the address book holds nothing new
 
-### Requirement: The address book service records an address's roles and refuses missing roles, unknown roles, roles from more than one group and a receiving role outside the United Kingdom
+### Requirement: The address book service records an address's roles in any country and refuses missing roles, unknown roles and roles from more than one group
 **ID**: REQ-INS-ADDR-037
-The address book service MUST record an address's roles, in the order given with repeats dropped, and an update MUST replace them with those given. A create or update MUST give at least one of the six roles. It MUST refuse, naming the field, saving nothing: missing or unknown roles; roles spanning more than one group; or a receiving role outside the United Kingdom. It MUST record no address type, and its contract MUST mark roles required.
+The address book service MUST record an address's roles, in the order given with repeats dropped, and an update MUST replace them with those given. A create or update MUST give at least one of the five roles, and an address holding any of them MAY be in any country. It MUST refuse, naming the roles, saving nothing: missing or unknown roles; or roles spanning more than one group. It MUST record no address type, and its contract MUST mark roles required.
 
 #### Scenario: An address created with roles reads back with the same roles
 **ID**: SCN-INS-ADDR-037-A
@@ -921,11 +911,11 @@ The address book service MUST record an address's roles, in the order given with
 - **WHEN** it is updated with the roles importer and consignee
 - **THEN** the update response and a later read both show exactly the roles importer and consignee
 
-#### Scenario: A create or update carrying a role outside the six is refused naming the roles
+#### Scenario: A create or update carrying a role outside the five is refused naming the roles
 **ID**: SCN-INS-ADDR-037-C
-- **WHEN** an address is created with a role that is not one of the six
+- **WHEN** an address is created with a role that is not one of the five
 - **THEN** the service responds with a 400 validation error that names the roles, and no address is saved
-- **WHEN** a saved address is updated with a role that is not one of the six
+- **WHEN** a saved address is updated with a role that is not one of the five
 - **THEN** the service responds with a 400 validation error that names the roles, and the address keeps its original roles
 
 #### Scenario: An update that omits the roles is refused and the address keeps them
@@ -949,50 +939,52 @@ The address book service MUST record an address's roles, in the order given with
 **ID**: SCN-INS-ADDR-037-H
 - **WHEN** an address is created with the roles place of origin and consignee
 - **THEN** the service responds with a 400 validation error that names the roles, and no address is saved
-- **WHEN** an address holding the role importer is updated with the roles importer and branch address
+- **WHEN** an address holding the role importer is updated with the roles importer and consignor
 - **THEN** the service responds with a 400 validation error that names the roles, and the address keeps the role importer
 
-#### Scenario: A receiving role outside the United Kingdom is refused naming the country
+#### Scenario: An address holding sending or receiving roles is saved outside the United Kingdom
 **ID**: SCN-INS-ADDR-037-I
-- **WHEN** an address in France is created with the role consignee
-- **THEN** the service responds with a 400 validation error that names the country, and no address is saved
 - **WHEN** an address in France is created with the roles place of origin and consignor
 - **THEN** it is saved, and reads back in France with those roles
+- **WHEN** an address in France is created with the roles consignee, importer and place of destination
+- **THEN** it is saved, and reads back in France with those roles
+- **WHEN** an address holding the role importer is updated to Ireland
+- **THEN** the update is saved, and the address reads back in Ireland
 
 #### Scenario: An address type a request carries is not recorded
 **ID**: SCN-INS-ADDR-037-J
 - **WHEN** an address is created with roles and an address type
 - **THEN** it is saved, and reads back with its roles and no address type
 
-### Requirement: The address book list is split into four tabs, each a link that loads the list on that tab
+### Requirement: The address book list is split into three tabs, each a link that loads the list on that tab
 **ID**: REQ-INS-ADDR-038
-The system MUST split the address book list into four tabs, 'Origin and Consignor', 'Destination, Consignee and Importer', 'Transporter' and 'Branch', in that order, each a link that loads the list on that tab with or without JavaScript, the selected one marked and its panel headed with its name. No tab, or an unknown one, MUST show Origin and Consignor. A search and its pages MUST stay on the selected tab. A tab link MUST open page 1, keeping the search and dropping the Type.
+The system MUST split the address book list into three tabs, 'Origin and Consignor', 'Destination, Consignee and Importer' and 'Transporter', in that order, each a link that loads the list on that tab with or without JavaScript, the selected one marked and its panel headed with its name. No tab, or an unknown one, MUST show Origin and Consignor. A search and its pages MUST stay on the selected tab. A tab link MUST open page 1, keeping the search and dropping the Type.
 
-#### Scenario: The four tabs are shown in order with the selected one marked
+#### Scenario: The three tabs are shown in order with the selected one marked
 **ID**: SCN-INS-ADDR-038-A
 - **GIVEN** the user is signed in
 - **WHEN** they view the address book
-- **THEN** the tabs 'Origin and Consignor', 'Destination, Consignee and Importer', 'Transporter' and 'Branch' are shown in that order
+- **THEN** the tabs 'Origin and Consignor', 'Destination, Consignee and Importer' and 'Transporter' are shown in that order
 - **AND** the selected tab is marked
 
 #### Scenario: Each tab's panel is headed for its address type
 **ID**: SCN-INS-ADDR-038-B
 - **GIVEN** the user is viewing the address book
 - **WHEN** they open each tab in turn
-- **THEN** the panel is headed 'Origin and Consignor addresses', 'Destination, Consignee and Importer addresses', 'Transporter addresses' and 'Branch addresses' respectively
+- **THEN** the panel is headed 'Origin and Consignor addresses', 'Destination, Consignee and Importer addresses' and 'Transporter addresses' respectively
 
 #### Scenario: No tab or an unknown tab shows Origin and Consignor
 **ID**: SCN-INS-ADDR-038-C
 - **WHEN** the user opens the address book with no tab chosen
 - **THEN** the 'Origin and Consignor' tab is selected
-- **WHEN** they open it with a tab that is not one of the four
+- **WHEN** they open it with a tab that is not one of the three
 - **THEN** the 'Origin and Consignor' tab is selected
 
 #### Scenario: Following a tab with JavaScript off loads that tab
 **ID**: SCN-INS-ADDR-038-D
 - **GIVEN** JavaScript is switched off
-- **WHEN** the user follows the 'Branch' tab
-- **THEN** the 'Branch' tab is loaded and marked as selected, with its addresses listed
+- **WHEN** the user follows the 'Destination, Consignee and Importer' tab
+- **THEN** the 'Destination, Consignee and Importer' tab is loaded and marked as selected, with its addresses listed
 
 #### Scenario: A search on a tab lists only that tab's matches and its pages keep the tab and the search
 **ID**: SCN-INS-ADDR-038-E
@@ -1010,16 +1002,15 @@ The system MUST split the address book list into four tabs, 'Origin and Consigno
 
 ### Requirement: Each role-backed tab lists the addresses holding one of its roles, with their roles in the Type column; the Transporter tab lists the organisation's transporters
 **ID**: REQ-INS-ADDR-039
-The system MUST list on the selected tab the addresses the address book service returns for that tab's roles (REQ-INS-ADDR-040): place of origin and consignor on 'Origin and Consignor', consignee, importer and place of destination on 'Destination, Consignee and Importer', and branch address on 'Branch'. The Type column MUST show an address's roles by their labels, joined by a comma and a space. The Transporter tab instead lists the organisation's transporters, under their own columns.
+The system MUST list on the selected tab the addresses the address book service returns for that tab's roles (REQ-INS-ADDR-040): place of origin and consignor on 'Origin and Consignor', and consignee, importer and place of destination on 'Destination, Consignee and Importer'. The Type column MUST show an address's roles by their labels, joined by a comma and a space. The Transporter tab instead lists the organisation's transporters, under their own columns.
 
 #### Scenario: Each tab lists the addresses holding its roles
 **ID**: SCN-INS-ADDR-039-A
-- **GIVEN** the address book holds an address with the roles consignee and place of destination, and another with the role branch address
+- **GIVEN** the address book holds an address with the roles consignee and place of destination, and another with the role consignor alone
 - **WHEN** the user opens the 'Destination, Consignee and Importer' tab
 - **THEN** the first address is listed and the second is not
-- **WHEN** they open the 'Branch' tab
+- **WHEN** they open the 'Origin and Consignor' tab
 - **THEN** the second address is listed and the first is not
-- **AND** the 'Origin and Consignor' tab lists neither
 
 #### Scenario: The Type column names the address's roles and the columns are the same on every role-backed tab
 **ID**: SCN-INS-ADDR-039-C
@@ -1030,9 +1021,9 @@ The system MUST list on the selected tab the addresses the address book service 
 
 #### Scenario: Each role has its own label
 **ID**: SCN-INS-ADDR-039-D
-- **GIVEN** the address book holds an address with each of the six roles alone
+- **GIVEN** the address book holds an address with each of the five roles alone
 - **WHEN** the user views the tabs that list them
-- **THEN** the Types read 'Place of origin', 'Consignor', 'Consignee', 'Importer', 'Place of destination' and 'Branch'
+- **THEN** the Types read 'Place of origin', 'Consignor', 'Consignee', 'Importer' and 'Place of destination'
 
 #### Scenario: The Transporter tab's columns show a commercial transporter's approval number and the not-applicable word on a private one
 **ID**: SCN-INS-ADDR-039-E
@@ -1045,16 +1036,15 @@ The system MUST list on the selected tab the addresses the address book service 
 
 ### Requirement: The address book service lists the addresses holding any of the roles asked for
 **ID**: REQ-INS-ADDR-040
-The address book service MUST, asked for one or more roles, return only the caller's organisation's live addresses holding any of them, combined with the search and country filters, and page and count over those addresses alone. An address with no roles MUST NOT be returned for any role. With no role it MUST list every live address, and it MUST refuse a role outside the six with a 400 bad request.
+The address book service MUST, asked for one or more roles, return only the caller's organisation's live addresses holding any of them, combined with the search and country filters, and page and count over those addresses alone. An address with no roles MUST NOT be returned for any role. With no role it MUST list every live address, and it MUST refuse a role outside the five with a 400 bad request.
 
 #### Scenario: Roles return exactly the addresses holding any of them
 **ID**: SCN-INS-ADDR-040-A
-- **GIVEN** an organisation holds an address with the roles place of origin and consignor, one with consignor, one with importer, one with branch address and one with no roles
+- **GIVEN** an organisation holds an address with the roles place of origin and consignor, one with consignor, one with importer and one with no roles
 - **WHEN** the list is asked for place of origin and consignor
 - **THEN** the first two addresses are returned
 - **AND** asked for consignor alone, the same two addresses are returned
 - **AND** asked for consignee, importer and place of destination, the importer address alone is returned
-- **AND** asked for branch address, the branch address alone is returned
 - **AND** the address with no roles is not returned for any of them
 
 #### Scenario: Roles narrow a search
@@ -1066,7 +1056,7 @@ The address book service MUST, asked for one or more roles, return only the call
 
 #### Scenario: An unknown role is refused
 **ID**: SCN-INS-ADDR-040-C
-- **WHEN** the list is asked for a role that is not one of the six
+- **WHEN** the list is asked for a role that is not one of the five
 - **THEN** the service responds with a 400 error
 
 #### Scenario: Every live address is listed when no role is asked for
@@ -1085,7 +1075,6 @@ The system MUST hold in the 'Filter addresses' disclosure a 'Type' select offeri
 - **WHEN** they look at the Type select on each tab in turn
 - **THEN** 'Origin and Consignor' offers 'Select one', 'Place of Origin' and 'Consignor'
 - **AND** 'Destination, Consignee and Importer' offers 'Select one', 'Consignee', 'Importer' and 'Place of Destination'
-- **AND** 'Branch' offers 'Select one' and 'Branch Address'
 - **AND** the 'Transporter' tab offers 'Select one', 'Commercial' and 'Private', in that order
 
 #### Scenario: A submitted Type lists only the tab's addresses holding it
@@ -1133,7 +1122,7 @@ The system MUST hold in the 'Filter addresses' disclosure a 'Type' select offeri
 
 ### Requirement: The address book service matches a search against search roles
 **ID**: REQ-INS-ADDR-042
-The address book service MUST, given search roles, return the caller's organisation's live addresses holding any of them as well as the addresses the search text and country codes match, kept within any roles asked for (REQ-INS-ADDR-040). It MUST refuse a search role outside the six with a 400 bad request.
+The address book service MUST, given search roles, return the caller's organisation's live addresses holding any of them as well as the addresses the search text and country codes match, kept within any roles asked for (REQ-INS-ADDR-040). It MUST refuse a search role outside the five with a 400 bad request.
 
 #### Scenario: A search role widens the search
 **ID**: SCN-INS-ADDR-042-A
@@ -1144,19 +1133,19 @@ The address book service MUST, given search roles, return the caller's organisat
 
 #### Scenario: An unknown search role is refused
 **ID**: SCN-INS-ADDR-042-B
-- **WHEN** the list is asked for a search role that is not one of the six
+- **WHEN** the list is asked for a search role that is not one of the five
 - **THEN** the service responds with a 400 error
 
 ### Requirement: Adding an address from the address book starts by choosing its address type
 **ID**: REQ-INS-ADDR-043
 The system MUST open 'Choose an address type' when the user chooses 'Add a new address', and MUST send a continued choice to the add form for a type that groups roles, to the add-a-transporter pages for 'Transporter', or back with 'Select an address type' for none. The chosen type MUST persist while the add is in progress, clearing on a new add or a save. The add form MUST reopen 'Choose an address type' and save nothing when reached or saved with no stored type it serves.
 
-#### Scenario: The address type page offers the four types with their hints
+#### Scenario: The address type page offers the three types with their hints
 **ID**: SCN-INS-ADDR-043-A
 - **GIVEN** the user is on the address book
 - **WHEN** they choose 'Add a new address'
 - **THEN** 'Choose an address type' opens under the caption 'Add a new address', with a 'Continue' button and a 'Back' link to the address book
-- **AND** the options are 'Origin or Consignor' with the hint 'Place of origin, Consignor', 'Destination, Consignee or Importer' with the hint 'Place of destination, Consignee, Importer', 'Transporter' with the hint 'Private, Commercial' and 'Branch' with the hint 'Branch address', in that order and with none chosen
+- **AND** the options are 'Origin or Consignor' with the hint 'Place of origin, Consignor', 'Destination, Consignee or Importer' with the hint 'Place of destination, Consignee, Importer' and 'Transporter' with the hint 'Private, Commercial', in that order and with none chosen
 - **AND** the options sit in a group whose legend repeats the heading for screen readers
 
 #### Scenario: Continuing with no type chosen shows the problem on the options
@@ -1169,7 +1158,7 @@ The system MUST open 'Choose an address type' when the user chooses 'Add a new a
 #### Scenario: Choosing a type opens the add form
 **ID**: SCN-INS-ADDR-043-C
 - **GIVEN** the user is on 'Choose an address type'
-- **WHEN** they choose 'Origin or Consignor', 'Destination, Consignee or Importer' or 'Branch' and select 'Continue'
+- **WHEN** they choose 'Origin or Consignor' or 'Destination, Consignee or Importer' and select 'Continue'
 - **THEN** the add form opens under the caption 'Add new address', headed 'Add address and contact details', with no status tag
 - **AND** its 'Back' link goes to 'Choose an address type'
 
@@ -1218,14 +1207,14 @@ The system MUST open 'Choose an address type' when the user chooses 'Add a new a
 
 #### Scenario: Going back after a refused save and choosing the type again shows what was entered
 **ID**: SCN-INS-ADDR-043-H
-- **GIVEN** the user has chosen 'Origin or Consignor', 'Destination, Consignee or Importer' or 'Branch', filled in the address and contact details with a malformed email address, ticked a role and saved the add form, which refuses the save
+- **GIVEN** the user has chosen 'Origin or Consignor' or 'Destination, Consignee or Importer', filled in the address and contact details with a malformed email address, ticked a role and saved the add form, which refuses the save
 - **WHEN** they select 'Back', then choose the same type and select 'Continue'
 - **THEN** the add form shows the address and contact details entered
 - **AND** the role ticked is still ticked
 
 ### Requirement: Adding an address from the address book saves it with the roles ticked
 **ID**: REQ-INS-ADDR-044
-The system MUST, on the add form opened from the address book, follow the contact fields with a checkbox for each role of the chosen type, MUST require a role, checking it only once the address and contact fields are valid, and MUST fix the country to United Kingdom for 'Destination, Consignee or Importer' and 'Branch'. A successful save MUST store the ticked roles the type offers, and return the user to the address book list on that type's tab with the new address first.
+The system MUST, on the add form opened from the address book, follow the contact fields with a checkbox for each role of the chosen type, MUST require a role, checking it only once the address and contact fields are valid, and MUST offer every country for every type. A successful save MUST store the country chosen and the ticked roles the type offers, and return the user to the address book list on that type's tab with the new address first.
 
 #### Scenario: Origin or Consignor offers Place of origin and Consignor after the contact fields
 **ID**: SCN-INS-ADDR-044-A
@@ -1257,51 +1246,41 @@ The system MUST, on the add form opened from the address book, follow the contac
 
 #### Scenario: Saving an address lands on its type's tab with the address first
 **ID**: SCN-INS-ADDR-044-E
-- **GIVEN** the user has chosen 'Origin or Consignor', 'Destination, Consignee or Importer' or 'Branch' and filled in a valid address with a role ticked
+- **GIVEN** the user has chosen 'Origin or Consignor' or 'Destination, Consignee or Importer' and filled in a valid address with a role ticked
 - **WHEN** they save the form
-- **THEN** the address book list opens on the tab for that type, 'Origin and Consignor', 'Destination, Consignee and Importer' or 'Branch'
+- **THEN** the address book list opens on the tab for that type, 'Origin and Consignor' or 'Destination, Consignee and Importer'
 - **AND** the new address is listed first, with the labels of its roles as its Type
 
-#### Scenario: Destination, Consignee or Importer fixes the country to United Kingdom
+#### Scenario: Destination, Consignee or Importer offers its three roles and every country, opening on United Kingdom
 **ID**: SCN-INS-ADDR-044-F
 - **GIVEN** the user has chosen 'Destination, Consignee or Importer' and opened the add form
 - **THEN** the address and contact fields show straight away, with no address search
 - **AND** after the contact fields come a section break and the question 'Address type' with the hint 'Select where this address can be used'
 - **AND** the question offers the checkboxes 'Place of destination', 'Consignee' and 'Importer', in that order, none ticked and none with a hint
-- **AND** the Country select holds only 'United Kingdom', selected
+- **AND** the Country select lists 'Select a country', then 'United Kingdom' and every country the reference data service serves, in alphabetical order, with 'United Kingdom' selected
 
-#### Scenario: Branch offers the one role and fixes the country to United Kingdom
-**ID**: SCN-INS-ADDR-044-G
-- **GIVEN** the user has chosen 'Branch' and opened the add form
-- **THEN** the address and contact fields show straight away, with no address search
-- **AND** after the contact fields come a section break and the question 'Address type' with the hint 'Select where this address can be used'
-- **AND** the question offers the checkbox 'Branch address' alone, not ticked and without a hint
-- **AND** the Country select holds only 'United Kingdom', selected
-
-#### Scenario: A Destination or Branch address is saved as United Kingdom whatever country is posted
+#### Scenario: A Destination address is saved with the country chosen
 **ID**: SCN-INS-ADDR-044-H
-- **GIVEN** the user has chosen 'Destination, Consignee or Importer' or 'Branch', filled in a valid address and ticked a role
-- **WHEN** the form is saved with a country other than United Kingdom posted
-- **THEN** the address is stored with the country United Kingdom
+- **GIVEN** the user has chosen 'Destination, Consignee or Importer', filled in a valid address and ticked a role
+- **WHEN** they choose France and save the form
+- **THEN** the address is stored with the country France
 
-#### Scenario: A Destination or Branch address names only the missing name, postcode and phone number
+#### Scenario: A Destination address names only the missing name, postcode and phone number and keeps the country chosen
 **ID**: SCN-INS-ADDR-044-I
-- **GIVEN** the user has chosen 'Destination, Consignee or Importer' or 'Branch' and opened the add form
+- **GIVEN** the user has chosen 'Destination, Consignee or Importer', opened the add form and chosen France
 - **WHEN** they leave the name, postcode and phone number blank and save
 - **THEN** the summary and each field show 'Enter a name or organisation', 'Enter a postcode or Zip code' and 'Enter a phone number'
-- **AND** the Country select still holds only 'United Kingdom', selected
+- **AND** the Country select still has 'France' selected
 
 ### Requirement: An address added from a notification journey is saved with the role of the party it is for
 **ID**: REQ-INS-ADDR-045
-The system MUST save an address added from a role's picker with that role and every other role on the role's side that the trader ticked, and an address added from the consignment contact page with the branch address role.
+The system MUST save an address added from a role's picker with that role and every other role on the role's side that the trader ticked. The role a party implies is the same whichever notification journey the add came from.
 
-#### Scenario: An address added from a role's picker or the consignment contact page is saved with that party's role
+#### Scenario: An address added from a role's picker is saved with that party's role
 **ID**: SCN-INS-ADDR-045-A
 - **GIVEN** a trader on the add page reached from the place of origin, consignor, consignee, importer or place of destination picker
 - **WHEN** they save a valid address with nothing ticked
 - **THEN** the address is saved with exactly that role
-- **WHEN** a trader saves a valid address from the consignment contact page
-- **THEN** the address is saved with the branch address role
 
 #### Scenario: A role's save carries the other roles on its side that were ticked
 **ID**: SCN-INS-ADDR-045-B
@@ -1317,7 +1296,7 @@ The system MUST save an address added from a role's picker with that role and ev
 
 ### Requirement: The add page reached from a role picker asks what else the address should be used for, offering the other roles on its side
 **ID**: REQ-INS-ADDR-046
-The system MUST, on the add page reached from a role's picker, ask 'What else should this address be used for?' as a group of checkboxes after a visible section break, with a hint naming the role and offering only the other roles on the same side, none ticked. Ticking none MUST raise no error, and the ticked roles MUST stay ticked when the page is shown again with errors. The consignment contact page MUST NOT ask the question.
+The system MUST, on the add page reached from a role's picker, ask 'What else should this address be used for?' as a group of checkboxes after a visible section break, with a hint naming the role and offering only the other roles on the same side, none ticked. Ticking none MUST raise no error, and the ticked roles MUST stay ticked when the page is shown again with errors.
 
 #### Scenario: The place of origin side offers the other role on its side
 **ID**: SCN-INS-ADDR-046-A
@@ -1346,12 +1325,6 @@ The system MUST, on the add page reached from a role's picker, ask 'What else sh
 - **GIVEN** a trader on the add page reached from the consignee picker
 - **WHEN** they tick 'Importer', leave the postcode blank and save
 - **THEN** the page is shown again with the postcode error and 'Importer' still ticked
-
-#### Scenario: The consignment contact page asks no such question
-**ID**: SCN-INS-ADDR-046-E
-- **GIVEN** a trader on the consignment contact page
-- **WHEN** they choose to add a new address
-- **THEN** the add page shows the address fields and no roles question
 
 ### Requirement: The address book's pagination links the first, current, neighbouring and last pages, with an ellipsis for each gap
 **ID**: REQ-INS-ADDR-047
@@ -1382,3 +1355,32 @@ The system MUST show, under a list running past one page, a link to page 1, the 
 - **GIVEN** a search matches five pages of addresses
 - **WHEN** the user views page 4 of the matches
 - **THEN** the pagination shows page 1, an ellipsis and pages 3, 4 and 5, with page 4 marked as the current page, and the list reads 'Showing 25-32' against the number of matches
+
+### Requirement: The add page serves every notification journey the service registers, and returns through that journey's own registered pages
+**ID**: REQ-INS-ADDR-048
+The system MUST serve the add page for every notification journey the service registers, not only live animals, asking the same questions and offering the same controls for a given party whichever journey it came from. It MUST build the return address from that journey's own registered pages, never from anything the request carries, so a request cannot redirect the trader elsewhere.
+
+#### Scenario: A germinal products add reaches the same add page as a live animals add
+**ID**: SCN-INS-ADDR-048-A
+- **GIVEN** a handshake naming the germinal products journey and one of its parties
+- **WHEN** the add page opens with it
+- **THEN** it asks the same questions and offers the same controls as one reached from a live animals notification's party picker
+
+#### Scenario: Saving or cancelling a germinal products add returns to that notification's own return page
+**ID**: SCN-INS-ADDR-048-B
+- **GIVEN** a trader on the add page opened with a germinal products journey handshake
+- **WHEN** they save or cancel
+- **THEN** they return to that germinal products notification's own return page, carrying the party, the token, the saved address and the landing each control names
+- **AND** never to a live animals notification
+
+#### Scenario: A germinal products add whose request also names a return of its own still returns to the registered germinal products pages
+**ID**: SCN-INS-ADDR-048-C
+- **GIVEN** a trader is on the add page opened with a germinal products journey handshake, and the request also names a return of its own
+- **WHEN** they save or cancel
+- **THEN** they still return to the registered germinal products pages, not the request's own return
+
+#### Scenario: An address saved from a germinal products notification is the same record as one saved from live animals
+**ID**: SCN-INS-ADDR-048-D
+- **GIVEN** a trader fills in the add page opened with a germinal products journey handshake
+- **WHEN** they save it
+- **THEN** it is stored with the same fields and the same role as one saved from a live animals notification

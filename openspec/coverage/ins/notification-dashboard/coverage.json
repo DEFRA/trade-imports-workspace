@@ -6,7 +6,7 @@
     {
       "id": "REQ-INS-DASH-001",
       "name": "The dashboard lists notifications from every status, identifying each one",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-INS-DASH-001-A",
@@ -15,28 +15,38 @@
           "tests": [
             { "type": "fit", "repo": "trade-imports-ins-frontend", "file": "src/server/app/features/dashboard/dashboard.fit.spec.js", "test": "shows the three visible notifications, in the default sort order, with enough to identify the consignment", "strength": "full", "notes": "SUBMITTED/DRAFT/AMEND stub rows all visible by reference and status; the reference cells are exactly the three visible stub references, in the order the stub's default sort gives, so the soft-deleted row is excluded" }
           ]
+        },
+        {
+          "id": "SCN-INS-DASH-001-B",
+          "name": "A row shows the notification's origin country, commodity and arrival date",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-ins-frontend", "file": "src/server/app/features/dashboard/controller.test.js", "test": "renders notifications with reference, status, origin, commodity and arrival date, and a standard Create new button between the heading and the search and table", "strength": "partial", "notes": "run green; not red-probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins/e2e/features/notification-dashboard-navigation.spec.ts", "test": "the INS dashboard shows a submitted notification with the arrival day entered, and its View link opens it in the owning journey frontend", "strength": "partial", "notes": "run green; asserts the arrival date cell and the View link only; not red-probed" }
+          ]
         }
       ]
     },
     {
       "id": "REQ-INS-DASH-002",
       "name": "Opening a notification's link routes by its status",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-INS-DASH-002-A",
           "name": "A submitted notification opens read-only",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-ins-frontend", "file": "src/server/app/features/dashboard/dashboard.fit.spec.js", "test": "opening a submitted notification links into the read-only notification-view page", "strength": "full", "notes": "" }
+            { "type": "fit", "repo": "trade-imports-ins-frontend", "file": "src/server/app/features/dashboard/dashboard.fit.spec.js", "test": "Should link a submitted notification to its notification view", "strength": "partial", "notes": "asserts the View link's href only; the page it opens belongs to the animals frontend" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins/e2e/features/notification-dashboard-navigation.spec.ts", "test": "the INS dashboard shows a submitted notification with the arrival day entered, and its View link opens it in the owning journey frontend", "strength": "partial", "notes": "clicks View and lands on notification-view headed by the reference with a Submitted tag; does not check the page is read-only; not red-probed" }
           ]
         },
         {
           "id": "SCN-INS-DASH-002-B",
           "name": "A draft notification opens its journey hub, not the read-only view",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-ins-frontend", "file": "src/server/app/features/dashboard/dashboard.fit.spec.js", "test": "opening a draft notification links back to the journey hub, not notification-view", "strength": "full", "notes": "" }
+            { "type": "fit", "repo": "trade-imports-ins-frontend", "file": "src/server/app/features/dashboard/dashboard.fit.spec.js", "test": "Should link a draft notification to its journey hub", "strength": "partial", "notes": "asserts the View link's href only; does not open the hub" }
           ]
         }
       ]
@@ -118,6 +128,122 @@
           "coverage": "partial",
           "tests": [
             { "type": "unit", "repo": "trade-imports-ins-frontend", "file": "src/server/app/features/dashboard/controller.test.js", "test": "shows the recoverable-error banner and the Create new button under the heading when the backend call fails", "strength": "partial", "notes": "server-rendered proof of the message, the single button and its place under the heading; the stub has no failing reference to reach it in a browser" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-INS-DASH-006",
+      "name": "The dashboard lists and searches only the signed-in user's organisation's notifications",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-INS-DASH-006-A",
+          "name": "Another organisation's submitted notification is absent from the list",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java",
+              "test": "findAll_shouldReturnEmptyList_whenCallerOrgDoesNotOwnStoredNotification",
+              "strength": "full",
+              "notes": "ins-backend integration test (recorded as unit, the nearest type); proves scoped list reads"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/services/ins-backend/ins-backend.test.js",
+              "test": "Should GET /notifications with the page, organisation header and trace header",
+              "strength": "partial",
+              "notes": "proves the client sends the organisation id it is given as the organisation header; takes the id as an argument, not from the session"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts",
+              "test": "the INS notification list returns none of this notification to another organisation searching by its reference",
+              "strength": "partial",
+              "notes": "through the INS backend API after a live animals submit, not the dashboard page: the owner's reference search finds it and another organisation's finds none; the unfiltered list half is the ins-backend IT"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts",
+              "test": "the INS dashboard of another organisation lists none of this notification and answers a search for its reference with No notifications found",
+              "strength": "full",
+              "notes": "organisation A submits and finds the notification on its dashboard; organisation B signs in through the Defra ID stub and its dashboard list has no row for the reference"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/dashboard/dashboard.fit.spec.js",
+              "test": "an organisation with no notifications sees the empty state and still offers Create new, opening the question with nothing chosen",
+              "strength": "partial",
+              "notes": "signs in as an organisation the stub backend holds no notifications for and the dashboard lists none; the stub backend, not a real read model, decides what the organisation owns"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/aggregated-notification.spec.ts",
+              "test": "creates and updates aggregated notification document through the submission lifecycle",
+              "strength": "partial",
+              "notes": "Mongo owner field after journey submit"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-DASH-006-B",
+          "name": "Another organisation's reference search returns no results",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java",
+              "test": "findAll_shouldReturnEmptyReferenceMatch_whenCallerOrgDoesNotOwnStoredNotification",
+              "strength": "full",
+              "notes": "ins-backend integration test (recorded as unit, the nearest type); proves scoped reference search"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts",
+              "test": "the INS notification list returns none of this notification to another organisation searching by its reference",
+              "strength": "partial",
+              "notes": "cross-organisation reference search through the INS backend API on the live stack; does not check the dashboard's No notifications found message"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts",
+              "test": "the INS dashboard of another organisation lists none of this notification and answers a search for its reference with No notifications found",
+              "strength": "full",
+              "notes": "organisation B searches the dashboard for organisation A's complete reference and sees the No notifications found message with no row for it"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-DASH-006-C",
+          "name": "A list request with no organisation is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java",
+              "test": "findAll_shouldReturnBadRequest_whenOrganisationHeaderMissing",
+              "strength": "full",
+              "notes": "ins-backend integration test (recorded as unit, the nearest type)"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java",
+              "test": "findAll_shouldReturnBadRequest_whenOrganisationHeaderIsMissing",
+              "strength": "full",
+              "notes": ""
+            }
           ]
         }
       ]

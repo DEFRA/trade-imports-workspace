@@ -88,7 +88,7 @@
           "name": "A submitted notification's card offers view, amend, copy and delete",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-dashboard.spec.ts", "test": "shows view, copy and amend actions for a submitted notification", "strength": "partial", "notes": "asserts Submitted, View, Copy as new and Amend; does not assert Delete" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-dashboard.spec.ts", "test": "shows Submitted with view, copy, amend and delete actions for a submitted notification", "strength": "partial", "notes": "asserts Submitted, View, Copy as new, Amend and Delete; not probed red" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "submitted notification renders its row data and actions", "strength": "full", "notes": "Submitted plus View, Amend, Copy as new and Delete" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list a submitted row with a Submitted tag, its dates and View + Amend actions", "strength": "full", "notes": "actions View, Amend, Copy as new, Delete" }
           ]
@@ -105,9 +105,18 @@
         {
           "id": "SCN-DASH-004-E",
           "name": "Resuming a draft opens its Overview",
-          "coverage": "none",
-          "tests": [],
-          "notes": "The tests that prove this are only on an open Design Release 2.1 theme branch, not on main yet."
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "Resume on a draft notification opens its Overview", "strength": "full", "notes": "red probe: blank the draft Resume href in dashboard/view-model/row/actions.js and Overview does not open" }
+          ]
+        },
+        {
+          "id": "SCN-DASH-004-F",
+          "name": "Resuming a notification being amended opens its Overview",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list an amending journey with a yellow Amend tag", "strength": "partial", "notes": "lists Resume among the actions of an amending card; does not follow it to the Overview" }
+          ]
         }
       ]
     },
@@ -131,8 +140,18 @@
           "coverage": "full",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/amend-from-a-later-session.spec.ts", "test": "copies a notification that an earlier browser session submitted into a new draft and leaves the original submitted", "strength": "full", "notes": "fresh browser context keeping only the auth cookie" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should copy a source the session has not opened into a new draft at its hub", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should copy a submitted notification into a new draft at its hub, register the copy and leave the source submitted", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/engine/journey.test.js", "test": "Should copy a submitted notification the session has not opened into a new draft, leave the source submitted and remember the copy", "strength": "partial", "notes": "asserts the new draft, the source status and the remembered copy; never reaches Overview" }
+          ]
+        },
+        {
+          "id": "SCN-DASH-005-C",
+          "name": "A change made in another tab after the card was found sends a copy pressed there back to the list",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should redirect to the notification list with ?staleAction=1 on 409 STALE_CONCURRENCY_TOKEN from a copy started there", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "a copy pressed on the notification list after the notification changed in another tab leaves the trader on the list with the updated-notification banner, the notification still listed and no new draft added", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "refuses a copy pressed on a notification list card after the notification changed in another tab, returning to the list with the updated-notification banner and exactly one card for it", "strength": "full", "notes": "" }
           ]
         }
       ]
@@ -156,7 +175,7 @@
     {
       "id": "REQ-DASH-007",
       "name": "A user can search the dashboard by reference number",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-DASH-007-A",
@@ -198,6 +217,14 @@
           "coverage": "full",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-dashboard-search.spec.ts", "test": "shows no notifications found when search text is free text", "strength": "full", "notes": "No notifications found and no error summary" }
+          ]
+        },
+        {
+          "id": "SCN-DASH-007-F",
+          "name": "Searching with an empty box clears the search and keeps the sort order",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "empty reference search clears the filter and restores the full list", "strength": "partial", "notes": "no red probe run against this assertion" }
           ]
         }
       ]
@@ -270,7 +297,7 @@
           "name": "Declining the delete confirmation leaves the notification untouched",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "No returns to the dashboard and keeps the notification", "strength": "full", "notes": "" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "No, cancel returns to the notification view and keeps the notification", "strength": "full", "notes": "" }
           ]
         },
         {
@@ -289,6 +316,14 @@
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-delete.spec.ts", "test": "deletes the notification and removes it from the dashboard", "strength": "full", "notes": "submitted notification; search returns zero cards" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "confirmation removes the notification and shows the success banner", "strength": "partial", "notes": "asserts the card heading is gone on the dashboard after delete, without a reference-number search" }
+          ]
+        },
+        {
+          "id": "SCN-DASH-010-D",
+          "name": "Declining the delete confirmation for an answerless draft opens the journey's first question",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js", "test": "shows \"Not applicable\" in the Origin row, and its Back link and No, cancel link both land on the journey’s first question, leaving the notification there", "strength": "full", "notes": "the answerless-draft state" }
           ]
         }
       ]
@@ -327,6 +362,22 @@
           "coverage": "full",
           "tests": [
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "the banner follows the layout onto an answering page", "strength": "full", "notes": "" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DASH-013",
+      "name": "The dashboard lists only notifications owned by the caller's organisation",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-DASH-013-A",
+          "name": "Another organisation's submitted notification is absent from the list",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "organisationScope_shouldHideNotificationFromOtherOrganisation", "strength": "partial", "notes": "list and reference filter return empty for other organisation" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts", "test": "returns no rows when another organisation lists by reference", "strength": "full", "notes": "" }
           ]
         }
       ]

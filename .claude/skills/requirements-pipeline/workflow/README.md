@@ -1,10 +1,11 @@
 # The requirements-pipeline workflows
 
-Two workflows, one per phase of the `requirements-pipeline` skill:
+Three workflows, one per phase of the `requirements-pipeline` skill:
 
 | Script | Phase | What it does |
 |---|---|---|
 | [`distil.js`](#distiljs) | DISTIL | Sources in, `backlog.json` and a report out |
+| [`ticket-intake.js`](#ticket-intakejs) | TICKET intake | A fetched ticket in, an investigation, an intake record, a checked and combined `backlog.json`, a readiness verdict and its questions out |
 | [`increment-build-loop.js`](#increment-build-loopjs) | BUILD | Builds the backlog, one increment at a time |
 
 Point the `Workflow` tool at a file by `scriptPath` with an `args` object. Launching by
@@ -12,6 +13,7 @@ Point the `Workflow` tool at a file by `scriptPath` with an `args` object. Launc
 
 ```
 Workflow({ scriptPath: ".claude/skills/requirements-pipeline/workflow/distil.js", args })
+Workflow({ scriptPath: ".claude/skills/requirements-pipeline/workflow/ticket-intake.js", args })
 Workflow({ scriptPath: ".claude/skills/requirements-pipeline/workflow/increment-build-loop.js", args })
 ```
 
@@ -26,9 +28,10 @@ source or a ruling: edit `sources.json` and launch again.
 The method each agent follows lives in brief files beside the script, in
 [`distil/briefs/`](distil/briefs/): `characterise.md` for cutting a source into parts,
 `extract.md` for every part of every source, one `extract-<kind>.md` per source kind (repo,
-confluence, web, document, trace, ruling, image), `verify.md`, `area-plan.md` for cutting reconcile
+confluence, web, document, trace, ruling, image, ticket), `verify.md`, `area-plan.md` for cutting reconcile
 into areas, `reconcile.md` for each area's reconciler and the cross-area pass, `question-challenge.md` for
-challenging and applying the questions, and `consolidate.md` for each area's row drafter and the combiner. The report
+challenging and applying the questions, `consolidate.md` for each area's row drafter and the combiner, and
+`combine-review.md` for the review that merges the finished rows that suit combining. The report
 agent follows
 [`../references/REPORT.md`](../references/REPORT.md). Every count, check, merge, file
 clean-up and backlog comparison is a `tim distil` command, so no agent ever writes `jq` to
@@ -41,7 +44,8 @@ never open over each other's trace and no prompt carries a `cd`.
 source and cuts it into parts, each small enough for one agent to read in full; one agent per
 part then reads its slice word for word and claims everything in it; tim merges the parts. A
 small source is one part. There is no lighter path, because a thin extract caps everything
-downstream: a page, field or rule nobody claimed never reaches a requirement.
+downstream: a page, field or rule nobody claimed never reaches a requirement. The one deliberate exception is
+[ticket mode](../references/TICKET.md) for one ready ticket.
 
 **Every later stage is as deep as extract.** Reconcile is cut into areas by an area plan, one
 think-tier reconciler an area; every question is challenged by its own agent; every area's rows are
@@ -99,6 +103,7 @@ The worked example for the INS performance testing programme:
 | Reconcile | 1 think per area, six at a time, then 1 light merge; then 1 think and 1 light, up to 3 times | Each area's reconciler weighs every claim in its working set and writes `distil/areas/<id>/reconciled.json`, checking it with `tim distil merge-reconcile --area <id>`. `tim distil merge-reconcile` joins them, numbering new ids and writing `distil/areas/id-map.json`; the areas a failed merge names run again, once. Then the cross-area pass merges duplicates and settles cross-area conflicts, and `tim distil coverage` checks the files, refusing a source that backs nothing. Coverage scopes each problem `reconcile` or `backlog`; backlog problems are left for the combiner. Up to 2 send-backs |
 | Challenge | 1 think per question, six at a time; then 1 think and 1 light, up to 3 times | Each challenger follows `question-challenge.md`, tries to settle its question from precedence and every ruling, and writes `distil/challenge/<conflict id>.json`, checking it with `tim distil challenge --conflict`. A challenger that does not finish runs again once. When any verdict settles its question, or a challenger did not finish, the apply step rewrites the conflicts and requirements, and `tim distil coverage` checks every verdict was applied. Up to 2 send-backs, then `challenge-failed` |
 | Consolidate | 1 think per area, six at a time; then 1 think and 1 light, up to 3 times | Each area's drafter writes `distil/areas/<id>/rows.json`: its rows and the code each touches. The combiner joins them into `backlog.json`, with `themes` drawn at feature-folder granularity when `sources.json` has a `themes` rule. The check runs `tim backlog check` and `tim distil coverage`, and on a re-distil `tim distil backlog-snapshot --compare-to before`. Up to 2 send-backs |
+| Combine review | 1 light, then 1 think and 1 light, up to 3 times | The `combine candidates` relay saves a snapshot under the tag `combined`, runs `tim backlog combine-candidates`, which lists the rows still to build that share code or wait only on each other, and counts the rows still to build with `tim backlog check`. With no candidates no agent runs, `backlog.json` is left as it is, and the log says so. Otherwise one think-tier agent follows `combine-review.md`, merges each listed candidate unless the rows' notes give a reason to stand alone (an open question the other does not carry, a different code area, or too much for one plan), and keeps the earlier row of each pair. The check runs `tim backlog check`, `tim distil coverage` and `tim distil backlog-snapshot --compare-to combined`, and sends back a row removed or changed, a row added, a merged-away row whose notes do not name exactly one row still to build, and a merge of a pair not listed. Up to 2 send-backs, then `combine-review-failed` |
 | Report | 1 think, twice at most | Drafts the report to `REPORT.md` and returns it as text for the main session to save. An empty answer is retried once |
 
 **The fan-outs stay narrow and resumable.** The area reconcilers, challengers and row drafters each run
@@ -161,7 +166,8 @@ A re-distil respects the pointers, all through tim:
   sourceUsage,           // per source: { id, claims, cited }
   backlog,               // { path, total, byStatus, covered, coveredBySplitOff, themes }
   splitOff,              // per theme split off early: { theme, branch, workarea, backlog, requirements, pickUp, changed, noLongerToBuild, nowInPlace, fingerprintsNow }
-  decisions,             // the area plan's, every reconciler's and the challenge's, and every drafter's and the combiner's
+  combineReview,         // { ran, candidates, rowsBefore, rowsAfter, merged, keptApart, decisions }: rows still to build before and after the review
+  decisions,             // the area plan's, every reconciler's and the challenge's, every drafter's and the combiner's, and the combine review's (decisions.combine)
   goalConflicts,         // rulings that contradict sources.json's goal: the main session corrects the goal
   report, reportPath,    // the report text, and where the main session saves it
   reportIssues           // what the report step found wrong with its inputs, kept out of the report
@@ -170,11 +176,82 @@ A re-distil respects the pointers, all through tim:
 
 `stopped.reason` is one of `status-failed`, `unknown-source`, `sources-unverified`,
 `working-set-failed`, `areas-failed`, `reconcile-failed`, `challenge-failed`, `snapshot-failed`,
-`consolidate-failed` or `report-failed`. Each carries whatever the run had worked out by then. What the main session
+`consolidate-failed`, `combine-review-failed` or `report-failed`. Each carries whatever the run had worked out by then. What the main session
 does for each is in [`../references/DISTIL.md`](../references/DISTIL.md#4-when-the-run-stops-early).
 
 The script keeps the args contract every workflow keeps, and
 `tim/src/backlog/workflow-contract.test.js` checks its config, its stages and its stops.
+
+## `ticket-intake.js`
+
+The intake of one fetched ticket. Launch it on a workarea that `tim backlog from-ticket` wrote.
+One reader reads the ticket file and the code it touches, then writes `investigation.md`,
+`intake.json` and `backlog.json` beside `sources.json`, and gives the ticket a readiness verdict by
+the refinement check's own rules. It combines its rows before handing on: one row is the default,
+and every further row says in its notes why it cannot join another. A different agent then tries to
+refute every row, every split and every statement, finds what was missed and challenges every
+question. The reader's method fixes once. `tim backlog check` holds the backlog to its record
+before and after.
+
+The method each agent follows lives in [`intake/briefs/`](intake/briefs/): `read.md` for the reader
+and the fixer, `refute.md` for the refuting agent. The record's shape is
+[`../references/intake.schema.json`](../references/intake.schema.json).
+
+The agents have the same guard rails and model tiers as the distil workflow, held byte-identical in
+both scripts by the contract test.
+
+**The config.** Every key is required. A missing key stops the run before any agent starts, and the
+first log line is the resolved configuration.
+
+| Field | What it is |
+|---|---|
+| `workspace` | The workspace root as a tilde path, such as `~/git/defra/trade-imports-workspace`. A clone passes its own |
+| `workarea` | The ticket's folder as a path under `workareas/`, holding `sources.json`, such as `shared/ticket-slug`. Never starts with `workareas/` |
+| `tim` | The command agents run tim with, normally `tim`. A clone passes its own, such as `npm --prefix ~/<clone>/tim run --silent tim --` |
+| `models` | `{}` for the default on every tier. `think` (default opus): the reader, the refuting agent and the fixer. `light` (default haiku): status and the checks; every list a light agent relays is checked against its own count, and a relay that disagrees is asked again once. `"inherit"` uses the session model |
+
+```js
+{
+  workspace: '~/git/defra/trade-imports-workspace',
+  workarea: 'shared/ticket-slug',
+  tim: 'tim',
+  models: {}
+}
+```
+
+### The ticket intake stages
+
+| Stage | Agents | What it does |
+|---|---|---|
+| Status | 1 light | Resolves the workspace root's absolute form, reads the sources with `tim distil status` and saves the backlog as it stands with `tim distil backlog-snapshot --save before`. No backlog yet is a first run; any other failure stops the run |
+| Sources | none | The sources must hold exactly one `ticket` source, else the run stops. A source of any kind other than `ticket`, `repo` or `ruling` returns an escalation (another requirement source) with no rows and no further agent |
+| Read | 1 think | Follows `read.md`: reads the ticket in full, any refinement verdict, the rulings and the code; writes the three files; runs `tim backlog combine-candidates` and `tim backlog check` until they pass. On a rerun it rewrites only rows still to build and keeps every id |
+| Check | 1 light | Relays `tim backlog check` with the record's summary, `tim backlog combine-candidates`, on a rerun `tim distil backlog-snapshot --compare-to before`, and whether `investigation.md` exists. A relay whose list is shorter than its count is asked again once (`check again`), then the run stops. Problems here carry into Refute and Fix; they do not stop the run. A check that passes with an escalation in the record returns the escalation, with no rows, and runs no refute |
+| Refute | 1 think | A different agent, following `refute.md`, gives a verdict on every row still to build, on every split (one per row, when more than one row is still to build), on every statement, and a challenge on every question; it lists anything missed. It writes nothing. A verdict missing for a listed id asks it again once (`refute again`), then the run stops |
+| Fix | 1 think | Follows `read.md`'s fixing section: applies or answers every verdict that is not `holds` or `stands`, every missed item and every check problem, once. A verdict left unanswered stops the run. When every verdict is `holds` or `stands` and the check had no problem, no fix runs and the log says so |
+| Check again | 1 light | The same relay (`check after fix`). A backlog still out of shape stops the run, naming every problem line. An escalation the fix recorded is returned as above |
+
+### What the ticket intake returns
+
+```js
+{
+  workarea, stopped,     // stopped: null, or { reason, detail }
+  ticket,                // the Jira key
+  readiness,             // READY, NEEDS WORK or SPIKE REQUIRED
+  rowsToBuild,           // the ids of the rows to build; [] when it escalates
+  questions,             // { id, question, default, holdsLaunch, cause }: cause is null unless holdsLaunch
+  escalation,            // null, or { signals, reason }
+  refute,                // { verdicts, satisfied, answers, fixRan }: verdict counts and the fixer's answers
+  decisions,             // { read, fix }: the reader's and the fixer's
+  files                  // { investigation, intake, backlog }: their absolute paths
+}
+```
+
+`stopped.reason` is one of `status-failed`, `snapshot-failed`, `ticket-source`, `read-failed`,
+`check-relay-mismatch`, `refute-incomplete`, `fix-failed`, `fix-incomplete` or `out-of-shape`. For each, the main session
+reads the detail, fixes what it names and launches again: a rerun keeps every row id. An
+escalation hands the ticket to DISTIL or to a person, with the reason. What the main session does after the
+intake returns, from the questions to the merge, is in [`../references/TICKET.md`](../references/TICKET.md).
 
 ## The increment build loop
 
@@ -188,7 +265,7 @@ keeps going. This runs from the main session because **a subagent cannot invoke
 `Workflow`**. That is why the former two-tier `batch-orchestrator/` prompts were removed:
 their middle tier could never start the thing it existed to drive.
 
-Both scripts keep the args contract every workflow script in the workspace keeps — see
+Every script here keeps the args contract every workflow script in the workspace keeps — see
 [`.claude/workflows/README.md`](../../../workflows/README.md#the-args-contract) — and
 `tim/src/backlog/workflow-contract.test.js` checks it here as well as there.
 
@@ -224,7 +301,7 @@ missing key. The first log line is the resolved configuration.
 |---|---|
 | `workarea` | Path under `workareas/` holding `backlog.json` — e.g. `shared/plant-products-ched-pp`, `trace-requirements/ched-pp` |
 | `branch` | Under `lifecycle: 'full'`, the base branch each increment's own branch is cut from and merged back into. Under `lifecycle: 'branch'`, the working branch itself, which already exists in every backlog repo; `main` and `master` are refused |
-| `lifecycle` | `'full'` (ticket, own branch, PR, CI, merge, ticket done) or `'branch'` (build straight onto `branch` with no Jira and no merge). See [The branch lifecycle](#the-branch-lifecycle) |
+| `lifecycle` | `'full'` (ticket, own branch, PR, CI, merge, ticket done) or `'branch'` (build straight onto `branch`, raising no ticket and merging nothing). See [The branch lifecycle](#the-branch-lifecycle) |
 | `scope` | Conventional-commit scope for the landing commit |
 | `executor` | `claude` or `codex`, under either lifecycle — see below |
 | `planOnly` | `true` writes each increment's plan and stops — no ticket, branch, baseline or build. `false` for a real run |
@@ -232,7 +309,7 @@ missing key. The first log line is the resolved configuration.
 | `epic` | Parent epic every raised ticket hangs off. `null` under the branch lifecycle |
 | `jiraInDevStatus` | The board's working status, set when the build starts. `null` under the branch lifecycle |
 | `jiraDoneStatus` | The board's finished status, set after the merge with `tim jira transition <KEY> "<status>"`. `null` under the branch lifecycle |
-| `jiraBoard` | Numeric id of the board raised tickets are moved onto — 13780 is EUDPA. `null` under the branch lifecycle |
+| `jiraBoard` | Numeric id of the board raised tickets, and the run's own ticket, are moved onto — 13780 is EUDPA, the same as `jiraBoard` in `repos.json`. `null` under the branch lifecycle, where tim takes the board from `repos.json` |
 | `ciFixAttempts` | How many times a red PR may be fixed and re-pushed before the run stops |
 | `ciWatchMinutes` | How long one CI watch may block before it counts as RED |
 | `requireApproval` | Whether *every* PR of an increment needs an approving review on GitHub before the merge stage may merge *any* of them. `null` under the branch lifecycle. A single repo can need approval on its own instead — see [The workspace repo as one of the repos](#the-workspace-repo-as-one-of-the-repos) |
@@ -241,9 +318,10 @@ missing key. The first log line is the resolved configuration.
 | `models` | Required. Pass `{}` for the recommended default on every tier (it does not inherit the session model). Three tiers, each optional. `think` (default opus) plans and judges: plan, plan review, judge, the consistency reviewer, the one reviewer that reads a `fast` row's whole change, and a theme's engineering reviewers and judge — and a `fast` row's plan goes to `code` instead. `code` (default sonnet) writes and repairs code: implement, the per-group style and code reviewers (`rigour` decides which of them run), the finding verifiers, fix, the style re-review of the fix, the ladder, CI fix, the style review of a CI fix and the style fix it sends back, a theme's fixer and ladder, and the spec diff comment's writer and checker. `light` (default haiku) runs a command and reports what it said: everything else (start, the plan lint reader, the plan review recorder, branch, branch guard, merge start, baseline, land, preserve, the run's stack lease take and give-back, PR, CI watch, merge, done, the spec diff reader and poster, and the Codex shell and relay). A tier left out takes its default; set it to `'inherit'` to use the session model instead. `heavy` is a deprecated alias that sets both `think` and `code` together, unless the programme also gives one of those its own value |
 | `increments` | `null` to drain the backlog — the loop derives each id itself. Or a list of ids, built serially in the order given, as an explicit override |
 | `stopAfter` | How many increments may **land** before the run stops: a positive integer, or `'all'`. It counts landings, not attempts |
-| `e2e` | Where a row's end-to-end proof comes from. `'local'` runs the gate's e2e phase against the workspace stack, scoped to the suites and tags the built services' pull requests run. `'ci'` runs no local e2e, takes no stack lease and builds no images: the baseline reads each repo's open pull request with `gh pr checks` instead, and the run still stops at `ci-red`. Settle it at the launch from what the machine can do — see [The workspace stack lease](#the-workspace-stack-lease) |
+| `e2e` | Where a row's end-to-end proof comes from. `'local'` runs the gate's e2e phase against the workspace stack, scoped to the suites and tags the built services' pull requests run. `'targeted'` keeps that rung and the lease but runs only the spec files the row itself changed (`--base HEAD`, so uncommitted work included, since the ladder runs before the land stage), and under the **branch lifecycle** replaces the baseline's rungs with a read of every check on each repo's open pull request; a repo the row never touched plans no e2e rung at all. `'ci'` runs no local e2e, takes no stack lease and builds no images: the baseline reads each repo's open pull request with `gh pr checks` instead. Every value still stops the run at `ci-red`. Settle it at the launch from what the machine can do — see [The workspace stack lease](#the-workspace-stack-lease) |
 | `resumeFrom` | The earliest stage the **first** row of this run may enter at: `null` to take it from the row's own attempt record, or `build`, `implement`, `review` or `ladder`. A ceiling, not a command — a row whose preserved work is missing or red still drops back. Later rows take their own stage from the backlog — see [Resuming a row part-way through](#resuming-a-row-part-way-through) |
 | `rigour` | How much of the pipeline every row of this run gets. `'full'`: a `think`-tier plan, reviewed in full once, and revised whenever that review sends it back, with a second pass that re-checks only its findings; a style reviewer for every (repo, language) group but a documentation one, and a code reviewer for every group; a consistency reviewer; a verifier per group of findings. `'standard'`: the same, with that second pass run only when a finding is structural, or when the review sends the plan back naming nothing — and no style reviewer on the row: on a theme branch, one style reviewer per repo reads the theme's whole change once its last row lands, and off one the row keeps its style reviewers. `'fast'`: a `code`-tier plan with no review, one `think`-tier code reviewer across the whole change, no consistency reviewer, and no verifier — the judge does the verifier's work on each finding before it rules. A row's own `rigour` wins for that row. The plan lint, the gate, the ladder, the style re-review of the fixer's hunks, the style review of a CI fixer's commits and a theme's engineering review, where the lifecycle runs one, all run at every preset — see [The rigour dial](#the-rigour-dial) |
+| `workspace` | The root of the workspace clone the run builds in, as a tilde path. The launch passes it, so a run builds in the clone that launched it. With `null`, the first stage resolves the root from the session folder, then from `CLAUDE_PROJECT_DIR`, then from a fixed list of paths as a last resort. Every Bash command the run gives an agent, and the Codex executor's `-C`, use it |
 
 A preflight `jq` against the resolved `backlog.json` runs before anything else: a workarea
 with no readable backlog throws, naming the path it tried, rather than proceeding against
@@ -292,20 +370,26 @@ args: `backlog.json` carries the status, ticket, branch, PRs and the last failed
 the row picks up at the stage that attempt reached — see
 [Resuming a row part-way through](#resuming-a-row-part-way-through).
 
-The run returns `{increments, specChecks, reviewChecks, refutedFindings, stopped}`, where `specChecks` holds one
-entry per theme spec check it ran (see [The Behaviour Spec](#the-behaviour-spec)), `reviewChecks` the checks left
-for whoever reviews a finished theme, `refutedFindings` every finding verification refuted (see
-[Findings by kind](#findings-by-kind)), and `stopped` is `{reason, detail}`. It stops:
+The run returns `{increments, specChecks, reviewChecks, signedOffChecks, refutedFindings, notOurs, ticketClaim, stopped}`, where
+`specChecks` holds one entry per theme spec check it ran (see [The Behaviour Spec](#the-behaviour-spec)),
+`reviewChecks` the checks left for whoever reviews a finished theme, `signedOffChecks` one entry per theme-end
+signed-off check (branch lifecycle), `refutedFindings` every finding verification refuted (see
+[Findings by kind](#findings-by-kind)), `notOurs` every row that landed with a check the base branch fails the same
+way (branch lifecycle only — a full-lifecycle row merges, so there its watcher sets `blocked` and the run stops),
+`ticketClaim` what [claiming the run's ticket](#claiming-the-runs-ticket)
+did, and `stopped` is `{reason, detail}`. It stops:
 
 - at **`count-reached`**, when `stopAfter` increments have landed — the ordinary ending;
 - at **`no-buildable`**, when `tim backlog next` names nothing, or an explicit list is
   built out;
 - at **`agent-budget`**, before starting an increment that would take the run past the
-  `Workflow` tool's cap of 1000 agents. An increment is up to 60 agents on Claude and 68 on
-  Codex with `ciFixAttempts: 3`, and 4 more for each attempt beyond three, so a run fits
-  roughly 16 or 14 of them. Under the branch lifecycle the run also keeps
-  room for one theme's engineering review (twice the number of repos, plus 9) and counts each
-  one it runs. Nothing is wrong: launch again;
+  `Workflow` tool's cap of 1000 agents. An increment is up to 76 agents on Claude and 84 on
+  Codex with `ciFixAttempts: 3`, and 8 more for each attempt beyond three, so a run fits
+  roughly 13 or 11 of them. That worst case includes the signed-off merge gate, and the ticket
+  and hold agents a change to a signed-off scenario adds. A row held for a signed-off ruling
+  counts towards the cap as a landed one does. Under the branch lifecycle the run also keeps
+  room for one theme's engineering review and its signed-off check (three times the number of
+  repos, plus 11) and counts each one it runs. Nothing is wrong: launch again;
 - at **`gate`** (full lifecycle only), when an increment carries a designed HALT-FOR-REVIEW
   gate. It lands first. A branch run carries on and returns the gate in `reviewChecks`;
 - at **`spec-check-red`**, when a theme's last row has landed and `tim spec lint` or
@@ -326,6 +410,9 @@ for whoever reviews a finished theme, `refutedFindings` every finding verificati
   it, so the CI watcher reads every PR's `mergeable` and `mergeStateStatus` before it watches
   any checks, and stops on CONFLICTING or DIRTY. The detail names the PR and says to merge the
   base into the branch, push, and run again;
+- at **`sync-failed`** (branch lifecycle only), when the main sync could not bring
+  `origin/main` into a repo — it was dirty, on another branch, its merge would not start, or a
+  conflict it resolved left a red test. Nothing is built on a repo whose base is unknown;
 - at **any stage failure** — `baseline-red`, `implement-failed`, `ladder-red`, `ci-red`,
   `main-red` and the rest, each named in `../references/BUILD.md`;
 - at **`theme-review-red`** (branch lifecycle only), when a theme's engineering review could
@@ -371,9 +458,10 @@ ever.
   models: {},
   increments: null,
   stopAfter: 'all',
-  e2e: 'local',
+  e2e: 'targeted',
   resumeFrom: null,
-  rigour: 'standard'
+  rigour: 'standard',
+  workspace: null
 }
 ```
 
@@ -443,7 +531,7 @@ the workspace whenever it may touch it, whether or not the increment builds ther
 **Changing the factory mid-run.** While the workspace is on the increment branch, a change to
 tim, `gates.json` or the stack scripts takes effect at once: every later tim call and gate run
 in that increment uses the branch's copy, and the gate re-ups the stack when `docker/stack` or
-`scripts/stack` changed. A change to this loop script takes effect from the **next launch**
+`tim/src/stack` changed. A change to this loop script takes effect from the **next launch**
 only, because a running loop never re-reads it. Stages are told never to edit the loop script
 unless the row names it, and a planner says so under `risks` when it does.
 
@@ -465,6 +553,7 @@ refuses to commit a spec change rather than put it on the base branch with no re
 | Stage | Agents | What it does |
 |---|---|---|
 | Start | 1 light | Full lifecycle only. Runs `tim build start` once and copies the JSON line it prints, which the script reads: derive, ticket and branch in one deterministic call. See [The start stage](#the-start-stage) |
+| Main sync | 1 code | Branch lifecycle only, and before the baseline. Brings `origin/main` into every configured repo and the workspace, so the row is built and proved against what main says today. A repo already holding main is left alone. A conflict is resolved here rather than handed on — both sides kept where both are true, main's where it carries an owner or an expiry, the branch's behaviour kept where main only rewrote how it is said — then the repo's own checks are run before the merge is committed. Every resolution is logged with what it took and why, so a reviewer reads that instead of the diff. Stops the row at `sync-failed` rather than building on a repo whose base is unknown. Drift found here costs one merge; the same drift found at the pull request costs the whole increment |
 | Baseline | 1 | Refuses a dirty tree, then runs `tim build gate --phase all` once — unit, FIT and E2E side by side — into `logs/<id>-baseline/` and reports each rung as tim printed it. Every gate call passes `--detach`, so the gate runs in its own process, outside the Bash tool's 600-second call and its 30-minute limit on background commands, and writes its result to `--result`. The stage waits on it with `tim build gate-wait` in slices. A gate whose process stopped without a result comes back as `GATE_DIED` at once and is red (the ladder and the builders' own checks do the same). A branch-lifecycle row that owes only some phases runs those one at a time and stops at the first red. Baseline green is gate green, so any later red is unambiguously ours |
 | Plan | 2–4 | Reads the row, the live tree, the mechanism each new piece goes through, the repo's docs and the standards `tim backlog standards` resolves for the files, and follows a repo's recipe (`frontend-change` for a frontend journey change). Writes `plans/<id>.md`: decisions, homes and owners, never code text. A light reader greps the plan for code text after each plan. See [The plan contract](#the-plan-contract) and [Plan checks](#plan-checks) |
 | Plan review | 1–5 | A think-tier reviewer checks the plan against the repo's docs and recipes, the layer rules, the house rules and the sibling code, before any code exists, and marks each finding structural or detail. It can send the plan back once; the revised plan is linted and reviewed again. A structural finding still open then stops the increment at `plan-refused`. Detail findings still open are written into the plan by a light agent and built as required work. See [The plan contract](#the-plan-contract) |
@@ -476,14 +565,16 @@ refuses to commit a spec change rather than put it on the base branch with no re
 | Ladder | 1 | Runs `tim build gate --phase all` once into `logs/<id>-ladder/` (a row that owes only some phases: each of those, every one even after a red), then the plan's sections 5 and 6 checks, then validates the spec write again. Given the implementor's and fixer's notes and every baseline rung with its log |
 | Land | 2–4, plus up to 4 a quality gate fix attempt | A branch guard first: every repo must be on the run's branch, and one on another branch at the same commit is moved back. Then commits on green and records the commit; when the increment builds the workspace repo, a light agent reads back what its commit holds, and a second looks up any path the start stage could not name. Under the branch lifecycle it pushes too, and says why a push did not go: a refusal from the workspace's pre-push quality gate goes to a quality gate fixer, a non-fast-forward rejection does not — see [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too). The increment is not done until its PRs are merged, so the merge stage is what marks it. A red ladder, a failed land, a repo that cannot be moved back, or any other stop after implement goes through the same preserve step — a pushed wip commit — so the tree is left clean and the attempt recoverable |
 | CI fix review | 0–2 per CI fix | A style reviewer reads each commit the CI fixer pushed, for code quality, and sends any finding to one style fix before the watcher looks again. See [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too) |
+| Signed off | 1, plus 2 when it finds a change | Full lifecycle only: the merge gate, once CI is green and just before the merge. A light agent reads whether the row's `prs` carry `"signedOffHold": true`. A held row whose pull requests are all out of draft merges without a check, because a person approved it; one with a draft left is blocked again and nothing is rebuilt. Otherwise it fetches `origin/<branch>`, checks each of the row's repos is on the row's branch, and runs `tim spec diff --signed-off` with `--repo` for each and `--base origin/<branch>`, adding `--range origin/<branch>...HEAD` when the row builds the workspace. Nothing found: the row merges. A change: a light agent raises the ticket `result.ticketDraft` drafts (the draft stays in `logs/<id>-signed-off-ticket/` if Jira refuses), and a light agent makes each pull request a draft, comments on it, blocks the row with an open question and marks each `prs` entry held. An error holds the row the same way, naming the error, with no ticket. Nothing merges and the loop builds the next row; nothing about the hold stops the run. See [the signed-off check](../references/BUILD.md#the-signed-off-check) |
 | Spec diff comment | 1–3, after the ticket closes | Full lifecycle only. A writer runs `tim spec diff` on the row's workspace merge commit and writes a Jira comment to `tickets/<id>-spec-diff.txt`: the scenarios added, changed and removed on `main`, one line on their coverage, and a link to every merged PR, in plain words with no backlog ids. A checker compares it with the diff and fixes it; a light agent posts it with `tim jira comment`, dry run then `--confirm`. The result carries `specDiffComment`. A failure at any step is recorded there and never stops the run |
 | Theme spec check | 1–3 light, after the gate check | Reads the landed row's theme. Once no row of it is `todo`, checks the spec under every prefix the theme touched, failing only on scenarios the theme's own commits added or re-proved. See [The Behaviour Spec](#the-behaviour-spec) |
-| Theme engineering review | up to twice the repos, plus 9 | Branch lifecycle only, once a theme's last row lands. One reviewer per repo reads `git diff origin/main...HEAD` for patterns and tests; its findings go through the same verify, judge, fix, re-review and ladder, then land on the branch and CI is watched. See [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too) |
+| Theme engineering review | up to three times the repos, plus 9 | Branch lifecycle only, once a theme's last row lands. One reviewer per repo reads `git diff origin/main...HEAD` for patterns and tests; its findings go through the same verify, judge, fix, re-review and ladder, then land on the branch and CI is watched. See [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too) |
+| Theme signed-off check | 1, plus 1 when it finds a change | Branch lifecycle only, straight after the theme's engineering review, even one that stopped the run. Runs `tim spec diff --signed-off --range origin/main...HEAD` with `--repo` for every repo and `--base origin/main`. A change: a light agent makes every open pull request on the branch a draft, the workspace one included, comments on each, and writes the ticket draft to `logs/theme-<theme>-signed-off-ticket/`. No Jira call. A change or an error is recorded in `signedOffChecks` and never stops the run. See [the signed-off check](../references/BUILD.md#the-signed-off-check) |
 
 **The gate owns the repos' own rungs.** `tim build gate` runs the
 rungs `references/gates.json` lists for each backlog repo — format check, lint, typecheck,
 unit, `mvn verify`, the duplication check on changed test files (`tim build duplication`), the new-code coverage check
-(`tim build coverage`), FIT after a free-port check,
+(`tim build coverage`), FIT on the first free port from its planned one,
 and the tests repo's local-stack E2E. A red duplication rung is repaired by moving the copied set-up into the shared
 test helper and deleting the copies. The coverage rung runs straight after the rung that writes the report it reads —
 `npm test` or `mvn verify` — and measures what a SonarCloud `new_coverage` condition measures: every line and condition
@@ -625,11 +716,12 @@ spec behind.
 | Stage | What it does with the spec |
 |---|---|
 | Plan | Section 8 names the prefix by repo and set (`live-animals`, `germinal-products`, `plants`, `ins`, `admin`), each capability, requirement and scenario to change, any new AREA row and the coverage links — or `none — <reason>`. Returns `specPrefixes` |
-| Implement | A row routed through `frontend-change` writes the spec by its Step 5. Every other row does the same work without the skill, reading `openspec/config.yaml` and `frontend-change/references/SPEC_SYNC.md`. Either way it validates with `tools/frontend-change/openspec-validate.sh --root <workspace>` and `tim spec lint --capability <prefix>`, leaves `openspec/` uncommitted, and reports one `Spec sync:` line naming each capability written and each one removed as `deleted: <path>`. A bullet or bold label is read too. A red validation means the row is not complete |
+| Implement | A row routed through `frontend-change` writes the spec by its Step 5. Every other row does the same work without the skill, reading `openspec/config.yaml` and `frontend-change/references/SPEC_SYNC.md`. Either way it validates with `tim spec lint --capability <prefix>`, leaves `openspec/` uncommitted, and reports one `Spec sync:` line naming each capability written and each one removed as `deleted: <path>`. A bullet or bold label is read too. A red validation means the row is not complete |
 | Review | The consistency reviewer judges the write and any `none` reason against the plan's behaviour changes. Its findings on the spec are written `workspace:openspec/<path>` and verified against the workspace |
 | Fix | A fix that changes behaviour updates the spec too, and reports its own line |
-| Ladder | Red when neither the implementor nor the fixer reported a `Spec sync:` line; a fixer with none is normal. Otherwise it validates every capability the lines name that still exists, confirms each `deleted:` one is gone, and lints each prefix again |
+| Ladder | Red when neither the implementor nor the fixer reported a `Spec sync:` line; a fixer with none is normal. Otherwise it confirms each `deleted:` one is gone, then runs `tim spec lint --capability <prefix>` once per prefix the lines write under, which validates every capability under it |
 | Land | Commits `openspec/` by the existing path-limited rule, with the same rollback: no second commit path |
+| Signed off | Full lifecycle: after CI and before the merge, `tim spec diff --signed-off` checks the row's committed work for a change to a signed-off scenario, and a change holds the row for a person's ruling. Branch lifecycle: once at theme end, against `origin/main` |
 
 The prompts say what the spec records, from `openspec/config.yaml`: observable behaviour only. A wording change is
 spec'd where a title, Purpose, requirement or scenario states that wording; a content change when it changes what a
@@ -851,6 +943,17 @@ reason that ended it, the time, whether `plans/<id>.md` had passed its lint and 
 the work is: a pushed `wip` commit under the full lifecycle, or patch files under `logs/` on the
 branch lifecycle, whose branch is shared and may carry nothing from a failed attempt.
 
+**`resumeAt` and the record come back together, and the loop refuses to act on one without the
+other.** Every `resumeAt` of `implement`, `review` or `ladder` is read *from* the `attempt` object,
+so a stage that reports one and not the other has contradicted itself. Both are `required` in the
+branch stage's schema for that reason. When it happens anyway, the loop logs `resuming at <stage>
+needs an attempt record, and none came back — building it from the top` and sets the row to
+`build`, so the restore stage is never entered with nothing to restore. Before 27 November 2026
+`attempt` was optional, and a haiku branch stage returned `resumeAt: 'ladder'` with no `attempt`
+after reading one — its summary said "resuming at ladder stage per attempt record". The restore
+stage then dereferenced null and threw, which ended the run with `status: failed` and no `stopped`
+reason, so no stop condition and no preserve applied.
+
 The stage comes from the phase the preserve ran in, so nothing has to be decided twice:
 `Implement` records `implement`, `Review`, `Verify findings` and `Fix` all record `review`, and
 `Land` records `ladder` — the ladder's own failure is preserved under `Land`, because `phase('Land')`
@@ -944,19 +1047,49 @@ log names the preset and what it runs, once for the run and once per increment, 
 whose rigour was not the run's carries it in the result — whose `findings` then count
 `{unverified, rejected}` in place of `{confirmed, refuted}`, because no verifier read them.
 
+### Claiming the run's ticket
+
+Once per run, after the stack lease and before the first row, one light agent (label `ticket
+claim`) gives the run's ticket to the person running it and puts it on the board:
+
+```
+tim jira assign <key> me --confirm --workspace <root> --json
+tim jira move-to-board <key> [--board <jiraBoard>] --confirm --workspace <root> --json
+```
+
+- **The ticket** is `epic` under the full lifecycle. Under the branch lifecycle it is the
+  Jira key in `branch` (`feat/EUDPA-696-overview-and-review` gives `EUDPA-696`). A branch
+  with no key, such as `feat/NO_JIRA-…`, claims nothing and logs why.
+- **The board** is `jiraBoard` under the full lifecycle. The branch lifecycle passes no
+  `--board`, so tim uses the workspace's board, `jiraBoard` in `repos.json`.
+- **Both commands are idempotent.** A ticket already assigned to the runner, or already off
+  the board's backlog, comes back `unchanged`.
+- **A failure never stops the run.** It is logged as `COULD NOT CLAIM <key>` and carried in
+  the result's `ticketClaim`: `{key, assign, moveToBoard, problems}`, where `assign` and
+  `moveToBoard` are tim's `mode` (`assigned`, `moved` or `unchanged`) and `null` on failure.
+  `ticketClaim` is `null` when no claim ran: a plan-only run, a run with no key, or one that
+  stopped before any row.
+
+Rows are claimed separately: `tim build start` moves each row's own ticket onto the board.
+
 ### The workspace stack lease
 
 The workspace stack is one compose project per machine, and a run that needs it holds it for
 its whole length under one lease. The holder is the run id, `ibl-<the time the workspace agent
 read>`, so a resumed run keeps it.
 
-**A run only takes the lease when it needs it**: when `e2e` is `'local'` **and** some todo row
-still owes the gate's e2e phase, which the preflight works out from the backlog. Three kinds of
-run therefore start no containers, build no images and give nothing back, logging which reason
-applied: a `planOnly` run, an `e2e: 'ci'` run, and a `'local'` run whose every row carries
-`gatePhases` without `e2e`. On such a run the baseline reads each repo's open pull request with
-`gh pr checks` for its end-to-end evidence, and a pull request with no completed run yet counts
-as awaited rather than red.
+**A run only takes the lease when it needs it**: when `e2e` is `'local'` or `'targeted'` **and**
+some todo row still owes the gate's e2e phase, which the preflight works out from the backlog.
+Three kinds of run therefore start no containers, build no images and give nothing back, logging
+which reason applied: a `planOnly` run, an `e2e: 'ci'` run, and a local or targeted run whose
+every row carries `gatePhases` without `e2e`. On such a run the baseline reads each repo's open
+pull request with `gh pr checks` for its end-to-end evidence, and a pull request with no completed
+run yet counts as awaited rather than red.
+
+A `'targeted'` run still takes the lease, because it still runs an e2e rung — but a row that
+changed no spec in a repo plans no rung for it, so a theme of such rows keeps the stack up for
+nothing. That is the cost of holding one lease per run rather than per row, and it is why a row
+that changes only `openspec/` is better given `gatePhases` without `e2e`.
 
 Choose `e2e` at the launch from what the machine can actually do. Docker holding well under half
 the machine's memory, or a missing `config/machine.json`, points at `'ci'`: the documents theme
@@ -964,8 +1097,26 @@ took the unit rung red twice on 5000ms timeouts in files that pass in 2.85s alon
 20-container stack no row needed competing for 12 CPUs.
 
 1. **At the start**, after the preflight and before the first increment, a light agent runs
-   `tim docker lease acquire --holder "<run id>" --mode dev`, which starts the stack from
-   local source.
+   `tim docker lease acquire --holder "<run id>" --mode dev --for-workarea <workarea> --e2e <e2e> --next-row`,
+   which starts the stack from local source for the domains the **next buildable row** puts in
+   play, as `tim build stack-plan --next-row` reports them. Under `--e2e targeted` that leaves
+   out the domains a repo reaches only through its service tags, because the gate runs the row's
+   changed specs alone and those tagged specs run on the pull request. A backlog that needs every
+   domain, or no stack, starts the whole stack. The agent passes no `--domain`: tim derives them,
+   so no relay can garble the list.
+1b. **Each row's gate sizes the stack to its own specs.** `runE2e` reads the spec files its
+   planned E2E rungs will run, maps each to the `tests/<domain>/` it sits in, and passes those
+   domains to its acquire. A stack that already covers them is reused; one missing a domain is
+   taken down and started again under the same lease, for that row. No specs (a whole-suite run)
+   asks for nothing in particular; a spec in no known domain asks for every domain. This is what
+   stops one row's needs — the Service Bus services, say — from being up for every other row.
+   The **ladder's** gate alone also passes `--narrow-stack`, which starts a stack wider than its
+   specs need again for those alone: the launch estimate reads the rows' repos, not their specs,
+   so it over-reaches, and the ladder is the one gate that knows what it is about to run. One
+   restart per row at most. A folder whose specs have different service needs makes every
+   estimate crude whatever this does, and narrowing cannot recover it — `tests/animals-dlq/`
+   exists because two admin specs reached the dynamics gateway and nineteen did not. See
+   BUILD.md on why both the split and the narrowing are needed.
 2. **Every increment reuses it.** The stack stays up across every increment. Every gate
    command — baseline, implementor, fixer, ladder and the Codex unit phase — passes
    `--holder "<run id>"`, so the gate's E2E phase uses the stack the run holds and rebuilds
@@ -985,10 +1136,12 @@ not run.
 
 `acquire` starts a stack that is down and records its container ids in the lease. It reuses a
 stack the same holder leases only when that start finished and the containers are still the
-ones it recorded; a start of its own that died part-way is taken down and started again. It
+ones it recorded; a start of its own that died part-way is taken down and started again, and
+so is one that has lost a container since (an OOM kill, say), because a stack running fewer of
+the ids it recorded is still its own. It
 refuses a stack leased to anybody else, up with no lease at all (one somebody started by
-hand), or restarted by hand under the lease (other container ids), naming the holder, its
-mode and its branches, and never takes such a stack down. A stale lease is taken over under
+hand), or restarted by hand under the lease (a container id the lease never started), naming
+the holder, its mode and its branches, and never takes such a stack down. A stale lease is taken over under
 a lock, so two processes never both start the stack. While a lease is held,
 `tim docker up|dev|down|restart|bounce-backend` refuse unless given `--force`, which the loop
 never passes.
@@ -1024,7 +1177,7 @@ run's lease, and the next stage stopped the run at `stack-held` "held by nobody"
 reads the stack (`tim docker lease acquire|release|status`, and the gate through them) starts
 Docker Desktop with `open -a Docker` when the daemon does not answer. It waits up to five
 minutes for `docker info` (`TIM_DOCKER_START_WAIT_MS`), logs that it did so on stderr, then
-carries on. Starting the stack (`run-stack.sh`) does the same first. A stage whose check
+carries on. Starting the stack (`tim docker up`) does the same first. A stage whose check
 cannot reach the stack, and whose lease check finds the lease still the run's but the stack
 down, returns `stackDown`. The script then takes the run's lease again, which starts the
 stack under it, and runs that stage once more, once only. A Homebrew autoupdate is why: its
@@ -1106,20 +1259,20 @@ Per increment, codex mode is at most `40 + 3g` agents against Claude's `32 + 3g`
 ### The branch lifecycle
 
 `lifecycle: 'branch'` builds a backlog straight onto one long-lived branch that already carries an open PR in
-each repo, with no Jira and no merge. When to use it, what it never does and the stop reasons it adds are in
+each repo, raising no ticket and merging nothing. When to use it, what it never does and the stop reasons it adds are in
 [`../references/BUILD.md`](../references/BUILD.md#branch-lifecycle). The stages differ from the full lifecycle
 like this:
 
 | Stage | Under `lifecycle: 'branch'` |
 |---|---|
-| Start | Does not run. No Jira call of any kind, anywhere in the run. A drain derives each id with `tim backlog next` in a one-command agent |
+| Start | Does not run, and no row gets a ticket. The only Jira calls in the run are [claiming the run's ticket](#claiming-the-runs-ticket), the one the branch name carries. A drain derives each id with `tim backlog next` in a one-command agent |
 | Branch | Creates nothing. Asserts every repo in the envelope's `repos` (not only the row's) is on `branch`, clean, not mid-merge and fast-forwarded to its origin (`fetch`, then `merge --ff-only`), and that the envelope names exactly the configured repos. Reads the row's `repos`, `merge`, `gatePhases` and `awaitCi`, which the script checks: a merge into a repo the row does not build stops the run as `row-invalid` |
 | Baseline, Ladder | Run only the row's `gatePhases` (all three when it has none; none for `[]`). A ladder without `e2e` does not fail for want of an end-to-end proof: that proof is another row's |
 | Merge start | Runs only for a row with `merge`, between plan and implement. Fetches and runs `git merge --no-ff --no-commit <ref>` per repo, and reports the conflicted paths. The planner previews the same merge with `git merge-tree` and plans every resolution, reading a resolutions file where the row's notes point at one |
 | Implement to ladder | Every stage is told the merge is in progress on purpose. Reviewers read `git diff --staged` as the merge result against the pre-merge HEAD, and judge the resolutions rather than what the merged ref brought. The branch guard never aborts a merge |
 | Land | Commits each repo, concluding a merge as a real two-parent merge commit (never a squash), records the commit, then pushes with `git push origin refs/heads/<branch>:refs/heads/<branch>`, never `--force`. The tests repo goes first, and the others wait for its branch image to publish |
 | Pull request | Finds the one open PR for `branch` in each repo the row names, and records it. Never creates, edits, retitles, un-drafts or merges one. A repo with none stops the run as `no-open-pr` |
-| CI | Reads `mergeable` and `mergeStateStatus` first, retrying while UNKNOWN: GitHub runs no checks on a PR that conflicts with its base, so a conflicting PR stops the row at once as `pr-conflict`, not an API failure and not a fix attempt. Then waits with `tools/github-actions/wait-for-pr-checks.sh`. **A failing check that started before the PR's head commit is a stale rollup, not a red** — GitHub does not re-run a PR's checks when its base moves, so the script compares each failing check's start time with the head commit's own and exits 5 when every one of them predates it. The watcher re-runs those jobs and waits again, up to twice, spending a watch window rather than a fix attempt; the CI fixer confirms the same before it changes a line and refuses rather than fix a check that never saw the code. **An E2E check goes stale a second way**: it drives the workspace stack built from every repo's branch image, so a run that started before a sibling repo's image finished publishing tested that repo's previous image, however fresh its own head is. The fixer compares the check's start with each pushed repo's `publish / Publish branch-tagged index` completion, and on a stale image re-runs the failed jobs rather than editing code — an app rendering copy the branch has already changed is an old image, never a defect. A CI fixer commits onto `branch` and pushes the same way. A row with `awaitCi: false` skips this stage |
+| CI | Reads `mergeable` and `mergeStateStatus` first, retrying while UNKNOWN: GitHub runs no checks on a PR that conflicts with its base, so a conflicting PR stops the row at once as `pr-conflict`, not an API failure and not a fix attempt. Then waits with `gh pr checks <number> --watch --fail-fast` and reads the verdict from one `gh pr checks --json … --jq` call, whose filter the prompt carries: `SUMMARY: green`, `red`, `pending` (wait again) or `stale`, and gh's own "no checks reported", still there after the watch has re-run every 30s five times so checks that register late after a push are still watched, stops the row as `no-checks`. **A failing check that started before the PR's head commit is a stale rollup, not a red** — GitHub does not re-run a PR's checks when its base moves, so the verdict compares each failing check's start time with the head commit's own and says `stale` when every one of them predates it. The watcher re-runs those jobs and waits again, up to twice, spending a watch window rather than a fix attempt; the CI fixer confirms the same before it changes a line and refuses rather than fix a check that never saw the code. **An E2E check goes stale a second way**: it drives the workspace stack built from every repo's branch image, so a run that started before a sibling repo's image finished publishing tested that repo's previous image, however fresh its own head is. The fixer compares the check's start with each pushed repo's `publish / Publish branch-tagged index` completion, and on a stale image re-runs the failed jobs rather than editing code — an app rendering copy the branch has already changed is an old image, never a defect. A CI fixer commits onto `branch` and pushes the same way. A row with `awaitCi: false` skips this stage |
 | Merge | Does not run |
 | Done | `tim backlog set <workarea> <id> --status done --commit <sha>`. No ticket to move |
 
@@ -1162,7 +1315,10 @@ The worked example for the frontend alignment sync:
   models: {},
   increments: null,
   stopAfter: 'all',
-  e2e: 'local'
+  e2e: 'targeted',
+  resumeFrom: null,
+  rigour: 'standard',
+  workspace: null
 }
 ```
 

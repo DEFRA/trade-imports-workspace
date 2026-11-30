@@ -1,6 +1,6 @@
 # GitHub Actions — Best Practices
 
-Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), and how to read a red or missing E2E or Lighthouse check (§8). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
+Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), how to read a red or missing E2E or Lighthouse check (§8), the rule that protects `main` (§9), and how to rebuild a published commit with a hotfix (§10). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
 
 ---
 
@@ -18,7 +18,7 @@ jobs:
 
 The reusable workflow:
 
-- Spins up the workspace stack via `scripts/stack/run-stack.sh --branch <name>` so the same branch tag drives all linked service images. `run-stack.sh` also stages the repo-owned init scripts (backend Floci init, tests-repo mongo seeds), sparse-fetching them from GitHub on the same branch (falling back to `main`) since CI checks out only the workspace repo.
+- Spins up the workspace stack via `tim docker up --branch <name>` (after `npm ci` in `tim/`) so the same branch tag drives all linked service images. `tim docker up` also stages the repo-owned init scripts (backend Floci init, tests-repo mongo seeds), sparse-fetching them from GitHub on the same branch (falling back to `main`) since CI checks out only the workspace repo.
 - Shards Playwright × 3, merges blob reports, publishes the HTML report to `gh-pages` at `e2e/<branch-tag>/`.
 - Runs the k6 smoke run of `trade-imports-performance-tests` beside the shards, by calling that repo's `smoke.yml` on a runner and stack of its own. A breached threshold fails the workflow, so the caller's E2E check fails too.
 - Outputs `report-url` so the caller can comment on the PR.
@@ -71,7 +71,7 @@ If a repo needs different retention than the shared workflow, raise a follow-up 
 
 ## 4. `concurrency: pages-${{ github.repository }}` for every job that touches `gh-pages`
 
-Every job that pushes to `gh-pages` — E2E publish, Lighthouse publish, the cleanup workflow's `truncate-history` — must share the **same** concurrency group:
+Every job that pushes to `gh-pages` — Lighthouse publish, the cleanup workflow's orphan-reset, the security scan — shares the **same** concurrency group:
 
 ```yaml
 concurrency:
@@ -79,7 +79,12 @@ concurrency:
   cancel-in-progress: false   # never cancel an in-flight publish
 ```
 
-Splitting the group (e.g. `pages-...-lighthouse`) allows E2E and Lighthouse to race onto the same branch, and either can race the orphan-reset, producing a corrupt force-push. `cancel-in-progress: false` is non-negotiable — cancelling a publish mid-flight would drop a freshly-pushed PR preview before peaceiris finishes the commit.
+Splitting the group (e.g. `pages-...-lighthouse`) allows Lighthouse to race the orphan-reset, producing a corrupt force-push. `cancel-in-progress: false` is non-negotiable — cancelling a publish mid-flight would drop a freshly-pushed PR preview before peaceiris finishes the commit.
+
+The one exception is the E2E report publish (`e2e-tests.yml`'s `deploy-report`), which runs on every PR. GitHub keeps at most one job waiting in a group and cancels the older one waiting, so in the shared group a PR whose report arrived while two others queued showed a cancelled, red `deploy-report`. It uses a group per branch instead, `pages-${{ github.repository }}-e2e-<branch>`, and makes it safe two ways:
+
+- It retries the publish up to three times. Two branches' pushes can race, and the later one is refused as not a fast-forward; peaceiris clones `gh-pages` afresh on each attempt, so the retry lands on top. Each branch writes only its own `e2e/<tag>/`, so nothing clashes.
+- Every orphan-reset pushes with `--force-with-lease` against the commit it read, never `-f`. A report that landed after the reset's checkout makes the reset fail instead of wiping the report, and the next run prunes.
 
 Caller-side concurrency (e.g. `lighthouse-${{ head_branch }}` to debounce a workflow_run trigger) is fine **at the workflow level**; the `pages-${{ github.repository }}` group must still scope the publishing job.
 
@@ -150,13 +155,68 @@ A red check on a PR is a failure to fix (see `CLAUDE.md` rule 6). These are the 
 
 **Lighthouse red with "Seed step origin was rejected (400)".** The branch is behind `main`, and `main` changed the seed script or the page it drives. Check `gh api repos/DEFRA/<repo>/compare/main...<branch> --jq .behind_by`. If it is behind, merge `main` in (never rebase a live PR branch) and wait for the re-run before reading the seed script.
 
-**A re-run went green but the PR still shows red.** `gh run rerun --failed` does not refresh the check run a reporting workflow posted to another repo's PR. Dispatch a fresh run instead, for example `tools/github-actions/trigger-workflow.sh trade-imports-ins-tests workspace-e2e-tests.yml <branch>`. Confirm any outcome with `gh run view <id> --json conclusion`, not the PR rollup.
+**E2E red in seconds, with no Playwright report.** The branch image did not publish, so no E2E ran. The report step marks that a failure, because a skipped check would count as a pass under the main ruleset (§9). Read the `Publish Branch Image` run for the branch and re-run it.
+
+**A re-run went green but the PR still shows red.** `gh run rerun --failed` does not refresh the check run a reporting workflow posted to another repo's PR. Dispatch a fresh run instead, for example `gh workflow run workspace-e2e-tests.yml --repo DEFRA/trade-imports-ins-tests --ref <branch>`. Confirm any outcome with `gh run view <id> --json conclusion`, not the PR rollup.
+
+## 9. `main` takes only a branch that is up to date and green
+
+Every repo protects `main` with one repository ruleset, `Protect main branch`. It blocks deletion and force-pushes, and requires named checks to pass on a branch that is up to date with `main`. [`config/main-branch-rules.json`](../../config/main-branch-rules.json) lists each repo's required checks.
+
+**Why.** A pull request's checks test its code merged with `main` as it stood when they ran. Two pull requests can each go green, touch different lines, and still break `main` together. Without the up-to-date rule, the second merges on a stale green. That happened on 11 November 2026: the animals backend's `main` stopped compiling, and no release could publish.
+
+**What it asks of you.**
+
+- When `main` moves, your pull request shows "This branch is out-of-date". Press **Update branch** (or `gh pr update-branch <n>`), then wait for the checks to go green again.
+- Merge `main` in. Never rebase a live pull request branch.
+- An admin can still merge past the rule, through the pull request only. Use it for an emergency, and say why on the pull request.
+
+**Choosing a required check.** A required check must report on every pull request, including Dependabot PRs and drafts. A check that never reports blocks the pull request for good. A check that is skipped counts as passed.
+
+- Require the job that builds and tests the repo, plus `E2E Tests` where the repo has it.
+- Never require a check that a path filter or a job `if:` can stop from being created.
+- `E2E Tests` is posted by the workspace's `report-e2e-status` action. It reports skipped for Dependabot, whose image publish is skipped. It reports a failure when the image publish failed.
+
+**Known gaps.**
+
+- A pull request from a fork never gets `E2E Tests`, so it waits for an admin.
+- An `E2E Tests` check left in progress by a cancelled run blocks the merge until `Publish Branch Image` or `E2E Tests` is re-run for the branch.
+- A pull request opened with `GITHUB_TOKEN` (the plants prototype's upstream sync) starts no workflows, so its required checks never report.
+
+**Changing the rule.** Edit `config/main-branch-rules.json` first, then apply it with `gh api -X PUT repos/DEFRA/<repo>/rulesets/<id>`. Check the result with `gh api repos/DEFRA/<repo>/rules/branches/main`. Keep **Update branch** turned on (`allow_update_branch`) in every repo.
+
+---
+
+## 10. Rebuilding a published commit: the hotfix branch needs a commit of its own
+
+Sometimes a service needs a fresh image with no code change, for example to pick up a patched base image. `publish.yml` runs only on a push to `main`. `publish-hotfix.yml` can be started by hand, but `DEFRA/cdp-build-action/build-hotfix` refuses to run on `main`, so start it on a branch.
+
+Give that branch at least one commit that is not on `main`:
+
+```bash
+git checkout -b fix/EUDPA-XXXX-rebuild origin/main
+git commit --allow-empty -m "fix(EUDPA-XXXX): rebuild on the patched base image"
+git push -u origin fix/EUDPA-XXXX-rebuild
+gh workflow run publish-hotfix.yml --repo DEFRA/<repo> --ref fix/EUDPA-XXXX-rebuild
+```
+
+**Why.** The action gets its version from `anothrNick/github-tag-action`. When the branch's head already has a version tag, which is true of any commit `publish.yml` has published, the tag action logs `No new commits since previous tag. Skipping...` and returns that tag. The action builds anyway and pushes the new image to ECR and Docker Hub under the existing version, replacing the image published there. Two different images have then shipped as one version, and a running service only gets the new one when that version is deployed again. With a commit of its own, the branch gets a new pre-release version (`<next patch>-<branch>.0`) and the published version stays as it was.
+
+**Check the version before you deploy.** Read it from the run log:
+
+```bash
+gh run view <run-id> --repo DEFRA/<repo> --log | grep -E "Skipping|naming to docker.io"
+```
+
+If it says `Skipping`, the image went out under an existing version. Deploy that version again everywhere it runs, and check each service's startup log rather than its version number.
+
+Refusing to publish over an existing version is a fix for `DEFRA/cdp-build-action`, which the CDP platform team owns.
 
 ---
 
 ## References
 
-- `~/git/defra/trade-imports-workspace/.github/workflows/e2e-tests.yml` — the publish source of truth
-- `~/git/defra/trade-imports-workspace/.github/workflows/cleanup-e2e-reports.yml` — retention + history-truncation
+- `.github/workflows/e2e-tests.yml` — the publish source of truth
+- `.github/workflows/cleanup-e2e-reports.yml` — retention + history-truncation
 - `repos/trade-imports-animals-frontend/.github/workflows/lighthouse.yml` — second publisher (concurrency group must match the E2E publisher)
 - `peaceiris/actions-gh-pages` — <https://github.com/peaceiris/actions-gh-pages>

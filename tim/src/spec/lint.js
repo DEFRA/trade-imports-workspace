@@ -12,8 +12,10 @@ import {
   checkIdsPresent,
   checkIdParity,
   checkNameParity,
-  checkGlobalIdUniqueness
+  checkGlobalIdUniqueness,
+  checkCoverageIdsUnique
 } from './checks/ids.js'
+import { checkTestTitlesExist, testFileReader } from './checks/test-titles.js'
 import {
   checkScenarioRollup,
   checkRequirementRollup
@@ -23,6 +25,16 @@ import {
   checkNoShall,
   checkCrossReferences
 } from './checks/conventions.js'
+import {
+  checkMaturityLine,
+  checkSignedOffMarks,
+  checkSignedOffNeedsSignedOffPage
+} from './checks/maturity.js'
+import {
+  checkPageLine,
+  checkPageMaturityMatchesFrontend,
+  pageMaturityReader
+} from './checks/page-maturity.js'
 import { TimError } from '../errors.js'
 
 const pairingFindings = (capability) => {
@@ -71,6 +83,10 @@ const CAPABILITY_CHECKS = [
   { group: 'specs', run: (capability) => checkIdsPresent(capability) },
   { group: 'binding', run: (capability) => checkIdParity(capability) },
   { group: 'binding', run: (capability) => checkNameParity(capability) },
+  {
+    group: 'coverage',
+    run: (capability) => checkCoverageIdsUnique(capability)
+  },
   { group: 'coverage', run: (capability) => checkScenarioRollup(capability) },
   {
     group: 'coverage',
@@ -82,7 +98,14 @@ const CAPABILITY_CHECKS = [
     group: 'specs',
     run: (capability, { knownCapabilityPaths }) =>
       checkCrossReferences(capability, knownCapabilityPaths)
-  }
+  },
+  { group: 'specs', run: (capability) => checkMaturityLine(capability) },
+  { group: 'specs', run: (capability) => checkSignedOffMarks(capability) },
+  {
+    group: 'specs',
+    run: (capability) => checkSignedOffNeedsSignedOffPage(capability)
+  },
+  { group: 'specs', run: (capability) => checkPageLine(capability) }
 ]
 
 const capabilityChecksFor = (groups) =>
@@ -100,13 +123,12 @@ const unselectedGroupSkips = (groups) =>
   }))
 
 /**
- * All ten checks: the two delegated to `openspec validate --specs --strict
- * --json` (openspec-cli.js), and the eight workspace-only ones
- * (checks/shape.js, checks/ids.js, checks/rollups.js, checks/conventions.js).
+ * Every check: those delegated to `openspec validate --specs --strict
+ * --json` (openspec-cli.js), and the workspace-only ones under checks/.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
- * @param {string} [args.root] - Overrides the spec root (journey-builder worktrees)
+ * @param {string} [args.root] - Overrides the spec root
  * @param {string} [args.capability] - Scope to one capability path and its descendants
  * @param {string[]} [args.groups] - Which of CHECK_GROUPS to run; defaults to all three
  * @param {Function} [args.run] - The subprocess seam for the delegated openspec-validate call
@@ -168,6 +190,26 @@ export const runSpecLint = async ({
     checks.flatMap((check) => check.run(entry, context))
   )
 
+  const testFiles = testFileReader(workspaceRoot)
+  const titleResults = wants('binding')
+    ? scoped.map((entry) => checkTestTitlesExist(entry, testFiles))
+    : []
+  const pages = pageMaturityReader(workspaceRoot)
+  const pageResults = wants('binding')
+    ? scoped.map((entry) => checkPageMaturityMatchesFrontend(entry, pages))
+    : []
+  const repoFindings = [...titleResults, ...pageResults].flatMap(
+    (result) => result.findings
+  )
+  const uncheckedRepoSkips = (check, results) =>
+    [...new Set(results.flatMap((result) => result.uncheckedRepos))].map(
+      (repo) => ({ check, repo, reason: 'not checked out under repos/' })
+    )
+  const repoSkips = [
+    ...uncheckedRepoSkips('test-titles', titleResults),
+    ...uncheckedRepoSkips('page-maturity', pageResults)
+  ]
+
   const globalIdFindings = wants('specs')
     ? checkGlobalIdUniqueness(corpus.capabilities).filter((finding) =>
         inScope(finding.capability, capability)
@@ -178,7 +220,12 @@ export const runSpecLint = async ({
     specRoot,
     capabilityCount: scoped.length,
     groups,
-    findings: [...openspecFindings, ...localFindings, ...globalIdFindings],
-    skipped: unselectedGroupSkips(groups)
+    findings: [
+      ...openspecFindings,
+      ...localFindings,
+      ...repoFindings,
+      ...globalIdFindings
+    ],
+    skipped: [...unselectedGroupSkips(groups), ...repoSkips]
   }
 }

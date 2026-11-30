@@ -1,6 +1,6 @@
 ---
 name: theme-ticket
-description: 'Write and maintain the business-facing Jira tickets for a theme that has already been built: one Story per service domain, with a background, a plain-English description of what changes for the user, and acceptance criteria copied from the openspec behaviour specification, for the BAs, POs and SMEs who validate the theme in a test environment. Also reports which tickets openspec has since moved on from. Triggers: "write the theme ticket", "theme ticket for EUDPA-X", "write the business tickets for <theme>", "split the theme ticket by domain", "regenerate the theme tickets", "which theme tickets are stale". NOT for raising a brand-new ticket from a conversation — that is ticket-creator, which interviews the user and drafts for iteration; this derives its content from work that already exists and owns the per-domain split. NOT for judging whether a ticket is ready for refinement (ticket-refiner), NOT for planning or implementing a ticket (the ticket skill — this writes no code), NOT for changing openspec itself (spec-catchup, spec-cover — this only reads it), and NOT for editing a backlog (requirements-pipeline owns that; this reads a theme backlog for row titles and repos but never writes to it).'
+description: 'Write and maintain the business-facing Jira tickets for a theme that has already been built: one Story per service domain, with a background, a plain-English description of what changes for the user, and acceptance criteria copied from the openspec behaviour specification, for the BAs, POs and SMEs who validate the theme in a test environment. Also reports which tickets openspec has since moved on from. For a ticket backlog, where one person's own Jira ticket is being built, it never rewrites that ticket: it posts one what-shipped comment listing the shipped scenarios by domain, and updates that comment on a rerun. Triggers: "write the theme ticket", "theme ticket for EUDPA-X", "write the business tickets for <theme>", "split the theme ticket by domain", "regenerate the theme tickets", "which theme tickets are stale", "comment on EUDPA-X what shipped". NOT for raising a brand-new ticket from a conversation — that is ticket-creator, which interviews the user and drafts for iteration; this derives its content from work that already exists and owns the per-domain split. NOT for judging whether a ticket is ready for refinement (ticket-refiner), NOT for building or implementing a ticket (requirements-pipeline ticket mode) or planning it or implementing it by hand (the ticket skill — this writes no code), NOT for changing openspec itself (spec-catchup, spec-cover — this only reads it), and NOT for editing a backlog (requirements-pipeline owns that; this reads a theme backlog for row titles and repos but never writes to it).'
 ---
 
 A theme's rows are built across every repo they touch, on one branch, and the
@@ -15,11 +15,11 @@ pull requests stay at theme level; only the tickets split.
 
 ## Path conventions
 
-Cross-workspace paths use the literal home-relative form —
-`~/git/defra/trade-imports-workspace/tools/<domain>/`,
-`~/git/defra/trade-imports-workspace/docs/best-practices/`,
-`~/git/defra/trade-imports-workspace/workareas/`. Bash
-expands `~` automatically. Skill-internal references stay
+Cross-workspace paths are relative to the workspace root —
+`tools/<domain>/`,
+`docs/best-practices/`,
+`workareas/`. Bash
+runs from the workspace root. Skill-internal references stay
 relative (`references/<NAME>.md`, `assets/<NAME>.md`).
 
 **Bash call hygiene** — one command per Bash call. Full rule
@@ -37,9 +37,15 @@ table: [`docs/agent-skills.md`](../../../docs/agent-skills.md)
 | "the build loop is starting on `<theme>`" | START flow |
 | "`<theme>` has merged", "the theme merged to main" | MERGE flow |
 | "which theme tickets are stale", "are the tickets out of date" | STALE flow |
+| "comment on `<KEY>` what shipped", the end of a ticket-mode run | The ticket path, for a ticket backlog (see "A ticket backlog's own ticket") |
+
+`tim theme-ticket start` reports the backlog's `ticket`. When it is not null,
+the backlog is a ticket backlog and the ticket path applies, whatever the
+phrase.
 
 NOT for raising a ticket from scratch (`ticket-creator`), assessing refinement
-readiness (`ticket-refiner`), planning or building a ticket's code (`ticket`),
+readiness (`ticket-refiner`), building a ticket's code (`requirements-pipeline`
+ticket mode), planning a ticket or implementing it by hand (`ticket`),
 editing openspec (`spec-catchup`, `spec-cover`) or editing a backlog
 (`requirements-pipeline`).
 
@@ -55,12 +61,37 @@ points. Nothing here waits for a person.
 | The loop drains the theme | WRITE | Derive, split by domain, update the stub as one domain and create the others, each `In Dev`. This is the real fill-in. |
 | The theme merges to `main` | MERGE | Regenerate against `main` so the spec links do not point at a deleted branch, then status → `Deskcheck`. |
 
+### A ticket backlog's own ticket
+
+A backlog whose envelope names a `ticket` is one person's Jira ticket, built on
+one branch by `requirements-pipeline` ticket mode. That ticket is never
+rewritten: no description or summary push, and no per-domain Stories. The same
+four points apply like this:
+
+| When | What happens |
+|---|---|
+| The ticket is split off | Nothing. There is no STUB: the ticket already exists |
+| The build loop starts | START, unchanged: status → `In Dev` |
+| The loop drains | `tim theme-ticket derive --workarea <workarea> --theme <ticket key> --out <workareaDir>/tickets/derived.json`, then the comment step: a dry run, then `--confirm`. One comment lists the shipped scenarios by domain |
+| The branch merges to `main` | Re-derive with `--workarea <workarea> --branch main --commits-from <branch>`, run the comment step again (it edits the same comment, so its links now point at `main`), then `tim jira transition <KEY> "Deskcheck"` |
+
+```bash
+tim theme-ticket comment --workarea <workarea> --derived <workareaDir>/tickets/derived.json
+tim theme-ticket comment --workarea <workarea> --derived <workareaDir>/tickets/derived.json --confirm
+```
+
+The comment is found on the ticket by its heading line, so a rerun edits it and
+never adds a second. A ticket with more than one comment carrying the heading
+is refused, naming their ids. The comment step runs only after the branch's
+spec files are pushed, because it links to them.
+
 **Why the loop itself does not call this.** The theme builds run
-`lifecycle: "branch"`, which BUILD.md guarantees "makes no Jira call of any
-kind" and which "refuses a value" in any Jira field. Driving a ticket from
-inside the loop would break that contract. The orchestrating session, which
-launches the loop per theme, runs START before it and WRITE after it instead —
-same effect, contract intact. A programme's own
+`lifecycle: "branch"`, which raises no ticket, moves no status and "refuses a
+value" in any Jira field. Its one Jira step is claiming the ticket in the
+branch name before the first row: assigning it to the runner and moving it
+onto the board. Statuses and descriptions stay outside the loop: the
+orchestrating session, which launches the loop per theme, runs START before it
+and WRITE after it. A programme's own
 `workareas/<workarea>/themes/HOW-TO-BUILD.md` is where those steps belong, next
 to the phrase that starts each theme's loop.
 
@@ -76,7 +107,7 @@ ticket that told the business something untrue.
    summary naming what is missing. The backlog supplies row titles and repos,
    nothing more.
 2. **A ticket carries only its own domain.** Per-domain scenario counts must sum
-   to the theme's total. `derive-scenarios.sh` fails rather than emit a split
+   to the theme's total. `tim theme-ticket derive` fails rather than emit a split
    that does not sum, because a short ticket looks finished.
 3. **Write it after the work is on a branch, not before.** openspec for a row
    only exists once that row is built. A ticket raised at split time is a stub
@@ -92,7 +123,7 @@ ticket that told the business something untrue.
    paragraph is one unwrapped line. Scenario names are `h5.` headings, not bold
    lines — a line starting with `*` is one space from being parsed as a bullet.
    `[label|url]` links work inside table cells. `{expand}` does not work at all:
-   `update-ticket.sh` posts to `rest/api/2`, which Jira Cloud converts to its own
+   `tim jira update` posts to `rest/api/2`, which Jira Cloud converts to its own
    document format and drops macros, so it renders as literal text. There is no
    collapsing on this path; a genuinely collapsible section would need an
    Atlassian Document Format body posted to `rest/api/3`.
@@ -104,9 +135,13 @@ ticket that told the business something untrue.
    transition without confirmation.
 
    Two things still hold. Report what you changed, with the keys and the counts,
-   so the writes are visible after the fact. And when `derive-scenarios.sh` fails
+   so the writes are visible after the fact. And when `tim theme-ticket derive` fails
    — counts that do not sum, an unmapped openspec area — stop and say so rather
    than publishing a ticket you cannot vouch for.
+8. **A person's ticket is never rewritten.** For a ticket backlog, push no
+   description or summary and create no per-domain Stories. `start` reports the
+   backlog's `ticket`, and `push` refuses that key. The only writes are the
+   one what-shipped comment and the status moves.
 
 ## How a service is attributed to a domain
 
@@ -116,7 +151,7 @@ Two separate mappings, and they answer different questions.
 `openspec/specs/` — `live-animals/` is animals, `plants/` is plants, `ins/` is
 the front door, `admin/` is animals admin. This is what decides which domains
 get a ticket. An area with no mapping stops the run rather than being dropped
-silently; add it to `SPEC_AREA_DOMAIN` in `derive-scenarios.mjs`.
+silently; add it to `SPEC_AREA_DOMAIN` in `tim/src/theme-ticket/derive.js`.
 
 **Rows** are attributed by the repos they changed. A repository whose name
 carries a domain word belongs to that domain. One that carries none —
@@ -159,7 +194,7 @@ than letting a reader think a row went missing.
 ## Step 0: Start
 
 ```bash
-~/git/defra/trade-imports-workspace/tools/theme-ticket/start-theme-ticket.sh "<trigger phrase>" --workarea <path under workareas/> --theme <id>
+tim theme-ticket start "<trigger phrase>" --workarea <path under workareas/> --theme <id>
 ```
 
 First stdout line is `MODE: STUB`, `MODE: START`, `MODE: WRITE`, `MODE: MERGE`
@@ -214,7 +249,7 @@ ticket regenerated mid-build describes a half-finished theme.
 ## Step 1: Derive
 
 ```bash
-~/git/defra/trade-imports-workspace/tools/theme-ticket/derive-scenarios.sh --workarea <workarea> --theme <id> --out <workareaDir>/tickets/derived.json
+tim theme-ticket derive --workarea <workarea> --theme <id> --out <workareaDir>/tickets/derived.json
 ```
 
 This does the mechanical work, and it is the only place that should: the
@@ -257,6 +292,20 @@ file, with the reasoning dated beside it, and re-derive:
 { "include": { "<theme>": { "<spec path>": ["<scenario heading>"] } } }
 ```
 
+The opposite happens too. A row commit made just after merging `main` can carry
+another ticket's scenarios into the theme's diff. Check every domain that has
+scenarios but no rows. Where you judge scenarios to be another ticket's, list
+them under `exclude` in the same shape, with the reasoning and the other ticket
+beside them. They are reported as `excludedByOverride`.
+
+### A backlog with no themes, merged by squash
+
+A backlog whose rows carry no `theme` is one theme. Pass the row commits'
+scope (the build args' `scope`) as `--theme`, and every row is read. A
+squash merge leaves `main` with one commit and no row commits, so in the
+MERGE flow pass `--branch main --commits-from <theme branch>`. The commits
+come from the local theme branch, and the links point at `main`.
+
 Anything not listed stays out, so the default is conservative and every inclusion
 is a decision someone can read back.
 
@@ -278,7 +327,11 @@ this order:
   then the `GIVEN` / `WHEN` / `THEN` / `AND` steps as a bullet list with the
   keyword bolded. Copy the text; do not paraphrase it.
 - **`h3. The work behind this change`** — a table of this domain's rows: id,
-  what it changed, state.
+  what it changed, state. The sentence above the table names every kind of row
+  the table holds, follow-up tickets included. When a later row replaces an
+  earlier row's behaviour, both rows say so, so a reader checking the table
+  against the acceptance criteria does not find two rows that contradict each
+  other.
 - **`h3. Where this is specified`** — a table of this domain's spec files, each
   name a link to the file on the branch, with the scenario count it gained. State
   the domain's totals, and that the description is generated and regenerated when
@@ -309,13 +362,14 @@ check on the manifest, not an approval gate.
 A domain whose ticket already exists is updated in place:
 
 ```bash
-~/git/defra/trade-imports-workspace/tools/theme-ticket/push-description.sh <workareaDir>/tickets/<domain-slug>
+tim theme-ticket push <workareaDir>/tickets/<domain-slug> --confirm
 ```
 
 This posts the description and the manifest's summary in one request, so the two
 cannot drift, and refuses a description that is hard-wrapped or uses `{expand}`.
-`tim` has no update command — this is why the helper wraps
-`tools/jira/update-ticket.sh`.
+Without `--confirm` it is a dry run that sends nothing, so always pass it here.
+It leaves a ticket that already holds that summary and description alone, and
+reads the ticket back to check a change landed.
 
 ## Step 4: Set the status
 
@@ -369,12 +423,13 @@ the work is in development.
 Re-derive against `main` and rewrite each description so the links resolve:
 
 ```bash
-~/git/defra/trade-imports-workspace/tools/theme-ticket/derive-scenarios.sh --workarea <workarea> --theme <id> --branch main --out <workareaDir>/tickets/derived.json
+tim theme-ticket derive --workarea <workarea> --theme <id> --branch main --out <workareaDir>/tickets/derived.json
 ```
 
 Push each description, then move each ticket on:
 
 ```bash
+tim theme-ticket push <workareaDir>/tickets/<domain-slug> --confirm
 tim jira transition <KEY> "Deskcheck"
 ```
 
@@ -387,12 +442,12 @@ rewrite specs. If the counts differ from the pre-merge run, something landed on
 # STALE flow
 
 ```bash
-~/git/defra/trade-imports-workspace/tools/theme-ticket/check-stale.sh --workarea <workarea>
+tim theme-ticket stale --workarea <workarea>
 ```
 
 For each ticket folder it compares when its cited spec files last changed on the
-branch against when the Jira ticket was last updated, and prints a verdict per
-ticket. It reports only.
+branch against when the Jira ticket was last updated, as instants with their
+time zones, and prints a verdict per ticket. It reports only.
 
 Show the table, then re-run the WRITE flow for every stale ticket's theme. The
 whole point is that the ticket tracks the specification; a stale one left stale
@@ -413,13 +468,14 @@ Status: all <status>.
 Next: <what the user should check, or which tickets are still stale>.
 ```
 
-## Scripts cheat-sheet
+## Commands cheat-sheet
 
-All under `~/git/defra/trade-imports-workspace/tools/theme-ticket/`:
+All under `tim theme-ticket` (`--help` on each):
 
-| Script | Purpose |
+| Command | Purpose |
 |---|---|
-| `start-theme-ticket.sh` | Step 0 dispatcher — emits `MODE: WRITE` or `MODE: STALE` plus the workarea paths, branch and existing ticket keys |
-| `derive-scenarios.sh` | Finds the theme's row commits, reads the scenarios they added from the current specs, splits scenarios, files and rows by domain, and fails if the counts do not sum (wraps `derive-scenarios.mjs`) |
-| `push-description.sh` | Posts a ticket folder's description and summary together, refusing hard-wrapped prose and `{expand}` |
-| `check-stale.sh` | Compares each ticket's cited spec files against its Jira update time and reports what needs regenerating |
+| `start` | Step 0 dispatcher — emits `MODE: <NAME>` plus the workarea paths, branch, the backlog's `ticket` and existing ticket keys |
+| `derive` | Finds the theme's row commits, reads the scenarios they added from the current specs, splits scenarios, files and rows by domain, and fails if the counts do not sum |
+| `push` | Posts a ticket folder's description and summary together, refusing hard-wrapped prose and `{expand}`; a dry run until `--confirm` |
+| `stale` | Compares each ticket's cited spec files against its Jira update time and reports what needs regenerating |
+| `comment` | For a ticket backlog, posts one what-shipped comment on its ticket, or edits the one already there; a dry run until `--confirm` |

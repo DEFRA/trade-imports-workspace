@@ -1,16 +1,25 @@
 import { readFileSync, readdirSync, lstatSync } from 'node:fs'
 import { join, relative, dirname, sep } from 'node:path'
-import { load as yamlLoad } from 'js-yaml'
+import { loadYaml } from '../../utils/yaml.js'
 import picomatch from 'picomatch'
 import { TimError } from '../../errors.js'
 
-const WORKSPACE_PREFIX = '~/git/defra/trade-imports-workspace/'
+const WORKSPACE_PREFIXES = ['~/git/defra/trade-imports-workspace/', '/']
+const SCOPE_ROOT_FOLDERS = [
+  '.claude/',
+  'docs/',
+  'openspec/',
+  'repos/',
+  'tim/',
+  'workareas/'
+]
 const FRONT_MATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
 const LIST_ITEM_START_RE = /^-\s+(.*)$/
 const CONTINUATION_RE = /^\s+\S/
 const FENCE_RE = /^\s*```/
 const BACKTICK_RE = /`([^`]+)`/g
 const TOPIC_DIR_RE = /^Topic dir:\s*`([^`]+)`/
+const PLACEHOLDER_RE = /<[^>]+>/
 const CLAUDE_DIR_NAME = '.claude'
 const RULES_DIR_NAME = 'rules'
 const WORKTREES_DIR_NAME = 'worktrees'
@@ -47,20 +56,27 @@ const stripTrailingSlash = (dir) => dir.replace(/\/$/, '')
 const joinRelative = (base, rel) =>
   base ? `${stripTrailingSlash(base)}/${rel}` : rel
 
+const workspacePathOf = (token) => {
+  const prefix = WORKSPACE_PREFIXES.find((candidate) =>
+    token.startsWith(candidate)
+  )
+  return prefix === undefined ? null : token.slice(prefix.length)
+}
+
+const isScopeRootPath = (token) =>
+  SCOPE_ROOT_FOLDERS.some((folder) => token.startsWith(folder))
+
 const resolveToken = (token, { topicDirRelative, scopeRootRelative }) => {
-  if (token.startsWith(WORKSPACE_PREFIX)) {
-    return token.slice(WORKSPACE_PREFIX.length)
-  }
-  if (topicDirRelative) {
+  const workspacePath = workspacePathOf(token)
+  if (workspacePath !== null) return workspacePath
+  if (topicDirRelative && !isScopeRootPath(token)) {
     return joinRelative(topicDirRelative, token)
   }
   return joinRelative(scopeRootRelative, token)
 }
 
 const resolveTopicDir = (topicDirRaw, scopeRootRelative) =>
-  topicDirRaw.startsWith(WORKSPACE_PREFIX)
-    ? topicDirRaw.slice(WORKSPACE_PREFIX.length)
-    : joinRelative(scopeRootRelative, topicDirRaw)
+  workspacePathOf(topicDirRaw) ?? joinRelative(scopeRootRelative, topicDirRaw)
 
 const listItemsOf = (body) => {
   const items = []
@@ -127,7 +143,7 @@ export const extractPointers = (body, { scopeRootRelative, relRulePath }) => {
       const token = match[1]
       if (isTopicDirItem && token === topicDirRaw) continue
       for (const expanded of expandBraces(token)) {
-        if (!expanded.endsWith('.md')) continue
+        if (!expanded.endsWith('.md') || PLACEHOLDER_RE.test(expanded)) continue
         const resolved = resolveToken(expanded, {
           topicDirRelative,
           scopeRootRelative
@@ -200,7 +216,7 @@ const parseFrontMatterGlobs = (raw, relRulePath) => {
   const body = raw.slice(frontMatterMatch[0].length)
   let parsed
   try {
-    parsed = yamlLoad(frontMatterMatch[1])
+    parsed = loadYaml(frontMatterMatch[1])
   } catch (error) {
     throw new TimError(
       'PARSE',

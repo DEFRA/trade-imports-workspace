@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Which notification the user is working on and what state it is in, shown on every page of its journey. The declaration (`live-animals/journey-pages/declaration`), the transporter type question and the private transporter form (`live-animals/journey-pages/transporter-type`, `live-animals/journey-pages/private-transporter-details`) are the exceptions.
+Which notification the user is working on and what state it is in, shown on every page of its journey. The declaration (`live-animals/journey-pages/declaration`), the transporter type question, the private transporter form (`live-animals/journey-pages/transporter-type`, `live-animals/journey-pages/private-transporter-details`), the delete confirmation page and the cancel-amendment confirmation page are the exceptions.
 
 ## Requirements
 
 ### Requirement: Every page of a notification shows what state it is in
 **ID**: REQ-STATUS-REF-001
-The system MUST show the notification's current state on every page of its journey except the declaration page, the transporter type question and the private transporter form, and MUST distinguish the states by colour: blue for Draft, green for Submitted, yellow for Amend, and grey for Deleted.
+The system MUST show the notification's current state on every page of its journey except the declaration page, the transporter type question, the private transporter form, the delete confirmation page and the cancel-amendment confirmation page, and MUST distinguish the states by colour: blue for Draft, green for Submitted, yellow for Amend, and grey for Deleted.
 
 #### Scenario: Each state is shown, and distinguished by colour
 **ID**: SCN-STATUS-REF-001-A
@@ -18,7 +18,7 @@ The system MUST show the notification's current state on every page of its journ
 
 ### Requirement: Every page of a notification shows its reference number, from the moment it is created
 **ID**: REQ-STATUS-REF-002
-The system MUST show the notification's GBN-AG reference number on every page of its journey, from the first page onward, except the declaration page, the transporter type question and the private transporter form. The reference is given to the notification when it is created, so it MUST be shown before the user has saved any answer.
+The system MUST show the notification's GBN-AG reference number on every page of its journey, from the first page onward, except the declaration page, the transporter type question, the private transporter form, the delete confirmation page and the cancel-amendment confirmation page. The reference is given to the notification when it is created, so it MUST be shown before the user has saved any answer.
 
 #### Scenario: The reference is shown on the entry page before anything is saved
 **ID**: SCN-STATUS-REF-002-A
@@ -34,6 +34,7 @@ The system MUST show the notification's GBN-AG reference number on every page of
 
 #### Scenario: The transporter list and the commercial transporter form show the state and reference; the type question and the private transporter form show neither
 **ID**: SCN-STATUS-REF-002-C
+**Signed off**: 2026-11-11
 - **GIVEN** a notification being worked on
 - **WHEN** the user opens the transporter list or the commercial transporter form
 - **THEN** the notification's state and reference are shown

@@ -1,5 +1,5 @@
 window.DATA = {
-  "builtAt": "2026-11-06",
+  "builtAt": "2026-11-25",
   "scope": {
     "id": "animals",
     "title": "Animals Journey Page Map",
@@ -13,34 +13,16 @@ window.DATA = {
     "sources": "Themes, their rows and where each stands are read from the Design Release 2.1 backlogs: the root backlog.json plus one per split theme. The opening run's order is read from the live animals frontend on main, so a reordering there shows up here."
   },
   "summary": {
-    "themes": 22,
-    "rows": 203,
-    "pages": 24,
+    "themes": 23,
+    "rows": 228,
+    "pages": 25,
     "arriving": 4,
-    "landed": 63,
-    "ahead": 94,
-    "held": 26,
-    "aside": 20
+    "landed": 135,
+    "ahead": 52,
+    "held": 7,
+    "aside": 34
   },
   "themes": {
-    "transporters": {
-      "id": "transporters",
-      "name": "Transporters",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "4",
-      "rows": 11,
-      "counts": {
-        "landed": 0,
-        "ahead": 1,
-        "held": 10,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "part",
-      "stands": "1 ahead, 10 held"
-    },
     "waiting-on-design": {
       "id": "waiting-on-design",
       "name": "Waiting on design",
@@ -51,13 +33,13 @@ window.DATA = {
       "counts": {
         "landed": 0,
         "ahead": 0,
-        "held": 10,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
+        "held": 1,
+        "deferred": 1,
+        "dropped": 7,
+        "folded in": 1
       },
       "state": "waiting",
-      "stands": "10 of 10 held"
+      "stands": "1 held, 1 deferred, 7 dropped, 1 folded in"
     },
     "germinal-products": {
       "id": "germinal-products",
@@ -76,42 +58,6 @@ window.DATA = {
       },
       "state": "part",
       "stands": "20 ahead, 1 held"
-    },
-    "identification-and-permanent-address": {
-      "id": "identification-and-permanent-address",
-      "name": "Identification and permanent address",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "4",
-      "rows": 12,
-      "counts": {
-        "landed": 0,
-        "ahead": 10,
-        "held": 1,
-        "deferred": 0,
-        "dropped": 1,
-        "folded in": 0
-      },
-      "state": "part",
-      "stands": "10 ahead, 1 held, 1 dropped"
-    },
-    "consignment-parties": {
-      "id": "consignment-parties",
-      "name": "Consignment parties",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "5",
-      "rows": 11,
-      "counts": {
-        "landed": 0,
-        "ahead": 11,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "11 of 11 ahead"
     },
     "manage-notifications": {
       "id": "manage-notifications",
@@ -149,12 +95,30 @@ window.DATA = {
       "state": "part",
       "stands": "12 ahead, 2 held"
     },
-    "test-hygiene": {
-      "id": "test-hygiene",
-      "name": "Test hygiene",
+    "obligation-model": {
+      "id": "obligation-model",
+      "name": "Obligation model",
       "ticket": null,
       "ticketUrl": null,
-      "wave": "—",
+      "wave": "1",
+      "rows": 1,
+      "counts": {
+        "landed": 0,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 1,
+        "folded in": 0
+      },
+      "state": "none",
+      "stands": "1 of 1 dropped"
+    },
+    "identifiers-action-required": {
+      "id": "identifiers-action-required",
+      "name": "Identifiers that need action",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "6",
       "rows": 2,
       "counts": {
         "landed": 0,
@@ -166,24 +130,6 @@ window.DATA = {
       },
       "state": "ahead",
       "stands": "2 of 2 ahead"
-    },
-    "obligation-model": {
-      "id": "obligation-model",
-      "name": "Obligation model",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "—",
-      "rows": 1,
-      "counts": {
-        "landed": 0,
-        "ahead": 1,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "1 of 1 ahead"
     },
     "address-book": {
       "id": "address-book",
@@ -238,6 +184,24 @@ window.DATA = {
       },
       "state": "landed",
       "stands": "15 landed, 4 dropped"
+    },
+    "consignment-parties": {
+      "id": "consignment-parties",
+      "name": "Consignment parties",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "5",
+      "rows": 12,
+      "counts": {
+        "landed": 12,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 0,
+        "folded in": 0
+      },
+      "state": "landed",
+      "stands": "12 of 12 landed"
     },
     "design-snagging": {
       "id": "design-snagging",
@@ -311,6 +275,24 @@ window.DATA = {
       "state": "landed",
       "stands": "6 landed, 1 dropped, 2 folded in"
     },
+    "identification-and-permanent-address": {
+      "id": "identification-and-permanent-address",
+      "name": "Identification and permanent address",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "4",
+      "rows": 13,
+      "counts": {
+        "landed": 11,
+        "ahead": 1,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 1,
+        "folded in": 0
+      },
+      "state": "ahead",
+      "stands": "11 landed, 1 ahead, 1 dropped"
+    },
     "journey-foundation": {
       "id": "journey-foundation",
       "name": "Journey foundation",
@@ -353,17 +335,17 @@ window.DATA = {
       "ticket": "EUDPA-696",
       "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-696",
       "wave": "5",
-      "rows": 20,
+      "rows": 27,
       "counts": {
-        "landed": 0,
-        "ahead": 17,
+        "landed": 21,
+        "ahead": 0,
         "held": 1,
         "deferred": 0,
         "dropped": 2,
-        "folded in": 0
+        "folded in": 3
       },
       "state": "part",
-      "stands": "17 ahead, 1 held, 2 dropped"
+      "stands": "21 landed, 1 held, 2 dropped, 3 folded in"
     },
     "reference-lists": {
       "id": "reference-lists",
@@ -383,23 +365,59 @@ window.DATA = {
       "state": "landed",
       "stands": "3 of 3 landed"
     },
-    "type-question": {
-      "id": "type-question",
-      "name": "Type question",
-      "ticket": "EUDPA-690",
-      "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-690",
-      "wave": "3",
-      "rows": 3,
+    "test-hygiene": {
+      "id": "test-hygiene",
+      "name": "Test hygiene",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "4",
+      "rows": 5,
       "counts": {
-        "landed": 0,
-        "ahead": 3,
+        "landed": 5,
+        "ahead": 0,
         "held": 0,
         "deferred": 0,
         "dropped": 0,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "3 of 3 ahead"
+      "state": "landed",
+      "stands": "5 of 5 landed"
+    },
+    "transporters": {
+      "id": "transporters",
+      "name": "Transporters",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "4",
+      "rows": 12,
+      "counts": {
+        "landed": 10,
+        "ahead": 0,
+        "held": 2,
+        "deferred": 0,
+        "dropped": 0,
+        "folded in": 0
+      },
+      "state": "part",
+      "stands": "10 landed, 2 held"
+    },
+    "type-question": {
+      "id": "type-question",
+      "name": "Type question",
+      "ticket": "EUDPA-690",
+      "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-690",
+      "wave": "4",
+      "rows": 13,
+      "counts": {
+        "landed": 13,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 0,
+        "folded in": 0
+      },
+      "state": "landed",
+      "stands": "13 of 13 landed"
     },
     "type-question-and-templates": {
       "id": "type-question-and-templates",
@@ -411,13 +429,13 @@ window.DATA = {
       "counts": {
         "landed": 0,
         "ahead": 11,
-        "held": 1,
+        "held": 0,
         "deferred": 3,
-        "dropped": 1,
+        "dropped": 2,
         "folded in": 0
       },
-      "state": "part",
-      "stands": "11 ahead, 1 held, 3 deferred, 1 dropped"
+      "state": "ahead",
+      "stands": "11 ahead, 3 deferred, 2 dropped"
     }
   },
   "bands": [
@@ -617,9 +635,37 @@ window.DATA = {
           ]
         },
         {
+          "name": "Add the CPH number",
+          "slug": "cph-number",
+          "pin": "11",
+          "themes": [
+            "commodities-and-reason",
+            "consignment-parties"
+          ],
+          "note": "Back in the run, and skipped for a species whose commodity code is CPH-exempt.",
+          "paths": [
+            "frontend:src/server/app/sets/live-animals/journeys/linear/features/cph-number",
+            "frontend:src/server/app/sets/live-animals/obligations/sections/commodities/aggregates.js"
+          ]
+        },
+        {
+          "name": "Permanent address",
+          "slug": "permanent-address",
+          "pin": "12",
+          "themes": [
+            "commodities-and-reason",
+            "identification-and-permanent-address"
+          ],
+          "note": "One card per animal, with the choice of the same address as the destination.",
+          "paths": [
+            "frontend:src/server/app/sets/live-animals/journeys/linear/features/permanent-address",
+            "frontend:src/server/app/sets/live-animals/obligations/sections/commodities/identifiers.js"
+          ]
+        },
+        {
           "name": "Consignment addresses",
           "slug": "addresses",
-          "pin": "11",
+          "pin": "13",
           "themes": [
             "consignment-parties"
           ],
@@ -640,7 +686,7 @@ window.DATA = {
         {
           "name": "Contact address for consignment",
           "slug": "consignment/contact/select",
-          "pin": "12",
+          "pin": "14",
           "themes": [
             "consignment-parties"
           ],
@@ -652,8 +698,9 @@ window.DATA = {
         {
           "name": "Review your notification",
           "slug": "notification-view",
-          "pin": "13",
+          "pin": "15",
           "themes": [
+            "identifiers-action-required",
             "overview-and-review",
             "type-question-and-templates",
             "type-question"
@@ -671,7 +718,7 @@ window.DATA = {
         {
           "name": "Declaration",
           "slug": "declaration",
-          "pin": "14",
+          "pin": "16",
           "themes": [
             "overview-and-review"
           ],
@@ -683,8 +730,9 @@ window.DATA = {
         {
           "name": "Import notification submitted",
           "slug": "confirmation",
-          "pin": "15",
+          "pin": "17",
           "themes": [
+            "identifiers-action-required",
             "overview-and-review"
           ],
           "note": null,
@@ -698,25 +746,12 @@ window.DATA = {
       "band": "Opened from a page, not a step in the run",
       "pages": [
         {
-          "name": "Add the CPH number",
-          "slug": "cph-number",
-          "pin": "·",
-          "themes": [
-            "consignment-parties"
-          ],
-          "note": "Journey foundation has already taken this out of the opening run. It now opens only from its row on Consignment addresses.",
-          "paths": [
-            "frontend:src/server/app/sets/live-animals/journeys/linear/features/cph-number"
-          ]
-        },
-        {
           "name": "Party pickers — consignor, consignee, importer, place of origin, place of destination",
           "slug": "addresses/{party}",
           "pin": "·",
           "themes": [
             "address-book",
-            "consignment-parties",
-            "test-hygiene"
+            "consignment-parties"
           ],
           "note": null,
           "paths": [
@@ -806,6 +841,7 @@ window.DATA = {
       "name": "What are you importing?, asked before a notification exists",
       "body": "A trader chooses live animals or germinal products before anything is created, so the service knows which journey to open. It is a page in the INS front door, not in the animals journey.",
       "themes": [
+        "germinal-products",
         "type-question-and-templates",
         "type-question"
       ],
@@ -861,6 +897,10 @@ window.DATA = {
         "body": "The one folder that decides, for every page, whether an answer is required to go on and whether a section is complete. Changing it changes how every page judges its own answers, without changing what any page asks."
       },
       {
+        "theme": "test-hygiene",
+        "body": "The tests and helpers behind the pages, not the pages themselves: browser tests that proved a look by its class, the type-ahead helper, and the plants testing guides."
+      },
+      {
         "theme": "waiting-on-design",
         "body": "The JavaScript enhancements held until a design question is answered: the commodity search, the CPH input, the confirmation dialog and live filtering. Each one only enhances a page that already works without it."
       }
@@ -887,6 +927,26 @@ window.DATA = {
       "stands": "6 of 6 landed",
       "pages": [],
       "instead": "The step order, where each save goes, Save and return to overview, and the Amend status bar — on every question page, the overview and the review."
+    },
+    {
+      "id": "obligation-model",
+      "name": "Obligation model",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "1",
+      "rows": 1,
+      "counts": {
+        "landed": 0,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 1,
+        "folded in": 0
+      },
+      "state": "none",
+      "stands": "1 of 1 dropped",
+      "pages": [],
+      "instead": "The one folder that decides, for every page, whether an answer is required to go on and whether a section is complete. Changing it changes how every page judges its own answers, without changing what any page asks."
     },
     {
       "id": "origin-page",
@@ -1054,7 +1114,9 @@ window.DATA = {
         "Commodity details",
         "Identification details",
         "Additional details",
-        "Arrival details"
+        "Arrival details",
+        "Add the CPH number",
+        "Permanent address"
       ],
       "instead": null
     },
@@ -1068,37 +1130,13 @@ window.DATA = {
       "counts": {
         "landed": 0,
         "ahead": 11,
-        "held": 1,
-        "deferred": 3,
-        "dropped": 1,
-        "folded in": 0
-      },
-      "state": "part",
-      "stands": "11 ahead, 1 held, 3 deferred, 1 dropped",
-      "pages": [
-        "Review your notification",
-        "What are you importing?, asked before a notification exists (new)",
-        "Manage templates, name a template, Review your template, view a saved template (new)"
-      ],
-      "instead": null
-    },
-    {
-      "id": "type-question",
-      "name": "Type question",
-      "ticket": "EUDPA-690",
-      "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-690",
-      "wave": "3",
-      "rows": 3,
-      "counts": {
-        "landed": 0,
-        "ahead": 3,
         "held": 0,
-        "deferred": 0,
-        "dropped": 0,
+        "deferred": 3,
+        "dropped": 2,
         "folded in": 0
       },
       "state": "ahead",
-      "stands": "3 of 3 ahead",
+      "stands": "11 ahead, 3 deferred, 2 dropped",
       "pages": [
         "Review your notification",
         "What are you importing?, asked before a notification exists (new)",
@@ -1134,22 +1172,43 @@ window.DATA = {
       "ticket": null,
       "ticketUrl": null,
       "wave": "4",
-      "rows": 12,
+      "rows": 13,
       "counts": {
-        "landed": 0,
-        "ahead": 10,
-        "held": 1,
+        "landed": 11,
+        "ahead": 1,
+        "held": 0,
         "deferred": 0,
         "dropped": 1,
         "folded in": 0
       },
-      "state": "part",
-      "stands": "10 ahead, 1 held, 1 dropped",
+      "state": "ahead",
+      "stands": "11 landed, 1 ahead, 1 dropped",
       "pages": [
         "Identification details",
+        "Permanent address",
         "Permanent address (new)"
       ],
       "instead": null
+    },
+    {
+      "id": "test-hygiene",
+      "name": "Test hygiene",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "4",
+      "rows": 5,
+      "counts": {
+        "landed": 5,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 0,
+        "folded in": 0
+      },
+      "state": "landed",
+      "stands": "5 of 5 landed",
+      "pages": [],
+      "instead": "The tests and helpers behind the pages, not the pages themselves: browser tests that proved a look by its class, the type-ahead helper, and the plants testing guides."
     },
     {
       "id": "transporters",
@@ -1157,20 +1216,44 @@ window.DATA = {
       "ticket": null,
       "ticketUrl": null,
       "wave": "4",
-      "rows": 11,
+      "rows": 12,
       "counts": {
-        "landed": 0,
-        "ahead": 1,
-        "held": 10,
+        "landed": 10,
+        "ahead": 0,
+        "held": 2,
         "deferred": 0,
         "dropped": 0,
         "folded in": 0
       },
       "state": "part",
-      "stands": "1 ahead, 10 held",
+      "stands": "10 landed, 2 held",
       "pages": [
         "Transporter details",
         "Add a transporter — choose a type, private, commercial"
+      ],
+      "instead": null
+    },
+    {
+      "id": "type-question",
+      "name": "Type question",
+      "ticket": "EUDPA-690",
+      "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-690",
+      "wave": "4",
+      "rows": 13,
+      "counts": {
+        "landed": 13,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 0,
+        "folded in": 0
+      },
+      "state": "landed",
+      "stands": "13 of 13 landed",
+      "pages": [
+        "Review your notification",
+        "What are you importing?, asked before a notification exists (new)",
+        "Manage templates, name a template, Review your template, view a saved template (new)"
       ],
       "instead": null
     },
@@ -1180,21 +1263,21 @@ window.DATA = {
       "ticket": null,
       "ticketUrl": null,
       "wave": "5",
-      "rows": 11,
+      "rows": 12,
       "counts": {
-        "landed": 0,
-        "ahead": 11,
+        "landed": 12,
+        "ahead": 0,
         "held": 0,
         "deferred": 0,
         "dropped": 0,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "11 of 11 ahead",
+      "state": "landed",
+      "stands": "12 of 12 landed",
       "pages": [
+        "Add the CPH number",
         "Consignment addresses",
         "Contact address for consignment",
-        "Add the CPH number",
         "Party pickers — consignor, consignee, importer, place of origin, place of destination"
       ],
       "instead": null
@@ -1205,21 +1288,44 @@ window.DATA = {
       "ticket": "EUDPA-696",
       "ticketUrl": "https://eaflood.atlassian.net/browse/EUDPA-696",
       "wave": "5",
-      "rows": 20,
+      "rows": 27,
       "counts": {
-        "landed": 0,
-        "ahead": 17,
+        "landed": 21,
+        "ahead": 0,
         "held": 1,
         "deferred": 0,
         "dropped": 2,
-        "folded in": 0
+        "folded in": 3
       },
       "state": "part",
-      "stands": "17 ahead, 1 held, 2 dropped",
+      "stands": "21 landed, 1 held, 2 dropped, 3 folded in",
       "pages": [
         "Overview",
         "Review your notification",
         "Declaration",
+        "Import notification submitted"
+      ],
+      "instead": null
+    },
+    {
+      "id": "identifiers-action-required",
+      "name": "Identifiers that need action",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "6",
+      "rows": 2,
+      "counts": {
+        "landed": 0,
+        "ahead": 2,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 0,
+        "folded in": 0
+      },
+      "state": "ahead",
+      "stands": "2 of 2 ahead",
+      "pages": [
+        "Review your notification",
         "Import notification submitted"
       ],
       "instead": null
@@ -1290,6 +1396,7 @@ window.DATA = {
       "state": "part",
       "stands": "20 ahead, 1 held",
       "pages": [
+        "What are you importing?, asked before a notification exists (new)",
         "A whole germinal products journey (new)"
       ],
       "instead": null
@@ -1304,13 +1411,13 @@ window.DATA = {
       "counts": {
         "landed": 0,
         "ahead": 0,
-        "held": 10,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
+        "held": 1,
+        "deferred": 1,
+        "dropped": 7,
+        "folded in": 1
       },
       "state": "waiting",
-      "stands": "10 of 10 held",
+      "stands": "1 held, 1 deferred, 7 dropped, 1 folded in",
       "pages": [],
       "instead": "The JavaScript enhancements held until a design question is answered: the commodity search, the CPH input, the confirmation dialog and live filtering. Each one only enhances a page that already works without it."
     },
@@ -1333,48 +1440,6 @@ window.DATA = {
       "stands": "7 landed, 1 dropped",
       "pages": [],
       "instead": "Save and return to overview makes the same checks as Save and continue on every page, and no page logs a trader's own typing mistakes."
-    },
-    {
-      "id": "obligation-model",
-      "name": "Obligation model",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "—",
-      "rows": 1,
-      "counts": {
-        "landed": 0,
-        "ahead": 1,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "1 of 1 ahead",
-      "pages": [],
-      "instead": "The one folder that decides, for every page, whether an answer is required to go on and whether a section is complete. Changing it changes how every page judges its own answers, without changing what any page asks."
-    },
-    {
-      "id": "test-hygiene",
-      "name": "Test hygiene",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "—",
-      "rows": 2,
-      "counts": {
-        "landed": 0,
-        "ahead": 2,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "2 of 2 ahead",
-      "pages": [
-        "Party pickers — consignor, consignee, importer, place of origin, place of destination"
-      ],
-      "instead": null
     }
   ],
   "runInCode": [
@@ -1388,8 +1453,12 @@ window.DATA = {
     "transit-countries",
     "transporters",
     "accompanying-documents",
+    "cph-number",
+    "permanent-address",
     "addresses",
     "consignment/contact/select",
-    "notification-view"
+    "notification-view",
+    "declaration",
+    "confirmation"
   ]
 }

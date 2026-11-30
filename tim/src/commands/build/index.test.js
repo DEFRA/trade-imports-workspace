@@ -1,3 +1,4 @@
+import { markWorkspaceRoot } from '../../test-support/workspace-marker.js'
 import { describe, test, expect, afterEach } from 'vitest'
 import { execa } from 'execa'
 import {
@@ -12,8 +13,10 @@ import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import {
+  configureIdentity,
   createBareRepo,
-  createFatClone
+  createFatClone,
+  installRefusingPreCommitHook
 } from '../../test-support/git-fixtures.js'
 import { GATES_PATH } from '../../build/gates.js'
 import { renderBranchText, renderGateText } from './index.js'
@@ -23,9 +26,11 @@ const cliPath = join(here, '..', '..', 'cli.js')
 const WORKAREA = 'shared/programme'
 
 let root
+let container
 
 afterEach(() => {
-  rmSync(root, { recursive: true, force: true })
+  rmSync(container ?? root, { recursive: true, force: true })
+  container = undefined
 })
 
 const runTim = (args) =>
@@ -38,7 +43,7 @@ const envelopeOf = (run) => JSON.parse(run.stdout.trim())
 
 const seedWorkspace = (repoFolders) => {
   root = mkdtempSync(join(tmpdir(), 'tim-build-cli-'))
-  writeFileSync(join(root, 'Makefile'), 'all:\n')
+  markWorkspaceRoot(root)
   mkdirSync(join(root, 'repos'), { recursive: true })
   const workarea = join(root, 'workareas', 'shared', 'programme')
   mkdirSync(workarea, { recursive: true })
@@ -59,6 +64,35 @@ const seedClonedRepo = async (folder) => {
   })
   await createFatClone(barePath, join(root, 'repos', folder))
   return shas
+}
+
+const seedOpenableWorkspace = async () => {
+  container = mkdtempSync(join(tmpdir(), 'tim-build-open-'))
+  root = join(container, 'ws')
+  const origins = join(container, 'origins')
+  mkdirSync(origins)
+  const workspaceOrigin = await createBareRepo(origins, 'workspace', {
+    withGhPages: false
+  })
+  await createFatClone(workspaceOrigin.barePath, root)
+  const frontendOrigin = await createBareRepo(origins, 'frontend', {
+    withGhPages: false
+  })
+  const frontendPath = join(root, 'repos', 'frontend')
+  await createFatClone(frontendOrigin.barePath, frontendPath)
+  await Promise.all([root, frontendPath].map(configureIdentity))
+  markWorkspaceRoot(root)
+  const workarea = join(root, 'workareas', 'shared', 'programme')
+  mkdirSync(workarea, { recursive: true })
+  writeFileSync(
+    join(workarea, 'backlog.json'),
+    JSON.stringify({
+      branch: 'feat/EUDPA-10-open',
+      ticket: 'EUDPA-10',
+      repos: { frontend: { path: 'repos/frontend' } }
+    })
+  )
+  return frontendPath
 }
 
 const seedGateRepo = (scripts) => {
@@ -130,6 +164,86 @@ describe('tim build branch', () => {
       exitCode: run.exitCode,
       code: envelopeOf(run).errors[0].code
     }).toEqual({ exitCode: 1, code: 'DIRTY_TREE' })
+  })
+
+  test('exits 2 with a plain message when no branch and no --open are given', async () => {
+    seedWorkspace(['frontend'])
+
+    const run = await runTim(['build', 'branch', WORKAREA])
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
+      exitCode: 2,
+      stderr: expect.stringContaining('Name a branch, or use --open')
+    })
+  })
+
+  test('emits a USAGE envelope with --json when no branch and no --open are given', async () => {
+    seedWorkspace(['frontend'])
+
+    const run = await runTim(['build', 'branch', WORKAREA, '--json'])
+
+    expect({
+      exitCode: run.exitCode,
+      ok: envelopeOf(run).ok,
+      code: envelopeOf(run).errors[0].code
+    }).toEqual({ exitCode: 2, ok: false, code: 'USAGE' })
+  })
+
+  test('opens the envelope’s branch in every repo and the workspace and reports each repo’s origin', async () => {
+    await seedOpenableWorkspace()
+
+    const run = await runTim(['build', 'branch', WORKAREA, '--open', '--json'])
+
+    expect({ exitCode: run.exitCode, envelope: envelopeOf(run) }).toEqual({
+      exitCode: 0,
+      envelope: expect.objectContaining({
+        ok: true,
+        result: expect.objectContaining({
+          branch: 'feat/EUDPA-10-open',
+          repos: [
+            expect.objectContaining({
+              key: 'frontend',
+              openingCommit: expect.stringMatching(/^[0-9a-f]{40}$/),
+              onOrigin: false,
+              pushNeeded: true
+            }),
+            expect.objectContaining({
+              key: 'workspace',
+              repo: 'trade-imports-workspace',
+              openingCommit: expect.stringMatching(/^[0-9a-f]{40}$/),
+              onOrigin: false,
+              pushNeeded: true
+            })
+          ]
+        })
+      })
+    })
+  })
+
+  test('exits 1 with OPENING_COMMIT_FAILED when a hook refuses the opening commit', async () => {
+    const frontendPath = await seedOpenableWorkspace()
+    installRefusingPreCommitHook(frontendPath, 'no commits today')
+
+    const run = await runTim(['build', 'branch', WORKAREA, '--open', '--json'])
+
+    expect({ exitCode: run.exitCode, errors: envelopeOf(run).errors }).toEqual({
+      exitCode: 1,
+      errors: [
+        { code: 'OPENING_COMMIT_FAILED', message: 'frontend: no commits today' }
+      ]
+    })
+  })
+
+  test('shows --open and an open-mode example in --help', async () => {
+    seedWorkspace(['frontend'])
+
+    const run = await runTim(['build', 'branch', '--help'])
+
+    expect(run.stdout).toEqual(
+      expect.stringMatching(
+        /--open[\s\S]*pushes or calls GitHub[\s\S]*tim build branch shared\/my-programme --open --json/
+      )
+    )
   })
 })
 
@@ -235,6 +349,38 @@ describe('tim build gate', () => {
     ])
 
     expect(envelopeOf(run).result.serial).toBe(false)
+  })
+
+  test('refuses an --e2e the gate does not offer', async () => {
+    seedGateRepo({ test: 'echo tested' })
+
+    const run = await runTim(['build', 'gate', WORKAREA, '--e2e', 'cloud'])
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+      exitCode: 2,
+      stderr: '--e2e must be one of: local, targeted, ci.'
+    })
+  })
+
+  test('reports where e2e ran with --e2e ci', async () => {
+    seedGateRepo({ test: 'echo tested' })
+
+    const run = await runTim([
+      'build',
+      'gate',
+      WORKAREA,
+      '--phase',
+      'unit',
+      '--e2e',
+      'ci',
+      '--json'
+    ])
+
+    expect(envelopeOf(run).result.e2e).toEqual({
+      where: 'ci',
+      leftToCi: [],
+      evidence: expect.stringContaining('e2e-tests.yml')
+    })
   })
 
   test('refuses an unknown phase', async () => {
@@ -478,7 +624,7 @@ describe('renderGateText for a stack started again under its holder’s lease', 
 describe('renderGateText for a stack that did not start', () => {
   test('says the gate could not start the stack and why, not that the stack was left up', () => {
     const startError =
-      'The workspace stack did not come up (run-stack.sh exited 9). Read /logs/gate-stack-up.log. It was taken down again and the lease cleared.'
+      'The workspace stack did not come up (tim docker dev exited 9). Read /logs/gate-stack-up.log. It was taken down again and the lease cleared.'
 
     const text = renderGateText({
       green: false,
@@ -604,7 +750,7 @@ describe('renderGateText for a stack its holder already leased', () => {
         }
       }).split('\n')[1]
     ).toBe(
-      'The workspace stack was already up under this holder’s lease. The gate brought each service up to date with local source and left the stack up. Rebuilt: none. Restarted: none. Left as they were: trade-imports-stub. The workspace is not a git checkout, so the gate cannot tell whether its stack files (docker/stack, scripts/stack) changed, and did not start the whole stack again.'
+      'The workspace stack was already up under this holder’s lease. The gate brought each service up to date with local source and left the stack up. Rebuilt: none. Restarted: none. Left as they were: trade-imports-stub. The workspace is not a git checkout, so the gate cannot tell whether its stack files (docker/stack, tim/src/stack) changed, and did not start the whole stack again.'
     )
   })
 
@@ -672,6 +818,60 @@ describe('renderBranchText', () => {
   })
 })
 
+describe('renderBranchText for an opened branch', () => {
+  const opened = {
+    repo: 'frontend',
+    branch: 'feat/x',
+    head: 'abcdef0123456789',
+    created: true,
+    createdFrom: 'origin/main',
+    ok: true,
+    openingCommit: 'abcdef0123456789',
+    onOrigin: false,
+    pushNeeded: true,
+    originError: null
+  }
+
+  test('says whether each repo got an opening commit and needs a push', () => {
+    expect(
+      renderBranchText({
+        branch: 'feat/x',
+        repos: [
+          opened,
+          {
+            ...opened,
+            repo: 'backend',
+            created: false,
+            openingCommit: null,
+            onOrigin: true,
+            pushNeeded: false
+          },
+          {
+            ...opened,
+            repo: 'stub',
+            onOrigin: null,
+            pushNeeded: null,
+            originError: 'no remote'
+          }
+        ]
+      })
+    ).toBe(
+      [
+        'Every repo on feat/x:',
+        '  frontend  cut feat/x from origin/main at abcdef012345',
+        '    opening commit abcdef012345',
+        '    not on origin yet, needs a push',
+        '  backend  already on feat/x at abcdef012345',
+        '    no opening commit needed',
+        '    on origin at the same head, no push needed',
+        '  stub  cut feat/x from origin/main at abcdef012345',
+        '    opening commit abcdef012345',
+        '    origin could not be read: no remote'
+      ].join('\n')
+    )
+  })
+})
+
 describe('renderGateText', () => {
   test('lists each rung and says what happened to the stack', () => {
     expect(
@@ -705,5 +905,52 @@ describe('renderGateText', () => {
         'Logs are in /logs.'
       ].join('\n')
     )
+  })
+
+  test('names the e2e rungs it left to CI and what proves them', () => {
+    expect(
+      renderGateText({
+        green: true,
+        logs: '/logs',
+        rungs: [],
+        stack: { wasUp: null, startedForE2e: false },
+        e2e: {
+          where: 'ci',
+          leftToCi: [{ repo: 'tests', name: 'e2e-plants' }],
+          evidence: 'the pull requests.'
+        }
+      })
+        .split('\n')
+        .slice(0, 2)
+    ).toEqual([
+      'Gate passed: 0 rungs.',
+      'Left to CI, not run here: tests e2e-plants. The evidence is the pull requests.'
+    ])
+  })
+
+  test('names the port a FIT rung moved to and who holds the one it planned', () => {
+    expect(
+      renderGateText({
+        green: true,
+        logs: '/logs',
+        rungs: [
+          {
+            repo: 'frontend',
+            name: 'fit',
+            phase: 'fit',
+            ok: true,
+            durationMs: 3000,
+            ports: [{ planned: 3050, used: 3051, heldBy: 'node (pid 42)' }]
+          }
+        ],
+        stack: { wasUp: null, startedForE2e: false }
+      })
+        .split('\n')
+        .slice(0, 3)
+    ).toEqual([
+      'Gate passed: 1 rungs.',
+      '  pass  fit  frontend fit (3s)',
+      '        served on port 3051, because node (pid 42) holds 3050'
+    ])
   })
 })

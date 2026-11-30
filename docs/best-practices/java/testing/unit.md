@@ -33,7 +33,7 @@ There are three distinct flavours of unit test in this codebase:
 |----------|-------------|
 | Pure unit — direct instantiation | Services, exception handlers, interceptors, config classes with no Spring dependencies |
 | `@WebMvcTest` slice | Controllers — exercises the full Spring MVC dispatch chain without a real server |
-| Annotation-contract tests | Verifying that production classes carry required annotations (`@ConditionalOnProperty`, `@Scheduled`, etc.) |
+| Conditional-bean tests (`ApplicationContextRunner`) | Proving a bean is created or left out by its condition (`@ConditionalOnProperty` and the like) |
 
 ---
 
@@ -240,19 +240,44 @@ mockMvc.perform(delete("/notifications")...)
 
 ---
 
-## Annotation-contract tests
+## Conditional-bean tests
 
-When a production class must carry specific annotations for the application to work correctly (e.g. `@Scheduled`, `@ConditionalOnProperty`), verify this with reflection. Prefer this over integration tests for annotation presence — it runs faster and fails with a clear message.
+When a bean must exist only under a condition (`@ConditionalOnProperty` and the like), test what the condition does, not that the annotation is there. `ApplicationContextRunner` starts just the configuration under test, with the properties you give it, in milliseconds. Run it with the property on and off and assert on the beans. Reading the annotation by reflection proves only that it is spelled as written.
+
+The worked example is `configuration/MetricsConfigTest` in `trade-imports-address-book`:
 
 ```java
+private final ApplicationContextRunner contextRunner =
+    new ApplicationContextRunner()
+        .withUserConfiguration(MetricsConfig.class)
+        .withBean(
+            ConfigurableApplicationContext.CONVERSION_SERVICE_BEAN_NAME,
+            ConversionService.class,
+            ApplicationConversionService::getSharedInstance)
+        .withBean(
+            SimpleMeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(true))
+        .withPropertyValues("aws.emf.namespace=test-namespace", "aws.emf.step=1m");
+
 @Test
-void metricsPublisher_shouldHaveScheduledAnnotation() {
-    Method publishMethod = EmfMetricsPublisher.class.getMethod("publishMetrics");
-    Scheduled scheduled = publishMethod.getAnnotation(Scheduled.class);
-    assertThat(scheduled).isNotNull();
-    assertThat(scheduled.fixedRate()).isEqualTo(60000L);
+void emfMeterRegistry_isCreatedWhenEmfIsEnabled() {
+    contextRunner
+        .withPropertyValues("aws.emf.enabled=true")
+        .run(context -> assertThat(context).hasSingleBean(EmfMeterRegistry.class));
+}
+
+@Test
+void emfMeterRegistry_isLeftOutWhenEmfIsDisabled() {
+    contextRunner
+        .withPropertyValues("aws.emf.enabled=false")
+        .run(
+            context -> {
+              assertThat(context).hasNotFailed();
+              assertThat(context).doesNotHaveBean(EmfMeterRegistry.class);
+            });
 }
 ```
+
+The runner supplies every property the bean reads, so the enabled test can start it. It registers Spring Boot's `ApplicationConversionService` as the context's conversion service, because a bare `ApplicationContextRunner` does not bind `"1m"` to a `Duration`. The disabled test asserts `hasNotFailed()` before `doesNotHaveBean(...)`: a context that failed to start has no beans, so without it the test passes whatever the condition does.
 
 ---
 
@@ -416,7 +441,7 @@ void deleteByReferenceNumbers_shouldCascade() {
     notificationService.deleteByReferenceNumbers(List.of("REF-1"));
 
     verify(notificationRepository).deleteAllByReferenceNumberIn(List.of("REF-1"));
-    verify(documentService).deleteForNotificationRefs(List.of("REF-1"));
+    verify(documentService).deleteForNotificationReferenceNumbers(List.of("REF-1"));
 }
 
 // Correct — fails if children are deleted after parent (orphan-window bug)
@@ -425,7 +450,7 @@ void deleteByReferenceNumbers_shouldDeleteDocumentsBeforeNotifications() {
     notificationService.deleteByReferenceNumbers(List.of("REF-1"));
 
     InOrder inOrder = inOrder(documentService, notificationRepository);
-    inOrder.verify(documentService).deleteForNotificationRefs(List.of("REF-1"));
+    inOrder.verify(documentService).deleteForNotificationReferenceNumbers(List.of("REF-1"));
     inOrder.verify(notificationRepository).deleteAllByReferenceNumberIn(List.of("REF-1"));
 }
 ```
@@ -468,7 +493,7 @@ void scanStatus_shouldRoundTripThroughJson() throws JsonProcessingException {
 }
 
 @Test
-void scanStatus_unknownValue_throwsInvalidFormatException() {
+void scanStatus_shouldThrowInvalidFormatException_whenTheValueIsUnknown() {
     assertThatThrownBy(() -> objectMapper.readValue("\"UNKNOWN\"", ScanStatus.class))
         .isInstanceOf(InvalidFormatException.class);
 }
@@ -509,9 +534,13 @@ private MethodArgumentNotValidException createValidationException(FieldError... 
 | `NotificationServiceTest` | 10 | Save new (two-phase: ID then reference), save existing (upsert), findAll, delete all-found, delete with missing (NotFoundException + FAILURE audit), delete empty list (no-op) |
 | `GlobalExceptionHandlerTest` | 9 | Validation → 400, NotFoundException → 404, ConflictException → 409, generic Exception → 500, traceId from MDC, null traceId handling |
 | `TraceIdPropagationInterceptorTest` | 6 | Header set when MDC populated, not set when null/blank/empty, overwrites existing header, body passed through unchanged |
-| `EmfMetricsPublisherTest` | ~4 | Metrics publish scheduling, meter registry interactions |
-| `MetricsConfigTest` | ~3 | MeterRegistry bean creation, publisher registration |
-| `MetricsConfigurationPropertiesTest` | ~3 | Annotation contracts: `@ConditionalOnProperty`, `@Service`, `@Scheduled(fixedRate=60000)` |
+| `MetricsConfigTest` | 9 | TimedAspect and CountedAspect beans, `EmfMeterRegistry` created or left out by `aws.emf.enabled`, the not-publishing log |
+| `EmfMeterRegistryTest` | 13 | EMF publishing from the meter registry |
+| `ExternalCallRecorderTest` | 5 | `external.call.duration` and `external.call.failure` recording |
+| `AwsCallRecorderTest` | 5 | AWS SDK call timing through the execution interceptor, which the SNS client uses |
+| `MongoCallRecorderTest` | 6 | MongoDB command timing through the driver's `CommandListener`, and which replies count as failures |
+| `MongoAvailabilityTest`, `DependencyAvailabilityMetricsTest` | 16, 6 | `external.dependency.available` for MongoDB, S3 and SNS |
+| `EcsEventEncoderTest` | 8 | `event.*` key-value pairs written as the nested event object |
 | `CertificateLoaderTest` | ~5 | null/empty/valid/invalid certificate paths |
 | `CacheConfigTest` | ~3 | Caffeine spec construction, CacheManager bean |
 | `ApplicationTest` | 0 | Placeholder only — no assertions |

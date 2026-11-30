@@ -24,7 +24,7 @@ The system MUST show the notification dashboard as the service's landing page fo
 
 #### Scenario: A newly started notification is listed as a draft
 **ID**: SCN-DASH-001-C
-- **GIVEN** the user has started a new notification and been taken to its Overview
+- **GIVEN** the user has started a new notification and been taken to its first page
 - **WHEN** they return to the dashboard and search for its reference number
 - **THEN** its card is listed, showing a "Draft" status
 - **AND** resume, copy and delete actions are offered on it
@@ -51,7 +51,7 @@ The system MUST show, on each notification card, the notification's reference nu
 
 ### Requirement: The actions offered on a card depend on the notification's status
 **ID**: REQ-DASH-004
-The system MUST offer resume, copy and delete on a draft notification's card without offering amend, MUST offer view, amend, copy and delete on a submitted notification's card, and MUST offer resume and cancel-amendment, in place of view and amend, on a card being amended. Resume on a draft's card MUST open its Overview, not its review.
+The system MUST offer resume, copy and delete on a draft notification's card without offering amend, MUST offer view, amend, copy and delete on a submitted notification's card, with amend a link to the notification's amend confirmation page rather than starting the amendment directly, and MUST offer resume and cancel-amendment, in place of view and amend, on a card being amended. Resume on a draft's card, and on a card being amended, MUST open its Overview, not its review.
 
 #### Scenario: A draft notification's card offers resume, copy and delete
 **ID**: SCN-DASH-004-A
@@ -65,6 +65,7 @@ The system MUST offer resume, copy and delete on a draft notification's card wit
 - **GIVEN** a submitted notification exists
 - **WHEN** the user searches the dashboard for its reference number
 - **THEN** its card shows a "Submitted" status, offering view, amend, copy and delete actions
+- **AND** amend is a link that opens the notification's amend confirmation page
 
 #### Scenario: A notification being amended offers resume and cancel-amendment
 **ID**: SCN-DASH-004-C
@@ -78,9 +79,15 @@ The system MUST offer resume, copy and delete on a draft notification's card wit
 - **WHEN** the user chooses resume on its card
 - **THEN** its Overview opens
 
+#### Scenario: Resuming a notification being amended opens its Overview
+**ID**: SCN-DASH-004-F
+- **GIVEN** a notification being amended is listed
+- **WHEN** the user chooses resume on its card
+- **THEN** its Overview opens
+
 ### Requirement: Copying a notification from its dashboard card opens a new draft under its own reference
 **ID**: REQ-DASH-005
-The system MUST open a new draft when the user copies a notification from its dashboard card, carrying a newly minted reference number distinct from the original's.
+The system MUST open a new draft when the user copies a notification from its dashboard card, carrying a newly minted reference number distinct from the original's. If the notification has changed since the dashboard was shown, the system MUST refuse the copy, copying nothing, and MUST return the user to the notification list under a message that it has been updated since they opened it.
 
 #### Scenario: Copying from a card opens a distinct new draft
 **ID**: SCN-DASH-005-A
@@ -94,6 +101,15 @@ The system MUST open a new draft when the user copies a notification from its da
 - **WHEN** the user signs in again and copies it as new from its card
 - **THEN** a new draft opens at Overview, carrying its own reference number
 - **AND** the original is still shown as "Submitted"
+
+#### Scenario: A change made in another tab after the card was found sends a copy pressed there back to the list
+**ID**: SCN-DASH-005-C
+- **GIVEN** a notification has been found by searching the dashboard
+- **AND** the notification is then changed in another tab
+- **WHEN** the user copies it as new from its card
+- **THEN** the notification list is shown again under a message that the notification has been updated since they opened it
+- **AND** the notification is still listed, under its own status
+- **AND** no new draft is listed
 
 ### Requirement: The notification list is paged twenty-five at a time
 **ID**: REQ-DASH-006
@@ -148,6 +164,14 @@ The system MUST let a user search the notification dashboard by reference number
 - **AND** the results label reads "No notifications found"
 - **AND** no validation error is shown
 
+#### Scenario: Searching with an empty box clears the search and keeps the sort order
+**ID**: SCN-DASH-007-F
+- **GIVEN** the user has sorted the dashboard and then searched it by a reference number
+- **WHEN** they empty the search box and search again
+- **THEN** every notification is listed again
+- **AND** the search box is empty
+- **AND** the sort order they chose is kept
+
 ### Requirement: A reference-number search survives sorting and paging
 **ID**: REQ-DASH-008
 The system MUST keep an active reference-number search in the URL when the user changes the sort order or navigates by page.
@@ -192,18 +216,18 @@ The system MUST offer the user four ways to order the notification list, default
 
 ### Requirement: Deleting a notification asks for confirmation, and removes it from the dashboard once confirmed
 **ID**: REQ-DASH-010
-The system MUST ask the user to confirm before deleting a notification, MUST leave it untouched if they decline, and MUST remove a confirmed deletion from the dashboard's search results.
+The system MUST ask the user to confirm before deleting a notification, MUST leave it untouched if they decline, returning them to the notification's view or, where the notification carries no answer the user has entered, to the journey's first question, and MUST remove a confirmed deletion from the dashboard's search results.
 
 #### Scenario: Declining the delete confirmation leaves the notification untouched
 **ID**: SCN-DASH-010-A
-- **GIVEN** a user is on a notification's own delete confirmation page
+- **GIVEN** a user is on the delete confirmation page of a notification carrying an answer they have entered
 - **WHEN** they decline instead of confirming
-- **THEN** they return to the dashboard, and the notification is still listed
+- **THEN** they return to the notification's view, and the notification is still there
 
 #### Scenario: Confirming deletion shows a confirmation message
 **ID**: SCN-DASH-010-B
 - **GIVEN** a user is on a notification's own delete page
-- **WHEN** they confirm "Yes, delete notification"
+- **WHEN** they confirm "Yes, delete"
 - **THEN** a message confirms the notification has been deleted
 
 #### Scenario: A deleted notification no longer appears in a dashboard search
@@ -211,6 +235,12 @@ The system MUST ask the user to confirm before deleting a notification, MUST lea
 - **GIVEN** a submitted notification has been deleted
 - **WHEN** the user searches the dashboard for that notification's reference number
 - **THEN** no notification cards are shown
+
+#### Scenario: Declining the delete confirmation for an answerless draft opens the journey's first question
+**ID**: SCN-DASH-010-D
+- **GIVEN** a user is on the delete confirmation page of a notification carrying no answer they have entered
+- **WHEN** they decline instead of confirming
+- **THEN** the journey's first question opens, and the notification is still there
 
 ### Requirement: An empty dashboard explains that no notifications exist yet
 **ID**: REQ-DASH-011
@@ -237,3 +267,13 @@ The system MUST show an "Alpha" tag and a message that the service is new and as
 - **GIVEN** the user has started a notification
 - **WHEN** they view one of its pages
 - **THEN** the "Alpha" tag and feedback link are still shown
+
+### Requirement: The dashboard lists only notifications owned by the caller's organisation
+**ID**: REQ-DASH-013
+The backend MUST scope trader notification list reads to the organisation named in `Trade-Imports-Organisation-Id`, so another organisation's notifications never appear in the paginated result.
+
+#### Scenario: Another organisation's submitted notification is absent from the list
+**ID**: SCN-DASH-013-A
+- **GIVEN** organisation A has submitted a notification
+- **WHEN** organisation B requests the notification list
+- **THEN** the list contains no notifications owned by organisation A

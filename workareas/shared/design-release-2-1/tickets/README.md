@@ -152,6 +152,30 @@ and the final tidy inc-221), which `derived.json` does not
 read. Merged-into rows are listed with that state; the dropped row inc-222 is
 left out. The work merged to main on 23 October (animals #421, plants #113, tests #42); the engineering review's follow-ups are in `themes/design-snagging-followups/backlog.json`.
 
+### Address book — 171 scenarios, 3 files
+
+| Folder | Jira | Domain | Rows | Scenarios | Spec files |
+|---|---|---|---|---|---|
+| `address-book/` | [EUDPA-789](https://eaflood.atlassian.net/browse/EUDPA-789) | INS front door | 24 | 155 | 2 |
+| `address-book/` | [EUDPA-789](https://eaflood.atlassian.net/browse/EUDPA-789) | Live animals journey | 2 + EUDPA-721 | 16 | 1 |
+
+155 + 16 = 171 scenarios and 2 + 1 = 3 files. One ticket covers both domains,
+in two sections, at the user's request (epic EUDPA-646), so `tickets.json`
+records EUDPA-789 under both `ins` and `animals`. The theme was delivered as six
+tickets (EUDPA-706 to 711) and then EUDPA-721's picker work, all scoped by Jira
+key rather than by theme slug, so `tickets.json` lists those keys under
+`rowScopes` for `tim theme-ticket derive` to find the footprint. All merged to `main`;
+the ticket is `Deskcheck`. 7 scenarios (2 INS, 5 live animals) are partly
+proved, each one only an end-to-end test can prove in full.
+
+A later change is made under EUDPA-789 itself: every address type, and every
+role picker's add page, offers every country, and the address book accepts any
+role in any country. Its commits are scoped by the ticket key, which
+`tickets.json` records for the theme, so they count inside the footprint. It
+changed existing scenarios, not the count. While it is on
+`feat/EUDPA-789-any-country`, the ticket's spec links point at that branch;
+regenerate them to `main` once it merges.
+
 Every theme's per-domain scenarios and files sum to its own totals, which is how
 a dropped or double-counted file gets caught. Each new ticket *relates to* the
 ticket the theme was split with.
@@ -168,6 +192,10 @@ work: overview and review (2 todo, 2 blocked) and type question and templates
 left this list: documents (EUDPA-724) drained on 27 October, and commodities and
 reason (EUDPA-693) on 5 November — both filled in. The ten unsplit themes in the
 main backlog have no tickets at all.
+
+Germinal products was split off on 27 November with a stub, `germinal-products-stub/`
+([EUDPA-854](https://eaflood.atlassian.net/browse/EUDPA-854), `Ready for Dev`): 24 rows,
+18 to build, recorded under `stub` in `tickets.json` until the WRITE flow fills it in.
 
 Commodities and reason drained with two rows still blocked, inc-029 and inc-249,
 both waiting on MDM. A theme is ticketed once no row is buildable, not once every
@@ -198,14 +226,126 @@ The two that most often catch someone out:
 
 ```bash
 # derive a theme, split by domain
-tools/theme-ticket/derive-scenarios.sh --workarea shared/design-release-2-1 --theme journey-foundation
+tim theme-ticket derive --workarea shared/design-release-2-1 --theme journey-foundation
 
-# push one folder's description and summary together
-tools/theme-ticket/push-description.sh workareas/shared/design-release-2-1/tickets/animals-journey
+# push one folder's description and summary together (a dry run until --confirm)
+tim theme-ticket push workareas/shared/design-release-2-1/tickets/animals-journey --confirm
 
 # which tickets has openspec moved on from?
-tools/theme-ticket/check-stale.sh --workarea shared/design-release-2-1
+tim theme-ticket stale --workarea shared/design-release-2-1
 ```
 
 Creation goes through `tim jira create --from <folder>/ticket.json`, a dry run
 until you pass `--confirm <planId>`.
+
+### Identification and permanent address — 69 scenarios, 7 files
+
+| Folder | Jira | Domain | Rows | Scenarios | Spec files |
+|---|---|---|---|---|---|
+| `identification-and-permanent-address-animals/` | [EUDPA-796](https://eaflood.atlassian.net/browse/EUDPA-796) | Live animals journey | 11 | 69 | 7 |
+
+69 scenarios in one domain and 7 files, so the per-domain totals are the
+theme's. Every row changed live animals alone, so there is no sibling ticket.
+The folder was `identification-and-permanent-address-stub/` until the WRITE
+flow filled it in, and `tickets.json` now records `animals` in place of
+`stub`.
+
+The theme holds 13 rows; 11 are in the ticket's table. inc-049 was dropped and
+inc-058 changed only the end-to-end test suite, so neither is attributed to
+the domain, and `derived.json` reports the first as an `excludedRow`. inc-045
+is in the table as **Not built**: it is blocked behind the templates theme,
+which is parked, and nothing else in the theme depends on it.
+
+Of the 69 scenarios, 54 are written out in the ticket. The other 15 are each a
+mirror, pair or boundary twin of one that is, named in a line beneath it — a
+full write-out came to 33,715 characters against Jira's 32,767 limit.
+
+Not yet merged. Three pull requests are open on
+`feat/EUDPA-796-design-release-2-1-identification-and-permanent-address`
+(frontend #476, backend #126, tests #100), all green. The ticket is `In Dev`
+and the MERGE flow moves it to `Deskcheck`.
+
+### Consignment parties — 77 scenarios, 12 files
+
+| Folder | Jira | Domain | Rows | Scenarios | Spec files |
+|---|---|---|---|---|---|
+| `consignment-parties-animals/` | [EUDPA-805](https://eaflood.atlassian.net/browse/EUDPA-805) | Live animals journey | 11 | 52 | 7 |
+| `consignment-parties-plants/` | [EUDPA-821](https://eaflood.atlassian.net/browse/EUDPA-821) | High-risk plants journey | 5 | 21 | 4 |
+| `consignment-parties-ins/` | [EUDPA-822](https://eaflood.atlassian.net/browse/EUDPA-822) | Import notification service front door | 2 | 4 | 1 |
+
+52 + 21 + 4 = 77 scenarios, and 7 + 4 + 1 = 12 files, so the per-domain
+totals are the theme's. The folder was `consignment-parties-stub/` until the
+WRITE flow filled it in as the animals domain, and `tickets.json` now records
+`animals`, `plants` and `ins` in place of `stub`.
+
+The theme holds 13 rows, and the three tables hold 18 row entries between
+them, because five rows changed more than one service: inc-087, inc-090,
+inc-094, inc-097 and inc-243 each appear in both the animals and the plants
+ticket. inc-272 is in no table — it changed only the performance-test suite,
+so it altered no behaviour a business reader can go and look at. inc-237 is in
+the animals table marked test-suites-only for the same reason, because its row
+still belongs to the domain it proves.
+
+Of the 52 animals scenarios, 40 are written out in that ticket; the other 12
+are each a mirror, pair or boundary twin of one that is, named in a line
+beneath it. The plants and ins tickets write out all 21 and all 4.
+
+`derived.json` reported no `outsideFootprint` entries and one warning:
+`SCN-ADDR-016-C` was added to `live-animals/addresses/spec.md` by `8bd56993`
+and later removed, so it is not counted.
+
+Merged on 19 November. All six pull requests landed on `main` — animals-frontend
+#486 (`c944e373`), plants-frontend #148 (`294a0c73`), ins-tests #114
+(`a9978e79`), ins-frontend #87 (`1f2dd64f`), performance-tests #37
+(`2c3841d2`) and workspace #273 (`5f23d166`). The build loop's signed-off check
+had held them as drafts over an edit to a file holding a test linked to
+`SCN-ARRIVAL-012-A`, which is signed off; a person approved it. The workspace
+pull request was squashed, so `main` carries no row commits and the MERGE flow
+re-derived with `--branch main --commits-from
+feat/EUDPA-805-design-release-2-1-consignment-parties`, reporting the same
+52/21/4 split. The three tickets are `Deskcheck` and their specification links
+point at `main`.
+
+### Overview and review — 143 scenarios, 14 files
+
+| Folder | Jira | Domain | Rows | Scenarios | Spec files |
+|---|---|---|---|---|---|
+| `overview-and-review-animals/` | [EUDPA-696](https://eaflood.atlassian.net/browse/EUDPA-696) | Live animals journey | 25 | 120 | 10 |
+| `overview-and-review-plants/` | [EUDPA-828](https://eaflood.atlassian.net/browse/EUDPA-828) | High-risk plants journey | 10 | 23 | 4 |
+
+120 + 23 = 143 scenarios, and 10 + 4 = 14 files, so the per-domain totals are
+the theme's. EUDPA-696 was the theme's stub; the WRITE flow filled it in as the
+animals domain at merge, and `tickets.json` now records `animals` and `plants`
+in place of `stub`. The animals folder's `ticket.created.json` was written by
+hand, since the stub was raised before the folder existed. No front-door ticket:
+ins-frontend #85 changed only its tests, and the one front-door scenario the
+theme added (SCN-INS-DASH-002-C, "Submitted action required" on the dashboard)
+was removed again by inc-273.
+
+The theme holds 28 rows. The two tables hold 35 row entries: the 26 rows left
+once the two dropped ones are out, plus nine that changed both live animals and plants and so
+appear in both tables (inc-098, inc-109, inc-110, inc-111, inc-112, inc-115,
+inc-187, inc-274 and inc-276). inc-274's plants entry only reworded existing
+scenarios, so it adds none to the plants count. inc-199 is plants only. inc-118 and inc-119 were dropped and are named in the animals ticket's
+prose, not its table. inc-104, inc-107 and inc-112 are shown as folded into
+inc-106, inc-109 and inc-111; inc-116 is blocked.
+
+inc-272 merged `main` into the theme branch on 13 November. Its commit carried
+the identification details and permanent address theme's 66 scenarios into
+this diff, so they are excluded through `footprint-overrides.json` (judged
+2026-11-20) and stay on EUDPA-796; before that exclusion the derive counted
+209. Seven scenarios were added and later removed by inc-273 (the "Submitted
+action required" status), so they are not counted. No `outsideFootprint`
+entries. The derive for this theme is in `derived-overview-and-review.json`,
+so `derived.json` still holds consignment parties.
+
+Of the 120 animals scenarios, 30 are written out in that ticket and the other
+90 are named by heading beneath their group, to stay inside Jira's 32,767
+character limit. The plants ticket writes out all 23.
+
+Merged on 20 November. All six pull requests landed on `main` — workspace #266
+(`8e0d3dcf`), animals-backend #130, animals-frontend #484, ins-frontend #85,
+plants-frontend #145 and ins-tests #112. The workspace pull request was
+squashed, so the derive ran with `--branch main --commits-from
+feat/EUDPA-696-overview-and-review`. Both tickets are `Deskcheck` and their
+specification links point at `main`.

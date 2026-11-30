@@ -64,7 +64,7 @@ The system MUST show, on each notification card, the notification's reference nu
 
 ### Requirement: The actions offered on a card depend on the notification's status
 **ID**: REQ-PLANTS-DASH-004
-The system MUST offer resume and delete on a draft notification's card without offering view or amend, MUST offer view, amend and delete on a submitted notification's card, and MUST offer resume, cancel-amendment and delete on a card being amended. The system MUST NOT offer a copy-as-new action on any card.
+The system MUST offer resume and delete on a draft notification's card without offering view or amend, MUST offer view, amend and delete on a submitted notification's card, each named by the card title and amend opening the notification's amend confirmation page, and MUST offer resume, cancel-amendment and delete on a card being amended. The system MUST NOT offer a copy-as-new action on any card.
 
 #### Scenario: A draft notification's card offers resume and delete
 **ID**: SCN-PLANTS-DASH-004-A
@@ -77,7 +77,8 @@ The system MUST offer resume and delete on a draft notification's card without o
 **ID**: SCN-PLANTS-DASH-004-B
 - **GIVEN** a submitted notification exists
 - **WHEN** the user searches the dashboard for its reference number
-- **THEN** its card shows a "Submitted" status, offering view, amend and delete actions
+- **THEN** its card shows a "Submitted" status, offering view, amend and delete actions, each a link named by the card title
+- **AND** amend opens the notification's amend confirmation page
 
 #### Scenario: A notification being amended offers resume and cancel-amendment
 **ID**: SCN-PLANTS-DASH-004-C
@@ -158,18 +159,18 @@ The system MUST offer the user four ways to order the notification list, default
 
 ### Requirement: Deleting a notification asks for confirmation, and removes it from the dashboard once confirmed
 **ID**: REQ-PLANTS-DASH-009
-The system MUST ask the user to confirm before deleting a notification, MUST leave it untouched if they decline, and MUST remove a confirmed deletion from the dashboard's search results.
+The system MUST ask the user to confirm before deleting a notification, MUST leave it untouched if they decline, returning them to the notification's view or, where the notification carries no answer the user has entered, to the commodity-type question, and MUST remove a confirmed deletion from the dashboard's search results.
 
 #### Scenario: Declining the delete confirmation leaves the notification untouched
 **ID**: SCN-PLANTS-DASH-009-A
-- **GIVEN** a user is on a notification's own delete confirmation page
+- **GIVEN** a user is on the delete confirmation page of a notification carrying an answer they have entered
 - **WHEN** they decline instead of confirming
-- **THEN** they return to the dashboard, and the notification is still listed
+- **THEN** they return to the notification's view, and the notification is still there
 
 #### Scenario: Confirming deletion shows a confirmation message
 **ID**: SCN-PLANTS-DASH-009-B
 - **GIVEN** a user is on a notification's own delete page
-- **WHEN** they confirm "Yes, delete notification"
+- **WHEN** they confirm "Yes, delete"
 - **THEN** a message confirms the notification has been deleted
 
 #### Scenario: A deleted notification no longer appears in a dashboard search
@@ -203,3 +204,13 @@ The system MUST show an "Alpha" tag and a message that the service is new and as
 - **GIVEN** the user has started a notification
 - **WHEN** they view one of its pages
 - **THEN** the "Alpha" tag and feedback link are still shown
+
+### Requirement: The dashboard lists only notifications owned by the caller's organisation
+**ID**: REQ-PLANTS-DASH-012
+The backend MUST scope trader notification list reads to the organisation named in `Trade-Imports-Organisation-Id`, so another organisation's notifications never appear in the paginated result.
+
+#### Scenario: Another organisation's submitted notification is absent from the list
+**ID**: SCN-PLANTS-DASH-012-A
+- **GIVEN** organisation A has submitted a notification
+- **WHEN** organisation B requests the notification list
+- **THEN** the list contains no notifications owned by organisation A

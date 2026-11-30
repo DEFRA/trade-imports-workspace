@@ -2,83 +2,68 @@
   "area": "start-and-origin",
   "rows": [
     {
-      "title": "The germinal products origin page's Back link follows where the notification started",
-      "detail": "A trader can reach the germinal products origin page from four places, and the Back link has to take them back to the one they came from rather than always to the same page. Started from the 'What are you importing?' question, Back returns to that question with Germinal products (semen, ova, embryos) still selected. Started from the germinal products notifications list's own 'Create new', Back returns to that list. Opened from the notification's overview, Back returns to the overview. Opened while a saved germinal products template is being edited, Back returns to that template's review. This is the germinal half of the origin Back link: the live-animals half is built on its own branch with the notification type question and templates.",
+      "title": "The germinal products origin page's Back link returns to wherever the notification was started from",
+      "detail": "A trader reaches the germinal products set's 'Origin of the import' page three ways: by choosing Germinal products on the question that asks what they are importing, by creating a notification from the germinal products set's own notifications list, and by opening the origin task from a notification's overview. Back takes them to whichever of those they came from, so leaving the page never drops them into another set's pages or onto a list they never visited. The live animals set already works this way; the germinal set's copy of the page needs its own destinations because its list and its start are its own.",
       "acceptanceCriteria": [
-        "On a germinal products notification started from the type question, the germinal products origin page's Back link goes to the 'What are you importing?' question, which shows Germinal products (semen, ova, embryos) already selected (prototype:dr2-1-source prototype-dr2-1-source-p2-028; trace:prototype-dr2-1 trace-prototype-dr2-1-p12-005; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-057; conflicts:c-007)",
-        "On a germinal products notification started from the germinal products notifications list's own 'Create new', the germinal products origin page's Back link goes to that list (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-057; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-104)",
-        "Opened from a germinal products notification's overview, the germinal products origin page's Back link goes to that overview (prototype:dr2-1-source prototype-dr2-1-source-p2-028-m1; conflicts:c-011)",
-        "Opened while a saved germinal products template is being edited, the germinal products origin page's Back link goes to that template's review (prototype:dr2-1-source prototype-dr2-1-source-p2-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014; ruling:sam-2026-10-09-templates ruling-sam-2026-10-09-templates-p1-049)"
+        "Choosing Germinal products on the 'What are you importing?' question and continuing, the germinal products 'Origin of the import' page shows a Back link that goes to that question. (trace:prototype-dr2-1 trace-prototype-dr2-1-p1-022; prototype:dr2-1-source prototype-dr2-1-source-p2-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
+        "Starting a notification from the germinal products set's own notifications list, the germinal products 'Origin of the import' page shows a Back link that goes to that list. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-104; prototype:dr2-1-source prototype-dr2-1-source-p2-028)",
+        "Opening the origin task from a germinal products notification's overview, the 'Origin of the import' page shows a Back link that goes to that overview. (prototype:dr2-1-source prototype-dr2-1-source-p2-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
+        "Following the germinal products 'Origin of the import' page's Back link leaves the answers already saved against the notification as they were. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, ruling-sam-2026-10-09-p1-057)"
       ],
       "requirements": ["req-1740"],
       "sources": [
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p2-028, p2-028-m1" },
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p12-005" },
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-014, p1-057" },
-        { "source": "ruling:sam-2026-10-09-templates", "ref": "ruling-sam-2026-10-09-templates-p1-049" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-104" }
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p1-022" },
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p2-028 (getOriginBackLink)" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-014, -p1-057" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-104 (the germinal set's own list at its root)" },
+        { "source": "ruling:sam-2026-11-25", "ref": "claim 2: a row that only partly concerns templates stays open and no longer waits on a template row" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": "req-1740 already sits in inc-186 (germinal-products theme) alongside the templates area's req-1875 and req-1876. Drafted here as this area's part only, unchanged in substance from inc-186's four Back-link criteria: the combiner merges it back into inc-186, keeps that id, its wider title and detail, its repos (backend joins from req-1875 and req-1876), its dependsOn (inc-182) and its externalDependsOn on the split-off type-question-and-templates workarea (inc-150, inc-151, inc-154 to inc-161, inc-164, inc-165). Not split off: the code is the germinal products set's own origin page and journey (frontend:src/server/app/sets/germinal-products), which the germinal-products theme owns; no split-off theme touches it, and the split-off origin-page and design-snagging themes touch only the live-animals and plants origin folders. Two clauses reach outside this row's code and are ordering needs, not criteria that cannot be observed: the type-question clause needs the notification type question, which is the split-off type-question-and-templates branch's, reached through externalDependsOn and never dependsOn; the template-review clause needs germinal template mode, which inc-186 itself builds from req-1876.",
+      "notes": "Re-distil 27 November: keeps inc-280's id, theme germinal-products, dependsOn (inc-141, inc-176) and externalDependsOn (the type-question workarea's inc-150). Unblocked: req-1740 no longer carries a blocker in requirements.json. Its statement names no template destination ('Templates are dropped for now, so no template review is a destination'), and ruling:sam-2026-11-25 claim 2 keeps open a row that only partly concerns templates, so the row moves from blocked to todo. The overview destination is the germinal set's own overview, which inc-099 builds; the combiner should add inc-099 to dependsOn if it is not already ordered before this row. The question destination needs the INS type question's Germinal products option, which inc-264 restores. One slice: the germinal set's own origin feature folder, which inc-176 copies; not split off, because only the germinal-products theme touches that folder.",
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/origin",
         "tests:tests/animals/e2e/germinal-products"
       ],
-      "shared": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/flow",
-        "tests:page-objects/germinal-products"
-      ],
-      "existingRow": "inc-186"
+      "shared": [],
+      "existingRow": "inc-280"
     },
     {
-      "title": "Country search results take the design's own screen-reader wording, if design says the component's own cannot stand",
-      "detail": "The target design labels the country results 'Country search results' for screen readers and announces 'Selected <country>' when one is chosen. The 9 October afternoon ruling builds the accessible autocomplete's own result and selection announcements now, and puts this custom wording to design as question 13. If design says the component's own announcements cannot stand, the origin page of each animals set and of the high-risk plants journey takes the custom wording; otherwise this row is dropped. There is no safe default to build, so it waits on design.",
+      "title": "The INS type question takes a germinal products notification back to its own journey",
+      "detail": "Once the INS 'What are you importing?' question offers Germinal products again and hands it to the germinal products set's start, a trader who follows Back from a germinal products notification's origin page to that question must return to the same notification, as a live animals notification already does. Opened for a germinal products notification, the question shows Germinal products selected; continuing with it goes back to that notification's origin page in the germinal products set without creating another draft; choosing a different type starts a new notification of that type, and the germinal one is left as it was.",
       "acceptanceCriteria": [
-        "With JavaScript, on the live animals origin page, the germinal products origin page and the high-risk plants origin page, the country results are labelled 'Country search results' for screen readers (prototype:dr2-1-source prototype-dr2-1-source-p2-033; trace:prototype-dr2-1 trace-prototype-dr2-1-p2-036; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p1-015, p1-058, p3-032; conflicts:c-009)",
-        "With JavaScript, choosing a country on any of those three origin pages announces 'Selected <country>' to a screen reader, for example 'Selected France' (prototype:dr2-1-source prototype-dr2-1-source-p2-033; trace:prototype-dr2-1 trace-prototype-dr2-1-p2-037, p12-009; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p1-014, p1-058; conflicts:c-009)",
-        "With Welsh chosen, the results label and the selection announcement show their Welsh counterparts on each of those three origin pages (repo:frontend repo-frontend-p4-117; repo:plantsfrontend repo-plantsfrontend-p5-028)"
+        "The INS type question lists Live animals; Germinal products (semen, ova, embryos); Plants for planting; Potatoes (seed and ware); Wood products, in that order, in English and Welsh. (review:type-question-theme Sam's ruling of 6 November 2026; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-048)",
+        "Choosing Germinal products on a new start and continuing lands on the germinal products set's start in the animals frontend, in the local Docker stack and the CI Docker stack, with the INS frontend taking the animals frontend's address from its own configuration. (review:type-question-theme Sam's ruling of 6 November 2026; repo:insfrontend repo-insfrontend-p3-035; ruling:sam-2026-11-27 claim 5)",
+        "Following Back from a germinal products notification's 'Origin of the import' page opens the type question with Germinal products selected and every other option unselected. (repo:insfrontend repo-insfrontend-p3-026, repo-insfrontend-p3-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-048)",
+        "Continuing with Germinal products from that question returns to the same notification's 'Origin of the import' page in the germinal products set, showing its reference and the answers already given, and the trader's germinal products notifications list holds the same number of drafts as before. (repo:insfrontend repo-insfrontend-p3-031; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-054)",
+        "Choosing a different type from that question and continuing starts a new notification of that type with a new reference, and the germinal products notification is still listed with its reference, its Draft status and its answers. (repo:insfrontend repo-insfrontend-p3-034, repo-insfrontend-p3-036; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-056)",
+        "Choosing Germinal products from a live animals notification's Back link leaves that live animals notification with its reference, its Draft status and its answers. (review:type-question-theme Sam's ruling of 6 November 2026; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-056)"
       ],
-      "requirements": ["req-020"],
+      "requirements": ["req-2564"],
       "sources": [
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p2-033" },
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p2-036, p2-037, p12-009" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p1-014, p1-015, p1-058, p3-032" },
-        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p5-013, p6-048" },
-        { "source": "trace:e2e", "ref": "trace-e2e-p4-023" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p4-117" },
-        { "source": "repo:plantsfrontend", "ref": "repo-plantsfrontend-p5-028" }
+        { "source": "repo:insfrontend", "ref": "repo-insfrontend-p3-026, -p3-028, -p3-029, -p3-031, -p3-034, -p3-035, -p3-036 (src/server/app/features/notification-type)" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-048, -p1-054, -p1-056" },
+        { "source": "ruling:sam-2026-11-27", "ref": "claim 5: the INS-to-journey hand-over is proved in the local and CI Docker stacks, from each service's own configuration, with no new check for CDP" },
+        { "source": "review:type-question-theme", "ref": "Sam's ruling of 6 November 2026: germinal products must not have a dead link; the type question offers it once the germinal products start page exists" }
       ],
-      "repos": ["frontend", "plantsfrontend", "tests"],
+      "repos": ["insfrontend", "tests"],
       "kind": "feat",
-      "status": "blocked",
+      "status": "todo",
       "gate": null,
-      "openQuestions": [
-        "Design question 13: design must say whether the accessible autocomplete's own result and selection announcements can stand. The custom wording is built only if design says they cannot; otherwise this row is dropped. No safe default: the ruling puts it to design."
-      ],
-      "notes": "Keeps inc-189, rewritten only where the requirement has moved on: it now names the germinal products set's origin page as well, because req-020 covers the origin page of both animals sets, and the criteria are split so that the results label and the selection announcement are checked separately. Kept apart from any Search-button row because it waits on a different design question; if the arrival-and-transit area drafts the same question for the port and transit boxes, the combiner may merge them into one waiting-on-design row. The wording is a change to the shared accessible-autocomplete wrapper's options in each frontend (src/client/javascripts/components/accessible-autocomplete.js, kept identical in both), plus the origin pages' copy keys, so it is listed under shared rather than touches: journey-foundation and design-snagging both own parts of that wrapper on their own branches, and design snagging has already reworked it on main (page placeholder, bolded matches through templates.suggestion, decorative joined search span, change event on confirm, the selectText and searchPlaceholder copy keys). The germinal products clause can only be observed once the germinal products set's origin page exists, which the germinal-products theme builds: that is a real ordering need for the combiner to record, not a criterion that cannot be observed. This row's existing theme is waiting-on-design, which sources.json's goal reserves for JavaScript-only prototype behaviour blocked on design, one increment per design question; the requirements behind it have not moved to another theme's code, so it keeps that theme, and waiting-on-design's touches do not claim the autocomplete wrapper, so no theme overlap arises.",
+      "openQuestions": [],
+      "notes": "Re-distil 27 November: keeps inc-264's id, theme germinal-products, dependsOn inc-176 and externalDependsOn on the type-question workarea's inc-263. The hand-over criterion is rewritten per environment to ruling:sam-2026-11-27 claim 5's default (local and CI Docker stacks, each service's address from its own configuration, no new check for CDP); it named CDP before. Not listed as split off to type-question-and-templates, although its code is insfrontend:src/server/app/features/notification-type, which that pointer's touches name: that branch removed the Germinal products option (inc-263) because the germinal start did not exist, Sam's 6 November ruling hands the option back to the germinal-products theme, and the return to a germinal origin page cannot be observed on a branch with no germinal products set. This keeps the earlier combiner's call on inc-264; the combiner may instead add req-2564 to that pointer's pickUp if it rules the touches rule wins. Logging of the hand-over and of a type that cannot be taken back is already built (req-2565, req-2566 exist).",
       "touches": [
-        "tests:tests/animals/e2e/enhancements",
-        "tests:tests/plants/e2e/enhancements"
+        "insfrontend:src/server/app/features/notification-type",
+        "tests:tests/ins/e2e/features/notification-type",
+        "tests:domain/ins/constants/notification-types.ts"
       ],
-      "shared": [
-        "frontend:src/client/javascripts/components/accessible-autocomplete.js",
-        "plantsfrontend:src/client/javascripts/components/accessible-autocomplete.js",
-        "frontend:src/server/app/sets/live-animals/journeys/linear/features/origin/copy",
-        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/origin/copy"
-      ],
-      "existingRow": "inc-189"
+      "shared": [],
+      "existingRow": "inc-264"
     }
   ],
   "unobservable": [],
-  "splitOff": [
-    {
-      "requirement": "req-032",
-      "theme": "origin-page",
-      "why": "It makes the country of origin mandatory to save the origin page, which changes the live-animals origin feature folder's validation (features/origin/validate.js, repo-frontend-p4-084), its obligation section, its fit spec (origin.fit.spec.js, repo-frontend-p4-114) and the end-to-end spec that proves today's countryless save (tests/animals/e2e/pages/origin.spec.ts, repo-tests-p1-027). All four sit inside origin-page's touches (frontend:src/server/app/sets/live-animals/journeys/linear/features/origin, frontend:src/server/app/sets/live-animals/obligations/sections/origin.js, tests:tests/animals/e2e/pages/origin.spec.ts), so the origin-page branch builds it. It is new to this re-distil: c-319 settles it on the V4 data page's 2 November change, after the split, and no row in the parent backlog covers it. Two things travel with it. First, c-319 leaves open what the missing-country message says, so the origin-page branch needs that answer or a default before it builds the row. Second, req-032 also covers the germinal products set's origin page, whose code the germinal-products theme owns; the germinal pages are built as copies of the live-animals pages, so the germinal copy inherits the mandatory rule from whatever the origin-page branch builds, and the overview task row and check-page halves of req-032 are today's behaviour and change nothing."
-    }
-  ]
+  "splitOff": []
 }

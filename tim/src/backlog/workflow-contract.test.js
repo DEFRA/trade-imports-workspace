@@ -1,5 +1,15 @@
 import { describe, test, expect } from 'vitest'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'acorn'
@@ -9,6 +19,11 @@ import {
 } from '../test-support/workflow-runtime.js'
 import { ATTEMPT_STAGES } from '../build/start.js'
 import { loadBacklogSchema, rigoursOf } from './backlog-schema.js'
+import {
+  CODE_QUALITY_CATEGORIES,
+  DESIGN_CATEGORIES,
+  FUNCTIONAL_CATEGORIES
+} from '../review/finding-categories.js'
 
 const MISSING_KEYS_MESSAGE_PATTERN = /^[a-z-]+: args is missing required keys? /
 
@@ -49,6 +64,14 @@ const extractArgsContractBlock = (source) => {
   return source.slice(start, end + endMarker.length)
 }
 
+const markedBlock = (source, block) => {
+  const endMarker = `// <<< ${block}`
+  return source.slice(
+    source.indexOf(`// >>> ${block}:`),
+    source.indexOf(endMarker) + endMarker.length
+  )
+}
+
 const textBetween = (source, startMarker, endMarker) =>
   source.slice(
     source.indexOf(startMarker) + startMarker.length,
@@ -73,15 +96,10 @@ const wordsInJsArray = (source, name) => {
   return [...items.matchAll(/'([^']+)'/g)].map(([, word]) => word)
 }
 
-const wordsInShellArray = (source, name) => {
-  const [, items] = source.match(new RegExp(`^${name}=\\(([^)]*)\\)`, 'm'))
-  return items.trim().split(/\s+/)
-}
-
-const findingCategoriesOf = (source, wordsInArray) => ({
-  functional: wordsInArray(source, 'FUNCTIONAL_CATEGORIES'),
-  codeQuality: wordsInArray(source, 'CODE_QUALITY_CATEGORIES'),
-  design: wordsInArray(source, 'DESIGN_CATEGORIES')
+const findingCategoriesIn = (loop) => ({
+  functional: wordsInJsArray(loop, 'FUNCTIONAL_CATEGORIES'),
+  codeQuality: wordsInJsArray(loop, 'CODE_QUALITY_CATEGORIES'),
+  design: wordsInJsArray(loop, 'DESIGN_CATEGORIES')
 })
 
 const parseArgsResultIdentifier = (source) => {
@@ -124,10 +142,19 @@ const REQUIRED_KEYS_BY_SCRIPT = {
     'approvalWaitMinutes',
     'e2e',
     'resumeFrom',
-    'rigour'
+    'rigour',
+    'workspace'
   ],
   'args-canary.js': ['list', 'n'],
-  'distil.js': ['workspace', 'workarea', 'only', 'tim', 'models', 'verifyChunk']
+  'distil.js': [
+    'workspace',
+    'workarea',
+    'only',
+    'tim',
+    'models',
+    'verifyChunk'
+  ],
+  'ticket-intake.js': ['workspace', 'workarea', 'tim', 'models']
 }
 
 const JIRA_AND_CI_KEYS = [
@@ -177,14 +204,15 @@ const BASE_ARGS = {
   approvalWaitMinutes: 20,
   e2e: 'local',
   resumeFrom: null,
-  rigour: 'full'
+  rigour: 'full',
+  workspace: null
 }
 
 const WORKSPACE_ANSWER = {
   ok: true,
   abs: '/ws',
   tilde: '~/ws',
-  canonical: true,
+  from: 'session',
   startedAt: '20261001T090000Z',
   machineConfig: null,
   workers: {},
@@ -210,6 +238,19 @@ const NO_THEME = {
   exitCode: 0,
   stdout: '{"theme":null,"rows":0,"todo":0,"built":[],"otherRepos":[]}'
 }
+// The main sync runs before every branch-lifecycle baseline. It answers itself
+// so a test about a later stage keeps its positional answers.
+const MAIN_SYNC_CLEAN = {
+  ok: true,
+  repos: [],
+  summary: 'every repo already holds origin/main'
+}
+const isMainSync = (label) => / main sync$/.test(label ?? '')
+const mainSyncAnswer = (syncAnswers, label) =>
+  label in syncAnswers
+    ? syncAnswers[label]
+    : (syncAnswers.default ?? MAIN_SYNC_CLEAN)
+
 const isThemeCheck = (label) => / theme$|^spec (check|diff):/.test(label ?? '')
 const themeAnswer = (themeAnswers, label) => {
   if (label in themeAnswers) return themeAnswers[label]
@@ -237,11 +278,54 @@ const planCheckAnswer = (planAnswers, label) => {
   return / record$/.test(label) ? PLAN_REVIEW_RECORDED : PLAN_APPROVED
 }
 
+const SIGNED_OFF_CLEAN = {
+  ok: true,
+  held: false,
+  exitCode: 0,
+  changes: 0,
+  summary: 'No signed-off scenario changes.'
+}
+const isSignedOffStage = (label) =>
+  / (signed off|signed-off (ticket|hold|rehold))$/.test(label ?? '')
+const signedOffAnswer = (signedOffAnswers, label) => {
+  if (label in signedOffAnswers) return signedOffAnswers[label]
+  return / signed off$/.test(label) ? SIGNED_OFF_CLEAN : null
+}
+
+const TICKET_CLAIM_LABEL = 'ticket claim'
+const isTicketClaim = (label) => label === TICKET_CLAIM_LABEL
+
+const timEnvelope = (result) => ({
+  exitCode: 0,
+  stdout: JSON.stringify({
+    ok: true,
+    schema_version: 1,
+    tim_version: '0.0.0',
+    result,
+    errors: []
+  })
+})
+
+const TICKET_CLAIMED = {
+  assign: timEnvelope({ mode: 'unchanged', key: 'EUDPA-1' }),
+  moveToBoard: timEnvelope({ mode: 'unchanged', key: 'EUDPA-1' })
+}
+
+const CLAIMED_RESULT = {
+  key: 'EUDPA-1',
+  assign: 'unchanged',
+  moveToBoard: 'unchanged',
+  problems: []
+}
+
 const answeringRunLease = (
   answers,
   leaseAnswers = {},
   themeAnswers = {},
-  planAnswers = {}
+  planAnswers = {},
+  signedOffAnswers = {},
+  claimAnswer = TICKET_CLAIMED,
+  syncAnswers = {}
 ) => {
   let acquires = 0
   const acquireAnswer = () => {
@@ -254,12 +338,20 @@ const answeringRunLease = (
       ? acquireAnswer()
       : (leaseAnswers.release ?? LEASE_RELEASED)
   const answerOwnStage = (label) => {
+    if (isTicketClaim(label)) return claimAnswer
     if (isRunLease(label)) return leaseAnswer(label)
     if (isPlanCheck(label)) return planCheckAnswer(planAnswers, label)
+    if (isSignedOffStage(label)) return signedOffAnswer(signedOffAnswers, label)
+    if (isMainSync(label)) return mainSyncAnswer(syncAnswers, label)
     return themeAnswer(themeAnswers, label)
   }
   const isOwnStage = (label) =>
-    isRunLease(label) || isThemeCheck(label) || isPlanCheck(label)
+    isTicketClaim(label) ||
+    isRunLease(label) ||
+    isThemeCheck(label) ||
+    isPlanCheck(label) ||
+    isSignedOffStage(label) ||
+    isMainSync(label)
   if (typeof answers === 'function') {
     return (prompt, options) =>
       isOwnStage(options.label)
@@ -279,7 +371,7 @@ const answeringRunLease = (
 const stageLabels = (run) =>
   run.agents
     .map((entry) => entry.options.label)
-    .filter((label) => !isRunLease(label))
+    .filter((label) => !isRunLease(label) && !isTicketClaim(label))
 
 const modelOf = (run, label) =>
   run.agents.find((entry) => entry.options.label === label).options.model
@@ -287,13 +379,37 @@ const modelOf = (run, label) =>
 const promptOf = (run, label) =>
   run.agents.find((entry) => entry.options.label === label).prompt
 
+const byLabel = (table) => (prompt, options) => table[options.label]
+
+const labelsOf = (run) => run.agents.map((entry) => entry.options.label)
+
+const optionsOf = (run, label) =>
+  run.agents.find((entry) => entry.options.label === label).options
+
 const runLoop = (
   path,
-  { answers = [], lease, themes, plans, ...options } = {}
+  {
+    answers = [],
+    lease,
+    themes,
+    plans,
+    signedOff,
+    claim,
+    sync,
+    ...options
+  } = {}
 ) =>
   runWorkflowScript(path, {
     ...options,
-    answers: answeringRunLease(answers, lease, themes, plans)
+    answers: answeringRunLease(
+      answers,
+      lease,
+      themes,
+      plans,
+      signedOff,
+      claim,
+      sync
+    )
   })
 
 const startAnswer = (result) => ({
@@ -349,18 +465,51 @@ const withoutKeys = (object, keys) =>
 
 const withoutKey = (object, key) => withoutKeys(object, [key])
 
+const WATCH_LOOP_EXCEPTION =
+  'The ONE exception to the single-command and no-sleep rules is the `for try in ...; done` checks watch loop that a WAIT ON ITS CHECKS step gives you: run it as one Bash call, exactly as written, `;`, `||` and `sleep 30` included. Never split it into separate calls, never drop its loop, and never write a sleep of your own anywhere else.'
+
+const watchLoopExceptionPlacesIn = (prompt) => {
+  const flatPrompt = prompt.replace(/\s+/g, ' ')
+  return {
+    afterTheNoSleepRule: flatPrompt.includes(
+      `treat it as unresolved, never as a pass. ${WATCH_LOOP_EXCEPTION}`
+    ),
+    rightBeforeTheWatchLoop: flatPrompt.includes(
+      `${WATCH_LOOP_EXCEPTION} Block on it by running this exactly: \`for try in $(seq 5); do gh pr checks`
+    ),
+    timesStated: countOccurrences(flatPrompt, WATCH_LOOP_EXCEPTION)
+  }
+}
+
 describe('every workflow script', () => {
-  test('finds at least the build loop, the distil workflow and the canary', () => {
+  test('finds at least the build loop, the distil and ticket intake workflows and the canary', () => {
     const names = workflowScripts().map((script) => script.name)
 
     expect(names).toEqual(
       expect.arrayContaining([
         'increment-build-loop.js',
         'distil.js',
+        'ticket-intake.js',
         'args-canary.js'
       ])
     )
   })
+
+  test.each(['agent-rails', 'model-tiers'])(
+    'carries the %s block once in distil.js and once in ticket-intake.js, byte-identical',
+    (block) => {
+      const sources = ['distil.js', 'ticket-intake.js'].map((name) =>
+        readFileSync(join(buildLoopDir, name), 'utf8')
+      )
+
+      expect(
+        sources.map((source) => countOccurrences(source, `// >>> ${block}:`))
+      ).toEqual([1, 1])
+      expect(
+        new Set(sources.map((source) => markedBlock(source, block))).size
+      ).toBe(1)
+    }
+  )
 
   test('carries the args-contract block exactly once', () => {
     for (const script of workflowScripts()) {
@@ -408,14 +557,12 @@ describe('every workflow script', () => {
       join(buildLoopDir, 'increment-build-loop.js'),
       'utf8'
     )
-    const tools = readFileSync(
-      join(workspaceRoot, 'tools', 'review', 'finding-categories.sh'),
-      'utf8'
-    )
 
-    expect(findingCategoriesOf(tools, wordsInShellArray)).toEqual(
-      findingCategoriesOf(loop, wordsInJsArray)
-    )
+    expect({
+      functional: FUNCTIONAL_CATEGORIES,
+      codeQuality: CODE_QUALITY_CATEGORIES,
+      design: DESIGN_CATEGORIES
+    }).toEqual(findingCategoriesIn(loop))
   })
 
   test('has no FALLBACK', () => {
@@ -439,6 +586,14 @@ describe('every workflow script', () => {
       .map((script) => script.name)
 
     expect(withDefault).toEqual([])
+  })
+
+  test('names no absolute home folder', () => {
+    const withHomePath = workflowScripts()
+      .filter((script) => /\/Users\/[a-z]/.test(script.source))
+      .map((script) => script.name)
+
+    expect(withHomePath).toEqual([])
   })
 
   test('stops before any agent and names its required keys when args is empty', async () => {
@@ -495,7 +650,8 @@ describe('every workflow script', () => {
 
   test.each([
     ['increment-build-loop.js', '### `increment-build-loop.js`'],
-    ['distil.js', '## `distil.js`']
+    ['distil.js', '## `distil.js`'],
+    ['ticket-intake.js', '## `ticket-intake.js`']
   ])(
     "documents exactly %s's required args in the workflow README",
     (script, heading) => {
@@ -612,6 +768,81 @@ describe('increment-build-loop', () => {
     )
   })
 
+  describe('the workspace root', () => {
+    const SECOND_CLONE = '~/clones/second-workspace'
+
+    const runWithWorkspace = (workspace) =>
+      runLoop(scriptPath, {
+        args: { ...BASE_ARGS, workspace },
+        answers: [
+          {
+            ...WORKSPACE_ANSWER,
+            abs: '/home/second-workspace',
+            from: 'config'
+          },
+          null
+        ]
+      })
+
+    test('builds every command in the clone config.workspace names, whatever the resolver reports', async () => {
+      const run = await runWithWorkspace(`${SECOND_CLONE}/`)
+
+      expect(run.agents[1].prompt).toContain(
+        `${SECOND_CLONE}/workareas/shared/args-fixture/backlog.json`
+      )
+      expect(run.agents[1].prompt).not.toContain('~/ws/')
+      expect(run.logs).toContain(
+        `increment-build-loop: workspace ${SECOND_CLONE}, from config`
+      )
+    })
+
+    test('tells the resolver to check config.workspace alone', async () => {
+      const run = await runWithWorkspace(SECOND_CLONE)
+
+      expect(promptOf(run, 'workspace')).toContain(
+        `\`git -C ${SECOND_CLONE} rev-parse --show-toplevel\``
+      )
+      expect(promptOf(run, 'workspace')).toContain(
+        `\`ls ${SECOND_CLONE}/.claude/skills/requirements-pipeline/workflow/increment-build-loop.js\``
+      )
+      expect(promptOf(run, 'workspace')).not.toContain('CLAUDE_PROJECT_DIR')
+      expect(promptOf(run, 'workspace')).not.toContain('is "fallback"')
+    })
+
+    test('resolves from the session folder first when config.workspace is null', async () => {
+      const run = await runJsonStringArgs()
+      const prompt = promptOf(run, 'workspace')
+
+      expect(prompt.indexOf('`git rev-parse --show-toplevel`')).toBeGreaterThan(
+        -1
+      )
+      expect(prompt.indexOf('`git rev-parse --show-toplevel`')).toBeLessThan(
+        prompt.indexOf('CLAUDE_PROJECT_DIR')
+      )
+      expect(prompt.indexOf('CLAUDE_PROJECT_DIR')).toBeLessThan(
+        prompt.indexOf('is "fallback"')
+      )
+      expect(run.logs).toContain(
+        'increment-build-loop: workspace ~/ws, from session'
+      )
+    })
+
+    test.each([
+      ['an absolute path', '/Users/someone/ws'],
+      ['an empty string', ''],
+      ['a number', 7]
+    ])('refuses %s before any agent', async (_, workspace) => {
+      const run = await runLoop(scriptPath, {
+        args: { ...BASE_ARGS, workspace }
+      })
+
+      expect(run.error.message).toContain(
+        'config.workspace must be the workspace root as a tilde path'
+      )
+      expect(run.agents).toEqual([])
+    })
+  })
+
   test('resolves object args to the same configuration as the string', async () => {
     const run = await runLoop(scriptPath, {
       args: BASE_ARGS,
@@ -707,11 +938,30 @@ describe('increment-build-loop', () => {
       })
 
       expect(run.error.message).toContain(
-        'config.e2e must be "local" (prove it with the local stack) or "ci" (let the pull requests prove it)'
+        'config.e2e must be "local" (the whole suite against the local stack), "targeted" (the specs this change reaches against the local stack, the whole suite on the pull requests) or "ci" (let the pull requests prove all of it)'
       )
       expect(run.agents).toEqual([])
     }
   )
+
+  test('accepts e2e targeted and runs on past validation to its first agent', async () => {
+    const run = await runLoop(scriptPath, {
+      args: { ...BASE_ARGS, e2e: 'targeted' },
+      answers: [WORKSPACE_ANSWER, null]
+    })
+
+    // The resolved-configuration line is logged BEFORE e2e is validated, so it
+    // proves nothing on its own. A rejected value spawns no agent and errors on
+    // config.e2e; an accepted one gets as far as the preflight reading a
+    // backlog this fixture does not have.
+    expect({
+      agents: run.agents.length > 0,
+      error: run.error.message
+    }).toEqual({
+      agents: true,
+      error: expect.stringContaining('no readable backlog')
+    })
+  })
 
   test('stops before any agent when resumeFrom is missing', async () => {
     const run = await runLoop(scriptPath, {
@@ -1138,8 +1388,11 @@ describe('increment-build-loop', () => {
         }
       ],
       reviewChecks: [],
+      signedOffChecks: [],
       specChecks: [],
       refutedFindings: [],
+      notOurs: [],
+      ticketClaim: null,
       stopped: {
         reason: 'no-buildable',
         detail: 'the increments list is built out'
@@ -1231,7 +1484,7 @@ describe('increment-build-loop', () => {
     const run = await runJsonStringArgs()
 
     expect(run.agents[0].prompt).toContain(
-      'Then run `tim build workers --workspace <the candidate path you used> --json` and copy its `result.config` as\n`machineConfig` and its `result.workers` as `workers`, every key and number exactly as printed.'
+      'Then run `tim build workers --workspace <tilde> --json` and copy its `result.config` as\n`machineConfig` and its `result.workers` as `workers`, every key and number exactly as printed.'
     )
   })
 
@@ -1653,8 +1906,11 @@ describe('increment-build-loop', () => {
           }
         ],
         reviewChecks: [],
+        signedOffChecks: [],
         specChecks: [],
         refutedFindings: [],
+        notOurs: [],
+        ticketClaim: CLAIMED_RESULT,
         stopped: {
           reason: 'ticket-failed',
           detail:
@@ -1721,14 +1977,35 @@ describe('increment-build-loop', () => {
       )
     })
 
-    test('stops with derive-failed when the start agent copies no JSON', async () => {
+    test('starts again when the start agent copies tim JSON that does not parse', async () => {
+      const unparsedCopy = { exitCode: 0, stdout: `${START_ANSWER.stdout}}` }
+
       const run = await runLoop(scriptPath, {
         args: BASE_ARGS,
         answers: [
           WORKSPACE_ANSWER,
           PREFLIGHT_ANSWER,
-          { exitCode: 127, stdout: 'zsh: command not found: tim' }
+          unparsedCopy,
+          START_ANSWER,
+          null
         ]
+      })
+
+      expect(stageLabels(run).slice(0, 4)).toEqual([
+        'workspace',
+        'preflight',
+        'inc-900 start',
+        'inc-900 start'
+      ])
+      expect(run.result.stopped?.reason).not.toBe('derive-failed')
+    })
+
+    test('stops with derive-failed when the start agent copies no JSON twice', async () => {
+      const notFound = { exitCode: 127, stdout: 'zsh: command not found: tim' }
+
+      const run = await runLoop(scriptPath, {
+        args: BASE_ARGS,
+        answers: [WORKSPACE_ANSWER, PREFLIGHT_ANSWER, notFound, notFound]
       })
 
       expect(run.result.stopped).toEqual({
@@ -1781,7 +2058,7 @@ describe('increment-build-loop', () => {
       const prompt = await baselinePrompt()
 
       expect(prompt).toContain(
-        `   1. \`tim build gate shared/args-fixture --phase all --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-all.json --detach\``
+        `   1. \`tim build gate shared/args-fixture --phase all --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-all.json --detach\``
       )
       expect(prompt).not.toContain('--phase e2e')
     })
@@ -1811,6 +2088,30 @@ describe('increment-build-loop', () => {
 
       expect(prompt).toContain('--phase all')
       expect(prompt).not.toContain(CI_E2E_EVIDENCE_HEADING)
+    })
+
+    test('keeps the full lifecycle a local baseline gate under targeted, because its rows have no pull request yet', async () => {
+      const prompt = await baselinePromptWithE2e('targeted')
+
+      expect(prompt).toContain('--phase all')
+      expect(prompt).toContain('--e2e targeted')
+      expect(prompt).not.toContain(
+        'THE BASELINE IS EACH REPO’S OPEN PULL REQUEST'
+      )
+    })
+
+    // The base decides what a narrowed rung counts as the row's change, and it
+    // differs by lifecycle. The full lifecycle cuts a fresh branch per
+    // increment and preserves a failed attempt as a pushed commit, so HEAD
+    // would see none of a resumed row's work: the base branch is the row.
+    test('diffs a narrowed gate against the base branch under the full lifecycle', async () => {
+      expect(await baselinePromptWithE2e('targeted')).toContain(
+        '--e2e targeted --base origin/main'
+      )
+    })
+
+    test('passes no base when the run is not narrowed', async () => {
+      expect(await baselinePromptWithE2e('local')).not.toContain('--base')
     })
 
     test('tells the baseline to wait on a gate that outlasts one Bash call rather than call it red', async () => {
@@ -2321,9 +2622,23 @@ describe('increment-build-loop', () => {
         const prompt = ladderPrompt(await runThroughFixToLadder())
 
         expect(prompt).toContain(
-          `   1. \`tim build gate shared/args-fixture --phase all --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder/gate-result-all.json --detach\``
+          `   1. \`tim build gate shared/args-fixture --phase all --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder --holder "${RUN_ID}" --narrow-stack --result ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder/gate-result-all.json --detach\``
         )
         expect(prompt).not.toContain('--phase e2e')
+      })
+
+      test('tells only the ladder to narrow the stack, so a row restarts it at most once', async () => {
+        const run = await runThroughFixToLadder()
+
+        expect({
+          ladder: ladderPrompt(run).includes('--narrow-stack'),
+          baseline: promptOf(run, 'inc-900 baseline').includes(
+            '--narrow-stack'
+          ),
+          implement: promptOf(run, 'inc-900 implement').includes(
+            '--narrow-stack'
+          )
+        }).toEqual({ ladder: true, baseline: false, implement: false })
       })
 
       test('tells the ladder a rung green at baseline and red now is the increment’s to fix', async () => {
@@ -2399,17 +2714,25 @@ describe('increment-build-loop', () => {
         )
       })
 
-      test('tells the implementor and fixer to check themselves with the gate’s unit and FIT phases only, under the run’s lease', async () => {
+      test('tells the implementor and fixer to check themselves with the gate’s unit and FIT phases only, under the run’s lease, scoped to the row’s own repos', async () => {
         const run = await runThroughFixToLadder()
 
         expect(promptOf(run, 'inc-900 implement')).toContain(
-          `\`tim build gate shared/args-fixture --phase unit --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-implement --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-implement/gate-result-unit.json --detach\``
+          `\`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-implement --holder "${RUN_ID}" --repo backend --repo tests --repo frontend --result ~/ws/workareas/shared/args-fixture/logs/inc-900-implement/gate-result-unit.json --detach\``
         )
         expect(promptOf(run, 'inc-900 fix')).toContain(
-          `\`tim build gate shared/args-fixture --phase fit --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-fix --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-fix/gate-result-fit.json --detach\``
+          `\`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-fix --holder "${RUN_ID}" --repo backend --repo tests --repo frontend --result ~/ws/workareas/shared/args-fixture/logs/inc-900-fix/gate-result-fit.json --detach\``
         )
         expect(promptOf(run, 'inc-900 implement')).not.toContain('--phase e2e')
         expect(promptOf(run, 'inc-900 implement')).not.toContain('--phase all')
+      })
+
+      test('leaves the baseline and the ladder gating every repo, so they still prove the whole tree', async () => {
+        const run = await runThroughFixToLadder()
+
+        for (const label of ['inc-900 baseline', 'inc-900 ladder']) {
+          expect(promptOf(run, label)).not.toContain('--repo ')
+        }
       })
 
       test('tells no agent to stop the workspace stack before a unit or FIT suite', async () => {
@@ -3146,11 +3469,12 @@ describe('increment-build-loop', () => {
             'THE BEHAVIOUR SPEC — EVERY ROW KEEPS IT CURRENT, whatever its repos.'
           )
           expect(prompt).toContain(
-            '`~/ws/tools/frontend-change/openspec-validate.sh --root ~/ws <capability path> [<capability path> ...]`'
+            '3. Validate, in the FOREGROUND: run `tim spec lint --capability <prefix> --workspace ~/ws --json` once per\n   prefix you wrote under.'
           )
           expect(prompt).toContain(
-            'Either exiting non-zero means the row is NOT complete'
+            'A non-zero exit means the row is NOT complete'
           )
+          expect(prompt).not.toContain('openspec-validate.sh')
         })
 
         test('tells the implementor to report a spec sync line, none with its reason included', async () => {
@@ -3288,15 +3612,15 @@ describe('increment-build-loop', () => {
             'each one removed as `deleted: <capability path>`'
           )
           expect(prompt).toContain(
-            'A capability you deleted is not validated: confirm it is gone\n   with `ls ~/ws/openspec/specs/<capability path>`, which must fail.'
+            'A capability you deleted is not validated: confirm it is gone with\n   `ls ~/ws/openspec/specs/<capability path>`, which must fail.'
           )
         })
 
-        test('tells the ladder to validate only the capabilities that still exist', async () => {
+        test('tells the ladder to confirm a deleted capability is gone rather than validate it', async () => {
           const prompt = ladderPrompt(await runThroughFixToLadder())
 
           expect(prompt).toContain(
-            'A path marked `deleted:` is not validated: confirm it is gone with `ls ~/ws/openspec/specs/<capability path>`,\n   which must fail'
+            'A path the lines mark `deleted:` is not validated: confirm it is gone with\n   `ls ~/ws/openspec/specs/<capability path>`, which must fail'
           )
         })
 
@@ -3318,8 +3642,9 @@ describe('increment-build-loop', () => {
           const prompt = ladderPrompt(await runThroughFixToLadder())
 
           expect(prompt).toContain(
-            '`~/ws/tools/frontend-change/openspec-validate.sh --root ~/ws <capability path> [...] > ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder-spec-validate.log 2>&1`'
+            '`tim spec lint --capability <prefix> --workspace ~/ws --json > ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder-spec-lint-<prefix>.log 2>&1`'
           )
+          expect(prompt).not.toContain('openspec-validate.sh')
         })
 
         test('tells the fixer to keep the spec in step with its fix', async () => {
@@ -3368,7 +3693,7 @@ describe('increment-build-loop', () => {
       describe('the command forms a plan check may take', () => {
         const PREFIX_CHECK =
           'STUB_PROFILE=fast npm --prefix ~/ws/repos/trade-imports-stub run start'
-        const SCRIPT_CHECK = 'bash scripts/stack/run-stack.sh --help'
+        const SCRIPT_CHECK = 'bash tools/example/check.sh --help'
         const NPM_CHECK =
           'npm --prefix ~/ws/repos/trade-imports-animals-frontend test -- src/a.test.js'
 
@@ -3542,6 +3867,8 @@ describe('increment-build-loop', () => {
           "55:   - The test reads the log from `driveHandler`'s result."
         const LOGGER_CALL =
           "57:   - The cap refusal calls `logger.info({ journeyId }, 'Capacity refused')`."
+        const PROBE_LOG_SHOWS =
+          '268:  → `redWhenInverted: true`, `greenAfterRestore: true`; the log shows the "no answer" row of "Should send Back to the overview" failing (ORIGIN-013-C).'
         const UI_COPY_TITLED =
           '383:  - REQ-OVERVIEW-011 (line 174): the requirement states only that the third task of "1. About the consignment" is titled "Main import reason".'
         const COMMENTS_NOT_COPIED =
@@ -3550,6 +3877,8 @@ describe('increment-build-loop', () => {
           '32:15. **The transit controller\'s refusal branches log, under bounded tidy-up.** Nothing upstream logs them: not `kit.js`, the engine, nor `server.js`\'s catch-all, which logs only 500 and above. House rule, Logging and errors: "Every branch that changes an outcome (refusal, redirect, retry, fallback, state switch) logs once, with the ids support searches by." `pino-logging.md` §4a: "`info` for an expected refusal, such as a validation error". So each of the three logs once, at info, at the branch that decides.'
         const QUOTED_REPO_DOC_AND_RULE =
           '35:14. **The capacity refusal logs, although it now re-renders as a field error with 400.** `architecture.md:169-170` exempts "a validation 400 that re-renders the page". That is a business refusal, the same kind as the declaration refusal the architecture doc logs as its canonical example. The house rule ("every branch that changes an outcome (refusal …) logs once") wins in any case.'
+        const CITED_LOG_TEXT =
+          '272:- `.../dashboard/controller.js:141` log text "Amendment started, sent to the review page" — untrue for the Overview landing: the line must state only that the amendment started, with the landing as a field (section 2).'
         const NAMES_CARRY_WHAT_COMMENTS_SAID =
           '108:The comments at `:35` and `:64` go. The constants below them are renamed where needed so their names carry what the comments said (decision 15).'
         const NAMES_STATE_WHAT_DOC_COMMENT_SAID =
@@ -3749,14 +4078,16 @@ describe('increment-build-loop', () => {
           expect(stageLabels(run)).toContain('inc-900 implement')
         })
 
-        test('passes without a replan a plan that only quotes rules, existing titles or UI copy, says what not to copy, or runs checks', async () => {
+        test("passes without a replan a plan that only quotes rules, existing titles, UI copy, a cited line's log text or what a probe log shows, says what not to copy, or runs checks", async () => {
           const run = await runPlannedWith(
             {
               'inc-900 plan lint': lintFound(
+                PROBE_LOG_SHOWS,
                 UI_COPY_TITLED,
                 COMMENTS_NOT_COPIED,
                 QUOTED_HOUSE_RULE,
                 QUOTED_REPO_DOC_AND_RULE,
+                CITED_LOG_TEXT,
                 GREP_CHECK,
                 JQ_CHECK,
                 FENCED_CHECK,
@@ -4661,16 +4992,28 @@ describe('increment-build-loop', () => {
           const run = await runFrom(null)
 
           expect(
-            run.agents.map((entry) => entry.options.label).slice(0, 4)
-          ).toEqual(['workspace', 'preflight', ACQUIRE_LABEL, 'inc-900 start'])
+            run.agents.map((entry) => entry.options.label).slice(0, 5)
+          ).toEqual([
+            'workspace',
+            'preflight',
+            ACQUIRE_LABEL,
+            TICKET_CLAIM_LABEL,
+            'inc-900 start'
+          ])
         })
 
-        test('tells the lease taker to start the stack from local source under the run’s holder', async () => {
+        test('tells the lease taker to start the stack from local source under the run’s holder, for the backlog’s own domains', async () => {
           const run = await runFrom(null)
 
           expect(promptOf(run, ACQUIRE_LABEL)).toContain(
-            `\`tim docker lease acquire --holder "${RUN_ID}" --mode dev --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease\``
+            `\`tim docker lease acquire --holder "${RUN_ID}" --mode dev --workspace ~/ws --for-workarea shared/args-fixture --e2e local --next-row --json --logs ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease\``
           )
+        })
+
+        test('tells the lease taker the run’s own --e2e mode, so a targeted run starts fewer services', async () => {
+          const run = await runFromWithArgs({ e2e: 'targeted' }, null)
+
+          expect(promptOf(run, ACQUIRE_LABEL)).toContain('--e2e targeted')
         })
 
         test('lets only the lease taker and the releaser run a lease command', async () => {
@@ -4747,8 +5090,11 @@ describe('increment-build-loop', () => {
             result: {
               increments: [],
               reviewChecks: [],
+              signedOffChecks: [],
               specChecks: [],
               refutedFindings: [],
+              notOurs: [],
+              ticketClaim: null,
               stopped: {
                 reason: 'stack-held',
                 detail:
@@ -4766,7 +5112,7 @@ describe('increment-build-loop', () => {
               refused: false,
               holder: null,
               summary:
-                'The workspace stack did not come up (run-stack.sh exited 1).'
+                'The workspace stack did not come up (tim docker dev exited 1).'
             }
           })
 
@@ -4777,7 +5123,7 @@ describe('increment-build-loop', () => {
             stopped: {
               reason: 'stack-failed',
               detail:
-                'the run could not take the workspace stack, so it built nothing. The workspace stack did not come up (run-stack.sh exited 1).'
+                'the run could not take the workspace stack, so it built nothing. The workspace stack did not come up (tim docker dev exited 1).'
             },
             labels: ['workspace', 'preflight', ACQUIRE_LABEL, RELEASE_LABEL]
           })
@@ -4899,14 +5245,6 @@ describe('increment-build-loop', () => {
         })
 
       const labels = (run) => stageLabels(run)
-
-      test('checks every repo is on the branch before land', async () => {
-        const run = await runToFailedLand()
-
-        expect(labels(run).indexOf('inc-900 branch-guard:land')).toBe(
-          labels(run).indexOf('inc-900 land') - 1
-        )
-      })
 
       test('tells the branch guard which branch every repo must be on', async () => {
         const run = await runToFailedLand()
@@ -5119,8 +5457,11 @@ describe('increment-build-loop', () => {
           expect(run.result).toEqual({
             increments: [],
             reviewChecks: [],
+            signedOffChecks: [],
             specChecks: [],
             refutedFindings: [],
+            notOurs: [],
+            ticketClaim: CLAIMED_RESULT,
             stopped: {
               reason: 'no-buildable',
               detail: 'tim build start found nothing buildable in the backlog'
@@ -5233,9 +5574,9 @@ describe('increment-build-loop', () => {
             ]
           })
 
-          expect(run.result.increments.length).toBe(10)
+          expect(run.result.increments.length).toBe(9)
           expect(run.result.stopped.detail).toContain(
-            'at up to 97 agents per increment on claude'
+            'at up to 100 agents per increment on claude'
           )
         })
 
@@ -5292,6 +5633,20 @@ describe('increment-build-loop', () => {
                   notes
                 })
 
+          // The spec diff runs on every theme check, so a test about something
+          // else still needs an answer from it: one that read the range and
+          // found the theme touched no scenario.
+          const TOUCHED_NOTHING = {
+            exitCode: 0,
+            stdout: JSON.stringify({
+              ok: true,
+              touched: [],
+              skipped: [],
+              resolvedNone: false,
+              errors: []
+            })
+          }
+
           const runThemed = ({ status, specCheck, notes }) =>
             runLoop(scriptPath, {
               args: { ...BASE_ARGS, increments: null, stopAfter: 1 },
@@ -5303,7 +5658,8 @@ describe('increment-build-loop', () => {
               ],
               themes: {
                 'inc-901 theme': status,
-                [SPEC_CHECK_LABEL]: specCheck
+                [SPEC_CHECK_LABEL]: specCheck,
+                [`spec diff:${THEME}`]: TOUCHED_NOTHING
               }
             })
 
@@ -5540,15 +5896,19 @@ describe('increment-build-loop', () => {
           })
 
           const SPEC_DIFF_LABEL = `spec diff:${THEME}`
-          const THEME_COMMITS = ['abc1234', 'def5678']
           const COMMITTED = themeStatus({
             rows: 2,
-            otherRepos: ['frontend'],
-            commits: THEME_COMMITS
+            otherRepos: ['frontend']
           })
-          const specDiff = (touched, skipped = []) => ({
+          const specDiff = (touched, skipped = [], resolvedNone = false) => ({
             exitCode: 0,
-            stdout: JSON.stringify({ ok: true, touched, skipped, errors: [] })
+            stdout: JSON.stringify({
+              ok: true,
+              touched,
+              skipped,
+              resolvedNone,
+              errors: []
+            })
           })
           const UNPROVEN = {
             ...CLEAN,
@@ -5588,15 +5948,36 @@ describe('increment-build-loop', () => {
             })
           })
 
-          test('asks tim spec diff which scenarios every row commit of the theme touched', async () => {
+          test("asks tim spec diff for the workspace's own range, the one repo openspec lives in", async () => {
             const run = await runWithDiff({
               specCheck: UNPROVEN,
               diff: specDiff(['SCN-ORIGIN-009-A'])
             })
 
             expect(promptOf(run, SPEC_DIFF_LABEL)).toContain(
-              '`tim spec diff --commit abc1234 --commit def5678 --workspace ~/ws --json > ~/ws/workareas/shared/args-fixture/logs/spec-check-origin-pages-all-diff.json 2>&1`'
+              '`tim spec diff --range origin/main...HEAD --workspace ~/ws --json > ~/ws/workareas/shared/args-fixture/logs/spec-check-origin-pages-all-diff.json 2>&1`'
             )
+          })
+
+          test('never asks tim spec diff about a row commit, which belongs to a service repo it cannot read', async () => {
+            const run = await runWithDiff({
+              specCheck: UNPROVEN,
+              diff: specDiff(['SCN-ORIGIN-009-A'])
+            })
+
+            expect(promptOf(run, SPEC_DIFF_LABEL)).not.toContain('--commit')
+          })
+
+          test('counts every unproven scenario when the diff resolved nothing, rather than reading it as a theme that touched none', async () => {
+            const run = await runWithDiff({
+              specCheck: UNPROVEN,
+              diff: specDiff([], [{ commit: 'origin/main...HEAD' }], true)
+            })
+
+            expect(run.result.specChecks[0].problems).toEqual([
+              'tim spec diff could not read origin/main...HEAD in the workspace repo (origin/main...HEAD), so it examined nothing, so every unproven scenario counts',
+              '2 scenario(s) under live-animals/ that no test proves: SCN-ORIGIN-009-A, SCN-OLD-001-A (~/ws/workareas/shared/args-fixture/logs/spec-check-origin-pages-live-animals-gaps.json)'
+            ])
           })
 
           test('lists unproven scenarios that predate the theme without stopping', async () => {
@@ -5619,7 +6000,7 @@ describe('increment-build-loop', () => {
                     scenarios: ['SCN-ORIGIN-009-A', 'SCN-OLD-001-A']
                   }
                 ],
-                commitsNotFound: ['def5678']
+                specDiffUnread: ['def5678']
               }
             })
           })
@@ -5628,7 +6009,7 @@ describe('increment-build-loop', () => {
             const run = await runWithDiff({ specCheck: UNPROVEN, diff: null })
 
             expect(run.result.specChecks[0].problems).toEqual([
-              "the run could not read which scenarios the theme's commits added or re-proved (tim spec diff), so every unproven scenario counts",
+              'the run could not read which scenarios the theme added or re-proved (tim spec diff), so every unproven scenario counts',
               '2 scenario(s) under live-animals/ that no test proves: SCN-ORIGIN-009-A, SCN-OLD-001-A (~/ws/workareas/shared/args-fixture/logs/spec-check-origin-pages-live-animals-gaps.json)'
             ])
           })
@@ -5764,7 +6145,8 @@ describe('increment-build-loop', () => {
                 get 'inc-901 theme'() {
                   return readings.shift()
                 },
-                [SPEC_CHECK_LABEL]: CLEAN
+                [SPEC_CHECK_LABEL]: CLEAN,
+                [`spec diff:${THEME}`]: TOUCHED_NOTHING
               }
             })
 
@@ -6188,6 +6570,155 @@ describe('increment-build-loop', () => {
     expect(run.agents).toEqual([])
   })
 
+  describe('claiming the run’s ticket', () => {
+    const NOTHING_TO_BUILD = startAnswer(
+      startedResult({ id: null, ...NOTHING_STARTED })
+    )
+    const BRANCH_RUN_ARGS = {
+      ...BASE_ARGS,
+      lifecycle: 'branch',
+      e2e: 'ci',
+      jiraProject: null,
+      epic: null,
+      jiraInDevStatus: null,
+      jiraDoneStatus: null,
+      jiraBoard: null,
+      requireApproval: null,
+      approvalWaitMinutes: null
+    }
+
+    const runFull = (claim) =>
+      runLoop(scriptPath, {
+        args: { ...BASE_ARGS, e2e: 'ci' },
+        claim,
+        answers: [
+          WORKSPACE_ANSWER,
+          { ok: true, summary: '1' },
+          NOTHING_TO_BUILD
+        ]
+      })
+
+    const runOnBranch = (branch) =>
+      runLoop(scriptPath, {
+        args: { ...BRANCH_RUN_ARGS, branch },
+        answers: [WORKSPACE_ANSWER, { ok: true, summary: '1' }]
+      })
+
+    const claimPrompts = (run) =>
+      run.agents
+        .filter(({ options }) => options.label === TICKET_CLAIM_LABEL)
+        .map(({ prompt }) => prompt)
+
+    test('assigns the epic to the runner and moves it onto the configured board before the first row starts', async () => {
+      const run = await runFull()
+      const [prompt] = claimPrompts(run)
+
+      expect({
+        order: run.agents.map(({ options }) => options.label),
+        assigns: prompt.includes(
+          '`tim jira assign EUDPA-1 me --confirm --workspace ~/ws --json`'
+        ),
+        moves: prompt.includes(
+          '`tim jira move-to-board EUDPA-1 --board 13780 --confirm --workspace ~/ws --json`'
+        ),
+        claim: run.result.ticketClaim
+      }).toEqual({
+        order: ['workspace', 'preflight', TICKET_CLAIM_LABEL, 'inc-900 start'],
+        assigns: true,
+        moves: true,
+        claim: CLAIMED_RESULT
+      })
+    })
+
+    test('reports what tim did for each step', async () => {
+      const run = await runFull({
+        assign: timEnvelope({ mode: 'assigned', key: 'EUDPA-1' }),
+        moveToBoard: timEnvelope({ mode: 'moved', key: 'EUDPA-1' })
+      })
+
+      expect({
+        claim: run.result.ticketClaim,
+        logged: run.logs.includes(
+          'increment-build-loop: EUDPA-1, from config.epic: assignee assigned, board moved'
+        )
+      }).toEqual({
+        claim: {
+          key: 'EUDPA-1',
+          assign: 'assigned',
+          moveToBoard: 'moved',
+          problems: []
+        },
+        logged: true
+      })
+    })
+
+    test('reports a failed claim and carries on with the run', async () => {
+      const run = await runFull({
+        assign: {
+          exitCode: 2,
+          stdout: JSON.stringify({
+            ok: false,
+            schema_version: 1,
+            tim_version: '0.0.0',
+            errors: [
+              {
+                code: 'AUTH',
+                message:
+                  'Set JIRA_USER and JIRA_TOKEN to authenticate with Jira.'
+              }
+            ]
+          })
+        },
+        moveToBoard: { exitCode: 1, stdout: 'Killed' }
+      })
+
+      expect({
+        claim: run.result.ticketClaim,
+        stopped: run.result.stopped.reason,
+        logged: run.logs.some((line) =>
+          line.startsWith('increment-build-loop: COULD NOT CLAIM EUDPA-1')
+        )
+      }).toEqual({
+        claim: {
+          key: 'EUDPA-1',
+          assign: null,
+          moveToBoard: null,
+          problems: [
+            'assigning EUDPA-1 to you failed: Set JIRA_USER and JIRA_TOKEN to authenticate with Jira.',
+            'moving EUDPA-1 onto the board failed: printed no JSON (exit 1): Killed'
+          ]
+        },
+        stopped: 'no-buildable',
+        logged: true
+      })
+    })
+
+    test('claims the ticket a branch run’s branch name carries, on the workspace’s own board', async () => {
+      const run = await runOnBranch('feat/EUDPA-696-overview-and-review')
+      const [prompt] = claimPrompts(run)
+
+      expect({
+        assigns: prompt.includes(
+          '`tim jira assign EUDPA-696 me --confirm --workspace ~/ws --json`'
+        ),
+        moves: prompt.includes(
+          '`tim jira move-to-board EUDPA-696 --confirm --workspace ~/ws --json`'
+        )
+      }).toEqual({ assigns: true, moves: true })
+    })
+
+    test('claims nothing on a branch whose name carries no Jira key', async () => {
+      const run = await runOnBranch('feat/NO_JIRA-frontend-alignment')
+
+      expect({
+        claims: claimPrompts(run).length,
+        logged: run.logs.includes(
+          'increment-build-loop: no ticket to claim — the branch name feat/NO_JIRA-frontend-alignment names no Jira key'
+        )
+      }).toEqual({ claims: 0, logged: true })
+    })
+  })
+
   describe('under the branch lifecycle', () => {
     const WORKING_BRANCH = 'feat/NO_JIRA-frontend-alignment'
     const repo = (name) => ({
@@ -6268,7 +6799,7 @@ describe('increment-build-loop', () => {
         })
 
         expect(run.error.message).toBe(
-          'increment-build-loop: lifecycle "branch" makes no Jira call and merges nothing, so epic, requireApproval must be null — got epic="EUDPA-1", requireApproval=false'
+          'increment-build-loop: lifecycle "branch" raises no ticket and merges nothing, so epic, requireApproval must be null — got epic="EUDPA-1", requireApproval=false'
         )
         expect(run.agents).toEqual([])
       })
@@ -6327,6 +6858,13 @@ describe('increment-build-loop', () => {
         gatePhases: ['unit', 'fit']
       }
       const BASELINE = { ok: true, green: true, rungs: [], summary: 'green' }
+      // The main sync runs before every branch-lifecycle baseline, so a test
+      // about anything else still needs an answer from it.
+      const MAIN_SYNC = {
+        ok: true,
+        repos: [{ repo: 'frontend', outcome: 'already-in' }],
+        summary: 'every repo already holds origin/main'
+      }
       const PLAN = {
         ok: true,
         summary: 'Resolve the one conflict.',
@@ -6435,6 +6973,7 @@ describe('increment-build-loop', () => {
           workspace: WORKSPACE_ANSWER,
           preflight: { ok: true, summary: '1' },
           'inc-900 branch': ROW,
+          'inc-900 main sync': MAIN_SYNC,
           'inc-900 baseline': BASELINE,
           'inc-900 plan': PLAN,
           'inc-900 implement': IMPLEMENTED,
@@ -6675,6 +7214,104 @@ describe('increment-build-loop', () => {
           ...reviewedAndLanded
         )
 
+      describe('the main sync before the baseline', () => {
+        const runSync = (sync) =>
+          runLoop(scriptPath, {
+            args: BRANCH_ARGS,
+            answers: [
+              WORKSPACE_ANSWER,
+              { ok: true, summary: '1' },
+              MERGE_ROW,
+              BASELINE,
+              PLAN,
+              MERGE_STARTED,
+              ...reviewedAndLanded,
+              FOUND,
+              CI_GREEN,
+              MARKED_DONE,
+              NO_GATE
+            ],
+            sync
+          })
+
+        test('brings main into every repo and the workspace before the baseline reads them', async () => {
+          const run = await runSync({})
+          const prompt = promptOf(run, 'inc-900 main sync')
+
+          expect(prompt).toContain('merge --no-ff origin/main')
+          expect(prompt).toContain('~/ws/repos/trade-imports-ins-frontend')
+          expect(prompt).toContain('workspace (`~/ws`)')
+          expect(labelsOf(run).indexOf('inc-900 main sync')).toBeLessThan(
+            labelsOf(run).indexOf('inc-900 baseline')
+          )
+        })
+
+        test('stops the row at sync-failed rather than building on a repo it could not sync', async () => {
+          const run = await runSync({
+            default: {
+              ok: false,
+              repos: [
+                { repo: 'frontend', outcome: 'failed', reason: 'dirty tree' }
+              ],
+              summary: 'frontend is dirty'
+            }
+          })
+
+          expect(run.result.stopped).toEqual({
+            reason: 'sync-failed',
+            detail: 'inc-900: frontend is dirty'
+          })
+          expect(labelsOf(run)).not.toContain('inc-900 baseline')
+          expect(labelsOf(run)).not.toContain('inc-900 pr')
+        })
+
+        test('logs every resolution it made, so a reviewer reads what it took and why', async () => {
+          const run = await runSync({
+            default: {
+              ok: true,
+              repos: [
+                {
+                  repo: 'frontend',
+                  outcome: 'merged-after-conflicts',
+                  commit: 'abc1234',
+                  conflicted: ['audit-ci.jsonc'],
+                  resolutions: [
+                    {
+                      path: 'audit-ci.jsonc',
+                      took: 'main',
+                      why: "main's entry carries the owner and the 2026-11-25 expiry; the branch's predates it"
+                    }
+                  ],
+                  proof: 'npm test — 120 passed'
+                }
+              ],
+              summary: 'frontend merged after one conflict'
+            }
+          })
+
+          expect(run.logs).toContain(
+            "inc-900: main sync resolved frontend:audit-ci.jsonc — took main: main's entry carries the owner and the 2026-11-25 expiry; the branch's predates it"
+          )
+        })
+
+        test('says so when the merge changed the loop’s own script, because this run is the old one', async () => {
+          const run = await runSync({
+            default: {
+              ok: true,
+              repos: [{ repo: 'workspace', outcome: 'merged-clean' }],
+              loopScriptChanged: true,
+              summary: 'workspace merged'
+            }
+          })
+
+          expect(
+            run.logs.some((line) =>
+              line.includes("main sync changed the build loop's own script")
+            )
+          ).toBe(true)
+        })
+      })
+
       test('raises no ticket, checks the branch, and merges nothing', async () => {
         const run = await runMergeRow(FOUND, CI_GREEN, MARKED_DONE, NO_GATE)
 
@@ -6682,6 +7319,7 @@ describe('increment-build-loop', () => {
           'workspace',
           'preflight',
           'inc-900 branch',
+          'inc-900 main sync',
           'inc-900 baseline',
           'inc-900 plan',
           'inc-900 plan lint',
@@ -6705,9 +7343,7 @@ describe('increment-build-loop', () => {
       test('makes no Jira call in any stage', async () => {
         const run = await runMergeRow(FOUND, CI_GREEN, MARKED_DONE, NO_GATE)
         const jiraCallers = run.agents
-          .filter(({ prompt }) =>
-            /tools\/jira|move-to-board|transition-ticket|tim jira/.test(prompt)
-          )
+          .filter(({ prompt }) => /tim jira/.test(prompt))
           .map(({ options }) => options.label)
 
         expect(jiraCallers).toEqual([])
@@ -6940,6 +7576,37 @@ describe('increment-build-loop', () => {
         )
       })
 
+      test('requires the branch stage to report the attempt beside the stage it resumes at', async () => {
+        const { schema } = optionsOf(
+          await runResumed('ladder'),
+          'inc-900 branch'
+        )
+
+        expect({
+          required: schema.required.includes('attempt'),
+          allowsNull: schema.properties.attempt.type
+        }).toEqual({ required: true, allowsNull: ['object', 'null'] })
+      })
+
+      test('builds from the top when the branch stage names a resume stage but carries no attempt', async () => {
+        const run = await runBranch(
+          {},
+          { ...ROW, resumeAt: 'ladder' },
+          BASELINE,
+          PLAN,
+          ...AFTER_RESTORE.implement
+        )
+
+        expect({
+          status: run.status,
+          planned: labelsOf(run).includes('inc-900 plan'),
+          restored: labelsOf(run).includes('inc-900 restore')
+        }).toEqual({ status: 'returned', planned: true, restored: false })
+        expect(run.logs).toContain(
+          'inc-900: resuming at ladder needs an attempt record, and none came back — building it from the top'
+        )
+      })
+
       test('sends restored work that will not go green to the implementor, not to the reviewers', async () => {
         const run = await runResumed('ladder', {
           restored: { ...RESTORED, green: false },
@@ -7091,8 +7758,8 @@ describe('increment-build-loop', () => {
 
         expect(prompt).toContain(
           [
-            `   1. \`tim build gate shared/args-fixture --phase unit --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
-            `   2. \`tim build gate shared/args-fixture --phase fit --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
+            `   1. \`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
+            `   2. \`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
             '   Stop after the first one that comes back red'
           ].join('\n')
         )
@@ -7108,11 +7775,59 @@ describe('increment-build-loop', () => {
         )
       })
 
+      test('tells the gate to leave e2e to CI when the pull requests prove it', async () => {
+        const run = await runBranch({ e2e: 'ci' }, MERGE_ROW)
+
+        expect(promptOf(run, 'inc-900 baseline')).toContain(
+          `\`tim build gate shared/args-fixture --phase unit --e2e ci --workspace ~/ws --json`
+        )
+      })
+
       test('leaves the baseline no pull-request evidence step when e2e is proved locally', async () => {
         const run = await runBranch({ e2e: 'local' }, MERGE_ROW)
 
         expect(promptOf(run, 'inc-900 baseline')).not.toContain(
           'THE E2E EVIDENCE IS'
+        )
+      })
+
+      test('runs no gate at all when the baseline comes from the pull requests', async () => {
+        const run = await runBranch({ e2e: 'targeted' }, MERGE_ROW)
+        const prompt = promptOf(run, 'inc-900 baseline')
+
+        expect({
+          anyGateCommand: prompt.includes('tim build gate shared/'),
+          wholeGate: prompt.includes('--phase all'),
+          unit: prompt.includes('--phase unit')
+        }).toEqual({ anyGateCommand: false, wholeGate: false, unit: false })
+      })
+
+      test('gives the pull-request baseline the watcher’s own check reading, not a shorter copy', async () => {
+        const run = await runBranch({ e2e: 'targeted' }, MERGE_ROW)
+        const prompt = promptOf(run, 'inc-900 baseline')
+
+        expect(prompt).toContain('WAIT ON ITS CHECKS, then read their verdict')
+        expect(prompt).toContain('A STALE ROLLUP IS NOT A FAILURE')
+        expect(prompt).toContain('no checks reported')
+      })
+
+      test('does not redden the next row’s baseline for a failure an earlier row recorded as the base’s', async () => {
+        const run = await runBranch({ e2e: 'targeted' }, MERGE_ROW)
+        const prompt = promptOf(run, 'inc-900 baseline')
+
+        expect(prompt).toContain('WHOSE FAILURE IS IT?')
+        expect(prompt).toContain(
+          'an earlier row of this very run may\n   already have left it red for exactly that reason'
+        )
+      })
+
+      test('asks the pull-request baseline only for the repos the row builds', async () => {
+        const run = await runBranch({ e2e: 'targeted' }, MERGE_ROW)
+        const prompt = promptOf(run, 'inc-900 baseline')
+
+        expect(prompt).toContain('tests (DEFRA/trade-imports-ins-tests)')
+        expect(prompt).not.toContain(
+          'frontend (DEFRA/trade-imports-animals-frontend)'
         )
       })
 
@@ -7258,6 +7973,32 @@ describe('increment-build-loop', () => {
         )
       })
 
+      // Twice now a prompt has asked an agent for a field its own schema
+      // refused under additionalProperties:false — `phase: "ci"`, then
+      // notOurs/onlyNotOurs — and each slipped past a read of the diff. This
+      // closes the class: no agent may be told to report a field its schema
+      // does not declare.
+      test('asks no agent for a whose-failure field its schema would refuse', async () => {
+        const run = await runMergeRow(FOUND, null)
+
+        const asked = run.agents
+          .filter(({ prompt }) => prompt.includes('report it in notOurs[]'))
+          .map(({ options }) => ({
+            label: options.label,
+            notOurs: Boolean(options.schema?.properties?.notOurs),
+            onlyNotOurs: Boolean(options.schema?.properties?.onlyNotOurs)
+          }))
+
+        expect(asked.length).toBeGreaterThan(0)
+        for (const agent of asked) {
+          expect(agent).toEqual({
+            label: agent.label,
+            notOurs: true,
+            onlyNotOurs: true
+          })
+        }
+      })
+
       test('reads mergeability before it waits on the checks', async () => {
         const prompt = promptOf(
           await runMergeRow(FOUND, null),
@@ -7267,7 +8008,7 @@ describe('increment-build-loop', () => {
         expect(
           prompt.indexOf('gh pr view <url> --json mergeable,mergeStateStatus')
         ).toBeLessThan(
-          prompt.indexOf('tools/github-actions/wait-for-pr-checks.sh')
+          prompt.indexOf('gh pr checks <number> --repo <owner/name> --watch')
         )
       })
 
@@ -7287,7 +8028,7 @@ describe('increment-build-loop', () => {
           ),
           capped: prompt.includes('at most 2 times per pr'),
           mixedIsStillRed: prompt.includes(
-            'Exit 1 with some lines marked stale is a real red'
+            '`SUMMARY: red` with some lines marked stale is a real red'
           ),
           keepsStaleOutOfFailures: prompt.includes(
             'Put only the checks NOT marked stale in failures[]'
@@ -7299,6 +8040,204 @@ describe('increment-build-loop', () => {
           capped: true,
           mixedIsStillRed: true,
           keepsStaleOutOfFailures: true
+        })
+      })
+
+      describe('the checks verdict the watcher reads', () => {
+        const recordedVerdicts = JSON.parse(
+          readFileSync(
+            join(
+              dirname(fileURLToPath(import.meta.url)),
+              '__fixtures__/pr-checks/bash-goldens.json'
+            ),
+            'utf8'
+          )
+        )
+        const verdictWordOfExit = {
+          0: 'green',
+          1: 'red',
+          2: 'pending',
+          5: 'stale'
+        }
+        const listedChecksCases = Object.entries(recordedVerdicts).filter(
+          ([, recorded]) => recorded.checks
+        )
+
+        const verdictFilterIn = (prompt) =>
+          textBetween(
+            prompt,
+            "--json name,bucket,link,startedAt --jq '",
+            "' > "
+          )
+
+        const verdictOf = (filter, { checks, headCommittedAt }) =>
+          spawnSync(
+            'jq',
+            ['-r', filter.replace('HEAD_COMMITTED_AT', headCommittedAt)],
+            { input: JSON.stringify(checks), encoding: 'utf8' }
+          ).stdout
+
+        const summaryWordOf = (output) => output.match(/^SUMMARY: (\w+)/m)?.[1]
+
+        test.each(listedChecksCases)(
+          'gives the recorded decision for %s',
+          async (_, recorded) => {
+            const prompt = promptOf(
+              await runMergeRow(FOUND, null),
+              'inc-900 ci watch'
+            )
+
+            expect(
+              summaryWordOf(verdictOf(verdictFilterIn(prompt), recorded))
+            ).toBe(verdictWordOfExit[recorded.bash.exit])
+          }
+        )
+
+        test.each(
+          listedChecksCases.filter(([, recorded]) => recorded.bash.exit !== 2)
+        )('prints the recorded lines for %s', async (_, recorded) => {
+          const prompt = promptOf(
+            await runMergeRow(FOUND, null),
+            'inc-900 ci watch'
+          )
+
+          expect(verdictOf(verdictFilterIn(prompt), recorded)).toBe(
+            recorded.bash.stdout
+          )
+        })
+
+        test('says it is red while a check on the current head failed and others still run', async () => {
+          const prompt = promptOf(
+            await runMergeRow(FOUND, null),
+            'inc-900 ci watch'
+          )
+          const { red } = recordedVerdicts
+          const stillRunning = {
+            ...red,
+            checks: [...red.checks, { ...red.checks[0], bucket: 'pending' }]
+          }
+
+          expect(
+            summaryWordOf(verdictOf(verdictFilterIn(prompt), stillRunning))
+          ).toBe('red')
+        })
+
+        const watchCommandIn = (prompt) =>
+          textBetween(prompt, 'running this exactly:', 'Its exit code')
+            .trim()
+            .replace(/^`|`$/g, '')
+
+        const watchAgainstStubGh = (
+          prompt,
+          { reportsNoChecksFor, noChecksMessage }
+        ) => {
+          const dir = mkdtempSync(join(tmpdir(), 'pr-checks-watch-'))
+          const stubs = join(dir, 'bin')
+          mkdirSync(stubs)
+          mkdirSync(join(dir, 'logs'))
+          writeFileSync(
+            join(stubs, 'gh'),
+            [
+              '#!/bin/bash',
+              `calls=$(( $(cat "${dir}/calls" 2>/dev/null || echo 0) + 1 ))`,
+              `echo "$calls" > "${dir}/calls"`,
+              `if [ "$calls" -le ${reportsNoChecksFor} ]; then`,
+              `  echo "${noChecksMessage}" >&2`,
+              '  exit 1',
+              'fi',
+              'echo "build pass 1m https://github.com/DEFRA/x/actions/runs/1"'
+            ].join('\n')
+          )
+          writeFileSync(join(stubs, 'sleep'), '#!/bin/bash\n')
+          chmodSync(join(stubs, 'gh'), 0o755)
+          chmodSync(join(stubs, 'sleep'), 0o755)
+          const command = watchCommandIn(prompt)
+            .replaceAll('<number>', '42')
+            .replaceAll('<owner/name>', 'DEFRA/x')
+            .replaceAll('<repo>', 'x')
+            .replace(/\S*\/logs\//g, `${dir}/logs/`)
+          spawnSync('bash', ['-c', command], {
+            env: { ...process.env, PATH: `${stubs}:${process.env.PATH}` },
+            encoding: 'utf8'
+          })
+          return {
+            ghCalls: Number(readFileSync(join(dir, 'calls'), 'utf8')),
+            log: readFileSync(join(dir, 'logs', 'inc-900-ci-x.log'), 'utf8')
+          }
+        }
+
+        const noChecksMessages = [
+          "no checks reported on the 'feat/x' branch",
+          "No checks reported on the 'feat/x' branch"
+        ]
+
+        test.each(noChecksMessages)(
+          'watches again while gh reports "%s", then logs the checks that registered',
+          async (noChecksMessage) => {
+            const prompt = promptOf(
+              await runMergeRow(FOUND, null),
+              'inc-900 ci watch'
+            )
+
+            expect(
+              watchAgainstStubGh(prompt, {
+                reportsNoChecksFor: 2,
+                noChecksMessage
+              })
+            ).toEqual({
+              ghCalls: 3,
+              log: 'build pass 1m https://github.com/DEFRA/x/actions/runs/1\n'
+            })
+          }
+        )
+
+        test.each(noChecksMessages)(
+          'leaves "%s" in the log after five watches of a PR with no checks',
+          async (noChecksMessage) => {
+            const prompt = promptOf(
+              await runMergeRow(FOUND, null),
+              'inc-900 ci watch'
+            )
+
+            expect(
+              watchAgainstStubGh(prompt, {
+                reportsNoChecksFor: 99,
+                noChecksMessage
+              })
+            ).toEqual({
+              ghCalls: 5,
+              log: `${noChecksMessage}\n`
+            })
+          }
+        )
+
+        test('stops on a PR gh still reports no checks for, as no-checks', async () => {
+          const prompt = promptOf(
+            await runMergeRow(FOUND, null),
+            'inc-900 ci watch'
+          ).replace(/\s+/g, ' ')
+
+          expect({
+            readsTheWatchLog: prompt.includes(
+              'a log that STILL says "No checks reported" (in any case) after that loop means the PR has NO CHECKS'
+            ),
+            stopsAsNoChecks: prompt.includes(
+              'NO CHECKS at all: state "unresolved", blocked "no checks on <repo>", stopReason "no-checks"'
+            )
+          }).toEqual({ readsTheWatchLog: true, stopsAsNoChecks: true })
+        })
+
+        test('lets the watcher run the watch loop’s sleep in one call, in its guard rails and beside the loop', async () => {
+          const prompt = promptOf(
+            await runMergeRow(FOUND, null),
+            'inc-900 ci watch'
+          )
+
+          expect(watchLoopExceptionPlacesIn(prompt)).toEqual({
+            afterTheNoSleepRule: true,
+            rightBeforeTheWatchLoop: true,
+            timesStated: 2
+          })
         })
       })
 
@@ -7330,15 +8269,133 @@ describe('increment-build-loop', () => {
         })
       })
 
-      test('tells the CI fixer a re-run does not refresh a check another job posted', async () => {
+      const BASE_RED_SPEC = 'tests/animals/e2e/visual/review.visual.spec.ts'
+
+      const RED_ON_BASE = {
+        green: false,
+        onlyNotOurs: true,
+        notOurs: [
+          {
+            repo: 'tests',
+            spec: BASE_RED_SPEC,
+            evidence: 'https://github.com/x/actions/runs/1 failure'
+          }
+        ],
+        failures: ['tests e2e: review.visual.spec.ts'],
+        blocked: 'none',
+        summary: 'red on main too'
+      }
+
+      const NOTE_POSTED = { ok: true, summary: 'noted on every pull request' }
+
+      const runRedOnBase = () =>
+        runMergeRow(FOUND, RED_ON_BASE, NOTE_POSTED, MARKED_DONE, NO_GATE)
+
+      test('lands the row and ends the run without stopping, when every red thing is red on the base branch too', async () => {
+        const run = await runRedOnBase()
+
+        expect({
+          stopped: run.result.stopped.reason,
+          outcome: run.result.increments[0].outcome
+        }).toEqual({ stopped: 'count-reached', outcome: 'landed' })
+      })
+
+      test('spends no fix attempt on a failure no commit on this branch can clear', async () => {
+        const run = await runRedOnBase()
+
+        expect(labelsOf(run)).not.toContain('inc-900 ci fix 1')
+      })
+
+      test('notes on every pull request that the red belongs to the base branch', async () => {
+        const run = await runRedOnBase()
+        const note = run.agents.find(
+          (entry) => entry.options.label === 'inc-900 not-ours note'
+        )
+
+        expect(note.prompt).toContain(BASE_RED_SPEC)
+        expect(note.prompt).toContain(
+          'red here and red the same way on the base branch'
+        )
+      })
+
+      test('returns the base branch’s failures for the handover to report', async () => {
+        const run = await runRedOnBase()
+
+        expect(run.result.notOurs).toEqual([
+          {
+            id: 'inc-900',
+            prs: ['https://github.com/DEFRA/trade-imports-ins-tests/pull/227'],
+            notOurs: [expect.objectContaining({ spec: BASE_RED_SPEC })]
+          }
+        ])
+      })
+
+      test('records on the landed row that the red was the base branch’s, not the row’s', async () => {
+        const run = await runRedOnBase()
+
+        expect(run.result.increments[0]).toMatchObject({
+          outcome: 'landed',
+          ci: expect.stringContaining('red on the base branch too')
+        })
+      })
+
+      const ciFixPrompt = async () => {
         const run = await runMergeRow(
           FOUND,
           { green: false, failures: ['lint'], summary: 'red' },
           null
         )
+        return promptOf(run, 'inc-900 ci fix 1')
+      }
 
-        expect(promptOf(run, 'inc-900 ci fix 1')).toContain(
+      const flattened = (text) => text.replace(/\s+/g, ' ')
+
+      test('tells the CI fixer a re-run does not refresh a check another job posted', async () => {
+        expect(await ciFixPrompt()).toContain(
           'Re-running a workflow does not refresh a check that another job posted'
+        )
+      })
+
+      test('has the branch CI fixer find out whether this branch broke it, before changing a line', async () => {
+        const prompt = await ciFixPrompt()
+
+        expect(prompt).toContain(
+          'FIND OUT WHETHER THIS BRANCH BROKE IT, BEFORE YOU CHANGE A LINE'
+        )
+        expect(prompt).toContain('--branch main --workflow')
+      })
+
+      test('refuses to let the branch CI fixer close a failure as pre-existing', async () => {
+        const prompt = flattened(await ciFixPrompt())
+
+        expect(prompt).toContain('THIS IS NOT A WAY TO CLOSE A FAILURE')
+        expect(prompt).toContain(
+          'the run stops so a person lands the fix on main'
+        )
+      })
+
+      test('has the branch CI fixer prove its fix by the failing spec files alone', async () => {
+        expect(flattened(await ciFixPrompt())).toContain(
+          'running THE FAILING SPEC FILES THEMSELVES, named after `--`, never a folder, a bare script or a `--grep` over a tag'
+        )
+      })
+
+      const watcherPrompt = async () =>
+        flattened(promptOf(await runMergeRow(FOUND, null), 'inc-900 ci watch'))
+
+      test('tells the branch watcher to check the half-taken base before it blames anything', async () => {
+        const prompt = await watcherPrompt()
+
+        expect(prompt).toContain('FIRST, THE HALF-TAKEN BASE')
+        expect(prompt).toContain('rev-list --count HEAD..origin/main')
+        expect(prompt).toContain(
+          'put NOTHING in notOurs[], and set onlyNotOurs false'
+        )
+      })
+
+      test('tells the branch watcher one failure of its own keeps onlyNotOurs false', async () => {
+        expect(await watcherPrompt()).toContain(
+          "A single failure of this branch's makes it false, however many of main's sit beside it"
         )
       })
 
@@ -7610,6 +8667,27 @@ describe('increment-build-loop', () => {
           )
         })
 
+        test('names a repo’s siblings to its theme reviewer, so a rule another repo owns and this one copies is reachable', async () => {
+          const prompt = promptOf(await runTheme(), 'inc-900 theme review:ins')
+
+          expect(prompt).toContain("A COPY OF ANOTHER REPO'S RULE")
+          expect(prompt).toContain('~/ws/repos/trade-imports-animals-frontend')
+          expect(prompt).toContain('~/ws/repos/trade-imports-plants-frontend')
+          expect(prompt).not.toContain(
+            '(~/ws/repos/trade-imports-ins-frontend,'
+          )
+        })
+
+        test('lets the theme CI watcher run the watch loop’s sleep in one call, in its guard rails and beside the loop', async () => {
+          const prompt = promptOf(await runTheme(), 'inc-900 theme ci watch')
+
+          expect(watchLoopExceptionPlacesIn(prompt)).toEqual({
+            afterTheNoSleepRule: true,
+            rightBeforeTheWatchLoop: true,
+            timesStated: 2
+          })
+        })
+
         const THEME_STYLE_LABELS = [
           'inc-900 theme style:ins',
           'inc-900 theme style:animals',
@@ -7874,6 +8952,187 @@ describe('increment-build-loop', () => {
           })
         })
 
+        describe('the signed-off check of the whole theme', () => {
+          const THEME_TRIPPED = {
+            ok: true,
+            exitCode: 3,
+            changes: 1,
+            summary: 'test-edited SCN-AUTH-001-A ins/sign-in'
+          }
+          const WORKSPACE_PR = `https://github.com/DEFRA/trade-imports-workspace/pull/258`
+          const THEME_HELD = {
+            ok: true,
+            drafted: [
+              WORKSPACE_PR,
+              'https://github.com/DEFRA/trade-imports-ins-tests/pull/227'
+            ],
+            problems: [],
+            summary: 'drafted and commented'
+          }
+          const runThemeSignedOff = (signedOff, overrides = {}) =>
+            runLoop(scriptPath, {
+              args: BRANCH_ARGS,
+              answers: (prompt, { label }) => {
+                const answers = { ...ROW_ANSWERS, ...overrides }
+                if (Object.hasOwn(answers, label)) return answers[label]
+                return isReviewer(label) ? NO_FINDINGS : null
+              },
+              themes: { 'inc-900 theme': THEME_BUILT },
+              signedOff
+            })
+          const RED_THEME_LADDER = {
+            'inc-900 theme ladder': {
+              green: false,
+              ran: ['tests lint'],
+              failures: ['tests lint: red'],
+              summary: 'red'
+            },
+            'inc-900 preserve': { ok: true, summary: 'patches saved' }
+          }
+
+          test('runs no signed-off check on a row, only one on the theme after its engineering review', async () => {
+            const labels = labelsOf(await runThemeSignedOff({}))
+
+            expect({
+              rowCheck: labels.includes('inc-900 signed off'),
+              afterReview: labels.slice(
+                labels.indexOf('inc-900 theme ci watch') + 1
+              )
+            }).toEqual({
+              rowCheck: false,
+              afterReview: ['inc-900 theme signed off']
+            })
+          })
+
+          test('compares the workspace and every repo on the branch with main, each checked to be on the branch', async () => {
+            const prompt = promptOf(
+              await runThemeSignedOff({}),
+              'inc-900 theme signed off'
+            )
+
+            expect({
+              range: prompt.includes(
+                'tim spec diff --signed-off --range origin/main...HEAD --repo'
+              ),
+              base: prompt.includes(
+                '--base origin/main --workspace ~/ws --json > ~/ws/workareas/shared/args-fixture/logs/theme-origin-pages-signed-off.json'
+              ),
+              workspaceOnBranch: prompt.includes(
+                `\`git -C ~/ws fetch origin main\`, then \`git -C ~/ws rev-parse --abbrev-ref HEAD\` must print \`${WORKING_BRANCH}\``
+              )
+            }).toEqual({ range: true, base: true, workspaceOnBranch: true })
+          })
+
+          test('still checks the theme when its engineering review stopped the run', async () => {
+            const run = await runThemeSignedOff({}, RED_THEME_LADDER)
+
+            expect({
+              stopped: run.result.stopped.reason,
+              checked: run.result.signedOffChecks
+            }).toEqual({
+              stopped: 'theme-review-red',
+              checked: [
+                { after: 'inc-900', theme: THEME, outcome: 'signed-off-clean' }
+              ]
+            })
+          })
+
+          test('turns nothing into a draft when the theme changes nothing signed off', async () => {
+            const run = await runThemeSignedOff({})
+
+            expect(labelsOf(run)).not.toContain('inc-900 theme signed-off hold')
+          })
+
+          test('drafts and comments on every open pull request on the branch, the workspace one included, and never un-drafts one', async () => {
+            const prompt = promptOf(
+              await runThemeSignedOff({
+                'inc-900 theme signed off': THEME_TRIPPED,
+                'inc-900 theme signed-off hold': THEME_HELD
+              }),
+              'inc-900 theme signed-off hold'
+            )
+
+            expect({
+              workspacePrs: prompt.includes(
+                `\`gh pr list --repo <ghRepo> --head ${WORKING_BRANCH} --state open --json number,url,isDraft\``
+              ),
+              workspaceRepo: prompt.includes('DEFRA/trade-imports-workspace'),
+              drafts: prompt.includes(
+                'when it is not a draft yet, `gh pr ready <url> --undo`'
+              ),
+              comments: prompt.includes(
+                '`gh pr comment <url> --body-file ~/ws/workareas/shared/args-fixture/logs/theme-origin-pages-signed-off-comment.md`'
+              ),
+              neverUndrafts: prompt.includes('Never take one out of draft'),
+              jira: /tim jira/.test(prompt)
+            }).toEqual({
+              workspacePrs: true,
+              workspaceRepo: true,
+              drafts: true,
+              comments: true,
+              neverUndrafts: true,
+              jira: false
+            })
+          })
+
+          test('records the drafted pull requests and the ticket draft without stopping the run', async () => {
+            const clean = await runThemeSignedOff({})
+            const tripped = await runThemeSignedOff({
+              'inc-900 theme signed off': THEME_TRIPPED,
+              'inc-900 theme signed-off hold': THEME_HELD
+            })
+
+            expect({
+              stopped: tripped.result.stopped.reason,
+              checked: tripped.result.signedOffChecks
+            }).toEqual({
+              stopped: clean.result.stopped.reason,
+              checked: [
+                {
+                  after: 'inc-900',
+                  theme: THEME,
+                  outcome: 'signed-off-changes',
+                  changes: 1,
+                  detail: 'test-edited SCN-AUTH-001-A ins/sign-in',
+                  drafted: THEME_HELD.drafted,
+                  ticketDraft:
+                    '~/ws/workareas/shared/args-fixture/logs/theme-origin-pages-signed-off-ticket'
+                }
+              ]
+            })
+          })
+
+          test('records a check that could not run, drafts nothing and does not stop the run', async () => {
+            const clean = await runThemeSignedOff({})
+            const failed = await runThemeSignedOff({
+              'inc-900 theme signed off': {
+                ok: false,
+                changes: 0,
+                summary:
+                  "Can't find origin/main in repos/trade-imports-ins-tests."
+              }
+            })
+
+            expect({
+              stopped: failed.result.stopped.reason,
+              checked: failed.result.signedOffChecks,
+              held: labelsOf(failed).includes('inc-900 theme signed-off hold')
+            }).toEqual({
+              stopped: clean.result.stopped.reason,
+              checked: [
+                {
+                  after: 'inc-900',
+                  theme: THEME,
+                  outcome: 'signed-off-check-failed',
+                  detail:
+                    "Can't find origin/main in repos/trade-imports-ins-tests."
+                }
+              ],
+              held: false
+            })
+          })
+        })
+
         test('keeps room for one theme’s engineering review when it budgets agents', async () => {
           const STAGE_ANSWERS = {
             branch: ROW,
@@ -7908,9 +9167,9 @@ describe('increment-build-loop', () => {
             }
           })
 
-          expect(run.result.increments.length).toBe(13)
+          expect(run.result.increments.length).toBe(12)
           expect(run.result.stopped.detail).toContain(
-            "keeping 21 for a theme's engineering review"
+            "keeping 23 for a theme's engineering review"
           )
         })
 
@@ -8214,6 +9473,7 @@ describe('increment-build-loop', () => {
             'workspace',
             'preflight',
             'inc-900 branch',
+            'inc-900 main sync',
             'inc-900 baseline',
             'inc-900 plan',
             'inc-900 plan lint',
@@ -8537,6 +9797,7 @@ describe('increment-build-loop', () => {
           'inc-014 land',
           'inc-014 pr',
           'inc-014 ci watch',
+          'inc-014 signed off',
           'inc-014 merge',
           'inc-014 done',
           'inc-014 spec diff draft',
@@ -8609,13 +9870,11 @@ describe('increment-build-loop', () => {
           ),
           confirm: prompt.includes(
             '`tim jira ticket EUDPA-914 --workspace ~/ws --json`'
-          ),
-          shellScript: prompt.includes('tools/jira')
+          )
         }).toEqual({
           move: true,
           list: true,
-          confirm: true,
-          shellScript: false
+          confirm: true
         })
       })
 
@@ -9072,6 +10331,54 @@ describe('increment-build-loop', () => {
         })
       )
 
+    test('gates the merge on the workspace’s commits on the branch and the row’s repos, against the base branch', async () => {
+      const prompt = promptOf(await runFactory(), 'inc-020 signed off')
+
+      expect({
+        command: prompt.includes(
+          '`tim spec diff --signed-off --range origin/main...HEAD --repo trade-imports-performance-tests --base origin/main --workspace ~/ws --json'
+        ),
+        workspaceOnBranch: prompt.includes(
+          `\`git -C ~/ws fetch origin main\`, then \`git -C ~/ws rev-parse --abbrev-ref HEAD\` must print \`${WORK_BRANCH}\``
+        )
+      }).toEqual({ command: true, workspaceOnBranch: true })
+    })
+
+    test('checks the workspace’s commits on the branch when a row resumes from a preserved attempt', async () => {
+      const run = await runFactory(
+        {},
+        {
+          'inc-020 start': startedWith({
+            resumeAt: 'ladder',
+            attempt: {
+              stage: 'ladder',
+              reason: 'ladder-red',
+              at: '2026-10-30T11:00:00Z',
+              planReviewed: true,
+              work: { kind: 'wip', branch: WORK_BRANCH, sha: 'abc1234' }
+            }
+          }),
+          'inc-020 restore': {
+            restored: true,
+            green: true,
+            rungs: [],
+            changedFiles: CHANGED_FILES,
+            summary: 'the wip commit is at HEAD, unit and FIT green'
+          },
+          'inc-020 plan read': ANSWERS['inc-020 plan']
+        }
+      )
+
+      expect({
+        resumed:
+          labelsOf(run).includes('inc-020 restore') &&
+          !labelsOf(run).includes('inc-020 implement'),
+        range: promptOf(run, 'inc-020 signed off').includes(
+          '--range origin/main...HEAD'
+        )
+      }).toEqual({ resumed: true, range: true })
+    })
+
     describe('the spec diff comment on the ticket once a row lands', () => {
       const TICKETS = '~/ws/workareas/shared/args-fixture/tickets'
       const DRAFTED = {
@@ -9217,7 +10524,8 @@ describe('increment-build-loop', () => {
           mergeabilityBeforeChecks:
             prompt.indexOf(
               'gh pr view <url> --json mergeable,mergeStateStatus'
-            ) < prompt.indexOf('tools/github-actions/wait-for-pr-checks.sh'),
+            ) <
+            prompt.indexOf('gh pr checks <number> --repo <owner/name> --watch'),
           stopReason: prompt.includes('stopReason "pr-conflict"')
         }).toEqual({
           everyFirst: true,
@@ -9438,6 +10746,7 @@ describe('increment-build-loop', () => {
           'inc-020 workspace commit',
           'inc-020 pr',
           'inc-020 ci watch',
+          'inc-020 signed off',
           'inc-020 merge',
           'inc-020 done',
           'inc-020 workspace to base',
@@ -10082,6 +11391,323 @@ describe('increment-build-loop', () => {
     })
   })
 
+  describe('the signed-off merge gate, under the full lifecycle', () => {
+    const PR = {
+      repo: 'frontend',
+      url: 'https://github.com/DEFRA/trade-imports-animals-frontend/pull/9',
+      number: 9
+    }
+    const TRIPPED = {
+      ok: true,
+      held: false,
+      exitCode: 3,
+      changes: 2,
+      summary:
+        'changed SCN-ORIGIN-001-A plants/journey-pages/origin | test-edited SCN-ORIGIN-001-B plants/journey-pages/origin'
+    }
+    const RAISED = { ok: true, key: 'EUDPA-990', summary: 'raised' }
+    const HELD = {
+      ok: true,
+      drafted: [PR.url],
+      problems: [],
+      summary: 'drafted, commented and blocked'
+    }
+    const heldAt = (isDraft) => ({
+      ok: true,
+      held: true,
+      prs: [{ url: PR.url, state: 'OPEN', isDraft }],
+      summary: isDraft ? `${PR.url} is a draft` : 'none is a draft'
+    })
+
+    const answersFor = (id, overrides) => ({
+      [`${id} pr`]: { ok: true, prs: [PR], summary: 'one PR' },
+      [`${id} ci watch`]: { green: true, summary: 'green' },
+      [`${id} merge`]: {
+        green: true,
+        merged: [{ repo: 'frontend', sha: 'def5678' }],
+        summary: 'merged'
+      },
+      [`${id} done`]: { ok: true, summary: 'ticket moved to Done' },
+      [`${id} gate check`]: { ok: true, summary: 'no gate' },
+      ...overrides
+    })
+
+    const resumedAtCi = (id) =>
+      startAnswer(
+        startedResult({
+          id,
+          ticket: { ...startedResult().ticket, key: `EUDPA-${id.slice(4)}` },
+          repos: ['frontend'],
+          resumeAt: 'ci'
+        })
+      )
+
+    const runGate = (signedOff, overrides = {}) =>
+      runLoop(scriptPath, {
+        args: BASE_ARGS,
+        signedOff,
+        answers: (prompt, { label }) =>
+          ({
+            workspace: WORKSPACE_ANSWER,
+            preflight: { ok: true, summary: '1' },
+            'inc-900 start': resumedAtCi('inc-900'),
+            ...answersFor('inc-900', overrides)
+          })[label] ?? null
+      })
+
+    const runTwoRows = (signedOff) => {
+      const rows = [resumedAtCi('inc-901'), resumedAtCi('inc-902')]
+      return runLoop(scriptPath, {
+        args: { ...BASE_ARGS, increments: null, stopAfter: 1 },
+        signedOff,
+        answers: (prompt, { label }) => {
+          if (label === 'start next') return rows.shift() ?? null
+          return (
+            {
+              workspace: WORKSPACE_ANSWER,
+              preflight: { ok: true, summary: '1' },
+              ...answersFor('inc-901'),
+              ...answersFor('inc-902')
+            }[label] ?? null
+          )
+        }
+      })
+    }
+
+    const TRIP = {
+      'inc-900 signed off': TRIPPED,
+      'inc-900 signed-off ticket': RAISED,
+      'inc-900 signed-off hold': HELD
+    }
+
+    const afterCi = (run) =>
+      stageLabels(run).slice(stageLabels(run).indexOf('inc-900 ci watch') + 1)
+
+    test('runs once CI is green and, finding nothing, lets the row merge', async () => {
+      const run = await runGate({})
+
+      expect({
+        stages: afterCi(run).slice(0, 2),
+        outcome: run.result.increments[0].outcome
+      }).toEqual({
+        stages: ['inc-900 signed off', 'inc-900 merge'],
+        outcome: 'landed'
+      })
+    })
+
+    test('compares each of the row’s repos, on the row’s branch, with the base branch', async () => {
+      const prompt = promptOf(await runGate({}), 'inc-900 signed off')
+
+      expect({
+        command: prompt.includes(
+          '`tim spec diff --signed-off --repo trade-imports-animals-frontend --base origin/main --workspace ~/ws --json > ~/ws/workareas/shared/args-fixture/logs/inc-900-signed-off.json 2> ~/ws/workareas/shared/args-fixture/logs/inc-900-signed-off.err`'
+        ),
+        onBranch: prompt.includes(
+          '`git -C ~/ws/repos/trade-imports-animals-frontend fetch origin main`, then `git -C ~/ws/repos/trade-imports-animals-frontend rev-parse --abbrev-ref HEAD` must print `feat/EUDPA-900-fixture`'
+        ),
+        readsHold: prompt.includes('select(.signedOffHold == true)')
+      }).toEqual({ command: true, onBranch: true, readsHold: true })
+    })
+
+    test('holds a row that changes a signed-off scenario: ticket, drafts, blocked row, and no merge', async () => {
+      const run = await runGate(TRIP)
+
+      expect({
+        stages: afterCi(run),
+        increment: run.result.increments[0],
+        stopped: run.result.stopped.reason
+      }).toEqual({
+        stages: [
+          'inc-900 signed off',
+          'inc-900 signed-off ticket',
+          'inc-900 signed-off hold'
+        ],
+        increment: expect.objectContaining({
+          id: 'inc-900',
+          outcome: 'awaiting-signed-off-ruling',
+          signedOffTicket: 'EUDPA-990',
+          prs: [PR.url],
+          drafted: [PR.url]
+        }),
+        stopped: 'no-buildable'
+      })
+    })
+
+    test('raises the drafted ticket under the epic, related to the row’s own ticket, reusing a receipt first', async () => {
+      const prompt = promptOf(await runGate(TRIP), 'inc-900 signed-off ticket')
+      const receiptCheck = prompt.indexOf(
+        '`test -f ~/ws/workareas/shared/args-fixture/logs/inc-900-signed-off-ticket/ticket.created.json`'
+      )
+
+      expect({
+        manifest: prompt.includes(
+          '`{"schema":"tim-ticket/1","project":"EUDPA","type":"Task","summary":"<that summary, word for word>","descriptionFile":"description.txt","parent":"EUDPA-1","relates":["EUDPA-900"]}`'
+        ),
+        receiptCheckedFirst:
+          receiptCheck !== -1 &&
+          receiptCheck < prompt.indexOf('Dry run: `tim jira create')
+      }).toEqual({ manifest: true, receiptCheckedFirst: true })
+    })
+
+    test('drafts and comments on each pull request, blocks the row with the ticket, and marks each pull request held', async () => {
+      const prompt = promptOf(await runGate(TRIP), 'inc-900 signed-off hold')
+
+      expect({
+        drafts: prompt.includes(
+          'when it is not a draft yet, `gh pr ready <url> --undo`'
+        ),
+        comments: prompt.includes(
+          '`gh pr comment <url> --body-file ~/ws/workareas/shared/args-fixture/logs/inc-900-signed-off-comment.md`'
+        ),
+        blocks: prompt.includes(
+          "inc-900 --status blocked --open-question 'Awaiting a signed-off ruling on EUDPA-990: this row changes 2 signed-off scenario(s), and its pull requests are drafts. To approve, take every one of its pull requests out of draft and set the row back to todo. To refuse, close them.'"
+        ),
+        marksHeld: prompt.includes(
+          `inc-900 --pr '{"url":"${PR.url}","signedOffHold":true}'`
+        )
+      }).toEqual({
+        drafts: true,
+        comments: true,
+        blocks: true,
+        marksHeld: true
+      })
+    })
+
+    test('carries on and merges the next row after holding one', async () => {
+      const run = await runTwoRows({
+        'inc-901 signed off': TRIPPED,
+        'inc-901 signed-off ticket': RAISED,
+        'inc-901 signed-off hold': HELD
+      })
+
+      expect({
+        outcomes: run.result.increments.map(({ id, outcome }) => ({
+          id,
+          outcome
+        })),
+        stopped: run.result.stopped.reason
+      }).toEqual({
+        outcomes: [
+          { id: 'inc-901', outcome: 'awaiting-signed-off-ruling' },
+          { id: 'inc-902', outcome: 'landed' }
+        ],
+        stopped: 'count-reached'
+      })
+    })
+
+    test('holds the row, naming the error, when the check cannot run', async () => {
+      const error =
+        "Can't find origin/main in repos/trade-imports-animals-frontend."
+      const run = await runGate({
+        'inc-900 signed off': { ok: false, held: false, summary: error },
+        'inc-900 signed-off hold': HELD
+      })
+
+      expect({
+        stages: afterCi(run),
+        question: promptOf(run, 'inc-900 signed-off hold').includes(
+          "--open-question 'The signed-off check could not run before the merge: Can'\\''t find origin/main in repos/trade-imports-animals-frontend."
+        ),
+        increment: run.result.increments[0],
+        stopped: run.result.stopped.reason
+      }).toEqual({
+        stages: ['inc-900 signed off', 'inc-900 signed-off hold'],
+        question: true,
+        increment: expect.objectContaining({
+          outcome: 'awaiting-signed-off-ruling',
+          checkError: error
+        }),
+        stopped: 'no-buildable'
+      })
+    })
+
+    test('holds the row, pointing at the ticket draft, when Jira refuses the ticket', async () => {
+      const run = await runGate({
+        ...TRIP,
+        'inc-900 signed-off ticket': {
+          ok: false,
+          summary: 'Jira said 401 Unauthorized'
+        }
+      })
+
+      expect({
+        question: promptOf(run, 'inc-900 signed-off hold').includes(
+          'Its Jira ticket could not be raised (Jira said 401 Unauthorized): raise the one drafted in ~/ws/workareas/shared/args-fixture/logs/inc-900-signed-off-ticket.'
+        ),
+        increment: run.result.increments[0],
+        stopped: run.result.stopped.reason
+      }).toEqual({
+        question: true,
+        increment: expect.objectContaining({
+          outcome: 'awaiting-signed-off-ruling',
+          ticketProblem: 'Jira said 401 Unauthorized'
+        }),
+        stopped: 'no-buildable'
+      })
+    })
+
+    test('records what went wrong when the hold agent dies, and still merges nothing', async () => {
+      const run = await runGate({ ...TRIP, 'inc-900 signed-off hold': null })
+
+      expect({
+        merged: stageLabels(run).includes('inc-900 merge'),
+        increment: run.result.increments[0],
+        stopped: run.result.stopped.reason
+      }).toEqual({
+        merged: false,
+        increment: expect.objectContaining({
+          outcome: 'awaiting-signed-off-ruling',
+          holdProblems: [
+            'the hold agent died, so its pull requests may not be drafts and its row may not be blocked'
+          ]
+        }),
+        stopped: 'no-buildable'
+      })
+    })
+
+    test('merges an approved row, whose pull requests a person took out of draft, without checking it again', async () => {
+      const run = await runGate({ 'inc-900 signed off': heldAt(false) })
+
+      expect({
+        stages: afterCi(run).slice(0, 2),
+        outcome: run.result.increments[0].outcome
+      }).toEqual({
+        stages: ['inc-900 signed off', 'inc-900 merge'],
+        outcome: 'landed'
+      })
+    })
+
+    test('keeps holding a row whose pull requests are still drafts, without rebuilding it', async () => {
+      const run = await runGate({
+        'inc-900 signed off': heldAt(true),
+        'inc-900 signed-off rehold': { ok: true, summary: 'blocked' }
+      })
+
+      expect({
+        built: stageLabels(run).includes('inc-900 implement'),
+        stages: afterCi(run),
+        reholds: promptOf(run, 'inc-900 signed-off rehold').includes(
+          "inc-900 --status blocked --open-question 'Still awaiting a signed-off ruling"
+        ),
+        outcome: run.result.increments[0].outcome
+      }).toEqual({
+        built: false,
+        stages: ['inc-900 signed off', 'inc-900 signed-off rehold'],
+        reholds: true,
+        outcome: 'awaiting-signed-off-ruling'
+      })
+    })
+
+    test('tells the CI watcher of no advisory exit', async () => {
+      const prompt = promptOf(await runGate({}), 'inc-900 ci watch')
+
+      expect({
+        exit6: prompt.includes('Exit 6'),
+        advisory: /advisory/i.test(prompt)
+      }).toEqual({ exit6: false, advisory: false })
+    })
+  })
+
   describe('under the full lifecycle, with the frontend, backend and tests keys', () => {
     const LEGACY_PRS = ['frontend', 'tests', 'backend'].map((key) => ({
       repo: key,
@@ -10279,10 +11905,21 @@ describe('distil', () => {
     reason: 'verified',
     claims: 2
   }
+  const countsOf = (sources) =>
+    Object.fromEntries(
+      ['pending', 'extracted', 'verified', 'stale', 'invalid'].map((state) => [
+        state,
+        sources.filter((source) => source.state === state).length
+      ])
+    )
   const statusWith = (sources) => ({
     ok: true,
     abs: '/ws',
     sources,
+    counts: countsOf(sources),
+    work: sources
+      .filter((source) => source.next !== 'none')
+      .map((source) => source.id),
     orphans: [],
     problems: [],
     summary: 'read'
@@ -10495,6 +12132,15 @@ describe('distil', () => {
     backlogByStatus: { todo: 2 }
   }
   const REPORT_TEXT = '# demo: backlog report\n\n## Summary\n'
+  const NO_CANDIDATES = {
+    ok: true,
+    problems: [],
+    rowsToBuild: 2,
+    candidateCount: 0,
+    candidates: [],
+    withoutTouches: [],
+    summary: 'nothing to combine'
+  }
 
   const HAPPY_ANSWERS = {
     status: statusWith([PENDING_SOURCE, VERIFIED_SOURCE]),
@@ -10520,20 +12166,15 @@ describe('distil', () => {
     'draft rows tiers': DRAFTED,
     'combine rows': CONSOLIDATED,
     'check backlog': BACKLOG_OK,
+    'combine candidates': NO_CANDIDATES,
     report: { report: REPORT_TEXT, issues: [] }
   }
-
-  const byLabel = (table) => (prompt, options) => table[options.label]
 
   const runDistil = (argsOverride = {}, answerOverrides = {}) =>
     runWorkflowScript(scriptPath, {
       args: { ...DISTIL_ARGS, ...argsOverride },
       answers: byLabel({ ...HAPPY_ANSWERS, ...answerOverrides })
     })
-
-  const labelsOf = (run) => run.agents.map((entry) => entry.options.label)
-  const optionsOf = (run, label) =>
-    run.agents.find((entry) => entry.options.label === label).options
 
   describe('its configuration', () => {
     test('resolves a JSON-string args to the same configuration as object args', async () => {
@@ -10687,6 +12328,7 @@ describe('distil', () => {
         'draft rows tiers',
         'combine rows',
         'check backlog',
+        'combine candidates',
         'report'
       ])
     })
@@ -10891,6 +12533,76 @@ describe('distil', () => {
           )
         }).toEqual({ part: true, verify: true })
       })
+    })
+
+    describe('a ticket source', () => {
+      const ticketSource = {
+        ...PENDING_SOURCE,
+        id: 'ticket:EUDPA-210',
+        kind: 'ticket',
+        slug: 'ticket-eudpa-210'
+      }
+      const forTicket = (answer) =>
+        JSON.parse(
+          JSON.stringify(answer).replaceAll('repo-tests', 'ticket-eudpa-210')
+        )
+      const runTicket = () =>
+        runDistil(
+          {},
+          {
+            status: statusWith([ticketSource, VERIFIED_SOURCE]),
+            'ticket:EUDPA-210 characterise': CHARACTERISED,
+            'ticket:EUDPA-210 check partition':
+              partitionedAs('ticket-eudpa-210'),
+            'ticket:EUDPA-210 extract part 1/2': extractedPart(1),
+            'ticket:EUDPA-210 extract part 2/2': extractedPart(2),
+            'ticket:EUDPA-210 merge extract': forTicket(MERGED_EXTRACT),
+            'ticket:EUDPA-210 verify 1/2': verifiedPart(1),
+            'ticket:EUDPA-210 verify 2/2': verifiedPart(2),
+            'ticket:EUDPA-210 merge': MERGED
+          }
+        )
+      const ticketBrief =
+        '/ws/.claude/skills/requirements-pipeline/workflow/distil/briefs/extract-ticket.md'
+
+      test('has the characterise, extract part and verify agents follow the ticket brief', async () => {
+        const run = await runTicket()
+
+        expect({
+          characterise: promptOf(run, 'ticket:EUDPA-210 characterise').includes(
+            ticketBrief
+          ),
+          part: promptOf(run, 'ticket:EUDPA-210 extract part 1/2').includes(
+            ticketBrief
+          ),
+          verify: promptOf(run, 'ticket:EUDPA-210 verify 1/2').includes(
+            ticketBrief
+          )
+        }).toEqual({ characterise: true, part: true, verify: true })
+      })
+    })
+
+    test('names a brief file for every kind sources.schema.json allows, and no other', () => {
+      const workflowKinds = wordsInJsArray(
+        readFileSync(scriptPath, 'utf8'),
+        'EXTRACT_KINDS'
+      )
+      const schemaKinds = JSON.parse(
+        readFileSync(
+          join(buildLoopDir, '..', 'references', 'sources.schema.json'),
+          'utf8'
+        )
+      ).$defs.source.properties.kind.enum
+
+      expect(workflowKinds).toEqual(schemaKinds)
+      expect(
+        workflowKinds.filter(
+          (kind) =>
+            !existsSync(
+              join(buildLoopDir, 'distil', 'briefs', `extract-${kind}.md`)
+            )
+        )
+      ).toEqual([])
     })
 
     test('merges the parts, then checks the verify stage', async () => {
@@ -11110,6 +12822,228 @@ describe('distil', () => {
       expect(run.result.stopped).toEqual({
         reason: 'status-failed',
         detail: 'tim distil status failed: sources.json has no "goal".'
+      })
+    })
+  })
+
+  describe('the combine review', () => {
+    const CANDIDATE = {
+      rows: ['inc-001', 'inc-002'],
+      sharedTouches: ['frontend:src/server/origin'],
+      waitingRow: 'inc-002',
+      reason: 'share frontend:src/server/origin; inc-002 waits only on inc-001'
+    }
+    const WITH_CANDIDATES = {
+      ...NO_CANDIDATES,
+      candidateCount: 1,
+      candidates: [CANDIDATE],
+      withoutTouches: ['inc-003']
+    }
+    const REVIEWED = {
+      ok: true,
+      merged: ['inc-002 into inc-001: one page, one plan'],
+      keptApart: ['inc-003 and inc-004: a different code area'],
+      decisions: ['Kept the origin page with its hint.'],
+      summary: 'merged one'
+    }
+    const SNAPSHOT_COMPARED = {
+      snapshotOk: true,
+      removed: [],
+      changed: [],
+      splitOffChanged: [],
+      added: [],
+      mergedAway: [{ id: 'inc-002', into: 'inc-001' }]
+    }
+    const AFTER_REVIEW = {
+      ...BACKLOG_OK,
+      ...SNAPSHOT_COMPARED,
+      backlogByStatus: { todo: 1, 'merged-into': 1 }
+    }
+    const runReview = ({
+      candidates = WITH_CANDIDATES,
+      check = AFTER_REVIEW
+    } = {}) =>
+      runDistil(
+        {},
+        {
+          'combine candidates': candidates,
+          'combine candidates again': candidates,
+          'combine review': REVIEWED,
+          'combine review send-back 1': REVIEWED,
+          'combine review send-back 2': REVIEWED,
+          'check combine review': check,
+          'check combine review 2': check,
+          'check combine review 3': check
+        }
+      )
+
+    test('runs no review agent and leaves the backlog alone when nothing is a candidate', async () => {
+      const run = await runDistil()
+
+      expect({
+        labels: labelsOf(run).filter((label) =>
+          /combine (candidates|review)/.test(label)
+        ),
+        combineReview: run.result.combineReview,
+        logged: run.logs.includes(
+          'combine review: shared/demo: no candidates, so backlog.json is left as it is'
+        )
+      }).toEqual({
+        labels: ['combine candidates'],
+        combineReview: {
+          ran: false,
+          candidates: 0,
+          rowsBefore: 2,
+          rowsAfter: 2,
+          merged: [],
+          keptApart: [],
+          decisions: []
+        },
+        logged: true
+      })
+      expect(promptOf(run, 'report')).toContain(
+        'THE COMBINE REVIEW found nothing to combine: 2 rows still to build stay 2.'
+      )
+    })
+
+    test('saves a snapshot, lists the candidates and counts the rows still to build, on the light tier', async () => {
+      const run = await runDistil()
+
+      const prompt = promptOf(run, 'combine candidates')
+      expect(prompt).toContain(
+        '`tim distil backlog-snapshot shared/demo --save combined --workspace ~/ws --json`'
+      )
+      expect(prompt).toContain(
+        '`tim backlog combine-candidates shared/demo --workspace ~/ws --json`'
+      )
+      expect(prompt).toContain(
+        '`tim backlog check shared/demo --workspace ~/ws --json`'
+      )
+      expect(optionsOf(run, 'combine candidates').model).toBe('haiku')
+    })
+
+    test('has one think-tier agent follow the review brief, with every candidate and the checks', async () => {
+      const run = await runReview()
+
+      const prompt = promptOf(run, 'combine review')
+      expect(optionsOf(run, 'combine review').model).toBe('opus')
+      expect(prompt).toContain(
+        '/ws/.claude/skills/requirements-pipeline/workflow/distil/briefs/combine-review.md'
+      )
+      expect(prompt).toContain(
+        '- inc-001 and inc-002: share frontend:src/server/origin; inc-002 waits only on inc-001'
+      )
+      expect(prompt).toContain(
+        'These rows have no touches, so they pair only by what they wait on: inc-003.'
+      )
+      expect(prompt).toContain(
+        '`tim backlog check shared/demo --workspace ~/ws --json`'
+      )
+      expect(prompt).toContain(
+        '`tim distil coverage shared/demo --workspace ~/ws --json`'
+      )
+      expect(prompt).toContain(
+        '`tim distil backlog-snapshot shared/demo --compare-to combined --workspace ~/ws --json`'
+      )
+    })
+
+    test('runs after the combiner and before the report, and returns how many rows became how many', async () => {
+      const run = await runReview()
+
+      expect(labelsOf(run).slice(-4)).toEqual([
+        'combine candidates',
+        'combine review',
+        'check combine review',
+        'report'
+      ])
+      expect(run.result.combineReview).toMatchObject({
+        ran: true,
+        candidates: 1,
+        rowsBefore: 2,
+        rowsAfter: 1,
+        merged: REVIEWED.merged,
+        keptApart: REVIEWED.keptApart
+      })
+      expect(run.result.decisions.combine).toEqual(REVIEWED.decisions)
+      expect(run.result.stopped).toBeNull()
+    })
+
+    test('gives the report the counts, what merged and why the rest stand alone', async () => {
+      const run = await runReview()
+
+      const prompt = promptOf(run, 'report')
+      expect(prompt).toContain('2 rows still to build became 1')
+      expect(prompt).toContain('Say "2 rows became 1" in the summary.')
+      expect(prompt).toContain('- inc-002 into inc-001: one page, one plan')
+      expect(prompt).toContain('- inc-003 and inc-004: a different code area')
+    })
+
+    test.each([
+      [
+        'adds a row',
+        { ...AFTER_REVIEW, added: ['inc-009'] },
+        'inc-009: rows the review added. It adds no row: merge into a row that exists.'
+      ],
+      [
+        'removes a row',
+        { ...AFTER_REVIEW, removed: ['inc-002'] },
+        'backlog.json no longer has inc-002. Keep every existing row.'
+      ],
+      [
+        'merges a row whose notes name none',
+        {
+          ...AFTER_REVIEW,
+          mergedAway: [{ id: 'inc-002', into: null }]
+        },
+        'inc-002 is merged-into, but its notes do not name exactly one other row still to build. Add a note naming the row it went into, and no other row.'
+      ],
+      [
+        'merges a pair that is not a candidate',
+        {
+          ...AFTER_REVIEW,
+          mergedAway: [{ id: 'inc-004', into: 'inc-001' }]
+        },
+        'inc-004 into inc-001 is not one of the listed candidates. Merge only listed candidates.'
+      ]
+    ])('sends the review back when it %s', async (_, check, problem) => {
+      const run = await runReview({ check })
+
+      expect(labelsOf(run)).toContain('combine review send-back 1')
+      expect(promptOf(run, 'combine review send-back 1')).toContain(
+        `- ${problem}`
+      )
+    })
+
+    test('stops with the review stop reason when it is still wrong after the send-backs', async () => {
+      const run = await runReview({
+        check: { ...AFTER_REVIEW, added: ['inc-009'] }
+      })
+
+      expect(
+        labelsOf(run).filter((label) => label.startsWith('combine review'))
+      ).toEqual([
+        'combine review',
+        'combine review send-back 1',
+        'combine review send-back 2'
+      ])
+      expect(run.result.stopped).toEqual({
+        reason: 'combine-review-failed',
+        detail:
+          'backlog.json still has 1 problem(s) after 2 send-backs of the combine review: inc-009: rows the review added. It adds no row: merge into a row that exists.'
+      })
+      expect(run.result.report).toBeNull()
+    })
+
+    test('stops when the candidates step relays a different count than tim counted', async () => {
+      const run = await runReview({
+        candidates: { ...WITH_CANDIDATES, candidateCount: 2 }
+      })
+
+      expect(labelsOf(run)).toContain('combine candidates again')
+      expect(run.result.stopped).toEqual({
+        reason: 'combine-review-failed',
+        detail:
+          'the combine candidates step failed: the check relayed 1 candidates, but counted 2'
       })
     })
   })
@@ -11401,13 +13335,14 @@ describe('distil', () => {
       test('runs reconcile and consolidate again, then reports', async () => {
         const run = await runSentBack()
 
-        expect(labelsOf(run).slice(-7)).toEqual([
+        expect(labelsOf(run).slice(-8)).toEqual([
           'combine rows',
           'check backlog',
           'reconcile across areas, round 2',
           'coverage after reconcile across areas, round 2',
           'combine rows, round 2',
           'check backlog, round 2',
+          'combine candidates',
           'report'
         ])
       })
@@ -11595,7 +13530,7 @@ describe('distil', () => {
               'every entry of result.splitOff into splitOffBefore, exactly'
             ),
             expect.stringContaining(
-              'result.compared.splitOffChanged into removed, changed and splitOffChanged, exactly'
+              'splitOffChanged, added and mergedAway, exactly'
             )
           ])
         })
@@ -11706,6 +13641,50 @@ describe('distil', () => {
   })
 
   describe('relays the workflow builds on', () => {
+    const statusDroppingPendingSource = {
+      ...statusWith([PENDING_SOURCE, VERIFIED_SOURCE]),
+      sources: [VERIFIED_SOURCE]
+    }
+
+    test('asks the status again when it dropped a source tim counted, then extracts that source', async () => {
+      const run = await runDistil(
+        {},
+        {
+          status: statusDroppingPendingSource,
+          'status again': statusWith([PENDING_SOURCE, VERIFIED_SOURCE])
+        }
+      )
+
+      expect({
+        asked: promptOf(run, 'status again').includes(
+          'tim counted 1 pending sources, but 0 were relayed'
+        ),
+        extracted: labelsOf(run).includes('repo:tests characterise')
+      }).toEqual({ asked: true, extracted: true })
+    })
+
+    test('stops with status-failed when the status drops a source twice, and extracts nothing', async () => {
+      const run = await runDistil(
+        {},
+        {
+          status: statusDroppingPendingSource,
+          'status again': statusDroppingPendingSource
+        }
+      )
+
+      expect({
+        stopped: run.result.stopped,
+        labels: labelsOf(run)
+      }).toEqual({
+        stopped: {
+          reason: 'status-failed',
+          detail:
+            "the status was relayed wrong twice: tim counted 1 pending sources, but 0 were relayed tim's work list names repo:tests, which were not relayed with a next step"
+        },
+        labels: ['status', 'status again']
+      })
+    })
+
     test('asks the extract check again when the merge relayed no verify ranges, then verifies every range', async () => {
       const run = await runDistil(
         {},
@@ -12017,5 +13996,639 @@ describe('distil', () => {
     expect(run.result.stopped.reason).toBe('report-failed')
     expect(run.result.backlog.total).toBe(2)
     expect(run.result.report).toBeNull()
+  })
+})
+
+describe('ticket-intake', () => {
+  const scriptPath = join(buildLoopDir, 'ticket-intake.js')
+
+  const INTAKE_ARGS = {
+    workspace: '~/ws',
+    workarea: 'shared/demo',
+    tim: 'tim',
+    models: {}
+  }
+
+  const TICKET_SOURCE = { id: 'ticket:EUDPA-100', kind: 'ticket' }
+  const REPO_SOURCE = { id: 'repo:tests', kind: 'repo' }
+  const statusWith = (overrides = {}) => ({
+    ok: true,
+    abs: '/ws',
+    sources: [TICKET_SOURCE, REPO_SOURCE],
+    hadBacklog: false,
+    snapshotNotFound: true,
+    problems: [],
+    summary: 'read',
+    ...overrides
+  })
+
+  const READ = {
+    ok: true,
+    decisions: ['One row: both criteria change one code area.'],
+    summary: 'read'
+  }
+
+  const QUESTION = {
+    id: 'Q1',
+    question: 'Should the list include drafts?',
+    readings: ['Drafts are listed', 'Drafts are left out'],
+    default: 'Drafts are left out',
+    holdsLaunch: false
+  }
+
+  const intakeSummary = (overrides = {}) => ({
+    ticket: 'EUDPA-100',
+    readiness: 'READY',
+    statementIds: ['AC1', 'AC2'],
+    statementCount: 2,
+    notBuiltStatementIds: [],
+    questions: [QUESTION],
+    questionCount: 1,
+    escalation: null,
+    rowsToBuild: ['inc-001'],
+    rowsToBuildCount: 1,
+    ...overrides
+  })
+
+  const checkRelay = (overrides = {}) => ({
+    checkOk: true,
+    checkProblems: [],
+    intake: intakeSummary(),
+    candidatesOk: true,
+    candidatesProblems: [],
+    candidateCount: 0,
+    candidates: [],
+    snapshotOk: true,
+    snapshotProblems: [],
+    removed: [],
+    changed: [],
+    investigationFound: true,
+    summary: 'in shape',
+    ...overrides
+  })
+
+  const verdict = (kind, id, value = 'holds') => ({
+    kind,
+    id,
+    verdict: value,
+    finding: value === 'holds' || value === 'stands' ? 'none' : 'Reword it.'
+  })
+
+  const HOLDING = {
+    verdicts: [
+      verdict('row', 'inc-001'),
+      verdict('statement', 'AC1'),
+      verdict('statement', 'AC2'),
+      verdict('question', 'Q1', 'stands')
+    ],
+    missed: [],
+    summary: 'nothing to refute'
+  }
+
+  const WRONG_ROW = {
+    ...HOLDING,
+    verdicts: [verdict('row', 'inc-001', 'wrong'), ...HOLDING.verdicts.slice(1)]
+  }
+
+  const FIXED = {
+    ok: true,
+    answers: [
+      {
+        kind: 'row',
+        id: 'inc-001',
+        applied: true,
+        answer: 'Reworded its second criterion.'
+      }
+    ],
+    decisions: ['Kept one row.'],
+    summary: 'fixed'
+  }
+
+  const HAPPY_ANSWERS = {
+    status: statusWith(),
+    read: READ,
+    check: checkRelay(),
+    refute: HOLDING,
+    fix: FIXED,
+    'check after fix': checkRelay()
+  }
+
+  const runIntake = (argsOverride = {}, answerOverrides = {}) =>
+    runWorkflowScript(scriptPath, {
+      args: { ...INTAKE_ARGS, ...argsOverride },
+      answers: byLabel({ ...HAPPY_ANSWERS, ...answerOverrides })
+    })
+
+  describe('its configuration', () => {
+    test.each([
+      [
+        { workspace: '/Users/someone/ws' },
+        'config.workspace must be the workspace root as a tilde path'
+      ],
+      [
+        { workarea: 'shared/../secrets' },
+        'config.workarea must be a folder under workareas/'
+      ],
+      [{ tim: ' ' }, 'config.tim must be the command agents run tim with'],
+      [{ models: { heavy: 'opus' } }, 'config.models has no tier named heavy'],
+      [
+        { models: { think: 'gpt-5' } },
+        'config.models.think must be one of opus, sonnet, haiku, or "inherit"'
+      ]
+    ])('refuses %j before any agent', async (override, message) => {
+      const run = await runWorkflowScript(scriptPath, {
+        args: { ...INTAKE_ARGS, ...override }
+      })
+
+      expect(run.error.message).toContain(message)
+      expect(run.agents).toEqual([])
+    })
+
+    test('names the models it resolved', async () => {
+      const run = await runIntake()
+
+      expect(run.logs).toContain(
+        'ticket-intake: models: think opus, light haiku'
+      )
+    })
+  })
+
+  describe('the agents', () => {
+    test('runs the reader, the refuting agent and the fixer on opus, and status and the checks on haiku', async () => {
+      const run = await runIntake({}, { refute: WRONG_ROW })
+
+      expect(
+        ['read', 'refute', 'fix', 'status', 'check', 'check after fix'].map(
+          (label) => optionsOf(run, label).model
+        )
+      ).toEqual(['opus', 'opus', 'opus', 'haiku', 'haiku', 'haiku'])
+    })
+
+    test('runs every agent as the default workflow agent with a schema', async () => {
+      const run = await runIntake({}, { refute: WRONG_ROW })
+
+      expect(
+        run.agents.map((entry) => ({
+          type: entry.options.agentType,
+          hasSchema: Boolean(entry.options.schema)
+        }))
+      ).toEqual(run.agents.map(() => ({ type: undefined, hasSchema: true })))
+    })
+
+    test('tells every agent not to spawn subagents and to finish its own task', async () => {
+      const run = await runIntake({}, { refute: WRONG_ROW })
+
+      expect(
+        run.agents.map(
+          (entry) =>
+            entry.prompt.includes('Do not spawn subagents or forks.') &&
+            entry.prompt.includes('finish the task you were given')
+        )
+      ).toEqual(run.agents.map(() => true))
+    })
+  })
+
+  describe('a first run where every verdict holds', () => {
+    test('runs status, read, check and refute only, and says no fix ran', async () => {
+      const run = await runIntake()
+
+      expect(labelsOf(run)).toEqual(['status', 'read', 'check', 'refute'])
+      expect(run.logs).toContain(
+        'ticket-intake: shared/demo: every one of 4 verdicts holds and the check found no problem, so no fix ran'
+      )
+    })
+
+    test('returns the rows to build, the verdict and every question with its default and whether it holds the launch', async () => {
+      const run = await runIntake()
+
+      expect(run.result).toMatchObject({
+        stopped: null,
+        ticket: 'EUDPA-100',
+        readiness: 'READY',
+        rowsToBuild: ['inc-001'],
+        questions: [
+          {
+            id: 'Q1',
+            question: 'Should the list include drafts?',
+            default: 'Drafts are left out',
+            holdsLaunch: false,
+            cause: null
+          }
+        ],
+        escalation: null,
+        refute: { fixRan: false, verdicts: { holds: 3, stands: 1 } },
+        files: {
+          investigation: '/ws/workareas/shared/demo/investigation.md',
+          intake: '/ws/workareas/shared/demo/intake.json',
+          backlog: '/ws/workareas/shared/demo/backlog.json'
+        }
+      })
+    })
+
+    test('does not ask the check to compare with an earlier backlog', async () => {
+      const run = await runIntake()
+
+      expect(promptOf(run, 'check')).not.toContain('--compare-to')
+    })
+  })
+
+  describe('a run where the refuting agent finds a wrong row', () => {
+    test('runs status, read, check, refute, fix and check again', async () => {
+      const run = await runIntake({}, { refute: WRONG_ROW })
+
+      expect(labelsOf(run)).toEqual([
+        'status',
+        'read',
+        'check',
+        'refute',
+        'fix',
+        'check after fix'
+      ])
+    })
+
+    test('gives the fixer the verdict, and returns its answer', async () => {
+      const run = await runIntake({}, { refute: WRONG_ROW })
+
+      expect(promptOf(run, 'fix')).toContain(
+        '- row:inc-001 (wrong): Reword it.'
+      )
+      expect(run.result.refute).toMatchObject({
+        fixRan: true,
+        answers: FIXED.answers
+      })
+    })
+
+    test('gives the fixer every missed item as a verdict to answer', async () => {
+      const refute = {
+        ...HOLDING,
+        missed: ['The ticket asks for a Welsh label.']
+      }
+      const fix = {
+        ...FIXED,
+        answers: [
+          {
+            kind: 'missed',
+            id: 'm1',
+            applied: true,
+            answer: 'Added it to the row.'
+          }
+        ]
+      }
+
+      const run = await runIntake({}, { refute, fix })
+
+      expect(promptOf(run, 'fix')).toContain(
+        '- missed:m1 (missed): The ticket asks for a Welsh label.'
+      )
+      expect(run.result.stopped).toBeNull()
+    })
+  })
+
+  describe('the prompts', () => {
+    const TWO_ROWS = checkRelay({
+      intake: intakeSummary({
+        rowsToBuild: ['inc-001', 'inc-002'],
+        rowsToBuildCount: 2
+      })
+    })
+    const TWO_ROW_VERDICTS = {
+      ...HOLDING,
+      verdicts: [
+        verdict('row', 'inc-001'),
+        verdict('row', 'inc-002'),
+        verdict('split', 'inc-001'),
+        verdict('split', 'inc-002'),
+        verdict('statement', 'AC1'),
+        verdict('statement', 'AC2'),
+        verdict('question', 'Q1', 'stands')
+      ]
+    }
+
+    test('sends the reader and the fixer to read.md, and the refuting agent to refute.md only', async () => {
+      const run = await runIntake({}, { refute: WRONG_ROW })
+
+      expect({
+        read: promptOf(run, 'read').includes('intake/briefs/read.md'),
+        fix: promptOf(run, 'fix').includes('intake/briefs/read.md'),
+        refute: promptOf(run, 'refute').includes('intake/briefs/refute.md'),
+        refuteReads: promptOf(run, 'refute').includes('read.md')
+      }).toEqual({ read: true, fix: true, refute: true, refuteReads: false })
+    })
+
+    test('lists every row, statement and question id the check relayed for the refuting agent', async () => {
+      const run = await runIntake()
+
+      expect(promptOf(run, 'refute')).toContain(
+        [
+          '- row inc-001: holds, wrong, missed',
+          '- statement AC1: holds, wrong, missed',
+          '- statement AC2: holds, wrong, missed',
+          '- question Q1: stands, settled, drop'
+        ].join('\n')
+      )
+    })
+
+    test('asks for a split verdict on each row when two rows are still to build', async () => {
+      const run = await runIntake(
+        {},
+        {
+          check: TWO_ROWS,
+          'check after fix': TWO_ROWS,
+          refute: TWO_ROW_VERDICTS
+        }
+      )
+
+      expect(promptOf(run, 'refute')).toContain(
+        '- split inc-001: holds, wrong\n- split inc-002: holds, wrong'
+      )
+    })
+
+    test('asks for no split verdict when one row is still to build', async () => {
+      const run = await runIntake()
+
+      expect(promptOf(run, 'refute')).not.toContain('- split ')
+    })
+  })
+
+  describe('the sources', () => {
+    test('returns an escalation and no rows after the status agent alone when a source is another kind', async () => {
+      const run = await runIntake(
+        {},
+        {
+          status: statusWith({
+            sources: [
+              TICKET_SOURCE,
+              { id: 'confluence:77', kind: 'confluence' }
+            ]
+          })
+        }
+      )
+
+      expect(labelsOf(run)).toEqual(['status'])
+      expect(run.result).toMatchObject({
+        stopped: null,
+        ticket: 'EUDPA-100',
+        rowsToBuild: [],
+        escalation: { signals: ['another requirement source'] }
+      })
+      expect(run.result.escalation.reason).toContain(
+        'confluence:77 (confluence)'
+      )
+    })
+
+    test('stops before any think agent, naming what it found, when there is no ticket source', async () => {
+      const run = await runIntake(
+        {},
+        { status: statusWith({ sources: [REPO_SOURCE] }) }
+      )
+
+      expect(labelsOf(run)).toEqual(['status'])
+      expect(run.result.stopped).toEqual({
+        reason: 'ticket-source',
+        detail:
+          'shared/demo/sources.json must hold exactly one ticket source. It holds 0: repo:tests (repo)'
+      })
+    })
+
+    test('stops when a snapshot fails for a reason other than there being no backlog', async () => {
+      const run = await runIntake(
+        {},
+        {
+          status: statusWith({
+            snapshotNotFound: false,
+            problems: ['backlog.json is not JSON.']
+          })
+        }
+      )
+
+      expect(run.result.stopped).toEqual({
+        reason: 'snapshot-failed',
+        detail:
+          'tim distil backlog-snapshot could not save the backlog as it stands: backlog.json is not JSON.'
+      })
+    })
+  })
+
+  describe('an escalation', () => {
+    const ESCALATION = {
+      signals: ['spike'],
+      reason: 'Even the set of options is unknown.'
+    }
+
+    test('is returned with no rows and no refute when the check relays it', async () => {
+      const escalated = checkRelay({
+        intake: intakeSummary({
+          readiness: 'SPIKE REQUIRED',
+          escalation: ESCALATION,
+          rowsToBuild: [],
+          rowsToBuildCount: 0
+        })
+      })
+
+      const run = await runIntake({}, { check: escalated })
+
+      expect(labelsOf(run)).toEqual(['status', 'read', 'check'])
+      expect(run.result).toMatchObject({
+        stopped: null,
+        readiness: 'SPIKE REQUIRED',
+        rowsToBuild: [],
+        escalation: ESCALATION
+      })
+    })
+  })
+
+  describe('the relays', () => {
+    const SHORT_CHECK = checkRelay({
+      intake: intakeSummary({ statementIds: ['AC1'], statementCount: 2 })
+    })
+
+    test('asks the check again once when it relays fewer statement ids than it counted', async () => {
+      const run = await runIntake(
+        {},
+        { check: SHORT_CHECK, 'check again': checkRelay() }
+      )
+
+      expect(labelsOf(run)).toEqual([
+        'status',
+        'read',
+        'check',
+        'check again',
+        'refute'
+      ])
+      expect(run.logs).toContain(
+        'ticket-intake: check: the check relayed 1 statement ids, but counted 2. Asking again'
+      )
+    })
+
+    test('stops naming the mismatch when the check still relays fewer than it counted', async () => {
+      const run = await runIntake(
+        {},
+        { check: SHORT_CHECK, 'check again': SHORT_CHECK }
+      )
+
+      expect(run.result.stopped).toEqual({
+        reason: 'check-relay-mismatch',
+        detail:
+          'the check relayed 1 statement ids, but counted 2, even when asked again'
+      })
+    })
+
+    test.each([
+      [
+        'rows to build',
+        checkRelay({
+          intake: intakeSummary({ rowsToBuild: [], rowsToBuildCount: 1 })
+        }),
+        'the check relayed 0 rows to build, but counted 1'
+      ],
+      [
+        'questions',
+        checkRelay({
+          intake: intakeSummary({ questions: [], questionCount: 1 })
+        }),
+        'the check relayed 0 questions, but counted 1'
+      ]
+    ])(
+      'stops when the check relays fewer %s than it counted',
+      async (_name, relay, problem) => {
+        const run = await runIntake({}, { check: relay, 'check again': relay })
+
+        expect(run.result.stopped.detail).toContain(problem)
+      }
+    )
+
+    test('asks the refuting agent again once when it gives no verdict for a relayed id', async () => {
+      const missing = {
+        ...HOLDING,
+        verdicts: HOLDING.verdicts.filter((entry) => entry.id !== 'AC2')
+      }
+
+      const run = await runIntake(
+        {},
+        { refute: missing, 'refute again': HOLDING }
+      )
+
+      expect(labelsOf(run)).toEqual([
+        'status',
+        'read',
+        'check',
+        'refute',
+        'refute again'
+      ])
+      expect(promptOf(run, 'refute again')).toContain(
+        '- no verdict for statement:AC2'
+      )
+    })
+
+    test('stops naming the id when the refuting agent still gives no verdict for it', async () => {
+      const missing = {
+        ...HOLDING,
+        verdicts: HOLDING.verdicts.filter((entry) => entry.id !== 'AC2')
+      }
+
+      const run = await runIntake(
+        {},
+        { refute: missing, 'refute again': missing }
+      )
+
+      expect(run.result.stopped).toEqual({
+        reason: 'refute-incomplete',
+        detail:
+          "the refuting agent's verdicts were incomplete after being asked again: no verdict for statement:AC2"
+      })
+    })
+  })
+
+  describe('the fix', () => {
+    test('stops naming the verdict when the fixer leaves one unanswered', async () => {
+      const run = await runIntake(
+        {},
+        { refute: WRONG_ROW, fix: { ...FIXED, answers: [] } }
+      )
+
+      expect(run.result.stopped).toEqual({
+        reason: 'fix-incomplete',
+        detail: 'the fixer left these verdicts unanswered: row:inc-001'
+      })
+    })
+
+    test('stops with every problem line when the second check is still out of shape', async () => {
+      const problems = [
+        'inc-001 criterion has no ticket, repo or ruling provenance bracket at its end: "The list is shown."',
+        'Statement AC2 is covered by inc-099, which is not in the backlog.'
+      ]
+      const stillWrong = checkRelay({
+        checkOk: false,
+        checkProblems: problems,
+        intake: null
+      })
+
+      const run = await runIntake(
+        {},
+        { refute: WRONG_ROW, 'check after fix': stillWrong }
+      )
+
+      expect(run.result.stopped).toEqual({
+        reason: 'out-of-shape',
+        detail: `the backlog is still out of shape after one fix, with 2 problems:\n${problems.join('\n')}`
+      })
+    })
+
+    test('returns an escalation the fixer recorded', async () => {
+      const escalated = checkRelay({
+        intake: intakeSummary({
+          escalation: {
+            signals: ['too many rows'],
+            reason: 'Five rows remain.'
+          },
+          rowsToBuild: [],
+          rowsToBuildCount: 0
+        })
+      })
+
+      const run = await runIntake(
+        {},
+        { refute: WRONG_ROW, 'check after fix': escalated }
+      )
+
+      expect(run.result).toMatchObject({
+        stopped: null,
+        rowsToBuild: [],
+        escalation: { signals: ['too many rows'] }
+      })
+    })
+  })
+
+  describe('a rerun', () => {
+    const RERUN_STATUS = statusWith({
+      hadBacklog: true,
+      snapshotNotFound: false
+    })
+
+    test('has the check compare the backlog with the one saved at status', async () => {
+      const run = await runIntake({}, { status: RERUN_STATUS })
+
+      expect(promptOf(run, 'check')).toContain(
+        'tim distil backlog-snapshot shared/demo --compare-to before --workspace ~/ws --json'
+      )
+    })
+
+    test('sends a removed row to the fixer as a problem, and stops naming it when it is still removed', async () => {
+      const removed = checkRelay({ removed: ['inc-002'] })
+
+      const run = await runIntake(
+        {},
+        { status: RERUN_STATUS, check: removed, 'check after fix': removed }
+      )
+
+      expect(promptOf(run, 'fix')).toContain(
+        '- backlog.json no longer has inc-002. Keep every existing row id.'
+      )
+      expect(run.result.stopped).toEqual({
+        reason: 'out-of-shape',
+        detail:
+          'the backlog is still out of shape after one fix, with 1 problems:\nbacklog.json no longer has inc-002. Keep every existing row id.'
+      })
+    })
   })
 })

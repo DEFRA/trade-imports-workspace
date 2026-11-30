@@ -7,10 +7,9 @@ The Behaviour Spec lives in the **workspace** repo, not the target repo.
 Every path below is relative to the **spec root** Step 5 resolved:
 `<spec root>/openspec/`. `specs/<path>/spec.md` holds intended behaviour
 as Given/When/Then; `coverage/<path>/coverage.json` mirrors it
-file-for-file and records which tests witness each scenario. On a direct
-invocation the spec root is `~/git/defra/trade-imports-workspace`; under
-`journey-builder` it is the run's workspace worktree. Never hardcode the
-former — see Step 5's two-caller table.
+file-for-file and records which tests witness each scenario. The spec root
+is the workspace root unless the caller names another
+checkout. Never hardcode the former — see Step 5.0.
 
 `openspec/config.yaml` is the authority on every convention below. Read it
 before the first write of a session. This file carries only what that one
@@ -78,9 +77,9 @@ ls <spec root>/openspec/specs/<namespace>/journey-pages/
 ls <spec root>/openspec/specs/<namespace>/journey-obligations/
 ```
 
-The spec root is `~/git/defra/trade-imports-workspace` on a direct
-invocation and the run's workspace worktree under `journey-builder` — the
-worktree is the one that has this run's earlier increments in it.
+The spec root is the workspace root unless the caller
+names another checkout — the named one is the one that has the caller's
+earlier increments in it.
 
 Read the `spec.md` of any leaf that looks close — its Purpose records the
 page title. Then make the call explicitly, in one sentence you could be
@@ -121,13 +120,12 @@ only after the explicit judgement above. Four things land together:
    non-zero on a count of zero, so that exit code is the success case
    here, not a failure.
 
-   **Why the spec root and not the workspace checkout.** Under
-   `journey-builder`, rows minted by earlier increments of the same run
-   are committed on the run's branch in its worktree and are not in the
-   main checkout yet. Grepping the main checkout would miss exactly the
-   collision these gates exist to catch — and `AREAS.md` is a single
-   append-ordered registry, so the duplicate would surface as a merge
-   conflict at run end rather than here.
+   **Why the spec root and not the workspace checkout.** When the caller
+   names another spec root, rows minted by its earlier increments are
+   there and not in the main checkout yet. Grepping the main checkout
+   would miss exactly the collision these gates exist to catch — and
+   `AREAS.md` is a single append-ordered registry, so the duplicate would
+   surface as a merge conflict later rather than here.
 
 2. **An AREA code.** Derive a candidate from the leaf, prefixed to match
    the namespace's existing rows (`PLANTS-` inside `plants/`; unprefixed
@@ -297,6 +295,26 @@ For each link this increment writes as `full`, or upgrades to `full`:
 4. Restore the line exactly. Run the test again. It **must pass**.
 5. Check `git -C <target repo> diff` shows no trace of the inversion.
 
+`tim build probe` does steps 2 to 5 for you. Use it.
+
+An end-to-end link (a tests-repo spec) is probed the same way, against the
+workspace stack. The stack runs in dev mode: it serves each frontend from its
+repo's `src` and restarts it on a change. So an inverted line is live a few
+seconds after it is written, and nothing is rebuilt. Give `--reload-url` with
+the frontend's health URL. The probe waits for the restart before each run:
+
+```bash
+tim build probe trade-imports-animals-frontend <file> --line <n> \
+  --reload-url http://localhost:3000/health --json -- \
+  npm --prefix repos/trade-imports-ins-tests \
+  run test:docker-compose -- <spec file> -g '<test name>'
+```
+
+The plants frontend's health URL is `http://localhost:3003/health`. A result
+whose `redWhenInverted` is null means the service did not restart on the
+change, so nothing was proved. Never record an end-to-end link as `partial`
+because probing it "needs the stack rebuilt": it does not.
+
 If the test stays green in step 3, it does not witness the scenario.
 Rework the assertion and probe again, or record the link as `partial`
 with a `notes` clause saying what it does not prove. Never mark `full`
@@ -325,9 +343,9 @@ reach instead for a link to a test that nearly covers it.
 
 ## What is validated, and what is not
 
-`spec.md` is validated: `tools/frontend-change/openspec-validate.sh`
-wraps `openspec validate <capability-path> --strict`, rooted at the spec
-root via `--root`. Non-zero is a halt.
+`spec.md` is validated: `tim spec lint --root <spec root> --capability
+<capability-path>` runs `openspec validate <capability-path> --strict` in
+its specs group, rooted at the spec root. Non-zero is a halt.
 
 `coverage.json` has **no** CLI validator — the OpenSpec root does not
 resolve against `openspec/coverage/`. Step 5's coverage self-check is its

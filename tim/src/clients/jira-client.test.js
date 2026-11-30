@@ -106,8 +106,123 @@ describe('getTicket', () => {
       type: 'Story',
       assignee: 'Sam',
       priority: 'High',
-      description: 'do it'
+      parent: null,
+      labels: [],
+      updated: null,
+      description: 'do it',
+      subtasks: [],
+      links: []
     })
+  })
+
+  test('returns the rendered description, parent, labels, update time and links read from this side', async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/issue/EUDPA-713')
+      .query({ expand: 'renderedFields' })
+      .reply(200, loadFixture('issue-rendered-with-links.json'))
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    const ticket = await client.getTicket('EUDPA-713', { withRendered: true })
+
+    expect(ticket).toEqual({
+      id: 'EUDPA-713',
+      summary:
+        'Store and enforce the owning organisation on every live animals notification',
+      status: 'Done',
+      type: 'Story',
+      assignee: 'Martyn Nevers',
+      priority: 'Medium',
+      parent: 'EUDPA-133',
+      labels: ['COMMON-CAP-0.2'],
+      updated: '2026-11-13T15:43:59.072+0000',
+      description:
+        "*As* a trader acting for an organisation,\n*I want* to see and change only my organisation's import notifications,\n*So that* other organisations cannot see or change our consignments and party details",
+      renderedDescription:
+        "<p><b>As</b> a trader acting for an organisation,<br/>\n<b>I want</b> to see and change only my organisation's import notifications,<br/>\n<b>So that</b> other organisations cannot see or change our consignments and party details</p>",
+      subtasks: [],
+      links: [
+        {
+          id: '432588',
+          type: 'Relates',
+          direction: 'inward',
+          relation: 'relates to',
+          otherKey: 'EUDPA-715',
+          otherStatus: 'Done',
+          otherSummary:
+            'Store and enforce the owning organisation on every plants notification'
+        },
+        {
+          id: '432589',
+          type: 'Blocks',
+          direction: 'outward',
+          relation: 'blocks',
+          otherKey: 'EUDPA-714',
+          otherStatus: 'In Dev',
+          otherSummary:
+            'Store and enforce the owning organisation on INS dashboard notifications'
+        }
+      ]
+    })
+  })
+
+  test('returns no parent, no labels and no renderedDescription key for an epic read without rendering', async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/issue/EUDPA-745')
+      .reply(200, loadFixture('issue-epic-no-parent.json'))
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    const ticket = await client.getTicket('EUDPA-745')
+
+    expect(ticket).toEqual(
+      expect.objectContaining({
+        id: 'EUDPA-745',
+        type: 'Epic',
+        assignee: null,
+        parent: null,
+        labels: [],
+        updated: '2026-10-27T18:06:56.908+0000',
+        subtasks: [],
+        links: []
+      })
+    )
+    expect(Object.keys(ticket)).not.toContain('renderedDescription')
+  })
+
+  test('returns a null renderedDescription when the ticket has no description to render', async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/issue/EUDPA-300')
+      .query({ expand: 'renderedFields' })
+      .reply(200, {
+        ...loadFixture('issue-in-dev.json'),
+        renderedFields: { description: null }
+      })
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    const ticket = await client.getTicket('EUDPA-300', { withRendered: true })
+
+    expect(ticket.renderedDescription).toBeNull()
+  })
+
+  test('returns each subtask with its key, status and summary', async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/issue/EUDPA-799')
+      .reply(200, loadFixture('issue-with-subtasks.json'))
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    const ticket = await client.getTicket('EUDPA-799')
+
+    expect(ticket.subtasks).toEqual([
+      {
+        key: 'EUDPA-801',
+        status: 'In Dev',
+        summary: 'Turn on hot reload for the proxy in dev mode'
+      },
+      {
+        key: 'EUDPA-802',
+        status: 'To Do',
+        summary: 'Document the dev overlay'
+      }
+    ])
   })
 
   test('maps 404 to TimError(NOT_FOUND)', async () => {
@@ -139,10 +254,30 @@ describe('error mapping', () => {
     })
   })
 
+  test("keeps Jira's error messages on a mapped failure", async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/myself')
+      .reply(404, { errorMessages: ['Issue does not exist'] })
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await expect(client.whoami()).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      jiraMessages: ['Issue does not exist']
+    })
+  })
+
+  test('keeps no Jira error messages when the failure body is not JSON', async () => {
+    mockPool(BASE).get('/rest/api/2/myself').reply(500, 'Bad gateway')
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await expect(client.whoami()).rejects.toMatchObject({
+      code: 'NETWORK',
+      jiraMessages: []
+    })
+  })
+
   test('maps a fetch failure (no response) to TimError(NETWORK)', async () => {
     mockPool(BASE)
       .get('/rest/api/2/myself')
-      .replyWithError({ message: 'connection reset' })
+      .replyWithError(new Error('connection reset'))
     const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
     await expect(client.whoami()).rejects.toMatchObject({
       name: 'TimError',
@@ -184,6 +319,29 @@ describe('getComments', () => {
         author: 'Sam',
         createdAt: '2026-06-08T10:00:00.000Z',
         body: 'first'
+      }
+    ])
+  })
+})
+
+describe('getComments without an author', () => {
+  test('gives a comment Jira shows no author for a null author', async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/issue/EUDPA-200/comment')
+      .reply(200, {
+        comments: [
+          { id: '2', created: '2026-06-09T10:00:00.000Z', body: 'unsigned' }
+        ]
+      })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    expect(await client.getComments('EUDPA-200')).toEqual([
+      {
+        id: '2',
+        author: null,
+        createdAt: '2026-06-09T10:00:00.000Z',
+        body: 'unsigned'
       }
     ])
   })
@@ -258,6 +416,75 @@ describe('addComment', () => {
     await expect(client.addComment('EUDPA-200', 'x')).rejects.toMatchObject({
       code: 'RATE_LIMIT'
     })
+  })
+})
+
+describe('editComment', () => {
+  const COMMENT_PATH = '/rest/api/2/issue/EUDPA-200/comment/10500'
+
+  test('puts the body to the comment and returns the edited comment', async () => {
+    const sent = { body: null }
+    mockPool(BASE)
+      .put(COMMENT_PATH, (body) => {
+        sent.body = body
+        return true
+      })
+      .reply(200, {
+        id: '10500',
+        author: { displayName: 'Sam' },
+        created: '2026-10-20T10:00:00.000+0100',
+        body: 'Shipped: now on main.'
+      })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    const comment = await client.editComment(
+      'EUDPA-200',
+      '10500',
+      'Shipped: now on main.'
+    )
+
+    expect({ comment, sent: sent.body }).toEqual({
+      comment: {
+        id: '10500',
+        author: 'Sam',
+        createdAt: '2026-10-20T10:00:00.000+0100',
+        body: 'Shipped: now on main.'
+      },
+      sent: { body: 'Shipped: now on main.' }
+    })
+  })
+
+  test('carries Jira’s reason when it refuses the text', async () => {
+    mockPool(BASE)
+      .put(COMMENT_PATH)
+      .reply(400, { errors: { comment: 'Comment body can not be empty!' } })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await expect(
+      client.editComment('EUDPA-200', '10500', ' ')
+    ).rejects.toMatchObject({
+      code: 'USAGE',
+      message:
+        'editComment(EUDPA-200, 10500): comment: Comment body can not be empty!'
+    })
+  })
+
+  test('maps 401 to TimError(AUTH)', async () => {
+    mockPool(BASE).put(COMMENT_PATH).reply(401, {})
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await expect(
+      client.editComment('EUDPA-200', '10500', 'x')
+    ).rejects.toMatchObject({ code: 'AUTH' })
+  })
+
+  test('maps 404 to TimError(NOT_FOUND)', async () => {
+    mockPool(BASE).put(COMMENT_PATH).reply(404, {})
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await expect(
+      client.editComment('EUDPA-200', '10500', 'x')
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })
 
@@ -366,9 +593,9 @@ describe('attachFiles', () => {
     let capturedBody
     mockPool(BASE)
       .post('/rest/api/2/issue/EUDPA-200/attachments')
-      .reply(function replyWithCapture(uri, requestBody) {
-        capturedHeaders = this.req.headers
-        capturedBody = requestBody
+      .reply(async (request) => {
+        capturedHeaders = Object.fromEntries(request.headers)
+        capturedBody = await request.text()
         return [200, loadFixture('attachment-created.json')]
       })
 
@@ -411,7 +638,7 @@ describe('attachFiles', () => {
 })
 
 describe('listAttachments', () => {
-  test('returns the filenames already on an issue', async () => {
+  test('returns the id, filename, mime type, size and creation time of each attachment on an issue', async () => {
     mockPool(BASE)
       .get('/rest/api/2/issue/EUDPA-999?fields=attachment')
       .reply(200, loadFixture('issue-attachments.json'))
@@ -421,10 +648,145 @@ describe('listAttachments', () => {
       {
         id: '10001',
         filename: 'screenshot.png',
+        mimeType: 'image/png',
         size: 4096,
         created: '2026-09-28T10:00:00.000+0000'
       }
     ])
+  })
+})
+
+describe('listAttachments without a mime type', () => {
+  test('gives an attachment Jira reports no mime type for a null mime type', async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/issue/EUDPA-999?fields=attachment')
+      .reply(200, {
+        fields: {
+          attachment: [
+            {
+              id: '10002',
+              filename: 'notes',
+              size: 10,
+              created: '2026-09-28T10:00:00.000+0000'
+            }
+          ]
+        }
+      })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    expect(await client.listAttachments('EUDPA-999')).toEqual([
+      {
+        id: '10002',
+        filename: 'notes',
+        mimeType: null,
+        size: 10,
+        created: '2026-09-28T10:00:00.000+0000'
+      }
+    ])
+  })
+})
+
+describe('downloadAttachment', () => {
+  const client = () =>
+    createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+  test('returns the exact bytes Jira serves for the attachment', async () => {
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff])
+    mockPool(BASE).get('/rest/api/2/attachment/content/10001').reply(200, bytes)
+
+    expect(await client().downloadAttachment('10001')).toEqual(bytes)
+  })
+
+  test('refuses an attachment Jira does not have as NOT_FOUND', async () => {
+    mockPool(BASE).get('/rest/api/2/attachment/content/99').reply(404, '')
+
+    await expect(client().downloadAttachment('99')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: 'downloadAttachment(99): not found.'
+    })
+  })
+
+  test('refuses a connection that fails as NETWORK', async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/attachment/content/10001')
+      .replyWithError(new Error('connection reset'))
+
+    await expect(client().downloadAttachment('10001')).rejects.toMatchObject({
+      code: 'NETWORK',
+      message: expect.stringMatching(/^downloadAttachment\(10001\): /)
+    })
+  })
+
+  test("keeps Jira's error messages on a 400", async () => {
+    mockPool(BASE)
+      .get('/rest/api/2/attachment/content/10001')
+      .reply(400, { errorMessages: ['The attachment cannot be read.'] })
+
+    await expect(client().downloadAttachment('10001')).rejects.toMatchObject({
+      code: 'USAGE',
+      jiraMessages: ['The attachment cannot be read.']
+    })
+  })
+
+  test('refuses credentials Jira rejects as AUTH', async () => {
+    mockPool(BASE).get('/rest/api/2/attachment/content/10001').reply(401, '')
+
+    await expect(client().downloadAttachment('10001')).rejects.toMatchObject({
+      code: 'AUTH',
+      message:
+        'downloadAttachment(10001): Jira rejected the credentials. Check JIRA_USER and JIRA_TOKEN.'
+    })
+  })
+})
+
+describe.each([
+  {
+    method: 'deleteAttachment',
+    path: '/rest/api/2/attachment/501',
+    forbidden: 'Not permitted to delete attachment 501.',
+    missing: 'No attachment with id 501.'
+  },
+  {
+    method: 'deleteIssueLink',
+    path: '/rest/api/2/issueLink/501',
+    forbidden: 'Not permitted to delete link 501.',
+    missing: 'No issue link with id 501.'
+  }
+])('$method', ({ method, path, forbidden, missing }) => {
+  const deleteAnswering = (status) => {
+    const deletion = mockPool(BASE).delete(path).reply(status)
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    return { deletion, outcome: client[method]('501') }
+  }
+
+  test('sends the DELETE and resolves when Jira answers 204', async () => {
+    const { deletion, outcome } = deleteAnswering(204)
+
+    await expect(outcome).resolves.toBeUndefined()
+    expect(deletion.isDone()).toBe(true)
+  })
+
+  test.each([
+    [403, 'AUTH', forbidden],
+    [404, 'NOT_FOUND', missing],
+    [500, 'NETWORK', 'Delete failed with HTTP 500.']
+  ])('maps %i to TimError(%s)', async (status, code, message) => {
+    const { outcome } = deleteAnswering(status)
+
+    await expect(outcome).rejects.toMatchObject({ code, message })
+  })
+})
+
+describe('browseUrl', () => {
+  test("gives the issue's page under a base URL with its trailing slash removed", () => {
+    const client = createJiraClient({
+      user: 'u',
+      token: 't',
+      baseUrl: `${BASE}/`
+    })
+
+    expect(client.browseUrl('EUDPA-1')).toBe(`${BASE}/browse/EUDPA-1`)
   })
 })
 
@@ -646,6 +1008,115 @@ describe('listOpenEpics', () => {
     const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
     await expect(client.listOpenEpics('EUDPA')).rejects.toMatchObject({
       code: 'RATE_LIMIT'
+    })
+  })
+})
+
+describe('listBoardEpics', () => {
+  const boardGoldens = loadFixture('board-epics-labels-bash-goldens.json')
+
+  const servesBoardEpics = () =>
+    mockPool(BASE)
+      .get('/rest/agile/1.0/board/13780/epic?maxResults=100')
+      .reply(200, boardGoldens.boardEpicResponse)
+
+  test('returns the epics the board has not marked done', async () => {
+    servesBoardEpics()
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    const epics = await client.listBoardEpics(13780)
+
+    expect(epics).toEqual(boardGoldens['epics-json'].stdout)
+  })
+
+  test('keeps the done epics when asked', async () => {
+    servesBoardEpics()
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    const epics = await client.listBoardEpics(13780, { includeDone: true })
+
+    const openEpics = boardGoldens['epics-json'].stdout
+    const doneEpic = {
+      key: 'EUDPA-155',
+      summary: 'Integrate with Gov.Notify for SMS/EMAIL',
+      done: true
+    }
+    const doneEpicPosition = openEpics.findIndex(
+      ({ key }) => key === 'EUDPA-190'
+    )
+    expect(epics).toEqual(openEpics.toSpliced(doneEpicPosition, 0, doneEpic))
+  })
+
+  test('maps 404 to TimError(NOT_FOUND)', async () => {
+    mockPool(BASE)
+      .get('/rest/agile/1.0/board/99/epic?maxResults=100')
+      .reply(404, { errorMessages: ['The requested board cannot be viewed'] })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    await expect(client.listBoardEpics(99)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      jiraMessages: ['The requested board cannot be viewed']
+    })
+  })
+
+  test("keeps Jira's error messages on a 400", async () => {
+    mockPool(BASE)
+      .get('/rest/agile/1.0/board/99/epic?maxResults=100')
+      .reply(400, { errorMessages: ['The board does not support epics.'] })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    await expect(client.listBoardEpics(99)).rejects.toMatchObject({
+      code: 'USAGE',
+      jiraMessages: ['The board does not support epics.']
+    })
+  })
+})
+
+describe('listBoardLabels', () => {
+  const boardGoldens = loadFixture('board-epics-labels-bash-goldens.json')
+
+  test("counts each label in the board's backlog, most used first, ties in code point order", async () => {
+    mockPool(BASE)
+      .get('/rest/agile/1.0/board/13780/backlog?maxResults=1000&fields=labels')
+      .reply(200, boardGoldens.boardBacklogResponse)
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    const labels = await client.listBoardLabels(13780)
+
+    expect(labels).toEqual(boardGoldens['labels-json'].stdout)
+  })
+
+  test('puts labels used equally often in code point order, whichever order the issues list them', async () => {
+    mockPool(BASE)
+      .get('/rest/agile/1.0/board/13780/backlog?maxResults=1000&fields=labels')
+      .reply(200, {
+        issues: [
+          { fields: { labels: ['beta', 'alpha'] } },
+          { fields: { labels: ['gamma', 'gamma'] } },
+          { fields: { labels: ['alpha', 'beta'] } }
+        ]
+      })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    expect(await client.listBoardLabels(13780)).toEqual([
+      { label: 'alpha', count: 2 },
+      { label: 'beta', count: 2 },
+      { label: 'gamma', count: 2 }
+    ])
+  })
+
+  test('maps 401 to TimError(AUTH)', async () => {
+    mockPool(BASE)
+      .get('/rest/agile/1.0/board/13780/backlog?maxResults=1000&fields=labels')
+      .reply(401, {})
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    await expect(client.listBoardLabels(13780)).rejects.toMatchObject({
+      code: 'AUTH'
     })
   })
 })
@@ -1013,6 +1484,85 @@ describe('moveToBoard', () => {
     await expect(
       client.moveToBoard(13780, ['EUDPA-300'])
     ).rejects.toMatchObject({ code: 'AUTH' })
+  })
+})
+
+describe('rankBefore', () => {
+  test('puts the issue and the one to sit above, and accepts a 204', async () => {
+    let sent = null
+    mockPool(BASE)
+      .put('/rest/agile/1.0/issue/rank', (body) => {
+        sent = body
+        return true
+      })
+      .reply(204)
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await client.rankBefore('EUDPA-300', 'EUDPA-100')
+
+    expect(sent).toEqual({
+      issues: ['EUDPA-300'],
+      rankBeforeIssue: 'EUDPA-100'
+    })
+  })
+
+  test('treats a 207 as a failure, naming the reasons', async () => {
+    mockPool(BASE)
+      .put('/rest/agile/1.0/issue/rank')
+      .reply(207, {
+        errorMessages: ['Issue EUDPA-100 is not on a board.']
+      })
+
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await expect(
+      client.rankBefore('EUDPA-300', 'EUDPA-100')
+    ).rejects.toMatchObject({
+      code: 'UNKNOWN',
+      message:
+        'rankBefore(EUDPA-300, EUDPA-100): Jira answered 207, not 204: Issue EUDPA-100 is not on a board.'
+    })
+  })
+
+  test('maps 401 to TimError(AUTH)', async () => {
+    mockPool(BASE).put('/rest/agile/1.0/issue/rank').reply(401, {})
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+    await expect(
+      client.rankBefore('EUDPA-300', 'EUDPA-100')
+    ).rejects.toMatchObject({ code: 'AUTH' })
+  })
+})
+
+describe('isInBoardBacklog', () => {
+  const BACKLOG_PATH =
+    '/rest/agile/1.0/board/13780/backlog?jql=key%20%3D%20EUDPA-300&fields=summary&maxResults=1'
+
+  test('answers true when the backlog holds the issue', async () => {
+    mockPool(BASE)
+      .get(BACKLOG_PATH)
+      .reply(200, { issues: [{ key: 'EUDPA-300', fields: { summary: 'S' } }] })
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    const inBacklog = await client.isInBoardBacklog(13780, 'EUDPA-300')
+
+    expect(inBacklog).toBe(true)
+  })
+
+  test('answers false when the backlog does not hold the issue', async () => {
+    mockPool(BASE).get(BACKLOG_PATH).reply(200, { issues: [] })
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    const inBacklog = await client.isInBoardBacklog(13780, 'EUDPA-300')
+
+    expect(inBacklog).toBe(false)
+  })
+
+  test('maps 404 to TimError(NOT_FOUND)', async () => {
+    mockPool(BASE).get(BACKLOG_PATH).reply(404, {})
+    const client = createJiraClient({ user: 'u', token: 't', baseUrl: BASE })
+
+    await expect(
+      client.isInBoardBacklog(13780, 'EUDPA-300')
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })
 

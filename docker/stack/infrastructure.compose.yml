@@ -23,6 +23,7 @@ services:
       SQS_SCAN_RESULTS_CALLBACK: http://host.docker.internal:4566/000000000000/cdp-uploader-scan-results-callback.fifo
       USE_SINGLE_INSTANCE_CACHE: 'true'
     image: defradigital/cdp-uploader:latest
+    restart: on-failure
     # CDP publish this one amd64-only, so it has to stay translated.
     platform: linux/amd64
     ports:
@@ -95,7 +96,7 @@ services:
       MSSQL_SA_PASSWORD: 'YourStrong@Passw0rd'
     volumes:
       # Staged from the dynamics-gateway repo (the canonical ASB entity config)
-      # by scripts/stack/lib/init-scripts.sh
+      # by tim/src/stack/stage-init-scripts.js
       - ./.staged/servicebus/servicebus-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
     ports:
       - '5672:5672'

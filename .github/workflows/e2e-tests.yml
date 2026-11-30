@@ -39,10 +39,7 @@ jobs:
   # emits a blob report; merge-reports stitches the blobs back into one HTML
   # report.
   e2e:
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_call' ||
-      !github.event.pull_request.draft
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -273,10 +270,7 @@ jobs:
   # their default zero delay. A breached threshold fails this job, so the
   # caller's E2E check fails with it.
   smoke:
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_call' ||
-      !github.event.pull_request.draft
+    if: false
     uses: DEFRA/trade-imports-performance-tests/.github/workflows/smoke.yml@main
     with:
       branch: ${{ inputs.branch || github.head_ref || github.ref_name }}

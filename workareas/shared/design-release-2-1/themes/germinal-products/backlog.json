@@ -2031,22 +2031,37 @@
       ],
       "repos": [
         "frontend",
+        "insfrontend",
         "tests"
       ],
       "kind": "feat",
-      "status": "merged-into",
+      "status": "todo",
       "gate": null,
       "openQuestions": [],
       "dependsOn": [
         "inc-176"
       ],
-      "externalDependsOn": [],
+      "externalDependsOn": [
+        {
+          "workarea": "shared/design-release-2-1/themes/prototype-catch-up",
+          "id": "inc-304"
+        },
+        {
+          "workarea": "shared/design-release-2-1/themes/prototype-catch-up",
+          "id": "inc-305"
+        },
+        {
+          "workarea": "shared/design-release-2-1/themes/prototype-catch-up",
+          "id": "inc-306"
+        }
+      ],
       "theme": "germinal-products",
       "notes": [
         "Rewrite of the existing row inc-178, keeping its id and its germinal-products theme. Adds req-2638, the germinal list's content without transporter authorisation guidance: it is the germinal list's own page, so it builds here rather than on the transporters branch, and it combines with req-1820 because both are the same page and set-up. Everything else is as before: req-1820 names only the transporter list, the add pages are the address book front door's (ruling:ian-2026-11-06 points 2 and 8), and the paging criterion is the list's own behaviour under ruling:ian-2026-11-25 (req-2268 sets it on the live-animals list on the transporters branch). The germinal list is copied from the live-animals list once the transporters branch has built it, so it also takes the live list's selected-transporter summary with Change and Remove (req-2634 to req-2636, on the transporters branch) as part of the copy. Combiner: keep the externalDependsOn guidance from before - the 'Add a transporter' criteria cannot be observed until the transporters branch has built the transporter hand-off (req-2264), so this row depends on shared/design-release-2-1/themes/transporters alongside its dependsOn on the germinal set's foundation row (inc-176).",
         "Stands alone from inc-179, inc-181, inc-182, inc-283, inc-184 and inc-185: too much for one plan, the merged row would carry more than about 15 criteria.",
         "Stands alone from inc-183: a different code area, the transporter list against the identified rule, sharing only one spec.",
-        "Merged into inc-181."
+        "The transporter list (inc-178) came back out: it waits on the prototype catch-up theme's transporter rows (inc-304, inc-305, inc-306) and needs the INS front door's journey mode for transporters. The party pickers wait on neither, so they build now.",
+        "Waits on the live transporter list it copies (prototype catch-up inc-304 to inc-306). Needs insfrontend: the front door must honour a /germinal-products return and register the germinal journey type for transporters (see plans/inc-181.md)."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters",
@@ -2165,8 +2180,8 @@
     },
     {
       "id": "inc-181",
-      "title": "The germinal products set's own consignment addresses page with its five party pickers and overview task, and its own transporter list, with no county parish holding number and no permanent address",
-      "detail": "A trader importing germinal products needs to record every party of the consignment inside the germinal notification, on a page that reads and behaves like the one live animals use. Germinal products are not kept on a holding and are never pets, so the germinal set is only ever asked for the five consignment addresses: it shows no county parish holding number section and no permanent address section, and serves neither page. This gives the germinal products set its own consignment addresses page and its own five party pickers, under the germinal set's own journey and routes, copied from the live-animals page and pickers once they are built, so they carry the same Remove buttons and full-width pickers. Two hints differ: germinal products are not animals and are unloaded but not accommodated, so the place of origin and place of destination hints use germinal wording on the page and on their pickers. Its overview gets one Addresses section holding a single consignment addresses task that is complete as soon as the five addresses are given.\n\nA trader making a germinal products notification has to say who is transporting the consignment, and the germinal journey has no transporter step of its own. The germinal products set gets its own transporter list page, built as a copy of the live animals transporter list in the germinal set and reached at the germinal notification path with the same slug. Transporters belong to the trader's organisation rather than to a set, so the germinal list offers the same transporters a live animals notification offers, and a transporter added on either kind of notification is on the other's list next time. The list has no add pages of its own: its 'Add a transporter' button opens the add-a-transporter pages the address book front door serves, in journey mode, and the trader lands back on the germinal list on save or on cancel. The germinal list carries none of the live animals list's transporter authorisation guidance: it shows the heading and one sentence of intro only.",
+      "title": "The consignment addresses page, its five party pickers, the address hand-off and the overview's Addresses task",
+      "detail": "A trader importing germinal products needs to record every party of the consignment inside the germinal notification, on a page that reads and behaves like the one live animals use. Germinal products are not kept on a holding and are never pets, so the germinal set is only ever asked for the five consignment addresses: it shows no county parish holding number section and no permanent address section, and serves neither page. This gives the germinal products set its own consignment addresses page and its own five party pickers, under the germinal set's own journey and routes, copied from the live-animals page and pickers once they are built, so they carry the same Remove buttons and full-width pickers. Two hints differ: germinal products are not animals and are unloaded but not accommodated, so the place of origin and place of destination hints use germinal wording on the page and on their pickers. Its overview gets one Addresses section holding a single consignment addresses task that is complete as soon as the five addresses are given.",
       "acceptanceCriteria": [
         "For every germinal commodity, a germinal products notification's consignment addresses page shows exactly five sections, in this order: \"Place of origin\", \"Consignor\", \"Consignee\", \"Importer\", \"Place of destination\". (prototype:dr2-1-source prototype-dr2-1-source-p8-014, prototype-dr2-1-source-p8-141, prototype-dr2-1-source-p9-024; trace:prototype-dr2-1 trace-prototype-dr2-1-p12-122, trace-prototype-dr2-1-p6-079; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-017, -p1-018, -p1-057)",
         "Every link and button on a germinal products notification's pages opens one of that set's own steps, and none of them opens a county parish holding number page or a permanent address page; opening either page's address under a germinal products notification shows \"Page not found\". (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-014, -p1-017, -p1-018, -p1-025; confluence:6497338582 confluence-6497338582-p2-048, -p2-057, -p2-098, -p2-106; repo:frontend repo-frontend-p14-059, repo-frontend-p14-061)",
@@ -2182,19 +2197,7 @@
         "The 'Consignment addresses' task on a germinal products notification's overview shows the hint 'Consignor or Exporter, Consignee, Importer and Place of Destination' under its link. (prototype:dr2-1-source prototype-dr2-1-source-p12-035; ruling:sam-2026-11-17 ruling-sam-2026-11-17-p1-016; trace:prototype-dr2-1 trace-prototype-dr2-1-p12-152; repo:frontend repo-frontend-p5-032)",
         "On a germinal products notification's overview, the 'Consignment addresses' task reads 'Complete' once all five consignment addresses are given, and 'To do' while any of them is missing. (prototype:dr2-1-source prototype-dr2-1-source-p12-034; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-017, -p1-018; repo:frontend repo-frontend-p5-053)",
         "In Welsh, the germinal consignment addresses page and its five pickers show every section title, hint, link, button and picker label in Welsh, and both the page and the pickers have no serious or critical accessibility violations. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, -p1-058)",
-        "Pressing the add-a-new-address control on a germinal party picker opens the INS address book's add-address page by the same hand-off live animals uses, carrying the germinal products journey type, and the address it saves has the same record and rules as one added from live animals; saving or cancelling there returns through the germinal set's own address-return page under /germinal-products/notifications/<notification id> to that germinal products notification, and never to a live animals notification. (repo:frontend repo-frontend-p15-159; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-009, -p1-011, -p1-014, -p1-027, -p1-061; ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; trace:e2e trace-e2e-p9-014, trace-e2e-p9-070; c-106)",
-        "In a germinal products notification, the transport step opens a transporter list page headed 'Transporter details', with the intro 'This is the person or company responsible for transporting the consignment.', a 'Search' box hinted 'Name, address or approval number' with a 'Search' button, an 'Add a transporter' button, and a 'Select a transporter' table of radio rows with the columns Name, Address, Approval number, Type and Status and a 'View details' link on each row. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-101; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014; repo:frontend repo-frontend-p12-001)",
-        "On the germinal transporter list, the heading 'Transporter details' is followed by the one paragraph 'This is the person or company responsible for transporting the consignment.' and then the 'Search' box, with no other text between them. (prototype:dr2-1-source prototype-dr2-1-source-p7-124; prototype:dr2-1-specs prototype-dr2-1-specs-p3-058, -p3-059, -p3-060; trace:prototype-dr2-1 trace-prototype-dr2-1-p9-009; repo:frontend repo-frontend-p12-001, repo-frontend-p12-007)",
-        "The germinal transporter list shows each transporter's type as 'Commercial' or 'Private' and its approval status as 'Approved' or 'New', and says how many are shown, reading '1 transporter shown' for one transporter and '8 transporters shown' for eight. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-102; repo:frontend repo-frontend-p12-024, repo-frontend-p12-033)",
-        "The germinal transporter list shows at most eight transporters a page, with pagination below the table whose links carry the search term and the chosen transporter, no pagination where eight or fewer are found, and an inset between the search box and the table naming the transporter the trader has chosen. (ruling:ian-2026-11-25 ruling-ian-2026-11-25-p1-007, -p1-022, -p1-025, -p1-035-m1)",
-        "Where a search leaves no row, the germinal transporter list shows 'No transporters match your search.' in place of the table. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-101; repo:frontend repo-frontend-p12-033)",
-        "Saving the germinal transporter list with no transporter chosen keeps the trader on the list and shows the one error 'Select a transporter from the list', in the error summary and against the list. (confluence:6497338582 confluence-6497338582-p2-072, -p2-084, -p2-094; repo:frontend repo-frontend-p12-044)",
-        "The germinal transporter list offers the transporters the address book holds for the signed-in trader's organisation, so a transporter added while making a live animals notification is on the list of that organisation's next germinal products notification, ready to pick, and one added while making a germinal products notification is on its next live animals notification's list. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-057; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-002; repo:frontend repo-frontend-p12-029, repo-frontend-p12-061; confluence:6497338582 confluence-6497338582-p2-072, -p2-084, -p2-094)",
-        "From the germinal transporter list, 'Add a transporter' opens the add-a-transporter pages the address book front door serves, in journey mode, and the germinal products set serves no transporter add pages of its own. (ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-012, -p1-055; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-002)",
-        "Saving a transporter on those add pages lands the trader back on the germinal transporter list under a success banner titled 'Success' reading '<transporter name> transporter added', with the new transporter in the list ready to pick, and cancelling lands them back on the germinal transporter list with the transporter the notification already had still ticked. (ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-012; repo:frontend repo-frontend-p12-056, repo-frontend-p13-092)",
-        "Picking a transporter on a germinal products notification and saving keeps it ticked when the trader opens the germinal transporter list again. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-102; repo:frontend repo-frontend-p12-042)",
-        "A germinal transporter list opened from the germinal notification view keeps that trail: its Back link returns to the view, and a transporter saved from the add pages lands back on that same trailed list. (repo:frontend repo-frontend-p13-092, repo-frontend-p13-096)",
-        "The germinal transporter list is at the germinal products notification path followed by the live animals transporter list's slug, so the address book front door's add pages return the trader to it. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-011; repo:frontend repo-frontend-p12-001; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-012)"
+        "Pressing the add-a-new-address control on a germinal party picker opens the INS address book's add-address page by the same hand-off live animals uses, carrying the germinal products journey type, and the address it saves has the same record and rules as one added from live animals; saving or cancelling there returns through the germinal set's own address-return page under /germinal-products/notifications/<notification id> to that germinal products notification, and never to a live animals notification. (repo:frontend repo-frontend-p15-159; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-009, -p1-011, -p1-014, -p1-027, -p1-061; ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; trace:e2e trace-e2e-p9-014, trace-e2e-p9-070; c-106)"
       ],
       "requirements": [
         "req-1840",
@@ -2204,9 +2207,7 @@
         "req-1833",
         "req-2720",
         "req-2721",
-        "req-1831",
-        "req-1820",
-        "req-2638"
+        "req-1831"
       ],
       "sources": [
         {
@@ -2354,7 +2355,7 @@
         "Combiner, re-distil 27 November: req-2966 (each animals party picker refuses a save made after the notification changed and returns to the same picker) changes the live-animals party picker, which the consignment-parties branch owns, so it goes to that pointer's pickUp rather than to this row. The germinal pickers copy the live ones once that branch lands (req-1827), so the planner copies the stale-save refusal along with the rest of the picker.",
         "Pre-flight, 30 November: req-1831 (adding an address from a germinal party picker crosses to the INS address book by the live animals hand-off and returns to the germinal set's own address-return page) was handed to this theme and is a new criterion here, since it is the germinal pickers' add control. The INS address book already registers the germinal products journey type and its set base on main (journey-registry.js), so the INS side needs no change; if the plan finds it does, that INS folder is in the prototype-catch-up theme's touches. c-106 keeps today's hand-off. This row now carries 15 criteria.",
         "Consolidated 30 November: absorbed inc-178. Both copy a live-animals picker into the germinal set and read the same address book, so they share the picker set-up, the address book seeding and the overview's parties section.",
-        "From inc-178, before it merged: Rewrite of the existing row inc-178, keeping its id and its germinal-products theme. Adds req-2638, the germinal list's content without transporter authorisation guidance: it is the germinal list's own page, so it builds here rather than on the transporters branch, and it combines with req-1820 because both are the same page and set-up. Everything else is as before: req-1820 names only the transporter list, the add pages are the address book front door's (ruling:ian-2026-11-06 points 2 and 8), and the paging criterion is the list's own behaviour under ruling:ian-2026-11-25 (req-2268 sets it on the live-animals list on the transporters branch). The germinal list is copied from the live-animals list once the transporters branch has built it, so it also takes the live list's selected-transporter summary with Change and Remove (req-2634 to req-2636, on the transporters branch) as part of the copy. Combiner: keep the externalDependsOn guidance from before - the 'Add a transporter' criteria cannot be observed until the transporters branch has built the transporter hand-off (req-2264), so this row depends on shared/design-release-2-1/themes/transporters alongside its dependsOn on the germinal set's foundation row (inc-176). Stands alone from inc-179, inc-181, inc-182, inc-283, inc-184 and inc-185: too much for one plan, the merged row would carry more than about 15 criteria. Stands alone from inc-183: a different code area, the transporter list against the identified rule, sharing only one spec."
+        "The transporter list (inc-178) came back out: it waits on the prototype catch-up theme's transporter rows (inc-304, inc-305, inc-306) and needs the INS front door's journey mode for transporters. The party pickers wait on neither, so they build now."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/addresses",

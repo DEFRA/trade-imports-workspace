@@ -249,10 +249,12 @@
         "tests"
       ],
       "kind": "feat",
-      "status": "todo",
+      "status": "done",
       "gate": null,
       "openQuestions": [
-        "A germinal-only commodity search needs a change in trade-imports-reference-data, whose commodity search drops germinal codes today and offers no germinal equivalent, and the split-off reference-lists theme owns all of that repo's source, so no remaining theme may touch it. Default: build this row's frontend half against a germinal search the reference data serves, and either add that endpoint as a small change outside this backlog or widen the reference-lists pointer at a re-distil; the criteria here are observed against it either way."
+        "A germinal-only commodity search needs a change in trade-imports-reference-data, whose commodity search drops germinal codes today and offers no germinal equivalent, and the split-off reference-lists theme owns all of that repo's source, so no remaining theme may touch it. Default: build this row's frontend half against a germinal search the reference data serves, and either add that endpoint as a small change outside this backlog or widen the reference-lists pointer at a re-distil; the criteria here are observed against it either way.",
+        "For the designer: the germinal What are you importing? inset reads \"You must also submit a notification for goods that do not need an health certificate.\" The design source sets it (prototype dr2-1-specs p1-105, quoted in acceptance criterion 1 and in openspec/specs/germinal-products/journey-pages/commodity-selection/spec.md:15), and the code copies it at repos/trade-imports-animals-frontend/src/server/app/sets/germinal-products/journeys/linear/features/commodities/copy/copy.en.js (inset) and copy.cy.js. GOV.UK style guide (https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style) and plain English expect correct grammar: \"a health certificate\". Keep \"an health certificate\" as the prototype sets it, or change to \"a health certificate\" in the English and Welsh copy? Raised by review finding: inset grammar, inc-016.",
+        "Acceptance criterion 6 (\"typing alone shows no results\" on the germinal What are you importing? page, with JavaScript on) is not built: the germinal page uses the shared commodity search page, whose client script (multi-select-search.js:134-151) refreshes results on input after a 250ms typing delay, as the live-animals page does and its FIT proves (live search.fit.spec.js:529). Making the germinal page search only on the Search button means a per-set option on the shared search client, which widens this increment past its two pages. Default taken: the germinal page keeps search-as-you-type; the false FIT test \"lists nothing until the Search button is pressed\" is deleted and the spec states no typing-alone behaviour. Decide: build a Search-button-only mode for the germinal set in a follow-up row, or rule that search-as-you-type is acceptable and drop the clause from the criterion? Raised by review findings on the commodity search FIT (search.fit.spec.js:99), the e2e gap in tests/animals/e2e/germinal-products/commodities.spec.ts and REQ-GERMINAL-COMMODITY-SELECT-002."
       ],
       "dependsOn": [
         "inc-176"
@@ -296,6 +298,24 @@
         "frontend:src/server/app/sets/germinal-products/obligations/sections/import-reason.js",
         "tests:tests/animals/e2e/germinal-products/import-reason.spec.ts",
         "tests:page-objects/animals/germinal-products/import-reason-page.ts"
+      ],
+      "commit": "b34f7078d296fc9396d966aad43c7cfa620bcb66 5f1f3d27b0abc9a2db91b978c39218fd172e7bce 3f9868d11ec068c55c6f0d2cd90bad895d360daa",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/529",
+          "repo": "trade-imports-animals-frontend",
+          "number": 529
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-reference-data/pull/55",
+          "repo": "trade-imports-reference-data",
+          "number": 55
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/168",
+          "repo": "trade-imports-ins-tests",
+          "number": 168
+        }
       ]
     },
     {

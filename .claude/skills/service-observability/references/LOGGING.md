@@ -49,27 +49,51 @@ proven on reference-data, below). For a Node service it is
 `external-call-metrics.js` in `trade-imports-animals-frontend`
 (`NODE.md` → "The log line").
 
-### Other lines about a call
+### Every other line
 
-A line written beside the external-call line, such as a refusal
-(`Backend refused request`) or a retry warning, follows the same list
+Every other line a deployed service writes follows the same list
 ([CDP's logging JSON schema](https://github.com/DEFRA/cdp-documentation/blob/main/how-to/logging-json-schema.md)
-allows no other top-level field):
+allows no other top-level field, and drops one without an error): a
+line beside the external-call line, such as a refusal
+(`Backend refused request`) or a retry warning, and a page's own lines,
+such as a refusal, a redirect or a fallback.
 
 | Value                                     | Where it goes                                                                                                                       |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| The error                                 | `err` (Node) or the throwable (Java), written as `error.type`, `error.message` and `error.code`. On a refusal line `error.code` holds the refusal's code from the answer's body, such as `STALE_CONCURRENCY_TOKEN`; never the status |
+| The error                                 | `err` (Node) or the throwable (Java), written as `error.type`, `error.message` and `error.code`. On a refusal line `error.code` holds the refusal's code from the answer's body, such as `STALE_CONCURRENCY_TOKEN`; never the status. An `err` that is not an Error is written as `error.message` |
 | The dependency, the operation, the status | `error.message`: a refusal's message is `<dependency> refused to <action>: <status> <status text>` (`NODE.md` → "Dependency layer") |
-| The status, on a line whose error is not the refusal | `http.response.status_code`, as on the external-call line: the `Backend refusal code could not be read` line, whose error is the body's parse error |
-| The journey id                            | `event.reference`, a string of at most 256 characters                                                                               |
-| Anything else                             | The message, as the interface id is on the external-call line                                                                       |
+| The status, on a line whose error is not the refusal | `http.response.status_code`, as on the external-call line: the `Backend refusal code could not be read` line, whose error is the body's parse error, and the error page's `Request failed` line |
+| The journey id                            | `event.reference`, a string of at most 256 characters. A line about two journeys, such as a copy, names the one the user acted on here and the other in the message |
+| Why a request was refused or redirected, as a fixed code such as `not-found` | `event.reason`, a string of at most 256 characters                                                     |
+| An upload's id and status                 | `cdp-uploader.uploadId` and `cdp-uploader.uploadStatus`                                                                              |
+| The address a connection went to          | `server.address`, as `<host>:<port>`                                                                                                 |
+| A URL the service called                  | `url.full`, with no query string                                                                                                     |
+| Anything else                             | The message, as `<name> <value>` after the fixed text, such as `Answer refused, page shown again for partyId consignor, errorCodes party` (`messageNaming` in `src/server/common/helpers/logging/message-naming.js` in both frontends) |
 
-Never give these lines `event.category`, `event.action` or
+The Node frontends put each value in its field through one helper, in
+`src/server/common/helpers/logging/log-fields.js`: `journeyEventFields`
+(the journey id and the reason), `responseStatusFields` and, in
+animals-frontend, `uploadFields`.
+
+Never give these lines `event.category` `external-call` or
 `event.outcome`. Those make a line an external-call line, and the
 "Slowest dependency calls" panel and the OpenSearch check in
 `ALERTS.md` ("Check the calls happened") count one per call.
-Never a field of its own such as `operation`, `status`, `journeyId` or
-`url`: CDP drops it.
+Never a field of its own such as `operation`, `status`, `journeyId`,
+`organisationId` or `url`: CDP drops it.
+
+The request logger is the service's own logger (hapi-pino's `instance`
+option in `request-logger.js`). Each line written through
+`request.logger` carries the request's `url.path`; the completed-request
+line also carries `http.response.status_code` and
+`http.response.response_time`. hapi-pino's own `req`, `res` and `tags`
+fields, and its server started and stopped lines, are not written.
+
+`backendFetch`'s connection retry line carries no journey id. The same
+transport serves calls that have no journey, such as the notification
+list, and the retry line's `trace.id` is the one on that request's lines
+that do carry `event.reference`, so a search by journey id finds the
+trace and the trace finds the retry.
 
 Each failure's stack is written once, by one line:
 
@@ -78,9 +102,13 @@ Each failure's stack is written once, by one line:
 | A refusal: the dependency answered not ok | The refusal line where it is raised (`send.js` in both frontends), which marks the error as logged. The error page's `Request failed` line and the save fallback line leave `err` off a marked error, through `errFieldUnlessLogged` (`src/server/common/helpers/logging/logged-error.js`) |
 | A call that threw                        | The caller that handles the error, once, as `{ err }`. The external-call line writes only `error.type`, `error.message` and `error.code`, and no `err`                                                                                                                           |
 
-This list covers only the lines about a call. A service's other lines
-are not yet held to CDP's schema, and many of them write fields of
-their own. EUDPA-847 brings every deployed line onto it.
+In the Node frontends a test fails when a line it writes holds a field
+off the schema, or a value of the wrong type for one:
+`recordEcsLogLines` and `recordingLogger` in
+`src/server/common/test-helpers/ecs-log-lines.js` check every line they
+record against the schema's fields. `ECS_PLATFORM_FIELDS` there lists
+the fields the ECS format adds to every line; `event.dataset` is among
+them, and is not on CDP's schema.
 
 `[UNPROVEN]` that `event.reference` reaches dev OpenSearch. Check a
 refusal line there by its journey id before relying on it.

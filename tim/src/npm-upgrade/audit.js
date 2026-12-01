@@ -420,6 +420,15 @@ const fixedReleaseOf = async ({ advisory, checkout, repo, ghsa, registry }) => {
       `Refusing: ${ghsa} (${advisory.package}) has no fixed release above the versions ${repo} installs, so there is no date it can be installed. Use --expiry-days instead.`
     )
   }
+  const unfixedVersions = fix.vulnerable.filter(
+    (version) => !fix.fixes.some(({ installed }) => installed === version)
+  )
+  if (unfixedVersions.length > 0) {
+    throw new TimError(
+      'REFUSED',
+      `Refusing: ${ghsa} (${advisory.package}) has no fixed release above ${unfixedVersions.join(', ')}, which ${repo} installs, so there is no date every installed version can be fixed. Use --expiry-days instead.`
+    )
+  }
   return { fix, publishTimes }
 }
 
@@ -494,8 +503,8 @@ const allowanceUntilInstallable = async (context) => {
  * cooldown (`defaults.cooldownDays` in config/dependency-sets.json) plus 3
  * days, rounded up to a whole UTC day, and names that cooldown as what
  * blocks the fix. It then also refuses a fix that has cleared the
- * cooldown, an advisory with no fixed release, and an entry it would
- * extend.
+ * cooldown, an advisory with no fixed release above every vulnerable
+ * version the repo installs, and an entry it would extend.
  *
  * @param {object} request
  * @param {string} request.workspaceRoot
@@ -628,7 +637,8 @@ const checkNoLongerReported = async ({ checkout, repo, ghsas, runCommand }) => {
  * Removes the allowlist entries for `ghsas` from the repo's audit-ci.jsonc
  * and drops them from the run's allowlist.<repo>.json, once the repo's
  * `npm audit` no longer reports any of them. A GHSA with no entry is not
- * an error.
+ * an error, and when none of `ghsas` has an entry audit-ci.jsonc is left
+ * as it is.
  *
  * @param {object} request
  * @param {string} request.workspaceRoot
@@ -659,7 +669,7 @@ export const removeAllowlistEntries = async ({
   const { path: configPath, config } = readAuditConfig(checkout)
   await checkNoLongerReported({ checkout, repo, ghsas, runCommand })
   const { config: remaining, removed } = withoutAllowlistEntries(config, ghsas)
-  writeFileSync(configPath, jqText(remaining))
+  if (removed.length > 0) writeFileSync(configPath, jqText(remaining))
   forgetAllowlistEntries({ workspaceRoot, runId, repo, ghsas })
   return {
     repo,

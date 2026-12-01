@@ -332,6 +332,52 @@ const allowUntilInstallable = (request, overrides = {}) =>
     ...overrides
   })
 
+const basicFtpViaOf = (range) => ({
+  source: 1000,
+  name: 'basic-ftp',
+  dependency: 'basic-ftp',
+  title: 'basic-ftp FTP command injection.',
+  url: `https://github.com/advisories/${GHSA.basicFtp}`,
+  severity: 'critical',
+  cwe: [],
+  cvss: { score: 9.8 },
+  range
+})
+
+const basicFtpReportWithRanges = (ranges) => ({
+  auditReportVersion: 2,
+  vulnerabilities: {
+    'basic-ftp': {
+      name: 'basic-ftp',
+      severity: 'critical',
+      isDirect: false,
+      via: ranges.map(basicFtpViaOf),
+      effects: [],
+      range: ranges.join(' || '),
+      nodes: [
+        'node_modules/basic-ftp',
+        'node_modules/legacy/node_modules/basic-ftp'
+      ],
+      fixAvailable: true
+    }
+  },
+  metadata: { vulnerabilities: { total: 1 } }
+})
+
+const installBasicFtpVersions = (root, [topVersion, nestedVersion]) =>
+  writeFileSync(
+    join(root, REPO_FOLDER, 'package-lock.json'),
+    JSON.stringify({
+      name: REPO,
+      lockfileVersion: 3,
+      packages: {
+        '': { name: REPO },
+        'node_modules/basic-ftp': { version: topVersion },
+        'node_modules/legacy/node_modules/basic-ftp': { version: nestedVersion }
+      }
+    })
+  )
+
 describe('#allowAdvisory until the fix is installable', () => {
   afterEach(() => {
     closeHttpMocks()
@@ -392,6 +438,43 @@ describe('#allowAdvisory until the fix is installable', () => {
     await expect(allowUntilInstallable(request)).rejects.toMatchObject({
       code: 'REFUSED',
       message: `Refusing: ${REPO} already allowlists ${GHSA.ws} until 2026-12-05, and --until-installable never extends an entry. Ask a person whether to renew it with --expiry-days.`
+    })
+  })
+
+  test('Should refuse an entry that already expires on the same day', async () => {
+    const { request } = stageWithDependencySets({
+      auditConfig: {
+        high: true,
+        allowlist: [
+          { [GHSA.ws]: { active: true, notes: 'n', expiry: '2026-12-09' } }
+        ]
+      }
+    })
+
+    await expect(allowUntilInstallable(request)).rejects.toMatchObject({
+      code: 'REFUSED',
+      message: `Refusing: ${REPO} already allowlists ${GHSA.ws} until 2026-12-09, and --until-installable never extends an entry. Ask a person whether to renew it with --expiry-days.`
+    })
+  })
+
+  test('Should refuse when one installed vulnerable version has no fixed release', async () => {
+    const { root, request } = stageWithDependencySets({
+      npmAuditReport: basicFtpReportWithRanges(['<5.0.5', '>=6.0.0'])
+    })
+    installBasicFtpVersions(root, ['5.0.4', '6.1.0'])
+
+    await expect(
+      allowUntilInstallable(request, {
+        ghsa: GHSA.basicFtp,
+        registry: registryAnswering('basic-ftp', {
+          '5.0.4': '2024-01-01T00:00:00.000Z',
+          '5.0.5': '2026-11-28T09:00:00.000Z',
+          '6.1.0': '2025-01-01T00:00:00.000Z'
+        })
+      })
+    ).rejects.toMatchObject({
+      code: 'REFUSED',
+      message: `Refusing: ${GHSA.basicFtp} (basic-ftp) has no fixed release above 6.1.0, which ${REPO} installs, so there is no date every installed version can be fixed. Use --expiry-days instead.`
     })
   })
 
@@ -482,6 +565,20 @@ describe('#removeAllowlistEntries', () => {
       config_file: join(root, REPO_FOLDER, 'audit-ci.jsonc')
     })
     expect(auditConfigOf(root).allowlist).toEqual([allowlisted.allowlist[1]])
+  })
+
+  test('Should leave audit-ci.jsonc as it is when none of the GHSAs has an entry', async () => {
+    const compactConfig = `${JSON.stringify(allowlisted)}\n`
+    const { root, request } = stage({
+      auditConfig: compactConfig,
+      npmAuditReport: EMPTY_REPORT
+    })
+
+    await removeAllowlistEntries({ ...request, ghsas: [GHSA.basicFtp] })
+
+    expect(
+      readFileSync(join(root, REPO_FOLDER, 'audit-ci.jsonc'), 'utf8')
+    ).toBe(compactConfig)
   })
 
   test('Should drop the entry from the run state too', async () => {

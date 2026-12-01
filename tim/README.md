@@ -645,12 +645,14 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
   rounded up to a whole UTC day, and its notes name the cooldown and when
   the fix installs, after `Fix blocked upstream:`. It refuses a fix that
   has cleared the cooldown (bump the package instead), an advisory with
-  no fixed release, an existing entry it would extend, and an expiry more
-  than 3 months away.
+  no fixed release above every vulnerable version the lockfile installs,
+  an existing entry it would extend, and an expiry more than 3 months
+  away.
 - `remove` takes entries out of `audit-ci.jsonc` once you have taken the
   fix, and drops them from `allowlist.<repo>.json`. It refuses (exit 1)
   while the repo's `npm audit` still reports any of them. A GHSA with no
-  entry is listed under `not_allowlisted`, not refused.
+  entry is listed under `not_allowlisted`, not refused. When none of them
+  has an entry, `audit-ci.jsonc` is left as it is.
 - `forget` drops entries from `allowlist.<repo>.json` and tells you on
   stderr.
 - `gate` prints `{status, reason, allowlisted}` and exits 0 green, 1 red,

@@ -197,6 +197,25 @@ describe('#lastInstallableFixOf', () => {
       installableAt: new Date('2026-12-05T18:48:00.000Z')
     })
   })
+
+  test('Should pass over a vulnerable release above the fix in its major', () => {
+    const release = lastInstallableFixOf({
+      fixes: [{ installed: '7.5.9', fixed: '7.5.10' }],
+      ranges: ['>=7.0.0 <7.5.10', '>=7.6.0 <7.6.1'],
+      publishTimes: {
+        '7.5.10': '2026-11-28T18:48:00.000Z',
+        '7.6.0': '2026-11-01T09:00:00.000Z',
+        '7.6.1': '2026-11-27T09:00:00.000Z'
+      },
+      cooldownDays: 7
+    })
+
+    expect(release).toEqual({
+      version: '7.6.1',
+      publishedAt: new Date('2026-11-27T09:00:00.000Z'),
+      installableAt: new Date('2026-12-04T09:00:00.000Z')
+    })
+  })
 })
 
 describe('#withoutAllowlistEntries', () => {

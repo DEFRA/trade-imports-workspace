@@ -41,6 +41,8 @@ The jobs own this machine, so a job may, without asking:
 - run `npm ci`, `npm install`, unit tests, lint, format, Testcontainers-backed
   tests and the local Sonar push gate
 - open, update and comment on pull requests with `gh`, and watch their checks
+- close a pull request it raised itself (see "Marking a nightly pull request")
+- create the `nightly` label in a repo that does not have it
 - merge a pull request when the merge policy below allows it
 - write to `workareas/nightly/`
 
@@ -57,7 +59,10 @@ never stashes, resets or deletes someone else's work.
   an install, a commit or a push pass.
 - Edit a test assertion.
 - Merge a pull request a person raised. A job merges only pull requests that
-  Dependabot or a nightly job raised.
+  Dependabot or a nightly job raised (see "Marking a nightly pull request").
+- Add an audit allowlist entry: it drafts one for a person instead (see "An
+  advisory whose fix is in the cooldown").
+- Merge an audit allowlist entry.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
 - Create, delete or edit the stop file.
@@ -75,6 +80,19 @@ A change across repos uses the same branch name in every repo it touches
 (CLAUDE.md rule 2). A job that fixes a Dependabot pull request pushes to
 Dependabot's own branch rather than making a new one.
 
+## Marking a nightly pull request
+
+Every pull request a nightly job raises carries the `nightly` label, and the
+first line of its body is:
+
+```text
+Raised by the nightly <job> job.
+```
+
+A job treats a pull request as one a nightly job raised only when it has
+both. A pull request with only one of them is a person's. In a repo with no
+`nightly` label yet, the job creates it first with `gh label create nightly`.
+
 ## A mechanical change
 
 A job may only make mechanical changes. A mechanical change is one of:
@@ -88,6 +106,8 @@ A job may only make mechanical changes. A mechanical change is one of:
 - a test's set-up (a mock, a fixture or a test-support helper) changed so the
   test sets up the case its title names under the new version, with every
   assertion left as it was
+- removing an audit allowlist entry with `tim npm audit remove`, in the
+  change that takes the fix
 
 It does not change what the code does at runtime.
 
@@ -153,6 +173,43 @@ for each hold:
    the lift the way the hold was raised: one branch name, the workspace pull
    request merged first, then each repo's.
 3. Otherwise it closes the draft pull request and leaves the hold.
+
+## An advisory whose fix is in the cooldown
+
+The repos install nothing published in the last `defaults.cooldownDays` of
+`config/dependency-sets.json` (npm's `min-release-age`). When an advisory's
+fix is that new, the Security audit goes red and no bump can turn it green
+until the fix clears the cooldown.
+
+An allowlist entry is signed off in a person's name, so a job never adds or
+merges one. It drafts the entries for a person:
+
+1. In each affected repo, on one branch name such as
+   `chore/EUDPA-802-audit-allow-cross-spawn`, it:
+   1. creates the branch from `origin/main`
+   2. makes an empty commit that names the advisory, since the job writes no
+      entry itself:
+      `git commit --allow-empty -m "chore(EUDPA-802): allowlist <GHSA> (<package>) until its fix clears the npm cooldown"`
+   3. pushes the branch
+   4. opens a draft pull request with `gh pr create --draft --label nightly`,
+      marked as in "Marking a nightly pull request". The body gives the
+      command the person runs on that branch to write the entry, with the
+      owner left for them:
+
+      ```bash
+      tim npm audit allow --run-id EUDPA-802 --repo <repo> --ghsa <GHSA> --reason "<package> <title>; fix inside the npm cooldown" --owner "<your name>" --until-installable
+      ```
+
+   The command sets the expiry to 3 days after the fix clears the cooldown
+   and refuses when the fix can already be installed.
+2. It lists each draft under "Needs you" in the digest.
+3. Once the cooldown has passed, it bumps the package and removes the entry
+   with `tim npm audit remove`, on one branch name across the repos. Both
+   are mechanical, so that pull request merges on green under the merge
+   policy.
+4. Once that pull request has merged, it closes each of its drafts from
+   step 1 that is still open, with a comment linking the pull request that
+   took the fix.
 
 ## Merge policy
 

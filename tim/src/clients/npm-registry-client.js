@@ -33,7 +33,7 @@ const mapStatus = (status, action) => {
  *
  * @param {object} [opts]
  * @param {string} [opts.registry]
- * @returns {{latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>}}
+ * @returns {{latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>, publishTimes: (name: string) => Promise<Record<string, string>>}}
  */
 export const createNpmRegistryClient = ({
   registry = process.env.npm_config_registry || DEFAULT_REGISTRY
@@ -86,6 +86,23 @@ export const createNpmRegistryClient = ({
     publishedVersions: async (name) => {
       const document = await packageDocument(name, `publishedVersions(${name})`)
       return Object.keys(document.versions ?? {})
+    },
+
+    /**
+     * When each published version was published, as the registry's `time`
+     * field gives it. A version the registry gives no time for is left out.
+     *
+     * @param {string} name
+     * @returns {Promise<Record<string, string>>} ISO 8601 time by version
+     */
+    publishTimes: async (name) => {
+      const document = await packageDocument(name, `publishTimes(${name})`)
+      const times = document.time ?? {}
+      return Object.fromEntries(
+        Object.keys(document.versions ?? {})
+          .filter((version) => typeof times[version] === 'string')
+          .map((version) => [version, times[version]])
+      )
     }
   }
 }

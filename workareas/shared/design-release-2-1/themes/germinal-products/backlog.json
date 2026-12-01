@@ -1706,9 +1706,13 @@
         "tests"
       ],
       "kind": "feat",
-      "status": "todo",
+      "status": "done",
       "gate": "Look at the germinal set's skeleton (its mount, routing, set services, status strip wording and its copied origin page) before the other germinal page copies follow it: every later germinal row copies a live-animals feature folder into this set the same way.",
-      "openQuestions": [],
+      "openQuestions": [
+        "Twin fix: trade-imports-plants-frontend src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/sort-options.js needs each sort value paired with its copy key explicitly (for example { value: 'arrivalDate,desc', copyKey: 'arrivalNewest' }) instead of sortOptionText[index], as the animals frontend finding that sort labels are paired with NOTIFICATION_SORT_OPTIONS by array position, so reordering either list silently mislabels a sort option.",
+        "Criterion: a notification holds commodities of one category only, so choosing the other type from a live animals draft starts a new notification of that category and the abandoned draft keeps live animals. Not yet specified or proven: the INS type question has no germinal products option and no test switches type from a live draft to germinal. Only the cross-set open case is proven (a live and a germinal notification each keep their category and answers when opened through the other set).",
+        "Criterion: where both sets ask an answer whose permitted values differ, each set page offers its own list. Not yet specified or proven because no answer differs today: both sets currently offer identical origin values (the origin end-to-end spec asserts the germinal questions equal the live questions), so there is no per-set list to prove."
+      ],
       "dependsOn": [],
       "externalDependsOn": [
         {
@@ -1748,7 +1752,8 @@
         "Consolidated 30 November: absorbed inc-141 and inc-280. All three build the germinal set's skeleton: inc-141's list is the set's root and where a notification starts, and inc-280's Back link is on the origin page this row copies, so they share the set's mount, routing and first-page set-up. 36 criteria, over about 15, kept whole because each criterion is the set's first pages and splitting them repeats that set-up.",
         "From inc-141, before it merged: Combiner, re-distil 27 November: the germinal list now ships as a copy of the live animals list as it stands, without waiting for the reframe rows (c-495), so this row depends only on the germinal set's first row. ruling:sam-2026-11-27 point 10 takes the germinal set's first row off the animals dashboard rows too, so the germinal-products theme no longer waits for animals-dashboard, and the copy is taken from the live animals list as it is on main today. Combines the germinal list copy with the category split of both animals lists, because the copy is only right once the list read filters by category. The 27 November ruling ships the germinal list now as a copy of the live animals list on main, without waiting for the reframe rows (c-495), so this row depends only on inc-176 (the germinal set and the category on create). c-496 (ruled by ruling:sam-2026-11-27 point 10): every later reframe row changes this copy in the same increment, so the animals-dashboard theme now lands after germinal-products and its first reframe row waits on this row. The backend's category filter is the list query (overview-and-review's service file); the reframed germinal list, with its own card facts, is the germinal card row. Stands alone from inc-172: it is the animals dashboard theme's reframe of this copy, which lands after this theme. Stands alone from inc-184: a tests-only proof walk of the whole germinal journey, against this row's list. Stands alone from inc-176 and inc-181: too much for one plan, the merged row would carry more than about 15 criteria. Stands alone from inc-177, inc-178, inc-179, inc-182, inc-283, inc-183 and inc-185: a different code area, the germinal list against journey pages, sharing only the germinal end-to-end folder or one spec.",
         "From inc-280, before it merged: Re-distil: keeps inc-280's id. req-1740 now carries a blocker (ruling:sam-2026-11-25 parks it with templates), and a requirement with a blocker sits in a blocked row, so the row moves from todo to blocked and keeps its criteria, rewritten without conflict ids. One slice: the germinal set's own origin feature folder, which inc-176 copies, and its own notifications list, which inc-141 builds; keep dependsOn inc-141 and inc-176 and the externalDependsOn on the type-question workarea's inc-150 as they are. Not split off: the code is the germinal products set's own origin folder, which only the germinal-products theme touches. 30 November: unblocked. Neither req-1740 nor any criterion names a template, and the requirement carries no blocker: the template start was already dropped from its destinations, so the row builds now (Sam: \"the germinal row shouldn't be blocked on templates\").",
-        "inc-280's open question (templates parking it) is not carried: inc-280's own notes record it unblocked on 30 November, and no criterion names a template."
+        "inc-280's open question (templates parking it) is not carried: inc-280's own notes record it unblocked on 30 November, and no criterion names a template.",
+        "ATTEMPT FAILED: the land stage could not commit inc-176. The tests repo pre-commit eslint hook failed on flows/animals/journey.ts line 217 (no-unsafe-call). No merge was in progress in any repo, so none was aborted. Local commits moved back with reset --soft to origin: frontend 064eb27d and backend d2b8f83. Insfrontend and tests had no local commits. Patches and unresolved paths are in the logs folder: inc-176-preserve-frontend, inc-176-preserve-backend and inc-176-preserve-tests, each with .staged.patch, .unstaged.patch, .unresolved.txt, .status.txt, and frontend and backend also .commits.txt and .commits.patch. Stashes: frontend stash@{0}, backend stash@{0}, tests stash@{0}, all named failed-inc-176. Workspace openspec/ had no changes, so nothing stashed there. Nothing committed or pushed."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/set.js",
@@ -1778,6 +1783,24 @@
         "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationRepository.java",
         "frontend:src/server/app/services/persistence/records/real/lifecycle/read.js",
         "frontend:src/server/app/services/persistence/records/stub/list-query.js"
+      ],
+      "commit": "3f9a559959bee80d4867a12e493bba93d793d34d 5ae6a82092fe163a020279afb3f0a7e264542029 3f403e9a46379c227b9c77ea5c93f2425cd58ee1",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-backend/pull/158",
+          "repo": "trade-imports-animals-backend",
+          "number": 158
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-animals-frontend/pull/529",
+          "repo": "trade-imports-animals-frontend",
+          "number": 529
+        },
+        {
+          "url": "https://github.com/DEFRA/trade-imports-ins-tests/pull/168",
+          "repo": "trade-imports-ins-tests",
+          "number": 168
+        }
       ]
     },
     {

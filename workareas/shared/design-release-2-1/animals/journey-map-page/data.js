@@ -1,5 +1,5 @@
 window.DATA = {
-  "builtAt": "2026-11-25",
+  "builtAt": "2026-11-30",
   "scope": {
     "id": "animals",
     "title": "Animals Journey Page Map",
@@ -13,14 +13,14 @@ window.DATA = {
     "sources": "Themes, their rows and where each stands are read from the Design Release 2.1 backlogs: the root backlog.json plus one per split theme. The opening run's order is read from the live animals frontend on main, so a reordering there shows up here."
   },
   "summary": {
-    "themes": 23,
-    "rows": 228,
-    "pages": 25,
+    "themes": 22,
+    "rows": 231,
+    "pages": 24,
     "arriving": 4,
-    "landed": 135,
-    "ahead": 52,
+    "landed": 140,
+    "ahead": 25,
     "held": 7,
-    "aside": 34
+    "aside": 59
   },
   "themes": {
     "waiting-on-design": {
@@ -28,72 +28,36 @@ window.DATA = {
       "name": "Waiting on design",
       "ticket": null,
       "ticketUrl": null,
-      "wave": "9",
-      "rows": 10,
+      "wave": "8",
+      "rows": 12,
       "counts": {
         "landed": 0,
         "ahead": 0,
         "held": 1,
-        "deferred": 1,
-        "dropped": 7,
+        "deferred": 2,
+        "dropped": 8,
         "folded in": 1
       },
       "state": "waiting",
-      "stands": "1 held, 1 deferred, 7 dropped, 1 folded in"
-    },
-    "germinal-products": {
-      "id": "germinal-products",
-      "name": "Germinal products",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "8",
-      "rows": 21,
-      "counts": {
-        "landed": 0,
-        "ahead": 20,
-        "held": 1,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "part",
-      "stands": "20 ahead, 1 held"
-    },
-    "manage-notifications": {
-      "id": "manage-notifications",
-      "name": "Manage notifications",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "6",
-      "rows": 6,
-      "counts": {
-        "landed": 0,
-        "ahead": 6,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "6 of 6 ahead"
+      "stands": "1 held, 2 deferred, 8 dropped, 1 folded in"
     },
     "animals-dashboard": {
       "id": "animals-dashboard",
       "name": "Animals dashboard",
       "ticket": null,
       "ticketUrl": null,
-      "wave": "7",
-      "rows": 14,
+      "wave": "8",
+      "rows": 15,
       "counts": {
         "landed": 0,
-        "ahead": 12,
+        "ahead": 8,
         "held": 2,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
+        "deferred": 1,
+        "dropped": 1,
+        "folded in": 3
       },
       "state": "part",
-      "stands": "12 ahead, 2 held"
+      "stands": "8 ahead, 2 held, 1 deferred, 1 dropped, 3 folded in"
     },
     "obligation-model": {
       "id": "obligation-model",
@@ -112,24 +76,6 @@ window.DATA = {
       },
       "state": "none",
       "stands": "1 of 1 dropped"
-    },
-    "identifiers-action-required": {
-      "id": "identifiers-action-required",
-      "name": "Identifiers that need action",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "6",
-      "rows": 2,
-      "counts": {
-        "landed": 0,
-        "ahead": 2,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "2 of 2 ahead"
     },
     "address-book": {
       "id": "address-book",
@@ -275,6 +221,24 @@ window.DATA = {
       "state": "landed",
       "stands": "6 landed, 1 dropped, 2 folded in"
     },
+    "germinal-products": {
+      "id": "germinal-products",
+      "name": "Germinal products",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "7",
+      "rows": 23,
+      "counts": {
+        "landed": 0,
+        "ahead": 17,
+        "held": 1,
+        "deferred": 1,
+        "dropped": 0,
+        "folded in": 4
+      },
+      "state": "part",
+      "stands": "17 ahead, 1 held, 1 deferred, 4 folded in"
+    },
     "identification-and-permanent-address": {
       "id": "identification-and-permanent-address",
       "name": "Identification and permanent address",
@@ -284,14 +248,14 @@ window.DATA = {
       "rows": 13,
       "counts": {
         "landed": 11,
-        "ahead": 1,
+        "ahead": 0,
         "held": 0,
-        "deferred": 0,
+        "deferred": 1,
         "dropped": 1,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "11 landed, 1 ahead, 1 dropped"
+      "state": "landed",
+      "stands": "11 landed, 1 deferred, 1 dropped"
     },
     "journey-foundation": {
       "id": "journey-foundation",
@@ -310,6 +274,24 @@ window.DATA = {
       },
       "state": "landed",
       "stands": "6 of 6 landed"
+    },
+    "manage-notifications": {
+      "id": "manage-notifications",
+      "name": "Manage notifications",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "6",
+      "rows": 6,
+      "counts": {
+        "landed": 5,
+        "ahead": 0,
+        "held": 0,
+        "deferred": 0,
+        "dropped": 1,
+        "folded in": 0
+      },
+      "state": "landed",
+      "stands": "5 landed, 1 dropped"
     },
     "origin-page": {
       "id": "origin-page",
@@ -428,14 +410,14 @@ window.DATA = {
       "rows": 16,
       "counts": {
         "landed": 0,
-        "ahead": 11,
+        "ahead": 0,
         "held": 0,
-        "deferred": 3,
+        "deferred": 14,
         "dropped": 2,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "11 ahead, 3 deferred, 2 dropped"
+      "state": "none",
+      "stands": "14 deferred, 2 dropped"
     }
   },
   "bands": [
@@ -684,26 +666,14 @@ window.DATA = {
           ]
         },
         {
-          "name": "Contact address for consignment",
-          "slug": "consignment/contact/select",
-          "pin": "14",
-          "themes": [
-            "consignment-parties"
-          ],
-          "note": null,
-          "paths": [
-            "frontend:src/server/app/sets/live-animals/journeys/linear/features/contact"
-          ]
-        },
-        {
           "name": "Review your notification",
           "slug": "notification-view",
-          "pin": "15",
+          "pin": "14",
           "themes": [
-            "identifiers-action-required",
             "overview-and-review",
             "type-question-and-templates",
-            "type-question"
+            "type-question",
+            "waiting-on-design"
           ],
           "note": "The most-touched page in the service. It is also what a trader sees when they open a notification they have already submitted.",
           "paths": [
@@ -718,7 +688,7 @@ window.DATA = {
         {
           "name": "Declaration",
           "slug": "declaration",
-          "pin": "16",
+          "pin": "15",
           "themes": [
             "overview-and-review"
           ],
@@ -730,9 +700,8 @@ window.DATA = {
         {
           "name": "Import notification submitted",
           "slug": "confirmation",
-          "pin": "17",
+          "pin": "16",
           "themes": [
-            "identifiers-action-required",
             "overview-and-review"
           ],
           "note": null,
@@ -751,7 +720,8 @@ window.DATA = {
           "pin": "·",
           "themes": [
             "address-book",
-            "consignment-parties"
+            "consignment-parties",
+            "waiting-on-design"
           ],
           "note": null,
           "paths": [
@@ -875,6 +845,7 @@ window.DATA = {
       "name": "A whole germinal products journey",
       "body": "Its own list, origin, commodity pages, identification, overview, review, addresses, arrival, transporter, documents, contact, declaration and submission — with no CPH number, no permanent address and no Additional details. It adds pages beside the animals journey rather than changing it.",
       "themes": [
+        "animals-dashboard",
         "germinal-products"
       ],
       "paths": [
@@ -899,10 +870,6 @@ window.DATA = {
       {
         "theme": "test-hygiene",
         "body": "The tests and helpers behind the pages, not the pages themselves: browser tests that proved a look by its class, the type-ahead helper, and the plants testing guides."
-      },
-      {
-        "theme": "waiting-on-design",
-        "body": "The JavaScript enhancements held until a design question is answered: the commodity search, the CPH input, the confirmation dialog and live filtering. Each one only enhances a page that already works without it."
       }
     ],
     "elsewhere": []
@@ -1129,14 +1096,14 @@ window.DATA = {
       "rows": 16,
       "counts": {
         "landed": 0,
-        "ahead": 11,
+        "ahead": 0,
         "held": 0,
-        "deferred": 3,
+        "deferred": 14,
         "dropped": 2,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "11 ahead, 3 deferred, 2 dropped",
+      "state": "none",
+      "stands": "14 deferred, 2 dropped",
       "pages": [
         "Review your notification",
         "What are you importing?, asked before a notification exists (new)",
@@ -1175,14 +1142,14 @@ window.DATA = {
       "rows": 13,
       "counts": {
         "landed": 11,
-        "ahead": 1,
+        "ahead": 0,
         "held": 0,
-        "deferred": 0,
+        "deferred": 1,
         "dropped": 1,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "11 landed, 1 ahead, 1 dropped",
+      "state": "landed",
+      "stands": "11 landed, 1 deferred, 1 dropped",
       "pages": [
         "Identification details",
         "Permanent address",
@@ -1277,7 +1244,6 @@ window.DATA = {
       "pages": [
         "Add the CPH number",
         "Consignment addresses",
-        "Contact address for consignment",
         "Party pickers — consignor, consignee, importer, place of origin, place of destination"
       ],
       "instead": null
@@ -1308,29 +1274,6 @@ window.DATA = {
       "instead": null
     },
     {
-      "id": "identifiers-action-required",
-      "name": "Identifiers that need action",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "6",
-      "rows": 2,
-      "counts": {
-        "landed": 0,
-        "ahead": 2,
-        "held": 0,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "ahead",
-      "stands": "2 of 2 ahead",
-      "pages": [
-        "Review your notification",
-        "Import notification submitted"
-      ],
-      "instead": null
-    },
-    {
       "id": "manage-notifications",
       "name": "Manage notifications",
       "ticket": null,
@@ -1338,15 +1281,15 @@ window.DATA = {
       "wave": "6",
       "rows": 6,
       "counts": {
-        "landed": 0,
-        "ahead": 6,
+        "landed": 5,
+        "ahead": 0,
         "held": 0,
         "deferred": 0,
-        "dropped": 0,
+        "dropped": 1,
         "folded in": 0
       },
-      "state": "ahead",
-      "stands": "6 of 6 ahead",
+      "state": "landed",
+      "stands": "5 landed, 1 dropped",
       "pages": [
         "Live animals notification list",
         "Amend",
@@ -1357,46 +1300,47 @@ window.DATA = {
       "instead": null
     },
     {
-      "id": "animals-dashboard",
-      "name": "Animals dashboard",
-      "ticket": null,
-      "ticketUrl": null,
-      "wave": "7",
-      "rows": 14,
-      "counts": {
-        "landed": 0,
-        "ahead": 12,
-        "held": 2,
-        "deferred": 0,
-        "dropped": 0,
-        "folded in": 0
-      },
-      "state": "part",
-      "stands": "12 ahead, 2 held",
-      "pages": [
-        "Live animals notification list"
-      ],
-      "instead": null
-    },
-    {
       "id": "germinal-products",
       "name": "Germinal products",
       "ticket": null,
       "ticketUrl": null,
-      "wave": "8",
-      "rows": 21,
+      "wave": "7",
+      "rows": 23,
       "counts": {
         "landed": 0,
-        "ahead": 20,
+        "ahead": 17,
         "held": 1,
-        "deferred": 0,
+        "deferred": 1,
         "dropped": 0,
-        "folded in": 0
+        "folded in": 4
       },
       "state": "part",
-      "stands": "20 ahead, 1 held",
+      "stands": "17 ahead, 1 held, 1 deferred, 4 folded in",
       "pages": [
         "What are you importing?, asked before a notification exists (new)",
+        "A whole germinal products journey (new)"
+      ],
+      "instead": null
+    },
+    {
+      "id": "animals-dashboard",
+      "name": "Animals dashboard",
+      "ticket": null,
+      "ticketUrl": null,
+      "wave": "8",
+      "rows": 15,
+      "counts": {
+        "landed": 0,
+        "ahead": 8,
+        "held": 2,
+        "deferred": 1,
+        "dropped": 1,
+        "folded in": 3
+      },
+      "state": "part",
+      "stands": "8 ahead, 2 held, 1 deferred, 1 dropped, 3 folded in",
+      "pages": [
+        "Live animals notification list",
         "A whole germinal products journey (new)"
       ],
       "instead": null
@@ -1406,20 +1350,23 @@ window.DATA = {
       "name": "Waiting on design",
       "ticket": null,
       "ticketUrl": null,
-      "wave": "9",
-      "rows": 10,
+      "wave": "8",
+      "rows": 12,
       "counts": {
         "landed": 0,
         "ahead": 0,
         "held": 1,
-        "deferred": 1,
-        "dropped": 7,
+        "deferred": 2,
+        "dropped": 8,
         "folded in": 1
       },
       "state": "waiting",
-      "stands": "1 held, 1 deferred, 7 dropped, 1 folded in",
-      "pages": [],
-      "instead": "The JavaScript enhancements held until a design question is answered: the commodity search, the CPH input, the confirmation dialog and live filtering. Each one only enhances a page that already works without it."
+      "stands": "1 held, 2 deferred, 8 dropped, 1 folded in",
+      "pages": [
+        "Review your notification",
+        "Party pickers — consignor, consignee, importer, place of origin, place of destination"
+      ],
+      "instead": null
     },
     {
       "id": "design-snagging-followups",
@@ -1456,7 +1403,6 @@ window.DATA = {
     "cph-number",
     "permanent-address",
     "addresses",
-    "consignment/contact/select",
     "notification-view",
     "declaration",
     "confirmation"

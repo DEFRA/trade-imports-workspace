@@ -41,6 +41,8 @@ The jobs own this machine, so a job may, without asking:
 - run `npm ci`, `npm install`, unit tests, lint, format, Testcontainers-backed
   tests and the local Sonar push gate
 - open, update and comment on pull requests with `gh`, and watch their checks
+- close a pull request it raised itself (see "Marking a nightly pull request")
+- create the `nightly` label in a repo that does not have it
 - merge a pull request when the merge policy below allows it
 - write to `workareas/nightly/`
 

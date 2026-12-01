@@ -1,3 +1,4 @@
+import semver from 'semver'
 import { TimError } from '../errors.js'
 
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org/'
@@ -33,7 +34,7 @@ const mapStatus = (status, action) => {
  *
  * @param {object} [opts]
  * @param {string} [opts.registry]
- * @returns {{latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>, publishedAt: (name: string, version: string) => Promise<string>}}
+ * @returns {{latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>, publishTimes: (name: string) => Promise<Object<string, string>>}}
  */
 export const createNpmRegistryClient = ({
   registry = process.env.npm_config_registry || DEFAULT_REGISTRY
@@ -89,24 +90,18 @@ export const createNpmRegistryClient = ({
     },
 
     /**
-     * When the registry published one version of the package.
+     * When the registry published each version of the package.
      *
      * @param {string} name
-     * @param {string} version
-     * @returns {Promise<string>} An ISO 8601 timestamp
-     * @throws {TimError} NOT_FOUND when the registry has no publish time for the version
+     * @returns {Promise<Object<string, string>>} An ISO 8601 timestamp for each version, keyed by version
      */
-    publishedAt: async (name, version) => {
-      const action = `publishedAt(${name}@${version})`
-      const document = await packageDocument(name, action)
-      const published = document.time?.[version]
-      if (!published) {
-        throw new TimError(
-          'NOT_FOUND',
-          `${action}: the npm registry has no such version.`
+    publishTimes: async (name) => {
+      const document = await packageDocument(name, `publishTimes(${name})`)
+      return Object.fromEntries(
+        Object.entries(document.time ?? {}).filter(
+          ([version]) => semver.valid(version) !== null
         )
-      }
-      return published
+      )
     }
   }
 }

@@ -363,7 +363,7 @@ describe('#renderHoldsText', () => {
     expect(text).toBe(
       [
         'No packages are held.',
-        'GHSA-ghv9-86vm-4v8m in cross-spawn, allowed until 2026-12-08T18:48:48.000Z',
+        'GHSA-ghv9-86vm-4v8m in cross-spawn, allowed until 2026-12-09',
         `  Repos: ${REPO}`,
         '  Fixed in cross-spawn 7.1.0. Owner: Sam Farrington. Allowed since 2026-12-01',
         `  ${CROSS_SPAWN_ALLOW.reason}`

@@ -1,17 +1,13 @@
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import semver from 'semver'
 import { TimError } from '../errors.js'
-import { depsCheckoutPath } from './checkout.js'
+import { handWrittenAdvisoriesIn, reposWithAuditCi } from './audit-ci-file.js'
 import {
   advisoryId,
   allowSchema,
   loadDependencySets,
-  manifestRepoNames,
   writeAllows
 } from './dependency-sets.js'
 import { localDateOf } from './holds.js'
-
-const AUDIT_CI_FILE = 'audit-ci.jsonc'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -20,6 +16,15 @@ const draftSchema = allowSchema.omit({ expiry: true })
 const sortedUnique = (repos) => [...new Set(repos)].sort()
 
 const daysAfter = (moment, days) => new Date(moment.getTime() + days * DAY_MS)
+
+const dateOfFirstUtcMidnightFrom = (moment) => {
+  const midnight = new Date(
+    Date.UTC(moment.getUTCFullYear(), moment.getUTCMonth(), moment.getUTCDate())
+  )
+  const firstMidnight =
+    midnight.getTime() === moment.getTime() ? midnight : daysAfter(midnight, 1)
+  return firstMidnight.toISOString().slice(0, 10)
+}
 
 /**
  * Whether a value is a GitHub security advisory id, such as
@@ -30,34 +35,11 @@ const daysAfter = (moment, days) => new Date(moment.getTime() + days * DAY_MS)
  */
 export const isAdvisoryId = (value) => advisoryId.safeParse(value).success
 
-/**
- * Where a repo's audit-ci config sits: `repos/<repo>/audit-ci.jsonc`, or
- * `tim/audit-ci.jsonc` for the workspace's own tim folder.
- *
- * @param {string} workspaceRoot
- * @param {string} repo
- * @returns {string}
- */
-export const auditCiPathOf = (workspaceRoot, repo) =>
-  join(depsCheckoutPath(workspaceRoot, repo), AUDIT_CI_FILE)
-
-/**
- * The repos in `repos.json` that have an audit-ci config on disk, sorted
- * by name.
- *
- * @param {string} workspaceRoot
- * @returns {string[]}
- */
-export const reposWithAuditCi = (workspaceRoot) =>
-  manifestRepoNames(workspaceRoot)
-    .filter((repo) => existsSync(auditCiPathOf(workspaceRoot, repo)))
-    .sort()
-
 const draftOf = (
   { advisory, package: packageName, fixedIn, repos, reason, owner, link },
   today
 ) => {
-  const draft = {
+  const parsed = draftSchema.safeParse({
     advisory,
     package: packageName,
     fixedIn,
@@ -66,8 +48,7 @@ const draftOf = (
     owner,
     ...(link ? { link } : {}),
     since: today
-  }
-  const parsed = draftSchema.safeParse(draft)
+  })
   if (!parsed.success) {
     const [issue] = parsed.error.issues
     throw new TimError(
@@ -75,7 +56,16 @@ const draftOf = (
       `The allow's ${issue.path.join('.')} ${issue.message}.`
     )
   }
-  return draft
+  return parsed.data
+}
+
+const assertNoAllowFor = (draft, allows) => {
+  const existing = allows.find((allow) => allow.advisory === draft.advisory)
+  if (!existing) return
+  throw new TimError(
+    'USAGE',
+    `${draft.advisory} already has an allow until ${existing.expiry}, owned by ${existing.owner}. tim does not replace or extend an allow: bump ${existing.package} to ${existing.fixedIn} or later, then run tim deps lift ${draft.advisory}.`
+  )
 }
 
 const assertReposHaveAuditCi = (repos, audited) => {
@@ -83,41 +73,71 @@ const assertReposHaveAuditCi = (repos, audited) => {
   if (missing.length === 0) return
   throw new TimError(
     'USAGE',
-    `${missing.join(', ')} ${missing.length === 1 ? 'has' : 'have'} no ${AUDIT_CI_FILE}. Repos with one: ${audited.join(', ')}.`
+    `${missing.join(', ')} ${missing.length === 1 ? 'has' : 'have'} no audit-ci.jsonc. Repos with one: ${audited.join(', ')}.`
   )
 }
 
-const assertFixInCooldown = ({ draft, publishedAt, cooldownDays, now }) => {
-  if (now < daysAfter(publishedAt, cooldownDays)) return
+const assertNoHandWrittenEntry = (workspaceRoot, draft) => {
+  const repos = draft.repos.filter((repo) =>
+    handWrittenAdvisoriesIn(workspaceRoot, repo).includes(draft.advisory)
+  )
+  if (repos.length === 0) return
   throw new TimError(
     'USAGE',
-    `${draft.package} ${draft.fixedIn} came out on ${publishedAt.toISOString()}, more than the ${cooldownDays}-day cooldown ago, so npm will install it. Bump ${draft.package} to ${draft.fixedIn} or later instead of allowing ${draft.advisory}.`
+    `The audit-ci.jsonc of ${repos.join(', ')} already lets ${draft.advisory} through in an entry tim deps allow did not write. A person owns that entry: leave it, or take it out before you allow the advisory.`
   )
 }
 
-const allowsWith = (allows, allow) =>
-  allows.some((existing) => existing.advisory === allow.advisory)
-    ? allows.map((existing) =>
-        existing.advisory === allow.advisory ? allow : existing
-      )
-    : [...allows, allow]
+const fixedReleasesOf = (publishTimes, fixedIn) =>
+  Object.entries(publishTimes)
+    .filter(
+      ([version]) =>
+        semver.prerelease(version) === null && semver.gte(version, fixedIn)
+    )
+    .map(([version, publishedAt]) => ({
+      version,
+      publishedAt: new Date(publishedAt)
+    }))
+    .toSorted((first, second) => first.publishedAt - second.publishedAt)
+
+const assertNoFixOutOfCooldown = ({ draft, fixes, cooldownDays, now }) => {
+  const installable = fixes.find(
+    ({ publishedAt }) => now >= daysAfter(publishedAt, cooldownDays)
+  )
+  if (!installable) return
+  throw new TimError(
+    'USAGE',
+    `${draft.package} ${installable.version} fixes ${draft.advisory} and came out on ${installable.publishedAt.toISOString()}, more than the ${cooldownDays}-day cooldown ago, so npm will install it. Bump ${draft.package} to ${installable.version} or later instead of allowing ${draft.advisory}.`
+  )
+}
+
+const firstFixInMajorOf = (fixes, draft) => {
+  const major = semver.major(draft.fixedIn)
+  const first = fixes.find(({ version }) => semver.major(version) === major)
+  if (first) return first
+  throw new TimError(
+    'NOT_FOUND',
+    `The npm registry has no ${draft.package} release from ${draft.fixedIn} in major ${major}. Check --fixed-in against the advisory.`
+  )
+}
 
 /**
- * Add the allow for a security advisory to `config/dependency-sets.json`,
- * or replace the one it has. The allow ends when the release that fixes
- * the advisory has cleared `defaults.cooldownDays` and
- * `defaults.auditAllowGraceDays` more.
+ * Add the allow for a security advisory to `config/dependency-sets.json`.
+ * The fix date is the publish time of the earliest published release at or
+ * after `fixedIn` in the same major. `expiry` is the first UTC date whose
+ * start is not before that time plus `defaults.cooldownDays` and
+ * `defaults.auditAllowGraceDays`.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {{advisory: string, package: string, fixedIn: string, repos: string[], reason: string, owner: string, link?: string}} args.request
  * @param {Date} args.now - Its local date is recorded as the allow's `since`
- * @param {{publishedAt: (name: string, version: string) => Promise<string>}} args.registry - From `createNpmRegistryClient`
- * @returns {Promise<{allow: object, replaced: object|null, installableFrom: string, regenerate: string[]}>}
- *   `installableFrom` is when npm will install the fixed release.
- *   `regenerate` lists the repos, sorted, whose audit-ci config the change
- *   moves: those the new allow covers and those the replaced one covered.
- * @throws {TimError} USAGE when the allow is malformed or names a repo with no audit-ci config, or when the fixed release is already outside the cooldown
+ * @param {{publishTimes: (name: string) => Promise<Object<string, string>>}} args.registry - From `createNpmRegistryClient`
+ * @returns {Promise<{allow: object, firstFix: string, installableFrom: string, regenerate: string[]}>}
+ *   `firstFix` is the release that sets the fix date, and `installableFrom`
+ *   when npm will install it. `regenerate` lists the repos the allow covers,
+ *   sorted.
+ * @throws {TimError} USAGE when the allow is malformed, when the advisory already has an allow, when a repo has no audit-ci config or lets the advisory through in an entry tim did not write, or when any release at or after `fixedIn` has cleared the cooldown; NOT_FOUND when the registry has no release at or after `fixedIn` in its major
  */
 export const allowAdvisory = async ({
   workspaceRoot,
@@ -127,29 +147,31 @@ export const allowAdvisory = async ({
 }) => {
   const draft = draftOf(request, localDateOf(now))
   const dependencySets = loadDependencySets(workspaceRoot)
+  assertNoAllowFor(draft, dependencySets.allows)
   assertReposHaveAuditCi(draft.repos, reposWithAuditCi(workspaceRoot))
+  assertNoHandWrittenEntry(workspaceRoot, draft)
   const { cooldownDays, auditAllowGraceDays } = dependencySets.defaults
-  const publishedAt = new Date(
-    await registry.publishedAt(draft.package, draft.fixedIn)
+  const fixes = fixedReleasesOf(
+    await registry.publishTimes(draft.package),
+    draft.fixedIn
   )
-  assertFixInCooldown({ draft, publishedAt, cooldownDays, now })
+  assertNoFixOutOfCooldown({ draft, fixes, cooldownDays, now })
+  const firstFix = firstFixInMajorOf(fixes, draft)
   const allow = {
     ...draft,
-    expiry: daysAfter(
-      publishedAt,
-      cooldownDays + auditAllowGraceDays
-    ).toISOString()
+    expiry: dateOfFirstUtcMidnightFrom(
+      daysAfter(firstFix.publishedAt, cooldownDays + auditAllowGraceDays)
+    )
   }
-  const replaced =
-    dependencySets.allows.find(
-      (existing) => existing.advisory === allow.advisory
-    ) ?? null
-  writeAllows(workspaceRoot, allowsWith(dependencySets.allows, allow))
+  writeAllows(workspaceRoot, [...dependencySets.allows, allow])
   return {
     allow,
-    replaced,
-    installableFrom: daysAfter(publishedAt, cooldownDays).toISOString(),
-    regenerate: sortedUnique([...allow.repos, ...(replaced?.repos ?? [])])
+    firstFix: firstFix.version,
+    installableFrom: daysAfter(
+      firstFix.publishedAt,
+      cooldownDays
+    ).toISOString(),
+    regenerate: allow.repos
   }
 }
 

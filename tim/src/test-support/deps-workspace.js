@@ -54,10 +54,37 @@ export const CROSS_SPAWN_ALLOW = {
   owner: 'Sam Farrington',
   link: 'https://github.com/advisories/GHSA-ghv9-86vm-4v8m',
   since: '2026-12-01',
-  expiry: '2026-12-08T18:48:48.000Z'
+  expiry: '2026-12-09'
 }
 
 export const CROSS_SPAWN_7_1_0_PUBLISHED = '2026-11-28T18:48:48.000Z'
+
+export const HAND_WRITTEN_JOI_RECORD = {
+  'GHSA-4528-x5fx-h6hg': {
+    active: true,
+    notes:
+      'joi email({ multiple: true }) denial of service: hapi-pulse 4.0.0, its latest release, pins joi ~18.2.1 and blankie 5.0.0 pins @hapi/joi ^17.1.0, and no version either allows is fixed. Our own joi is on the fixed 18.3.2. Owner: Sam Farrington',
+    expiry: '2027-01-25'
+  }
+}
+
+export const HAND_WRITTEN_AUDIT_CI_TEXT = [
+  '{',
+  '  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",',
+  '  "high": true,',
+  '  "report-type": "summary",',
+  '  "allowlist": [',
+  '    {',
+  '      "GHSA-4528-x5fx-h6hg": {',
+  '        "active": true,',
+  `        "notes": "${HAND_WRITTEN_JOI_RECORD['GHSA-4528-x5fx-h6hg'].notes}",`,
+  '        "expiry": "2027-01-25"',
+  '      }',
+  '    }',
+  '  ]',
+  '}',
+  ''
+].join('\n')
 
 export const AUDIT_CI_TEXT = [
   '{',

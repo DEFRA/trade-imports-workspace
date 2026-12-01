@@ -112,11 +112,14 @@ export const allowSchema = z
         'must be a version, such as 7.1.0'
       ),
     repos: z.array(z.string().min(1)).min(1, 'must name at least one repo'),
-    reason: z.string().min(1, 'must say why the advisory is allowed'),
-    owner: z.string().min(1, 'must name the person who owns the exception'),
+    reason: z.string().trim().min(1, 'must say why the advisory is allowed'),
+    owner: z
+      .string()
+      .trim()
+      .min(1, 'must name the person who owns the exception'),
     link: z.url('must be a URL').optional(),
     since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD'),
-    expiry: z.iso.datetime('must be an ISO 8601 UTC time')
+    expiry: z.iso.date('must be a real date, as YYYY-MM-DD')
   })
   .strict()
 

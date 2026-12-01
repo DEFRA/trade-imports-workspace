@@ -101,38 +101,38 @@ describe('#publishedVersions', () => {
   })
 })
 
-describe('#publishedAt', () => {
-  test('Should give the time the registry published the version', async () => {
+describe('#publishTimes', () => {
+  test('Should give the publish time of each version, leaving out the created and modified times', async () => {
     mockPool(PUBLIC)
       .get('/cross-spawn')
       .reply(200, {
         time: {
+          created: '2015-01-01T00:00:00.000Z',
+          modified: '2026-11-28T18:49:00.000Z',
           '7.0.6': '2024-11-18T09:47:31.000Z',
           '7.1.0': '2026-11-28T18:48:48.000Z'
         }
       })
 
-    const published = await createNpmRegistryClient({
+    const times = await createNpmRegistryClient({
       registry: PUBLIC
-    }).publishedAt('cross-spawn', '7.1.0')
+    }).publishTimes('cross-spawn')
 
-    expect(published).toBe('2026-11-28T18:48:48.000Z')
+    expect(times).toEqual({
+      '7.0.6': '2024-11-18T09:47:31.000Z',
+      '7.1.0': '2026-11-28T18:48:48.000Z'
+    })
   })
 
-  test('Should refuse a version the registry has no time for as NOT_FOUND', async () => {
-    mockPool(PUBLIC)
-      .get('/cross-spawn')
-      .reply(200, { time: { '7.0.6': '2024-11-18T09:47:31.000Z' } })
+  test('Should refuse a package the registry does not have as NOT_FOUND', async () => {
+    mockPool(PUBLIC).get('/cross-spawm').reply(404, {})
 
     await expect(
-      createNpmRegistryClient({ registry: PUBLIC }).publishedAt(
-        'cross-spawn',
-        '7.9.9'
-      )
+      createNpmRegistryClient({ registry: PUBLIC }).publishTimes('cross-spawm')
     ).rejects.toMatchObject({
       code: 'NOT_FOUND',
       message:
-        'publishedAt(cross-spawn@7.9.9): the npm registry has no such version.'
+        'publishTimes(cross-spawm): the npm registry has no such package.'
     })
   })
 })

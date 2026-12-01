@@ -4,7 +4,10 @@ import { ERROR, OK } from '../../constants/exitCodes.js'
 import { TimError } from '../../errors.js'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { allowAdvisory } from '../../deps/allows.js'
-import { syncAuditCiConfig } from '../../deps/audit-ci-file.js'
+import {
+  TIM_ENTRY_MARKER,
+  syncAuditCiConfig
+} from '../../deps/audit-ci-file.js'
 import { zodOptionsParser } from '../_parse-options.js'
 import { makeRunAction } from '../_run-action.js'
 
@@ -48,19 +51,19 @@ export const regenerateAuditCiLines = (repos) => [
 /**
  * The plain-text report of `tim deps allow`.
  *
- * @param {{allow: object, replaced: object|null, installableFrom: string, regenerate: string[]}} result
+ * @param {{allow: object, firstFix: string, installableFrom: string, regenerate: string[]}} result
  * @returns {string}
  */
 export const renderAllowText = ({
   allow,
-  replaced,
+  firstFix,
   installableFrom,
   regenerate
 }) =>
   [
-    `${replaced ? 'Replaced the allow for' : 'Allowed'} ${allow.advisory} in ${allow.package} until ${allow.expiry} in config/dependency-sets.json.`,
+    `Allowed ${allow.advisory} in ${allow.package} until ${allow.expiry} in config/dependency-sets.json.`,
     ...regenerateAuditCiLines(regenerate),
-    `npm will install ${allow.package} ${allow.fixedIn} from ${installableFrom}. Then bump ${allow.package} to it and run:`,
+    `npm will install ${allow.package} ${firstFix} from ${installableFrom}. Then bump ${allow.package} to it and run:`,
     `  tim deps lift ${allow.advisory}`
   ].join('\n')
 
@@ -101,7 +104,7 @@ const registerAllow = (program, { timVersion }) => {
   program
     .command('allow <advisory>')
     .description(
-      "Let each repo's audit-ci pass a security advisory whose fix is still inside the npm cooldown: record it in config/dependency-sets.json, dated today, with an expiry the cooldown sets. Replaces the advisory's allow if it has one."
+      "Let each repo's audit-ci pass a security advisory whose fix is still inside the npm cooldown: record it in config/dependency-sets.json, dated today, with an expiry the cooldown sets. Refuses an advisory that already has an allow."
     )
     .option('--package <name>', 'The npm package the advisory is about')
     .option(
@@ -118,8 +121,8 @@ const registerAllow = (program, { timVersion }) => {
     .option('--link <url>', 'A link to the advisory')
     .addHelpText(
       'after',
-      '\nThe expiry is when the registry published the fixed version, plus defaults.cooldownDays, plus defaults.auditAllowGraceDays for the bump to merge. audit-ci stops allowing the advisory at the expiry by itself.\n' +
-        'Each repo must be in repos.json and have an audit-ci.jsonc. A fixed version already outside the cooldown exits 2: bump the package instead. Then run tim deps audit-ci <repo> --write for each repo the command lists.\n' +
+      '\nThe fix date is when the registry published the earliest release from --fixed-in in the same major. The expiry is a YYYY-MM-DD date: the fix date plus defaults.cooldownDays, plus defaults.auditAllowGraceDays for the bump to merge, rounded up to the next UTC day. audit-ci stops allowing the advisory at the expiry by itself.\n' +
+        'Each repo must be in repos.json and have an audit-ci.jsonc that does not already let the advisory through in an entry written by hand. These exit 2: any release from --fixed-in already outside the cooldown (bump the package instead), and an advisory that already has an allow (tim never replaces or extends one). Then run tim deps audit-ci <repo> --write for each repo the command lists.\n' +
         '\nExamples:\n' +
         '  tim deps allow GHSA-ghv9-86vm-4v8m --package cross-spawn --fixed-in 7.1.0 \\\n' +
         '    --repo trade-imports-animals-frontend --repo trade-imports-ins-tests \\\n' +
@@ -148,16 +151,16 @@ const registerAuditCi = (program, { timVersion }) => {
   program
     .command('audit-ci <repo>')
     .description(
-      "Generate the allowlist of a repo's audit-ci.jsonc from the allows in config/dependency-sets.json: one entry for each advisory allowed in the repo, with its expiry and notes. Keeps every other setting in the file. Prints the file unless you ask to write or check it."
+      "Generate tim's entries in the allowlist of a repo's audit-ci.jsonc from the allows in config/dependency-sets.json: one entry for each advisory allowed in the repo, with its expiry and notes. Keeps every other entry and setting in the file. Prints the file unless you ask to write or check it."
     )
     .option('--write', 'Write the file into the repo')
     .option(
       '--check',
-      'Compare the file with what the allows generate. Exits 1 when they differ.'
+      "Compare tim's entries in the file with what the allows generate. Exits 1 when they differ."
     )
     .addHelpText(
       'after',
-      '\nThe repo must be in repos.json and cloned under repos/ with an audit-ci.jsonc in plain JSON. The allowlist is generated in full, so an entry written by hand is taken out.\n' +
+      `\nThe repo must be in repos.json and cloned under repos/ with an audit-ci.jsonc in plain JSON. An entry is tim's when its notes end with "${TIM_ENTRY_MARKER}". tim adds, changes and removes only those, after the other entries, and leaves every other entry as it is. An entry tim did not write for an advisory an allow covers exits 2.\n` +
         '\nExamples:\n' +
         '  tim deps audit-ci trade-imports-animals-frontend\n' +
         '  tim deps audit-ci trade-imports-animals-frontend --write\n' +

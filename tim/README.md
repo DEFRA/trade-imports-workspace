@@ -2319,6 +2319,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `defaults.majorPolicy`         | The policy every major follows, whatever its set says                                                                                                                        |
 | `defaults.repos`               | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
 | `defaults.dependabot`          | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
+| `defaults.auditAllowGraceDays` | Days an allow lasts after its fix clears the cooldown, for the bump to merge                                                                                                 |
 | `maven.repos`                  | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
 | `maven.dependabot`             | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
 | `sets[].name`                  | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
@@ -2335,16 +2336,15 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `holds[].clashesWith`          | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
 | `holds[].link`                 | Optional. A link to the evidence, such as the pull request                                                                                                                   |
 | `holds[].since`                | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
-| `defaults.auditAllowGraceDays` | Days an allow lasts after its fix clears the cooldown, for the bump to merge                                                                                                 |
 | `allows[].advisory`            | The GitHub advisory id audit-ci lets through, such as `GHSA-ghv9-86vm-4v8m`. One allow per advisory                                                                          |
 | `allows[].package`             | The exact npm name of the package the advisory is about                                                                                                                      |
-| `allows[].fixedIn`             | The first version of the package that fixes the advisory                                                                                                                     |
+| `allows[].fixedIn`             | The first version of the package that fixes the advisory, as `--fixed-in` gave it                                                                                            |
 | `allows[].repos`               | The repos the allow covers. Each must be in `repos.json` and have an `audit-ci.jsonc`, so `trade-imports-plants-prototype` can be one                                        |
 | `allows[].reason`              | Why the risk is acceptable until the fix can be installed, in plain English                                                                                                  |
-| `allows[].owner`               | The person who signed off the allow                                                                                                                                          |
+| `allows[].owner`               | The person who signed off the allow. A nightly job never names one: a person runs `tim deps allow`                                                                           |
 | `allows[].link`                | Optional. A link to the advisory                                                                                                                                             |
 | `allows[].since`               | The date the allow was added, as `YYYY-MM-DD`                                                                                                                                |
-| `allows[].expiry`              | When audit-ci stops allowing the advisory, as an ISO 8601 UTC time: the fixed version's publish time plus `cooldownDays` plus `auditAllowGraceDays`                          |
+| `allows[].expiry`              | The day audit-ci stops allowing the advisory, as `YYYY-MM-DD`: the fix date plus `cooldownDays` plus `auditAllowGraceDays`, rounded up to the next UTC day                   |
 
 `holds` and `allows` are required; an empty list means nothing is held or allowed. After changing
 the file, run `--write` for each repo whose Dependabot config is generated,
@@ -2408,8 +2408,8 @@ tim deps allow GHSA-ghv9-86vm-4v8m --package cross-spawn --fixed-in 7.1.0 \
   --reason "Windows-only command injection in cross-spawn; we only run it in dev and CI tooling on Linux" \
   --owner "Sam Farrington" --link https://github.com/advisories/GHSA-ghv9-86vm-4v8m
 tim deps audit-ci trade-imports-animals-frontend                 # print the file the allows generate
-tim deps audit-ci trade-imports-animals-frontend --write         # write it into the repo
-tim deps audit-ci trade-imports-animals-frontend --check --json  # exit 1 if the file differs
+tim deps audit-ci trade-imports-animals-frontend --write         # write tim's entries into the repo
+tim deps audit-ci trade-imports-animals-frontend --check --json  # exit 1 if tim's entries differ
 tim deps lift GHSA-ghv9-86vm-4v8m
 ```
 
@@ -2418,26 +2418,48 @@ high or critical advisory. When the release that fixes one came out less
 than `defaults.cooldownDays` ago, `npm ci` will not install it, because of
 `min-release-age` in each repo's `.npmrc`. An allow lets audit-ci pass the
 advisory until the fix can be installed and the bump has had time to merge.
-Each repo's `audit-ci.jsonc` allowlist is generated from the allows, never
-edited by hand.
+A person runs `allow` and is its owner: a nightly job never does (see
+[`.claude/rules/nightly.md`](../.claude/rules/nightly.md)).
+
+Before audit-ci runs, each repo's "Check audit allowlist" step checks every
+`allowlist` entry: the key is a GHSA id, `active` is `true`, `notes` give a
+reason followed by `Owner: <name>`, and `expiry` is a real `YYYY-MM-DD` date
+after today (UTC) and no more than 3 months away. tim writes entries that
+meet each rule.
 
 - `allow` adds the allow for an advisory to `config/dependency-sets.json`,
-  or replaces the one it has, with today's date as `since`. It asks the npm
-  registry when `--fixed-in` was published, and sets `expiry` to that time
-  plus `cooldownDays` plus `auditAllowGraceDays`. A fix already outside the
-  cooldown exits 2 and says to bump the package instead. `--package`,
-  `--fixed-in`, `--repo` (once for each repo), `--reason` and `--owner` are
-  required. A repo not in `repos.json` or with no `audit-ci.jsonc` exits 2.
-  It prints the `tim deps audit-ci <repo> --write` command for every repo to
-  regenerate, and when to bump and lift. `--json` gives
-  `{allow, replaced, installableFrom, regenerate}`.
-- `audit-ci` generates a repo's `allowlist`: one entry for each allow that
-  lists the repo, keyed by advisory id, with `active`, `expiry` and `notes`
-  naming the reason, the owner and when it ends. audit-ci ignores the entry
-  after its expiry by itself, so the check fails again if nobody bumps the
-  package. Every other setting in the file stays as it is. The file must be
-  plain JSON: a comment exits 2 rather than being lost. `--check` exits 1
-  when the file differs, an entry written by hand included.
+  with today's local date as `since`. It asks the npm registry for every
+  stable release from `--fixed-in` on. The fix date is the publish time of
+  the earliest of those in the same major as `--fixed-in`. `expiry` is the
+  fix date plus `cooldownDays` plus `auditAllowGraceDays`, rounded up to the
+  next UTC day, so the allow never ends before the fix has cleared the
+  cooldown and the grace days. These exit 2: any of those releases, in any
+  major, already outside the cooldown (bump the package instead); an
+  advisory that already has an allow (tim never replaces or extends one); a
+  repo not in `repos.json`, with no `audit-ci.jsonc`, or that already lets
+  the advisory through in an entry tim did not write.
+  `config/dependency-sets.json` keeps no record of a lifted allow, so tim cannot refuse an advisory whose
+  allow was lifted; the nightly rules forbid a job from adding one.
+  `--package`, `--fixed-in`, `--repo` (once for each repo), `--reason` and
+  `--owner` are required. It prints the `tim deps audit-ci <repo> --write`
+  command for every repo to regenerate, and when to bump and lift. `--json`
+  gives `{allow, firstFix, installableFrom, regenerate}`, where `firstFix`
+  is the release that sets the fix date.
+- `audit-ci` keeps tim's entries in a repo's `allowlist`: one for each allow
+  that lists the repo, keyed by advisory id, with `active`, `expiry` and
+  `notes`. The notes give the reason, then `Owner: <owner>`, then when the
+  allow ends and the `tim deps lift` command, and end with
+  `Written by tim deps allow.` An entry is tim's when its notes end with
+  that sentence, so an entry for a lifted allow is
+  still recognised and taken out. Every other entry, such as one a person
+  signed off by hand, stays exactly as it is, in its order, and tim's
+  entries follow in advisory id order. An entry tim did not write, for an
+  advisory an allow covers, exits 2. audit-ci ignores an entry after its
+  expiry by itself, so the check fails again if nobody bumps the package.
+  Every other setting in the file stays as it is. The file must be plain
+  JSON: a comment exits 1 rather than being lost. `--check` compares only
+  tim's entries and exits 1 when they differ. `--write` writes nothing when
+  they match, and reports `written: false`.
 - `holds` lists the allows after the holds. `--json` gives `{holds, allows}`.
 - `lift <advisory>` removes the allow once the package is bumped and prints
   the repos to regenerate. An advisory that is not allowed exits 2.

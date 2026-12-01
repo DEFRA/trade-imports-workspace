@@ -135,10 +135,14 @@ describe('#loadDependencySets', () => {
     )
   })
 
-  test('Should refuse an allow whose expiry is not an ISO time', () => {
+  test.each([
+    ['8 December 2026'],
+    ['2026-12-08T18:48:48.000Z'],
+    ['2026-02-30']
+  ])('Should refuse an allow whose expiry is %s', (expiry) => {
     root = createDepsWorkspace({
       dependencySets: fixtureDependencySetsAllowing([
-        { ...CROSS_SPAWN_ALLOW, expiry: '8 December 2026' }
+        { ...CROSS_SPAWN_ALLOW, expiry }
       ])
     })
 
@@ -146,7 +150,7 @@ describe('#loadDependencySets', () => {
       expect.objectContaining({
         code: 'PARSE',
         message:
-          'config/dependency-sets.json: allows.0.expiry must be an ISO 8601 UTC time'
+          'config/dependency-sets.json: allows.0.expiry must be a real date, as YYYY-MM-DD'
       })
     )
   })

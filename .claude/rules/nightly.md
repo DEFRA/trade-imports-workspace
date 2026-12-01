@@ -58,6 +58,11 @@ never stashes, resets or deletes someone else's work.
 - Edit a test assertion.
 - Merge a pull request a person raised. A job merges only pull requests that
   Dependabot or a nightly job raised.
+- Merge an audit allow: a pull request that adds an allow to
+  `config/dependency-sets.json` or an entry to an `audit-ci.jsonc`.
+- Run `tim deps allow` for an advisory that has or had an allow. A job never
+  runs it in a person's name at all (see "An advisory whose fix is in the
+  cooldown").
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
 - Create, delete or edit the stop file.
@@ -158,29 +163,35 @@ for each hold:
 
 When a security advisory turns every repo's "Security audit" check red and
 the release that fixes it came out less than `defaults.cooldownDays` ago,
-`npm ci` cannot install the fix yet. The job allows the advisory until it
-can:
+`npm ci` cannot install the fix yet. An allow lets the check pass until it
+can. An allow is an exception a person signs off as its owner, so a job
+never adds one in a person's name. It asks for one:
 
-1. It records the allow with `tim deps allow`: the advisory, the package,
-   the fixed version, the repos, the reason and the owner. tim sets the
-   expiry from the fixed version's publish time, and refuses when the fix
-   is already outside the cooldown.
-2. It regenerates each affected repo's audit-ci config with
-   `tim deps audit-ci <repo> --write`.
-3. It raises the allow as one change on one branch name, the way a hold is
-   raised: the workspace pull request for `config/dependency-sets.json`
-   first, then one in each affected repo for `audit-ci.jsonc`.
-4. It lists the allow under "Needs you" in the digest the night it is
-   added, so a person sees the exception.
-5. Once the cooldown has passed, it bumps the package to the fixed version,
+1. It opens a draft pull request in this workspace and in each affected
+   repo, all on one branch name, such as
+   `chore/EUDPA-802-allow-GHSA-ghv9-86vm-4v8m`. Each holds one empty commit
+   (`git commit --allow-empty`) that says what it waits for.
+2. Each description gives the advisory, the package, the fixed version, the
+   repos, why the risk may be acceptable, and the commands a person runs on
+   that branch: `tim deps allow` with `--owner` left for them to fill in,
+   then `tim deps audit-ci <repo> --write` for each repo.
+3. It lists the pull requests under "Needs you" in the digest. A person
+   runs the commands as the owner, or closes the pull requests, and merges
+   them: the workspace one first, then each repo's.
+4. Once the cooldown has passed, it bumps the package to the fixed version,
    in `package.json` and the lockfile or through Dependabot's security pull
-   request, then lifts the allow with `tim deps lift <advisory>` and
-   regenerates each repo's audit-ci config, raised the same way.
+   request. Then it lifts the allow with `tim deps lift <advisory>` and
+   regenerates each repo's audit-ci config with
+   `tim deps audit-ci <repo> --write`, on one branch name, the way a hold is
+   lifted. This is a mechanical change, and the job merges it on green.
 
-A job never allows an advisory whose fix is already installable: it bumps
-the package. It never extends an allow's expiry. When the expiry passes
-before the bump merges, the check turns red again and the job stops and
-reports it like any other red check.
+A job never asks for an allow when the fix is already installable: it bumps
+the package. `tim deps allow` refuses an advisory that already has an allow,
+so an allow is never extended. `config/dependency-sets.json` keeps no record
+of a lifted allow, so tim cannot refuse an advisory that had one: a job never
+asks for that advisory again. When the expiry passes before the bump merges,
+the check turns red again and the job stops and reports it like any other
+red check.
 
 ## Merge policy
 

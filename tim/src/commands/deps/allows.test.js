@@ -7,12 +7,14 @@ import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
 import {
   CROSS_SPAWN_ALLOW,
   createDepsWorkspace,
+  fixtureDependencySetsAllowing,
   writeAuditCi
 } from '../../test-support/deps-workspace.js'
 import { localDateOf } from '../../deps/holds.js'
 import { renderAllowText, renderAuditCiText } from './allows.js'
 
 const FRONTEND = 'trade-imports-animals-frontend'
+const AUDIT_CI_PATH = join('repos', FRONTEND, 'audit-ci.jsonc')
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const allowShape = z
@@ -35,7 +37,7 @@ const allowEnvelope = z.object({
   result: z
     .object({
       allow: allowShape,
-      replaced: allowShape.nullable(),
+      firstFix: z.string(),
       installableFrom: z.string(),
       regenerate: z.array(z.string())
     })
@@ -73,6 +75,13 @@ const startRegistryPublishing = async (publishedAt) => {
 
 const daysAgo = (days) => new Date(Date.now() - days * DAY_MS)
 
+const startOfUtcDay = (moment) =>
+  new Date(
+    Date.UTC(moment.getUTCFullYear(), moment.getUTCMonth(), moment.getUTCDate())
+  )
+
+const utcDayOf = (moment) => moment.toISOString().slice(0, 10)
+
 const allowArgs = [
   'deps',
   'allow',
@@ -95,11 +104,19 @@ const allowArgs = [
 const runDeps = (...args) =>
   runTimInWorkspace(root, ['deps', ...args, '--json'])
 
+const workspaceAllowingCrossSpawn = () => {
+  root = createDepsWorkspace({
+    dependencySets: fixtureDependencySetsAllowing([CROSS_SPAWN_ALLOW])
+  })
+  writeAuditCi(root, FRONTEND)
+}
+
 describe('tim deps allow', () => {
-  test('Should record the allow dated today, ending 10 days after the fix came out', async () => {
+  test('Should record the allow dated today, ending on the first UTC day at least 10 days after the fix came out', async () => {
     root = createDepsWorkspace()
     writeAuditCi(root, FRONTEND)
-    const publishedAt = daysAgo(1)
+    const yesterday = new Date(startOfUtcDay(new Date()).getTime() - DAY_MS)
+    const publishedAt = new Date(yesterday.getTime() + DAY_MS / 2)
     registry = await startRegistryPublishing(publishedAt.toISOString())
 
     const run = await runTimInWorkspace(root, allowArgs, { env: registry.env })
@@ -107,7 +124,7 @@ describe('tim deps allow', () => {
     const allow = {
       ...CROSS_SPAWN_ALLOW,
       since: localDateOf(new Date()),
-      expiry: new Date(publishedAt.getTime() + 10 * DAY_MS).toISOString()
+      expiry: utcDayOf(new Date(yesterday.getTime() + 11 * DAY_MS))
     }
     expect({
       exitCode: run.exitCode,
@@ -119,13 +136,33 @@ describe('tim deps allow', () => {
       exitCode: 0,
       result: {
         allow,
-        replaced: null,
+        firstFix: '7.1.0',
         installableFrom: new Date(
           publishedAt.getTime() + 7 * DAY_MS
         ).toISOString(),
         regenerate: [FRONTEND]
       },
       onDisk: [allow]
+    })
+  })
+
+  test('Should round the expiry up to the next UTC day when run in a timezone far ahead of UTC', async () => {
+    root = createDepsWorkspace()
+    writeAuditCi(root, FRONTEND)
+    const today = startOfUtcDay(new Date())
+    const lateYesterday = new Date(today.getTime() - 30 * 60 * 1000)
+    registry = await startRegistryPublishing(lateYesterday.toISOString())
+
+    const run = await runTimInWorkspace(root, allowArgs, {
+      env: { ...registry.env, TZ: 'Pacific/Kiritimati' }
+    })
+
+    expect({
+      exitCode: run.exitCode,
+      expiry: envelopeOf(run).result.allow.expiry
+    }).toEqual({
+      exitCode: 0,
+      expiry: utcDayOf(new Date(today.getTime() + 10 * DAY_MS))
     })
   })
 
@@ -142,13 +179,25 @@ describe('tim deps allow', () => {
     }).toEqual({ exitCode: 2, code: 'USAGE' })
   })
 
+  test('Should exit 2 when the advisory already has an allow', async () => {
+    workspaceAllowingCrossSpawn()
+    registry = await startRegistryPublishing(daysAgo(1).toISOString())
+
+    const run = await runTimInWorkspace(root, allowArgs, { env: registry.env })
+
+    expect({
+      exitCode: run.exitCode,
+      code: envelopeOf(run).errors[0].code
+    }).toEqual({ exitCode: 2, code: 'USAGE' })
+  })
+
   test('Should refuse a missing --owner as a usage error', async () => {
     root = createDepsWorkspace()
 
     const run = await runTimInWorkspace(
       root,
       allowArgs.filter(
-        (arg) => arg !== '--owner' && arg !== CROSS_SPAWN_ALLOW.owner
+        (arg) => ![CROSS_SPAWN_ALLOW.owner, '--owner'].includes(arg)
       )
     )
 
@@ -165,6 +214,33 @@ describe('tim deps allow', () => {
 })
 
 describe('tim deps audit-ci', () => {
+  test('Should exit 1 on --check, saying to regenerate, when the file lacks an allowed entry', async () => {
+    workspaceAllowingCrossSpawn()
+
+    const run = await runTimInWorkspace(root, [
+      'deps',
+      'audit-ci',
+      FRONTEND,
+      '--check'
+    ])
+
+    expect({ exitCode: run.exitCode, stdout: run.stdout.trim() }).toEqual({
+      exitCode: 1,
+      stdout: `${AUDIT_CI_PATH} does not match the allows. Run the command with --write to regenerate it.`
+    })
+  })
+
+  test('Should report written false the second time --write runs', async () => {
+    workspaceAllowingCrossSpawn()
+
+    const first = await runDeps('audit-ci', FRONTEND, '--write')
+    const second = await runDeps('audit-ci', FRONTEND, '--write')
+
+    expect(
+      [first, second].map((run) => envelopeOf(run).result.written)
+    ).toEqual([true, false])
+  })
+
   test('Should fail --check until the repo is regenerated after an allow', async () => {
     root = createDepsWorkspace()
     writeAuditCi(root, FRONTEND)
@@ -213,49 +289,37 @@ describe('#renderAllowText', () => {
   test('Should say what was allowed, the command for each repo, and when to bump and lift', () => {
     const text = renderAllowText({
       allow: CROSS_SPAWN_ALLOW,
-      replaced: null,
+      firstFix: '7.1.1',
       installableFrom: '2026-12-05T18:48:48.000Z',
       regenerate: [FRONTEND]
     })
 
     expect(text).toBe(
       [
-        'Allowed GHSA-ghv9-86vm-4v8m in cross-spawn until 2026-12-08T18:48:48.000Z in config/dependency-sets.json.',
+        'Allowed GHSA-ghv9-86vm-4v8m in cross-spawn until 2026-12-09 in config/dependency-sets.json.',
         'Regenerate the audit-ci config of each repo it covers:',
         `  tim deps audit-ci ${FRONTEND} --write`,
-        'npm will install cross-spawn 7.1.0 from 2026-12-05T18:48:48.000Z. Then bump cross-spawn to it and run:',
+        'npm will install cross-spawn 7.1.1 from 2026-12-05T18:48:48.000Z. Then bump cross-spawn to it and run:',
         '  tim deps lift GHSA-ghv9-86vm-4v8m'
       ].join('\n')
-    )
-  })
-
-  test('Should say an allow was replaced', () => {
-    const text = renderAllowText({
-      allow: CROSS_SPAWN_ALLOW,
-      replaced: CROSS_SPAWN_ALLOW,
-      installableFrom: '2026-12-05T18:48:48.000Z',
-      regenerate: [FRONTEND]
-    })
-
-    expect(text.split('\n')[0]).toBe(
-      'Replaced the allow for GHSA-ghv9-86vm-4v8m in cross-spawn until 2026-12-08T18:48:48.000Z in config/dependency-sets.json.'
     )
   })
 })
 
 describe('#renderAuditCiText', () => {
-  const path = join('repos', FRONTEND, 'audit-ci.jsonc')
-
   test.each([
     [{ mode: 'print', content: '{}\n' }, '{}'],
-    [{ mode: 'write', written: true }, `Wrote ${path}.`],
-    [{ mode: 'write', written: false }, `${path} is already up to date.`],
-    [{ mode: 'check', upToDate: true }, `${path} matches the allows.`],
+    [{ mode: 'write', written: true }, `Wrote ${AUDIT_CI_PATH}.`],
+    [
+      { mode: 'write', written: false },
+      `${AUDIT_CI_PATH} is already up to date.`
+    ],
+    [{ mode: 'check', upToDate: true }, `${AUDIT_CI_PATH} matches the allows.`],
     [
       { mode: 'check', upToDate: false },
-      `${path} does not match the allows. Run the command with --write to regenerate it.`
+      `${AUDIT_CI_PATH} does not match the allows. Run the command with --write to regenerate it.`
     ]
   ])('Should report %o as %s', (result, expected) => {
-    expect(renderAuditCiText({ path, ...result })).toBe(expected)
+    expect(renderAuditCiText({ path: AUDIT_CI_PATH, ...result })).toBe(expected)
   })
 })

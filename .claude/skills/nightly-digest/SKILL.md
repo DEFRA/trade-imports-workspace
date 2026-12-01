@@ -171,8 +171,9 @@ the owner and the expiry. An allow whose `expiry` is less than 2 days after
 the digest's date goes in "Needs you" instead. End the line with what a
 person decides: bump the package to `fixedIn` in every repo the allow lists,
 then run `tim deps lift <advisory>`, before audit-ci turns the check red
-again at the expiry. An allow added tonight is already in "Needs you" from
-the job that added it, so list it once.
+again at the expiry. A draft pull request set asking a person to add an
+allow is already in "Needs you" from the job that opened it, so list it
+once.
 
 ### 6. Security alerts on set and held packages
 

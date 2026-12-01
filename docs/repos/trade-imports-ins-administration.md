@@ -61,6 +61,14 @@ docker build --target development -t trade-imports-ins-administration:dev .
 docker run -p 3005:3005 trade-imports-ins-administration:dev
 ```
 
+### Running a built image
+
+A built image needs `VITE_DEV_SERVER=false`, which the stack sets. Vite is a dev dependency, so an image that tries to start a dev server exits with `Cannot find package 'vite'`; the same setting makes `getAssetPath` read the manifest, so the hashed filenames in the image resolve.
+
+Do not reach for `NODE_ENV=production` to get that. `isProduction` is also what makes the Bell and session cookies `Secure`, which stops sign-in working over plain HTTP — which is how the stack and a local container serve it. The stack runs this image with `NODE_ENV=development`, as it does the animals admin, and turns the dev server off on its own.
+
+The CDP template keys both asset decisions on `NODE_ENV`, taking `development` to mean "a vite dev server with the dev dependencies installed". Those are separate questions here, so each has its own setting.
+
 ## Tests
 
 Its pages are covered end to end by the `ins-administration` domain in [`trade-imports-ins-tests`](trade-imports-ins-tests.md), and the dead-letter queue pages by the `animals-dlq` domain. Both run against this service.

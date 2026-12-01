@@ -116,3 +116,42 @@ required. If IDM starts enforcing it, our sign-in stops working.
 ### Answer
 
 None yet.
+
+## Q4. How does the organisation picker tell IDM which organisation was chosen?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 1 December 2026
+
+### What we found
+
+We understand IDM sends a user with relationships to more than one
+organisation through an organisation picker during sign-in. We cannot test
+it yet: we have no cdpdev test account with more than one organisation.
+
+The stub has no picker. It returns every relationship that holds a role
+for the requested `serviceId`, with the first as `currentRelationshipId`,
+unless the authorize request carries a `relationshipId`. Then it returns
+only that relationship and its roles, with it as `currentRelationshipId`.
+Its `enrolmentCount` counts the user's roles for the service across all
+their relationships, chosen or not.
+
+IDM's guide does not mention `relationshipId`.
+
+### Why it matters
+
+Our contract tests check the stub's behaviour for a user with two
+organisations. To run them against IDM, we need to know what a sign-in
+through the picker returns, and whether a service can choose the
+organisation itself.
+
+### What we would like to know
+
+1. After the user picks an organisation, does the token hold only that relationship and its roles, or every relationship with the picked one as `currentRelationshipId`?
+2. Can a service send `relationshipId` on the authorize request to choose the organisation and skip the picker, as the stub allows?
+3. Does `enrolmentCount` count the roles in the picked organisation only, or across all the user's organisations?
+4. Can you set up a cdpdev test account with two organisations, both holding the `Notifier` role for our service?
+
+### Answer
+
+None yet.

@@ -9,7 +9,7 @@ the behaviour table on the Confluence page
 
 - On branch `feat/EUDPA-855-idm-contract-tests` in `trade-imports-ins-frontend`, draft pull request [#118](https://github.com/DEFRA/trade-imports-ins-frontend/pull/118).
 - `npm run test:contract` runs it; `IDM_UNDER_TEST` chooses `stub` (the default) or `cdpdev`. [`contract/README.md`](https://github.com/DEFRA/trade-imports-ins-frontend/blob/feat/EUDPA-855-idm-contract-tests/contract/README.md) explains how to run it in both modes, including starting the stub.
-- Each IDM has an organisation user (an `Employee` of an organisation) and a citizen, both holding the `Notifier` role. The stub's are written through its Admin API; cdpdev's are Government Gateway test accounts with no second factor.
+- Each IDM has an employee (an `Employee` relationship with an organisation) and a citizen, both holding the `Notifier` role. Agents are not yet covered. The stub's are written through its Admin API; cdpdev's are Government Gateway test accounts with no second factor.
 - Eight tests: sign-in and token exchange, and each user's relationship, roles and identity claims. All 8 pass against the stub and against cdpdev.
 - The suite sends PKCE (S256) to both IDMs, because the stub requires it. Real IDM accepts it, and also works without it (the probe sent none), though its discovery document does not advertise it.
 - The stub is not yet in the workspace stack, so running it is a manual set-up.

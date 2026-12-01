@@ -1,6 +1,6 @@
 ---
 name: nightly-deps-fix
-description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or it is 05:30. It merges the green ones under the merge policy (one at a time across the repos that deploy), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, drafts the allowlist entries a fix inside the npm cooldown needs, takes allowlisted fixes once installable, re-checks each hold, and appends a "## deps-fix" section to the night''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or any major (the changelog-driven job), NOT for a set that moves across repos (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or the night''s stop times come. It merges the green ones under the merge policy (one at a time across the repos that deploy, none after 04:50 there, none anywhere after 05:30), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, drafts the allowlist entries a fix inside the npm cooldown needs, takes allowlisted fixes once installable, re-checks each hold, and appends a "## deps-fix" section to the night''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or any major (the changelog-driven job), NOT for a set that moves across repos (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 Dependabot raises a pull request for every minor and patch, and most of
@@ -10,11 +10,12 @@ pull requests only. Majors and govuk-frontend are `changelog-driven`, and
 another job owns them.
 
 It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md). That
-file says what a job may and may never do, what a mechanical change is,
-when to stop, how to hold back a package, how to handle an advisory whose
-fix is in the cooldown, and the merge policy, including "One merge at a time
-in a repo that deploys". This skill applies those sections in order. Where
-a step names a section, follow that section as written.
+file says what a job may and may never do, how a nightly pull request is
+marked, what a mechanical change is, when to stop, how to hold back a
+package, how to handle an advisory whose fix is in the cooldown, and the
+merge policy, including "One merge at a time in a repo that deploys". This
+skill applies those sections in order. Where a step names a section, follow
+that section as written.
 
 ## Path conventions
 
@@ -22,6 +23,7 @@ Every path here is relative to the workspace root. Run Bash from there.
 
 **Bash call hygiene**: one command per Bash call. Full rule table:
 [`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
+The wait loops under "Waiting" are the one exception.
 
 The digest date is the date the run starts, in the local time zone: the
 morning it is read. Below, `<date>` is that date as `yyyy-mm-dd`, and
@@ -41,27 +43,145 @@ anything you need to keep between steps under
 `nightly.md` says a job does one piece of work per run. For this job the
 piece of work is the night's queue: every pull request step 4 finds, then
 the allowlist entries in step 9, then the holds in step 10. Work it in that
-order until it is empty or it is 05:30, then stop. The digest job runs at
-05:53 and must see a settled dev.
+order until it is empty or the stop times below come.
 
+The crons run in local time on the always-on Mac, which keeps London time.
 Read the time with:
 
 ```bash
 date +%H:%M
 ```
 
-The crons run in local time on the always-on Mac, which keeps London time.
-Check it before each merge, each fixer you start and each hold. At 05:30 or
-later, start nothing new: go to step 11. A merge already made still gets
-its Publish run watched, but not the 20-minute settle.
+| Time | What stops |
+|---|---|
+| 04:50 | No new merge in a repo that deploys. Its Publish run, deployment and 20-minute settle then end before the digest at 05:53 reads a settled dev |
+| 05:30 | No new merge in a repo that does not deploy, and no new work of any kind: no fixer, branch, hold, re-check or allowlist fix. Go to step 11 |
 
-Check the kill switch the same way before each merge:
+Check the time before each merge, each fixer you start and each hold.
+
+When a merge's waits run past those times, finish the waits anyway: the
+Publish run, the deployment and the settle. Then merge nothing new in those
+repos, and write every pull request still queued as `waiting` in the
+digest.
+
+Check the kill switch before each merge too:
 
 ```bash
 tim nightly stopped --json
 ```
 
-If `result.stopped` turns true mid-run, start nothing new and go to step 11.
+If `result.stopped` turns true mid-run, finish any wait in progress, start
+nothing new and go to step 11.
+
+### The other nightly jobs
+
+The crons for changelog-driven (02:17), cross-repo-sets (03:23) and docs
+(04:41) are off today. They share this session, so once they are on, a
+prompt that fires while deps-fix runs queues behind it and starts when it
+ends. "One merge at a time in a repo that deploys" holds across jobs, so
+before each merge in a repo that deploys, do the cross-job check that
+section gives, whichever job made the last merge.
+
+## Before you switch a checkout's branch
+
+This applies to every branch switch in this skill and in the fixers: the
+workspace checkout and every `repos/<repo>`. Untracked files do not count:
+
+```bash
+git -C <checkout> status --porcelain --untracked-files=no
+```
+
+If it prints anything, leave that checkout alone and say so in the digest.
+Never stash, reset or delete the changes.
+
+## Raising a pull request
+
+Every pull request this job raises (a hold, a lift, a hold re-check, an
+allowlist draft or an allowlist fix) carries both marks from "Marking a
+nightly pull request" in `nightly.md`. The main run raises them all;
+fixers never do.
+
+1. Check the repo has the `nightly` label:
+
+   ```bash
+   gh label list --repo DEFRA/<repo> --search nightly --json name
+   ```
+
+   If it does not, create it:
+
+   ```bash
+   gh label create nightly --repo DEFRA/<repo> --description "Raised by a nightly job"
+   ```
+
+2. Write the body to `workareas/nightly/<date>/deps-fix/<repo>-<branch slug>-body.md`.
+   Its first line is exactly:
+
+   ```text
+   Raised by the nightly deps-fix job.
+   ```
+
+   Then what, why and checks, as
+   [`docs/best-practices/pull-requests.md`](../../../docs/best-practices/pull-requests.md)
+   says.
+
+3. Open it, adding `--draft` where the section you are following says
+   draft:
+
+   ```bash
+   gh pr create --repo DEFRA/<repo> --base main --head <branch> --label nightly --title "<title>" --body-file <body file>
+   ```
+
+## Waiting
+
+A foreground `sleep` is blocked, and a foreground Bash call stops after 10
+minutes. Every wait in this skill uses the Monitor tool, or a Bash call with
+`run_in_background` that loops until its condition holds. You are told when
+it ends. Do other work in the meantime: merge in a repo that does not
+deploy, or act on a fixer that has returned.
+
+`gh pr checks --watch` and `gh run watch` can each take longer than 10
+minutes, so run them in the background too.
+
+Give each loop a way to end even when its condition never holds, such as a
+deadline in epoch seconds. These are the waits this skill needs:
+
+- **New checks after `gh pr update-branch`**: the head commit has changed
+  and checks are listed. Note `headRefOid` before the update. Until it
+  changes, `gh pr checks` still shows the old commit's green checks:
+
+  ```bash
+  until [ "$(gh pr view <number> --repo DEFRA/<repo> --json headRefOid --jq .headRefOid)" != "<old headRefOid>" ]; do sleep 20; done
+  ```
+
+  Then until the new commit's checks are listed:
+
+  ```bash
+  until [ "$(gh pr checks <number> --repo DEFRA/<repo> --json name --jq length 2>/dev/null)" -gt 0 ]; do sleep 20; done
+  ```
+
+  Then watch them to the end in the background:
+
+  ```bash
+  gh pr checks <number> --repo DEFRA/<repo> --watch
+  ```
+
+- **The Publish run has finished**:
+
+  ```bash
+  until [ "$(gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha> --json status --jq '.[0].status')" = "completed" ]; do sleep 30; done
+  ```
+
+  Then read its `conclusion` with `gh run list`, as above.
+
+- **The dev deployment has appeared**: a commit to the service's file dated
+  after the pull request's `mergedAt`, ending 40 minutes after the merge.
+  Both dates are UTC ISO 8601, so they compare as text:
+
+  ```bash
+  end=$(( $(date +%s) + 2400 )); until [[ "$(gh api "repos/DEFRA/cdp-app-deployments/commits?path=environments/dev/<folder>/<repo>.json&per_page=1" --jq '.[0].commit.committer.date')" > "<mergedAt>" ]] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  ```
+
+- **The 20-minute settle**: a background `sleep 1200`.
 
 ## Steps
 
@@ -117,16 +237,17 @@ For each repo, Dependabot's open pull requests:
 gh pr list --repo DEFRA/<repo> --app dependabot --state open --json number,title,url,isDraft,headRefName,body
 ```
 
-And the nightly jobs' own, whose branches start `chore/EUDPA-802-`:
+And the nightly jobs' own:
 
 ```bash
-gh pr list --repo DEFRA/<repo> --state open --search "head:chore/EUDPA-802" --json number,title,url,isDraft,headRefName,author
+gh pr list --repo DEFRA/<repo> --state open --label nightly --json number,title,url,isDraft,headRefName,body
 ```
 
-Keep a nightly-branch pull request only when its author is this session's
-GitHub user (`gh api user --jq .login`), and only when this job raised it:
-a hold, a lift, a hold re-check or an allowlist fix. Leave the other jobs'
-pull requests to them.
+Keep one of these only when the first line of its body is `Raised by the
+nightly deps-fix job.`. That and the label are the two marks "Marking a
+nightly pull request" names. Never go by the author: this session signs in
+to GitHub as a person. Leave the other jobs' pull requests to them, and a
+person's to the person.
 
 Read the packages a Dependabot pull request moves from its body: one
 `Bumps <package> from <old> to <new>` line, or a line
@@ -174,27 +295,61 @@ per pull request with its repo, number, link, packages and queue.
 Start one fixer subagent per service repo that has red pull requests, all
 at once, so they work while step 6 merges. Each fixer follows
 [`references/REPO_FIXER.md`](references/REPO_FIXER.md) and works only in
-its own `repos/<repo>` checkout. Start it as a `general-purpose` Task, with
-a prompt that begins:
+its own `repos/<repo>` checkout. Never run two fixers in one repo at once.
+Start it as a `general-purpose` Task, with a prompt that begins:
 
 ```text
 Follow the instructions in .claude/skills/nightly-deps-fix/references/REPO_FIXER.md.
 
 **Workspace root:** the folder this session runs in
 **Repo:** <repo>
-**Pull requests:** <number> <headRefName> <failing check names>, one per line
+**Mode:** red
+**Pull requests:** <number> <headRefName> <link of each failing check>, one pull request per line
 **Night folder:** workareas/nightly/<date>/deps-fix/
 **Stop time:** 05:30 local
 ```
 
-A fixer never merges, never comments on a pull request and never touches
-the workspace checkout. It returns one JSON line per pull request, as its
-reference says.
+Each failing check's link comes from step 4's `gh pr checks` and holds the
+Actions run id the fixer reads the log from.
 
-Fix the workspace's own red pull requests (tim) in this run, not in a
-fixer, because the holds in step 7 need the workspace checkout. Follow the
-same reference, with `.` as the checkout and `tim` as the folder to run
-`npm ci` and `npm test` in.
+A fixer never merges, never comments on or raises a pull request and never
+touches the workspace checkout. It returns one JSON line per pull request,
+as its reference says.
+
+#### The workspace's own red pull requests
+
+Fix these in this run, not in a fixer, because the holds in step 7 need the
+workspace checkout. Do not follow `REPO_FIXER.md` here: it keeps fixers out
+of the workspace checkout. For each pull request in turn:
+
+1. Do "Before you switch a checkout's branch" for `.`, and note the branch
+   it is on.
+2. Read why it is red from each failing check's link: the run id is the
+   number after `/runs/`.
+
+   ```bash
+   gh run view <run id> --repo DEFRA/trade-imports-workspace --log-failed
+   ```
+
+   Write the log to `workareas/nightly/<date>/deps-fix/workspace-<number>-ci.log`
+   and read it.
+3. Check out Dependabot's branch: `git fetch origin <headRefName>`, then
+   `git checkout <headRefName>`, then `git merge --ff-only origin/<headRefName>`.
+   A refused fast-forward is someone's work: leave it and write a draft line.
+4. For a tim pull request, reproduce it. `npm ci` needs the shell inside
+   `tim`, so run `cd tim`, then `npm ci`, then `cd ..`, each as its own
+   call. Then run the failing script, such as
+   `npm --prefix tim test`, with its output in
+   `workareas/nightly/<date>/deps-fix/workspace-<number>-test.log`. For a
+   GitHub Actions pull request, the log is all there is.
+5. Decide with the table in `REPO_FIXER.md` step 2.4, then commit, push,
+   watch the checks and draft a `stop` as its steps 2.5 to 2.7 say, with
+   `git` and `npm --prefix tim` in place of `git -C repos/<repo>` and the
+   3-cycle limit. A `hold` or `cooldown` goes to step 7. A green result joins
+   step 6's queue.
+
+Put the workspace back on the branch from 1 when you finish, unless step 7
+needs it next.
 
 ### 6. Merge the green ones
 
@@ -203,23 +358,22 @@ Merge under "Merge policy" in `nightly.md`. Every change on a
 green, "E2E Tests" included.
 
 Before each merge, check the time and the kill switch (see "One piece of
-work for this job"). Then:
+work for this job"). Before each merge in a repo that deploys, do the
+cross-job check in "One merge at a time in a repo that deploys" too. Then:
 
-1. If it is behind its base, update it and wait for the new checks:
+1. If it is behind its base, note its `headRefOid`, then update it:
 
    ```bash
    gh pr update-branch <number> --repo DEFRA/<repo>
    ```
 
-   The checks take about 6 minutes to start and finish their quick jobs.
-   Then watch them to the end:
+   Wait for the new head commit and its checks, then watch them to the end
+   (see "Waiting").
 
-   ```bash
-   gh pr checks <number> --repo DEFRA/<repo> --watch
-   ```
-
-   A check that goes red sends the pull request to step 5's fixers, or to
-   this run for the workspace.
+   If a check goes red, the pull request needs a fixer again. If that
+   repo's fixer is still running, wait for it to return. Then start a new
+   fixer for the repo, as in step 5, with this pull request. For the
+   workspace, fix it in this run, as step 5 says.
 
 2. Merge:
 
@@ -228,16 +382,17 @@ work for this job"). Then:
    ```
 
    When it is refused with "the base branch policy prohibits the merge",
-   follow the empty-commit rule in "Merge policy".
+   follow the empty-commit rule in "Merge policy", and wait for the checks
+   as in 1.
 
 3. If the repo deploys (step 2), wait as "One merge at a time in a repo
    that deploys" says before the next merge in any repo that deploys: the
    Publish run green, the dev deployment commit dated after the merge, then
-   the 20-minute settle unless the repo has no CDP test runs. Read the merge
-   commit with:
+   the 20-minute settle unless the repo has no CDP test runs. Read the
+   merge commit and time with:
 
    ```bash
-   gh pr view <number> --repo DEFRA/<repo> --json mergeCommit --jq .mergeCommit.oid
+   gh pr view <number> --repo DEFRA/<repo> --json mergeCommit,mergedAt
    ```
 
    When that section says to merge nothing more in those repos tonight,
@@ -245,7 +400,7 @@ work for this job"). Then:
    say so in the digest.
 
 A repo that does not deploy merges without the wait, so merge those first
-and between the waits of the ones that do.
+and during the waits of the ones that do.
 
 Each time a fixer returns a pull request as `fixed`, or a pending one goes
 green, add it to the green queue.
@@ -254,16 +409,15 @@ green, add it to the green queue.
 
 | Fixer outcome | What to do |
 |---|---|
-| `fixed` | Into the green queue for step 6 |
-| `hold` | Follow "Hold back one package" in `nightly.md`, with the package, version range, failing test and clash the fixer names. Gather every repo the same package breaks into one hold, and wait until each of those repos' fixers has returned. Run `tim deps hold`, then `tim deps dependabot <repo> --write` for each repo, on one branch name, in the workspace and each affected repo checkout. The hold's pull requests go through step 6: the workspace one first, then each repo's, one at a time where the repo deploys |
-| `cooldown` | Follow "An advisory whose fix is in the cooldown" in `nightly.md`: one draft pull request in each affected repo, on one branch name, with the `tim npm audit allow` command in its description. Never write the entry yourself |
+| `fixed` | Into the green queue for step 6. In allowlist mode (step 9), raise its pull request first (see "Raising a pull request") |
+| `hold` | Follow "Hold back one package" in `nightly.md`, with the package, version range, failing test and clash the fixer names. Gather every repo the same package breaks into one hold, and wait until each of those repos' fixers has returned. Run `tim deps hold`, then `tim deps dependabot <repo> --write` for each repo, on one branch name, in the workspace and each affected repo checkout. Raise the pull requests as "Raising a pull request" says. They go through step 6: the workspace one first, then each repo's, one at a time where the repo deploys |
+| `cooldown` | Follow "An advisory whose fix is in the cooldown" in `nightly.md` step 1, in each repo the advisory affects, on one branch name: from `origin/main`, the empty commit naming the advisory, the push, then a draft raised as "Raising a pull request" says, with the `tim npm audit allow ... --until-installable` command in its body. Never write the entry yourself. Leave the Dependabot pull request open and red: no draft, no comment. The digest lists it with the drafts |
 | `stop` | The fixer left the pull request as a draft with the reason in its description. One digest line |
+| `waiting` | The fixer reached the stop time before it got to this pull request. Leave it as it is for the next night. One digest line |
 
 Use `chore/EUDPA-802-hold-<package>-<version>` for a hold's branch and
-`chore/EUDPA-802-audit-allow-<package>` for an allowlist draft. Before you
-switch the workspace or a repo checkout's branch, check it has no
-uncommitted changes (`git -C <checkout> status --porcelain`). If it has,
-leave it alone and say so in the digest.
+`chore/EUDPA-802-audit-allow-<package>` for an allowlist draft. Do "Before
+you switch a checkout's branch" before each.
 
 ### 8. Watch the hold's group pull requests
 
@@ -273,7 +427,9 @@ rebuilt pull request appears and goes green, it joins step 6's queue. If it
 still moves the held package, do the fallback that section gives, on
 Dependabot's branch.
 
-### 9. Allowlist entries whose fix is now installable
+### 9. Allowlist entries whose fix now installs
+
+This is step 3 and step 4 of "An advisory whose fix is in the cooldown".
 
 For each repo in `repos.json` whose `stack` is `node`, read the allowlist
 on `main`, never the checkout:
@@ -286,17 +442,45 @@ git -C repos/<repo> fetch origin main --quiet
 git -C repos/<repo> show origin/main:audit-ci.jsonc
 ```
 
-For an active entry whose expiry is within 2 days, or past, check whether
-its fix can be installed now. "An advisory whose fix is in the cooldown"
-step 3 says what to do once it can: bump the package and remove the entry
-with `tim npm audit remove`, in one change on one branch name across the
-repos with that entry, such as `chore/EUDPA-802-audit-<package>-<version>`.
-`npm install` refuses a release still inside the cooldown, so an install
-that succeeds is the proof. Hand each repo's change to a fixer as in step
-5, then merge the pull requests through step 6.
+An entry `tim npm audit allow --until-installable` wrote has notes that say
+`Fix blocked upstream: npm min-release-age (<days> days): <package>
+<version> cannot be installed until <yyyy-mm-dd hh:mm> UTC.` Its fix
+installs now once that time has passed. For an entry without that line,
+read the publish times:
 
-An entry whose fix is still inside the cooldown is left as it is. The
-digest lists it.
+```bash
+npm view <package> time --json
+```
+
+The fix installs now once the first fixed version's publish time is more
+than `defaults.cooldownDays` (in `config/dependency-sets.json`) days ago.
+An entry whose fix does not install yet is left as it is. The digest
+lists it.
+
+For each advisory whose fix installs now, across every repo with its entry:
+
+1. Use one branch name, `chore/EUDPA-802-audit-<package>-<version>`.
+2. Start a fixer for each repo, as in step 5, once that repo has no fixer
+   running, with:
+
+   ```text
+   **Mode:** allowlist
+   **Allowlist fix:** <GHSA> <package> <fixed version> <branch>
+   ```
+
+   The fixer branches from `origin/main`, takes the fix with `npm install`,
+   runs `tim npm audit remove`, tests, commits and pushes, as its reference
+   says.
+3. For each fixer that returns `fixed`, raise the pull request (see
+   "Raising a pull request"). Taking a fix and removing its entry are both
+   mechanical, so it merges on green through step 6.
+4. Once it has merged in a repo, close this job's own drafts from step 7
+   for that advisory there, if still open. They are the open pull requests
+   with both nightly marks on `chore/EUDPA-802-audit-allow-<package>`:
+
+   ```bash
+   gh pr close <number> --repo DEFRA/<repo> --comment "The fix is in <link to the merged pull request>, so this allowlist entry is no longer needed."
+   ```
 
 ### 10. Re-check each hold
 
@@ -304,10 +488,20 @@ For each hold from step 3, once tonight at most, do the re-check in "Hold
 back one package": `tim deps versions <package>`, and the same for the
 package it clashes with. Note the versions you tried in
 `workareas/nightly/holds-tried.json`, so a later night tries only a release
-not yet tried. Raise the draft re-check pull request on
-`chore/EUDPA-802-<package>-<version>` (the artifactId alone for a Maven
-package), watch it, then lift the hold or close the draft, as that section
-says. A lift goes through step 6 like a hold.
+not yet tried.
+
+When there is a release to try, do it in the `repos/<repo>` checkout of each
+repo the hold names. If that repo's fixer is still running, wait for it to
+return first. Then:
+
+1. Do "Before you switch a checkout's branch".
+2. Create `chore/EUDPA-802-<package>-<version>` (the artifactId alone for a
+   Maven package) from `origin/main`.
+3. Move only that package: `npm --prefix repos/<repo> install
+   <package>@<version>` for npm, or its version in `pom.xml` for Maven.
+4. Commit, push, and raise a draft as "Raising a pull request" says.
+5. Watch its checks (see "Waiting"), then lift the hold or close the draft,
+   as that section says. A lift goes through step 6 like a hold.
 
 ### 11. Put the checkouts back
 
@@ -327,16 +521,18 @@ file if they do not exist:
 - trade-imports-animals-frontend #492: group of 34, held @axe-core/playwright 4.14, recreated. <link>
 - trade-imports-ins-tests #131: undici 7.18.1, draft: fix changes runtime behaviour. <link>
 - trade-imports-animals-admin #102: govuk-frontend 6.6.0, left for changelog-driven. <link>
-- Stopped at 05:30 with 2 left: <links>
+- trade-imports-ins-frontend #95: cross-spawn 7.0.6, red: fix inside the npm cooldown, allowlist drafts <links>. <link>
+- Stopped at 04:50 for the repos that deploy, with 2 left: <links>
 ```
 
 One line per pull request the run touched or left, with its repo, number,
 packages, outcome and link. The outcome is one of: merged; draft, with the
-reason; held, with the package; left for changelog-driven; left for a
-person (a draft, or a set member's security update); waiting (checks still
-running, or left at 05:30). Add a line for each hold re-check, each
-allowlist draft and each allowlist entry taken, and one if the run stopped
-early for the time, the kill switch or a failed Publish run.
+reason; held, with the package; red, with its fix inside the npm cooldown
+and its allowlist drafts; left for changelog-driven; left for a person (a
+draft, or a set member's security update); waiting (checks still running,
+or left at a stop time). Add a line for each hold re-check, each allowlist
+draft and each allowlist entry taken, and one if the run stopped early for
+the time, the kill switch or a failed Publish run.
 
 Leave the other jobs' sections as they are. The digest job writes the
 summary at the top.
@@ -348,6 +544,9 @@ Everything `nightly.md` bans, and also:
 - merge a `changelog-driven` pull request or one a hold covers
 - move a cross-repo set member in one repo alone
 - merge in a repo that deploys while an earlier merge's wait is still
-  running
-- start new work at or after 05:30
+  running, this job's or another's
+- merge in a repo that deploys at or after 04:50, or anywhere at or after
+  05:30
+- treat a pull request as its own by its author
+- close a pull request that lacks either nightly mark
 - send a push notification (the digest job sends the night's one)

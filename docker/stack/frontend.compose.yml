@@ -127,6 +127,9 @@ services:
       - NODE_ENV=development
       - NUNJUCKS_NO_CACHE=${NUNJUCKS_NO_CACHE:-false}
       - NUNJUCKS_WATCH=${NUNJUCKS_WATCH:-false}
+      # The image holds built assets and no dev dependencies, so it serves the
+      # built files rather than starting a vite dev server it cannot import.
+      - VITE_DEV_SERVER=false
       - SESSION_CACHE_ENGINE=redis
       # localhost cookies are host-scoped (not port-scoped) — keep these names
       # distinct from trade-imports-animals-admin, which runs beside this.

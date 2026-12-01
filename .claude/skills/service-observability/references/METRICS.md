@@ -271,7 +271,8 @@ above. `trade-imports-reference-data` and `trade-imports-dynamics-gateway`
 publish the dot-case names, and the tables below map their old names to
 the new as the worked example. `trade-imports-animals-frontend`,
 `trade-imports-plants-frontend` and `trade-imports-ins-frontend` publish them
-too, and `NODE.md` is their recipe.
+too, with `NODE.md` as their recipe, and `trade-imports-animals-admin`
+publishes none of these metrics.
 
 Each frontend's external calls:
 
@@ -287,8 +288,7 @@ set to `page`. animals-frontend and plants-frontend both publish it from
 `src/server/common/helpers/metrics/page-request-metrics.js`. A
 dashboard, alert or performance-test report reads the counts under
 these names.
-ins-frontend publishes no page-request counts, and
-`trade-imports-animals-admin` publishes none of these metrics.
+ins-frontend publishes no page-request counts.
 
 When this skill runs on a service still on the old names, move it to
 the new names first. A Java service moves to the one way above as well.

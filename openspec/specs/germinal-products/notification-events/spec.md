@@ -35,10 +35,16 @@ The system MUST publish each germinal trade line's quantity as that species line
 
 ### Requirement: The payload carries only the sections the germinal products journey asks
 **ID**: REQ-GERMINAL-EVENTS-003
-The system MUST leave out of a germinal products payload the unweaned answer, the CPH number and per-animal permanent addresses, as it leaves out any unanswered section of a live animals notification.
+The system MUST leave out of a germinal products payload the unweaned answer, the CPH number, per-animal permanent addresses and the donor name or ID, the collection date, the production date and the identification number or mark of a species line, as it leaves out any unanswered section of a live animals notification.
 
 #### Scenario: Answers the germinal journey does not ask are absent
 **ID**: SCN-GERMINAL-EVENTS-003-A
 - **GIVEN** a germinal products notification that answers none of the unweaned, CPH number or permanent address questions
 - **WHEN** the notification is submitted
 - **THEN** the published event carries no unweaned answer, no final destination location and no permanent address
+
+#### Scenario: The identification answers are not published
+**ID**: SCN-GERMINAL-EVENTS-003-B
+- **GIVEN** a germinal products notification whose species line holds a donor name or ID, a collection date, a production date and an identification number or mark
+- **WHEN** the notification is submitted
+- **THEN** the published event carries none of those four answers

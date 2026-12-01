@@ -95,3 +95,20 @@ The system MUST list the task "Commodity details" under the section "2. Descript
 - **GIVEN** a germinal products notification with a commodity and a main import reason saved
 - **WHEN** the trader opens the overview
 - **THEN** the task "Commodity details" links to the Commodity details page
+
+### Requirement: The overview lists the Identification details task after Commodity details once the notification holds a commodity
+**ID**: REQ-GERMINAL-OVERVIEW-005
+The system MUST list the task "Identification details" under the section "2. Description of the goods" after "Commodity details" once the notification holds a commodity whose Commodity details are saved, MUST leave it off while the notification holds none, and MUST link it to the Identification details page.
+
+#### Scenario: The Identification details task is listed after Commodity details
+**ID**: SCN-GERMINAL-OVERVIEW-005-A
+- **GIVEN** a germinal products notification with a commodity, a main import reason and a quantity saved
+- **WHEN** the trader opens the overview
+- **THEN** the section "2. Description of the goods" lists "Commodity details" and then "Identification details"
+- **AND** the task "Identification details" links to the Identification details page
+
+#### Scenario: The Identification details task is left off while no commodity is chosen
+**ID**: SCN-GERMINAL-OVERVIEW-005-B
+- **GIVEN** a germinal products notification with no commodity chosen
+- **WHEN** the trader opens the overview
+- **THEN** no task "Identification details" is listed

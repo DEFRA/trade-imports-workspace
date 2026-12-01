@@ -180,13 +180,13 @@ The system MUST list every quantity error, species by species, then every number
 
 ### Requirement: A valid save opens the page the journey puts next
 **ID**: REQ-GERMINAL-COMMODITY-DETAILS-007
-The system MUST open the consignment addresses page after a valid Save and continue, MUST save with a blank number of packages, a blank total gross weight and no temperature, and MUST ask a total gross weight only in each species block, with no page asking one for the whole consignment.
+The system MUST open the Identification details page after a valid Save and continue, MUST save with a blank number of packages, a blank total gross weight and no temperature, and MUST ask a total gross weight only in each species block, with no page asking one for the whole consignment.
 
-#### Scenario: A valid save opens the consignment addresses page
+#### Scenario: A valid save opens the Identification details page
 **ID**: SCN-GERMINAL-COMMODITY-DETAILS-007-A
 - **GIVEN** the user is on the germinal products Commodity details page with a valid quantity for every species
 - **WHEN** they leave the temperature, every number of packages and every total gross weight blank and press Save and continue
-- **THEN** the consignment addresses page is shown
+- **THEN** the Identification details page is shown
 - **AND** no error summary is shown
 
 #### Scenario: No page asks a total gross weight for the whole consignment

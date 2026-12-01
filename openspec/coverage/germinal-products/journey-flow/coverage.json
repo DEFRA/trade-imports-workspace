@@ -42,7 +42,7 @@
     },
     {
       "id": "REQ-GERMINAL-FLOW-002",
-      "name": "The commodity, import reason and Commodity details pages follow the origin page and the consignment addresses page follows them",
+      "name": "The commodity, import reason, Commodity details and Identification details pages follow the origin page and the consignment addresses page follows them",
       "coverage": "partial",
       "scenarios": [
         {
@@ -147,14 +147,14 @@
         },
         {
           "id": "SCN-GERMINAL-FLOW-002-E",
-          "name": "Saving the Commodity details page opens the consignment addresses page",
+          "name": "Saving the Commodity details page opens the Identification details page",
           "coverage": "partial",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
-              "test": "Should save with no temperature and blank packages and weight, then open the addresses page",
+              "test": "Should save with no temperature and blank packages and weight, then open the Identification details page",
               "strength": "partial",
               "notes": "not probed"
             },
@@ -162,7 +162,7 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
-              "test": "saves the answers, opens the consignment addresses page and shows the answers again",
+              "test": "saves the answers, opens the Identification details page and shows the answers again",
               "strength": "partial",
               "notes": "not probed"
             },
@@ -170,9 +170,32 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
-              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the consignment addresses page with no error summary",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the Identification details page with no error summary",
               "strength": "partial",
               "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-F",
+          "name": "Saving the Identification details page opens the consignment addresses page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save each species answers, keeping the dates as day, month and year, and open the addresses page",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "keeps the answers typed before Save and continue and shows them again when reopened",
+              "strength": "partial",
+              "notes": "not probed; the test waits for the consignment addresses page after Save and continue"
             }
           ]
         }

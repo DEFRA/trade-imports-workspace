@@ -286,8 +286,9 @@ set to `page`. animals-frontend and plants-frontend both publish it from
 `src/server/common/helpers/metrics/page-request-metrics.js`. A
 dashboard, alert or performance-test report reads the counts under
 these names.
-ins-frontend publishes no page-request counts, and
-`trade-imports-animals-admin` publishes none of these metrics.
+ins-frontend publishes no page-request counts, and neither
+`trade-imports-animals-admin` nor `trade-imports-ins-administration`
+publishes any of these metrics.
 
 When this skill runs on a service still on the old names, move it to
 the new names first. A Java service moves to the one way above as well.

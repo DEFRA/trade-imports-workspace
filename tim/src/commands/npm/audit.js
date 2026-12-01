@@ -4,6 +4,7 @@ import { isTimError } from '../../errors.js'
 import {
   allowAdvisory,
   forgetAllowlistEntries,
+  removeAllowlistEntries,
   renderForgottenText,
   runAuditBaseline,
   runUpgradeGate
@@ -77,7 +78,7 @@ const registerAllow = (audit, { timVersion }) =>
   auditCommand(
     audit,
     'allow',
-    "Write or renew one allowlist entry in a repo's audit-ci.jsonc and record it in the run's allowlist.<repo>.json. Refuses (exit 1) an expiry more than 3 calendar months away, a GHSA the audit does not report, and an advisory with a fixed version unless --blocked-by names what stops you taking it."
+    "Write or renew one allowlist entry in a repo's audit-ci.jsonc and record it in the run's allowlist.<repo>.json. Refuses (exit 1) an expiry more than 3 calendar months away, a GHSA the audit does not report, and an advisory with a fixed version unless --blocked-by names what stops you taking it. With --until-installable it works out the expiry itself, and refuses instead a fix you can install already, an advisory with no fixed release above every vulnerable version the repo installs, an existing entry it would extend, and an expiry more than 3 months away."
   )
     .option('--ghsa <id>', 'The advisory, such as GHSA-c475-qrg2-pj4r')
     .option('--reason <text>', 'Why the advisory is allowed')
@@ -87,13 +88,18 @@ const registerAllow = (audit, { timVersion }) =>
       '--blocked-by <text>',
       'The parent package that stops you taking the fix'
     )
+    .option(
+      '--until-installable',
+      'Allow the advisory until its fix clears the npm cooldown, in place of --expiry-days and --blocked-by. The cooldown is defaults.cooldownDays in config/dependency-sets.json. The entry expires 3 days after the fix becomes installable, rounded up to a whole UTC day, and names the cooldown as what blocks the fix. Refuses a fix that is installable already (bump the package instead), an advisory with no fixed release above every vulnerable version the repo installs, an existing entry it would extend, and an expiry more than 3 months away. Publish times come from npm_config_registry when set, else the public npm registry.'
+    )
     .option('--stage <number>', 'The upgrade stage that added it')
     .option('--repo-path <path>', 'Use this checkout instead of repos/<repo>')
     .addHelpText(
       'after',
       examplesText([
         'allow --run-id EUDPA-500 --repo trade-imports-animals-frontend --ghsa GHSA-c475-qrg2-pj4r --reason "basic-ftp FTP command injection; dev only" --owner "Sam Farrington" --expiry-days 90',
-        'allow --run-id EUDPA-500 --repo trade-imports-animals-frontend --ghsa GHSA-c475-qrg2-pj4r --reason "Dev only" --owner "Sam Farrington" --expiry-days 30 --blocked-by "get-uri pins basic-ftp ^5" --stage 1'
+        'allow --run-id EUDPA-500 --repo trade-imports-animals-frontend --ghsa GHSA-c475-qrg2-pj4r --reason "Dev only" --owner "Sam Farrington" --expiry-days 30 --blocked-by "get-uri pins basic-ftp ^5" --stage 1',
+        'allow --run-id EUDPA-802 --repo trade-imports-animals-frontend --ghsa GHSA-ghv9-86vm-4v8m --reason "cross-spawn ReDoS; fix inside the npm cooldown" --owner "Sam Farrington" --until-installable'
       ])
     )
     .action(
@@ -107,6 +113,7 @@ const registerAllow = (audit, { timVersion }) =>
           owner: opts.owner,
           expiryDays: opts.expiryDays,
           blockedBy: opts.blockedBy,
+          untilInstallable: opts.untilInstallable === true,
           stage: opts.stage,
           repoPath: opts.repoPath,
           warn: warnLine
@@ -151,6 +158,42 @@ const registerForget = (audit, { timVersion }) =>
         renderText: () => null,
         renderTextError: renderForgottenText,
         exitCodeForError: () => USAGE,
+        timVersion
+      })
+    )
+
+const registerRemove = (audit, { timVersion }) =>
+  auditCommand(
+    audit,
+    'remove',
+    "Remove allowlist entries from a repo's audit-ci.jsonc once you have taken the fix, and drop them from the run's allowlist.<repo>.json. Refuses (exit 1) while the repo's npm audit still reports one of them. A GHSA with no entry is not an error. Prints what it removed."
+  )
+    .option(
+      '--ghsa <id>',
+      'An advisory to remove; give it once for each',
+      collectGhsa,
+      []
+    )
+    .option('--repo-path <path>', 'Use this checkout instead of repos/<repo>')
+    .addHelpText(
+      'after',
+      examplesText([
+        'remove --run-id EUDPA-802 --repo trade-imports-animals-frontend --ghsa GHSA-ghv9-86vm-4v8m',
+        'remove --run-id EUDPA-802 --repo trade-imports-animals-frontend --ghsa GHSA-ghv9-86vm-4v8m --json'
+      ])
+    )
+    .action(
+      makeRunAction({
+        parseOptions: (opts) => ({
+          workspaceRoot: workspaceOf(opts),
+          runId: opts.runId,
+          repo: opts.repo,
+          ghsas: opts.ghsa,
+          repoPath: opts.repoPath
+        }),
+        run: (_context, parsed) => removeAllowlistEntries(parsed),
+        renderText: jsonTextOf,
+        exitCodeForError: exitCodeForAuditError,
         timVersion
       })
     )
@@ -207,10 +250,11 @@ export const registerAudit = (npm, { timVersion }) => {
   const audit = npm
     .command('audit')
     .description(
-      "Run a repo's audit-ci check, gate a package upgrade on it, and write or forget allowlist entries"
+      "Run a repo's audit-ci check, gate a package upgrade on it, and write, remove or forget allowlist entries"
     )
   registerBaseline(audit, { timVersion })
   registerAllow(audit, { timVersion })
   registerForget(audit, { timVersion })
+  registerRemove(audit, { timVersion })
   registerGate(audit, { timVersion })
 }

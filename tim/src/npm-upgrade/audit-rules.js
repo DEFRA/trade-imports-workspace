@@ -508,3 +508,87 @@ export const withoutAllowlistRecords = (state, ghsas) => ({
  */
 export const jqText = (value) =>
   `${JSON.stringify(value, null, 2).replaceAll('\u007f', '\\u007f')}\n`
+
+/**
+ * The config without any allowlist entry for `ghsas`.
+ *
+ * @param {object} config - The parsed audit-ci.jsonc
+ * @param {string[]} ghsas
+ * @returns {{config: object, removed: string[]}} `removed` names each GHSA that had an entry, in `ghsas` order
+ */
+export const withoutAllowlistEntries = (config, ghsas) => {
+  const entryIds = config.allowlist.map(allowlistEntryIdOf)
+  return {
+    config: {
+      ...config,
+      allowlist: config.allowlist.filter(
+        (item) => !ghsas.includes(allowlistEntryIdOf(item))
+      )
+    },
+    removed: ghsas.filter((ghsa) => entryIds.includes(ghsa))
+  }
+}
+
+/**
+ * @param {Date} instant
+ * @param {number} days
+ * @returns {Date} `days` whole days of 24 hours after `instant`
+ */
+export const instantAfterDays = (instant, days) =>
+  new Date(instant.getTime() + days * 24 * 60 * 60 * 1000)
+
+/**
+ * The first UTC day that starts at or after `instant`: its own day when it
+ * is midnight UTC, else the day after.
+ *
+ * @param {Date} instant
+ * @returns {string} `YYYY-MM-DD`
+ */
+export const utcDayRoundedUpOf = (instant) => {
+  const day = utcDayOf(instant)
+  return instant.getTime() === Date.parse(`${day}T00:00:00.000Z`)
+    ? day
+    : utcDayAfterDays(instant, 1)
+}
+
+const isInMajorFrom = (version, fixed) =>
+  semver.major(version) === semver.major(fixed) && semver.gte(version, fixed)
+
+const earliestReleaseInMajorFrom = (fixed, { ranges, publishTimes }) =>
+  Object.entries(publishTimes)
+    .filter(([version]) => semver.valid(version) && !semver.prerelease(version))
+    .filter(([version]) => isInMajorFrom(version, fixed))
+    .filter(([version]) => !inRanges(version, ranges))
+    .map(([version, time]) => ({ version, publishedAt: new Date(time) }))
+    .sort((left, right) => left.publishedAt - right.publishedAt)[0]
+
+/**
+ * The fix that clears the cooldown last. For each fix it takes the
+ * earliest published stable release outside every vulnerable range, in
+ * the fix's major and no lower than the fix, and adds `cooldownDays` to
+ * when that release was published.
+ *
+ * @param {object} sources
+ * @param {{installed: string, fixed: string}[]} sources.fixes - From {@link checkFixes}, at least one
+ * @param {string[]} sources.ranges - The advisory's vulnerable ranges
+ * @param {Record<string, string>} sources.publishTimes - ISO 8601 publish time by version, every fix included
+ * @param {number} sources.cooldownDays
+ * @returns {{version: string, publishedAt: Date, installableAt: Date}}
+ */
+export const lastInstallableFixOf = ({
+  fixes,
+  ranges,
+  publishTimes,
+  cooldownDays
+}) =>
+  fixes
+    .map(({ fixed }) =>
+      earliestReleaseInMajorFrom(fixed, { ranges, publishTimes })
+    )
+    .map((release) => ({
+      ...release,
+      installableAt: instantAfterDays(release.publishedAt, cooldownDays)
+    }))
+    .reduce((latest, release) =>
+      release.installableAt > latest.installableAt ? release : latest
+    )

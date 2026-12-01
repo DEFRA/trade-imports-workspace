@@ -66,3 +66,32 @@ The system MUST list the tasks "What are you importing?" and "Main import reason
 - **GIVEN** a germinal products notification with a commodity and a main import reason saved
 - **WHEN** the trader opens the overview
 - **THEN** the tasks "What are you importing?" and "Main import reason" are tagged "Complete"
+
+### Requirement: The overview lists the Commodity details task under Description of the goods
+**ID**: REQ-GERMINAL-OVERVIEW-004
+The system MUST list the task "Commodity details" under the section "2. Description of the goods", tagged "To do" until every chosen species has a quantity and "Complete" after, and linking to the Commodity details page.
+
+#### Scenario: The Commodity details task is listed under its section
+**ID**: SCN-GERMINAL-OVERVIEW-004-A
+- **GIVEN** a germinal products notification with a commodity and a main import reason saved
+- **WHEN** the trader opens the overview
+- **THEN** the section "2. Description of the goods" lists the task "Commodity details"
+
+#### Scenario: The Commodity details task is tagged To do until every species has a quantity
+**ID**: SCN-GERMINAL-OVERVIEW-004-B
+- **GIVEN** a germinal products notification with a chosen species that has no quantity
+- **WHEN** the trader opens the overview
+- **THEN** the task "Commodity details" is tagged "To do"
+- **AND** the task "What are you importing?" is tagged "Complete"
+
+#### Scenario: The Commodity details task is tagged Complete once every species has a quantity
+**ID**: SCN-GERMINAL-OVERVIEW-004-C
+- **GIVEN** a germinal products notification whose chosen species each have a quantity
+- **WHEN** the trader opens the overview
+- **THEN** the task "Commodity details" is tagged "Complete"
+
+#### Scenario: The Commodity details task links to the Commodity details page
+**ID**: SCN-GERMINAL-OVERVIEW-004-D
+- **GIVEN** a germinal products notification with a commodity and a main import reason saved
+- **WHEN** the trader opens the overview
+- **THEN** the task "Commodity details" links to the Commodity details page

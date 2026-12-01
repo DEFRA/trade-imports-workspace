@@ -22,9 +22,9 @@ The system MUST reach a germinal products notification's pages at the notificati
 - **WHEN** the trader opens the county parish holding number page or the permanent address page
 - **THEN** "Page not found" is shown
 
-### Requirement: The commodity and import reason pages follow the origin page and the consignment addresses page follows them
+### Requirement: The commodity, import reason and Commodity details pages follow the origin page and the consignment addresses page follows them
 **ID**: REQ-GERMINAL-FLOW-002
-The system MUST offer "What are you importing?" after the origin of the import page, the main import reason page after it and the consignment addresses page after that, and MUST reach the party pickers and address-return page of the consignment addresses page at the notification's own address under the germinal products set.
+The system MUST offer "What are you importing?" after the origin of the import page, the main import reason page after it, the Commodity details page after that and the consignment addresses page after that, and MUST reach the party pickers and address-return page of the consignment addresses page at the notification's own address under the germinal products set.
 
 #### Scenario: Saving the origin page opens What are you importing?
 **ID**: SCN-GERMINAL-FLOW-002-A
@@ -44,8 +44,14 @@ The system MUST offer "What are you importing?" after the origin of the import p
 - **WHEN** they save and continue
 - **THEN** the main import reason page of that notification is shown
 
-#### Scenario: Saving the main import reason opens the consignment addresses page
+#### Scenario: Saving the main import reason opens the Commodity details page
 **ID**: SCN-GERMINAL-FLOW-002-D
 - **GIVEN** the trader has chosen a valid main import reason on a germinal products notification whose earlier pages are answered
+- **WHEN** they save and continue
+- **THEN** the Commodity details page of that notification is shown
+
+#### Scenario: Saving the Commodity details page opens the consignment addresses page
+**ID**: SCN-GERMINAL-FLOW-002-E
+- **GIVEN** the trader has given a valid quantity for every chosen species on the Commodity details page of a germinal products notification
 - **WHEN** they save and continue
 - **THEN** the consignment addresses page of that notification is shown

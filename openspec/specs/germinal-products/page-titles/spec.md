@@ -22,8 +22,8 @@ The system MUST title every germinal products page with the page's own name, the
 - **WHEN** the page's title is read
 - **THEN** it reads "Error: Origin of the import - Import notification service - GOV.UK"
 
-#### Scenario: The commodity and import reason pages are titled with their own names
+#### Scenario: The commodity, import reason and Commodity details pages are titled with their own names
 **ID**: SCN-GERMINAL-PAGE-TITLE-001-C
-- **GIVEN** the trader is on the germinal products "What are you importing?" page, or on its main import reason page
+- **GIVEN** the trader is on the germinal products "What are you importing?" page, on its main import reason page or on its Commodity details page
 - **WHEN** the page's title is read
-- **THEN** it reads "What are you importing? - Import notification service - GOV.UK" on the first and "Main import reason - Import notification service - GOV.UK" on the second
+- **THEN** it reads "What are you importing? - Import notification service - GOV.UK" on the first and "Main import reason - Import notification service - GOV.UK" on the second and "Commodity details - Import notification service - GOV.UK" on the third

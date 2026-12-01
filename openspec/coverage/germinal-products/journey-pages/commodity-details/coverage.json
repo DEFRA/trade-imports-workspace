@@ -1,0 +1,635 @@
+{
+  "capability": "germinal-products/journey-pages/commodity-details",
+  "areaCode": "GERMINAL-COMMODITY-DETAILS",
+  "specFile": "openspec/specs/germinal-products/journey-pages/commodity-details/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-001",
+      "name": "The page shows its frame, the Selected commodities table and Add another commodity",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-001-A",
+          "name": "The page is headed Commodity details under its caption with its Back link",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows the caption, heading, Selected commodities table, Add another commodity, the species questions and the Temperature question",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "opens from Main import reason headed Commodity details under Description of the goods, with one Selected commodities row listing both species, the three questions for each and the Temperature question",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-001-B",
+          "name": "One Selected commodities row lists every species of a commodity",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should show one Selected commodities row for a commodity, listing both chosen species",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "opens from Main import reason headed Commodity details under Description of the goods, with one Selected commodities row listing both species, the three questions for each and the Temperature question",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-001-C",
+          "name": "Back opens Main import reason",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "goes back to Main import reason",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-002",
+      "name": "Each species block asks its quantity first",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-A",
+          "name": "Each species is asked its quantity first with no hint",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should ask each species its quantity first, then its packages, then its total gross weight",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should label the quantity without a hint and the weight with a kg suffix",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-B",
+          "name": "A blank quantity is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a quantity of %j with its message against that species",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-C",
+          "name": "A quantity that is not a whole number of 1 or more is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a quantity of %j with its message against that species",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-D",
+          "name": "A quantity above 1,000 is refused and 1,000 saves",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a quantity of %j with its message against that species",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a quantity of 1,000",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-003",
+      "name": "A species on the package-count list also asks its number of packages",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-A",
+          "name": "The number of packages is asked after the quantity with no hint",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should ask the packages question of a semen line and of an embryo line",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should label the quantity without a hint and the weight with a kg suffix",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-B",
+          "name": "A blank number of packages saves",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a blank number of packages",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the consignment addresses page with no error summary",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-C",
+          "name": "A number of packages that is not a whole number of 1 or more is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse %j packages with its message against that species",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-D",
+          "name": "A number of packages above 2,147,483,647 is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse %j packages with its message against that species",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-004",
+      "name": "Every species block asks its total gross weight in kilograms",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-A",
+          "name": "The total gross weight is asked last with the suffix kg",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should label the quantity without a hint and the weight with a kg suffix",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows the caption, heading, Selected commodities table, Add another commodity, the species questions and the Temperature question",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-B",
+          "name": "A blank total gross weight saves",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight of %j as typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves with only a quantity",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-C",
+          "name": "A figure that is not a number greater than 0 is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a weight of %j with its message, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "lists the quantity, packages and weight errors in that order, links each to its field, keeps what was typed and has no serious or critical axe violations",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-D",
+          "name": "Spaces around the figure are ignored",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight with spaces around it without them",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-E",
+          "name": "A figure above 1,000 is refused and 1,000 saves",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a weight of %j with its message, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight of %j as typed",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-F",
+          "name": "A figure with more than two decimal places is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a weight of %j with its message, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight of %j as typed",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-005",
+      "name": "The page asks one optional Temperature question after the species groups",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-005-A",
+          "name": "The Temperature question offers three options after the groups",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should ask one Temperature question for the page offering Ambient, Chilled and Frozen in that order",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows the caption, heading, Selected commodities table, Add another commodity, the species questions and the Temperature question",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-005-B",
+          "name": "An unanswered temperature saves",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save with no temperature and blank packages and weight, then open the addresses page",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the consignment addresses page with no error summary",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-006",
+      "name": "The error summary lists errors by question",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-006-A",
+          "name": "Errors are listed quantity, then number of packages, then total gross weight",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should list every quantity error, then every packages error, then every weight error, each linking to its own field",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "lists every quantity error, then every number of packages error, then every total gross weight error",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-006-B",
+          "name": "The temperature never adds an error",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should list only quantity, packages and weight messages when the temperature is %j",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-007",
+      "name": "A valid save opens the page the journey puts next",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-007-A",
+          "name": "A valid save opens the consignment addresses page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save with no temperature and blank packages and weight, then open the addresses page",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves with only a quantity",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the consignment addresses page with no error summary",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-007-B",
+          "name": "No page asks a total gross weight for the whole consignment",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/flow/flow.test.js",
+              "test": "Should hold the dashboard, origin, commodities, import reason, Commodity details and addresses pages and no page asking a total gross weight for the whole consignment",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-008",
+      "name": "Saved answers are shown again and held on the notification record",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-008-A",
+          "name": "Saved answers are shown again on reopening",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should show the saved quantity, packages, weight and temperature again",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves the answers, opens the consignment addresses page and shows the answers again",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves the quantity, packages, weight and temperature, shows them again and holds them on the stored record",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-008-B",
+          "name": "The record holds the answers",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves the quantity, packages, weight and temperature, shows them again and holds them on the stored record",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "post_shouldReadBackAGerminalNotificationsQuantityPackagesWeightAndTemperature",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should store the quantity, packages and weight on each species and the one temperature answer",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-009",
+      "name": "Add another commodity returns to Commodity details",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-009-A",
+          "name": "Add another commodity returns to Commodity details",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "opens What are you importing? from Add another commodity and returns here with the saved quantity kept",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-009-B",
+          "name": "Removing the last commodity returns to What are you importing?",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should return to What are you importing? when the last commodity is removed",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

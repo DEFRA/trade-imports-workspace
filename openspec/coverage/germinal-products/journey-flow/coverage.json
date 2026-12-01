@@ -42,7 +42,7 @@
     },
     {
       "id": "REQ-GERMINAL-FLOW-002",
-      "name": "The commodity and import reason pages follow the origin page and the consignment addresses page follows them",
+      "name": "The commodity, import reason and Commodity details pages follow the origin page and the consignment addresses page follows them",
       "coverage": "partial",
       "scenarios": [
         {
@@ -116,22 +116,61 @@
         },
         {
           "id": "SCN-GERMINAL-FLOW-002-D",
-          "name": "Saving the main import reason opens the consignment addresses page",
+          "name": "Saving the main import reason opens the Commodity details page",
           "coverage": "partial",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
-              "test": "Should commit Internal market with its purpose alone and go on to the addresses page",
+              "test": "Should commit Internal market with its purpose alone and go on to the Commodity details page",
               "strength": "partial",
               "notes": "not probed"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js",
-              "test": "opens after the main import reason page with the caption, heading and intro",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/import-reason.fit.spec.js",
+              "test": "saves Internal market with a purpose, opens Commodity details and shows the answers again",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/import-reason.spec.ts",
+              "test": "saves Internal market with Breeding, opens Commodity details and marks the task Complete",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-E",
+          "name": "Saving the Commodity details page opens the consignment addresses page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save with no temperature and blank packages and weight, then open the addresses page",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves the answers, opens the consignment addresses page and shows the answers again",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the consignment addresses page with no error summary",
               "strength": "partial",
               "notes": "not probed"
             }

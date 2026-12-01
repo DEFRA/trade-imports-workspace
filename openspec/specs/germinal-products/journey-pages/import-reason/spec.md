@@ -116,7 +116,7 @@ The system MUST save Internal market with one of its four purposes, or Transit w
 **ID**: SCN-GERMINAL-IMPORT-REASON-006-A
 - **GIVEN** the user has chosen Internal market and Breeding
 - **WHEN** they save and continue
-- **THEN** the consignment addresses page is shown
+- **THEN** the Commodity details page is shown
 - **AND** reopening the main import reason page shows Internal market and Breeding chosen
 - **AND** the overview marks the task complete
 
@@ -124,12 +124,12 @@ The system MUST save Internal market with one of its four purposes, or Transit w
 **ID**: SCN-GERMINAL-IMPORT-REASON-006-B
 - **GIVEN** the user has chosen Transit, a port of exit and a destination country
 - **WHEN** they save and continue
-- **THEN** the consignment addresses page is shown
+- **THEN** the Commodity details page is shown
 
 #### Scenario: Saving with no reason chosen saves no reason and leaves the task To do
 **ID**: SCN-GERMINAL-IMPORT-REASON-006-C
 - **GIVEN** the user has chosen no reason
 - **WHEN** they save and continue
 - **THEN** no reason is saved
-- **AND** the consignment addresses page is shown
+- **AND** the Commodity details page is shown
 - **AND** the overview shows the main import reason task To do

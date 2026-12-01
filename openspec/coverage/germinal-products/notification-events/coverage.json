@@ -1,0 +1,104 @@
+{
+  "capability": "germinal-products/notification-events",
+  "areaCode": "GERMINAL-EVENTS",
+  "specFile": "openspec/specs/germinal-products/notification-events/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-EVENTS-001",
+      "name": "A submitted germinal products notification is published on the same events as a live animals one",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-EVENTS-001-A",
+          "name": "A germinal products submission writes the same submission event",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "submit_shouldPublishAGerminalNotificationAsAGbnAgSubmittedEventWithEachSpeciesQuantityAsItsTradeLineQuantity",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
+              "test": "shouldSendOnlyTheTradeLineAndDeliveryKeysTheProfileDefinesForAGerminalNotification",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-EVENTS-002",
+      "name": "Each trade line's quantity is its species line's quantity in units or pieces",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-EVENTS-002-A",
+          "name": "The trade line quantity is the species line's quantity",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
+              "test": "shouldPublishEachGerminalSpeciesQuantityAsItsTradeLineQuantity",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "submit_shouldPublishAGerminalNotificationAsAGbnAgSubmittedEventWithEachSpeciesQuantityAsItsTradeLineQuantity",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-EVENTS-002-B",
+          "name": "The gross weight and the temperature are not published",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
+              "test": "shouldPublishAGerminalTradeLineWithOnlyTheProfilesTradeLineKeys",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-EVENTS-003",
+      "name": "The payload carries only the sections the germinal products journey asks",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-EVENTS-003-A",
+          "name": "Answers the germinal journey does not ask are absent",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
+              "test": "shouldPublishNoUnweanedFlagDestinationOrPermanentAddressForAGerminalNotification",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

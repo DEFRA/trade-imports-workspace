@@ -109,6 +109,47 @@ services:
       - '3000:3000'
     volumes:
       - ./config/nginx/animals-frontend.conf:/etc/nginx/conf.d/default.conf:ro
+  trade-imports-ins-administration:
+    profiles: [frontend]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_healthy
+      # The OIDC discovery document is fetched during boot, before server.start().
+      trade-imports-defra-id-stub:
+        condition: service_healthy
+        required: false
+    env_file:
+      - ./shared.env
+    environment:
+      - PORT=3005
+      - NODE_ENV=development
+      - NUNJUCKS_NO_CACHE=${NUNJUCKS_NO_CACHE:-false}
+      - NUNJUCKS_WATCH=${NUNJUCKS_WATCH:-false}
+      - SESSION_CACHE_ENGINE=redis
+      # localhost cookies are host-scoped (not port-scoped) — keep these names
+      # distinct from trade-imports-animals-admin, which runs beside this.
+      - SESSION_CACHE_NAME=ins-administration-session
+      - AUTH_SESSION_COOKIE_NAME=ins-administration-sid
+      - TRADE_IMPORTS_ANIMALS_BACKEND_URL=http://host.docker.internal:8085
+      - TRADE_IMPORTS_DYNAMICS_GATEWAY_URL=http://host.docker.internal:8088
+      - DEFRA_ID_OIDC_CONFIGURATION_URL=http://host.docker.internal:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/openid-configuration
+      - DEFRA_ID_REDIRECT_URL=http://localhost:3005/auth/sign-in-oidc
+      - DEFRA_ID_SIGN_OUT_REDIRECT_URL=http://localhost:3005/auth/sign-out-oidc
+      - DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED=true
+    healthcheck:
+      # start_period covers the boot window under a CPU-contended cold start.
+      interval: 5s
+      retries: 5
+      start_period: 30s
+      timeout: 5s
+      test:
+        - CMD-SHELL
+        - wget -qO- http://127.0.0.1:3005/health
+    image: defradigital/trade-imports-ins-administration:${TRADE_IMPORTS_INS_ADMINISTRATION:-latest}
+    ports:
+      - '3005:3005'
   trade-imports-ins-frontend:
     profiles: [frontend]
     extra_hosts:

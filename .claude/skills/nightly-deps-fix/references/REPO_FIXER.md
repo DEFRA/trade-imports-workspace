@@ -123,8 +123,10 @@ Check the time first (`date +%H:%M`). At or after the stop time, return
    cause gets another fix, anything else is `stop`.
 
 6. Watch the checks, in the background. Wait first until the pull
-   request's `headRefOid` is the commit you pushed, so you do not read the
-   old commit's checks:
+   request's `headRefOid` is the commit you pushed and its checks are
+   listed, so you do not read the old commit's checks. Use the
+   `headRefOid` wait loops under "Waiting" in
+   [`SKILL.md`](../SKILL.md#waiting), deadlines included. Then:
 
    ```bash
    gh pr checks <number> --repo DEFRA/<repo> --watch

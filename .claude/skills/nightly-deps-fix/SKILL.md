@@ -142,44 +142,58 @@ deploy, or act on a fixer that has returned.
 `gh pr checks --watch` and `gh run watch` can each take longer than 10
 minutes, so run them in the background too.
 
-Give each loop a way to end even when its condition never holds, such as a
-deadline in epoch seconds. These are the waits this skill needs:
+Give each loop a way to end even when its condition never holds: a
+deadline in epoch seconds, as every loop below has. When a loop ends at its
+deadline, its condition did not hold, so act on that as each wait says.
+These are the waits this skill needs:
 
-- **New checks after `gh pr update-branch`**: the head commit has changed
-  and checks are listed. Note `headRefOid` before the update. Until it
-  changes, `gh pr checks` still shows the old commit's green checks:
-
-  ```bash
-  until [ "$(gh pr view <number> --repo DEFRA/<repo> --json headRefOid --jq .headRefOid)" != "<old headRefOid>" ]; do sleep 20; done
-  ```
-
-  Then until the new commit's checks are listed:
+- **New checks after a push or `gh pr update-branch`**: the head commit has
+  changed and checks are listed. Note `headRefOid` before the update, or
+  the commit you pushed. Until it changes, `gh pr checks` still shows the
+  old commit's green checks. Wait at most 10 minutes for the new head:
 
   ```bash
-  until [ "$(gh pr checks <number> --repo DEFRA/<repo> --json name --jq length 2>/dev/null)" -gt 0 ]; do sleep 20; done
+  end=$(( $(date +%s) + 600 )); until [ "$(gh pr view <number> --repo DEFRA/<repo> --json headRefOid --jq .headRefOid)" != "<old headRefOid>" ] || [ "$(date +%s)" -ge "$end" ]; do sleep 20; done
   ```
 
-  Then watch them to the end in the background:
+  Then at most 10 minutes more until the new commit's checks are listed:
+
+  ```bash
+  end=$(( $(date +%s) + 600 )); until [ "$(gh pr checks <number> --repo DEFRA/<repo> --json name --jq length 2>/dev/null || echo 0)" -gt 0 ] || [ "$(date +%s)" -ge "$end" ]; do sleep 20; done
+  ```
+
+  If either ends at its deadline, the pull request is `waiting`: leave it
+  for the next night. Otherwise watch the checks to the end in the
+  background:
 
   ```bash
   gh pr checks <number> --repo DEFRA/<repo> --watch
   ```
 
-- **The Publish run has finished**:
+- **The Publish run has finished**: the deadline counts from the pull
+  request's `mergedAt`, read with `gh pr view` as step 6 says. The loop
+  ends when the run completes, when no run has appeared 10 minutes after
+  the merge, or 60 minutes after the merge:
 
   ```bash
-  until [ "$(gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha> --json status --jq '.[0].status')" = "completed" ]; do sleep 30; done
+  merged=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "<mergedAt>" +%s); while :; do s=$(gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha> --json status --jq '.[0].status // ""'); now=$(date +%s); if [ "$s" = completed ] || { [ -z "$s" ] && [ "$now" -ge $(( merged + 600 )) ]; } || [ "$now" -ge $(( merged + 3600 )) ]; then echo "status=$s"; break; fi; sleep 30; done
   ```
 
-  Then read its `conclusion` with `gh run list`, as above.
+  Then read its `conclusion` with `gh run list`, as above. A run that never
+  appeared, did not complete or did not conclude `success` is a failed
+  Publish run: merge nothing more tonight in the repos that deploy.
 
 - **The dev deployment has appeared**: a commit to the service's file dated
-  after the pull request's `mergedAt`, ending 40 minutes after the merge.
-  Both dates are UTC ISO 8601, so they compare as text:
+  after the pull request's `mergedAt`. The 40 minutes in "One merge at a
+  time in a repo that deploys" count from `mergedAt`, not from when the loop
+  starts. Both dates are UTC ISO 8601, so they compare as text:
 
   ```bash
-  end=$(( $(date +%s) + 2400 )); until [[ "$(gh api "repos/DEFRA/cdp-app-deployments/commits?path=environments/dev/<folder>/<repo>.json&per_page=1" --jq '.[0].commit.committer.date')" > "<mergedAt>" ]] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  end=$(( $(date -j -u -f %Y-%m-%dT%H:%M:%SZ "<mergedAt>" +%s) + 2400 )); until [[ "$(gh api "repos/DEFRA/cdp-app-deployments/commits?path=environments/dev/<folder>/<repo>.json&per_page=1" --jq '.[0].commit.committer.date')" > "<mergedAt>" ]] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
   ```
+
+  If it ends at its deadline with no newer commit, the deployment has not
+  appeared: merge nothing more tonight in the repos that deploy.
 
 - **The 20-minute settle**: a background `sleep 1200`.
 
@@ -249,6 +263,30 @@ nightly pull request" names. Never go by the author: this session signs in
 to GitHub as a person. Leave the other jobs' pull requests to them, and a
 person's to the person.
 
+Before anything else, find every pull request that holds an audit
+allowlist entry, draft or not. `nightly.md` bans a job from merging one,
+so it is a person's to merge. List the files it changes:
+
+```bash
+gh pr diff <number> --repo DEFRA/<repo> --name-only
+```
+
+If `audit-ci.jsonc` is among them, read the diff and look for lines it
+adds to that file:
+
+```bash
+gh pr diff <number> --repo DEFRA/<repo>
+```
+
+A pull request on a `chore/EUDPA-802-audit-allow-*` branch, or one whose
+diff adds an entry to `audit-ci.jsonc`, is left alone, whatever else it
+does: never update, fix or merge it. The digest lists it for a person.
+
+Next, this job's own pull requests from earlier nights, with no `Bumps` or
+`Updates` lines in the body: a hold, a lift or an allowlist fix. A draft
+among them is left for a person, as in the table below. A non-draft goes
+straight to the checks table after it, with no package classification.
+
 Read the packages a Dependabot pull request moves from its body: one
 `Bumps <package> from <old> to <new>` line, or a line
 `Updates <package> from <old> to <new>` for each package of a group. For
@@ -263,13 +301,15 @@ name.
 
 | What you see | What to do |
 |---|---|
+| A `chore/EUDPA-802-audit-allow-*` branch, or a diff that adds an `audit-ci.jsonc` entry | Leave it, draft or not. A person merges it, and the digest lists it |
 | A draft | Leave it. A person decides it, and the digest lists it |
 | Any package `changelog-driven` | Leave it for the changelog-driven job. One digest line |
 | Any package `held` | Comment `@dependabot recreate` once, so Dependabot rebuilds it without the held version. One digest line |
 | A security update for a cross-repo set member | Leave it: the set moves in every repo on one branch name. The digest lists it |
 | Every package `ci-is-enough` | Into the queue, sorted by its checks below |
 
-Then read each queued pull request's state and checks:
+Then read the state and checks of each queued pull request, and of each of
+this job's own non-draft pull requests from earlier nights:
 
 ```bash
 gh pr view <number> --repo DEFRA/<repo> --json mergeStateStatus,mergeable,headRefOid
@@ -375,7 +415,16 @@ cross-job check in "One merge at a time in a repo that deploys" too. Then:
    fixer for the repo, as in step 5, with this pull request. For the
    workspace, fix it in this run, as step 5 says.
 
-2. Merge:
+2. Read the checks again, straight before the merge:
+
+   ```bash
+   gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link
+   ```
+
+   Merge only when every check has concluded green: each one `pass` or
+   `skipping`, "E2E Tests" included. A check still `pending` puts the pull
+   request back in the waiting queue. A `fail` or `cancel` sends it to a
+   fixer, as in 1. Then merge:
 
    ```bash
    gh pr merge <number> --repo DEFRA/<repo> --squash --delete-branch
@@ -403,15 +452,18 @@ A repo that does not deploy merges without the wait, so merge those first
 and during the waits of the ones that do.
 
 Each time a fixer returns a pull request as `fixed`, or a pending one goes
-green, add it to the green queue.
+green, add it to the green queue. A pull request this run has just raised
+(a hold, a lift or an allowlist fix) goes into the waiting queue, never
+straight into the green one: its checks have only just started. It moves to
+the green queue once they have all concluded green.
 
 ### 7. Act on what the fixers return
 
 | Fixer outcome | What to do |
 |---|---|
-| `fixed` | Into the green queue for step 6. In allowlist mode (step 9), raise its pull request first (see "Raising a pull request") |
-| `hold` | Follow "Hold back one package" in `nightly.md`, with the package, version range, failing test and clash the fixer names. Gather every repo the same package breaks into one hold, and wait until each of those repos' fixers has returned. Run `tim deps hold`, then `tim deps dependabot <repo> --write` for each repo, on one branch name, in the workspace and each affected repo checkout. Raise the pull requests as "Raising a pull request" says. They go through step 6: the workspace one first, then each repo's, one at a time where the repo deploys |
-| `cooldown` | Follow "An advisory whose fix is in the cooldown" in `nightly.md` step 1, in each repo the advisory affects, on one branch name: from `origin/main`, the empty commit naming the advisory, the push, then a draft raised as "Raising a pull request" says, with the `tim npm audit allow ... --until-installable` command in its body. Never write the entry yourself. Leave the Dependabot pull request open and red: no draft, no comment. The digest lists it with the drafts |
+| `fixed` | Into the green queue for step 6. In allowlist mode (step 9), raise its pull request first (see "Raising a pull request"), and it goes into the waiting queue instead |
+| `hold` | Follow "Hold back one package" in `nightly.md`, with the package, version range, failing test and clash the fixer names. Gather every repo the same package breaks into one hold, and wait until each of those repos' fixers has returned. Run `tim deps hold`, then `tim deps dependabot <repo> --write` for each repo, on one branch name, in the workspace and each affected repo checkout. Raise the pull requests as "Raising a pull request" says. They join the waiting queue and go through step 6: the workspace one first, then each repo's, one at a time where the repo deploys |
+| `cooldown` | Wait until every fixer working in a repo the advisory affects has returned. Then follow "An advisory whose fix is in the cooldown" in `nightly.md` step 1, in each of those repos, on one branch name: from `origin/main`, the empty commit naming the advisory, the push, then a draft raised as "Raising a pull request" says, with the `tim npm audit allow ... --until-installable` command in its body. Never write the entry yourself. Leave the Dependabot pull request open and red: no draft, no comment. The digest lists it with the drafts |
 | `stop` | The fixer left the pull request as a draft with the reason in its description. One digest line |
 | `waiting` | The fixer reached the stop time before it got to this pull request. Leave it as it is for the next night. One digest line |
 
@@ -472,8 +524,9 @@ For each advisory whose fix installs now, across every repo with its entry:
    runs `tim npm audit remove`, tests, commits and pushes, as its reference
    says.
 3. For each fixer that returns `fixed`, raise the pull request (see
-   "Raising a pull request"). Taking a fix and removing its entry are both
-   mechanical, so it merges on green through step 6.
+   "Raising a pull request"). It joins the waiting queue. Taking a fix and
+   removing its entry are both mechanical, so it merges through step 6 once
+   every check has concluded green.
 4. Once it has merged in a repo, close this job's own drafts from step 7
    for that advisory there, if still open. They are the open pull requests
    with both nightly marks on `chore/EUDPA-802-audit-allow-<package>`:
@@ -501,7 +554,8 @@ return first. Then:
    <package>@<version>` for npm, or its version in `pom.xml` for Maven.
 4. Commit, push, and raise a draft as "Raising a pull request" says.
 5. Watch its checks (see "Waiting"), then lift the hold or close the draft,
-   as that section says. A lift goes through step 6 like a hold.
+   as that section says. A lift joins the waiting queue and goes through
+   step 6 like a hold.
 
 ### 11. Put the checkouts back
 
@@ -542,6 +596,9 @@ summary at the top.
 Everything `nightly.md` bans, and also:
 
 - merge a `changelog-driven` pull request or one a hold covers
+- merge a pull request that adds an audit allowlist entry, or any on a
+  `chore/EUDPA-802-audit-allow-*` branch
+- merge without reading `gh pr checks` straight before it
 - move a cross-repo set member in one repo alone
 - merge in a repo that deploys while an earlier merge's wait is still
   running, this job's or another's

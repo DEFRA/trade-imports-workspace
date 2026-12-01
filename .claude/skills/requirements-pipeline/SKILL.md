@@ -158,6 +158,8 @@ tim backlog split <workarea> --close <id> [--close <id>] [--write] --json  # onc
 tim backlog split <workarea>/themes/<id> --rows <ids> --to <new id> [--branch <name>] [--write] --json  # move rows of a split theme to a new theme backlog for a second machine: the old one keeps a pointer in movedOut, done dependencies drop, the rest become externalDependsOn, and every backlog waiting on a moved row is relinked
 tim backlog set <workarea> <id> --status done --commit abc1234   # the loop's only way to write back
 tim backlog merge <workarea> <host> --absorb <ids> --title <text> --note <why> [--write] --json   # combine rows still to build into the host: every criterion, requirement, source, dependency and code area carried, the others merged-into, every wait on them (in any backlog of the programme) moved to the host
+tim backlog unmerge <workarea> <id> --title <text> --note <why> [--write] --json   # take a merged-into row back out of its host: the row builds on its own again with its own criteria and requirements
+tim backlog set <workarea> <id> --external-depends-on <workarea>:<row>,... --json   # replace the rows an increment waits for in other backlogs of the programme
 tim backlog standards --files <repoKey>:<path> --json            # the standards the planner and implementor apply to a file
 ```
 

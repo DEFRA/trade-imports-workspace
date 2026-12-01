@@ -58,6 +58,9 @@ never stashes, resets or deletes someone else's work.
 - Edit a test assertion.
 - Merge a pull request a person raised. A job merges only pull requests that
   Dependabot or a nightly job raised.
+- Add an audit allowlist entry: it drafts one for a person instead (see "An
+  advisory whose fix is in the cooldown").
+- Merge an audit allowlist entry.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
 - Create, delete or edit the stop file.
@@ -88,6 +91,8 @@ A job may only make mechanical changes. A mechanical change is one of:
 - a test's set-up (a mock, a fixture or a test-support helper) changed so the
   test sets up the case its title names under the new version, with every
   assertion left as it was
+- removing an audit allowlist entry with `tim npm audit remove`, in the
+  change that takes the fix
 
 It does not change what the code does at runtime.
 
@@ -153,6 +158,33 @@ for each hold:
    the lift the way the hold was raised: one branch name, the workspace pull
    request merged first, then each repo's.
 3. Otherwise it closes the draft pull request and leaves the hold.
+
+## An advisory whose fix is in the cooldown
+
+The repos install nothing published in the last `defaults.cooldownDays` of
+`config/dependency-sets.json` (npm's `min-release-age`). When an advisory's
+fix is that new, the Security audit goes red and no bump can turn it green
+until the fix clears the cooldown.
+
+An allowlist entry is signed off in a person's name, so a job never adds or
+merges one. It drafts the entries for a person:
+
+1. It opens a draft pull request in each affected repo, on one branch name,
+   such as `chore/EUDPA-802-audit-allow-cross-spawn`. Each description gives
+   the command the person runs to write the entry, with the owner left for
+   them:
+
+   ```bash
+   tim npm audit allow --run-id EUDPA-802 --repo <repo> --ghsa <GHSA> --reason "<package> <title>; fix inside the npm cooldown" --owner "<your name>" --until-installable
+   ```
+
+   The command sets the expiry to 3 days after the fix clears the cooldown
+   and refuses when the fix can already be installed.
+2. It lists each draft under "Needs you" in the digest.
+3. Once the cooldown has passed, it bumps the package and removes the entry
+   with `tim npm audit remove`, on one branch name across the repos. Both
+   are mechanical, so that pull request merges on green under the merge
+   policy.
 
 ## Merge policy
 

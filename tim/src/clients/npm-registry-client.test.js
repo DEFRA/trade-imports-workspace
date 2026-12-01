@@ -100,3 +100,41 @@ describe('#publishedVersions', () => {
     })
   })
 })
+
+describe('#publishTimes', () => {
+  test('Should give the publish time of every published version, and only those', async () => {
+    mockPool(PUBLIC)
+      .get('/cross-spawn')
+      .reply(200, {
+        versions: { '7.0.6': {}, '7.1.0': {}, '7.2.0': {} },
+        time: {
+          created: '2014-01-01T00:00:00.000Z',
+          modified: '2026-11-28T18:49:00.000Z',
+          '7.0.6': '2024-11-18T10:00:00.000Z',
+          '7.1.0': '2026-11-28T18:48:00.000Z',
+          '7.0.5': '2024-11-07T10:00:00.000Z'
+        }
+      })
+
+    const times = await createNpmRegistryClient({
+      registry: PUBLIC
+    }).publishTimes('cross-spawn')
+
+    expect(times).toEqual({
+      '7.0.6': '2024-11-18T10:00:00.000Z',
+      '7.1.0': '2026-11-28T18:48:00.000Z'
+    })
+  })
+
+  test('Should name the call when the registry has no such package', async () => {
+    mockPool(PUBLIC).get('/cross-spawn').reply(404, {})
+
+    await expect(
+      createNpmRegistryClient({ registry: PUBLIC }).publishTimes('cross-spawn')
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message:
+        'publishTimes(cross-spawn): the npm registry has no such package.'
+    })
+  })
+})

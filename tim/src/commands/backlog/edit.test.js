@@ -613,3 +613,82 @@ describe('tim backlog repo', () => {
     ])
   })
 })
+
+describe('tim backlog move-criteria', () => {
+  const moveArgs = [
+    'move-criteria',
+    WORKAREA,
+    'inc-001',
+    '--to',
+    'inc-002',
+    '--criteria',
+    '2',
+    '--note',
+    'It waits on reference data.'
+  ]
+  const writeTwoRows = () =>
+    writeBacklog([
+      row({
+        acceptanceCriteria: [
+          'The page asks the quantity.',
+          'The payload carries the type code.'
+        ]
+      }),
+      row({
+        id: 'inc-002',
+        acceptanceCriteria: ['The search lists the species.']
+      })
+    ])
+  const criteriaOnDisk = () =>
+    readRows().map((entry) => entry.acceptanceCriteria)
+
+  test('reports the move, and writes nothing without --write', async () => {
+    writeTwoRows()
+
+    const run = await runTim(moveArgs)
+
+    expect([envelopeOf(run).result, criteriaOnDisk()]).toEqual([
+      {
+        path: backlogPath(),
+        id: 'inc-001',
+        to: 'inc-002',
+        moved: ['The payload carries the type code.'],
+        fromCriteria: 1,
+        toCriteria: 2,
+        written: false
+      },
+      [
+        ['The page asks the quantity.', 'The payload carries the type code.'],
+        ['The search lists the species.']
+      ]
+    ])
+  })
+
+  test('with --write, moves the criteria', async () => {
+    writeTwoRows()
+
+    await runTim([...moveArgs, '--write'])
+
+    expect(criteriaOnDisk()).toEqual([
+      ['The page asks the quantity.'],
+      ['The search lists the species.', 'The payload carries the type code.']
+    ])
+  })
+
+  test('refuses criteria that are not numbers', async () => {
+    writeTwoRows()
+
+    const run = await runTim([
+      ...moveArgs.slice(0, 5),
+      '--criteria',
+      'two',
+      '--note',
+      'x'
+    ])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,5.'
+    ])
+  })
+})

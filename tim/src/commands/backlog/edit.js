@@ -5,6 +5,7 @@ import { addRow } from '../../backlog/add-row.js'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
 import { mergeRows, repointExternalWaits } from '../../backlog/merge-rows.js'
+import { moveCriteria } from '../../backlog/move-criteria.js'
 import { unmergeRow } from '../../backlog/unmerge-row.js'
 import {
   programmeWorkareasOf,
@@ -147,6 +148,47 @@ export const parseUnmergeOpts = (opts) =>
     note: opts.note,
     write: opts.write
   })
+
+const GIVE_CRITERIA =
+  'Give --criteria: the criterion numbers to move, counting from 1, such as 2,5.'
+
+const moveCriteriaOptsSchema = z.object({
+  to: rowIdSchema('--to'),
+  criteria: z.string({ message: GIVE_CRITERIA }).trim().min(1, GIVE_CRITERIA),
+  note: z
+    .string({ message: 'Give --note: why the criteria move.' })
+    .trim()
+    .min(1, 'Give --note: why the criteria move.'),
+  write: z.boolean().optional().default(false)
+})
+
+const parseCriterionNumbers = (raw) => {
+  const numbers = raw.split(',').map((number) => number.trim())
+  if (numbers.some((number) => !POSITION.test(number))) {
+    throw new TimError(
+      'USAGE',
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,5.'
+    )
+  }
+  return [...new Set(numbers.map(Number))]
+}
+
+/**
+ * Validate `tim backlog move-criteria`'s options before the backlog is read.
+ *
+ * @param {object} opts
+ * @returns {{to: string, criteria: number[], note: string, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseMoveCriteriaOpts = (opts) => {
+  const parsed = parseOptions(moveCriteriaOptsSchema, {
+    to: opts.to,
+    criteria: opts.criteria,
+    note: opts.note,
+    write: opts.write
+  })
+  return { ...parsed, criteria: parseCriterionNumbers(parsed.criteria) }
+}
 
 const REPO_KEY = /^[a-z][a-z0-9]*$/
 const REPO_PATH = /^repos\/[A-Za-z0-9._-]+$/
@@ -428,6 +470,37 @@ const runUnmerge = ({ workspaceRoot, args }, opts) => {
   }
 }
 
+const renderMoveCriteria = (result) =>
+  [
+    `${result.moved.length} criteria move from ${result.id} to ${result.to}. ${result.id} keeps ${result.fromCriteria}; ${result.to} now holds ${result.toCriteria}.`,
+    writeLine(result)
+  ].join('\n')
+
+const runMoveCriteria = ({ workspaceRoot, args }, opts) => {
+  const workarea = normaliseWorkarea(args[0])
+  const path = backlogPathFor(workspaceRoot, workarea)
+  const id = args[1]
+  const options = parseMoveCriteriaOpts(opts)
+  const result = moveCriteria({
+    backlog: readJsonFile(path),
+    from: id,
+    to: options.to,
+    positions: options.criteria,
+    note: options.note,
+    schema: loadBacklogSchema(workspaceRoot),
+    readWorkareaBacklog: workareaBacklogReader(workspaceRoot)
+  })
+  return {
+    path,
+    id,
+    to: options.to,
+    moved: result.moved,
+    fromCriteria: result.fromCriteria,
+    toCriteria: result.toCriteria,
+    written: writeIf(options.write, path, result.backlog)
+  }
+}
+
 const renderRepo = (result) =>
   result.added
     ? [
@@ -576,6 +649,32 @@ export const register = (backlog, { timVersion }) => {
       makeBacklogAction({
         run: runUnmerge,
         renderText: renderUnmerge,
+        timVersion
+      })
+    )
+
+  backlog
+    .command('move-criteria <workarea> <id>')
+    .description(
+      `Move criteria, by their number in one row, to the end of another row's criteria, and add a note to both rows saying why. Both rows must be still to build, and the row they leave keeps at least one. Refused when the backlog would go out of shape. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "They wait on reference data" --json\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "They wait on reference data" --write --json'
+    )
+    .option('--to <id>', 'The row that takes the criteria')
+    .option(
+      '--criteria <numbers>',
+      'The criteria to move, by number, counting from 1, separated by commas'
+    )
+    .option('--note <text>', "Why they move, added to both rows' notes")
+    .option('--write', 'Write the backlog')
+    .action(
+      makeBacklogAction({
+        run: runMoveCriteria,
+        renderText: renderMoveCriteria,
         timVersion
       })
     )

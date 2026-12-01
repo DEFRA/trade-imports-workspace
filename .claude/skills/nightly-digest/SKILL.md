@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), and npm drift from tim deps drift, and summarises what the other nightly jobs did overnight. It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix job), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did overnight. It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix job), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -30,8 +30,8 @@ to keep between steps there, never in a repo.
 
 | Trigger | What to do |
 |---|---|
-| A cron prompt starting `[nightly:digest]` | Steps 1 to 10, unattended. Ask nothing |
-| "run the nightly digest" in an attended session | Steps 2 to 9. Skip the push notification in step 10 unless asked |
+| A cron prompt starting `[nightly:digest]` | Steps 1 to 11, unattended. Ask nothing |
+| "run the nightly digest" in an attended session | Steps 2 to 10. Skip the push notification in step 11 unless asked |
 
 ## Steps
 
@@ -223,7 +223,36 @@ local ref: say so on its "Drift" line.
   the same, so a move proposed here is not yet late. A major that has no
   Dependabot pull request open after 14 days goes in "Needs you".
 
-### 8. What the other jobs did
+### 8. Audit allowlist entries
+
+Each Node repo's `audit-ci.jsonc` on `main` lists the advisories its
+Security audit lets through until a date. The Node repos are those in
+`repos.json` whose `stack` is `node`. Fetch each, then read the file from
+`origin/main`, never the checkout, which may be on another branch:
+
+```bash
+git -C repos/<repo> fetch origin main --quiet
+```
+
+```bash
+git -C repos/<repo> show origin/main:audit-ci.jsonc
+```
+
+A repo with no such file has nothing to list.
+
+Each `allowlist` item is `{"<GHSA>": {"active", "notes", "expiry"}}`. For
+each active one, take the GHSA, the expiry, the owner (after `Owner:` in
+`notes`) and what blocks the fix (after `Fix blocked upstream:`, when
+there):
+
+| Expiry | Where it goes |
+|---|---|
+| More than 2 days after `<date>` | "Waiting": the repo, the GHSA, the expiry, the owner and what blocks the fix |
+| Within 2 days of `<date>`, or already past | "Needs you": the same, and what a person decides: take the fix and remove the entry with `tim npm audit remove`, or renew it in their name |
+
+One GHSA across several repos is one line, naming each repo.
+
+### 9. What the other jobs did
 
 Read the night's digest if it exists:
 
@@ -237,7 +266,7 @@ and every draft, stop or ticket into "Needs you". A job that wrote no
 section did not run: say so in one line, unless `config/nightly-jobs.json`
 has it turned off.
 
-### 9. Write the digest
+### 10. Write the digest
 
 Write `workareas/nightly/<date>/digest.md` in the format
 [`.claude/rules/nightly.md`](../../rules/nightly.md) gives: the heading
@@ -250,7 +279,7 @@ its link. "Needs you" lines end with the one thing a person must decide.
 A night with nothing to report still gets a digest that says so under each
 heading.
 
-### 10. Send the push notification
+### 11. Send the push notification
 
 Send one push notification with the `PushNotification` tool. One line,
 under 200 characters, leading with what needs a person, for example:

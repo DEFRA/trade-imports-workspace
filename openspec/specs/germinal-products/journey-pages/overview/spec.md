@@ -26,3 +26,26 @@ The system MUST list one task, "Where is this consignment coming from?", under t
 - **GIVEN** the user is on the overview
 - **WHEN** they open the origin task and follow the Back link
 - **THEN** the overview is shown
+
+### Requirement: The overview lists the consignment addresses task and tags it by the five addresses
+**ID**: REQ-GERMINAL-OVERVIEW-002
+The system MUST show the section "5. Addresses" holding one task, "Consignment addresses", hinted "Consignor or Exporter, Consignee, Importer and Place of Destination" under its link, tagged "To do" while any of the five consignment addresses is missing and "Complete" once all five are given, and linking to the consignment addresses page.
+
+#### Scenario: The task is hinted and tagged To do while an address is missing
+**ID**: SCN-GERMINAL-OVERVIEW-002-A
+- **GIVEN** a germinal products notification with four of the five consignment addresses given
+- **WHEN** the trader opens the overview
+- **THEN** the section "5. Addresses" shows the task "Consignment addresses" with the hint "Consignor or Exporter, Consignee, Importer and Place of Destination"
+- **AND** the task is tagged "To do"
+
+#### Scenario: The task is tagged Complete once all five addresses are given
+**ID**: SCN-GERMINAL-OVERVIEW-002-B
+- **GIVEN** a germinal products notification with all five consignment addresses given
+- **WHEN** the trader opens the overview
+- **THEN** the task "Consignment addresses" is tagged "Complete"
+
+#### Scenario: The task opens the consignment addresses page
+**ID**: SCN-GERMINAL-OVERVIEW-002-C
+- **GIVEN** the trader is on the overview of a germinal products notification
+- **WHEN** they open the task "Consignment addresses"
+- **THEN** the consignment addresses page is shown

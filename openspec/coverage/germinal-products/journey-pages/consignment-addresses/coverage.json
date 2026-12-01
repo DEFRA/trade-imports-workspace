@@ -1,0 +1,159 @@
+{
+  "capability": "germinal-products/journey-pages/consignment-addresses",
+  "areaCode": "GERMINAL-CONSIGN-ADDR",
+  "specFile": "openspec/specs/germinal-products/journey-pages/consignment-addresses/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-CONSIGN-ADDR-001",
+      "name": "The page sets out exactly the five consignment parties, each with its hint and a link to add its address",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-001-A",
+          "name": "The page shows the five party sections in order with their hints and add links",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "opens after the origin page with the caption, heading and intro", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "shows exactly the five party sections in order, each with its hint and its add link", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "shows exactly the five party sections in order, each with its hint and its add link", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-001-B",
+          "name": "The place of origin and place of destination hints use germinal wording",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should list exactly the five parties in order, each with the germinal hint and an add link under the germinal notification", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/copy/copy.test.js", "test": "Should word the place of origin and place of destination hints for germinal products", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "words the place of origin and place of destination hints for germinal products", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-001-C",
+          "name": "The other three hints read word for word",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should list exactly the five parties in order, each with the germinal hint and an add link under the germinal notification", "strength": "partial", "notes": "not probed for the three shared hints" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/copy/copy.test.js", "test": "Should word the consignor, consignee and importer hints as the live animals page does", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CONSIGN-ADDR-002",
+      "name": "A section holding an address shows it with Change, Edit details and Remove, and Remove puts the add link back",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-002-A",
+          "name": "Each section holding an address offers Change and a named Remove",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should give a section holding an address a Change link under the germinal notification and a remove action", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "names each Remove button for its party to a screen reader", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-002-B",
+          "name": "Pressing Remove shows the add link back and keeps every other address",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should clear the removed party, keep every other party and redirect to the germinal addresses page", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "shows the add link back for the removed party and keeps every other address", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "removes a party to its add link and keeps every other address", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-002-C",
+          "name": "Pressing Remove without JavaScript removes the address",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "removes the party without JavaScript", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-002-D",
+          "name": "Removing a party that holds no address changes nothing",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should refuse removing a party that holds no address, change nothing and log the refusal", "strength": "full", "notes": "red with the remove branch inverted" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CONSIGN-ADDR-003",
+      "name": "An empty section offers to copy a paired party's address",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-003-A",
+          "name": "Same-as controls appear once the source party has an address",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should offer same-as on the consignor once a place of origin is held and on the importer and destination once a consignee is held", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "offers the consignor the place of origin and the importer and place of destination the consignee", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-003-B",
+          "name": "Pressing a same-as control copies the address",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should copy the place of origin into the consignor and redirect to the germinal addresses page", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "copies the source address into the section when a same as button is pressed", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CONSIGN-ADDR-004",
+      "name": "Every link and button on the page opens a step of the germinal products set",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-004-A",
+          "name": "Every link and the form stay under the germinal notification",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should carry the germinal set base on every add link", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "opens every link and the form of the page under this notification", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "keeps every link on the page and the form action under the germinal set and this notification", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-004-B",
+          "name": "An address is saved on its own notification only",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "saves an address on its own notification only", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CONSIGN-ADDR-005",
+      "name": "The page is available in Welsh and has no serious accessibility violations",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-005-A",
+          "name": "Every string of the page has a Welsh wording",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/copy/copy.test.js", "test": "Should title the page, introduce it and offer a Remove control", "strength": "partial", "notes": "not probed; the every-leaf Welsh check runs in the copy suite's shared helper" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONSIGN-ADDR-005-B",
+          "name": "The page has no serious or critical accessibility violations",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "has no serious or critical axe violations empty and complete", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/a11y/germinal-products/journey-states.spec.ts", "test": "the list, origin on first load, filled and with errors, the overview, the consignment addresses page and a party picker have no accessibility violations", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        }
+      ]
+    }
+  ]
+}

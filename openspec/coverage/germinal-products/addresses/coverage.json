@@ -1,0 +1,140 @@
+{
+  "capability": "germinal-products/addresses",
+  "areaCode": "GERMINAL-ADDR",
+  "specFile": "openspec/specs/germinal-products/addresses/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-ADDR-001",
+      "name": "Each party's picker lists only that party's addresses and offers search, paging and the address book link",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-ADDR-001-A",
+          "name": "Each picker shows its search, results and table",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "headed Select an address, counts its results and lists the Name, Address and Country columns", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "lists only the addresses the address book holds for its role", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "holds its content in the full-width column", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-001-B",
+          "name": "A search narrows the list and says how many it found",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "narrows the list to the two addresses a search matches and says so", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-001-C",
+          "name": "A search that finds nothing says so",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "says no addresses match when a search finds nothing", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-001-D",
+          "name": "A role holding more than a page offers Next then Previous",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "pages through a role holding more than a page with Next then Previous", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-001-E",
+          "name": "Each row links to its address in the address book",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "links each picker row to its address in the address book", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-001-F",
+          "name": "The place of origin and place of destination pickers carry the germinal hints",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "words the place of origin picker hint for germinal products", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "words the place of destination picker hint for germinal products", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-ADDR-002",
+      "name": "Choosing an address returns to the germinal consignment addresses page",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-ADDR-002-A",
+          "name": "A chosen address is shown with Change and kept after a reload",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "opens the party picker from each add link and returns the chosen address with a Change link", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "saves each party chosen through its picker, shows it with a Change link and keeps it after a reload", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-ADDR-003",
+      "name": "Adding a new address opens the INS address book and returns to the germinal notification",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-ADDR-003-A",
+          "name": "Saving and selecting returns to the germinal consignment addresses page with the address",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should save the returned address on the germinal notification and land on its addresses page with the added banner", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "Save and select on the INS add page reached from the Consignor picker carries the germinal journey type and lands on the germinal Consignment addresses page with the address and banner", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-003-B",
+          "name": "Cancelling returns to the germinal overview",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should return to the germinal overview of the notification on cancel", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "Cancel and return to hub on the INS add page reached from the Consignor picker lands on the overview of the germinal notification", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-003-C",
+          "name": "The add-address link carries the germinal products journey type",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should open the INS add page carrying the germinal products journey type and the consignor fulfilment id", "strength": "full", "notes": "red with the journey type set to the live animals one" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-ADDR-004",
+      "name": "Each party's picker is available in Welsh and has no serious accessibility violations",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-ADDR-004-A",
+          "name": "Every picker string differs from the English when Welsh is chosen",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/shared/consignment-addresses/party-picker/copy/copy.test.js", "test": "Should word the Welsh results heading and count", "strength": "partial", "notes": "not probed: covers the results heading and count only" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/shared/consignment-addresses/party-picker/copy/copy.test.js", "test": "Should word the paging links rather than leave them in English", "strength": "partial", "notes": "not probed: covers the paging links only" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/shared/consignment-addresses/party-picker/copy/copy.test.js", "test": "Should word each picker row's link to the address book 'View' in English and 'Gweld' in Welsh", "strength": "partial", "notes": "not probed: covers the View link only" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ADDR-004-B",
+          "name": "Each picker has no serious or critical axe violations, with results and with none",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "has no serious or critical axe violations", "strength": "partial", "notes": "not probed: each picker with results listed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/party-picker.fit.spec.js", "test": "has no serious or critical axe violations searched and with no matches", "strength": "partial", "notes": "not probed: one picker only, searched and with no matches" }
+          ]
+        }
+      ]
+    }
+  ]
+}

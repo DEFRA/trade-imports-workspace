@@ -13,8 +13,8 @@
           "name": "The overview offers the origin task and returns to the dashboard",
           "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js", "test": "Should list the origin task alone, in the one numbered section", "strength": "partial", "notes": "not probed" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js", "test": "is headed Overview over the one numbered section with the origin task complete", "strength": "partial", "notes": "not probed" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js", "test": "Should list the origin task then the consignment addresses task, in their two numbered sections", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js", "test": "is headed Overview over the 1. About the consignment section then the 5. Addresses section", "strength": "partial", "notes": "not probed" }
           ]
         },
         {
@@ -24,6 +24,41 @@
           "tests": [
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js", "test": "opens origin from the task with Back to the overview", "strength": "partial", "notes": "not probed" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js", "test": "Should link the origin task to the origin page carrying the overview trail", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-OVERVIEW-002",
+      "name": "The overview lists the consignment addresses task and tags it by the five addresses",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-OVERVIEW-002-A",
+          "name": "The task is hinted and tagged To do while an address is missing",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js", "test": "Should hint the consignment addresses task with the four parties it covers", "strength": "full", "notes": "red with the hub hint reworded" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js", "test": "Should tag the consignment addresses task To do while a party is missing, then Complete once all five are given", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js", "test": "shows the Consignment addresses task with its hint, To do until all five addresses are given and Complete after", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OVERVIEW-002-B",
+          "name": "The task is tagged Complete once all five addresses are given",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js", "test": "Should tag the consignment addresses task To do while a party is missing, then Complete once all five are given", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts", "test": "marks the Consignment addresses task Complete once all five addresses are given, under 5. Addresses with its hint", "strength": "partial", "notes": "not probed: the workspace stack was down" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OVERVIEW-002-C",
+          "name": "The task opens the consignment addresses page",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js", "test": "Should link the consignment addresses task to the addresses page carrying the overview trail", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js", "test": "opens the consignment addresses page from its task", "strength": "partial", "notes": "not probed" }
           ]
         }
       ]

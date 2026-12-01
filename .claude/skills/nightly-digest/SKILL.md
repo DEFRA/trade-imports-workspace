@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), and npm drift from tim deps drift, and summarises what the other nightly jobs did overnight. It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix job), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds, the audit allows and cross-repo sets waiting (an allow near its expiry needs a person), open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), and npm drift from tim deps drift, and summarises what the other nightly jobs did overnight. It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix job), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -163,6 +163,16 @@ tim deps holds --json
 
 List each hold in "Waiting": the package, the versions held, the repos and
 what it clashes with.
+
+The same output's `result.allows` lists each security advisory that audit-ci
+lets through while its fix is inside the npm cooldown. List each allow in
+"Waiting": the advisory, the package, the version that fixes it, the repos,
+the owner and the expiry. An allow whose `expiry` is less than 2 days after
+the digest's date goes in "Needs you" instead. End the line with what a
+person decides: bump the package to `fixedIn` in every repo the allow lists,
+then run `tim deps lift <advisory>`, before audit-ci turns the check red
+again at the expiry. An allow added tonight is already in "Needs you" from
+the job that added it, so list it once.
 
 ### 6. Security alerts on set and held packages
 

@@ -154,6 +154,34 @@ for each hold:
    request merged first, then each repo's.
 3. Otherwise it closes the draft pull request and leaves the hold.
 
+## An advisory whose fix is in the cooldown
+
+When a security advisory turns every repo's "Security audit" check red and
+the release that fixes it came out less than `defaults.cooldownDays` ago,
+`npm ci` cannot install the fix yet. The job allows the advisory until it
+can:
+
+1. It records the allow with `tim deps allow`: the advisory, the package,
+   the fixed version, the repos, the reason and the owner. tim sets the
+   expiry from the fixed version's publish time, and refuses when the fix
+   is already outside the cooldown.
+2. It regenerates each affected repo's audit-ci config with
+   `tim deps audit-ci <repo> --write`.
+3. It raises the allow as one change on one branch name, the way a hold is
+   raised: the workspace pull request for `config/dependency-sets.json`
+   first, then one in each affected repo for `audit-ci.jsonc`.
+4. It lists the allow under "Needs you" in the digest the night it is
+   added, so a person sees the exception.
+5. Once the cooldown has passed, it bumps the package to the fixed version,
+   in `package.json` and the lockfile or through Dependabot's security pull
+   request, then lifts the allow with `tim deps lift <advisory>` and
+   regenerates each repo's audit-ci config, raised the same way.
+
+A job never allows an advisory whose fix is already installable: it bumps
+the package. It never extends an allow's expiry. When the expiry passes
+before the bump merges, the check turns red again and the job stops and
+reports it like any other red check.
+
 ## Merge policy
 
 Each package has a policy in `config/dependency-sets.json`. A package with

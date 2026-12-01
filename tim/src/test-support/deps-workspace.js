@@ -44,6 +44,58 @@ export const SPRINGDOC_HOLD = {
   since: '2026-11-27'
 }
 
+export const CROSS_SPAWN_ALLOW = {
+  advisory: 'GHSA-ghv9-86vm-4v8m',
+  package: 'cross-spawn',
+  fixedIn: '7.1.0',
+  repos: ['trade-imports-animals-frontend'],
+  reason:
+    'Windows-only command injection in cross-spawn; we only run it in dev and CI tooling on Linux',
+  owner: 'Sam Farrington',
+  link: 'https://github.com/advisories/GHSA-ghv9-86vm-4v8m',
+  since: '2026-12-01',
+  expiry: '2026-12-08T18:48:48.000Z'
+}
+
+export const CROSS_SPAWN_7_1_0_PUBLISHED = '2026-11-28T18:48:48.000Z'
+
+export const AUDIT_CI_TEXT = [
+  '{',
+  '  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",',
+  '  "high": true,',
+  '  "report-type": "summary",',
+  '  "allowlist": []',
+  '}',
+  ''
+].join('\n')
+
+/**
+ * The fixture dependency sets with these allows.
+ *
+ * @param {object[]} allows
+ * @returns {object}
+ */
+export const fixtureDependencySetsAllowing = (allows) => ({
+  ...fixtureDependencySets(),
+  allows
+})
+
+/**
+ * Write a repo's `audit-ci.jsonc` in a workspace, making its folder under
+ * `repos/` when it has none.
+ *
+ * @param {string} workspaceRoot
+ * @param {string} repo
+ * @param {string} [text] - The file's text, `AUDIT_CI_TEXT` unless given
+ * @returns {string} The file's path
+ */
+export const writeAuditCi = (workspaceRoot, repo, text = AUDIT_CI_TEXT) => {
+  const path = join(depsCheckoutPath(workspaceRoot, repo), 'audit-ci.jsonc')
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, text)
+  return path
+}
+
 /**
  * The fixture dependency sets with these holds.
  *

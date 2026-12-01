@@ -2313,30 +2313,40 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 
 #### The shape of `config/dependency-sets.json`
 
-| Field                   | What it holds                                                                                                                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaults.cooldownDays` | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
-| `defaults.majorPolicy`  | The policy every major follows, whatever its set says                                                                                                                        |
-| `defaults.repos`        | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
-| `defaults.dependabot`   | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
-| `maven.repos`           | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
-| `maven.dependabot`      | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
-| `sets[].name`           | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
-| `sets[].members`        | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
-| `sets[].pins`           | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
-| `sets[].scope`          | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
-| `sets[].policy`         | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
-| `sets[].reason`         | Why the members must move together, in a sentence or two                                                                                                                     |
-| `holds[].package`       | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
-| `holds[].versions`      | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
-| `holds[].repos`         | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
-| `holds[].reason`        | Why the package is held, in plain English                                                                                                                                    |
-| `holds[].failingTest`   | The test or check the held versions break                                                                                                                                    |
-| `holds[].clashesWith`   | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
-| `holds[].link`          | Optional. A link to the evidence, such as the pull request                                                                                                                   |
-| `holds[].since`         | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+| Field                          | What it holds                                                                                                                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaults.cooldownDays`        | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
+| `defaults.majorPolicy`         | The policy every major follows, whatever its set says                                                                                                                        |
+| `defaults.repos`               | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
+| `defaults.dependabot`          | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
+| `maven.repos`                  | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
+| `maven.dependabot`             | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
+| `sets[].name`                  | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
+| `sets[].members`               | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
+| `sets[].pins`                  | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
+| `sets[].scope`                 | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
+| `sets[].policy`                | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
+| `sets[].reason`                | Why the members must move together, in a sentence or two                                                                                                                     |
+| `holds[].package`              | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
+| `holds[].versions`             | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
+| `holds[].repos`                | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
+| `holds[].reason`               | Why the package is held, in plain English                                                                                                                                    |
+| `holds[].failingTest`          | The test or check the held versions break                                                                                                                                    |
+| `holds[].clashesWith`          | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
+| `holds[].link`                 | Optional. A link to the evidence, such as the pull request                                                                                                                   |
+| `holds[].since`                | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+| `defaults.auditAllowGraceDays` | Days an allow lasts after its fix clears the cooldown, for the bump to merge                                                                                                 |
+| `allows[].advisory`            | The GitHub advisory id audit-ci lets through, such as `GHSA-ghv9-86vm-4v8m`. One allow per advisory                                                                          |
+| `allows[].package`             | The exact npm name of the package the advisory is about                                                                                                                      |
+| `allows[].fixedIn`             | The first version of the package that fixes the advisory                                                                                                                     |
+| `allows[].repos`               | The repos the allow covers. Each must be in `repos.json` and have an `audit-ci.jsonc`, so `trade-imports-plants-prototype` can be one                                        |
+| `allows[].reason`              | Why the risk is acceptable until the fix can be installed, in plain English                                                                                                  |
+| `allows[].owner`               | The person who signed off the allow                                                                                                                                          |
+| `allows[].link`                | Optional. A link to the advisory                                                                                                                                             |
+| `allows[].since`               | The date the allow was added, as `YYYY-MM-DD`                                                                                                                                |
+| `allows[].expiry`              | When audit-ci stops allowing the advisory, as an ISO 8601 UTC time: the fixed version's publish time plus `cooldownDays` plus `auditAllowGraceDays`                          |
 
-`holds` is required; an empty list means nothing is held. After changing
+`holds` and `allows` are required; an empty list means nothing is held or allowed. After changing
 the file, run `--write` for each repo whose Dependabot config is generated,
 then `--check` to confirm.
 
@@ -2379,14 +2389,58 @@ group can merge and Dependabot stops proposing the held versions.
   command for every repo to regenerate: those the hold covers, and those a
   replaced hold covered. `--json` gives `{hold, replaced, regenerate}`.
 - `holds` lists every hold with its versions, repos, date, reason and the
-  package it clashes with. `--json` gives `{holds}`.
+  package it clashes with, then every allow (see `tim deps allow` below).
+  `--json` gives `{holds, allows}`.
 - `lift` removes the hold and prints the repos to regenerate. A package
-  that is not held exits 2. `--json` gives `{lifted, regenerate}`.
+  that is not held exits 2. `--json` gives `{lifted, regenerate}`. Given a
+  GitHub advisory id, it lifts an allow instead.
 
 `hold` and `lift` rewrite only `holds`, laid out as Prettier lays out JSON,
 so the diff shows only the hold. `tim deps dependabot` refuses, in every
 mode, a config whose hold covers a repo out of scope, so a misspelt repo
 cannot leave a hold that affects nothing.
+
+### `tim deps allow|audit-ci` — allow an advisory until its fix clears the cooldown
+
+```bash
+tim deps allow GHSA-ghv9-86vm-4v8m --package cross-spawn --fixed-in 7.1.0 \
+  --repo trade-imports-animals-frontend --repo trade-imports-ins-tests \
+  --reason "Windows-only command injection in cross-spawn; we only run it in dev and CI tooling on Linux" \
+  --owner "Sam Farrington" --link https://github.com/advisories/GHSA-ghv9-86vm-4v8m
+tim deps audit-ci trade-imports-animals-frontend                 # print the file the allows generate
+tim deps audit-ci trade-imports-animals-frontend --write         # write it into the repo
+tim deps audit-ci trade-imports-animals-frontend --check --json  # exit 1 if the file differs
+tim deps lift GHSA-ghv9-86vm-4v8m
+```
+
+Every Node repo's "Security audit" check runs audit-ci, which fails on a
+high or critical advisory. When the release that fixes one came out less
+than `defaults.cooldownDays` ago, `npm ci` will not install it, because of
+`min-release-age` in each repo's `.npmrc`. An allow lets audit-ci pass the
+advisory until the fix can be installed and the bump has had time to merge.
+Each repo's `audit-ci.jsonc` allowlist is generated from the allows, never
+edited by hand.
+
+- `allow` adds the allow for an advisory to `config/dependency-sets.json`,
+  or replaces the one it has, with today's date as `since`. It asks the npm
+  registry when `--fixed-in` was published, and sets `expiry` to that time
+  plus `cooldownDays` plus `auditAllowGraceDays`. A fix already outside the
+  cooldown exits 2 and says to bump the package instead. `--package`,
+  `--fixed-in`, `--repo` (once for each repo), `--reason` and `--owner` are
+  required. A repo not in `repos.json` or with no `audit-ci.jsonc` exits 2.
+  It prints the `tim deps audit-ci <repo> --write` command for every repo to
+  regenerate, and when to bump and lift. `--json` gives
+  `{allow, replaced, installableFrom, regenerate}`.
+- `audit-ci` generates a repo's `allowlist`: one entry for each allow that
+  lists the repo, keyed by advisory id, with `active`, `expiry` and `notes`
+  naming the reason, the owner and when it ends. audit-ci ignores the entry
+  after its expiry by itself, so the check fails again if nobody bumps the
+  package. Every other setting in the file stays as it is. The file must be
+  plain JSON: a comment exits 2 rather than being lost. `--check` exits 1
+  when the file differs, an entry written by hand included.
+- `holds` lists the allows after the holds. `--json` gives `{holds, allows}`.
+- `lift <advisory>` removes the allow once the package is bumped and prints
+  the repos to regenerate. An advisory that is not allowed exits 2.
 
 ### `tim deps drift` — packages behind their latest release
 

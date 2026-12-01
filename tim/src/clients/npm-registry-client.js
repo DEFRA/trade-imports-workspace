@@ -33,7 +33,7 @@ const mapStatus = (status, action) => {
  *
  * @param {object} [opts]
  * @param {string} [opts.registry]
- * @returns {{latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>}}
+ * @returns {{latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>, publishedAt: (name: string, version: string) => Promise<string>}}
  */
 export const createNpmRegistryClient = ({
   registry = process.env.npm_config_registry || DEFAULT_REGISTRY
@@ -86,6 +86,27 @@ export const createNpmRegistryClient = ({
     publishedVersions: async (name) => {
       const document = await packageDocument(name, `publishedVersions(${name})`)
       return Object.keys(document.versions ?? {})
+    },
+
+    /**
+     * When the registry published one version of the package.
+     *
+     * @param {string} name
+     * @param {string} version
+     * @returns {Promise<string>} An ISO 8601 timestamp
+     * @throws {TimError} NOT_FOUND when the registry has no publish time for the version
+     */
+    publishedAt: async (name, version) => {
+      const action = `publishedAt(${name}@${version})`
+      const document = await packageDocument(name, action)
+      const published = document.time?.[version]
+      if (!published) {
+        throw new TimError(
+          'NOT_FOUND',
+          `${action}: the npm registry has no such version.`
+        )
+      }
+      return published
     }
   }
 }

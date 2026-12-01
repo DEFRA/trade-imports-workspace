@@ -100,3 +100,39 @@ describe('#publishedVersions', () => {
     })
   })
 })
+
+describe('#publishedAt', () => {
+  test('Should give the time the registry published the version', async () => {
+    mockPool(PUBLIC)
+      .get('/cross-spawn')
+      .reply(200, {
+        time: {
+          '7.0.6': '2024-11-18T09:47:31.000Z',
+          '7.1.0': '2026-11-28T18:48:48.000Z'
+        }
+      })
+
+    const published = await createNpmRegistryClient({
+      registry: PUBLIC
+    }).publishedAt('cross-spawn', '7.1.0')
+
+    expect(published).toBe('2026-11-28T18:48:48.000Z')
+  })
+
+  test('Should refuse a version the registry has no time for as NOT_FOUND', async () => {
+    mockPool(PUBLIC)
+      .get('/cross-spawn')
+      .reply(200, { time: { '7.0.6': '2024-11-18T09:47:31.000Z' } })
+
+    await expect(
+      createNpmRegistryClient({ registry: PUBLIC }).publishedAt(
+        'cross-spawn',
+        '7.9.9'
+      )
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message:
+        'publishedAt(cross-spawn@7.9.9): the npm registry has no such version.'
+    })
+  })
+})

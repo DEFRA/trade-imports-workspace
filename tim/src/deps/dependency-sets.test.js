@@ -12,7 +12,9 @@ import {
   AXE_HOLD,
   SPRINGDOC_HOLD,
   CHECKOUT_WORKSPACE_ROOT,
+  CROSS_SPAWN_ALLOW,
   createDepsWorkspace,
+  fixtureDependencySetsAllowing,
   fixtureDependencySets,
   fixtureDependencySetsHolding,
   fixtureDependencySetsText
@@ -102,6 +104,49 @@ describe('#loadDependencySets', () => {
         code: 'PARSE',
         message:
           'config/dependency-sets.json: two sets are called "eslint". Give each set its own name.'
+      })
+    )
+  })
+
+  test('Should read each allow with every field it records', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAllowing([CROSS_SPAWN_ALLOW])
+    })
+
+    const { allows } = loadDependencySets(root)
+
+    expect(allows).toEqual([CROSS_SPAWN_ALLOW])
+  })
+
+  test('Should refuse two allows for one advisory', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAllowing([
+        CROSS_SPAWN_ALLOW,
+        CROSS_SPAWN_ALLOW
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: GHSA-ghv9-86vm-4v8m is allowed twice. Keep one allow per advisory.'
+      })
+    )
+  })
+
+  test('Should refuse an allow whose expiry is not an ISO time', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAllowing([
+        { ...CROSS_SPAWN_ALLOW, expiry: '8 December 2026' }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: allows.0.expiry must be an ISO 8601 UTC time'
       })
     )
   })

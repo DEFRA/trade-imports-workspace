@@ -85,6 +85,41 @@ export const holdSchema = z
     })
   })
 
+/**
+ * A GitHub security advisory id, such as GHSA-ghv9-86vm-4v8m.
+ */
+export const advisoryId = z
+  .string()
+  .regex(
+    /^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/,
+    'must be a GitHub advisory id, such as GHSA-ghv9-86vm-4v8m'
+  )
+
+/**
+ * One security advisory each repo's audit-ci lets through until `expiry`,
+ * because the release that fixes it is still inside the npm cooldown.
+ */
+export const allowSchema = z
+  .object({
+    advisory: advisoryId,
+    package: z
+      .string()
+      .regex(NPM_PACKAGE_NAME, 'must be an exact npm package name'),
+    fixedIn: z
+      .string()
+      .refine(
+        (version) => semver.valid(version) !== null,
+        'must be a version, such as 7.1.0'
+      ),
+    repos: z.array(z.string().min(1)).min(1, 'must name at least one repo'),
+    reason: z.string().min(1, 'must say why the advisory is allowed'),
+    owner: z.string().min(1, 'must name the person who owns the exception'),
+    link: z.url('must be a URL').optional(),
+    since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD'),
+    expiry: z.iso.datetime('must be an ISO 8601 UTC time')
+  })
+  .strict()
+
 const scheduleSchema = z
   .object({
     interval: z.enum(['daily', 'weekly', 'monthly']),
@@ -134,6 +169,7 @@ const configSchema = z
     defaults: z
       .object({
         cooldownDays: cooldownDaysSchema,
+        auditAllowGraceDays: z.number().int().min(0).max(30),
         majorPolicy: z.enum(POLICIES),
         repos: z
           .object({
@@ -153,7 +189,8 @@ const configSchema = z
       .strict(),
     maven: mavenSchema,
     sets: z.array(setSchema).min(1),
-    holds: z.array(holdSchema)
+    holds: z.array(holdSchema),
+    allows: z.array(allowSchema)
   })
   .strict()
 
@@ -189,6 +226,19 @@ const assertUniqueHolds = (holds) => {
   }
 }
 
+const assertUniqueAllows = (allows) => {
+  const seen = new Set()
+  for (const allow of allows) {
+    if (seen.has(allow.advisory)) {
+      throw new TimError(
+        'PARSE',
+        `${DEPENDENCY_SETS_FILE}: ${allow.advisory} is allowed twice. Keep one allow per advisory.`
+      )
+    }
+    seen.add(allow.advisory)
+  }
+}
+
 const parseDependencySets = (raw) => {
   const parsed = configSchema.safeParse(raw)
   if (!parsed.success) {
@@ -199,6 +249,7 @@ const parseDependencySets = (raw) => {
   }
   assertUniqueSetNames(parsed.data.sets)
   assertUniqueHolds(parsed.data.holds)
+  assertUniqueAllows(parsed.data.allows)
   return parsed.data
 }
 
@@ -218,13 +269,20 @@ const readJson = (path, label) => {
  * `config/dependency-sets.json`.
  *
  * @param {string} workspaceRoot
- * @returns {{defaults: object, sets: object[], holds: object[]}}
+ * @returns {{defaults: object, sets: object[], holds: object[], allows: object[]}}
  * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it is malformed
  */
 export const loadDependencySets = (workspaceRoot) =>
   parseDependencySets(
     readJson(join(workspaceRoot, DEPENDENCY_SETS_FILE), DEPENDENCY_SETS_FILE)
   )
+
+const writeSection = (workspaceRoot, section) => {
+  const path = join(workspaceRoot, DEPENDENCY_SETS_FILE)
+  const updated = { ...readJson(path, DEPENDENCY_SETS_FILE), ...section }
+  parseDependencySets(updated)
+  writeFileSync(path, prettierJson(updated))
+}
 
 /**
  * Replace the holds in `config/dependency-sets.json`, leaving every other
@@ -234,12 +292,19 @@ export const loadDependencySets = (workspaceRoot) =>
  * @param {object[]} holds - Each must match `holdSchema`
  * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it or the new holds are malformed
  */
-export const writeHolds = (workspaceRoot, holds) => {
-  const path = join(workspaceRoot, DEPENDENCY_SETS_FILE)
-  const updated = { ...readJson(path, DEPENDENCY_SETS_FILE), holds }
-  parseDependencySets(updated)
-  writeFileSync(path, prettierJson(updated))
-}
+export const writeHolds = (workspaceRoot, holds) =>
+  writeSection(workspaceRoot, { holds })
+
+/**
+ * Replace the allows in `config/dependency-sets.json`, leaving every other
+ * field as the file has it, laid out as Prettier lays out JSON.
+ *
+ * @param {string} workspaceRoot
+ * @param {object[]} allows - Each must match `allowSchema`
+ * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it or the new allows are malformed
+ */
+export const writeAllows = (workspaceRoot, allows) =>
+  writeSection(workspaceRoot, { allows })
 
 /**
  * The repos the sets apply to: every repo in `repos.json` whose flag named
@@ -252,6 +317,16 @@ export const writeHolds = (workspaceRoot, holds) => {
  */
 const manifestReposOf = (workspaceRoot) =>
   readJson(join(workspaceRoot, 'repos.json'), 'repos.json').repos
+
+/**
+ * The name of every repo in `repos.json`, in its order.
+ *
+ * @param {string} workspaceRoot
+ * @returns {string[]}
+ * @throws {TimError} NOT_FOUND when `repos.json` is missing, PARSE when it is not JSON
+ */
+export const manifestRepoNames = (workspaceRoot) =>
+  manifestReposOf(workspaceRoot).map(({ name }) => name)
 
 const pickedRepoNames = (manifestRepos, picks, { include, exclude }) => {
   const picked = manifestRepos.filter(picks).map((repo) => repo.name)

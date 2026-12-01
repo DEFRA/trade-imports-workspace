@@ -3,7 +3,9 @@ import { zodOptionsParser } from '../_parse-options.js'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { loadDependencySets } from '../../deps/dependency-sets.js'
 import { holdPackage, liftHold, localDateOf } from '../../deps/holds.js'
+import { isAdvisoryId, liftAllow } from '../../deps/allows.js'
 import { makeRunAction } from '../_run-action.js'
+import { regenerateAuditCiLines } from './allows.js'
 
 const required = (message) => z.string({ error: message }).min(1, message)
 
@@ -58,28 +60,58 @@ const heldPackageText = ({
   `  ${reason}`
 ]
 
-/**
- * The plain-text report of `tim deps holds`.
- *
- * @param {{holds: object[]}} result
- * @returns {string}
- */
-export const renderHoldsText = ({ holds }) =>
+const allowedAdvisoryText = ({
+  advisory,
+  package: packageName,
+  fixedIn,
+  repos,
+  reason,
+  owner,
+  since,
+  expiry
+}) => [
+  `${advisory} in ${packageName}, allowed until ${expiry}`,
+  `  Repos: ${repos.join(', ')}`,
+  `  Fixed in ${packageName} ${fixedIn}. Owner: ${owner}. Allowed since ${since}`,
+  `  ${reason}`
+]
+
+const holdsSectionText = (holds) =>
   holds.length === 0
-    ? 'No packages are held.'
-    : holds.flatMap(heldPackageText).join('\n')
+    ? ['No packages are held.']
+    : holds.flatMap(heldPackageText)
+
+const allowsSectionText = (allows) =>
+  allows.length === 0
+    ? ['No advisories are allowed.']
+    : allows.flatMap(allowedAdvisoryText)
 
 /**
- * The plain-text report of `tim deps lift`.
+ * The plain-text report of `tim deps holds`: the holds, then the allows.
+ *
+ * @param {{holds: object[], allows: object[]}} result
+ * @returns {string}
+ */
+export const renderHoldsText = ({ holds, allows }) =>
+  [...holdsSectionText(holds), ...allowsSectionText(allows)].join('\n')
+
+/**
+ * The plain-text report of `tim deps lift`, for a hold or an allow.
  *
  * @param {{lifted: object, regenerate: string[]}} result
  * @returns {string}
  */
 export const renderLiftText = ({ lifted, regenerate }) =>
-  [
-    `Lifted the hold on ${lifted.package} ${lifted.versions} in config/dependency-sets.json.`,
-    ...regenerateLines(regenerate)
-  ].join('\n')
+  (lifted.advisory
+    ? [
+        `Lifted the allow for ${lifted.advisory} in ${lifted.package} in config/dependency-sets.json.`,
+        ...regenerateAuditCiLines(regenerate)
+      ]
+    : [
+        `Lifted the hold on ${lifted.package} ${lifted.versions} in config/dependency-sets.json.`,
+        ...regenerateLines(regenerate)
+      ]
+  ).join('\n')
 
 const registerHold = (program, { timVersion }) => {
   program
@@ -136,7 +168,7 @@ const registerHolds = (program, { timVersion }) => {
   program
     .command('holds')
     .description(
-      'List the packages held at their current version in config/dependency-sets.json, with the versions held, the repos, the date, the reason and the package each clashes with.'
+      'List the packages held at their current version in config/dependency-sets.json, with the versions held, the repos, the date, the reason and the package each clashes with. Then list the security advisories allowed while their fix is in the cooldown, with the fixed version, the repos, the owner and the expiry.'
     )
     .addHelpText(
       'after',
@@ -145,11 +177,12 @@ const registerHolds = (program, { timVersion }) => {
     .action(
       makeRunAction({
         parseOptions: zodOptionsParser(workspaceOptionsSchema),
-        run: async (_context, { workspace }) => ({
-          holds: loadDependencySets(
+        run: async (_context, { workspace }) => {
+          const { holds, allows } = loadDependencySets(
             resolveWorkspaceRoot({ explicit: workspace })
-          ).holds
-        }),
+          )
+          return { holds, allows }
+        },
         renderText: renderHoldsText,
         timVersion
       })
@@ -158,25 +191,27 @@ const registerHolds = (program, { timVersion }) => {
 
 const registerLift = (program, { timVersion }) => {
   program
-    .command('lift <package>')
+    .command('lift <package-or-advisory>')
     .description(
-      'Remove the hold on a package from config/dependency-sets.json, and list the repos whose Dependabot config to regenerate.'
+      'Remove the hold on a package, or the allow for a security advisory, from config/dependency-sets.json, and list the repos whose Dependabot or audit-ci config to regenerate.'
     )
     .addHelpText(
       'after',
-      '\nA package that is not held exits 2.\n' +
+      '\nA GitHub advisory id, such as GHSA-ghv9-86vm-4v8m, lifts an allow: bump the package to the fixed version first. Anything else lifts a hold. A package that is not held, or an advisory that is not allowed, exits 2.\n' +
         '\nExamples:\n' +
         '  tim deps lift @axe-core/playwright\n' +
-        '  tim deps lift @axe-core/playwright --json'
+        '  tim deps lift @axe-core/playwright --json\n' +
+        '  tim deps lift GHSA-ghv9-86vm-4v8m'
     )
     .action(
       makeRunAction({
         parseOptions: zodOptionsParser(workspaceOptionsSchema),
-        run: async ({ args: [packageName] }, { workspace }) =>
-          liftHold({
-            workspaceRoot: resolveWorkspaceRoot({ explicit: workspace }),
-            packageName
-          }),
+        run: async ({ args: [packageOrAdvisory] }, { workspace }) => {
+          const workspaceRoot = resolveWorkspaceRoot({ explicit: workspace })
+          return isAdvisoryId(packageOrAdvisory)
+            ? liftAllow({ workspaceRoot, advisory: packageOrAdvisory })
+            : liftHold({ workspaceRoot, packageName: packageOrAdvisory })
+        },
         renderText: renderLiftText,
         timVersion
       })

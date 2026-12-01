@@ -9,6 +9,8 @@ import {
   AXE_HOLD,
   SPRINGDOC_HOLD,
   createDepsWorkspace,
+  CROSS_SPAWN_ALLOW,
+  fixtureDependencySetsAllowing,
   fixtureDependencySetsHolding
 } from '../../test-support/deps-workspace.js'
 
@@ -45,7 +47,14 @@ const holdEnvelope = envelopeOfResult(
 )
 
 const holdsEnvelope = envelopeOfResult(
-  z.object({ holds: z.array(holdShape) }).strict()
+  z
+    .object({
+      holds: z.array(holdShape),
+      allows: z.array(
+        z.looseObject({ advisory: z.string(), expiry: z.string() })
+      )
+    })
+    .strict()
 )
 
 const liftEnvelope = envelopeOfResult(
@@ -79,9 +88,12 @@ const holdArgs = [
   AXE_HOLD.link
 ]
 
-const committedHolds = () =>
+const committedConfig = () =>
   JSON.parse(readFileSync(join(root, 'config', 'dependency-sets.json'), 'utf8'))
-    .holds
+
+const committedHolds = () => committedConfig().holds
+
+const committedAllows = () => committedConfig().allows
 
 describe('tim deps hold', () => {
   test('Should write the hold dated today and list the repo to regenerate', async () => {
@@ -219,17 +231,23 @@ describe('tim deps hold', () => {
 })
 
 describe('tim deps holds', () => {
-  test('Should list every hold', async () => {
+  test('Should list every hold and every allow', async () => {
     root = createDepsWorkspace({
-      dependencySets: fixtureDependencySetsHolding([AXE_HOLD])
+      dependencySets: {
+        ...fixtureDependencySetsHolding([AXE_HOLD]),
+        allows: [CROSS_SPAWN_ALLOW]
+      }
     })
 
     const run = await runDeps('holds')
 
     expect({
       exitCode: run.exitCode,
-      holds: holdsEnvelope.parse(envelopeOf(run)).result.holds
-    }).toEqual({ exitCode: 0, holds: [AXE_HOLD] })
+      result: holdsEnvelope.parse(envelopeOf(run)).result
+    }).toEqual({
+      exitCode: 0,
+      result: { holds: [AXE_HOLD], allows: [CROSS_SPAWN_ALLOW] }
+    })
   })
 })
 
@@ -261,6 +279,24 @@ describe('tim deps lift', () => {
       exitCode: run.exitCode,
       code: envelopeOf(run).errors[0].code
     }).toEqual({ exitCode: 2, code: 'NOT_FOUND' })
+  })
+
+  test('Should remove the allow for an advisory id and list the repo to regenerate', async () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAllowing([CROSS_SPAWN_ALLOW])
+    })
+
+    const run = await runDeps('lift', CROSS_SPAWN_ALLOW.advisory)
+
+    expect({
+      exitCode: run.exitCode,
+      result: envelopeOf(run).result,
+      onDisk: committedAllows()
+    }).toEqual({
+      exitCode: 0,
+      result: { lifted: CROSS_SPAWN_ALLOW, regenerate: [REPO] },
+      onDisk: []
+    })
   })
 })
 
@@ -296,14 +332,16 @@ describe('#renderHoldText', () => {
 })
 
 describe('#renderHoldsText', () => {
-  test('Should say when no package is held', () => {
-    expect(renderHoldsText({ holds: [] })).toBe('No packages are held.')
+  test('Should say when no package is held and no advisory is allowed', () => {
+    expect(renderHoldsText({ holds: [], allows: [] })).toBe(
+      'No packages are held.\nNo advisories are allowed.'
+    )
   })
 
   test('Should give each hold its versions, date, repos, clash and reason', () => {
     const { clashesWith, ...plainHold } = { ...AXE_HOLD, package: 'lodash' }
 
-    const text = renderHoldsText({ holds: [AXE_HOLD, plainHold] })
+    const text = renderHoldsText({ holds: [AXE_HOLD, plainHold], allows: [] })
 
     expect(text).toBe(
       [
@@ -313,7 +351,22 @@ describe('#renderHoldsText', () => {
         `  ${AXE_HOLD.reason}`,
         'lodash 4.14.x, held since 2026-11-19',
         `  Repos: ${REPO}`,
-        `  ${AXE_HOLD.reason}`
+        `  ${AXE_HOLD.reason}`,
+        'No advisories are allowed.'
+      ].join('\n')
+    )
+  })
+
+  test('Should give each allow its package, expiry, repos, fixed version, owner, date and reason', () => {
+    const text = renderHoldsText({ holds: [], allows: [CROSS_SPAWN_ALLOW] })
+
+    expect(text).toBe(
+      [
+        'No packages are held.',
+        'GHSA-ghv9-86vm-4v8m in cross-spawn, allowed until 2026-12-08T18:48:48.000Z',
+        `  Repos: ${REPO}`,
+        '  Fixed in cross-spawn 7.1.0. Owner: Sam Farrington. Allowed since 2026-12-01',
+        `  ${CROSS_SPAWN_ALLOW.reason}`
       ].join('\n')
     )
   })

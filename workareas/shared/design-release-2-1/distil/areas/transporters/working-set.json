@@ -146,7 +146,8 @@
       "req-2649",
       "req-2650",
       "req-2651",
-      "req-2652"
+      "req-2652",
+      "req-2951"
     ],
     "conflicts": [
       "c-052",
@@ -170,7 +171,7 @@
       "c-472"
     ]
   },
-  "total": 2423,
+  "total": 2433,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -17837,6 +17838,64 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p12-105",
+          "statement": "Opening the transporter list with nothing yet chosen shows no error: the 'pick one from the list' rule is only applied when the trader saves, and on opening the page only checks that an already-saved pick is still available.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/validate.js:33-46, transporters/transporters.controller.js:141-147",
+          "quote": "const fields = (_values, context = {}) =>\n  context.stored\n    ? compose()\n    : compose(\n        requiredOneOf(",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p12-106",
+          "statement": "A refused save on the transporter list, and a refused answer on the transporter type question, both come back with HTTP status 400 Bad Request.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js:188-193, transporter-add/transporter-add.controller.js:89-98",
+          "quote": "return render(request, h, journey, values, { errors }).code(\n      HTTP_STATUS_BAD_REQUEST\n    )",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p12-107",
+          "statement": "The browser tab title of the transporter list is built from its heading 'Transporter details', and that of the type question from 'Choose a transporter type', in the service's '<heading> - Import notification service - GOV.UK' pattern.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js:63, transporter-add/transporter-add.controller.js:42, fit/transporters.fit.spec.js:896-898",
+          "quote": "...kit.base(copy.title, {",
+          "confidence": "inferred",
+          "note": "It follows because both pages pass their title to kit.base, the same call the private details form uses, and the fit spec proves that form's tab reads '<title> - Import notification service - GOV.UK'. The spec does not assert the tab title of the list or the type question themselves.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p12-108",
+          "statement": "Cancelling an add after typing a name leaves the transporter already chosen still ticked on the list, and no half-typed transporter appears on it.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1351-1371",
+          "quote": "test('keeping the stored type: leaves the chosen transporter alone and returns to the dashboard with no error'",
+          "confidence": "verbatim",
+          "note": "The cancel control itself belongs to the details forms (part 13); this claim is what the list shows afterwards.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p12-109",
+          "statement": "On the list, the search button and the Save and continue button submit the same form, told apart by the value of the action they send: 'search' narrows the list, 'save' saves the pick.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js:44, :174, transporters/transporters.njk:101-105, src/client/javascripts/components/transporter-filter.js:42-44",
+          "quote": "primary: { text: sharedCopy.saveActions.saveAndContinue, name: \"action\", value: \"save\" },",
+          "confidence": "verbatim",
+          "note": "mechanism: the search button's own name and value come from the shared submitted-search macro, outside this slice; the client filter finds it as button[name=\"action\"][value=\"search\"].",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p12-110",
+          "statement": "When the browser filter narrows a list that opened with a term already in the box, it does not announce the shown count; the count is announced only after the trader types or presses the search button.",
+          "kind": "behaviour",
+          "ref": "src/client/javascripts/components/transporter-filter.js:64-78",
+          "quote": "if (searchBox.value) {\n      filter()\n    }\n    searchBox.addEventListener('input', filterAndAnnounce)",
+          "confidence": "verbatim",
+          "note": "mechanism: the load-time call is filter(), not filterAndAnnounce(), so the status region stays empty until the first input or click.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p13-118",
           "statement": "The private transporter details form is reached by answering Private on the transporter type question, and is served at /notifications/<journeyId>/transporters/add/private, carrying the trail the trader arrived with.",
           "kind": "behaviour",
@@ -18171,15 +18230,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p13-039",
-          "statement": "When the country already saved on a private transporter is no longer one reference data offers, the form opens with the country blank and the message \"The saved country is no longer available. Select a country from the list.\"",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:134-167 with copy/copy.en.js:245-246",
-          "quote": "countryNoLongerAvailable:\n        'The saved country is no longer available. Select a country from the list.',",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p13-040",
           "statement": "The private form refuses a blank country with \"Select a country\".",
           "kind": "rule",
@@ -18316,7 +18366,7 @@
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:114 against commercial-transporter-details/commercial-transporter-details.controller.js:114-122",
           "quote": "showJourneyStrip: false",
           "confidence": "inferred",
-          "note": "It follows because only the private controller passes showJourneyStrip, and shared/kit.js:295 defaults it to true. No test in either fit spec asserts either way, so the difference looks unintended rather than designed.",
+          "note": "It follows because only the private controller passes showJourneyStrip, and shared/kit.js:302 defaults it to true. No test in either fit spec asserts either way, so the difference looks unintended rather than designed.",
           "origin": "extract"
         },
         {
@@ -18983,42 +19033,52 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p12-037-m1",
-          "statement": "With JavaScript on, after pressing the search button, typing a different term brings back rows the previous term had hidden and hides the ones that no longer match.",
+          "id": "repo-frontend-p13-130",
+          "statement": "The country select on both details forms carries no browser autofill hint.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:599-617",
-          "quote": "test('shows a row hidden by the previous term when a different term is typed after the search button is pressed'",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:67-72 and commercial-transporter-details/commercial-transporter-details.njk:93-99",
+          "quote": "{{ govukSelect({\n      id: \"country\", name: \"country\",\n      label: { text: copy.fields.country },\n      items: countryItems,\n      errorMessage: errors.country and { text: errors.country }\n    }) }}",
           "confidence": "verbatim",
-          "origin": "missed"
+          "note": "Neither govukSelect call passes an autocomplete parameter, where every address input but the county does.",
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p12-034-m1",
-          "statement": "When the list loads with a term already in the box, the browser narrows the rows without announcing a count: the status region is only updated when the trader types or presses the search button.",
+          "id": "repo-frontend-p13-131",
+          "statement": "Clicking Back from the private form opens the type question with Private still chosen.",
           "kind": "behaviour",
-          "ref": "src/client/javascripts/components/transporter-filter.js:71-78",
-          "quote": "if (searchBox.value) {\n      filter()\n    }\n    searchBox.addEventListener('input', filterAndAnnounce)",
-          "confidence": "inferred",
-          "note": "Follows because the load path calls filter(), not filterAndAnnounce(), which alone writes the live region.",
-          "origin": "missed"
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1002-1014",
+          "quote": "await backLink(page).click()\n    await expect(\n      page.getByRole('radio', {\n        name: copy.transporterAdd.options.Private.text\n      })\n    ).toBeChecked()",
+          "confidence": "verbatim",
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p12-042-m1",
-          "statement": "With JavaScript off, a transporter ticked and then narrowed off the list by a server-side search is not saved by Save and continue: the save reads only the ticked radio, so the page refuses with 'Select a transporter from the list'.",
+          "id": "repo-frontend-p13-039-m1",
+          "statement": "When the country already saved on a private transporter is no longer one reference data offers, the form opens with the message \"The saved country is no longer available. Select a country from the list.\" against the country select, and the select itself opens on the United Kingdom, because the held value is cleared and the offered list has no blank option.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/validate.js:64-66, transporters.controller.js:56-59, :186-193",
-          "quote": "fromPayload: (payload) => ({\n    transporter: String(payload.transporter ?? '').trim()\n  }),",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:86-96 and :159-167",
+          "quote": "const values = {\n    ...shownValues,\n    country: staleCountry ? '' : shownValues.country\n  }",
           "confidence": "inferred",
-          "note": "Follows because the server render drops rows outside the term (narrowBy), and the hidden 'selected' input is read only by the search branch (controller.js:179-182), never by validation; no fit test covers this JavaScript-off case.",
+          "note": "It follows because countryItems('') selects countries.UNITED_KINGDOM when the held value is not offered (:88-90). No fit test asserts what the select shows in this state.",
           "origin": "missed"
         },
         {
           "id": "repo-frontend-p13-045-m1",
-          "statement": "The commercial form does not refuse a blank or missing country: its country rule accepts an empty value, and the saved record is set to Northern Ireland regardless, so only a non-blank country other than Northern Ireland is refused.",
+          "statement": "The commercial form accepts a blank country without an error: the fixed-country check allows an empty value, and the saved address takes Northern Ireland whatever was posted.",
           "kind": "rule",
-          "ref": "src/server/app/lib/validate/validators.js:189-196 with commercial-transporter-details/commercial-transporter-details.controller.js:95 and :182",
-          "quote": "export const oneOf = (name, values, message = defaults.oneOf) =>\n  single(\n    name,\n    Joi.string()\n      .allow('')\n      .valid('', ...values)",
+          "ref": "src/server/app/lib/validate/validators.js:189-196 with commercial-transporter-details.controller.js:95 and :182",
+          "quote": "Joi.string()\n      .allow('')\n      .valid('', ...values)",
+          "confidence": "inferred",
+          "note": "validators.js is outside this part's read list, opened to see what oneOf refuses. A trader cannot blank the country through the page, since the hidden field always posts Northern Ireland; it matters only for a crafted post.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-frontend-p13-085-m1",
+          "statement": "A saved commercial transporter carries no country code, on the notification or in the address book record: its address holds only the country name Northern Ireland, unlike a private transporter's.",
+          "kind": "data",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:173-186",
+          "quote": "    postcode: values.postcode,\n    country: NORTHERN_IRELAND,\n    phone: values.phone,",
           "confidence": "verbatim",
-          "note": "validators.js is outside this part's read list, opened to say what oneOf accepts.",
+          "note": "mechanism: commercialTransporterParty builds both the notification record and the address book payload; the private builder adds countryCode via countries.countryCodeOf (private controller:194).",
           "origin": "missed"
         }
       ]
@@ -19412,7 +19472,7 @@
           "id": "repo-tests-p2-104",
           "statement": "The commercial transporter add form's cancel control is a button reading \"Cancel and return to dashboard\", and pressing it lands the trader on the notification dashboard.",
           "kind": "behaviour",
-          "ref": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts:49-51, page-objects/shared/base-page.ts:317-319",
+          "ref": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts:49-51, page-objects/shared/base-page.ts:325-327",
           "quote": "await animalsPages.commercialTransporter.cancelAndReturnToDashboard.click();\n\n    await expect(animalsPages.dashboard.heading).toBeVisible();",
           "confidence": "verbatim",
           "origin": "extract"
@@ -19473,6 +19533,55 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p2-169",
+          "statement": "The transporter type question's private option is labelled \"Private transporter\" with no hint, as the suite's own option list holds it.",
+          "kind": "copy",
+          "ref": "domain/ins/constants/transporter-types.ts:15-16, page-objects/animals/transporter-add-page.ts:21-25",
+          "quote": "{ transporterType: transporterTypes.private, label: 'Private transporter' },",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-170",
+          "statement": "The suite's hand-typed commercial transporter is a Northern Irish haulier: \"Lough Neagh Livestock Haulage Ltd\", 4 Shore Road, Antrim, BT41 4LB, with a +44 28 phone number and an email address, and its form details carry no country.",
+          "kind": "data",
+          "ref": "domain/animals/constants/transporters.ts:27-35",
+          "quote": "export const handTypedCommercialTransporter = {\n  approvalNumber: 'NI/TA/2026/0041',\n  name: 'Lough Neagh Livestock Haulage Ltd',\n  addressLine1: '4 Shore Road',\n  townOrCity: 'Antrim',\n  postalOrZipCode: 'BT41 4LB',",
+          "confidence": "verbatim",
+          "note": "Canned test data used by specs in other parts; no test in this part saves it. Consistent with the commercial-country ruling in repo-tests-p2-101.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-171",
+          "statement": "Commercial transporters added by tests are given a random suffix on their name, so two tests running at once never add two transporters with the same name.",
+          "kind": "non-functional",
+          "ref": "domain/animals/constants/transporters.ts:37-41",
+          "quote": "/** Tests run in parallel and can start in the same millisecond, so the name takes a random part. */\nexport const uniquelyNamedCommercialTransporter = () => ({",
+          "confidence": "verbatim",
+          "note": "mechanism: test-data naming for the shared organisation's address book; says nothing about whether the service refuses duplicate names.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-172",
+          "statement": "The transporter list offers \"J & G Campbell LTD\", the transporter a horse consignment arriving by sea chooses.",
+          "kind": "data",
+          "ref": "flows/animals/journey.ts:103-104, flows/animals/journey.ts:944",
+          "quote": "export const HORSE_TRANSPORT_ID = 'STENA ADVENTURER';\nexport const HORSE_TRANSPORTER = 'J & G Campbell LTD';",
+          "confidence": "verbatim",
+          "note": "The horse-by-sea walk that picks it is used by journey specs in another part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-173",
+          "statement": "Choosing a transporter on the list and pressing Save and continue opens the Upload documents page.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:826-830, flows/animals/journey.ts:844-848",
+          "quote": "await pages.transporter.transporter(MANDATORY_ANSWERS.transporter.display).check();\n    await pages.transporter.saveAndContinue.click();\n\n    await pages.accompanyingDocuments.heading.waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "note": "A journey flow step; the walks that drive it are used by journey specs in another part.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p6-092",
           "statement": "A trader can submit a notification whose transporter is a commercial transporter they added by hand rather than chose from a list.",
           "kind": "behaviour",
@@ -19514,7 +19623,7 @@
           "id": "repo-tests-p6-096",
           "statement": "Each hand-added commercial transporter the suite creates gets a name made unique with a random suffix, so repeated runs do not collide on an existing transporter.",
           "kind": "non-functional",
-          "ref": "domain/animals/constants/transporters.ts:38-41",
+          "ref": "domain/animals/constants/transporters.ts (uniquelyNamedCommercialTransporter, the file's last export)",
           "quote": "export const uniquelyNamedCommercialTransporter = () => ({\n  ...handTypedCommercialTransporter,\n  name: `${handTypedCommercialTransporter.name} ${randomUUID().slice(0, 8)}`,\n});",
           "confidence": "verbatim",
           "note": "mechanism: the suite appends eight characters of a UUID to the canned transporter's name so the same test can run many times against one environment.",
@@ -19528,6 +19637,16 @@
           "quote": "await animalsPages.transitedCountries.addCountry('France');\n      await animalsPages.transitedCountries.addCountry('Belgium');\n      await animalsPages.transitedCountries.saveAndReturnToOverview.click();",
           "confidence": "verbatim",
           "note": "The test seeds a partial draft and resumes it in the browser on the transited countries page before adding the two countries.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p6-117",
+          "statement": "The Overview carries a \"Review and submit\" button, and pressing it opens the notification's review page.",
+          "kind": "behaviour",
+          "ref": "page-objects/animals/overview-page.ts:33-35; tests/animals/e2e/features/commercial-transporter-submission.spec.ts:28",
+          "quote": "return this.page.getByRole('button', { name: 'Review and submit' });",
+          "confidence": "verbatim",
+          "note": "Driven in this slice by the commercial transporter submission test, after the transporter is saved back to the Overview.",
           "origin": "extract"
         },
         {
@@ -19584,25 +19703,6 @@
           "quote": "export const COMMERCIAL_TRANSPORTER_COUNTRY_CODE = 'GB-NIR';",
           "confidence": "verbatim",
           "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p2-094-m1",
-          "statement": "The animals journey's private and commercial transporter add forms are saved with a button reading \"Save and continue\": both blank-save tests press it.",
-          "kind": "copy",
-          "ref": "tests/animals/e2e/pages/private-transporter.spec.ts:13, tests/animals/e2e/pages/commercial-transporter.spec.ts:26, page-objects/shared/base-page.ts:285-287",
-          "quote": "await animalsPages.privateTransporter.saveAndContinue.click();",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p2-082-m1",
-          "statement": "The Save and continue on the transporter type question refuses an empty answer even when the notification already has a stored transporter type: the test stores Private, opens the question again from Add a transporter and presses Continue, and the error is shown, yet reopening the question afterwards still shows Private chosen.",
-          "kind": "behaviour",
-          "ref": "tests/animals/e2e/pages/transporter-add.spec.ts:38-55",
-          "quote": "await animalsPages.transporter.addTransporter.click();\n    await animalsPages.transporterAdd.heading.waitFor();\n    await animalsPages.transporterAdd.continueButton.click();\n\n    await expect(pages.page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();",
-          "confidence": "inferred",
-          "note": "Inferred: arriving through Add a transporter shows the question unanswered even though a type is stored, and reopening it by its address shows the stored type again.",
-          "origin": "missed"
         }
       ]
     },

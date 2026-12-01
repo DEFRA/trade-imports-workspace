@@ -2,34 +2,39 @@
   "area": "documents",
   "rows": [
     {
-      "title": "Germinal products notifications have their own Upload documents page",
-      "detail": "Germinal products is its own set in the animals frontend, and each of its pages is a copy of the matching live animals page, taken once that page has been built. Upload documents is one of the germinal set's pages. A trader working on a germinal products notification needs the same place to attach a health certificate and the other documents a consignment needs, with the same guidance, the same four fields, the same virus-scan statuses, listing and download, and the same removal through a 'Delete this document?' confirmation page, with that notification's documents kept apart from any live animals notification's. The germinal data fields list names no germinal-specific document fields, so the copy asks exactly what the live animals page asks.",
+      "title": "Removing a document asks for confirmation on its own 'Delete this document?' page",
+      "detail": "On Upload documents a trader can remove a document with one press and nothing asks them first. The design sends each row's Remove link to a confirmation page that shows the document being deleted, so the trader can check it is the right one, and only 'Yes, delete' removes it, with its uploaded file. The Remove link names the document by its reference for screen reader users. The page's opening sentence now names a health certificate, and the date of issue hint gives the design's own example. The confirmation page keeps where the trader came to Upload documents from, works without JavaScript and refuses a forged post.",
       "acceptanceCriteria": [
-        "On a germinal products notification, the overview's 'Upload documents' task opens a page headed 'Upload documents' with the caption 'Documents', the fields Document reference, Document type, Date of issue and Attachment in that order inside a 'File upload' card with a 'Save and add another' button, and 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview' at the foot of the page. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-011, -p1-013; repo:frontend src/server/app/sets/live-animals/journeys/linear/features/documents)",
-        "On a germinal products notification, the Upload documents page opens with 'You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages.', then 'Other documents you may need to attach include:' with the bullets 'import licences or authorisations' and 'commercial documents or invoices', and an expander 'Check which additional documents you must upload' holding the additional-documents table. (prototype:dr2-1-source prototype-dr2-1-source-p10-015, -p10-016; prototype:dr2-1-specs prototype-dr2-1-specs-p3-104; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
-        "On a germinal products notification, the Document type list offers 'Select one' and then, in this order, 'ITAHC (Intra Trade Animal Health Certificate)', 'Other veterinary certificate / veterinary declaration', 'Self-declaration', 'Journey log', 'Import permit / authorisation', 'CITES permit/certificate', 'Air waybill', 'Sea waybill', 'Rail waybill', 'Bill of lading', 'Commercial invoice', 'Packing list / species list' and 'Other supporting documents'. (confluence:6497338582 confluence-6497338582-p4-084; repo:frontend src/server/app/services/document-types)",
-        "On a germinal products notification, the Attachment field's hint reads 'Your file must be:' with the bullets 'files that are smaller than 50MB', 'PDF, DOC, DOCX, JPEG, JPG, PNG, XLS or XLSX', 'up to a maximum of 15 files' and 'ZIP files are not allowed for security reasons'. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014; repo:frontend src/server/app/sets/live-animals/journeys/linear/features/documents)",
-        "On a germinal products notification, a document added with the reference 'ITAHC-001', a document type, a date of issue and a PDF file is listed with a 'Scanning for virus' tag and then a 'Check completed' tag, its 'View file' link downloads the file that was attached, and it is still listed after the page is reloaded. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014; trace:prototype-dr2-1 TRACE C actions 92-95)",
-        "On a germinal products notification, 'Save and add another' with nothing entered shows an error summary titled 'There is a problem' listing, in order, 'Enter a document reference', 'Select a document type', 'Enter a date of issue' and 'Upload a document', each repeated inline on its own field. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014; trace:animals-fit trace-animals-fit-p22-068)",
-        "On a germinal products notification, each listed document's 'Remove' link reads 'Remove' followed by visually hidden text giving that document's reference, such as 'Remove ITAHC-001'. (prototype:dr2-1-source prototype-dr2-1-source-p10-084; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
-        "On a germinal products notification, following a listed document's 'Remove' link opens a page whose browser title is 'Delete this document? - Import notification service - GOV.UK', headed 'Delete this document?', with the inset text 'This will remove the document from this notification.', then a summary list with the rows 'Document reference', 'Document type' with the type's name, 'Date of issue' as day/month/year and 'File' with the attached file's name, none with a change link, then 'This action cannot be undone.' (prototype:dr2-1-specs prototype-dr2-1-specs-p3-127, -p3-128, -p3-129, -p3-130, -p3-131; prototype:dr2-1-source prototype-dr2-1-source-p10-094 to -p10-098; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
-        "On a germinal products notification, the 'Delete this document?' page ends with a red 'Yes, delete' button and, beside it, a 'No, cancel' link; 'No, cancel' and the page's Back link each return to Upload documents with the document still listed. (prototype:dr2-1-source prototype-dr2-1-source-p10-091, -p10-099, -p10-100; prototype:dr2-1-specs prototype-dr2-1-specs-p3-132, -p3-133; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-065, -p10-066)",
-        "On a germinal products notification, pressing 'Yes, delete' returns to Upload documents with the add form empty and no success banner, where that document is not listed, including after the page is reloaded; with no documents left the page shows no documents table. (prototype:dr2-1-source prototype-dr2-1-source-p10-101; prototype:dr2-1-specs prototype-dr2-1-specs-p3-134; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-069, -p10-070)",
-        "On a germinal products notification with JavaScript turned off, the 'Remove' link opens the 'Delete this document?' page and 'Yes, delete' removes the document and returns to Upload documents. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-066, -p1-073, -p1-075)",
-        "A document added on a germinal products notification is not listed on any live animals notification's Upload documents page, and a germinal products notification cannot be opened through the live animals set's Upload documents page. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-016, -p1-017)",
-        "The germinal products Upload documents page and its 'Delete this document?' page have no serious or critical axe violations (WCAG 2.2 AA): the upload page when empty, in its error state and with a saved document that has scanned clean, and the delete page as it opens. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062)"
+        "Upload documents opens with 'You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages.' (prototype:dr2-1-source prototype-dr2-1-source-p10-015, -p10-016; prototype:dr2-1-specs prototype-dr2-1-specs-p3-104; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-005)",
+        "The Date of issue field's hint reads 'For example, 27/3/2026'. (prototype:dr2-1-source prototype-dr2-1-source-p10-032; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-015)",
+        "Each listed document's last cell holds a 'Remove' link whose accessible name is 'Remove' followed by that document's reference, such as 'Remove ITAHC-001'; the link is shown while the document's status is 'Scanning for virus', and the row offers no Change action. (prototype:dr2-1-source prototype-dr2-1-source-p10-083, -p10-084; prototype:dr2-1-specs prototype-dr2-1-specs-p3-127; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-055)",
+        "Following a document's 'Remove' link opens a page whose browser title is 'Delete this document? - Import notification service - GOV.UK' and whose heading is 'Delete this document?', with the inset text 'This will remove the document from this notification.' below the heading. (prototype:dr2-1-source prototype-dr2-1-source-p10-093, -p10-094; prototype:dr2-1-specs prototype-dr2-1-specs-p3-128, -p3-129, -p3-139; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-061, -p10-062)",
+        "The 'Delete this document?' page shows a summary list with four rows, in order: 'Document reference' with the reference, 'Document type' with the type's name, 'Date of issue' as day/month/year, and 'File' with the attached file's name; no row has a change link. (prototype:dr2-1-source prototype-dr2-1-source-p10-095, -p10-096; prototype:dr2-1-specs prototype-dr2-1-specs-p3-130; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-063)",
+        "For a document saved with no date of issue, the 'Delete this document?' page's Date of issue row reads 'Not applicable'. (prototype:dr2-1-source prototype-dr2-1-source-p10-097)",
+        "Below the summary list the 'Delete this document?' page says 'This action cannot be undone.', then shows a red warning button 'Yes, delete' and, beside it in a button group, a 'No, cancel' link. (prototype:dr2-1-source prototype-dr2-1-source-p10-098, -p10-099, -p10-100; prototype:dr2-1-specs prototype-dr2-1-specs-p3-131, -p3-133; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-064, -p10-065)",
+        "The 'Delete this document?' page sits in the two-thirds column journey layout under the Alpha phase banner, with no caption above the heading and no notification status block. (prototype:dr2-1-source prototype-dr2-1-source-p10-090, -p10-092; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-067)",
+        "From the 'Delete this document?' page, 'No, cancel' and the Back link each return to Upload documents with the document still listed. (prototype:dr2-1-source prototype-dr2-1-source-p10-091, -p10-100; prototype:dr2-1-specs prototype-dr2-1-specs-p3-132, -p3-133; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-066, -p10-068)",
+        "A trader who types a document reference into the add form, follows a listed document's 'Remove' link and then selects 'No, cancel' sees Upload documents with an empty add form and the same documents listed as before. (prototype:dr2-1-source prototype-dr2-1-source-p10-085, -p10-086; repo:frontend repo-frontend-p17-075)",
+        "Pressing 'Yes, delete' returns to Upload documents with an empty add form and no success banner, where that document is not listed, including after the page is reloaded, and the 'View file' link it had no longer downloads the file; with no documents left the page shows no documents table and the File upload area's empty wording. (prototype:dr2-1-source prototype-dr2-1-source-p10-101; prototype:dr2-1-specs prototype-dr2-1-specs-p3-134; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-069, -p10-070; repo:backend repo-backend-p3-075, -p3-076; repo:tests repo-tests-p5-057)",
+        "Opening the 'Delete this document?' page for a document the notification does not hold shows Upload documents instead; pressing 'Yes, delete' for a document already deleted in another browser tab returns to Upload documents with the remaining documents listed and no error. (prototype:dr2-1-source prototype-dr2-1-source-p10-089, -p10-102; repo:frontend repo-frontend-p17-080)",
+        "With Upload documents opened from the overview, returning from the 'Delete this document?' page by 'No, cancel', its Back link or 'Yes, delete' shows Upload documents whose Back link goes to the overview; with Upload documents opened from a review page Change link, the same three return to Upload documents whose Back link goes to the review page. (prototype:dr2-1-source prototype-dr2-1-source-p10-085, -p10-091, -p10-100, -p10-101; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-196)",
+        "With JavaScript turned off, a listed document's 'Remove' link opens the 'Delete this document?' page and 'Yes, delete' removes the document and returns to Upload documents. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p1-033; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-066, -p1-073, -p1-075)",
+        "A 'Yes, delete' post without the page's request-forgery token is refused, and the document stays listed on Upload documents. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-075; repo:frontend repo-frontend-p17-001)",
+        "The 'Delete this document?' page has no serious or critical axe violations (WCAG 2.2 AA) as it opens. (prototype:dr2-1-source prototype-dr2-1-source-p10-090; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062)"
       ],
-      "requirements": ["req-1825"],
+      "requirements": ["req-483", "req-505", "req-535", "req-536", "req-2700", "req-2701", "req-2702", "req-2703", "req-2704", "req-2705", "req-2706", "req-2707", "req-2708", "req-2709", "req-2710", "req-2711"],
       "sources": [
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-006, -p1-011, -p1-013 to -p1-018, -p1-062, -p1-066, -p1-073, -p1-075" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p1-092, -p2-051 (the documents theme stands as distilled)" },
-        { "source": "ruling:sam-2026-10-26", "ref": "ruling-sam-2026-10-26-p1-024 (names only live animals and high-risk plants)" },
-        { "source": "confluence:6497338582", "ref": "confluence-6497338582-p4-075, -p4-084, -p4-093, -p4-101, -p4-104 (no germinal-specific document fields)" },
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p10-015, -p10-016, -p10-084, -p10-085, -p10-091, -p10-094 to -p10-101" },
-        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p3-104, -p3-127 to -p3-134" },
-        { "source": "trace:prototype-dr2-1", "ref": "TRACE C actions 92-95; trace-prototype-dr2-1-p10-061 to -p10-070, -p10-077" },
-        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p22-068" },
-        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents, src/server/app/services/document-types" }
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p10-015, -p10-016, -p10-032, -p10-083 to -p10-102" },
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p3-104, -p3-127 to -p3-134, -p3-139" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p10-005, -p10-015, -p10-049, -p10-055, -p10-061 to -p10-070" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p17-001, -p17-011, -p17-025, -p17-067, -p17-074, -p17-075, -p17-076, -p17-080, -p17-081, -p17-119, -p17-133" },
+        { "source": "repo:backend", "ref": "repo-backend-p3-075, -p3-076" },
+        { "source": "repo:tests", "ref": "repo-tests-p5-016, -p5-057" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p22-021, -p22-057 to -p22-060, -p24-007" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p12-008, -p12-017, -p12-054 to -p12-058" },
+        { "source": "ruling:sam-2026-10-07", "ref": "ruling-sam-2026-10-07-p1-010" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-062, -p1-066, -p1-073, -p1-075, -p1-196" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p1-033" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
@@ -37,29 +42,65 @@
       "gate": null,
       "openQuestions": [],
       "notes": [
-        "One slice only; nothing to combine. Every other documents requirement still to build changes the live animals documents folder, which the split-off documents theme owns (its pointer already holds them in requirements or pickUp), so this area's only row is the germinal copy.",
-        "Keeps its existing id inc-179 and its theme, germinal-products. Rewritten on the 27 November re-distil because req-1825 says the copy behaves as every adopted documents requirement says: the opening sentence (req-483), Remove's hidden text (req-536), and the 'Delete this document?' confirmation page with its content, buttons, Back link, outcome and no-JavaScript behaviour (req-535, req-2700 to req-2708, req-2711) now show in the criteria. The delete page's layout (req-2707), stale-document handling (req-2709) and return context (req-2710) come with the copy and are proven on the live page; they are not repeated here to keep the row under about 15 criteria.",
-        "Ordering: externalDependsOn should name the documents split workarea's rows that landed the live documents changes, inc-031, inc-034, inc-037 and inc-038, all done. inc-033 and inc-035 are merged-into and never become done, so the combiner replaces them by inc-037 and inc-038. This row must also wait for the documents branch's rows that build its pickUp (req-483, req-535, req-536, req-2700 to req-2711): that branch has not drafted them yet, so once it does, add each as an externalDependsOn here, or the copy would be taken before the live page has them.",
-        "Depends on inc-176, which creates the germinal-products set; the set is not on the frontend's main yet.",
-        "The backend's accompanying-document endpoints are keyed by notification reference and need no change for a germinal notification, so backend is not in repos. The end-to-end, accessibility and security specs sit under tests/animals/{e2e,a11y,security}/germinal-products, with page objects beside the other germinal page objects; the security spec drives the germinal documents routes, the delete page included, through the ZAP scan. Criteria assert the page by heading, copy and destination, never by a literal path.",
-        "The 50MB limit is already live (documents inc-036 was dropped on 26 October), so the copy carries it as the fourth criterion states.",
-        "The save-button rule (Save and return to overview makes the same checks as Save and continue) is owned set-wide by inc-244, so this row carries no save-button criterion. Its navigation (where Save and continue and Back go, the opening run, amend returns) was trimmed on 6 November; EUDPA-774 owns it.",
-        "The live animals documents page is signed off (maturity agreed). This row adds a new page in a new set and changes nothing inside the live animals documents folder, so the signed-off check should not trip. If the plan finds the copy cannot be taken without editing that folder, stop and raise it rather than editing it.",
-        "Stands alone from inc-181, inc-182, inc-283, inc-184 and inc-185: too much for one plan, the merged row would carry more than about 15 criteria.",
-        "Stands alone from inc-183: a different code area, Upload documents against the identified rule, sharing only one spec."
+        "Combines three slices on the one Upload documents feature folder: the delete confirmation page and its Remove link (req-535, req-536, req-2700 to req-2711), the opening sentence (req-483) and the date of issue hint (req-505). The two copy slices are one line each on the same page and would repeat the same set-up, signed-off check and ladder if built apart. 16 criteria, at the edge of the guide; the copy criteria are trivial to review.",
+        "Conflicts settled by precedence: c-473 (confirmation page, prototype wins on look and feel), c-474 (hidden text by reference), c-475 (health certificate wording), c-067 (hint example), c-477 (the service's own path shape; c-477 overrules the prototype's path, prototype-dr2-1-source-p10-088, so no criterion names a path), c-237 (return context carried by the service's own mechanism, not the prototype's ?from= marker; prototype-dr2-1-source-p10-023 and trace-prototype-dr2-1-p10-072 are overruled and not used).",
+        "The return context (req-2710) is carried by the trail EUDPA-774 put on main (it replaced ?change=1); the delete page passes the trail through to Upload documents. The criterion states only where the documents page's Back link goes, which main already decides; where Save and continue goes is the separate blocked row's question.",
+        "Deleting the uploaded file already happens on Remove today (repo-frontend-p17-076, repo-backend-p3-076) through the backend's existing DELETE endpoint, which needs no change, so backend is not in repos. The 'View file' criterion observes it.",
+        "The 'Not applicable' criterion needs a saved document with no date of issue: seed it as the promoted-documents specs seed their documents. A document added through the form always has a date.",
+        "Upload documents is signed off (maturity agreed). This row changes its copy and its Remove control, so the build loop's signed-off check will trip by design; a person approves it.",
+        "The documents theme is closed (its branch merged), so the combiner must give this row a theme in themes. None of the current themes touches the documents folder; a new small theme for it is the expected call. Never reuse the closed theme's id.",
+        "The germinal products documents copy (inc-179, split off to germinal-products) copies this page once built; that branch should wait on this row through externalDependsOn."
       ],
       "touches": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/documents",
-        "frontend:src/server/app/sets/germinal-products/obligations/sections/documents.js",
-        "tests:page-objects/germinal-products",
-        "tests:tests/animals/e2e/germinal-products",
-        "tests:tests/animals/a11y/germinal-products",
-        "tests:tests/animals/security/germinal-products"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/documents",
+        "tests:page-objects/animals/accompanying-documents-page.ts",
+        "tests:tests/animals/e2e/features/promoted-documents.spec.ts",
+        "tests:tests/animals/e2e/features/documents-delete.spec.ts",
+        "tests:tests/animals/a11y/documents-delete.spec.ts"
+      ],
+      "shared": [],
+      "existingRow": null
+    },
+    {
+      "title": "Save and continue on Upload documents returns the trader to the overview or review page they came from",
+      "detail": "The design returns a trader who opened Upload documents from the overview, the review page or an amendment to that place when they press Save and continue, and keeps that across the page's own reloads (Save and add another, Remove, a validation error). Main now sends Save and continue on to the next page in the journey from every start, which another adopted requirement states. The two cannot both hold, so this row waits for a decision.",
+      "acceptanceCriteria": [
+        "With Upload documents opened from the overview, Save and continue with every listed document saved shows the overview; opened from a review page Change link, or while amending a submitted notification, it shows the review page; opened any other way it shows Consignment addresses. (prototype:dr2-1-specs prototype-dr2-1-specs-p3-121, -p3-136, -p9-071; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-030, -p10-031, -p10-073; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-196)",
+        "With Upload documents opened from the overview, after 'Save and add another' adds a document, and after a save refused with an error, the page's Back link goes to the overview and Save and continue shows the overview. (prototype:dr2-1-source prototype-dr2-1-source-p10-047; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-196, -p1-198)",
+        "With Upload documents opened from a review page Change link, after 'Save and add another' adds a document, and after a save refused with an error, the page's Back link goes to the review page and Save and continue shows the review page. (prototype:dr2-1-source prototype-dr2-1-source-p10-047; repo:frontend repo-frontend-p17-009; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-196)"
+      ],
+      "requirements": ["req-539", "req-542"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p10-002, -p10-047" },
+        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p3-121, -p3-136, -p9-071" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p10-030, -p10-031, -p10-073" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p17-009, -p17-085" },
+        { "source": "repo:tests", "ref": "repo-tests-p5-004, -p5-022, -p5-089, -p5-090, -p5-101" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-066, -p1-089, -p1-196, -p1-198" },
+        { "source": "ruling:sam-2026-11-10b", "ref": "decision 3 (return links wait on the save and continue work)" }
+      ],
+      "repos": ["frontend", "tests"],
+      "kind": "feat",
+      "status": "blocked",
+      "gate": null,
+      "openQuestions": [
+        "Sam (or the reconciler) must decide which holds for Upload documents: these two requirements, where Save and continue returns to the overview or review page the trader came from, or the adopted one-page-order rule now on main (req-2397, built by the save and continue work), where Save and continue always goes on to the next page that applies however the page was reached. Main follows the second. If it stands, req-539 and req-542 are out of scope or narrowed to the Back link, which main already keeps through reloads, and this row is dropped."
+      ],
+      "notes": [
+        "Combines req-539 and req-542: both are where Upload documents sends the trader after Save and continue, and both carry the same contradiction.",
+        "Blocked, not todo, because there is no safe default: building it would undo the save and continue rule on main and break its tests (documents-save-buttons.spec.ts 'Save and continue: an untouched form shows Consignment addresses' stays true only from a fresh start). The 10 November second ruling held the return links until the save and continue work merged; it has now merged (frontend main b9ae05ed) and goes the other way.",
+        "Both deltaNotes are stale: they name ?change=1, which the save and continue work replaced with a trail parameter, and the documents theme's done row inc-034 built the earlier behaviour before that work replaced it.",
+        "Conflict c-081 (prototype wins on where Save and continue goes) and c-237 (no ?from= marker; prototype-dr2-1-source-p10-023 and trace-prototype-dr2-1-p10-072 overruled and not used) were settled before the one-page-order rule was adopted."
+      ],
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/documents",
+        "tests:tests/animals/e2e/features/documents-save-buttons.spec.ts"
       ],
       "shared": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/flow.js"
+        "frontend:src/server/app/shared/trail.js",
+        "frontend:src/server/app/flow/navigation.js"
       ],
-      "existingRow": "inc-179"
+      "existingRow": null
     }
   ],
   "unobservable": [],

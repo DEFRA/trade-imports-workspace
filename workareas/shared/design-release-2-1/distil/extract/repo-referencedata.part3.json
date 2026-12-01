@@ -1,6 +1,6 @@
 {
   "source": "repo:referencedata",
-  "structure": "Part 3 of 3, the service's shared contract and the scope's missing lists. Read in full: README.md (purpose, endpoints, port, ports-of-entry ordering, commodity search notes, metrics and configuration notes), AGENTS.md (code-quality notes for agents, no behaviour), the workspace page docs/repos/trade-imports-reference-data.md (purpose, owns / does not own, integrations, MDM commodity search behaviour, stack, how to run), ADR 0001 (record decisions as ADRs) and ADR 0002 (one shared reference-data service for several domains until one grows too large), application.yml and application-local.yml, MdmConfiguration, MdmErrorDecoder, GlobalExceptionHandler, the five exception classes, GlobalExceptionHandlerTest, MdmErrorDecoderTest and TokenEndpointUnavailableIT. To say which exceptions a caller can actually meet, MdmService and MdmClientInterceptor were grepped for where each exception is thrown (MDM no body / no result / no content / no total, MDM unreachable, token endpoint 502-504 or unreachable); NotFoundException and ConflictException are never thrown in src/main. Endpoints were confirmed with a grep of every request mapping in src/main/java: GET /countries, GET /ports-of-entry, GET /commodities, POST /commodities/species-check, and the MDM calls. Claims cover: the stated purpose, endpoints, port and callers; ADR 0002 as a ruling and ADR 0001 as the record-keeping rule; every error response GlobalExceptionHandler gives (status, type, title, detail, traceId, field errors) with the tests that prove each; MdmErrorDecoder's 502/503/504 mapping; the MDM and cache settings that change what a caller receives (base URL, cache TTL, timeouts, subscription key, system and dataset); and three gaps (transporters, document types, certification purposes) found by a case-insensitive repo-wide grep of src/main, src/test/java, doc/, README.md and the workspace page for transporter, haulier, carrier, document type, accompanying document, certification and purpose, which found nothing but the word Purpose as a heading. Page sizes for commodity search belong to part 2 and are only mentioned as documented.",
+  "structure": "Part 3 read in full: README.md, AGENTS.md, the workspace page docs/repos/trade-imports-reference-data.md, ADRs 0001 and 0002 under doc/adr/, application.yml and application-local.yml, MdmConfiguration, MdmErrorDecoder, GlobalExceptionHandler and its five exception classes (MdmUnavailable, TokenEndpointUnavailable, NotFound, Conflict, TradeImportsReferenceData), the token-endpoint throw in MdmClientInterceptor, and the tests GlobalExceptionHandlerTest (14 tests), MdmErrorDecoderTest (2) and TokenEndpointUnavailableIT (1). It also ran a case-insensitive grep of src/main, src/test/java, doc/, README.md and the workspace page for transporter, haulier, carrier, document type, accompanying document, certification and purpose (only the workspace page's Purpose headings matched), and a grep of src/main/java for every request mapping and every throw of the service's exceptions. Covered: the service's stated purpose, its four endpoints, port 8086, its callers and what it does not own; ADR 0002 as the ruling on one shared reference-data service (context, decision, domains, extraction trigger, consequences) and ADR 0001 as the record-keeping rule, with no other rulings ledger; every error answer GlobalExceptionHandler gives (400 validation with field errors, 400 bad request, 404 and 409 that nothing raises, 503 for MDM or the token endpoint unavailable, 500 for anything else), its traceId property and the tests proving each; MdmErrorDecoder's 502, 503 and 504 mapping; the configuration that changes what a caller receives (MDM and token URLs, subscription key, system and dataset, 3-second timeouts, 60-minute cache TTL, proxy, health, actuator and info endpoints, graceful shutdown, local-profile differences); the house code-quality constraints in AGENTS.md; and three gaps: transporters, document types and certification purposes. All 46 earlier claims of this slice still hold and keep their ids; 15 new claims (047 to 061) add what the earlier extract left out.",
   "claims": [
     {
       "id": "repo-referencedata-p3-001",
@@ -389,6 +389,134 @@
       "quote": "",
       "confidence": "gap",
       "note": "The scope expects the live-animals journey to read certification purposes. A case-insensitive grep for certification and purpose found only the 'Purpose' heading of the workspace page. MDM product search fixtures under src/test/resources carry certifiedAs and certificateModelCodes fields, but the service maps none of them."
+    },
+    {
+      "id": "repo-referencedata-p3-047",
+      "statement": "Besides the four reference endpoints and /health, the service exposes the actuator endpoints metrics, info and cache at the root path.",
+      "kind": "behaviour",
+      "ref": "src/main/resources/application.yml:61-66",
+      "quote": "base-path: /\n      exposure:\n        include: health,metrics,info,cache",
+      "confidence": "verbatim",
+      "note": "The cache endpoint lets an operator see the MDM countries and ports caches; whether it is reachable from outside the platform was not checked."
+    },
+    {
+      "id": "repo-referencedata-p3-048",
+      "statement": "GET /info reports the service's name, its version (SERVICE_VERSION, default 0.0.0-local) and its environment (ENVIRONMENT, default local).",
+      "kind": "behaviour",
+      "ref": "src/main/resources/application.yml:33, :117-122",
+      "quote": "info:\n  app:\n    name: ${spring.application.name}\n    version: ${cdp.service-version}\n    environment: ${ENVIRONMENT:local}",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p3-049",
+      "statement": "MongoDB's health is not checked, so MongoDB being down does not change what GET /health answers.",
+      "kind": "non-functional",
+      "ref": "src/main/resources/application.yml:73-75; docs/repos/trade-imports-reference-data.md:88",
+      "quote": "health:\n    mongo:\n      enabled: false",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p3-050",
+      "statement": "Under the local profile, /health shows details to an authorised caller and the env actuator endpoint is exposed as well; metrics, info and health stay exposed and the cache endpoint is not listed.",
+      "kind": "behaviour",
+      "ref": "src/main/resources/application-local.yml:13-20",
+      "quote": "include: health,info,metrics,env\n  endpoint:\n    health:\n      show-details: when-authorized",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p3-051",
+      "statement": "The trace id an error body carries is the request's CDP trace id, taken from the x-cdp-request-id header by default (TRACING_HEADER).",
+      "kind": "behaviour",
+      "ref": "src/main/resources/application.yml:34-35; GlobalExceptionHandler.java:26, :30",
+      "quote": "header-name: ${TRACING_HEADER:x-cdp-request-id}",
+      "confidence": "inferred",
+      "note": "Inferred: the handler reads trace.id from the logging context, and the configured tracing header is x-cdp-request-id; the filter that copies one to the other is outside this part's read."
+    },
+    {
+      "id": "repo-referencedata-p3-052",
+      "statement": "A validation error body holds one message per field: when a field breaks two constraints, only one of its messages reaches the caller.",
+      "kind": "behaviour",
+      "ref": "GlobalExceptionHandler.java:45-49",
+      "quote": "Map<String, String> errors = new HashMap<>();\n    for (FieldError error : ex.getBindingResult().getFieldErrors()) {\n      errors.put(error.getField(), error.getDefaultMessage());\n    }",
+      "confidence": "inferred",
+      "note": "mechanism: the errors map is keyed by field name, so a later message for the same field replaces an earlier one. No test covers two errors on one field."
+    },
+    {
+      "id": "repo-referencedata-p3-053",
+      "statement": "The service reuses its MDM bearer token until the token expires, fetching a new one only then.",
+      "kind": "behaviour",
+      "ref": "README.md:106; MdmClientInterceptor.java:40-42",
+      "quote": "The token is reused until it expires.",
+      "confidence": "verbatim",
+      "note": "mechanism: works on the token endpoint's access token and its expiresOn."
+    },
+    {
+      "id": "repo-referencedata-p3-054",
+      "statement": "The service does not decide how a commodity search term matches: that is MDM's product search.",
+      "kind": "constraint",
+      "ref": "docs/repos/trade-imports-reference-data.md:23 (Does not own)",
+      "quote": "How a search term matches: that is MDM's product search (see [MDM commodity search behaviour](#mdm-commodity-search-behaviour)).",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p3-055",
+      "statement": "ADR 0002's context: reference data is needed across several trade imports domains, and the service avoids creating a separate service per domain from the outset.",
+      "kind": "rule",
+      "ref": "doc/adr/0002-use-reference-data-for-multiple-domains-until-they-get-too-large.md:11 (Context)",
+      "quote": "Reference data is required across multiple domains within the trade imports system. Rather than creating separate services for each domain from the outset, we need a pragmatic approach that avoids premature service proliferation while still allowing domains to be extracted when warranted.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p3-056",
+      "statement": "On shutdown the service finishes in-flight requests gracefully, allowing up to 30 seconds per shutdown phase.",
+      "kind": "non-functional",
+      "ref": "src/main/resources/application.yml:3, :26-27",
+      "quote": "shutdown: graceful",
+      "confidence": "verbatim",
+      "note": "The timeout is set as timeout-per-shutdown-phase: 30s."
+    },
+    {
+      "id": "repo-referencedata-p3-057",
+      "statement": "The integration tests run the whole service against Testcontainers: MongoDB, and MockServer standing in for MDM and the Trade Platform token endpoint.",
+      "kind": "constraint",
+      "ref": "README.md:74-77",
+      "quote": "Integration tests (`*IT.java`) start the full Spring Boot application with\n[Testcontainers](https://testcontainers.com/): MongoDB, and MockServer standing\nin for MDM and the Trade Platform token endpoint.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p3-058",
+      "statement": "mvn verify runs Checkstyle with the code-quality rules after the tests, and a new violation is fixed rather than suppressed.",
+      "kind": "constraint",
+      "ref": "AGENTS.md:12; README.md:77-81",
+      "quote": "`mvn verify` runs Checkstyle with `config/checkstyle/code-quality.xml`. Fix a new violation; never add it to `config/checkstyle/suppressions.xml`.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p3-059",
+      "statement": "Every branch in the service that changes an outcome logs once, with the ids support searches by, and logs the throwable; request and response bodies are never logged at INFO.",
+      "kind": "constraint",
+      "ref": "AGENTS.md:10",
+      "quote": "Every branch that changes an outcome logs once, with the ids support searches by. Log the throwable, never only `getMessage()`. No request or response bodies at INFO.",
+      "confidence": "verbatim",
+      "note": "A house rule for changes to the repo. GlobalExceptionHandler logs each error it answers, with the trace id and the throwable (warn for 400, 404, 409 and 503, error for 500)."
+    },
+    {
+      "id": "repo-referencedata-p3-060",
+      "statement": "Code, comments and test titles in the repo carry no ticket keys, ruling ids or release names, and no history.",
+      "kind": "constraint",
+      "ref": "AGENTS.md:6-7",
+      "quote": "No ticket keys, backlog or ruling ids, release names or session words in code, comments or test titles.",
+      "confidence": "verbatim",
+      "note": "AGENTS.md points to .claude/rules/code-quality.md in the workspace as the canonical text."
+    },
+    {
+      "id": "repo-referencedata-p3-061",
+      "statement": "The service runs on Java 25 with Spring Boot and Spring Cloud OpenFeign, publishes its API description with SpringDoc OpenAPI, and its build requires at least 65% test coverage (JaCoCo).",
+      "kind": "non-functional",
+      "ref": "docs/repos/trade-imports-reference-data.md:74-80 (Stack)",
+      "quote": "**Runtime:** Java 25",
+      "confidence": "verbatim",
+      "note": "The page also says: 'JaCoCo minimum 65%' and 'API docs: SpringDoc OpenAPI'."
     }
   ]
 }

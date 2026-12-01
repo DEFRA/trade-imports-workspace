@@ -1,6 +1,6 @@
 {
   "source": "repo:perftests",
-  "structure": "Part 2 read in full: src/k6/journeys.js (the notification run every journey shares: INS sign-in, journey dashboard, create, draft chunks across sessions, re-edit, submit through the declaration, read back, amend then cancel or resubmit, backend replay of the first save), src/k6/returning-session.js (the endurance returning visit), src/k6/browser-session.js and its test (cookie jar, manual redirect following, sign-in hops, stub credential post, stale-save counting, page parsing of crumb, heading, hidden fields, form inputs and upload target), src/k6/pages.js (the walker: request-mix classification, think time, counters), src/lib/redirects.js and its test (path and origin reading, localhost aliasing, staleAction=1 detection, the /oauth2/authresp sign-in page, the sign-in hop paths /auth/, /oauth2/, /idphub/, /organisations, and reading the new id after /live-animals/notifications/), src/config/journey-endpoints.js (sharedEndpoints and journeyEndpoints only) and the live-animals entry of JOURNEYS in src/config/smoke.js. Pages covered: the live-animals set root '/live-animals' (animals-dashboard) and its '?referenceNumber=<id>' search (animals-dashboard-search), POST '/live-animals/notifications' (animals-create) landing on '/live-animals/notifications/<id>/origin', the hub '/live-animals/notifications/<id>' (animals-hub), notification-view, declaration and its save (declaration=confirmed) landing on '/confirmation', POST '<base>/amend' landing on notification-view, cancel-amend and its save landing on notification-view with cancelled=1, and resubmission through the declaration. The live-animals returning visit re-opens '/live-animals'. The question pages between create and review are part 3's; the plants half of the same files is out of scope. The page-path helper pagePath (src/k6/journey-pages.js:72, '<base>/<slug>') and the returning-animals entry (src/config/design-target.js:346) were looked up only to resolve paths these files use.",
+  "structure": "Part 2 read in full src/k6/journeys.js (550 lines), src/k6/returning-session.js (123), src/k6/browser-session.js (317) with browser-session.test.js (227), src/k6/pages.js (172), src/lib/redirects.js (120) with redirects.test.js (154), the sharedEndpoints and journeyEndpoints halves of src/config/journey-endpoints.js, and the live-animals entry of JOURNEYS in src/config/smoke.js (plus MAX_REDIRECT_HOPS). journeys.js runs one notification across one or more user sessions: sign in through the INS front door, open the set root '/live-animals' (animals-dashboard), create a draft by posting the crumb to '/live-animals/notifications' (animals-create) and read the id from the redirect to '/origin', or re-open the hub '/live-animals/notifications/<id>' (animals-hub) in a later session; then (after the question pages, part 3's) the notification view, the declaration (posted or opened) and its save landing on '/confirmation', the read-back (set root searched by 'referenceNumber', hub, view), and optionally an amendment: open the amend confirmation page '/amend', save it (the new animals-amend-save endpoint) to land on the view, edit one page, then cancel-amend and its save (landing on the view with 'cancelled=1') or resubmit. It also replays the first save to the animals backend and can confirm event arrival. browser-session.js and redirects.js cover redirect following (10 hops), sign-in hop detection ('/auth/', '/oauth2/', '/idphub/', '/organisations'), the stub sign-in at '/oauth2/authresp', re-authentication tagging, the stale-save 'staleAction=1' redirect, form choice by concurrency token and multipart uploads. returning-session.js covers the returning visit that re-opens the set root and signs in again after expiry. pages.js covers the walker's classing, think time and the metrics it reports. Claims p2-001 to p2-071 from the earlier extract are kept where they still hold, with refs moved to today's lines; p2-027, p2-036 and p2-047 are replaced by p2-072, p2-075 and p2-074 because Amend now opens a confirmation page and saves it, adding a fourth amend page and the amend-save endpoint.",
   "claims": [
     {
       "id": "repo-perftests-p2-001",
@@ -95,7 +95,7 @@
       "id": "repo-perftests-p2-012",
       "statement": "When the create redirect does not land under '/live-animals/notifications/', no id is read and the run ends that notification.",
       "kind": "behaviour",
-      "ref": "src/lib/redirects.js:110-120; src/k6/journeys.js:414-419",
+      "ref": "src/lib/redirects.js:110-120; src/k6/journeys.js:412-417",
       "quote": "if (draft.id === '' || draft.created.status !== HTTP_OK) {\n      return false\n    }",
       "confidence": "verbatim",
       "note": "mechanism: the harness gives up on a notification whose create did not land on a notification path."
@@ -120,7 +120,7 @@
       "id": "repo-perftests-p2-015",
       "statement": "A user who comes back in a later session to carry on a draft opens the notification's hub '/live-animals/notifications/<id>' first, after the set root, before the next question page.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:409-425",
+      "ref": "src/k6/journeys.js:407-423",
       "quote": "} else {\n    user.walker.open(baseOf(run.journey, run.id), run.shared.hub)\n  }",
       "confidence": "verbatim"
     },
@@ -209,23 +209,15 @@
       "id": "repo-perftests-p2-026",
       "statement": "After a first submission, the user reads the notification back in order: the set root searched by reference number, then the hub, then the notification view.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:283-308, 389",
+      "ref": "src/k6/journeys.js:283-306, 387-391",
       "quote": "const search = walker\n    .withClass(TRAFFIC_CLASSES.DASHBOARD_READ)\n    .open(\n      `${run.journey.setBase}?referenceNumber=${run.id}`,",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-perftests-p2-027",
-      "statement": "A submitted notification is amended by posting a form carrying only the crumb, read from the dashboard search page, to '/live-animals/notifications/<id>/amend'.",
-      "kind": "behaviour",
-      "ref": "src/k6/journeys.js:326-333, 391-393",
-      "quote": "const review = amending.post(\n    `${context.base}/amend`,\n    { crumb },\n    run.shared.amend\n  )",
       "confidence": "verbatim"
     },
     {
       "id": "repo-perftests-p2-028",
       "statement": "Starting an amendment lands the user on the notification's view page '/live-animals/notifications/<id>/notification-view' with status 200; the run checks this as 'amendment started'.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:335-339",
+      "ref": "src/k6/journeys.js:324-337",
       "quote": "'amendment started': (page) =>\n      page.status === HTTP_OK &&\n      pathOf(page.url).endsWith(pagePath(context, 'notification-view'))",
       "confidence": "verbatim"
     },
@@ -233,7 +225,7 @@
       "id": "repo-perftests-p2-029",
       "statement": "After starting an amendment, the user edits one question page (the journey's named amend edit step) before either cancelling or resubmitting.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:345-357",
+      "ref": "src/k6/journeys.js:339-355",
       "quote": "const edit = run.draftSteps.find((step) => step.name === run.steps.amendEdit)\n  const edited = runSteps(context, [edit], undefined)",
       "confidence": "verbatim",
       "note": "Which question page the amend edit is belongs to part 3's step definitions."
@@ -242,7 +234,7 @@
       "id": "repo-perftests-p2-030",
       "statement": "Answers typed during an amendment carry the suffix '-A', so an amended answer differs from the first one.",
       "kind": "data",
-      "ref": "src/k6/journeys.js:42, 328",
+      "ref": "src/k6/journeys.js:42, 326",
       "quote": "const AMENDMENT_SUFFIX = '-A'",
       "confidence": "inferred",
       "note": "mechanism: the suffix is passed into the step context; how each step applies it is part 3's."
@@ -251,7 +243,7 @@
       "id": "repo-perftests-p2-031",
       "statement": "An amendment can be cancelled from a page at '/live-animals/notifications/<id>/cancel-amend', which the user opens and then submits with no answers of its own, only its prefilled and hidden fields.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:310-316",
+      "ref": "src/k6/journeys.js:308-314",
       "quote": "const confirmation = walker.open(\n    pagePath(context, 'cancel-amend'),\n    run.shared.cancelAmend\n  )\n  const cancelled = walker.submit(confirmation, {}, run.shared.cancelAmendSave)",
       "confidence": "verbatim"
     },
@@ -259,7 +251,7 @@
       "id": "repo-perftests-p2-032",
       "statement": "Confirming the cancel-amend page lands the user on the notification view with 'cancelled=1' in the URL, with status 200; the run checks this as 'amendment cancelled'.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:318-323",
+      "ref": "src/k6/journeys.js:316-321",
       "quote": "'amendment cancelled': (page) =>\n      page.status === HTTP_OK &&\n      page.url.includes('/notification-view') &&\n      page.url.includes('cancelled=1')",
       "confidence": "verbatim"
     },
@@ -267,7 +259,7 @@
       "id": "repo-perftests-p2-033",
       "statement": "An amendment that is not cancelled is resubmitted the same way as a first submission: notification view, then declaration confirmed, landing on '/confirmation'; the run checks this as 'amendment resubmitted'.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:357",
+      "ref": "src/k6/journeys.js:355",
       "quote": "submitFromReview(run, context, 'amendment resubmitted', 'amendment')",
       "confidence": "verbatim"
     },
@@ -275,7 +267,7 @@
       "id": "repo-perftests-p2-034",
       "statement": "The amend, cancel-amend and cancel-amend save requests are tagged 'animals-amend', 'animals-cancel-amend' and 'animals-cancel-amend-save', and amendment pages are classified as amendment traffic.",
       "kind": "non-functional",
-      "ref": "src/config/journey-endpoints.js:77-79; src/k6/journeys.js:327",
+      "ref": "src/config/journey-endpoints.js:77-80; src/k6/journeys.js:325",
       "quote": "amend: `${prefix}-amend`,\n  cancelAmend: `${prefix}-cancel-amend`,\n  cancelAmendSave: `${prefix}-cancel-amend-save`",
       "confidence": "verbatim"
     },
@@ -283,23 +275,15 @@
       "id": "repo-perftests-p2-035",
       "statement": "Whether a notification is amended, and whether that amendment is cancelled or resubmitted, is drawn per notification from the traffic model.",
       "kind": "non-functional",
-      "ref": "src/k6/journeys.js:448-451",
+      "ref": "src/k6/journeys.js:446-449",
       "quote": "const { amends, cancelsAmendment } = amendmentPlan(\n    iterationInTest,\n    journeyModel\n  )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-perftests-p2-036",
-      "statement": "The run models a notification's tail as 3 review pages and 3 read-back pages, plus 3 pages to start and edit an amendment and then 2 to cancel it or 3 to resubmit it.",
-      "kind": "non-functional",
-      "ref": "src/k6/journeys.js:37-41, 360-369, 480-481",
-      "quote": "const REVIEW_PAGES = 3\nconst READ_BACK_PAGES = 3\nconst AMEND_START_AND_EDIT_PAGES = 3\nconst CANCEL_AMEND_PAGES = 2\nconst RESUBMIT_AMEND_PAGES = 3",
       "confidence": "verbatim"
     },
     {
       "id": "repo-perftests-p2-037",
       "statement": "A notification is drafted across one or more user sessions; each session signs in afresh through the INS front door, opens the INS dashboard, then opens the journey set root.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:125-152, 409-411, 485-494",
+      "ref": "src/k6/journeys.js:125-152, 407-409, 483-492",
       "quote": "Each session signs in afresh through the INS front door. The draft steps are\n * split across the sessions",
       "confidence": "verbatim"
     },
@@ -323,7 +307,7 @@
       "id": "repo-perftests-p2-040",
       "statement": "Each user session ends with repeat opens of the INS dashboard '/' (endpoint 'ins-dashboard') as status checks, up to the front-door model's core pages per journey session.",
       "kind": "non-functional",
-      "ref": "src/k6/journeys.js:398-407",
+      "ref": "src/k6/journeys.js:396-405",
       "quote": "for (let view = 0; view < statusChecks; view += 1) {\n    ins.open('/', 'ins-dashboard')\n  }",
       "confidence": "verbatim"
     },
@@ -331,7 +315,7 @@
       "id": "repo-perftests-p2-041",
       "statement": "Any step that does not answer 200 ends the notification's run there; later pages are not requested.",
       "kind": "behaviour",
-      "ref": "src/k6/journeys.js:200-212, 530-540",
+      "ref": "src/k6/journeys.js:200-212, 528-538",
       "quote": "A step that does not land ends the iteration.",
       "confidence": "verbatim",
       "note": "mechanism: harness flow control over the notification lifecycle."
@@ -373,16 +357,8 @@
       "id": "repo-perftests-p2-046",
       "statement": "When the run is set to confirm event arrival and the journey publishes events, it proves after the notification is finished that its events reached the INS dashboard read model.",
       "kind": "integration",
-      "ref": "src/k6/journeys.js:542-549",
+      "ref": "src/k6/journeys.js:540-547",
       "quote": "@param {boolean} [options.confirmsEventArrival] - True proves, once the notification is finished, that its events reached the dashboard read model.",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-perftests-p2-047",
-      "statement": "The endpoint names every journey shares are: <prefix>-dashboard, -dashboard-search, -create, -hub, -notification-view, -declaration, -declaration-save, -amend, -cancel-amend and -cancel-amend-save.",
-      "kind": "data",
-      "ref": "src/config/journey-endpoints.js:69-80",
-      "quote": "export const sharedEndpoints = (prefix) => ({\n  dashboard: `${prefix}-dashboard`,",
       "confidence": "verbatim"
     },
     {
@@ -500,7 +476,7 @@
       "id": "repo-perftests-p2-061",
       "statement": "Every page the user opens is followed by think time drawn around the journey's mean, unless the run is unpaced, and is counted toward the notification's pages.",
       "kind": "non-functional",
-      "ref": "src/k6/pages.js:109-126; src/k6/journeys.js:470-473",
+      "ref": "src/k6/pages.js:109-126; src/k6/journeys.js:468-471",
       "quote": "Every navigation a scenario makes goes through here, which is what keeps the\n * request mix honest and the load paced like a person's.",
       "confidence": "verbatim"
     },
@@ -586,6 +562,101 @@
       "quote": "",
       "confidence": "gap",
       "note": "cancel-amend is submitted with {} answers; the confirmation is only checked by path."
+    },
+    {
+      "id": "repo-perftests-p2-072",
+      "statement": "A submitted notification's amendment starts by opening the amend confirmation page at '/live-animals/notifications/<id>/amend' with a GET; the request is tagged 'animals-amend' and classified as amendment traffic.",
+      "kind": "behaviour",
+      "ref": "src/k6/journeys.js:324-330; src/k6/journey-pages.js:72",
+      "quote": "const amending = walker.withClass(TRAFFIC_CLASSES.AMENDMENT)\n  const context = contextFor(run, amending, run.id, AMENDMENT_SUFFIX)\n  const confirmation = amending.open(\n    pagePath(context, 'amend'),\n    run.shared.amend\n  )",
+      "confidence": "verbatim",
+      "note": "Replaces the earlier claim p2-027, where the amendment was started by posting the crumb to '/amend'. The amend page is now a confirmation page the user opens first."
+    },
+    {
+      "id": "repo-perftests-p2-073",
+      "statement": "The user confirms the amendment by submitting the amend confirmation page's form with no answers of its own, only its prefilled and hidden fields, back to the page's own URL; the save is tagged 'animals-amend-save'.",
+      "kind": "behaviour",
+      "ref": "src/k6/journeys.js:331; src/k6/browser-session.js:261-269; src/config/journey-endpoints.js:78",
+      "quote": "const review = amending.submit(confirmation, {}, run.shared.amendSave)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-perftests-p2-074",
+      "statement": "The endpoint names every journey shares are: <prefix>-dashboard, -dashboard-search, -create, -hub, -notification-view, -declaration, -declaration-save, -amend, -amend-save, -cancel-amend and -cancel-amend-save.",
+      "kind": "data",
+      "ref": "src/config/journey-endpoints.js:69-81",
+      "quote": "dashboard: `${prefix}-dashboard`,\n  dashboardSearch: `${prefix}-dashboard-search`,\n  create: `${prefix}-create`,\n  hub: `${prefix}-hub`,\n  notificationView: `${prefix}-notification-view`,\n  declaration: `${prefix}-declaration`,\n  declarationSave: `${prefix}-declaration-save`,\n  amend: `${prefix}-amend`,\n  amendSave: `${prefix}-amend-save`,\n  cancelAmend: `${prefix}-cancel-amend`,\n  cancelAmendSave: `${prefix}-cancel-amend-save`",
+      "confidence": "verbatim",
+      "note": "Replaces the earlier claim p2-047, which had no amend-save endpoint. For live animals the prefix is 'animals'."
+    },
+    {
+      "id": "repo-perftests-p2-075",
+      "statement": "The run models a notification's tail as 3 review pages and 3 read-back pages, plus 4 pages to start and edit an amendment (amend confirmation, its save, the edit page and its save) and then 2 to cancel it or 3 to resubmit it.",
+      "kind": "non-functional",
+      "ref": "src/k6/journeys.js:37-41, 358-367, 478-479",
+      "quote": "const REVIEW_PAGES = 3\nconst READ_BACK_PAGES = 3\nconst AMEND_START_AND_EDIT_PAGES = 4\nconst CANCEL_AMEND_PAGES = 2\nconst RESUBMIT_AMEND_PAGES = 3",
+      "confidence": "verbatim",
+      "note": "Replaces the earlier claim p2-036, which counted 3 pages to start and edit an amendment. Which four pages make up the 4 is inferred from the amend flow in journeys.js:324-344."
+    },
+    {
+      "id": "repo-perftests-p2-076",
+      "statement": "After both backend reads answer 200, the run builds the save to replay from them and checks it is complete ('captured save is complete'); when either read fails or the save cannot be built, no replay is sent.",
+      "kind": "behaviour",
+      "ref": "src/k6/journeys.js:60-66, 93-105",
+      "quote": "check(body, {\n    'captured save is complete': (captured) => captured !== undefined\n  })",
+      "confidence": "verbatim",
+      "note": "mechanism: builds the PUT body from the notification's fulfilments and its first list entry ('content.0')."
+    },
+    {
+      "id": "repo-perftests-p2-077",
+      "statement": "When the amend confirmation save does not answer 200, the amendment stops there and no question page is edited.",
+      "kind": "behaviour",
+      "ref": "src/k6/journeys.js:339-341",
+      "quote": "if (review.status !== HTTP_OK) {\n    return\n  }",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-perftests-p2-078",
+      "statement": "In amend mode the accompanying documents page's save buttons carry their own formaction ending '?change=1', and they come before the upload button in the form.",
+      "kind": "behaviour",
+      "ref": "src/k6/browser-session.test.js:205-226",
+      "quote": "// In amend mode the save buttons carry a formaction too, and they come first\n  // in document order, so taking the first one would post the file back at the\n  // page instead of the upload service.\n  test('reads the upload target from the file-carrying submit, not the first formaction', () => {\n    const amendSave = elementOf({ formaction: `${DOCUMENTS_PATH}?change=1` })",
+      "confidence": "inferred",
+      "note": "Read from a unit test's fixture, not from a page the run fetched; the documents page itself is part 3's."
+    },
+    {
+      "id": "repo-perftests-p2-079",
+      "statement": "A document upload posts the typed fields and the file in one multipart body to the upload target named by the file-carrying submit button (such as '/upload-and-scan/<id>'), or to the page itself when there is none, and follows the redirect back to the accompanying documents page.",
+      "kind": "integration",
+      "ref": "src/k6/browser-session.js:114-124, 271-286; src/k6/browser-session.test.js:142-203",
+      "quote": "const FILE_CARRYING_SUBMIT = '[formenctype=\"multipart/form-data\"][formaction]'",
+      "confidence": "verbatim",
+      "note": "The upload target '/upload-and-scan/upload-1' is a test fixture. The documents page and its scan status are part 3's."
+    },
+    {
+      "id": "repo-perftests-p2-080",
+      "statement": "A redirect counts as the stale-save redirect only when its query carries 'staleAction=1' exactly; 'staleAction=10' does not.",
+      "kind": "rule",
+      "ref": "src/lib/redirects.js:4, 67; src/lib/redirects.test.js:86-96",
+      "quote": "['/live-animals?staleAction=10', false],",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-perftests-p2-081",
+      "statement": "In a returning visit, a re-authentication is checked to land with 200 on exactly the page the visit asked for ('re-authenticated and returned to the page it asked for').",
+      "kind": "behaviour",
+      "ref": "src/k6/returning-session.js:75-80",
+      "quote": "'re-authenticated and returned to the page it asked for': (landed) =>\n      landed.status === HTTP_OK && pathOf(landed.url) === entry.path",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-perftests-p2-082",
+      "statement": "This part does not show what the amend confirmation page '/live-animals/notifications/<id>/amend' shows or asks: its heading, copy, fields and buttons are not read or checked.",
+      "kind": "copy",
+      "ref": "src/k6/journeys.js:324-337",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in journeys.js and browser-session.js; the run submits the page's own form with no answers and checks only where it lands."
     }
   ]
 }

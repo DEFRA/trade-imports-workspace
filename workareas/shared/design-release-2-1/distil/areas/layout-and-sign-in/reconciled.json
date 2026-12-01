@@ -21,15 +21,15 @@
         "repo-tests-p6-073",
         "repo-tests-p6-075",
         "repo-insfrontend-p1-015",
-        "repo-insfrontend-p1-013-m1",
-        "repo-insfrontend-p1-168-m2",
         "trace-e2e-p9-082",
         "trace-e2e-p9-086",
-        "trace-e2e-p15-002"
+        "trace-e2e-p15-002",
+        "repo-insfrontend-p1-013",
+        "repo-insfrontend-p1-176"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "The item links to /auth/sign-out on all three frontends (repo-frontend-p2-010, repo-insfrontend-p1-015, repo-plantsfrontend-p13-007, trace-e2e-p9-082, p9-086, p15-002) and only Dashboard and Address book can be current (repo-insfrontend-p1-013-m1). trace-e2e-p1-041 to p1-046 and repo-tests-p6-073 and p6-075 show Log out reaching the signed-out page and the dashboard asking for sign-in again. The INS sign-out callback checks the state value only when Defra ID sends one (repo-insfrontend-p1-168-m2).",
+      "deltaNote": "The item links to /auth/sign-out on all three frontends (repo-frontend-p2-010, repo-insfrontend-p1-015, repo-plantsfrontend-p13-007, trace-e2e-p9-082, p9-086, p15-002) and is never marked active on the INS frontend (repo-insfrontend-p1-013). trace-e2e-p1-041 to p1-046 and repo-tests-p6-073 and p6-075 show Log out reaching the signed-out page and the dashboard asking for sign-in again. The INS sign-out callback checks the state value only when the query carries one, because a local sign-out returns without it (repo-insfrontend-p1-176).",
       "conflicts": []
     },
     {
@@ -50,12 +50,12 @@
         "repo-plantsfrontend-p13-008",
         "document-dr1-parity-backlog-p1-034",
         "repo-insfrontend-p1-014",
-        "repo-insfrontend-p1-013-m1",
-        "prototype-dr2-1-source-p1-023"
+        "prototype-dr2-1-source-p1-023",
+        "repo-insfrontend-p1-013"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "All three frontends link Manage account to '#' (repo-frontend-p2-011, repo-insfrontend-p1-014, repo-plantsfrontend-p13-008, trace-e2e-p15-003, p9-087) and never mark it current (repo-insfrontend-p1-013-m1), as the prototype does (prototype-dr2-1-source-p1-023, p1-024).",
+      "deltaNote": "All three frontends link Manage account to '#' (repo-frontend-p2-011, repo-insfrontend-p1-014, repo-plantsfrontend-p13-008, trace-e2e-p15-003, p9-087) and never mark it current (repo-insfrontend-p1-013), as the prototype does (prototype-dr2-1-source-p1-023, p1-024).",
       "conflicts": []
     },
     {
@@ -86,7 +86,6 @@
         "repo-insfrontend-p1-010",
         "repo-insfrontend-p1-011",
         "repo-insfrontend-p1-013",
-        "repo-insfrontend-p1-013-m1",
         "repo-frontend-p1-005",
         "repo-frontend-p1-006",
         "repo-plantsfrontend-p13-069-m1"
@@ -330,7 +329,7 @@
     },
     {
       "id": "req-1690",
-      "statement": "On every frontend, a page shows a GOV.UK back link labelled 'Back' ('Yn ôl' in Welsh), above the page content, only when it supplies somewhere for it to go. No page shows breadcrumbs, even when breadcrumbs are passed to the layout. On the animals and plants frontends Back goes to the place the trader actually came from, carried between pages in a 'from' query parameter listing those places newest last and holding at most 40 of them. The places a trail may name are the notification's overview, the set's notification list, the INS type question and any page of the journey by its slug; a trail naming anywhere else, an empty trail or one given twice is ignored in full and Back falls back to the notification's overview, or to the place the page names instead. Saving a page adds it to the trail the next page carries, going Back carries the rest of the trail beneath it, and a link with no trail gets no empty 'from' parameter. A page opened from another page returns to it when the request carries a 'return' marker naming a page allowed to open it, and a marker naming anything else is ignored. The trail and the return marker are percent-encoded into the address and join a query string the address already has.",
+      "statement": "On every frontend, a page shows a GOV.UK back link labelled 'Back' ('Yn ôl' in Welsh), above the page content, only when it supplies somewhere for it to go. No page shows breadcrumbs, even when breadcrumbs are passed to the layout. On the animals and plants frontends Back goes to the place the trader actually came from, carried between pages in a 'from' query parameter listing those places newest last and holding at most 40 of them. The places a trail may name are the notification's overview, the set's notification list, the INS type question and any page of the journey by its slug; a trail naming anywhere else, an empty trail or one given twice is ignored in full and Back falls back to the notification's overview, or to the place the page names instead. Save and continue carries the trail the trader arrived with plus the page just saved, so Back on the next page returns to the page saved; a page that is skipped or saved without joining the trail passes the trail on unchanged, and Save and return to overview carries no trail. Going Back carries the rest of the trail beneath it, and a link with no trail gets no empty 'from' parameter. A page opened from another page returns to it when the request carries a 'return' marker naming a page allowed to open it, and a marker naming anything else is ignored. The trail and the return marker are percent-encoded into the address and join a query string the address already has.",
       "why": "Each page gets one route back (the back link) and one route up (the service navigation), and the trail is what makes the back link lead where the trader came from rather than to a fixed page. This already exists.",
       "claims": [
         "repo-frontend-p2-017",
@@ -347,19 +346,20 @@
         "repo-plantsfrontend-p13-075",
         "repo-plantsfrontend-p13-076",
         "repo-plantsfrontend-p13-077",
-        "repo-plantsfrontend-p13-078-m1",
         "repo-plantsfrontend-p13-089",
         "repo-insfrontend-p1-023",
         "repo-insfrontend-p1-024",
-        "repo-frontend-p2-047-m1",
         "repo-plantsfrontend-p13-111",
         "repo-plantsfrontend-p13-112",
         "repo-plantsfrontend-p13-113",
-        "repo-plantsfrontend-p13-120"
+        "repo-plantsfrontend-p13-120",
+        "repo-plantsfrontend-p13-078",
+        "repo-frontend-p2-180",
+        "repo-plantsfrontend-p14-121"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-017, repo-insfrontend-p1-023 and repo-plantsfrontend-p13-016 render the back link only when one is set, and repo-plantsfrontend-p13-017 shows breadcrumbs are never rendered. repo-frontend-p2-047-m1 and p2-054 to p2-059 and repo-plantsfrontend-p13-073 to p13-077, p13-111 to p13-113, p13-120 and p13-078-m1 give the trail, its places, its 40-place cap, how it grows and unwinds, and the return marker.",
+      "deltaNote": "repo-frontend-p2-017, repo-insfrontend-p1-023 and repo-plantsfrontend-p13-016 render the back link only when one is set, and repo-plantsfrontend-p13-017 shows breadcrumbs are never rendered. repo-frontend-p2-180 and p2-054 to p2-059 and repo-plantsfrontend-p13-073 to p13-078, p13-111 to p13-113, p13-120 and p14-121 give the trail, its places, its 40-place cap, how Save and continue grows it and Back unwinds it, a page's own fallback, and the return marker.",
       "conflicts": []
     },
     {
@@ -415,18 +415,19 @@
     },
     {
       "id": "req-1694",
-      "statement": "On the animals and plants frontends, a save that hits a recoverable backend failure re-renders the page with an alert banner titled 'There is a problem' that reads 'Sorry, there is a problem with the service. Your answers on this page have been saved. Try again in a few minutes.' The banner sits at the top of the content column, and the page carries on working.",
+      "statement": "On the animals and plants frontends, a save that hits a recoverable backend failure re-renders the page with an alert banner titled 'There is a problem' that reads 'Sorry, there is a problem with the service. Your answers on this page have been saved. Try again in a few minutes.' Its Welsh twin is titled 'Mae problem' and reads 'Mae'n ddrwg gennym, mae problem gyda'r gwasanaeth. Mae eich atebion ar y dudalen hon wedi'u cadw. Rhowch gynnig arall arni ymhen ychydig funudau.' The banner sits at the top of the content column, and the page carries on working.",
       "why": "Real persistence can fail, which the prototype cannot express. The banner tells the user their answers are safe.",
       "claims": [
         "repo-frontend-p2-021",
         "repo-plantsfrontend-p13-019",
         "repo-plantsfrontend-p13-064",
         "repo-frontend-p2-154",
-        "repo-plantsfrontend-p13-101"
+        "repo-plantsfrontend-p13-101",
+        "repo-plantsfrontend-p14-115"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-021 and p2-154 render the banner and the fallback on animals, and repo-plantsfrontend-p13-019 and p13-064 on plants, where it is announced as an alert and sits first in the content column (repo-plantsfrontend-p13-101).",
+      "deltaNote": "repo-frontend-p2-021 and p2-154 render the banner and the fallback on animals, and repo-plantsfrontend-p13-019 and p13-064 on plants, where it is announced as an alert and sits first in the content column (repo-plantsfrontend-p13-101). The plants Welsh twin is in its shared copy as a machine draft (repo-plantsfrontend-p14-115).",
       "conflicts": []
     },
     {
@@ -445,7 +446,7 @@
     },
     {
       "id": "req-1696",
-      "statement": "On the animals and plants frontends, a form post refused because the notification changed after the page was opened sends the user back to the same page, with a staleAction marker added to any query string the address already carried. There an alert banner titled 'The notification has been updated' reads 'This notification was updated since you opened it. Review the details and try again.' Every page of a notification carries the token that says which version of it the trader is looking at, even a page that leaves its status strip off, and a stale refusal is passed on as a stale refusal rather than shown as a brief backend failure.",
+      "statement": "On the animals and plants frontends, a form post refused because the notification changed after the page was opened sends the user back to the same page, with a staleAction marker added to any query string the address already carried. There an alert banner titled 'The notification has been updated' reads 'This notification was updated since you opened it. Review the details and try again.' Its Welsh twin is titled 'Mae’r hysbysiad wedi cael ei ddiweddaru' and reads 'Cafodd yr hysbysiad hwn ei ddiweddaru ers i chi ei agor. Adolygwch y manylion a rhowch gynnig arall arni.' Every page of a notification carries the token that says which version of it the trader is looking at, even a page that leaves its status strip off, and a stale refusal is passed on as a stale refusal rather than shown as a brief backend failure.",
       "why": "Concurrent edits to a stored notification are a persistence constraint the prototype cannot express, and the user must be told rather than shown a generic failure.",
       "claims": [
         "repo-frontend-p2-022",
@@ -457,11 +458,13 @@
         "repo-plantsfrontend-p13-099",
         "repo-plantsfrontend-p13-100",
         "repo-plantsfrontend-p13-110",
-        "repo-frontend-p2-155"
+        "repo-frontend-p2-155",
+        "repo-plantsfrontend-p14-116",
+        "repo-plantsfrontend-p13-103"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-022, p2-052 and p2-053 implement the refusal, the marker and the banner on animals, and repo-plantsfrontend-p13-020, p13-061, p13-062, p13-099, p13-100 and p13-110 on plants.",
+      "deltaNote": "repo-frontend-p2-022, p2-052 and p2-053 implement the refusal, the marker and the banner on animals, and repo-plantsfrontend-p13-020, p13-061, p13-062, p13-099, p13-100 and p13-110 on plants, with the Welsh title and body in p13-103 and p14-116.",
       "conflicts": []
     },
     {
@@ -525,7 +528,7 @@
     },
     {
       "id": "req-1700",
-      "statement": "Pages on every frontend are in English, with no language toggle: nothing picks a language from a cookie or a toggle, and an unknown or unstated language falls back to English. Each copy file has a Welsh twin with the same keys, every value a non-blank string or a function that builds one. The Welsh chrome names the service 'Gwasanaeth hysbysu mewnforio', labels Back 'Yn ôl', tags the phase 'Alffa', labels the navigation Dewislen, Dangosfwrdd, Llyfr cyfeiriadau, Rheoli cyfrif and Allgofnodi and the footer Preifatrwydd, Cwcis and Datganiad hygyrchedd, and carries the error summary, banner, error page, save control and status strip wording. The Welsh copy is an unreviewed machine draft that must not ship without Welsh Language Standards sign-off.",
+      "statement": "Pages on every frontend are in English, with no language toggle: nothing picks a language from a cookie or a toggle, and an unknown or unstated language falls back to English. Each copy file, every feature's included, has a Welsh twin with the same keys and the same shape, every value a non-blank string or a function that builds one. The Welsh chrome names the service 'Gwasanaeth hysbysu mewnforio', labels Back 'Yn ôl', tags the phase 'Alffa', labels the navigation Dewislen, Dangosfwrdd, Llyfr cyfeiriadau, Rheoli cyfrif and Allgofnodi and the footer Preifatrwydd, Cwcis and Datganiad hygyrchedd, and carries the error summary, banner, error page, maturity banner, save control and status strip wording. The Welsh copy is an unreviewed machine draft that must not ship without Welsh Language Standards sign-off.",
       "why": "This is how the shared copy works today on every frontend. The target design has no Welsh.",
       "claims": [
         "repo-frontend-p2-067",
@@ -549,11 +552,14 @@
         "repo-insfrontend-p1-145",
         "repo-insfrontend-p1-146",
         "repo-insfrontend-p1-147",
-        "repo-plantsfrontend-p13-117"
+        "repo-plantsfrontend-p13-117",
+        "repo-plantsfrontend-p13-119",
+        "repo-plantsfrontend-p14-119",
+        "repo-frontend-p2-077-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-067 to p2-070 and p2-137, repo-insfrontend-p1-002, p1-017, p1-021, p1-024, p1-037 to p1-039 and p1-145 to p1-147 and repo-plantsfrontend-p13-086 to p13-091 and p13-117 describe the copy, its Welsh twins and the machine-draft warning.",
+      "deltaNote": "repo-frontend-p2-067 to p2-070, p2-077-m1 and p2-137, repo-insfrontend-p1-002, p1-017, p1-021, p1-024, p1-037 to p1-039 and p1-145 to p1-147 and repo-plantsfrontend-p13-086 to p13-091, p13-117, p13-119 and p14-119 describe the copy, its Welsh twins, the tests that hold the chrome wording and the key parity, and the machine-draft warning.",
       "conflicts": []
     },
     {
@@ -585,7 +591,7 @@
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p1-095 works out a display name the INS layout never shows, repo-plantsfrontend-p13-012, trace-animals-fit-p1-025, trace-e2e-p1-040 and repo-tests-p6-074 show no identity on any frontend, and the earlier parity programme removed the identity strip (document-dr1-parity-backlog-p1-037). The tests repo's INS page object still describes an email and Home and About links (c-216).",
+      "deltaNote": "repo-insfrontend-p1-095 works out a display name the INS layout never shows, repo-plantsfrontend-p13-012, trace-animals-fit-p1-025, trace-e2e-p1-040 and repo-tests-p6-074 show no identity on any frontend, and the earlier parity programme removed the identity strip (document-dr1-parity-backlog-p1-037). Its open item that the suite still looked for a 'Sign out' link and the email is answered (c-216).",
       "conflicts": [
         "c-216"
       ]
@@ -600,12 +606,11 @@
         "repo-tests-p6-079",
         "repo-tests-p14-084",
         "repo-plantsfrontend-p13-102",
-        "repo-plantsfrontend-p13-103",
-        "repo-tests-p6-079-m1"
+        "repo-plantsfrontend-p13-103"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-031 gives the animals page and repo-plantsfrontend-p13-056, p13-102 and p13-103 the plants page, its full-stop-free title and its Welsh twin; repo-tests-p6-079, p6-079-m1 and p14-084 show when it appears and the suite trying again once.",
+      "deltaNote": "repo-frontend-p2-031 gives the animals page and repo-plantsfrontend-p13-056, p13-102 and p13-103 the plants page, its full-stop-free title and its Welsh twin; repo-tests-p6-079 and p14-084 show when it appears and the suite trying again once.",
       "conflicts": []
     },
     {
@@ -693,11 +698,12 @@
         "ruling-sam-2026-10-09-pm-p2-067",
         "ruling-sam-2026-10-09-pm-p2-068",
         "ruling-sam-2026-10-09-pm-p2-069",
-        "repo-plantsfrontend-p13-103"
+        "repo-plantsfrontend-p13-103",
+        "repo-plantsfrontend-p14-117"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-062 and repo-plantsfrontend-p13-092 give the copy, with the Welsh twins in repo-plantsfrontend-p13-090 and p13-103.",
+      "deltaNote": "repo-frontend-p2-062 and repo-plantsfrontend-p13-092 give the copy, with the Welsh twins ('Hysbysiad wedi'i gopïo' / 'Mae hysbysiad drafft newydd wedi cael ei greu.' and 'Hysbysiad wedi'i ddileu' / 'Mae'r hysbysiad wedi cael ei ddileu.') in repo-plantsfrontend-p13-090, p13-103 and p14-117.",
       "conflicts": []
     },
     {
@@ -724,17 +730,17 @@
         "trace-e2e-p1-028",
         "trace-e2e-p15-012",
         "trace-e2e-p15-112",
-        "repo-insfrontend-p1-168-m1",
-        "trace-e2e-p15-020"
+        "trace-e2e-p15-020",
+        "repo-insfrontend-p1-175"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "trace-e2e-p1-002 to p1-004, p1-028, p15-012, p15-020 and p15-112 record the hand-off on each frontend, and repo-insfrontend-p1-168-m1 the INS permissions lookup.",
+      "deltaNote": "trace-e2e-p1-002 to p1-004, p1-028, p15-012, p15-020 and p15-112 record the hand-off on each frontend, and repo-insfrontend-p1-175 the INS permissions lookup for a Rural Payments sign-in.",
       "conflicts": []
     },
     {
       "id": "req-1711",
-      "statement": "After signing in, a user who belongs to more than one organisation is asked to 'Choose your organisation' from radios labelled with each organisation's name and SBI, with a Continue button. A user with one organisation never sees that choice. The chosen organisation reaches the service through the sign-in callback, and the user lands on the page they asked for. A page that needs an organisation refuses with 'Forbidden' when the session has none.",
+      "statement": "After signing in, a user who belongs to more than one organisation is asked to 'Choose your organisation' from radios labelled with each organisation's name and ending 'SBI <number>', with a Continue button, and cannot reach a service without choosing one. A user with one organisation never sees that choice. The chosen organisation reaches the service through the sign-in callback, and the user lands on the page they asked for. A page that needs an organisation refuses with 'Forbidden' when the session has none.",
       "why": "Organisation choice is part of real Defra ID authentication, which the prototype cannot express.",
       "claims": [
         "repo-tests-p6-080",
@@ -746,11 +752,12 @@
         "trace-e2e-p15-019",
         "trace-e2e-p15-020",
         "repo-insfrontend-p1-097",
-        "repo-tests-p14-083-m1"
+        "repo-tests-p14-114",
+        "repo-tests-p14-115"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "trace-e2e-p15-016 to p15-020 record the single-organisation and multi-organisation paths on the INS frontend, repo-tests-p6-080, p14-083 and p14-083-m1 the picker's heading and options, repo-tests-p6-081 the two identities the suite signs in as, one of them in two organisations, and repo-insfrontend-p1-097 the refusal without an organisation.",
+      "deltaNote": "trace-e2e-p15-016 to p15-020 record the single-organisation and multi-organisation paths on the INS frontend, repo-tests-p6-080, p14-083 and p14-114 the picker's heading, radio labels and Continue button, repo-tests-p14-115 that the suite holds the picker to stand between sign-in and the service, repo-tests-p6-081 the two identities the suite signs in as, one of them in two organisations, and repo-insfrontend-p1-097 the refusal without an organisation.",
       "conflicts": []
     },
     {
@@ -767,11 +774,13 @@
         "repo-tests-p14-086",
         "trace-e2e-p15-111",
         "trace-e2e-p15-113",
-        "trace-e2e-p15-114"
+        "trace-e2e-p15-114",
+        "repo-tests-p6-105",
+        "repo-tests-p6-106"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-tests-p14-078 to p14-081 and trace-e2e-p15-111, p15-113 and p15-114 prove single sign-on and kept sessions across the three frontends from a browser with no cookies, and repo-tests-p14-086 that the INS landing page the suite checks is the address book.",
+      "deltaNote": "repo-tests-p14-078 to p14-081 and trace-e2e-p15-111, p15-113 and p15-114 prove single sign-on and kept sessions across the three frontends from a browser with no cookies, repo-tests-p6-105 the per-service cookie names, repo-tests-p6-106 that animals lands on its dashboard at the root, and repo-tests-p14-086 that the INS landing page the suite checks is the address book.",
       "conflicts": []
     },
     {
@@ -783,26 +792,28 @@
         "trace-e2e-p1-031-m1",
         "trace-e2e-p1-032",
         "trace-e2e-p1-062",
-        "repo-plantsfrontend-p13-033-m1",
         "repo-insfrontend-p1-096",
-        "repo-insfrontend-p1-170"
+        "repo-insfrontend-p1-170",
+        "repo-plantsfrontend-p13-033"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "trace-e2e-p1-031, p1-031-m1 and p1-032 record the cookies, and repo-insfrontend-p1-096 and p1-170 and repo-plantsfrontend-p13-033-m1 which routes need a session. What a user sees when a session lapses is not recorded (trace-e2e-p1-062).",
+      "deltaNote": "trace-e2e-p1-031, p1-031-m1 and p1-032 record the cookies, and repo-insfrontend-p1-096 and p1-170 and repo-plantsfrontend-p13-033 which routes need a session. What a user sees when a session lapses is not recorded (trace-e2e-p1-062).",
       "conflicts": []
     },
     {
       "id": "req-1714",
-      "statement": "One switch, STUB_MODE, makes the INS frontend serve stub data and sign users in with its own stub session, and the switch is refused in production.",
+      "statement": "One switch, STUB_MODE, makes the INS frontend serve stub data and sign users in with its own stub session at '/auth/sign-in', '/auth/stub-sign-in' and '/auth/sign-out' without an identity provider, and the switch is refused in production.",
       "why": "This is how the INS frontend runs locally and in its own browser tests. It is part of today's real authentication set-up.",
       "claims": [
         "repo-insfrontend-p1-155",
-        "repo-insfrontend-p1-156"
+        "repo-insfrontend-p1-156",
+        "repo-insfrontend-p1-173",
+        "repo-insfrontend-p1-183"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p1-155 gives the switch and its production refusal, and p1-156 that nothing loaded at boot can stop the service starting.",
+      "deltaNote": "repo-insfrontend-p1-155 gives the switch and its production refusal, p1-156 that nothing loaded at boot can stop the service starting, p1-173 the stub sign-in routes and p1-183 the stub notifications it serves for local runs.",
       "conflicts": []
     },
     {
@@ -896,7 +907,8 @@
         "repo-tests-p6-068",
         "repo-tests-p6-070",
         "repo-tests-p6-071",
-        "repo-tests-p14-082"
+        "repo-tests-p14-082",
+        "repo-tests-p14-113"
       ],
       "status": "out-of-scope",
       "delta": "exists",
@@ -1043,11 +1055,12 @@
         "repo-insfrontend-p1-163",
         "repo-insfrontend-p1-164",
         "repo-insfrontend-p1-167",
-        "repo-insfrontend-p1-170"
+        "repo-insfrontend-p1-170",
+        "repo-insfrontend-p1-179"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p1-098 to p1-110 list the routes, p1-170 the routes outside them, p1-153 and p1-167 what INS does not own, and p1-163 and p1-164 where the type question sends the user.",
+      "deltaNote": "repo-insfrontend-p1-098 to p1-110 list the routes, p1-179 that choosing the Transporter address type leads to the add-a-transporter pages, p1-170 the routes outside them, p1-153 and p1-167 what INS does not own, and p1-163 and p1-164 where the type question sends the user.",
       "conflicts": []
     },
     {
@@ -1077,7 +1090,7 @@
     },
     {
       "id": "req-1731",
-      "statement": "The INS address book always sends the signed-in organisation, taken from the session, to the address book API, and its client refuses to call with none. Every id in its routes is a 24-character hexadecimal record id, and a dead link on a view, edit or delete page returns to an honoured return page, or else to the address book. When the address book refuses a save as invalid, the page shows the API's first message for each field against that field, and only the validated values are saved, with the address's roles and no address type. A rule that depends on a list, such as the allowed countries, is built from the options the form offered. The country list comes from reference data's /countries and is kept for the life of the process; a failed load shows the shared error page with status 503 and is tried again on the next read. A saved form sets a success banner and redirects.",
+      "statement": "The INS address book always sends the signed-in organisation, taken from the session, to the address book API, in the 'Trade-Imports-Organisation-Id' header and in the request path, and its client refuses to call with none. A list request asks for each wanted role and each search role by name, keeping an address that holds any of them. Every id in its routes is a 24-character hexadecimal record id, and a dead link on a view, edit or delete page returns to an honoured return page, or else to the address book. When the address book refuses a save as invalid, the page shows the API's first message for each field against that field, and only the validated values are saved, with the address's roles and no address type. A rule that depends on a list, such as the allowed countries, is built from the options the form offered. The country list comes from reference data's /countries, is listed alphabetically with United Kingdom in its alphabetical place, and is kept for the life of the process; a failed or empty load shows the shared error page with status 503 and is tried again on the next read. A saved form sets a success banner and redirects.",
       "why": "These are the real persistence, validation and authorisation rules behind the address book that the navigation leads to. The address book area weighs its pages against the target design.",
       "claims": [
         "repo-insfrontend-p1-066",
@@ -1091,11 +1104,15 @@
         "repo-insfrontend-p1-157",
         "repo-insfrontend-p1-158",
         "repo-insfrontend-p1-159",
-        "repo-insfrontend-p1-160"
+        "repo-insfrontend-p1-160",
+        "repo-insfrontend-p1-177",
+        "repo-insfrontend-p1-178",
+        "repo-insfrontend-p1-181",
+        "repo-insfrontend-p1-182"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p1-157 to p1-159 give the organisation and roles rules, p1-111 the ids and dead links, p1-066, p1-067 and p1-150 the validation, p1-160 the country list and p1-148 the redirect; the smoke tests p1-133 to p1-135 prove adding, viewing and deleting an address.",
+      "deltaNote": "repo-insfrontend-p1-157 to p1-159 and p1-177 give the organisation header and path, p1-178 the role parameters, p1-111 the ids and dead links, p1-066, p1-067 and p1-150 the validation, p1-160, p1-181 and p1-182 the country list, its order and its stub capture, and p1-148 the redirect; the smoke tests p1-133 to p1-135 prove adding, viewing and deleting an address.",
       "conflicts": []
     },
     {
@@ -1517,7 +1534,6 @@
         "repo-plantsfrontend-p13-040",
         "repo-plantsfrontend-p13-041",
         "repo-plantsfrontend-p13-042",
-        "repo-plantsfrontend-p13-043",
         "repo-plantsfrontend-p13-044",
         "repo-plantsfrontend-p13-045",
         "repo-plantsfrontend-p13-046",
@@ -1537,7 +1553,7 @@
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-plantsfrontend-p13-036 to p13-044 and p13-097 give the page endings and their wording, p13-045 to p13-047 and p13-098 the destinations and the trail, and p13-090 the Welsh twins. The 26 October ruling withdraws the lenient save (c-313), and the 27 November ruling keeps the report's default that both buttons make the page's own hard stops and the data specification's mandatory-to-proceed checks, on plants as in both animals sets (ruling-sam-2026-11-27-p1-011 to p1-013), so plants' shared save actions stay as built.",
+      "deltaNote": "repo-plantsfrontend-p13-036 to p13-042, p13-044 and p13-097 give the page endings and their wording, p13-045 to p13-047 and p13-098 the destinations and the trail, and p13-090 the Welsh twins. The 26 October ruling withdraws the lenient save (c-313), and the 27 November ruling keeps the report's default that both buttons make the page's own hard stops and the data specification's mandatory-to-proceed checks, on plants as in both animals sets (ruling-sam-2026-11-27-p1-011 to p1-013), so plants' shared save actions stay as built.",
       "conflicts": [
         "c-313"
       ]
@@ -1550,11 +1566,12 @@
         "repo-plantsfrontend-p13-065",
         "repo-plantsfrontend-p13-066",
         "repo-plantsfrontend-p13-067",
-        "repo-plantsfrontend-p13-108"
+        "repo-plantsfrontend-p13-108",
+        "repo-plantsfrontend-p14-120"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-plantsfrontend-p13-065 to p13-067 and p13-108 describe the field.",
+      "deltaNote": "repo-plantsfrontend-p13-065 to p13-067 and p13-108 describe the field, and p14-120 that its id and name are its own key, so its label and error summary link point at it.",
       "conflicts": []
     },
     {
@@ -1562,13 +1579,13 @@
       "statement": "On the plants frontend, a signed-in Defra ID session is the only precondition to notifying: every page the shared kit wires for a notification needs one, on the request that shows the page and on the request that saves it alike, and a page shown to anyone else carries the service name with no navigation. Each page, pre-handler and extension runs with its own set and the signed-in trader's verified organisation bound to the request, so no page can read another set's configuration or another organisation's data.",
       "why": "Sign-in is a real authentication constraint the prototype cannot express, and organisation scoping of a request is a persistence and authorisation constraint it cannot express either.",
       "claims": [
-        "repo-plantsfrontend-p13-033-m1",
         "repo-plantsfrontend-p13-009",
-        "repo-plantsfrontend-p13-081"
+        "repo-plantsfrontend-p13-081",
+        "repo-plantsfrontend-p13-033"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-plantsfrontend-p13-033-m1 puts both the show and the save request behind the session, p13-009 hides the navigation from anyone else, and p13-081 binds the set and the verified organisation to every request.",
+      "deltaNote": "repo-plantsfrontend-p13-033 puts every page of the service behind the session, p13-009 hides the navigation from anyone else, and p13-081 binds the set and the verified organisation to every request.",
       "conflicts": []
     },
     {
@@ -1640,7 +1657,7 @@
     },
     {
       "id": "req-2120",
-      "statement": "The plants set is mounted at /high-risk-plants, every plants link carries that prefix, and every plants page renders in the shared layout, loading one application stylesheet and one application script module. A notification's list sits at the set's base URL, a new notification is created at /notifications under it, a notification's overview at /notifications/<id> and each of its pages at /notifications/<id>/<slug>, and the journey can also be entered at /start. More than one set can run side by side, each under its own prefix; a request is placed in the set whose prefix is the longest match for its path before routing, a path whose first segment only begins with a set's name being under no set, and its routes, guards and chrome resolve inside that set, while a path under no prefix takes the site-wide chrome. A set must mount at a path starting with a slash and must configure everything the platform requires of it, or it is refused at mount with the missing piece and the call that would supply it named, and asking for a piece of configuration or a prefix the active set never registered fails naming it. Where only one set is mounted, pages built outside a request still resolve to it; where several are mounted and none is active, anything that needs the current set fails naming the sets. A page inside a set renders through the layout that set names, so a set can give its own pages different chrome.",
+      "statement": "The plants set is mounted at /high-risk-plants, every plants link carries that prefix, and every plants page renders in the shared layout, loading one application stylesheet and one application script module. A notification's list sits at the set's base URL, a new notification is created at /notifications under it, a notification's overview at /notifications/<id> and each of its pages at /notifications/<id>/<slug>, and the journey can also be entered at /start. More than one set can run side by side, each under its own prefix; a request is placed in the set whose prefix is the longest match for its path before routing, a path whose first segment only begins with a set's name being under no set, and its routes, guards and chrome resolve inside that set, while a path under no prefix takes the site-wide chrome. A set must mount at a path starting with a slash and must configure everything the platform requires of it, or it is refused at mount with the missing piece and the call that would supply it named, and asking for a piece of configuration or a prefix the active set never registered fails naming it. Where only one set is mounted, pages built outside a request still resolve to it; where several are mounted and none is active, anything that needs the current set fails naming the sets, and before any set is mounted it fails saying no set is mounted. A page inside a set renders through the layout that set names, so a set can give its own pages different chrome.",
       "why": "This is how the shared chrome finds each set's home link, current item and error chrome, which the germinal-products set relies on when it is mounted beside live-animals. It already exists.",
       "claims": [
         "repo-plantsfrontend-p13-029",
@@ -1658,11 +1675,13 @@
         "repo-plantsfrontend-p13-114",
         "repo-plantsfrontend-p13-115",
         "repo-plantsfrontend-p13-116",
-        "repo-plantsfrontend-p13-083-m1"
+        "repo-plantsfrontend-p14-111",
+        "repo-plantsfrontend-p14-112",
+        "repo-plantsfrontend-p14-118"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-plantsfrontend-p13-068 and p13-069 give the URLs under the mount, p13-080 to p13-084, p13-083-m1 and p13-114 to p13-116 the set resolution and its refusals, p13-057 and p13-058 the chrome a page takes, and repo-tests-p14-080 that the plants home is /high-risk-plants.",
+      "deltaNote": "repo-plantsfrontend-p13-068 and p13-069 give the URLs under the mount, p13-080 to p13-084, p13-114 to p13-116, p14-111 and p14-112 the set resolution and its refusals, p13-057, p13-058 and p14-118 the layout a page takes inside and outside a set, and repo-tests-p14-080 that the plants home is /high-risk-plants.",
       "conflicts": []
     },
     {
@@ -1674,11 +1693,14 @@
         "repo-plantsfrontend-p13-072",
         "repo-plantsfrontend-p13-085",
         "repo-plantsfrontend-p13-094",
-        "repo-frontend-p2-136"
+        "repo-frontend-p2-136",
+        "repo-plantsfrontend-p14-113",
+        "repo-plantsfrontend-p14-114",
+        "repo-plantsfrontend-p14-122"
       ],
       "status": "out-of-scope",
       "delta": "exists",
-      "deltaNote": "repo-plantsfrontend-p13-094 records that the shared kit is two macros and otherwise wiring, p13-085 the table-cell component rendering, p13-072 that paging holds no page size and p13-061 the per-page overview link and token.",
+      "deltaNote": "repo-plantsfrontend-p13-094 records that the shared kit is two macros and otherwise wiring, p13-085 the table-cell component rendering, p13-072 that paging holds no page size, p13-061 the per-page overview link and token, p14-113 and p14-114 how set routes are wrapped and listed, and p14-122 that the pages rendering the sign-in failure, error-page and notification-action copy sit outside the shared folder.",
       "conflicts": []
     },
     {
@@ -1711,7 +1733,6 @@
         "repo-frontend-p2-077",
         "repo-plantsfrontend-p13-018",
         "repo-plantsfrontend-p13-035",
-        "repo-frontend-p2-071-m1",
         "repo-frontend-p2-157",
         "repo-insfrontend-p1-022",
         "repo-insfrontend-p1-053",
@@ -1726,11 +1747,12 @@
         "repo-insfrontend-p1-076",
         "repo-insfrontend-p1-077",
         "repo-insfrontend-p1-078",
-        "repo-insfrontend-p1-079"
+        "repo-insfrontend-p1-079",
+        "repo-frontend-p2-077-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-071-m1, p2-072 to p2-077 and p2-157 give the banner on animals, its states, colours, screen-reader prefix, where it is left off, its switch and its Welsh copy; repo-plantsfrontend-p13-018 and p13-035 put it between the phase banner and the Back link on plants; repo-insfrontend-p1-022, p1-053 and p1-068 to p1-079 give the same banner on the INS frontend, its sign-in pages at Exploring.",
+      "deltaNote": "repo-frontend-p2-072 to p2-077, p2-077-m1 and p2-157 give the banner on animals, its states, colours, screen-reader prefix, where it is left off, its switch and its machine-draft Welsh copy; repo-plantsfrontend-p13-018 and p13-035 put it between the phase banner and the Back link on plants; repo-insfrontend-p1-022, p1-053 and p1-068 to p1-079 give the same banner on the INS frontend, its sign-in pages at Exploring.",
       "conflicts": []
     },
     {
@@ -1755,11 +1777,11 @@
         "repo-frontend-p2-023",
         "repo-frontend-p2-026",
         "repo-plantsfrontend-p13-101",
-        "repo-insfrontend-p1-027-m1"
+        "repo-insfrontend-p1-029-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-plantsfrontend-p13-101 gives the order on plants, repo-insfrontend-p1-027-m1 the recoverable banner above the journey strip on INS, and repo-frontend-p2-021, p2-022 and p2-023 the same three banners and strip on animals, with the green success banner in repo-frontend-p2-026.",
+      "deltaNote": "repo-plantsfrontend-p13-101 gives the order on plants, repo-insfrontend-p1-029-m1 the recoverable banner above the journey strip on INS, and repo-frontend-p2-021, p2-022 and p2-023 the same three banners and strip on animals, with the green success banner in repo-frontend-p2-026.",
       "conflicts": []
     },
     {
@@ -1778,12 +1800,11 @@
         "repo-plantsfrontend-p13-096",
         "repo-plantsfrontend-p13-098",
         "repo-plantsfrontend-p13-099",
-        "repo-plantsfrontend-p13-075-m1",
         "repo-insfrontend-p1-149"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-050, p2-154, p2-155, p2-057 and p2-059 and repo-plantsfrontend-p13-064, p13-096, p13-098, p13-099, p13-075, p13-075-m1 and p13-079 log each case once; the animals frontend logs the recoverable fallback at info (repo-frontend-p2-154) and plants at warning (repo-plantsfrontend-p13-064), a level no user sees. The INS frontend logs a failed service call once (repo-insfrontend-p1-149).",
+      "deltaNote": "repo-frontend-p2-050, p2-154, p2-155, p2-057 and p2-059 and repo-plantsfrontend-p13-064, p13-096, p13-098, p13-099, p13-075 and p13-079 log each case once; the animals frontend logs the recoverable fallback at info (repo-frontend-p2-154) and plants at warning (repo-plantsfrontend-p13-064), a level no user sees. The INS frontend logs a failed service call once (repo-insfrontend-p1-149).",
       "conflicts": []
     },
     {
@@ -1921,7 +1942,7 @@
     },
     {
       "id": "req-2560",
-      "statement": "The shared search box, the submitted search, the multi-select search, the transporter filter, the country dialling prefix and the page-specific styling of lists, totals and icon buttons are weighed where the pages that use them are weighed, not with the shared chrome: the autocomplete over a native select with its options, its matching that ignores capitals, accents and surrounding spaces, its bold matched letters, its square blue magnifier hidden from assistive technology, its room for that button, its assistive hint and Welsh announcements, its typography, focus and error borders and its pinned upstream licence; the submitted search's text box with its icon-only submit button, its term shown back, its lack of a clear control and its working without JavaScript; the multi-select search's ticked results, its server-rendered matching, its refresh timing, queueing, kept ticks, focus handling and announcements, its fall back to a plain form post and recovery through browser history, its no-JavaScript update button, its hidden clear cross and its bordered result list with chips and Clear all; the seven long-list fields of the live-animals journey and how each is proven, with and without JavaScript, at phone width and against a real GOV.UK input; the transporter list's in-page filter with its announcements; the prefix that changes with the country; the live region announced a moment after a page loads; and the notification list's filter panel, toolbar, sort row, Previous and Next control and its hover underline, the commodity totals panel, the service's icon button styling, a task row's status staying on one line while a long hint wraps, a table cell holding an unbroken reference breaking rather than widening the table, and the red bar down a summary card with answers still outstanding.",
+      "statement": "The shared search box, the submitted search, the multi-select search, the transporter filter, the country dialling prefix and the page-specific styling of lists, totals and icon buttons are weighed where the pages that use them are weighed, not with the shared chrome: the autocomplete over a native select with its options, its matching that ignores capitals, accents and surrounding spaces, its clearing the choice when the text left in the box matches no entry exactly, its bold matched letters, its square blue magnifier hidden from assistive technology and skipped by Tab, its room for that button, its assistive hint and machine-draft Welsh announcements, its typography, focus and error borders and its pinned upstream licence; the submitted search's text box with its icon-only submit button, its width the page sets, its inline error the page passes in, its term shown back, its lack of a clear control and its working without JavaScript; the multi-select search, first used by the commodity search page, with its ticked results, its server-rendered matching, its results route keeping the rows it offered so a save can check each choice against them, its screen-reader words built by the page, its refresh timing, queueing, kept ticks, focus handling and announcements, its fall back to a plain form post and recovery through browser history, its no-JavaScript update button, its hidden clear cross and its bordered result list with chips and Clear all; the seven long-list fields of the live-animals journey and how each is proven, with and without JavaScript, at phone width and against a real GOV.UK input; the transporter list's in-page filter with its row matching, bold matched letters and announcements; the region code prefix that changes with the country; the live region announced a moment after a page loads; and the notification list's filter panel, toolbar, sort row, Previous and Next control and its hover underline, the commodity totals panel, the service's icon button styling, a task row's status staying on one line while a long hint wraps, a table cell holding an unbroken reference breaking rather than widening the table, and the red bar down a summary card with answers still outstanding.",
       "why": "Each of these is one page's own control or one page's own styling, and the pages' areas weigh them against the target design, the owner's ruling that a search box uses the accessible autocomplete with the reference list's own entries, and the rule that the version without JavaScript is built first.",
       "claims": [
         "repo-frontend-p2-078",
@@ -1955,7 +1976,6 @@
         "repo-frontend-p2-106",
         "repo-frontend-p2-107",
         "repo-frontend-p2-108",
-        "repo-frontend-p2-109",
         "repo-frontend-p2-110",
         "repo-frontend-p2-117",
         "repo-frontend-p2-119",
@@ -1993,11 +2013,23 @@
         "repo-frontend-p2-175",
         "repo-frontend-p2-177",
         "repo-frontend-p2-178",
-        "repo-frontend-p2-089-m1"
+        "repo-frontend-p2-089-m1",
+        "repo-frontend-p2-109-m1",
+        "repo-frontend-p2-165",
+        "repo-frontend-p2-181",
+        "repo-frontend-p2-182",
+        "repo-frontend-p2-183",
+        "repo-frontend-p2-184",
+        "repo-frontend-p2-185",
+        "repo-frontend-p2-161-m1",
+        "repo-frontend-p2-090-m1",
+        "repo-tests-p1-213",
+        "repo-tests-p1-214",
+        "repo-tests-p1-215"
       ],
       "status": "out-of-scope",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-078 to p2-110, p2-138 to p2-150, p2-159 to p2-164, p2-168 to p2-175 and p2-089-m1 record the search controls and their proof as they stand, and p2-117 to p2-123, p2-177 and p2-178 the page-specific styling.",
+      "deltaNote": "repo-frontend-p2-078 to p2-108, p2-109-m1, p2-110, p2-138 to p2-150, p2-159 to p2-164, p2-161-m1, p2-165, p2-168 to p2-175, p2-181 to p2-185, p2-089-m1 and p2-090-m1 and repo-tests-p1-213 to p1-215 record the search controls and their proof as they stand, and p2-117 to p2-123, p2-177 and p2-178 the page-specific styling.",
       "conflicts": []
     },
     {
@@ -2008,12 +2040,11 @@
         "repo-frontend-p2-114",
         "repo-frontend-p2-115",
         "repo-frontend-p2-116",
-        "ruling-interaction-designer-2026-11-09-p1-040",
-        "repo-frontend-p2-115-m1"
+        "ruling-interaction-designer-2026-11-09-p1-040"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-frontend-p2-114 to p2-116 and p2-115-m1 describe the field and its picker, and the interaction designer keeps that picker as the one every date already uses (ruling-interaction-designer-2026-11-09-p1-040).",
+      "deltaNote": "repo-frontend-p2-114 to p2-116 describe the field and its picker, and the interaction designer keeps that picker as the one every date already uses (ruling-interaction-designer-2026-11-09-p1-040).",
       "conflicts": []
     },
     {
@@ -2086,7 +2117,7 @@
     },
     {
       "id": "req-2947",
-      "statement": "On the INS frontend a list page reads its page number from the address, treating a missing, non-numeric or below-1 value as page 1 and a page beyond the last as the last page. A results line gives the range shown and the total, and is left out when there are no items. A list of one page or fewer shows no pagination; otherwise Previous shows except on the first page and Next except on the last, with the first page, the pages either side of the current one, the current page and the last page numbered, the current page marked and an ellipsis wherever numbers are skipped. The helper sets no page size: each list passes its own.",
+      "statement": "On the INS frontend a list page reads its page number from the address, treating a missing, non-numeric or below-1 value as page 1 and a page beyond the last as the last page, which the pagination then marks as current. A results line gives the range shown and the total, and is left out when there are no items. A list of one page or fewer shows no pagination; otherwise Previous shows except on the first page and Next except on the last, with the first page, the pages either side of the current one, the current page and the last page numbered, the current page marked and an ellipsis wherever numbers are skipped. The helper sets no page size: each list passes its own.",
       "why": "The INS address book pages, and the owner keeps pagination on every list of an organisation's addresses.",
       "claims": [
         "repo-insfrontend-p1-115",
@@ -2096,16 +2127,17 @@
         "repo-insfrontend-p1-119",
         "repo-insfrontend-p1-120",
         "repo-insfrontend-p1-121",
-        "ruling-ian-2026-11-25-p1-002"
+        "ruling-ian-2026-11-25-p1-002",
+        "repo-insfrontend-p1-185"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p1-115 to p1-121 give the INS list-page rules as they stand; each list's own page size is weighed where that list is weighed.",
+      "deltaNote": "repo-insfrontend-p1-115 to p1-121 and p1-185 give the INS list-page rules as they stand; each list's own page size is weighed where that list is weighed.",
       "conflicts": []
     },
     {
       "id": "req-2948",
-      "statement": "The INS frontend's hidden Defra ID test pages are not changed by this programme: the sign-in page with its 'Sign in with Defra ID' start button, the signed-in page listing the ID token's and access token's claims and the token response, and the signed-out page. They are English-only internal pages linked from nowhere in the service, served only when the Defra ID discovery settings are configured and discovery succeeds, and they never change the service's own signed-in identity.",
+      "statement": "The INS frontend's hidden Defra ID test pages are not changed by this programme: the sign-in page with its 'Sign in with Defra ID' start button, the signed-in page listing the ID token's and access token's claims and the token response, and the signed-out page, at '/auth/idm/sign-in', '/auth/idm/go-to-defra-id', '/auth/callback', '/auth/idm/signed-in' and '/auth/signed-out'. They are English-only internal pages linked from nowhere in the service, served only when the Defra ID discovery settings are configured and discovery succeeds, they send their calls to Defra ID through the platform's outbound proxy where one is set, and they never change the service's own signed-in identity.",
       "why": "These are internal diagnostic pages for checking the real Defra ID in CDP dev, not pages a trader sees, so the design has nothing to say about them.",
       "claims": [
         "repo-insfrontend-p1-087",
@@ -2115,8 +2147,9 @@
         "repo-insfrontend-p1-091",
         "repo-insfrontend-p1-092",
         "repo-insfrontend-p1-093",
-        "repo-insfrontend-p1-093-m1",
-        "repo-insfrontend-p1-094"
+        "repo-insfrontend-p1-094",
+        "repo-insfrontend-p1-174",
+        "repo-insfrontend-p1-174-m1"
       ],
       "status": "out-of-scope",
       "delta": "exists",
@@ -2130,11 +2163,24 @@
       "claims": [
         "repo-insfrontend-p1-100",
         "repo-insfrontend-p1-171",
-        "repo-insfrontend-p1-172"
+        "repo-insfrontend-p1-172",
+        "repo-insfrontend-p1-184"
       ],
       "status": "out-of-scope",
       "delta": "exists",
       "deltaNote": "",
+      "conflicts": []
+    },
+    {
+      "id": "req-layout-and-sign-in-001",
+      "statement": "The address book's rules for a transporter record are weighed with the transporter pages, not with the shared chrome: a commercial transporter needs an approval number and a Northern Ireland country, a private transporter takes no approval number, and the transporters stub refuses the same.",
+      "why": "These are the transporter records' own validation, which the transporters part weighs against the transporter management ruling; the INS frontend documents them, but they are neither page chrome nor sign-in.",
+      "claims": [
+        "repo-insfrontend-p1-180"
+      ],
+      "status": "out-of-scope",
+      "delta": "exists",
+      "deltaNote": "repo-insfrontend-p1-180 records the address book and stub refusing each case today.",
       "conflicts": []
     }
   ],
@@ -2284,7 +2330,7 @@
     },
     {
       "id": "c-216",
-      "about": "Whether service pages show the signed-in user's email and Home and About links, as the tests repo's INS page object describes.",
+      "about": "Whether service pages show the signed-in user's email and a 'Sign out' link, which the earlier parity programme recorded the end-to-end tests still looking for.",
       "positions": [
         {
           "source": "repo:insfrontend",
@@ -2302,11 +2348,6 @@
           "claim": "repo-plantsfrontend-p13-012"
         },
         {
-          "source": "repo:tests",
-          "says": "Every INS page carries Home, About, Address book and Dashboard links, the signed-in user's email and a Log out link.",
-          "claim": "repo-tests-p14-088"
-        },
-        {
           "source": "document:dr1-parity-backlog",
           "says": "Open: the end-to-end tests still look for a 'Sign out' link and the signed-in email on the notification dashboard, and the action was to point sign-out at 'Log out' and delete the test that displays the signed-in user.",
           "claim": "document-dr1-parity-backlog-p1-040"
@@ -2315,13 +2356,15 @@
           "source": "document:dr1-parity-backlog",
           "says": "The signed-in identity strip was removed, so the service no longer shows the signed-in user's email or display name, matching the design, which shows no signed-in identity.",
           "claim": "document-dr1-parity-backlog-p1-037"
+        },
+        {
+          "source": "repo:tests",
+          "says": "The signed-in user's email address is not shown on the dashboard.",
+          "claim": "repo-tests-p6-074"
         }
       ],
       "resolution": "precedence",
-      "outcome": "No page shows the signed-in identity, and the INS navigation holds Dashboard, Address book, Manage account and Log out with no Home or About (req-1702, req-2118). The frontends outrank the tests repo: the INS and plants layouts show no name or email, the end-to-end traces show none (trace-e2e-p1-040) and the tests repo's own dashboard spec asserts no email (repo-tests-p6-074). The INS page object's description is stale and no spec in this area asserts it, so it is set aside; its locators can go whenever the tests repo is next touched. The open item that the suite still looked for a 'Sign out' link and the email is answered by the same outcome.",
-      "overruled": [
-        "repo-tests-p14-088"
-      ]
+      "outcome": "No page shows the signed-in identity, and the INS navigation holds Dashboard, Address book, Manage account and Log out with no Home or About (req-1702, req-2118). The INS and plants layouts show no name or email, the end-to-end traces show none (trace-e2e-p1-040) and the tests repo's own dashboard spec asserts no email (repo-tests-p6-074). That answers the earlier parity programme's open item that the suite still looked for a 'Sign out' link and the email, whose own action was to point sign-out at 'Log out' and drop the identity test. The tests repo's stale INS page object that described an email and Home and About links is no longer in this area's working set, so nothing is overruled."
     },
     {
       "id": "c-311",

@@ -95,7 +95,8 @@
       "req-2343",
       "req-2344",
       "req-2766",
-      "req-2767"
+      "req-2767",
+      "req-2986"
     ],
     "conflicts": [
       "c-145",
@@ -121,7 +122,7 @@
       "c-494"
     ]
   },
-  "total": 1749,
+  "total": 1751,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -15283,6 +15284,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-insfrontend-p2-051",
+          "statement": "The dashboard loads the countries reference list on every visit, to show country names in the origin column.",
+          "kind": "integration",
+          "ref": "src/server/app/features/dashboard/controller.js:91",
+          "quote": "const countries = await getCountries()",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-insfrontend-p2-052",
           "statement": "The dashboard lists notifications for the signed-in user's organisation only, from the INS backend's read model.",
           "kind": "integration",
@@ -15562,69 +15572,110 @@
           "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p2-048-m1",
-          "statement": "When the INS backend answers the notification list with an error status, or cannot be reached, the dashboard renders its outage view: a 500 status, the shared recoverable-error banner and no list. The INS backend client throws a plain error rather than a Boom error, so the dashboard's catch handles it.",
+          "id": "repo-insfrontend-p2-082",
+          "statement": "Searching or changing the sort always returns to page 1: neither the search form nor the sort form carries the current page.",
           "kind": "behaviour",
-          "ref": "src/server/app/lib/http-client.js:15-26; src/server/app/features/dashboard/controller.js:112-124",
-          "quote": "const error = new Error(errorMessageFromBody(body, response))\n  error.status = response.status",
+          "ref": "src/server/app/features/dashboard/template.njk:16-17,35-36",
+          "quote": "<input type=\"hidden\" name=\"sort\" value=\"{{ sort }}\" />",
+          "confidence": "inferred",
+          "note": "Each form carries only the other control's value as a hidden field; there is no hidden page field, so the controller's parsePage reads page 1.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p2-083",
+          "statement": "In stub mode every organisation, other than one whose id ends in '-empty', sees the same four seeded notifications.",
+          "kind": "rule",
+          "ref": "src/server/app/services/ins-backend/stub.js:56-57",
+          "quote": "const seedNotificationsFor = (organisationId) =>\n  isEmptySeedOrganisation(organisationId) ? [] : NOTIFICATIONS",
           "confidence": "verbatim",
+          "note": "mechanism: stub seeding by organisation id; the stub does no other organisation scoping",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p2-084",
+          "statement": "The stub's paged response also carries numberOfElements, and reports at least one page even when it has no notifications. The dashboard reads neither.",
+          "kind": "data",
+          "ref": "src/server/app/services/ins-backend/stub.js:75,79-86",
+          "quote": "const totalPages = Math.max(1, Math.ceil(totalElements / pageSize))",
+          "confidence": "verbatim",
+          "note": "mechanism: stub response shape; numberOfElements is not used by the controller's paginationOf",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p2-085",
+          "statement": "In the stub, only the SUBMITTED notification has a commodity ('Cattle'); the DRAFT and AMEND ones have none, so their commodity cell is blank.",
+          "kind": "data",
+          "ref": "src/server/app/services/ins-backend/stub.js:11,22,32",
+          "quote": "commodity: null,",
+          "confidence": "verbatim",
+          "note": "Demo fixtures for the stub.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p2-086",
+          "statement": "The fit tests recognise the dashboard by its URL '/' and a level-one heading 'Dashboard', and search by filling the field labelled 'Search by notification reference' and pressing 'Search'.",
+          "kind": "behaviour",
+          "ref": "src/server/app/features/dashboard/fit/dashboard.js:5-18",
+          "quote": "await dashboardSearchField(page).fill(referenceNumber)\n  await page.getByRole('button', { name: 'Search' }).click()",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-insfrontend-p2-048-m1",
+          "statement": "When the INS backend answers the notification list with an error status, or the call fails on the network, the dashboard still renders with status 500, no table, no results label and no pagination, and shows the shared recoverable-error banner; the failure is logged as 'Failed to load dashboard'.",
+          "kind": "behaviour",
+          "ref": "src/server/app/lib/http-client.js:15-26; src/server/app/features/dashboard/controller.js:112-125",
+          "quote": "const error = new Error(errorMessageFromBody(body, response))\n  error.status = response.status",
+          "confidence": "inferred",
+          "note": "throwOnError raises a plain Error, not a Boom, so the controller's non-Boom branch handles it.",
           "origin": "missed"
         },
         {
           "id": "repo-insfrontend-p2-049-m1",
-          "statement": "When the countries reference data cannot be loaded, the dashboard does not show its outage banner. The countries service raises a 'Reference data unavailable' service-unavailable (503) error, which the dashboard passes on to the app's error pages.",
+          "statement": "When the countries reference data cannot be loaded, the dashboard does not show its recoverable-error view: the 'Reference data unavailable' 503 is passed on and the shared error page is shown.",
           "kind": "behaviour",
-          "ref": "src/server/app/services/countries/index.js:13-20; src/server/app/features/dashboard/controller.js:113-115",
+          "ref": "src/server/app/services/countries/index.js:16-20; src/server/app/features/dashboard/controller.js:91,113-115",
           "quote": "throw Boom.serverUnavailable('Reference data unavailable', {",
-          "confidence": "verbatim",
+          "confidence": "inferred",
+          "note": "getCountries runs before listNotifications, so a countries outage stops the list being asked for at all.",
           "origin": "missed"
         },
         {
           "id": "repo-insfrontend-p2-053-m1",
-          "statement": "When the signed-in session has no organisation, the dashboard shows its outage view (500 and the recoverable-error banner) rather than an error page. The refusal is a plain error thrown inside the dashboard's try block, so its catch handles it.",
+          "statement": "A signed-in session with no organisation sees the dashboard's recoverable-error view with status 500, not a sign-in or permission page, because the refusal is a plain error the dashboard catches.",
           "kind": "behaviour",
-          "ref": "src/server/common/helpers/organisation-scoped-headers.js:13-17; src/server/app/features/dashboard/controller.js:90-124",
+          "ref": "src/server/common/helpers/organisation-scoped-headers.js:13-17; src/server/app/features/dashboard/controller.js:112-124",
           "quote": "if (!organisationId) {\n    throw new Error(message)\n  }",
           "confidence": "inferred",
-          "note": "Inferred from the code path: refuseWithoutOrganisation throws an Error, not a Boom error, and listNotifications is called inside the try that renders the outage view.",
           "origin": "missed"
         },
         {
           "id": "repo-insfrontend-p2-055-m1",
-          "statement": "The organisation is sent to the INS backend in a 'Trade-Imports-Organisation-Id' request header, beside a JSON content type and the request's trace id header.",
+          "statement": "The notification list request sends the organisation in the 'Trade-Imports-Organisation-Id' header, a JSON content type and the current trace id in the configured tracing header.",
           "kind": "integration",
-          "ref": "src/server/common/helpers/organisation-scoped-headers.js:5,19-23",
-          "quote": "export const ORGANISATION_ID_HEADER = 'Trade-Imports-Organisation-Id'",
+          "ref": "src/server/common/helpers/organisation-scoped-headers.js:5,19-23; src/server/app/docs/services.md:128-129",
+          "quote": "'Content-Type': 'application/json',\n  [ORGANISATION_ID_HEADER]: organisationId,\n  [config.get('tracing.header')]: getTraceId() ?? ''",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-insfrontend-p2-036-m1",
-          "statement": "The arrival date's month is always an English three-letter abbreviation, with the day shown without a leading zero, even when the page is in Welsh.",
-          "kind": "copy",
-          "ref": "src/server/app/lib/validate/calendar.js:83-106",
-          "quote": "return `${day} ${monthAbbreviations[month - 1]} ${year}`",
-          "confidence": "verbatim",
-          "note": "The month list is a fixed English array in calendar.js, with no locale lookup.",
           "origin": "missed"
         },
         {
           "id": "repo-insfrontend-p2-039-m1",
-          "statement": "The reference number in a dashboard View link is URL-encoded as one path segment.",
-          "kind": "integration",
-          "ref": "src/server/common/helpers/set-base-url.js:27-28",
-          "quote": "`${buildSetBaseUrl(baseUrlConfigKey, setBase)}/notifications/${encodeURIComponent(reference)}`",
+          "statement": "The reference in a dashboard row's View link is URL-encoded as one path segment, and a trailing slash on the animals frontend base URL is dropped before the set base is added.",
+          "kind": "rule",
+          "ref": "src/server/common/helpers/set-base-url.js:14-29",
+          "quote": "return `${buildSetBaseUrl(baseUrlConfigKey, setBase)}/notifications/${encodeURIComponent(reference)}`",
           "confidence": "verbatim",
+          "note": "mechanism: builds the row link URL from the configured animals frontend base URL and the notification reference",
           "origin": "missed"
         },
         {
-          "id": "repo-insfrontend-p2-025-m1",
-          "statement": "Clear search goes back to the dashboard with no query, so it also resets the sort to the default and the page to 1.",
+          "id": "repo-insfrontend-p2-037-m1",
+          "statement": "A notification with no arrival date shows a blank arrival date cell and logs no warning.",
           "kind": "behaviour",
-          "ref": "src/server/app/features/dashboard/template.njk:57,68; controller.js:74",
-          "quote": "listHref: dashboardPath(),",
-          "confidence": "inferred",
-          "note": "Inferred: both Clear search links use listHref, which carries no sort or page.",
+          "ref": "src/server/app/features/dashboard/view-model/list.js:71-79; src/server/app/lib/validate/calendar.js:83-87",
+          "quote": "if (!formatted && arrivalDate != null) {",
+          "confidence": "verbatim",
+          "note": "mechanism: formats the backend's arrivalDate for display",
           "origin": "missed"
         }
       ]
@@ -16105,7 +16156,7 @@
           "id": "repo-tests-p14-105",
           "statement": "The other organisation's INS dashboard is reached by signing in as a second identity, Sarah Plumber (user ID 2100010102), who chooses Farms Ltd (SBI 110100102) on the organisation picker.",
           "kind": "data",
-          "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55-62, with config/users.ts:12-21 and page-objects/shared/base-page.ts:239-249",
+          "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55-62, with config/users.ts:12-21 and page-objects/shared/base-page.ts:247-257",
           "quote": "sarah: {\n    crn: '2100010102',\n    displayName: 'Sarah Plumber',\n    organisations: {\n      /** SBI for Gatwick Airport — needed when Sarah picks among multiple orgs. */\n      gatwickAirport: '110100101',\n      /** SBI for Farms Ltd, a different organisation from Andrew's Gatwick Airport. */\n      farmsLtd: '110100102',\n    },\n  },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16124,7 +16175,7 @@
           "id": "repo-tests-p14-107",
           "statement": "Seeing the dashboard as another organisation needs a fresh browser session: a session already signed in as the default user cannot switch to another identity or organisation.",
           "kind": "constraint",
-          "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55, with page-objects/shared/base-page.ts:224-237",
+          "ref": "tests/ins/e2e/features/organisation-scoped-dashboard.spec.ts:55, with page-objects/shared/base-page.ts:232-245",
           "quote": "`Already signed in with the default organisation, so cannot select SBI ${options.organisationSbi}. ` +\n          'Start cold instead: browser.newContext({ storageState: COLD_START }) for one context, or test.use({ storageState: COLD_START }) for the spec.',",
           "confidence": "verbatim",
           "note": "mechanism: the suite's own sign-in guard over its saved session; it says nothing about whether the INS lets a user switch organisation.",
@@ -16147,33 +16198,6 @@
           "quote": "{ tag: ['@cross-browser', '@ios'] },",
           "confidence": "verbatim",
           "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p14-017-m1",
-          "statement": "The INS dashboard navigation test needs the animals backend and animals frontend: its describe carries those two service tags, so a pull request to either service runs it.",
-          "kind": "constraint",
-          "ref": "tests/ins/e2e/features/notification-dashboard-navigation.spec.ts:8",
-          "quote": "test.describe('INS dashboard notification navigation', { tag: ['@animals-backend', '@animals-frontend'] }, () => {",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p14-021-m1",
-          "statement": "The INS dashboard navigation test needs the animals backend and the animals frontend running.",
-          "kind": "constraint",
-          "ref": "tests/ins/e2e/features/notification-dashboard-navigation.spec.ts:8",
-          "quote": "test.describe('INS dashboard notification navigation', { tag: ['@animals-backend', '@animals-frontend'] }, () => {",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p14-037-m1",
-          "statement": "A draft aggregated notification already has an aggregate version above zero before it is submitted.",
-          "kind": "data",
-          "ref": "tests/ins/e2e/features/aggregated-notification.spec.ts:62",
-          "quote": "expect(draftDoc.aggregateVersion).toBeGreaterThan(0);",
-          "confidence": "verbatim",
-          "origin": "missed"
         }
       ]
     },

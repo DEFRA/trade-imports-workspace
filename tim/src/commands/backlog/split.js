@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
 import { checkBacklog } from '../../backlog/shape.js'
@@ -13,10 +12,14 @@ import {
   indexWithRowsMovedBack,
   planMoveRowsBack
 } from '../../backlog/move-rows-back.js'
+import { planCloseSplitOff } from '../../backlog/close-split-off.js'
+import {
+  programmeWorkareasOf,
+  readIndex,
+  themesIndexPathOf
+} from '../../backlog/programme-workareas.js'
 import { splitOffOf } from '../../backlog/split-off.js'
 import {
-  THEMES_FOLDER,
-  THEMES_INDEX,
   defaultBranchPrefix,
   planRelink,
   planSplit,
@@ -60,6 +63,18 @@ const splitOptsSchema = z.object({
   write: z.boolean().optional().default(false),
   relink: z.boolean().optional().default(false),
   theme: z.array(themeIdSchema).optional().default([]),
+  close: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(
+          /^[a-z0-9]+(-[a-z0-9]+)*$/,
+          '--close must be a theme id: lower-case words joined by hyphens, such as origin-pages.'
+        )
+    )
+    .optional()
+    .default([]),
   branchPrefix: z
     .string()
     .trim()
@@ -121,7 +136,32 @@ const refuseMixedBackFrom = (parsed) => {
   }
 }
 
+const refuseMixedClose = (parsed) => {
+  const others = [
+    ['--theme', parsed.theme.length > 0],
+    ['--relink', parsed.relink],
+    ['--branch-prefix', parsed.branchPrefix !== undefined],
+    ['--rows', parsed.rows.length > 0],
+    ['--to', parsed.to !== undefined],
+    ['--branch', parsed.branch !== undefined],
+    ['--title', parsed.title !== undefined],
+    ['--back-from', parsed.backFrom !== undefined]
+  ]
+    .filter(([, given]) => given)
+    .map(([flag]) => flag)
+  if (others.length) {
+    throw new TimError(
+      'USAGE',
+      `Give --close without ${others.join(' or ')}. It only closes themes split off early whose branches have merged.`
+    )
+  }
+}
+
 const refuseMixedModes = (parsed) => {
+  if (parsed.close.length) {
+    refuseMixedClose(parsed)
+    return
+  }
   if (parsed.backFrom !== undefined) {
     refuseMixedBackFrom(parsed)
     return
@@ -166,7 +206,7 @@ const splitRowIds = (values) =>
  * Validate `tim backlog split`'s options before the backlog is read.
  *
  * @param {object} opts
- * @returns {{write: boolean, relink: boolean, theme: string[], branchPrefix: string|undefined, rows: string[], to: string|undefined, branch: string|undefined, title: string|undefined, backFrom: string|undefined}}
+ * @returns {{write: boolean, relink: boolean, theme: string[], close: string[], branchPrefix: string|undefined, rows: string[], to: string|undefined, branch: string|undefined, title: string|undefined, backFrom: string|undefined}}
  * @throws {TimError} USAGE
  */
 export const parseSplitOpts = (opts) => {
@@ -174,6 +214,7 @@ export const parseSplitOpts = (opts) => {
     write: opts.write,
     relink: opts.relink,
     theme: opts.theme,
+    close: opts.close,
     branchPrefix: opts.branchPrefix,
     rows: splitRowIds(opts.rows),
     to: opts.to,
@@ -185,6 +226,7 @@ export const parseSplitOpts = (opts) => {
   return {
     ...parsed,
     theme: [...new Set(parsed.theme)],
+    close: [...new Set(parsed.close)],
     rows: [...new Set(parsed.rows)]
   }
 }
@@ -215,15 +257,6 @@ const requireThemedParent = (backlog, workarea) => {
   }
 }
 
-const readIndex = (path) => (existsSync(path) ? readJsonFile(path) : null)
-
-const themesIndexPathOf = (workspaceRoot, parentWorkarea) =>
-  join(
-    workareaDirFor(workspaceRoot, parentWorkarea),
-    THEMES_FOLDER,
-    THEMES_INDEX
-  )
-
 const splitProblems = ({ splits, schema, readWorkareaBacklog }) =>
   splits.flatMap((split) =>
     checkBacklog(split.backlog, schema, { readWorkareaBacklog }).problems.map(
@@ -239,22 +272,74 @@ const overlayReader = ({ splits, workarea, backlog, readFromDisk }) => {
   return (other) => planned.get(other) ?? readFromDisk(other)
 }
 
-const fingerprintsIn = (workspaceRoot, workarea) => {
+const requirementsIn = (workspaceRoot, workarea) => {
   const read = readJsonLenient(
     distilLayout(workareaDirFor(workspaceRoot, workarea)).requirements
   )
   if (!read.exists || read.error) return null
-  const requirements = Array.isArray(read.value?.requirements)
-    ? read.value.requirements
-    : []
+  return (
+    Array.isArray(read.value?.requirements) ? read.value.requirements : []
+  ).filter((requirement) => typeof requirement?.id === 'string')
+}
+
+const fingerprintsIn = (workspaceRoot, workarea) => {
+  const requirements = requirementsIn(workspaceRoot, workarea)
+  if (!requirements) return null
   return Object.fromEntries(
-    requirements
-      .filter((requirement) => typeof requirement?.id === 'string')
-      .map((requirement) => [
-        requirement.id,
-        requirementFingerprintOf(requirement)
-      ])
+    requirements.map((requirement) => [
+      requirement.id,
+      requirementFingerprintOf(requirement)
+    ])
   )
+}
+
+const requirementsByIdIn = (workspaceRoot, workarea) => {
+  const requirements = requirementsIn(workspaceRoot, workarea)
+  if (!requirements) {
+    throw new TimError(
+      'USAGE',
+      `Can't read distil/requirements.json in ${workarea}, so nothing shows which requirements changed since the split. Distil the workarea first.`
+    )
+  }
+  return new Map(
+    requirements.map((requirement) => [requirement.id, requirement])
+  )
+}
+
+const runClose = ({
+  workspaceRoot,
+  workarea,
+  path,
+  schema,
+  backlog,
+  readFromDisk,
+  options,
+  now
+}) => {
+  const plan = planCloseSplitOff({
+    backlog,
+    themeIds: options.close,
+    readWorkareaBacklog: readFromDisk,
+    requirementsById: requirementsByIdIn(workspaceRoot, workarea),
+    closedOn: now().toISOString().slice(0, 10)
+  })
+  const problems = checkBacklog(plan.backlog, schema, {
+    readWorkareaBacklog: (other) =>
+      other === workarea ? plan.backlog : readFromDisk(other)
+  }).problems
+  if (problems.length) {
+    throw refuse(problems, `in the backlog ${path} would keep`)
+  }
+  const changedPaths = plannedFiles(
+    [{ path, value: plan.backlog }],
+    options.write
+  )
+  return {
+    path,
+    written: options.write,
+    changed: changedPaths.has(path),
+    closed: plan.closed
+  }
 }
 
 const plannedFiles = (files, write) => {
@@ -401,22 +486,6 @@ const requireSplitBacklog = (backlog, workarea) => {
   )
 }
 
-const textsIn = (list) =>
-  Array.isArray(list)
-    ? list.filter((value) => typeof value === 'string' && value.trim())
-    : []
-
-const programmeWorkareas = (parentWorkarea, parentBacklog, index) => [
-  parentWorkarea,
-  ...textsIn((index?.themes ?? []).map((entry) => entry?.workarea)),
-  ...splitOffOf(parentBacklog).map((pointer) => pointer.workarea),
-  ...(Array.isArray(parentBacklog?.themes)
-    ? parentBacklog.themes
-        .filter((theme) => typeof theme?.id === 'string')
-        .map((theme) => themeWorkareaOf(parentWorkarea, theme.id))
-    : [])
-]
-
 const defaultMovedTitle = (backlog, branch) =>
   `Rows moved out of theme "${backlog.theme}" to build on ${branch}`
 
@@ -450,7 +519,7 @@ const runMoveRows = ({
     toTheme: options.to,
     branch,
     readWorkareaBacklog: readFromDisk,
-    otherWorkareas: programmeWorkareas(
+    otherWorkareas: programmeWorkareasOf(
       parentWorkarea,
       readFromDisk(parentWorkarea),
       index
@@ -539,7 +608,7 @@ const runMoveRowsBack = ({
     rowIds: options.rows,
     fromTheme: options.backFrom,
     readWorkareaBacklog: readFromDisk,
-    otherWorkareas: programmeWorkareas(
+    otherWorkareas: programmeWorkareasOf(
       parentWorkarea,
       readFromDisk(parentWorkarea),
       index
@@ -634,13 +703,18 @@ const runMoveRowsBack = ({
  * themes index updates both row counts, and a theme left with no rows leaves
  * the landing order.
  *
+ * With `close`, given a themed backlog, closes those themes split off early,
+ * whose branches have merged ({@link planCloseSplitOff}): each pointer gets
+ * `closed`, loses `pickUp`, and lets go of every requirement changed since
+ * the split or no longer to build.
+ *
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {string} args.workarea
- * @param {{write: boolean, relink: boolean, theme: string[], branchPrefix: string|undefined, rows?: string[], to?: string, branch?: string, title?: string, backFrom?: string}} args.options
- * @param {() => Date} [args.now] - The clock a split-off or moved-out pointer's time is read from
+ * @param {{write: boolean, relink: boolean, theme: string[], close?: string[], branchPrefix: string|undefined, rows?: string[], to?: string, branch?: string, title?: string, backFrom?: string}} args.options
+ * @param {() => Date} [args.now] - The clock a split-off, moved-out or closed pointer's time is read from
  * @returns {object} What was, or would be, written
- * @throws {TimError} USAGE when the backlog has no themes or is itself a split, a theme cannot be split off, or rows cannot be moved; LINT when it, or a split, is out of shape
+ * @throws {TimError} USAGE when the backlog has no themes or is itself a split, a theme cannot be split off or closed, or rows cannot be moved; LINT when it, or a split, is out of shape
  */
 export const runSplit = ({
   workspaceRoot,
@@ -678,6 +752,18 @@ export const runSplit = ({
     })
   }
   requireThemedParent(backlog, workarea)
+  if (options.close?.length) {
+    return runClose({
+      workspaceRoot,
+      workarea,
+      path,
+      schema,
+      backlog,
+      readFromDisk,
+      options,
+      now
+    })
+  }
   if (options.relink) {
     return runRelink({
       workspaceRoot,
@@ -954,7 +1040,27 @@ const renderMoveRowsBack = (result) =>
     )
   ].join('\n')
 
+const describeClosed = (theme) =>
+  [
+    `Theme "${theme.theme}" (${theme.branch}) is closed on ${theme.closed}: it takes no new work.`,
+    theme.released.length
+      ? `  It lets go of ${theme.released.join(', ')}.`
+      : '  It lets go of nothing: every requirement it holds is as it was split off.',
+    ...(theme.toBuild.length
+      ? [
+          `  Still to build, so the next re-distil gives each a row in the main backlog: ${theme.toBuild.join(', ')}.`
+        ]
+      : [])
+  ].join('\n')
+
+const renderClose = (result) =>
+  [
+    ...result.closed.map(describeClosed),
+    writeLine([{ changed: result.changed }], result.written)
+  ].join('\n')
+
 const renderSplit = (result) => {
+  if (result.closed) return renderClose(result)
   if (result.movedBackFrom) return renderMoveRowsBack(result)
   if (result.movedTo) return renderMoveRows(result)
   if (result.rewired) return renderSplitOff(result)
@@ -968,7 +1074,7 @@ export const register = (backlog, { timVersion }) => {
   backlog
     .command('split <workarea>')
     .description(
-      "Split a themed backlog into one backlog per theme, under <workarea>/themes/<theme id>/, and write themes.json with the landing order. A dependsOn on another theme's row becomes an externalDependsOn. Checks every split backlog first. With --theme, splits only that theme off, early: its rows leave the main backlog, which keeps a pointer to them in splitOff. With --rows and --to, given a theme's split backlog, moves those rows into a new theme's backlog beside it, or into a theme's backlog that moved rows back, to build on a second machine: the old backlog keeps a pointer to them in movedOut. With --rows and --back-from, given the backlog that moved rows out, moves them back from that theme so this machine builds them: the theme they leave keeps a pointer to them in movedBack. A dry run unless given --write"
+      "Split a themed backlog into one backlog per theme, under <workarea>/themes/<theme id>/, and write themes.json with the landing order. A dependsOn on another theme's row becomes an externalDependsOn. Checks every split backlog first. With --theme, splits only that theme off, early: its rows leave the main backlog, which keeps a pointer to them in splitOff. With --rows and --to, given a theme's split backlog, moves those rows into a new theme's backlog beside it, or into a theme's backlog that moved rows back, to build on a second machine: the old backlog keeps a pointer to them in movedOut. With --rows and --back-from, given the backlog that moved rows out, moves them back from that theme so this machine builds them: the theme they leave keeps a pointer to them in movedBack. With --close, given the main backlog, closes a theme split off early once its branch has merged: its pointer takes the date, loses pickUp, and lets go of every requirement changed since the split or no longer to build, so a re-distil gives the ones still to build a row in the main backlog. A dry run unless given --write"
     )
     .addHelpText(
       'after',
@@ -983,6 +1089,10 @@ export const register = (backlog, { timVersion }) => {
         '  tim backlog split shared/my-programme/themes/origin-pages --rows inc-004,inc-007 --to origin-pages-b --branch feat/EUDPA-123-origin-pages-b --write --json\n' +
         '  tim backlog split shared/my-programme/themes/origin-pages --rows inc-004,inc-007 --back-from origin-pages-b --json\n' +
         '  tim backlog split shared/my-programme/themes/origin-pages --rows inc-004,inc-007 --back-from origin-pages-b --write --json\n' +
+        '  tim backlog split shared/my-programme --close origin-pages --json\n' +
+        '  tim backlog split shared/my-programme --close origin-pages --close documents --write --json\n' +
+        'With --close, a closed theme takes no new work: a new or changed requirement in its code gets a row in the main backlog.\n' +
+        'A theme left in "themes" may then touch its code. Run it once the theme\'s branch has merged.\n' +
         'With --back-from, each row keeps every field and its status, and goes back before the first row here that waits for it.\n' +
         'The movedOut pointer loses the rows and is dropped once empty. A theme left with no rows leaves the landing order in themes.json.\n' +
         'With --rows, a moved row stops waiting for a row left behind that is done, because the new branch is cut from the old one.\n' +
@@ -994,7 +1104,9 @@ export const register = (backlog, { timVersion }) => {
         'Exits 2 when --theme names a theme the backlog does not have, or one already split off,\n' +
         'or when --rows names a row the backlog does not have, or one that is not todo or blocked,\n' +
         "or when --to names a theme with a backlog that moved no rows back here, or --branch is not that backlog's branch,\n" +
-        'or when --back-from names a theme this backlog moved no rows to, or one of --rows did not move there.'
+        'or when --back-from names a theme this backlog moved no rows to, or one of --rows did not move there,\n' +
+        'or when --close names a theme not split off, one already closed, one whose backlog still has a todo row,\n' +
+        'or the workarea has no distil/requirements.json to compare against.'
     )
     .option('--write', 'Write the split backlogs and themes.json')
     .option(
@@ -1004,6 +1116,12 @@ export const register = (backlog, { timVersion }) => {
     .option(
       '--theme <id>',
       'Split only this theme off, early, and take it and its rows out of the main backlog. Give it more than once for more than one theme',
+      collect,
+      []
+    )
+    .option(
+      '--close <theme id>',
+      'Close this theme split off early, once its branch has merged, so it takes no new work. Give it more than once for more than one theme',
       collect,
       []
     )

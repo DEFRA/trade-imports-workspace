@@ -1,6 +1,6 @@
 {
   "source": "repo:backend",
-  "structure": "Part 3, Accompanying documents, read on branch main. Read in full: the 13 files of src/main/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/ (the Mongo records AccompanyingDocument and UploadSession with their repositories, the request bodies RegisterUploadRequest and ClaimUploadRequest, the response types AccompanyingDocumentDto, UploadSessionDto and DocumentListResponse, the enums DocumentType and ScanStatus, DocumentController with 8 endpoints and DocumentService), the 3 files of accompanyingdocument/file/ (FileStatus, UploadedFile, UploadedFileDto), the 3 files of cdp/uploader/ (CdpScanResultPayload, CdpScanResultForm with its lenient deserialiser, CdpScanResultFile) and s3/S3DocumentService.java. To answer how documents follow a notification, it also looked up the callers of DocumentService in notification/NotificationService.java (delete), notification/NotificationExpiryIndex.java (TTL index), outbox/OutboxService.java (only claimed, clean documents reach an event) and the documents bucket setting in application.yml, and checked docs/design-notes.md 'Accompanying documents and cdp-uploader' for the stated reasons. Covered: all 13 document types; every field of a document, a session and a file; the 8 endpoints (register session, get session by correlationId, claim, list, get, delete, scan-result callback, download file) with methods, paths, validation and status codes; the register, claim and scan flow with every ScanStatus and FileStatus; S3 download; document expiry and delete with the notification; and gaps on size and type limits and on copy and amend. Refs are file:line from the repo root; P stands for src/main/java/uk/gov/defra/trade/imports/animals.",
+  "structure": "Part 3, accompanying documents. Read in full at a7ff86f (P = src/main/java/uk/gov/defra/trade/imports/animals): the 13 files of P/accompanyingdocument/ (DocumentController 360 lines with 7 endpoints: register session, get session by correlationId, claim, list, get, delete, download, plus the scan-result callback as an eighth; DocumentService 239 lines; the AccompanyingDocument and UploadSession records and their repositories, DTOs and request bodies; the DocumentType and ScanStatus enums), P/accompanyingdocument/file/ (FileStatus, UploadedFile, UploadedFileDto), P/cdp/uploader/ (the scan-result payload, form and file entry) and P/s3/S3DocumentService.java (93 lines, read-only streaming from the documents bucket). Cross-checked docs/design-notes.md lines 8, 33 and 60-73 and the two callers outside the slice (NotificationService delete at line 434, OutboxService at line 84). Nothing in this slice changed since the earlier extract at e9f540c, so all 91 kept claims still hold, two with refreshed line refs (087, 089). Covered: all 13 document types with their descriptions; every field of a document, a session and a file with its validation; every endpoint with method, path, parameters, responses and refusals; the register, claim and scan-callback flow with every ScanStatus and FileStatus; S3 storage, download and the absence of any S3 delete or size and type limit; documents on notification delete, expiry, the published event, copy (gap) and amend. Six new claims (092-097) add the delete-before-scan refusal, the uploadId pattern applying to claim only, the scan callback's undocumented refusals, the S3 read failure, multi-file recording and the unchecked detected content type.",
   "claims": [
     {
       "id": "repo-backend-p3-001",
@@ -721,7 +721,7 @@
       "id": "repo-backend-p3-087",
       "statement": "When notifications are deleted, all their accompanying documents and upload sessions are deleted with them.",
       "kind": "behaviour",
-      "ref": "P/accompanyingdocument/DocumentService.java:128-137; P/notification/NotificationService.java:427-430",
+      "ref": "P/accompanyingdocument/DocumentService.java:128-137; P/notification/NotificationService.java:428,432-435",
       "quote": "notificationRepository.deleteAllByReferenceNumberIn(referenceNumbers);\n        documentService.deleteForNotificationReferenceNumbers(referenceNumbers);",
       "confidence": "verbatim"
     },
@@ -738,7 +738,7 @@
       "id": "repo-backend-p3-089",
       "statement": "Only claimed documents whose scan is COMPLETE are passed on with a notification's published event, oldest first; unclaimed, pending and rejected documents are left out.",
       "kind": "rule",
-      "ref": "P/accompanyingdocument/DocumentService.java:120-126; P/accompanyingdocument/AccompanyingDocumentRepository.java:14-16; P/outbox/OutboxService.java:83",
+      "ref": "P/accompanyingdocument/DocumentService.java:120-126; P/accompanyingdocument/AccompanyingDocumentRepository.java:14-16; P/outbox/OutboxService.java:84",
       "quote": ".findAllByNotificationReferenceNumberAndScanStatusAndClaimedIsTrueOrderByCreatedAsc(\n            notificationReferenceNumber, ScanStatus.COMPLETE);",
       "confidence": "verbatim",
       "note": "How the documents are mapped into the event is part 4's."
@@ -760,6 +760,59 @@
       "quote": "Only the `notification` content sub-object is compared with its snapshot, both through the same deep clone, so uploaded documents and the opaque fulfilments payload never count as a change.",
       "confidence": "verbatim",
       "note": "The document code itself has no amend handling; documents attach to the reference number, so they stay with a notification through amend."
+    },
+    {
+      "id": "repo-backend-p3-092",
+      "statement": "Deleting an upload whose session exists but whose document has not arrived yet (no claim and no scan result) is refused as not found with 'No accompanying document found with uploadId: <uploadId>', and the session is left in place.",
+      "kind": "behaviour",
+      "ref": "P/accompanyingdocument/DocumentService.java:104-108,139-144",
+      "quote": "AccompanyingDocument document = findByUploadId(uploadId);\n    accompanyingDocumentRepository.delete(document);\n    uploadSessionRepository.findByUploadId(uploadId).ifPresent(uploadSessionRepository::delete);",
+      "confidence": "verbatim",
+      "note": "The session is deleted only after the document is found, so a NotFoundException from findByUploadId stops before the session delete."
+    },
+    {
+      "id": "repo-backend-p3-093",
+      "statement": "Only the claim endpoint checks the uploadId path value against the 1 to 100 letters, digits, full stops, underscores or hyphens pattern; get, delete and download take any uploadId and answer 404 when no session matches.",
+      "kind": "rule",
+      "ref": "P/accompanyingdocument/DocumentController.java:160-161,224,252,303",
+      "quote": "@PathVariable\n      @Pattern(regexp = UPLOAD_SESSION_IDENTIFIER_PATTERN) String uploadId, ... public ResponseEntity<AccompanyingDocumentDto> get(\n      @PathVariable String uploadId,",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p3-094",
+      "statement": "The scan callback's documented response is 204 only: its refusals (400 for a missing correlationId, 404 for an unknown one) are not listed in its API description.",
+      "kind": "integration",
+      "ref": "P/accompanyingdocument/DocumentController.java:269-273; P/accompanyingdocument/DocumentService.java:85-87,214-221",
+      "quote": "@ApiResponse(responseCode = \"204\", description = \"Scan result processed\", content = @Content)",
+      "confidence": "inferred",
+      "note": "Inferred from the single @ApiResponse beside the BadRequestException and NotFoundException the service throws; which status each exception maps to is the exceptions package's (part 2)."
+    },
+    {
+      "id": "repo-backend-p3-095",
+      "statement": "A download whose S3 read fails is refused with an error naming the document's storage key ('Could not read document <s3Key> from S3'), and the failure is recorded against S3.",
+      "kind": "behaviour",
+      "ref": "P/s3/S3DocumentService.java:62-68",
+      "quote": "externalCallRecorder.recordFailure(S3_GET_OBJECT, s3TimeWithWaitSince(s3Time, waitStartedAt), e);\n      throw new UncheckedIOException(\"Could not read document \" + s3Key + \" from S3\", e);",
+      "confidence": "verbatim",
+      "note": "mechanism: the S3 read behind a download. The body is already streaming by then, so what the client sees is a broken download rather than a clean error status; that is inferred from StreamingResponseBody, not stated."
+    },
+    {
+      "id": "repo-backend-p3-096",
+      "statement": "A scan result records every file entry in its form section on the document, keyed internally by multipart field name, so a document can hold more than one file even though downloads serve only the first.",
+      "kind": "data",
+      "ref": "P/cdp/uploader/CdpScanResultForm.java:23,40-42; P/accompanyingdocument/DocumentService.java:223-231",
+      "quote": "for (CdpScanResultFile entry : payload.form().getFiles().values()) {\n        files.add(UploadedFile.from(entry));\n      }",
+      "confidence": "verbatim",
+      "note": "mechanism: maps cdp-uploader form entries to a document's files list."
+    },
+    {
+      "id": "repo-backend-p3-097",
+      "statement": "Nothing in the document code reads or writes the uploaded file's detectedContentType, checksum or size beyond recording them: a file whose detected content type differs from the declared one is not refused by the backend.",
+      "kind": "constraint",
+      "ref": "P/accompanyingdocument/file/UploadedFile.java:39-43; P/accompanyingdocument/DocumentService.java:223-231",
+      "quote": "@Schema(description = \"Content type detected by the virus/content scanner, may differ from contentType\")\n    String detectedContentType,",
+      "confidence": "inferred",
+      "note": "Inferred from mapUploadedFiles copying the fields with no check; the download serves the declared contentType, not the detected one."
     }
   ]
 }

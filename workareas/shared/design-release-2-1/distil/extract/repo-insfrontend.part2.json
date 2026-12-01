@@ -1,6 +1,6 @@
 {
   "source": "repo:insfrontend",
-  "structure": "Part 2, the INS home dashboard. Read in full: features/dashboard/page.js (page id and maturity), controller.js (the GET route at '/', query parsing, the calls to countries and ins-backend, the view model and the outage branch), template.njk (heading, Create new button, search form, sort form, empty, no-results, results label, clear search, table and pagination), view-model/list.js (the four sort options, query string building, row mapping, the link rule by status, arrival date formatting), copy/copy.en.js and copy/copy.cy.js (every string, English and machine-draft Welsh), fit/dashboard.js (the fit helpers), dashboard.fit.spec.js (8 tests), and services/ins-backend client.js, index.js and stub.js (the GET /notifications request, the organisation guard and the four seeded stub notifications). To check what the code does, I also looked at shared/paths.js, shared/list-page.js, the recoverable-error banner lines of shared/layout.njk and shared/kit.js, lib/validate/calendar.js's display date format, common/helpers/set-base-url.js and services/stub-seed.js. I claim only what those files do on this page. The page has no status tags, no filters other than search and sort, and no summary counts or cards. Those are recorded as gaps where the scope expects them.",
+  "structure": "Part 2, the INS home dashboard, read in full at repos/trade-imports-ins-frontend main 65ee37c: the dashboard feature folder (page.js, controller.js, template.njk, view-model/list.js, copy/copy.en.js, copy/copy.cy.js, fit/dashboard.js, dashboard.fit.spec.js) and the ins-backend service (client.js, index.js, stub.js). Shared helpers the dashboard calls (shared/list-page.js, shared/paths.js, common/helpers/organisation-scoped-headers.js, common/helpers/set-base-url.js, services/stub-seed.js) were checked only for the lines the dashboard relies on. The page is one GET route at '/': an h1, a Create new button to the notification type page, a reference search form, a sort form shown only with rows, three exclusive states (empty, no search results, table) plus an outage state, a six-column table with a View link per row, a results label and GOV.UK pagination. Covered: every copy string in English and Welsh, the ins-backend request and response shape, the stub's seed data and its search, sort, paging and deleted-hiding behaviour, and all 8 fit tests. No dashboard code changed since the earlier extract, so every earlier claim in this slice is kept under its id; five new claims add what the earlier extract left out.",
   "claims": [
     {
       "id": "repo-insfrontend-p2-001",
@@ -669,6 +669,50 @@
       "quote": "",
       "confidence": "gap",
       "note": "Read all 8 tests in the spec; none of them uses the sort select, page links, results label, Clear search or a failing backend."
+    },
+    {
+      "id": "repo-insfrontend-p2-082",
+      "statement": "Searching or changing the sort always returns to page 1: neither the search form nor the sort form carries the current page.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/dashboard/template.njk:16-17,35-36",
+      "quote": "<input type=\"hidden\" name=\"sort\" value=\"{{ sort }}\" />",
+      "confidence": "inferred",
+      "note": "Each form carries only the other control's value as a hidden field; there is no hidden page field, so the controller's parsePage reads page 1."
+    },
+    {
+      "id": "repo-insfrontend-p2-083",
+      "statement": "In stub mode every organisation, other than one whose id ends in '-empty', sees the same four seeded notifications.",
+      "kind": "rule",
+      "ref": "src/server/app/services/ins-backend/stub.js:56-57",
+      "quote": "const seedNotificationsFor = (organisationId) =>\n  isEmptySeedOrganisation(organisationId) ? [] : NOTIFICATIONS",
+      "confidence": "verbatim",
+      "note": "mechanism: stub seeding by organisation id; the stub does no other organisation scoping"
+    },
+    {
+      "id": "repo-insfrontend-p2-084",
+      "statement": "The stub's paged response also carries numberOfElements, and reports at least one page even when it has no notifications. The dashboard reads neither.",
+      "kind": "data",
+      "ref": "src/server/app/services/ins-backend/stub.js:75,79-86",
+      "quote": "const totalPages = Math.max(1, Math.ceil(totalElements / pageSize))",
+      "confidence": "verbatim",
+      "note": "mechanism: stub response shape; numberOfElements is not used by the controller's paginationOf"
+    },
+    {
+      "id": "repo-insfrontend-p2-085",
+      "statement": "In the stub, only the SUBMITTED notification has a commodity ('Cattle'); the DRAFT and AMEND ones have none, so their commodity cell is blank.",
+      "kind": "data",
+      "ref": "src/server/app/services/ins-backend/stub.js:11,22,32",
+      "quote": "commodity: null,",
+      "confidence": "verbatim",
+      "note": "Demo fixtures for the stub."
+    },
+    {
+      "id": "repo-insfrontend-p2-086",
+      "statement": "The fit tests recognise the dashboard by its URL '/' and a level-one heading 'Dashboard', and search by filling the field labelled 'Search by notification reference' and pressing 'Search'.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/dashboard/fit/dashboard.js:5-18",
+      "quote": "await dashboardSearchField(page).fill(referenceNumber)\n  await page.getByRole('button', { name: 'Search' }).click()",
+      "confidence": "verbatim"
     }
   ]
 }

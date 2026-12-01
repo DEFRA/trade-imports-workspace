@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 11 read, in full, the transport feature's port-of-entry folder (port-of-entry.controller.js, port-of-entry.njk, validate.js, arrival-window.js; the *.test.js unit tests left out as the scope says) and transit-countries folder (transit-countries.controller.js, transit-countries.njk, _added-countries-table.njk, rows.js, remove-action.js, validate.js; unit tests left out), the shared transport files page.js (all six page identities), evaluation.js (the nine answer-to-obligation bindings), means-of-transport-label.js, copy/copy.en.js and copy/copy.cy.js (only the portOfEntry and transitCountries keys claimed), and the fit files fit/arrival-transit.fit.spec.js (1,190 lines, 14 describe blocks: arrival rendering, port type-ahead, port without JavaScript, the date calendar, arrival validation, transport reference validation, arrival save and routing, save with no commodity, transit rendering and validation, transit list and limits, Save and continue order, transit without JavaScript, accessibility) and fit/test-support.js (transporter test data, claimed only as kept). To resolve what these files render it also looked up, without claiming their other contents, the section-caption files, the hub copy's row titles, shared/copy.en.js (date example, save actions, the default oneOf message), services/ports/index.js, services/countries/index.js and the openArrival, openTransit and answer* helpers in fit/live-animals-journey.js. Pages covered: arrival details at /notifications/{journeyId}/port-of-entry (arrival date with MoJ date picker and its 7-days-back to 6-months-ahead window, port of entry autocomplete, means of transport select, transport identification, transport document reference; no time-of-arrival field, recorded as a gap) and transit countries at /notifications/{journeyId}/transit-countries (one-at-a-time country autocomplete, Add country, the added-countries table with per-row Remove, the 12-country limit, refusals, scope redirects, and save). Where Continue leads from each page, the Save and return behaviour, every fit test's behaviour and the Welsh key parity are claimed. Transporter pages are left to parts 12 and 13, except the kept page.js and test-support.js claims about them.",
+  "structure": "Part 11, port of entry, arrival and transit countries. Read in full at main: features/transport/port-of-entry/ (port-of-entry.controller.js, port-of-entry.njk, arrival-window.js, validate.js; the *.test.js unit tests skipped as the partition says), features/transport/transit-countries/ (transit-countries.controller.js, transit-countries.njk, _added-countries-table.njk, rows.js, remove-action.js, validate.js; unit tests skipped), transport/page.js, evaluation.js, means-of-transport-label.js, copy/copy.en.js and copy/copy.cy.js (only the portOfEntry and transitCountries keys claimed), fit/arrival-transit.fit.spec.js (every describe block: rendering, type-ahead, no-JS, calendar, validation, transport references, save and routing, no-commodity routing, transit rendering and validation, list and limits, Save and continue order, transit no-JS, accessibility) and fit/test-support.js (transporter helpers only, which belong to parts 12 and 13). Section captions and shared save-action copy were checked in shared/copy.en.js and flow/section-captions to confirm the kept caption and button claims. Covered: the arrival details page at port-of-entry (arrival date with its window, port of entry, means of transport, transport identification, transport document reference, every validation message, save and routing) and the transit countries page (search box, Add country, added-countries table with Remove, the 12-country limit, every refusal message, scope redirects, persistence). The page asks for no arrival time, recorded as a gap.",
   "claims": [
     {
       "id": "repo-frontend-p1-039",
@@ -899,6 +899,48 @@
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js:1006-1024",
       "quote": "expect(await addedCountries(page)).toHaveLength(MAX_TRANSITED_COUNTRIES + 1)",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p11-113",
+      "statement": "Pressing Add country while 12 countries are already listed is refused with \"Select up to 12 countries\" and the country is not added.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries/transit-countries.controller.js:94-108 with transit-countries/validate.js:56-64 and copy/copy.en.js:88",
+      "quote": "if (selected.length >= MAX_TRANSITED_COUNTRIES) {\n    return TRANSIT_REFUSAL.maxCountries\n  } … maxCountries: (max) => `Select up to ${max} countries`",
+      "confidence": "verbatim",
+      "note": "Reachable only while a refusal keeps the search box on screen at the limit (see repo-frontend-p11-092); otherwise the Add button is not shown at 12."
+    },
+    {
+      "id": "repo-frontend-p11-114",
+      "statement": "After a refused Add, the search box shows the chosen country again only when that country is on the offered list; a value not on the list leaves the search box empty.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries/transit-countries.controller.js:59-61,83-84 with transit-countries.njk:31,38",
+      "quote": "const chosenLabel = offered.has(chosen)\n    ? await countries.countryDisplayLabel(chosen)\n    : '' … defaultValue: chosenLabel",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p11-115",
+      "statement": "Any submit from the transit countries page, Save as well as Add or Remove, first checks the page still applies and that the earlier answers it needs are given, and redirects to the overview or the asking page before anything is checked or saved.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries/transit-countries.controller.js:229-245",
+      "quote": "const post = async (request, h) => {\n  const current = await state.get(request, h)\n  const unopenedRedirect = redirectUnlessPageOpens(request, h, current)\n  if (unopenedRedirect) {\n    return unopenedRedirect\n  }",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p11-116",
+      "statement": "Both pages show their H1 at the GOV.UK large heading size, under the section caption.",
+      "kind": "copy",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/port-of-entry/port-of-entry.njk:12-13 and transit-countries/transit-countries.njk:11-12",
+      "quote": "{{ sectionCaption(caption) }}\n  <h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p11-117",
+      "statement": "The arrival date is saved as a date answer read from the typed d/m/yyyy text, and shown back as that text when the page is reopened.",
+      "kind": "data",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/port-of-entry/validate.js:77-87",
+      "quote": "arrivalDateAtPort: dateTextOf(answers.arrivalDateAtPort), … arrivalDateAtPort: readDateAnswer(values, 'arrivalDateAtPort')",
+      "confidence": "verbatim",
+      "note": "mechanism: converts the arrival date between the typed text and the stored date answer."
     }
   ]
 }

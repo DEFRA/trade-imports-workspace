@@ -107,7 +107,29 @@
       "req-2719",
       "req-2720",
       "req-2721",
-      "req-2722"
+      "req-2722",
+      "req-2952",
+      "req-2953",
+      "req-2954",
+      "req-2956",
+      "req-2957",
+      "req-2958",
+      "req-2959",
+      "req-2961",
+      "req-2962",
+      "req-2963",
+      "req-2964",
+      "req-2965",
+      "req-2966",
+      "req-2967",
+      "req-2968",
+      "req-2969",
+      "req-2970",
+      "req-2971",
+      "req-2972",
+      "req-2973",
+      "req-2974",
+      "req-2975"
     ],
     "conflicts": [
       "c-087",
@@ -136,7 +158,7 @@
       "c-480"
     ]
   },
-  "total": 2401,
+  "total": 2430,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -16843,6 +16865,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p14-014",
+          "statement": "A submission made after the notification changed is refused and the trader is sent back to the same page with a staleAction marker, rather than overwriting the newer answers.",
+          "kind": "behaviour",
+          "ref": "shared/kit.js:373-391 applied to features/addresses/controller.js:285",
+          "quote": "if (error?.code === 'STALE_CONCURRENCY_TOKEN') {\n      request.logger.info(\n        {\n          journeyId: request.params.journeyId,\n          postedConcurrencyToken: request.payload?.concurrencyToken\n        },\n        'Save refused: the notification changed since the page was shown'\n      )\n      const query = request.url.searchParams\n      query.set('staleAction', '1')\n      return h.redirect(`${request.path}?${query.toString()}`)",
+          "confidence": "inferred",
+          "note": "Follows because kit.pageRoutes wraps every POST handler, this page's included, in redirectOnStaleAction.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p14-015",
           "statement": "The page lists five parties, in this order: Place of origin, Consignor, Consignee, Importer, Place of destination.",
           "kind": "behaviour",
@@ -16996,6 +17028,16 @@
           "ref": "features/addresses/template.njk:30-34, features/addresses/controller.js:76-78",
           "quote": "{% if section.chosen %}\n          {% call govukInsetText() %}\n            {% if section.chosen.name %}<strong>{{ section.chosen.name }}</strong><br>{% endif %}\n            {% for line in section.chosen.lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}\n          {% endcall %}",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-034",
+          "statement": "The address shown in a party's inset is laid out as up to three street lines, then one last line joining the town or city, county, postcode and country with commas, with any empty part left out.",
+          "kind": "behaviour",
+          "ref": "features/addresses/controller.js:77, features/addresses/party-picker/view-model/address-lines.js:3-24",
+          "quote": "const STREET_PARTS = ['addressLine1', 'addressLine2', 'addressLine3']\nconst LOCALITY_PARTS = ['townOrCity', 'county', 'postcode']\nconst streetLinesThenLocalityLine = (address, localityLineParts) =>\n  [\n    ...STREET_PARTS.map((part) => address[part]),\n    localityLineParts.filter(Boolean).join(', ')\n  ].filter(Boolean)  …  export const insetAddressLines = ({ address }) =>\n  streetLinesThenLocalityLine(address, [\n    ...localityParts(address),\n    address.country\n  ])",
+          "confidence": "verbatim",
+          "note": "mechanism: turns one stored party address into the lines the inset panel prints, dropping empty parts and appending the country name to the locality line.",
           "origin": "extract"
         },
         {
@@ -17704,51 +17746,106 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p14-014-m1",
-          "statement": "A submission of the addresses page made after the notification changed is refused: it is logged once at info with the journey id and the posted concurrency token, and the trader is sent back to the same page with staleAction=1 added to the query, rather than overwriting the newer answers.",
+          "id": "repo-frontend-p14-113",
+          "statement": "A party's inset on the Consignment addresses page never shows a third street line: the page reads each party into a display shape that carries only the first two address lines, so an addressLine3 held on the answer is left off even though the line layout allows three.",
           "kind": "behaviour",
-          "ref": "shared/kit.js:381-397 (redirectOnStaleAction), applied by kit.pageRoutes to features/addresses/controller.js:285",
-          "quote": "if (isStaleConcurrencyRefusal(error)) {\n      request.logger.info(\n        {\n          journeyId: request.params.journeyId,\n          postedConcurrencyToken: request.payload?.concurrencyToken\n        },\n        'Save refused: the notification changed since the page was shown'\n      )\n      const query = request.url.searchParams\n      query.set('staleAction', '1')\n      return h.redirect(`${request.path}?${query.toString()}`)",
+          "ref": "features/addresses/frozen-parties.js:12-24, features/addresses/party-picker/view-model/address-lines.js:3-24, features/addresses/controller.js:77",
+          "quote": "address: {\n      addressLine1: address.addressLine1,\n      addressLine2: address.addressLine2,\n      townOrCity: address.townOrCity,",
           "confidence": "inferred",
-          "note": "Corrects repo-frontend-p14-014, whose quote misstated the condition. Inferred because the wrapper lives in shared/kit.js and reaches this page through kit.pageRoutes.",
-          "origin": "missed"
+          "note": "mechanism: reshapes the stored party answer for display. Inferred because toDisplayParty omits addressLine3 and insetAddressLines then has none to show; may be an oversight rather than intent.",
+          "origin": "extract"
         },
         {
-          "id": "repo-frontend-p14-034-m1",
-          "statement": "A party's inset on the addresses page shows at most two street lines, then one line joining the town or city, county, postcode and country name with commas: a party's stored answer keeps no third address line, and the display party built from it has none.",
-          "kind": "behaviour",
-          "ref": "services/address-book/to-wire-address.js:7-14, features/addresses/frozen-parties.js:13-24, features/addresses/party-picker/view-model/address-lines.js:21-25",
-          "quote": "export const toWireAddress = (address = {}) => ({\n  addressLine1: address.addressLine1,\n  addressLine2: address.addressLine2,\n  townOrCity: address.townOrCity,\n  county: address.county,\n  postcode: address.postcode,\n  countryCode: address.countryCode\n})  …  address: {\n      addressLine1: address.addressLine1,\n      addressLine2: address.addressLine2,\n      townOrCity: address.townOrCity,",
-          "confidence": "verbatim",
-          "note": "mechanism: the stored party address and the display party both omit addressLine3, so the three-street-line formatter only ever receives two for a party.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p14-033-m1",
-          "statement": "A party's inset shows its name and address only, never its phone number or email, although the display party carries both.",
-          "kind": "behaviour",
-          "ref": "features/addresses/frozen-parties.js:22-23, features/addresses/party-picker/view-model/address-lines.js:21-25, features/addresses/controller.js:75-77",
-          "quote": "phone: party.phone,\n      email: party.email  …  export const insetAddressLines = ({ address }) =>\n  streetLinesThenLocalityLine(address, [\n    ...localityParts(address),\n    address.country\n  ])",
-          "confidence": "inferred",
-          "note": "Follows because insetAddressLines reads only the street, locality and country parts, and the template prints only chosen.name and chosen.lines.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p14-060-m1",
-          "statement": "The CPH section's add and Change links open the CPH number page carrying the trader's trail but no return marker, unlike the Permanent address and Edit details links, which name the addresses page as where to come back to.",
-          "kind": "behaviour",
-          "ref": "features/addresses/controller.js:91, features/addresses/controller.js:133-139",
-          "quote": "const href = kit.carryTrail(request, pagePath(journeyId, cphNumberPage.slug))",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p14-099-m1",
-          "statement": "Every return the service accepts is logged as 'Returned from the address book' with the notification, the party and the landing; the address id is logged too on the select and return landings, but not on a cancel or on a plain back return.",
+          "id": "repo-frontend-p14-114",
+          "statement": "Every honoured return from the address book is logged as 'Returned from the address book' with the notification, the party and the landing; a selection or a 'return' landing also logs the address id, while a cancel or a bare come-back does not.",
           "kind": "non-functional",
           "ref": "features/addresses/address-return/controller.js:51-53,142,152,178,190",
-          "quote": "logLanding(request, { journeyId, partyId: party.id, landing })  …  logLanding(request, { journeyId, partyId: party.id, landing, addressId })",
+          "quote": "request.logger.info(fields, 'Returned from the address book')  …  logLanding(request, { journeyId, partyId: party.id, landing, addressId })  …  logLanding(request, { journeyId, partyId: party.id, landing })",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-115",
+          "statement": "Every refused return (unknown fulfilment, unknown landing, missing address or invalid handshake) is logged at warn as 'Address return refused' with the notification, fulfilment id, landing, party and a reason code: unknown-fulfilment, unknown-landing, address-missing or invalid-handshake.",
+          "kind": "non-functional",
+          "ref": "features/addresses/address-return/controller.js:38-49,61,64,71-76,167-172",
+          "quote": "request.logger.warn(\n    { journeyId, fulfilmentId, landing, partyId, reason },\n    'Address return refused'\n  )",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-116",
+          "statement": "A returned address that is not found in the trader's address book is logged at info as 'Returned address not found, party page shown again' with reason address-not-found; one that cannot be read because the address book is unavailable is logged at warn as 'Returned address could not be read, party page shown again' with the error.",
+          "kind": "non-functional",
+          "ref": "features/addresses/address-return/controller.js:95-108",
+          "quote": "'Returned address not found, party page shown again'  …  'Returned address could not be read, party page shown again'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-117",
+          "statement": "When reading the returned address fails with an error that is not a recoverable backend error, the return is not handled as a handshake error: the error is thrown on, so the trader gets the service's general error response rather than the party picker.",
+          "kind": "behaviour",
+          "ref": "features/addresses/address-return/controller.js:100-103",
+          "quote": "if (!isRecoverableBackendError(error)) {\n      throw error\n    }",
+          "confidence": "inferred",
+          "note": "Inferred: what the trader sees depends on the app's general error handling, outside this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-118",
+          "statement": "A party's inset shows the name and address lines only: the party's phone number and email, though held on the answer, are not shown on the Consignment addresses page.",
+          "kind": "behaviour",
+          "ref": "features/addresses/controller.js:75-78, features/addresses/frozen-parties.js:21-22, features/addresses/template.njk:31-34",
+          "quote": "chosen: held && {\n      name: held.name,\n      lines: insetAddressLines(held),",
+          "confidence": "inferred",
+          "note": "Inferred because insetAddressLines builds lines from street, locality and country parts only.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-119",
+          "statement": "Where a party offers a same-as control, it sits on the same line as the party's add link and comes before it.",
+          "kind": "behaviour",
+          "ref": "features/addresses/template.njk:42-47",
+          "quote": "{% if section.sameAs %}\n              <button type=\"submit\" class=\"govuk-link app-link-button govuk-!-margin-right-3\" name=\"action\" value=\"{{ section.sameAs.value }}\">{{ section.sameAs.label }}<span class=\"govuk-visually-hidden\"> {{ section.hiddenSuffix }}</span></button>\n            {% endif %}\n            <a class=\"govuk-link\" href=\"{{ section.addLink.href }}\">{{ section.addLink.text }}</a>",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-120",
+          "statement": "A permanent address shown in the Permanent address section's inset offers a Change link only, with no Edit details link.",
+          "kind": "behaviour",
+          "ref": "features/addresses/controller.js:112-121, features/addresses/template.njk:35-40",
+          "quote": "const oneAddressChosen = (permanentAddress, href) => ({\n  name: permanentAddress.name,\n  lines: insetAddressLines(permanentAddress),\n  changeHref: href\n})",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-121",
+          "statement": "The fit spec proves the return end to end only for the consignor with the select landing, using an address from the stub address book offered for the CONSIGNOR role; the other parties and the return and cancel landings are not proven by it.",
+          "kind": "constraint",
+          "ref": "features/addresses/fit/address-return.fit.spec.js:42-68",
+          "quote": "const added = STUB_BOOK.find((record) => record.roles.includes('CONSIGNOR'))  …  fulfilmentId: consignor.id,\n    addressId: added.id,\n    landing: ADDRESS_LANDING.SELECT",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p14-061-m1",
+          "statement": "The sections on the Consignment addresses page run in a fixed order: the five parties first, then the CPH number section when it is in scope, then the Permanent address section last when it applies.",
+          "kind": "behaviour",
+          "ref": "features/addresses/controller.js:165-179",
+          "quote": "...PARTIES.map(partySectionBuilder(request, journeyId, parties)),\n  ...(scope.has('countyParishHoldingCph')\n    ? [cphSection(request, journeyId, answers)]\n    : []),\n  ...[\n    permanentAddressSection(",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-frontend-p14-077-m1",
+          "statement": "Only the most recent add-an-address hand-off for a party can be honoured: every time a party's picker is rendered outside stub mode (opened, searched, or re-shown after a refused or failed save) a new handshake token is issued and stored over the previous one for that fulfilment id, so a return carrying an earlier token is refused as 'Invalid handshake'.",
+          "kind": "rule",
+          "ref": "features/addresses/ins-handshake.js:36-41,83-84, features/addresses/party-picker/party-picker.controller.js:132-134,149,172,197,223",
+          "quote": "const storeHandshakeToken = (request, h, fulfilmentId, token) => {\n  h.state(addressHandshakeTokensCookie(), {\n    ...handshakeTokenMap(request),\n    [fulfilmentId]: token\n  })\n}",
+          "confidence": "inferred",
+          "note": "Follows because issueAddAddressLink is called on every picker render path and storeHandshakeToken overwrites the map entry keyed by fulfilment id; verifyHandshakeToken compares only against the stored entry.",
           "origin": "missed"
         }
       ]
@@ -17892,6 +17989,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p7-015",
+          "statement": "The consignor picker offers three save controls: Save and continue, Save and return to hub and Cancel and return to hub, in the shared wording.",
+          "kind": "behaviour",
+          "ref": "consignor-select.fit.spec.js:170-174 and consignor-select/controller.test.js:54-58",
+          "quote": "    expect(result.view.context.saveActionsCopy).toEqual(sharedCopy.saveActions)",
+          "confidence": "verbatim",
+          "note": "The consignor picker passes no saveActionsCopy of its own, so it takes the shared words.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p7-016",
           "statement": "Save and continue on the consignor picker opens the identification-numbers page.",
           "kind": "behaviour",
@@ -17953,7 +18060,7 @@
           "ref": "consignor-select/controller.js:22, controller.test.js:131-141 and consignor-select.fit.spec.js:240-252",
           "quote": "  inScope: ({ scope }) => scope.has(CONSIGNOR)",
           "confidence": "verbatim",
-          "note": "The obligation that puts the consignor in scope for plants for planting and wood and cut trees lives in obligations/sections/parties.js, which part 12 claims.",
+          "note": "The obligation that puts the consignor in scope for plants for planting and wood and cut trees lives in obligations/sections/parties.js, which part 13 claims.",
           "origin": "extract"
         },
         {
@@ -18082,7 +18189,7 @@
           "ref": "identification-numbers/controller.test.js:34-48 and identification-numbers.fit.spec.js:58-69",
           "quote": "  [\n    'plants-for-planting',\n    ['supplierIdentificationNumber', 'consignmentNumber']\n  ],",
           "confidence": "verbatim",
-          "note": "The obligation gate that does this is in obligations/sections/parties.js, which part 12 claims.",
+          "note": "The obligation gate that does this is in obligations/sections/parties.js, which part 13 claims.",
           "origin": "extract"
         },
         {
@@ -18302,6 +18409,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p7-062",
+          "statement": "The identification-numbers page shows the shared Save and continue, Save and return to hub and Cancel and return to hub controls, and an error summary above its heading when something is refused.",
+          "kind": "behaviour",
+          "ref": "identification-numbers/template.njk:6, 21 and controller.js:56",
+          "quote": "  {% include \"shared/error-summary.njk\" %}\n…\n    {{ saveActions({ hubHref: hubHref, copy: sharedCopy.saveActions }) }}",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p7-063",
           "statement": "The identification-numbers page has no serious or critical accessibility violations on first render or while showing its errors.",
           "kind": "non-functional",
@@ -18501,7 +18617,7 @@
           "ref": "consignment-contact-select.fit.spec.js:278-300, and consignment-contact-select/controller.js has no scope gate",
           "quote": "  await expect(\n    errorSummaryLinks(page, checkAnswersCopy.errors.cards.contact, {\n      exact: true\n    })\n  ).toBeVisible()",
           "confidence": "verbatim",
-          "note": "The obligation itself (status mandatory, no applyTo gate) is in obligations/sections/contact.js, which part 12 claims; this claim is the behaviour the page and the review show.",
+          "note": "The obligation itself (status mandatory, no applyTo gate) is in obligations/sections/contact.js, which part 13 claims; this claim is the behaviour the page and the review show.",
           "origin": "extract"
         },
         {
@@ -18683,7 +18799,7 @@
           "ref": "consignor-select/evaluation.js:7-9",
           "quote": "export const evaluationBindings = feature('consignor-select', [\n  scalar({ field: 'consignor', obligation: consignor })\n])",
           "confidence": "verbatim",
-          "note": "mechanism: binds the page's one answer to its obligation so the overview row and the review can report its status; the obligation itself is part 12's.",
+          "note": "mechanism: binds the page's one answer to its obligation so the overview row and the review can report its status; the obligation itself is part 13's.",
           "origin": "extract"
         },
         {
@@ -18693,7 +18809,7 @@
           "ref": "identification-numbers/evaluation.js:11-25",
           "quote": "export const evaluationBindings = feature('identification-numbers', [\n  scalar({\n    field: 'supplierIdentificationNumber',\n    obligation: supplierIdentificationNumber\n  }),",
           "confidence": "verbatim",
-          "note": "mechanism: binds each of the page's four answers to its own obligation; the obligations are part 12's.",
+          "note": "mechanism: binds each of the page's four answers to its own obligation; the obligations are part 13's.",
           "origin": "extract"
         },
         {
@@ -18703,7 +18819,7 @@
           "ref": "consignment-contact-select/evaluation.js:7-9",
           "quote": "export const evaluationBindings = feature('consignment-contact-select', [\n  scalar({ field: 'contactAddress', obligation: contactAddress })\n])",
           "confidence": "verbatim",
-          "note": "mechanism: binds the page's one answer to its obligation; the obligation itself is part 12's.",
+          "note": "mechanism: binds the page's one answer to its obligation; the obligation itself is part 13's.",
           "origin": "extract"
         },
         {
@@ -18770,6 +18886,93 @@
           "quote": "  phone: chosen.address?.phone,\n  email: chosen.address?.email,",
           "confidence": "verbatim",
           "note": "mechanism: maps the address-book record's nested address contact fields onto the notification's party answer.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-113",
+          "statement": "The consignment contact picker lists an address-book record that carries only the branch-address role, the national inspection authority record in the stub book.",
+          "kind": "data",
+          "ref": "consignment-contact-select/controller.test.js:69-79",
+          "quote": "    expect(result.view.context.picker.rows.map((row) => row.id)).toContain(\n      'national-inspection-authority'\n    )",
+          "confidence": "verbatim",
+          "note": "Against the stub address book the tests run on.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-114",
+          "statement": "Opened from the check-your-answers change link, the consignor picker's 'Edit details' link carries the review as its origin, so the edit page can send the trader back there.",
+          "kind": "behaviour",
+          "ref": "consignor-select/controller.test.js:88-103",
+          "quote": "      query: reviewChangeLinkQuery()\n…\n      editHref: `${hubPath(result.journeyId)}/consignors/edit?return=consignors%2Fselect&from=notification-view`",
+          "confidence": "verbatim",
+          "note": "The contact picker's held-copy edit link, opened with no origin, carries only the return (consignment-contact-select/controller.test.js:135-145).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-115",
+          "statement": "Every English copy string on the consignor picker, the identification-numbers page and the contact picker has a Welsh counterpart at the same key.",
+          "kind": "constraint",
+          "ref": "consignor-select/copy/copy.test.js:8, identification-numbers/copy/copy.test.js:7-12, consignment-contact-select/copy/copy.test.js:13",
+          "quote": "  itHoldsCopyAtEveryLeaf(copy, cy)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-116",
+          "statement": "Opened from its overview task row, the identification-numbers page's address carries '?from=overview'.",
+          "kind": "behaviour",
+          "ref": "identification-numbers/identification-numbers.fit.spec.js:120-123",
+          "quote": "    await expect(page).toHaveURL(`${url}?from=overview`)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-117",
+          "statement": "On a wood-and-cut-trees notification with only its origin saved, Save and continue from the contact picker lands on a draft review whose error summary names the arrival details card as missing.",
+          "kind": "behaviour",
+          "ref": "consignment-contact-select/consignment-contact-select.fit.spec.js:226-239",
+          "quote": "    await expect(\n      errorSummaryLinks(page, checkAnswersCopy.errors.cards.arrivalDetails)\n    ).toBeVisible()",
+          "confidence": "verbatim",
+          "note": "The review page and its card error copy are another part's; this claim is the landing the contact picker leads to.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-118",
+          "statement": "After a contact address is saved with Save and continue on a potatoes walk that is otherwise complete, the review page the trader lands on shows the error summary title together with the contact card's error.",
+          "kind": "behaviour",
+          "ref": "consignment-contact-select/consignment-contact-select.fit.spec.js:89-109",
+          "quote": "  landingAlerts: [\n    `${sharedCopy.errorSummary.title} ${checkAnswersCopy.errors.cards.contact}`\n  ],",
+          "confidence": "inferred",
+          "note": "The shared describeAddressPicker helper (part 9's) asserts the landing page's alerts; which of its tests show this alert is in that helper, not in this file.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-119",
+          "statement": "Changing a wood-and-cut-trees notification's commodity type to plants for planting or potatoes, with a commodity line already added, takes the trader to the page that says the commodity lines were removed.",
+          "kind": "behaviour",
+          "ref": "identification-numbers/identification-numbers.fit.spec.js:70-79",
+          "quote": "    await changeCommodityType(page, reference, commodityType)\n    await expect(page).toHaveURL(COMMODITY_REMOVED_URL)",
+          "confidence": "inferred",
+          "note": "The test set-up adds a wood line before switching type; the commodity-removed page itself is another part's.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-120",
+          "statement": "The consignment number is the only identification number with no required rule: it is checked only for length and characters, and the other three are checked as required text of at most 58 characters.",
+          "kind": "rule",
+          "ref": "identification-numbers/controller.js:29-43",
+          "quote": "      name === 'consignmentNumber'\n        ? [\n            maxText(\n              name,\n              MAX_IDENTIFICATION_LENGTH,\n              copy.errors[name].maxLength\n            ),\n            pattern(name, /^\\w*$/, copy.errors[name].pattern)\n          ]\n        : [requiredMaxText(name, MAX_IDENTIFICATION_LENGTH, copy.errors[name])]",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p7-121",
+          "statement": "Each picker's radio rows, ticked row, pages of results and selected-address inset are built by the shared picker view model and proven by its shared suites, run once for the consignor answer and once for the contact answer.",
+          "kind": "behaviour",
+          "ref": "consignor-select/view-model/view-model.test.js:1-14 and consignment-contact-select/view-model/view-model.test.js:1-14",
+          "quote": "describe.each(\n  pickerViewModelSuites({\n    fieldName: CONSIGNOR,\n    pickerViewModel\n  })\n)('$name', ({ cases }) => {",
+          "confidence": "inferred",
+          "note": "mechanism: binds the shared address-book record reshaping to each picker's answer name; what the suites prove is part 9's.",
           "origin": "extract"
         },
         {
@@ -18986,15 +19189,6 @@
           "kind": "data",
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/place-of-destination/place-of-destination.fit.spec.js:50, features/place-of-destination/fields.js:10",
           "quote": "const FIRST_ROW_RADIO = '#placeOfDestination'",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p8-025",
-          "statement": "A notifier must pick a place of destination from the list to continue; without a valid pick the page refuses with 'Select a place of destination from the list'.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/place-of-destination/copy/copy.en.js:18-20",
-          "quote": "errors: {\n    placeOfDestination: 'Select a place of destination from the list'\n  }",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -19254,7 +19448,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/render.js:107",
           "quote": "contentColumnClass: kit.surfaceClass('display'),",
           "confidence": "verbatim",
-          "note": "kit.SURFACES.display is 'govuk-grid-column-full' (src/server/app/shared/kit.js:45-48, claimed by part 13). Proven by controller-test-support.js:96-100, 'Should render the results table on the full-width surface'.",
+          "note": "kit.SURFACES.display is 'govuk-grid-column-full' (src/server/app/shared/kit.js:45-48, claimed by part 14). Proven by controller-test-support.js:96-100, 'Should render the results table on the full-width surface'.",
           "origin": "extract"
         },
         {
@@ -19264,7 +19458,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/template.njk:41-45",
           "quote": "{{ saveActions({\n      hubHref: hubHref,\n      primary: { text: saveActionsCopy.saveAndContinue, name: \"action\", value: \"save\" },\n      copy: saveActionsCopy\n    }) }}",
           "confidence": "verbatim",
-          "note": "The shared save-actions wording lives in src/server/app/shared, claimed by part 13; a picker page may override it with its own words (render.js:64).",
+          "note": "The shared save-actions wording lives in src/server/app/shared, claimed by part 14; a picker page may override it with its own words (render.js:64).",
           "origin": "extract"
         },
         {
@@ -19438,16 +19632,6 @@
           "quote": "{% if picker.selected %}\n      {{ govukInsetText({ text: pickerCopy.selectedAddress(picker.selected.name) }) }}\n    {% endif %}",
           "confidence": "verbatim",
           "note": "English \"selectedAddress: (name) => `Selected address: ${name}`\"; Welsh \"selectedAddress: (name) => `Cyfeiriad a ddewiswyd: ${name}`\". Proven in both languages by copy.test.js:28-35.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p9-023",
-          "statement": "The chosen-address inset appears only when the id the picker holds still resolves to a live address book record carrying the picker's role; otherwise no inset shows and no row is ticked.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/render.js:97-98; save-selection.js:6-14",
-          "quote": "const selected = await chosenFor(orgId, selectedId, role)\n  const effectiveSelectedId = selected ? selectedId : ''",
-          "confidence": "verbatim",
-          "note": "chosenFor resolves an id to undefined \"when the id is empty, missing, soft-deleted or does not carry the given role\".",
           "origin": "extract"
         },
         {
@@ -19709,7 +19893,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/results.njk:59-61; results.test.js:40-68",
           "quote": "{% if picker.pagination %}\n      {{ govukPagination(picker.pagination) }}\n    {% endif %}",
           "confidence": "verbatim",
-          "note": "The shared paging helper returns nothing below two pages: \"const minimumPagesToPaginate = 2; if (totalPages < minimumPagesToPaginate) { return null }\" (src/server/app/shared/paging.js:14-17, claimed by part 13). Proven again by paging-test-support.js:87-92, 'Should offer no paging once a search narrows the addresses found onto one page'.",
+          "note": "The shared paging helper returns nothing below two pages: \"const minimumPagesToPaginate = 2; if (totalPages < minimumPagesToPaginate) { return null }\" (src/server/app/shared/paging.js:14-17, claimed by part 14). Proven again by paging-test-support.js:87-92, 'Should offer no paging once a search narrows the addresses found onto one page'.",
           "origin": "extract"
         },
         {
@@ -19729,7 +19913,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/copy/copy.en.js:13-16; src/server/app/shared/paging.js:18-27",
           "quote": "pagination: {\n    previous: 'Previous',\n    next: 'Next'\n  }",
           "confidence": "verbatim",
-          "note": "Welsh \"previous: 'Blaenorol', next: 'Nesaf'\" (copy.cy.js:15-18), pinned by copy.test.js:37-40. The shared helper omits Previous on the first page and Next on the last (part 13 claims paging.js).",
+          "note": "Welsh \"previous: 'Blaenorol', next: 'Nesaf'\" (copy.cy.js:15-18), pinned by copy.test.js:37-40. The shared helper omits Previous on the first page and Next on the last (part 14 claims paging.js).",
           "origin": "extract"
         },
         {
@@ -19796,7 +19980,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/picker-routes.js:193-199",
           "quote": "export const pickerRoutes = ({ inScope = () => true, ...settings }) => {\n  const picker = { ...settings, inScope }\n  return kit.pageRoutes(picker.page, {\n    get: (request, h) => getPicker(picker, request, h),\n    post: (request, h) => postPicker(picker, request, h)\n  })\n}",
           "confidence": "verbatim",
-          "note": "kit.pageRoutes builds the GET and POST on the page's slug under session auth (src/server/app/shared/kit.js:350-363, claimed by part 13); the slugs themselves belong to parts 7 and 8.",
+          "note": "kit.pageRoutes builds the GET and POST on the page's slug under session auth (src/server/app/shared/kit.js:350-363, claimed by part 14); the slugs themselves belong to parts 7 and 8.",
           "origin": "extract"
         },
         {
@@ -20149,7 +20333,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/render.js:101-106",
           "quote": "...kit.base(copy.title, {",
           "confidence": "verbatim",
-          "note": "kit.base sets it as pageTitle (src/server/app/shared/kit.js:259-286, claimed by part 13). Each page's title wording belongs to parts 7 and 8.",
+          "note": "kit.base sets it as pageTitle (src/server/app/shared/kit.js:259-286, claimed by part 14). Each page's title wording belongs to parts 7 and 8.",
           "origin": "extract"
         },
         {
@@ -20159,7 +20343,7 @@
           "ref": "src/server/app/shared/kit.js:330-363",
           "quote": "query.set('staleAction', '1')\n      return h.redirect(`${request.path}?${query.toString()}`)",
           "confidence": "verbatim",
-          "note": "kit.js is part 13's; read here only because pickerRoutes builds its POST through kit.pageRoutes, which wraps it in redirectOnStaleAction. Logged once at info as 'Save refused: the notification changed since the page was shown'.",
+          "note": "kit.js is part 14's; read here only because pickerRoutes builds its POST through kit.pageRoutes, which wraps it in redirectOnStaleAction. Logged once at info as 'Save refused: the notification changed since the page was shown'.",
           "origin": "extract"
         },
         {
@@ -20173,13 +20357,33 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p9-105",
+          "statement": "In the paging links the number of the page being shown is marked as the current page.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/pagination.js:31-36",
+          "quote": "const item = { number, href: hrefFor(number), current: number === page }",
+          "confidence": "verbatim",
+          "note": "mechanism: builds the GOV.UK pagination items from the page numbers shown, the page served and the picker's own results links. results.test.js:40-62 renders the items as govuk-pagination__link entries.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p9-106",
+          "statement": "The search box shows the term the results were narrowed by, whether it came from the q query string on opening or from a posted search.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/template.njk:28; controller-test-support.js:130-138",
+          "quote": "value: picker.query,",
+          "confidence": "verbatim",
+          "note": "Proven by 'Should narrow the rows to the search term in the query string', which asserts \"expect(result.view.context.picker.query).toBe(DENMARK)\".",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p8-031",
           "statement": "One notification-level place of destination is owed for every commodity type, and it is never behind a gate; which of the three sentences a notifier sees is the page's business, decided from the arrival status.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/destination.js:1-15",
           "quote": "One notification-level answer for every commodity type: reg 24A(2)(c)\n// asks potatoes for their intended destination and reg 26(2)(b) asks plants\n// and wood for the intended destination or the current location. The matter\n// owed is the same one, so it is one obligation and never a gate; which of the\n// three sentences a notifier is shown is the page's business, decided from the\n// arrival status.",
           "confidence": "verbatim",
-          "note": "The obligation file itself is part 12's; quoted here because it carries the ruling behind the destination page's three-state wording. Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p12-059 and -060 say the same from this part.",
+          "note": "The obligation file itself is part 12's; quoted here because it carries the ruling behind the destination page's three-state wording. Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p13-174 and -175 say the same from this part.",
           "origin": "extract"
         },
         {
@@ -20189,27 +20393,36 @@
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/destination.js:9-10",
           "quote": "The answer is a copy of a record in the organisation's address book, taken\n// when it is picked; a later change to the record does not reach it.",
           "confidence": "verbatim",
-          "note": " Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p12-059 and -060 say the same from this part.",
+          "note": " Kept from part 8 because a requirement may cite it; repo-plantsfrontend-p13-174 and -175 say the same from this part.",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p9-087-m1",
-          "statement": "The held-party card's one-line address is the held copy's addressLine1, addressLine2, town or city, county and postcode joined by commas, dropping any part the copy does not carry, with the country added last after another comma.",
-          "kind": "data",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/render.js:28-33; address-lines.js:1-8",
-          "quote": "summary: [\n      addressText(partyDisplayValues.address),\n      partyDisplayValues.address.country\n    ]\n      .filter(Boolean)\n      .join(', '),",
+          "id": "repo-plantsfrontend-p7-024-m1",
+          "statement": "Opening the consignor picker on a potatoes notification redirects to the overview and logs that redirect once with the journey id and the reason 'consignor-out-of-scope', the same as a posted save.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/consignor-select/controller.test.js:143-160",
+          "quote": "  it.each([\n    ['GET', get, undefined],\n    ['POST', post, { consignor: TECH_IMPORTS_ID }]\n  ])(\n    'Should log the redirect once with the journey id and reason on a potato notification %s',",
           "confidence": "verbatim",
-          "note": "mechanism: flattens the held party copy's address fields into one comma-separated line for the held-party card. addressText itself leaves the country out (address-lines.test.js:19-42); the card appends it.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p9-023-m1",
+          "statement": "The chosen-address inset and the ticked row appear only when the id the picker holds resolves to a live, not deleted, address book record that either carries the picker's role or carries no role at all (any record when the picker has no role); otherwise no inset shows and no row is ticked.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/save-selection.js:6-14; src/server/app/services/address-book/index.js:15-16; render.js:97-98",
+          "quote": "export const offeredForRole = (record, role) =>\n  !role || record.roles.length === 0 || record.roles.includes(role)",
+          "confidence": "verbatim",
+          "note": "Corrects repo-plantsfrontend-p9-023, which said the record must carry the picker's role. chosenFor: \"return record && !record.deleted && addressBook.offeredForRole(record, role) ? record : undefined\".",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p9-095-m1",
-          "statement": "The picker shell offers no way to add an address that is not already in the organisation's address book: it has no add-address, manual-entry or address-lookup control, and its links are the Back link, the held party's Edit details, the paging links and the shared Cancel and return to overview link.",
+          "statement": "The picker shell offers no way to add an address that is not already in the organisation's address book, and no manual entry or address lookup: its links are the Back link, the held party's Edit details, the paging links and the shared Cancel and return to overview link.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/template.njk:8-46; held-copy.njk:13-21; src/server/app/shared/save-actions.njk:30-33",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/template.njk:15-45; src/server/app/shared/save-actions.njk:31-35; render.js:102",
           "quote": "",
           "confidence": "gap",
-          "note": "Looked through every file of the address-book-picker folder: template.njk, results.njk, _cells.njk and held-copy.njk render no add or manual-entry control, and picker-routes.js registers only the page's own GET and POST. The Cancel and return to overview link comes from the shared saveActions macro the template calls.",
+          "note": "Corrects p9-095, whose list of outward links left out the save controls' Cancel and return to overview link and the Back link. Looked in template.njk, results.njk, _cells.njk, held-copy.njk and picker-routes.js: no add-address control or route.",
           "origin": "missed"
         }
       ]
@@ -20311,7 +20524,7 @@
           "id": "repo-tests-p2-129",
           "statement": "Every page in this part lives under the live-animals set at an address of the form /notifications/<reference>/<page>, and the page may carry a trail of the places the trader came by as a query.",
           "kind": "constraint",
-          "ref": "page-objects/shared/base-page.ts:333-346",
+          "ref": "page-objects/shared/base-page.ts:341-359",
           "quote": "expectedUrl(referenceNumber: string): string {\n    const suffix = this.slug ? `/${this.slug}` : '';\n    return `${this.setBase}/notifications/${referenceNumber}${suffix}`;\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20358,7 +20571,7 @@
           "id": "repo-tests-p2-139",
           "statement": "The save-and-return control on this part's pages reads \"Save and return to overview\": on the transit countries page, the transporter list and the consignment addresses page.",
           "kind": "copy",
-          "ref": "page-objects/shared/base-page.ts:321-323, domain/animals/constants/transit-countries-page.ts:10, flows/animals/journey.ts:414, tests/animals/e2e/pages/transporter.spec.ts:47",
+          "ref": "page-objects/shared/base-page.ts:329-331, domain/animals/constants/transit-countries-page.ts:10, flows/animals/journey.ts:414, tests/animals/e2e/pages/transporter.spec.ts:47",
           "quote": "get saveAndReturnToOverview(): Locator {\n    return this.page.getByRole('button', { name: 'Save and return to overview', exact: true });\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20367,7 +20580,7 @@
           "id": "repo-tests-p2-140",
           "statement": "The suite still holds \"Save and return to hub\" and \"Cancel and return to hub\" controls and a save-controls layout check, but no test in this part uses them now that the contact address page has gone, so no page in this part is proven to use the hub wording.",
           "kind": "copy",
-          "ref": "page-objects/shared/base-page.ts:325-331, page-objects/shared/journey-checks.ts:67-82",
+          "ref": "page-objects/shared/base-page.ts:333-339, page-objects/shared/journey-checks.ts:67-82",
           "quote": "get cancelAndReturnToHub(): Locator {\n    return this.page.getByRole('link', { name: 'Cancel and return to hub', exact: true });\n  }\n\n  get saveAndReturnToHub(): Locator {\n    return this.page.getByRole('button', { name: 'Save and return to hub', exact: true });\n  }",
           "confidence": "gap",
           "note": "Looked through the 7 specs of this part: none calls saveAndReturnToHub, cancelAndReturnToHub or expectSaveControlsLayout.",
@@ -20574,6 +20787,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p2-162",
+          "statement": "The suite's canned commercial transporter \"García Livestock Transport SL\" has the approval number ES-T2-45001294, the address 43 East Hague Extension and the country Switzerland.",
+          "kind": "data",
+          "ref": "domain/animals/constants/transporters.ts:3-11",
+          "quote": "garciaLivestockTransport: {\n    value: 'garcia-livestock-transport',\n    display: 'García Livestock Transport SL',\n    approvalNumber: 'ES-T2-45001294',\n    addressLine1: '43 East Hague Extension',\n    country: 'Switzerland',\n  },",
+          "confidence": "verbatim",
+          "note": "Recorded, not reconciled: a commercial transporter in Switzerland sits beside the suite's ruling that a commercial transporter's country is Northern Ireland (repo-tests-p2-101). This is canned list data, not something a test in this part asserts.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p2-163",
           "statement": "Saving a completed commercial transporter form returns the trader to the transporter list, from where Save and return to overview opens the overview.",
           "kind": "behaviour",
@@ -20629,6 +20852,46 @@
           "ref": "page-objects/animals/transporter-page.ts:47-53, page-objects/shared/address-picker-results.ts:82-92",
           "quote": "export function pickerSearchBox(page: Page): Locator {\n  return page.getByLabel('Search', { exact: true });\n}",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-174",
+          "statement": "Choosing an address in a party picker and pressing Save and continue returns the trader to the consignment addresses page.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:382-390",
+          "quote": "await this.animalsPages.addresses.addParty(role).click();\n      await picker.select(name);\n      await picker.saveAndContinue.click();\n      await this.animalsPages.addresses.heading.waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "note": "A journey flow step; no test in this part opens a picker.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-175",
+          "statement": "\"Add a CPH number\" on the consignment addresses page opens the CPH number page, and Save and continue there returns to the consignment addresses page.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:399-407",
+          "quote": "await this.animalsPages.addresses.addCph.click();\n      await this.animalsPages.cphNumber.heading.waitFor(pageLoadWait);\n      await this.animalsPages.cphNumber.fillCphNumber(cph);\n      await this.animalsPages.cphNumber.saveAndContinue.click();\n      await this.animalsPages.addresses.heading.waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "note": "A journey flow step; the CPH page's own specs sit in another part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-176",
+          "statement": "A party picker's chosen address is only kept once the picker is searched again after the radio is ticked.",
+          "kind": "behaviour",
+          "ref": "page-objects/animals/party-picker-page.ts:133-137",
+          "quote": "/** Ticks the named party's radio, then re-searches to commit it. */\n  async selectAndCommit(name: string): Promise<void> {",
+          "confidence": "inferred",
+          "note": "mechanism: a test helper for the picker's radio choice surviving a fresh search; the specs that use it sit in the address-book part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-177",
+          "statement": "On the review page the addresses are summarised under \"5. Addresses\", with a \"Change consignment addresses\" link, and an incomplete addresses section reads \"Complete consignment addresses\".",
+          "kind": "copy",
+          "ref": "domain/animals/constants/consignment-addresses-page.ts:1-5",
+          "quote": "export const CONSIGNMENT_ADDRESSES_CHANGE_LINK = 'Change consignment addresses';\nexport const ADDRESSES_CAPTION = 'Addresses';\nexport const ADDRESSES_SECTION = `5. ${ADDRESSES_CAPTION}`;\nexport const CONSIGNMENT_ADDRESSES_INCOMPLETE = 'Complete consignment addresses';",
+          "confidence": "inferred",
+          "note": "Constants read by this part; where they are shown is inferred from their names, and the review specs that assert them sit in another part. The file also names the review cards Origin of import, Main import reason, Additional details and Arrival details.",
           "origin": "extract"
         },
         {
@@ -21412,13 +21675,51 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p2-151-m1",
-          "statement": "When a consignment arrives by sea (vessel), Save and continue on arrival details also goes straight to the transporter list, with no transit countries page between them.",
-          "kind": "rule",
-          "ref": "flows/animals/journey.ts:935-944, flows/animals/journey.ts:844",
-          "quote": "means: meansOfTransport.vessel.display,\n      transportId: HORSE_TRANSPORT_ID,\n      documentReference: 'BOL-2026-0001',\n    });\n    await pages.arrivalDetails.saveAndContinue.click();\n\n    await this.walkFromTransporterToReview(HORSE_TRANSPORTER, document, { addCph: false });",
+          "id": "repo-tests-p7-151",
+          "statement": "A party picker opened before any search already shows the \"Select an address\" results heading with a results sentence of the form \"Showing <shown> out of <found> results\".",
+          "kind": "behaviour",
+          "ref": "tests/animals/e2e/features/address-book/addresses-picker.spec.ts:105-106; page-objects/shared/address-picker-results.ts:13",
+          "quote": "await expect(animalsPages.consignorSelection.resultsHeading).toBeVisible();\n    await expect(animalsPages.consignorSelection.resultsSummary).toHaveText(RESULTS_COUNT);",
           "confidence": "verbatim",
-          "note": "walkFromTransporterToReview opens by waiting for the transporter heading; the walk is used by journey specs in another part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p7-152",
+          "statement": "A party picker's search is a text box labelled \"Search\" with a button named \"Search\".",
+          "kind": "copy",
+          "ref": "page-objects/shared/address-picker-results.ts:82-92",
+          "quote": "return page.getByLabel('Search', { exact: true });",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p7-153",
+          "statement": "The addresses picker tests (role filter, search, chosen address, paging, row layout and saving with nothing ticked) are tagged as duplicated in the frontend's own tests.",
+          "kind": "constraint",
+          "ref": "tests/animals/e2e/features/address-book/addresses-picker.spec.ts:14",
+          "quote": "test.describe('Addresses picker', { tag: ['@duplicated-in-frontend', '@address-book'] }, () => {",
+          "confidence": "verbatim",
+          "note": "The country search describe block carries only the @address-book tag.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p2-159-m1",
+          "statement": "Once a CPH number is given, the consignment addresses page's CPH section shows it in an inset with a Change link whose full name is \"Change county parish holding (cph) number\".",
+          "kind": "copy",
+          "ref": "page-objects/animals/addresses-page.ts:102-116",
+          "quote": "get cphLinkNames(): { change: string } {\n    return { change: `Change ${CPH_SECTION_HEADING.toLowerCase()}` };\n  }\n\n  get cphNumberText(): Locator {\n    return this.cphSection.locator('.govuk-inset-text');\n  }",
+          "confidence": "verbatim",
+          "note": "Named in this part's page object; no spec in this part asserts it.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-tests-p2-121-m1",
+          "statement": "A party's same-as shortcut on the consignment addresses page is a button, not a link, and only the Consignor, Importer and Place of destination offer one: Place of origin and Consignee have no same-as shortcut.",
+          "kind": "behaviour",
+          "ref": "page-objects/animals/addresses-page.ts:18-22, page-objects/animals/addresses-page.ts:45-51, page-objects/animals/addresses-page.ts:86-88",
+          "quote": "if (!label) {\n      throw new Error(`${role} offers no same-as shortcut`);\n    }\n...\n    return this.partySection(role).getByRole('button', { name: AnimalsAddressesPage.sameAsLabel(role) });",
+          "confidence": "verbatim",
+          "note": "From the page object; the specs that press the shortcuts sit in other parts.",
           "origin": "missed"
         }
       ]

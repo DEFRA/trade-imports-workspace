@@ -663,11 +663,13 @@ describe('distilCoverage over a theme split off early', () => {
           branch: POINTER.branch,
           workarea: POINTER.workarea,
           backlog: POINTER.backlog,
+          closed: null,
           requirements: ['req-002', 'req-004'],
           pickUp: [],
           changed: [],
           noLongerToBuild: ['req-004'],
           nowInPlace: [],
+          released: [],
           fingerprintsNow: {}
         }
       ]
@@ -757,5 +759,72 @@ describe('distilCoverage over a theme split off early', () => {
     expect(problemsOf()).toEqual([
       'Theme "smoke-gate" picks up req-003, which is not an adopted requirement to build in distil/requirements.json. Take it out of the theme\'s pickUp.'
     ])
+  })
+
+  describe('once the theme is closed', () => {
+    const closeWithReq002 = ({ changed }) => {
+      splitOffInc002({ fingerprints: { 'req-002': 'stale' } })
+      const now = coverage().backlog.splitOff[0].fingerprintsNow
+      splitOffInc002({
+        closed: '2026-11-30',
+        fingerprints: changed ? { 'req-002': 'stale' } : now
+      })
+    }
+
+    const coverReq002InInc001 = () =>
+      editIncrement('inc-001', (increment) => ({
+        ...increment,
+        requirements: [...increment.requirements, 'req-002']
+      }))
+
+    test('still counts an unchanged requirement it holds as covered, and hands it nothing', () => {
+      workspace = makeDistilWorkspace()
+      closeWithReq002({ changed: false })
+
+      expect([
+        coverage().backlog.coveredBySplitOff,
+        coverage().backlog.splitOff[0]
+      ]).toEqual([
+        1,
+        expect.objectContaining({
+          closed: '2026-11-30',
+          pickUp: [],
+          changed: [],
+          noLongerToBuild: [],
+          released: ['req-004'],
+          fingerprintsNow: {}
+        })
+      ])
+    })
+
+    test('no longer covers a requirement it holds that changed since, so a row here must', () => {
+      workspace = makeDistilWorkspace()
+      closeWithReq002({ changed: true })
+
+      expect(problemsOf()).toEqual([
+        'req-002 is adopted as new but sits in no increment.'
+      ])
+    })
+
+    test('lets a row here cover a requirement it released, and lists it as released', () => {
+      workspace = makeDistilWorkspace()
+      closeWithReq002({ changed: true })
+      coverReq002InInc001()
+
+      expect([
+        coverage().backlog.coveredBySplitOff,
+        coverage().backlog.splitOff[0].released
+      ]).toEqual([0, ['req-002', 'req-004']])
+    })
+
+    test('refuses a row that covers a requirement it still holds, naming the merged branch', () => {
+      workspace = makeDistilWorkspace()
+      closeWithReq002({ changed: false })
+      coverReq002InInc001()
+
+      expect(problemsOf()).toEqual([
+        'inc-001 covers req-002, which theme "smoke-gate" holds: it was built on feat/NO_JIRA-ins-performance-testing-smoke-gate, which has merged. Take req-002 out of the row.'
+      ])
+    })
   })
 })

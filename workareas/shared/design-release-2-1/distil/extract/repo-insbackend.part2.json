@@ -1,6 +1,6 @@
 {
   "source": "repo:insbackend",
-  "structure": "Part 2, the notification query API, read on main in repos/trade-imports-ins-backend. Read in full: the controller (GET /notifications), the query service, the sort parser, the repository, the page response record, the trader organisation header filter, the global exception handler with its NotFound and Conflict exceptions, the problem details factory, and nine test files (controller unit test, query service unit test, sort unit test, the Testcontainers controller integration test and its IntegrationBase, the header filter test, the exception handler test, the problem details factory test and the OpenAPI date format test). Also looked at, for the response shape and page size only: AggregatedNotification.java (the serialised document, part 1's file) and the notification.list.page-size key in application.yml. Covered: one read-only endpoint, GET /notifications, with page (1-based, minimum 1, default 1), sort (arrivalDate or lastUpdated, asc or desc, default arrivalDate,desc, anything else falls back), referenceNumber (exact, trimmed, organisation-scoped, single-result page) and the Trade-Imports-Organisation-Id header (required by a filter on GET /notifications only, 400 problem+json when missing or blank); DELETED notifications are excluded from both list and search; a fixed server-side page size of 25; the page response fields and each notification field it returns with the date formats; the problem detail responses the handler can return (validation, not found, conflict, internal error), with trace id; and gaps for the dashboard filters the API does not offer (status, origin, commodity, date range), sort tie-breaks, partial reference search and a client page size.",
+  "structure": "Part 2, the notification query API, read at main fae2b14. Read in full: AggregatedNotificationController (GET /notifications, its three parameters page, sort and referenceNumber, the organisation header, OpenAPI text and timer), AggregatedNotificationQueryService (1-based to zero-based paging, fixed page size, reference trim and single-result page, DELETED exclusion, debug logs, service timer), AggregatedNotificationSort (arrivalDate and lastUpdated, asc or desc, default arrivalDate desc, fallbacks), AggregatedNotificationRepository (two derived queries, both organisation-scoped and excluding a status), AggregatedNotificationPageResponse (six fields) and AggregatedNotification for the returned fields only; TraderOrganisationHeaderFilter (GET /notifications only, 400 problem+json); GlobalExceptionHandler, NotFoundException, ConflictException and ProblemDetailsFactory (validation, constraint, not found, conflict, internal error, trace id); application.yml notification.list.page-size. Tests read in full: AggregatedNotificationControllerTest (7), AggregatedNotificationQueryServiceTest (7), AggregatedNotificationSortTest (9), AggregatedNotificationControllerIT (11, real MongoDB), IntegrationBase (set-up only), TraderOrganisationHeaderFilterTest (6), GlobalExceptionHandlerTest (11), ProblemDetailsFactoryTest (2) and OpenApiDateFormatTest (1). Covered: every parameter with default, limit and invalid-value outcome; every sort field and direction with fallbacks and the missing tie-break; exact, trimmed, organisation-scoped reference search and its single-result page; DELETED exclusion; page size and response shape with date formats; the header rule and its 400; every problem detail response; the filters and partial search the API does not offer, recorded as gaps; and each test, folded into the claim it proves. Since the earlier extract the query service lost its javadoc naming the dashboard, gained a timer, and changed its reference-search debug message; refs follow the current line numbers.",
   "claims": [
     {
       "id": "repo-insbackend-p2-001",
@@ -22,15 +22,16 @@
       "id": "repo-insbackend-p2-003",
       "statement": "Page numbers are 1-based: a page below 1 (0 or a negative number) is refused with HTTP 400 and the query is not run.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:49-61",
-      "quote": "@Min(1) int page ... findAll_shouldReturn400_whenPageIsZero ... findAll_shouldReturn400_whenPageIsNegative",
-      "confidence": "verbatim"
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:49-61; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:126-130",
+      "quote": "@Min(1) int page ... findAll_shouldReturn400_whenPageIsZero ... findAll_shouldReturn400_whenPageIsNegative ... findAll_shouldReturnBadRequest_whenPageIsZero",
+      "confidence": "verbatim",
+      "note": "The IT test proves the 400 for page 0 on the running service; the controller test also proves the query is never called for page 0."
     },
     {
       "id": "repo-insbackend-p2-004",
       "statement": "A page below 1 is answered with a Validation Error problem detail: status 400, type https://api.cdp.defra.cloud/problems/validation-error, detail \"Validation failed for one or more fields\", and an errors map keyed by the parameter name (page) holding the constraint message, such as \"must be greater than or equal to 1\".",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:60-84; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:92-115",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:60-84; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:92-116",
       "quote": "@ExceptionHandler(ConstraintViolationException.class) ... \"Validation failed for one or more fields\" ... problemDetail.setTitle(\"Validation Error\"); ... errors.put(lastPathSegment(violation), violation.getMessage()); ... assertThat(errors.get(\"page\")).isEqualTo(\"must be greater than or equal to 1\");",
       "confidence": "inferred",
       "note": "Inferred that the page check reaches this handler: the controller is @Validated with @Min(1), and the handler maps ConstraintViolationException; the controller tests only assert status 400, while the handler test builds the violation for findAll.page by hand."
@@ -39,7 +40,7 @@
       "id": "repo-insbackend-p2-005",
       "statement": "The page parameter has no upper limit: a page past the last one is accepted and, because the repository is asked for that page, returns an empty content list.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; AggregatedNotificationQueryService.java:33",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:34",
       "quote": "@Min(1) int page ... PageRequest.of(page - 1, listPageSize, AggregatedNotificationSort.toSort(sort))",
       "confidence": "inferred",
       "note": "Only a minimum is declared. No test requests a page beyond the total."
@@ -57,7 +58,7 @@
       "id": "repo-insbackend-p2-007",
       "statement": "The page size is fixed on the server, set by notification.list.page-size, which defaults to 25 and can be overridden by the NOTIFICATION_LIST_PAGE_SIZE environment variable.",
       "kind": "constraint",
-      "ref": "src/main/resources/application.yml:151-153; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:24-28",
+      "ref": "src/main/resources/application.yml:160-163; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:24-29",
       "quote": "notification:\n  list:\n    page-size: ${NOTIFICATION_LIST_PAGE_SIZE:25} ... @Value(\"${notification.list.page-size}\") int listPageSize",
       "confidence": "verbatim"
     },
@@ -73,7 +74,7 @@
       "id": "repo-insbackend-p2-009",
       "statement": "The 1-based page the caller asks for is read from the store as the zero-based page one lower (page 2 reads the store's page 1), at the configured page size.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:33; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:58-69",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:34; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:58-69",
       "quote": "PageRequest.of(page - 1, listPageSize, ...) ... findOrganisationPage_shouldUseZeroBasedRepositoryPage_whenSecondPageRequested ... assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(1);",
       "confidence": "verbatim",
       "note": "mechanism: converts the dashboard's 1-based page number to the store's zero-based page."
@@ -163,7 +164,7 @@
       "id": "repo-insbackend-p2-020",
       "statement": "Sorting by arrival date orders by the calendar date across month and year boundaries (31 December 2025 before 2 January 2026 before 30 September 2026 ascending, and the reverse descending), proven against a real database.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:64-81",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:59-76",
       "quote": "\"'arrivalDate,asc', GBN-AG-25-012, GBN-AG-26-001, GBN-AG-25-001\", \"'arrivalDate,desc', GBN-AG-25-001, GBN-AG-26-001, GBN-AG-25-012\" ... findAll_shouldOrderAcrossMonthAndYearBoundaries_whenSortedByArrivalDate",
       "confidence": "verbatim"
     },
@@ -171,7 +172,7 @@
       "id": "repo-insbackend-p2-021",
       "statement": "The sort uses only the one field chosen, with no tie-break, so notifications sharing an arrival date (or last updated time) come back in no defined order and may shift between pages.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationSort.java:32-41",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationSort.java:32-41; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:34",
       "quote": "",
       "confidence": "gap",
       "note": "Looked in AggregatedNotificationSort and the query service: Sort.by takes one field only, and no test covers equal dates. Also silent on where notifications with no arrival date sort."
@@ -220,7 +221,7 @@
       "id": "repo-insbackend-p2-027",
       "statement": "Spaces around the reference number are trimmed before it is looked up.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:35; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:115-125",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:36; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:115-125",
       "quote": "String trimmedReference = StringUtils.trimToNull(referenceNumber); ... findOrganisationPage_shouldTrimReferenceBeforeOrganisationLookup_whenReferenceHasPadding ... \"  GBN-AG-26-001  \"",
       "confidence": "verbatim"
     },
@@ -228,7 +229,7 @@
       "id": "repo-insbackend-p2-028",
       "statement": "A blank reference number (only spaces) is treated as no search: the normal organisation list is returned.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:35-36; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:127-136",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:36-37; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:127-136",
       "quote": "findOrganisationPage_shouldListOrganisation_whenReferenceNumberIsBlank ... service.findOrganisationPage(1, null, \"   \", ORGANISATION_ID); verify(repository).findAllByOrganisationIdAndStatusNot(...)",
       "confidence": "verbatim"
     },
@@ -236,7 +237,7 @@
       "id": "repo-insbackend-p2-029",
       "statement": "A reference number search returns only the notification with exactly that reference, proven against a real database.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:83-99",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:78-94",
       "quote": "findAll_shouldReturnOnlyMatchingReference_whenReferenceNumberGiven ... param(\"referenceNumber\", \"GBN-AG-26-002\")) ... .andExpect(jsonPath(\"$.content\", hasSize(1))) .andExpect(jsonPath(\"$.content[0].referenceNumber\").value(\"GBN-AG-26-002\")) ... .andExpect(jsonPath(\"$.totalElements\").value(1));",
       "confidence": "verbatim"
     },
@@ -244,7 +245,7 @@
       "id": "repo-insbackend-p2-030",
       "statement": "A reference number search returns at most one notification, as a single-item page.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationRepository.java:13-14; AggregatedNotificationQueryService.java:41-45,59-66",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationRepository.java:13-14; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:42-46,60-67",
       "quote": "Optional<AggregatedNotification> findByReferenceNumberAndOrganisationIdAndStatusNot( ... notification -> new PageImpl<>(List.of(notification), firstPage, 1)",
       "confidence": "verbatim"
     },
@@ -252,7 +253,7 @@
       "id": "repo-insbackend-p2-031",
       "statement": "A reference number search answers 200 with an empty content list and total 0 when no notification has that reference; it is not a 404.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:101-110; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:86-97",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:96-105; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:86-97",
       "quote": "findAll_shouldReturnEmptyContent_whenReferenceNotFound ... param(\"referenceNumber\", \"GBN-AG-26-999\")) .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0))) .andExpect(jsonPath(\"$.totalElements\").value(0));",
       "confidence": "verbatim"
     },
@@ -278,7 +279,7 @@
       "id": "repo-insbackend-p2-034",
       "statement": "A reference number search always reports page 1 with total pages 1 when it matches, whatever page was asked for.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:59-66; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:99-113",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:60-67; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:99-113",
       "quote": "findOrganisationPage_shouldReportFirstPage_whenReferenceMatchRegardlessOfRequestedPage ... service.findOrganisationPage(3, null, \"GBN-AG-26-001\", ORGANISATION_ID); ... assertThat(response.page()).isEqualTo(1); assertThat(response.totalPages()).isEqualTo(1);",
       "confidence": "verbatim"
     },
@@ -286,7 +287,7 @@
       "id": "repo-insbackend-p2-035",
       "statement": "A reference number search that finds nothing reports page 1, total 0 and total pages 0.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:61-65",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:62-66",
       "quote": ".orElseGet(() -> Page.empty(firstPage));",
       "confidence": "inferred",
       "note": "An empty Spring page over the first page reports number 0 (sent as 1) and zero total pages; the tests assert only empty content and total 0."
@@ -295,7 +296,7 @@
       "id": "repo-insbackend-p2-036",
       "statement": "When a reference number is given the search runs instead of the list: the list query is not run, and sort has no effect on the single result.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:36-46; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:71-84",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:37-47; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:71-84",
       "quote": "findOrganisationPage_shouldReturnSingleMatchForOrganisation_whenReferenceNumberGiven ... verify(repository, never()).findAllByOrganisationIdAndStatusNot(any(), any(), any());",
       "confidence": "verbatim"
     },
@@ -319,7 +320,7 @@
       "id": "repo-insbackend-p2-039",
       "statement": "Notifications with status DELETED are left out of the list.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:19,54-55; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:34-62",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:19,55-56; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:29-57",
       "quote": "private static final String DELETED_STATUS = \"DELETED\"; ... repository.findAllByOrganisationIdAndStatusNot(organisationId, DELETED_STATUS, pageable); ... findAll_shouldExcludeDeletedAndOrderByArrivalDateDesc_whenDefaultSort ... .andExpect(jsonPath(\"$.content\", hasSize(3)))",
       "confidence": "verbatim"
     },
@@ -327,7 +328,7 @@
       "id": "repo-insbackend-p2-040",
       "statement": "A reference number search does not find a DELETED notification: it answers with empty content and total 0.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:41-43; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:112-121",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:42-44; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:107-116",
       "quote": "findAll_shouldExcludeDeleted_whenReferenceMatchesDeletedNotification ... \"GBN-AG-26-003\", \"DELETED\" ... .andExpect(jsonPath(\"$.content\", hasSize(0))) .andExpect(jsonPath(\"$.totalElements\").value(0));",
       "confidence": "verbatim"
     },
@@ -335,7 +336,7 @@
       "id": "repo-insbackend-p2-041",
       "statement": "Every status other than DELETED is returned (DRAFT and SUBMITTED are shown in the tests); the API has no status filter.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:34-62",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:29-57",
       "quote": ".andExpect(jsonPath(\"$.content[0].status\").value(\"DRAFT\")) ... .andExpect(jsonPath(\"$.content[1].status\").value(\"SUBMITTED\"))",
       "confidence": "verbatim"
     },
@@ -343,7 +344,7 @@
       "id": "repo-insbackend-p2-042",
       "statement": "The default list, proven against a real database, leaves out the deleted notification and orders the rest by arrival date newest first, returning reference, status, origin country, commodity, arrival date and last updated for each, at page 1.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:34-62",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:29-57",
       "quote": ".andExpect(jsonPath(\"$.content[0].referenceNumber\").value(\"GBN-AG-26-002\")) ... .andExpect(jsonPath(\"$.content[1].lastUpdated\").value(\"2026-08-19T10:00:00Z\")) .andExpect(jsonPath(\"$.content[2].referenceNumber\").value(\"GBN-AG-26-004\")) .andExpect(jsonPath(\"$.totalElements\").value(3)) .andExpect(jsonPath(\"$.page\").value(1));",
       "confidence": "verbatim"
     },
@@ -351,7 +352,7 @@
       "id": "repo-insbackend-p2-043",
       "statement": "When the organisation has no notifications the list answers 200 with empty content and total 0.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:123-129",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:118-124",
       "quote": "findAll_shouldReturnEmptyContent_whenStoreIsEmpty ... .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0))) .andExpect(jsonPath(\"$.totalElements\").value(0));",
       "confidence": "verbatim"
     },
@@ -412,7 +413,7 @@
       "id": "repo-insbackend-p2-050",
       "statement": "An organisation does not see another organisation's notifications in the list: it gets 200 with empty content and total 0.",
       "kind": "rule",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:143-152",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:138-147",
       "quote": "findAll_shouldReturnEmptyList_whenCallerOrgDoesNotOwnStoredNotification ... listNotificationsFor(OTHER_ORGANISATION_ID)) .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0)))",
       "confidence": "verbatim"
     },
@@ -420,7 +421,7 @@
       "id": "repo-insbackend-p2-051",
       "statement": "An organisation cannot find another organisation's notification by reference number: it gets 200 with empty content and total 0, not a 403 or 404.",
       "kind": "rule",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:154-163",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:149-158",
       "quote": "findAll_shouldReturnEmptyReferenceMatch_whenCallerOrgDoesNotOwnStoredNotification ... listNotificationsFor(OTHER_ORGANISATION_ID).param(\"referenceNumber\", \"GBN-AG-26-001\")) .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0)))",
       "confidence": "verbatim"
     },
@@ -470,7 +471,7 @@
       "id": "repo-insbackend-p2-057",
       "statement": "Through the web layer, a missing organisation header is answered 400 with status 400 and title \"Bad Request\" in the body, and the query is never called; the integration test proves the 400 on the running service.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:85-94; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:137-141",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:85-94; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:132-136",
       "quote": "findAll_shouldReturnBadRequest_whenOrganisationHeaderIsMissing ... .andExpect(jsonPath(\"$.status\").value(400)) .andExpect(jsonPath(\"$.title\").value(\"Bad Request\")); verifyNoInteractions(queryService);",
       "confidence": "verbatim"
     },
@@ -512,7 +513,7 @@
       "id": "repo-insbackend-p2-062",
       "statement": "The origin country subdivision code (such as ES-CN for the Canary Islands, with origin country ES) is returned when one is stored.",
       "kind": "data",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:165-181",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:160-176",
       "quote": "findAll_shouldReturnOriginCountrySubdivisionCode_whenStoredOnNotification ... .andExpect(jsonPath(\"$.content[0].originCountry\").value(\"ES\")) .andExpect(jsonPath(\"$.content[0].originCountrySubdivisionCode\").value(\"ES-CN\"));",
       "confidence": "verbatim"
     },
@@ -520,7 +521,7 @@
       "id": "repo-insbackend-p2-063",
       "statement": "arrivalDate is returned as a calendar date with no time, in the form 2026-08-20.",
       "kind": "data",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:52; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:47; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
       "quote": ".andExpect(jsonPath(\"$.content[0].arrivalDate\").value(\"2026-08-20\")) ... \"arrivalDate, date\",",
       "confidence": "verbatim"
     },
@@ -528,7 +529,7 @@
       "id": "repo-insbackend-p2-064",
       "statement": "lastUpdated is returned as a UTC date and time, in the form 2026-08-19T10:00:00Z.",
       "kind": "data",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:58; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:53; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
       "quote": ".andExpect(jsonPath(\"$.content[1].lastUpdated\").value(\"2026-08-19T10:00:00Z\")) ... \"lastUpdated, date-time\"",
       "confidence": "verbatim"
     },
@@ -553,7 +554,7 @@
       "id": "repo-insbackend-p2-067",
       "statement": "Every problem detail response carries the request's trace id as traceId when one is known, and leaves it out when not.",
       "kind": "non-functional",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactory.java:15-25; src/test/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactoryTest.java:19-43; GlobalExceptionHandlerTest.java:71-89",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactory.java:16-26; src/test/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactoryTest.java:20-44; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:72-90",
       "quote": "String traceId = MDC.get(MDC_TRACE_ID); if (traceId != null) { problemDetail.setProperty(PROPERTY_TRACE_ID, traceId); }",
       "confidence": "verbatim",
       "note": "Tests: problemDetail_shouldOmitTraceId_whenMdcEmpty, problemDetail_shouldIncludeTraceId_whenMdcHasTraceId, and each handler's shouldHandleNullTraceId test."
@@ -562,7 +563,7 @@
       "id": "repo-insbackend-p2-068",
       "statement": "An unexpected error is answered with HTTP 500, type https://api.cdp.defra.cloud/problems/internal-error, title \"Internal Server Error\" and detail \"An unexpected error occurred. Please try again later.\", without the error's own message.",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:142-164; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:212-256",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:142-164; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:213-275",
       "quote": "HttpStatus.INTERNAL_SERVER_ERROR, \"An unexpected error occurred. Please try again later.\" ); problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/internal-error\")); problemDetail.setTitle(\"Internal Server Error\");",
       "confidence": "verbatim",
       "note": "Tests cover RuntimeException, IllegalStateException and IllegalArgumentException. A database failure during the query would reach this handler."
@@ -579,7 +580,7 @@
       "id": "repo-insbackend-p2-070",
       "statement": "A body validation error would be answered with HTTP 400, type validation-error, title \"Validation Error\", detail \"Validation failed for one or more fields\" and an errors map of field to message; the query endpoint takes no body, so it does not use this.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:31-55; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:41-69",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:31-55; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:42-70",
       "quote": "@ExceptionHandler(MethodArgumentNotValidException.class) ... \"Validation failed for one or more fields\" ... errors.put(error.getField(), error.getDefaultMessage());",
       "confidence": "verbatim"
     },
@@ -587,7 +588,7 @@
       "id": "repo-insbackend-p2-071",
       "statement": "A not-found error is answered with HTTP 404, type https://api.cdp.defra.cloud/problems/not-found, title \"Resource Not Found\" and the error's own message as detail; nothing on the query endpoint raises it.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:96-114; NotFoundException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:136-172",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:96-114; src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/NotFoundException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:137-173",
       "quote": "HttpStatus.NOT_FOUND, ex.getMessage() ); problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/not-found\")); problemDetail.setTitle(\"Resource Not Found\");",
       "confidence": "verbatim"
     },
@@ -595,7 +596,7 @@
       "id": "repo-insbackend-p2-072",
       "statement": "A conflict error is answered with HTTP 409, type https://api.cdp.defra.cloud/problems/conflict, title \"Resource Conflict\" and the error's own message as detail; nothing on the query endpoint raises it.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:119-137; ConflictException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:174-210",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:119-137; src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/ConflictException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:175-211",
       "quote": "HttpStatus.CONFLICT, ex.getMessage() ); problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/conflict\")); problemDetail.setTitle(\"Resource Conflict\");",
       "confidence": "verbatim"
     },
@@ -619,17 +620,35 @@
       "id": "repo-insbackend-p2-075",
       "statement": "Each query is logged at debug with the page, page size, sort and organisation id, or with the reference and organisation id for a reference search.",
       "kind": "non-functional",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:37-53",
-      "quote": "\"Fetching notification by reference {} for dashboard organisationId={}\" ... \"Fetching notifications page {} (size {}) with sort {} organisationId={}\"",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:38-54",
+      "quote": "\"Fetching notification by reference {} organisationId={}\" ... \"Fetching notifications page {} (size {}) with sort {} organisationId={}\"",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p2-076",
-      "statement": "The query service is described as serving GET /notifications for the unified dashboard.",
-      "kind": "integration",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:14",
-      "quote": "/** Serves {@code GET /notifications} for the unified dashboard. */",
+      "id": "repo-insbackend-p2-077",
+      "statement": "The time taken by each query, list or reference search, is also recorded as the metric service.findOrganisationPage.time.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:31",
+      "quote": "@Timed(\"service.findOrganisationPage.time\")",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p2-078",
+      "statement": "The query endpoint's integration tests run the whole service against a real MongoDB 7.0 database in a container, with each test seeding its own notifications into an emptied collection.",
+      "kind": "non-functional",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/IntegrationBase.java:40-83; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:24-27",
+      "quote": "static final DockerImageName MONGO_IMAGE = DockerImageName.parse(\"mongo:7.0\"); ... @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT) ... mongoTemplate.dropCollection(AggregatedNotification.class);",
+      "confidence": "verbatim",
+      "note": "The base also sends the organisation header 5900001 on every list request through listNotificationsFor; its SQS helpers belong to part 1."
+    },
+    {
+      "id": "repo-insbackend-p2-079",
+      "statement": "A reference search page reports the configured page size as its size, even though it holds at most one notification.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:60-67; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationPageResponse.java:18-26",
+      "quote": "Pageable firstPage = PageRequest.of(0, pageable.getPageSize(), pageable.getSort());",
+      "confidence": "inferred",
+      "note": "Read from the page built over the first page at the list page size; no test asserts size on a reference search."
     }
   ]
 }

@@ -116,16 +116,23 @@ export const partitionProblems = ({ label, source, value, schema }) => {
 
 /**
  * What a part's claims must keep to beyond the extract shape: the part
- * claims something, and every claim id is the part's prefix and a number,
- * or an old id the partition gave this part to keep.
+ * claims something, every claim id is the part's prefix and a number or an
+ * old id the partition gave this part to keep, and no new id is one another
+ * part keeps.
  *
  * @param {object} args
  * @param {string} args.label - Such as `distil/extract/repo-tests.part2.json`
  * @param {{part: number, prefix: string, keeps?: string[]}} args.entry - The part's entry in the partition
  * @param {unknown} args.value - The parsed part file
+ * @param {string[]} [args.keptByOtherParts] - Old claim ids the partition gives every other part to keep
  * @returns {string[]}
  */
-export const partClaimProblems = ({ label, entry, value }) => {
+export const partClaimProblems = ({
+  label,
+  entry,
+  value,
+  keptByOtherParts = []
+}) => {
   if (!isObject(value) || !Array.isArray(value.claims)) return []
   if (value.claims.length === 0) {
     return [
@@ -133,14 +140,32 @@ export const partClaimProblems = ({ label, entry, value }) => {
     ]
   }
   const kept = new Set(entry.keeps ?? [])
-  const strays = idsOf(value.claims).filter(
+  const ids = idsOf(value.claims)
+  const strays = ids.filter(
     (id) => !id.startsWith(`${entry.prefix}-`) && !kept.has(id)
   )
-  return strays.length
-    ? [
-        `${label} has claim ids that are neither part ${entry.part}'s prefix ${entry.prefix} nor an id the partition gives it to keep: ${listIds(strays)}. Number new claims ${entry.prefix}-001, ${entry.prefix}-002 and on.`
-      ]
-    : []
+  const takenElsewhere = new Set(keptByOtherParts)
+  const clashes = ids.filter((id) => !kept.has(id) && takenElsewhere.has(id))
+  return [
+    ...(strays.length
+      ? [
+          `${label} has claim ids that are neither part ${entry.part}'s prefix ${entry.prefix} nor an id the partition gives it to keep: ${listIds(strays)}. Number new claims ${entry.prefix}-001, ${entry.prefix}-002 and on.`
+        ]
+      : []),
+    ...(clashes.length
+      ? [
+          `${label} has new claim ids that another part keeps from the earlier extract: ${listIds(clashes)}. Number new claims from ${nextFreeIdOf(entry.prefix, [...ids, ...takenElsewhere])} on.`
+        ]
+      : [])
+  ]
+}
+
+const nextFreeIdOf = (prefix, ids) => {
+  const numbers = ids
+    .filter((id) => id.startsWith(`${prefix}-`))
+    .map((id) => Number(id.slice(prefix.length + 1)))
+    .filter(Number.isInteger)
+  return `${prefix}-${String(Math.max(0, ...numbers) + 1).padStart(3, '0')}`
 }
 
 /**

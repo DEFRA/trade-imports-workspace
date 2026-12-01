@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 17 read the documents feature folder (src/server/app/sets/live-animals/journeys/linear/features/documents/) on main, as it works without JavaScript: page.js (id and slug accompanying-documents, maturity agreed), controller.js (four routes: GET and POST of the page, GET of /status, GET of /{uploadId}/file; the get, post, remove, retry, leave and refuse handlers), template.njk (caption, h1, guidance paragraphs and bullets, the additional-documents details and table, the form with its hidden tokens, the File upload summary card with reference input, type select, date picker, file upload and the Save and add another button, the added-documents table, the refresh link and still-checking hint, the shared save actions, the live region), validate.js (stale saved document check), evaluation.js (the six fields a document binds), upload-config.js (accepted types, 50MB limit, attachment type from extension), test-support.js (stand-in upload session), form/errors.js and form/payload.js (every add-time rule and its message, field order, empty form), contracts/ (max documents, the two error anchors, upload id pattern and ownership, remove action, upload session handle and return path), handlers/ (claim-upload, unsaved-claim, add-form-session, load-page, reads/download), view-model/ (render, rows, refresh, fragments for document type, status and text), copy/copy.en.js and copy.cy.js in full, and the three fit specs entry.fit.spec.js (2 tests), guidance.fit.spec.js (5 tests) and upload.fit.spec.js (about 45 tests in 10 describe blocks: page, reference, type, date, file, oversize, continue, saved rows, capacity and accessibility, without JavaScript, browser history). The document-types service and the flow's section-caption copy were read as supporting provenance only. Claims cover: route, caption, heading and how a trader reaches the page; the guidance verbatim; every add-form field with label, hint, options and requiredness; the file field's hint, accepted types and size; every validation message; the capacity rule; the uploaded-documents table with every column, cell, status tag and action; removal and its failure paths; download; where Continue and Save and return lead and what blocks them; the upload-session and claim mechanism; the Welsh copy; and gaps (no remove confirmation, no add confirmation, per-file vs total size). The scan-status polling client and the oversize client script are part 18's; claims kept from part 18's earlier ids describe the server side of those that this slice shows.",
+  "structure": "Part 17 read the live-animals documents feature in repos/trade-imports-animals-frontend (main) at src/server/app/sets/live-animals/journeys/linear/features/documents: page.js, controller.js (four routes: GET and POST accompanying-documents, GET accompanying-documents/status, GET accompanying-documents/{uploadId}/file), template.njk, validate.js, evaluation.js, upload-config.js, test-support.js, every non-test file under form/, contracts/, handlers/ (including handlers/reads/download.js) and view-model/ (render, rows, refresh and the document-type, status and text fragments), copy/copy.en.js and copy/copy.cy.js, and the fit specs entry, guidance and upload. To confirm values those files import it also read download-content-type.js, scan-poll.js, obligations/sections/documents.js, services/document-uploads/claim-contract.js, services/document-types/stub.js, the hub and section-caption copy, and the shared copy and layout lines for the error summary and recoverable error. It covers the page's route, entry from the Overview, caption, heading and guidance; the add-a-document form (reference, document type, date of issue, attachment) with every hint, limit and error message; how an upload session is opened, the file returned, taken on and saved; the uploaded-documents table with its columns, status tags and View file and Remove controls; removal and its recovery paths; downloading a file; where Continue and Save and return to overview lead and what holds a trader on the page; the no-JavaScript behaviour the fit specs prove; and Welsh copy parity. The scan-status page and the client-side enhancements are part 18's, though some kept claims from that part describe the server-rendered half of them.",
   "claims": [
     {
       "id": "repo-frontend-p1-035",
@@ -39,7 +39,7 @@
       "id": "repo-frontend-p17-005",
       "statement": "A trader reaches the page from the Overview by following a task row titled \"Upload documents\", under the section heading \"4. Documents\".",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:23,62-63 and features/documents/fit/entry.fit.spec.js:16-22",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:23,58-59 and features/documents/fit/entry.fit.spec.js:16-22",
       "quote": "documents: '4. Documents'\n…\n    documents: {\n      title: 'Upload documents'",
       "confidence": "verbatim"
     },
@@ -945,7 +945,7 @@
       "id": "repo-frontend-p17-116",
       "statement": "The Welsh copy file carries the same key tree as the English one, with its own wording for every string, including each of the thirteen document types.",
       "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:1-161",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:1-160",
       "quote": "title: 'Uwchlwytho dogfennau',",
       "confidence": "verbatim",
       "note": "Checked key by key against copy.en.js: title, guidance (intro, otherDocumentsLead, otherDocuments, additional with summary/caption/consignment/documentsNeeded/rows/linkText/linkHref), fileUploadHeading, reference, documentType, dateOfIssue, file, addAnother, table, types, remove, removeHidden, viewFile, viewFileHidden, refreshStatus, stillChecking, notProvided, scanTags, scanStatusHidden, announce and errors all match. The guidance link href is the same GOV.UK English page in both locales."
@@ -1405,6 +1405,90 @@
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/template.njk:147 and contracts/documents-added-anchor.js:1",
       "quote": "export const DOCUMENTS_ADDED_ANCHOR = '#documents-added'",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p17-146",
+      "statement": "A returned upload whose document the notification already lists is not saved a second time; the trader is routed on as if it had just been added.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:158-170,198-201",
+      "quote": "if (claimed.entry && !isAlreadySaved(pageState, claimed.entry.uploadId)) {",
+      "confidence": "verbatim",
+      "note": "mechanism: guards the documents collection against a repeated return from the upload service carrying the same upload id"
+    },
+    {
+      "id": "repo-frontend-p17-147",
+      "statement": "A submitted add form counts as a started document when it has a reference, any document type, any date of issue text or a chosen file; only a started document is checked against the add rules.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/form/payload.js:53-65 and controller.js:400-402",
+      "quote": "answered(form.accompanyingDocumentReference) ||\n  answered(form.accompanyingDocumentType) ||\n  answered(form.accompanyingDocumentDateOfIssue) ||\n  Boolean(form.file?.filename)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p17-148",
+      "statement": "Leaving by Save and return to overview skips the check for an uploaded document the notification does not list, as well as the rejected-document refusal: the trader goes straight to the Overview.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:320-341",
+      "quote": "if (saveChoice.hubExit) {\n    return continueToNextPage(request, h, pageState, saveChoice)\n  }",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p17-149",
+      "statement": "The page's error summary lists rejected-document errors first, then page-level errors such as the document limit, then the add form's field errors, then the upload-unavailable error.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/render.js:41-55",
+      "quote": "...rejectedErrors(documents),\n    ...summaryErrors,\n    ...(kit.errorSummary(errors)?.errorList ?? []),\n    ...(uploadFormUnavailable ? uploadUnavailableError() : [])",
+      "confidence": "verbatim",
+      "note": "mechanism: builds the error summary list from the documents' scan state, the refusal and the field errors"
+    },
+    {
+      "id": "repo-frontend-p17-150",
+      "statement": "The page's error summary is headed with the service-wide title \"There is a problem\".",
+      "kind": "copy",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/render.js:52-54 and shared/copy.en.js:31-33",
+      "quote": "title: 'There is a problem'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p17-151",
+      "statement": "A file the trader downloads is sent as an attachment when the upload service gives no content disposition of its own.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/download-content-type.js:4,23-24 and handlers/reads/download.js:11",
+      "quote": "const DEFAULT_CONTENT_DISPOSITION = 'attachment'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p17-152",
+      "statement": "A file the upload service returns when the notification already holds 15 documents is refused with the limit message in the error summary rather than taken on, and the typed details are shown back.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/handlers/claim-upload.js:113-120 and controller.js:103-110,155-157",
+      "quote": "return { values, summaryErrors: capacityExceededError() }",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p17-153",
+      "statement": "When a service cannot be reached while a returned upload is taken on, the page is shown again with the typed details kept, an internal-server-error status and the shared message \"Sorry, there is a problem with the service. Your answers on this page have been saved. Try again in a few minutes.\" under \"There is a problem\".",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:86-101,147-154, handlers/claim-upload.js:31-41,58-60 and shared/layout.njk:74-77, shared/copy.en.js:34-37",
+      "quote": "body: 'Sorry, there is a problem with the service. Your answers on this page have been saved. Try again in a few minutes.'",
+      "confidence": "inferred",
+      "note": "Inferred from the layout: the page sets recoverableError with no document-specific body on this path, so the layout falls back to the shared body."
+    },
+    {
+      "id": "repo-frontend-p17-154",
+      "statement": "Each refusal to continue, for a rejected document or for an uploaded document the notification does not list, is logged with its reason and the ids support searches by.",
+      "kind": "non-functional",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:307-335",
+      "quote": "reason: 'document-taken-on-but-not-listed',",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p17-155",
+      "statement": "The page does not limit the date of issue to the past or to any range: any real date is accepted.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/form/payload.js:20-38 and form/errors.js:22-29",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in form/payload.js, form/errors.js, validate.js and copy.en.js: the only date rules are required and a real date."
     }
   ]
 }

@@ -132,15 +132,16 @@
     },
     {
       "id": "req-1495",
-      "statement": "A save sent with a stale concurrency token changes nothing and answers 409 with title 'Stale Concurrency Token', code STALE_CONCURRENCY_TOKEN and detail 'The record was modified by another request; refresh and try again.'; the first writer's change stands.",
+      "statement": "A save sent with a stale concurrency token changes nothing and answers 409 with type stale-concurrency-token, title 'Stale Concurrency Token', code STALE_CONCURRENCY_TOKEN and detail 'The record was modified by another request; refresh and try again.'; the first writer's change stands.",
       "why": "The second of two concurrent writers is told to refresh rather than losing the first writer's work.",
       "claims": [
         "repo-backend-p1-084",
-        "repo-backend-p2-011"
+        "repo-backend-p2-011",
+        "repo-backend-p1-109"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p1-084 (GlobalExceptionHandler's stale-token answer) and p2-011 (a save at a stale token is refused as a conflict).",
+      "deltaNote": "repo-backend-p1-084 (GlobalExceptionHandler's stale-token answer), p2-011 (a save at a stale token is refused as a conflict) and p1-109 (its problem type stale-concurrency-token).",
       "conflicts": []
     },
     {
@@ -149,8 +150,8 @@
       "why": "Records today's behaviour: the actions that change or send the content are checked against the version the user last saw.",
       "claims": [
         "repo-backend-p2-051",
-        "repo-backend-p2-042-m1",
-        "repo-backend-p2-010"
+        "repo-backend-p2-010",
+        "repo-backend-p2-042"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -203,9 +204,9 @@
       "why": "PIMS and the dashboard show when the notification was last submitted.",
       "claims": [
         "repo-backend-p1-011",
-        "repo-backend-p1-011-m1",
         "repo-backend-p2-045",
-        "repo-backend-p2-059"
+        "repo-backend-p2-059",
+        "repo-backend-p1-100"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -214,50 +215,62 @@
     },
     {
       "id": "req-1500",
-      "statement": "In a non-prod environment with NOTIFICATION_TTL_DAYS set, each new notification (copies included) gets an expireAt that many days after its created time, whatever its status later becomes; nothing (save, submit, amend) extends it; no expiry is stamped in prod (ENVIRONMENT 'prod' in any letter case, 'local' when unset) or when the setting is unset, and a value that is not positive is refused.",
+      "statement": "In a non-prod environment with NOTIFICATION_TTL_DAYS set, each new notification gets an expireAt that many days after its created time, whatever its status later becomes; nothing (save, submit, amend) extends it; no expiry is stamped in prod (ENVIRONMENT 'prod' in any letter case, 'local' when unset) or when the setting is unset, which is the default, and a value that is not positive is refused. Stamping and removal are two independent safeguards, so both must fail before a prod notification is lost.",
       "why": "Test environments clear out old notifications without any risk to production data.",
       "claims": [
         "repo-backend-p1-012",
         "repo-backend-p1-013",
-        "repo-backend-p2-030",
         "repo-backend-p2-112",
         "repo-backend-p2-113",
         "repo-backend-p2-115",
         "repo-backend-p2-116",
         "repo-backend-p2-117",
-        "repo-backend-p2-119"
+        "repo-backend-p2-119",
+        "repo-backend-p1-103",
+        "repo-backend-p2-156"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p2-112 and p2-113 (expiry stamped once, at creation, from created plus the configured days), p2-030 (a copy gets its own expiry), p2-115 to p2-117 (never in prod, prod matched in any case, days must be positive and are unset by default) and p2-119 (no days value set in the repo for any environment).",
+      "deltaNote": "repo-backend-p2-112 and p2-113 (expiry stamped once, at creation, from created plus the configured days), p2-115 to p2-117 (never in prod, prod matched in any case, days must be positive and are unset by default), p2-119 (no days value set in the repo for any environment), p1-103 (stamping and removal both off by default) and p2-156 (two independent safeguards). A copy's own expiry is the manage-notifications area's.",
       "conflicts": []
     },
     {
       "id": "req-1501",
-      "statement": "Removal of expired notifications is switched on only where NOTIFICATION_TTL_EXPIRY_ENABLED is true (false by default): the backend then creates expiry indexes at start-up and the database removes each notification at its expiry time, and the backend refuses to create those indexes in prod even when removal is switched on.",
+      "statement": "Removal of expired notifications is switched on only where NOTIFICATION_TTL_EXPIRY_ENABLED is true (false by default): the backend then creates expiry indexes at start-up, rather than declaring them on the record, and the database removes each notification at its expiry time; the backend refuses to create those indexes in prod even when removal is switched on. Switching removal back off leaves indexes an earlier run created in place, so records carrying an expireAt can still be removed; with expiry days set and removal never switched on, the expiry time is carried and nothing acts on it.",
       "why": "Expiry must never run in prod, so production is protected twice: by no expiry being stamped and by no expiry index being made.",
       "claims": [
         "repo-backend-p2-114",
         "repo-backend-p2-115",
-        "repo-backend-p2-116"
+        "repo-backend-p2-116",
+        "repo-backend-p1-102",
+        "repo-backend-p1-103",
+        "repo-backend-p1-108",
+        "repo-backend-p2-161",
+        "repo-backend-p2-162",
+        "repo-backend-p2-163"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p2-114 (NotificationExpiryIndex creates expiry indexes at start-up when expiry is enabled), p2-115 (refused in prod) and p2-116 (NOTIFICATION_TTL_EXPIRY_ENABLED, false by default). The scheduled sweeper an earlier extraction recorded is gone from main.",
+      "deltaNote": "repo-backend-p2-114 (NotificationExpiryIndex creates expiry indexes at start-up when expiry is enabled), p2-115 and p1-102 (refused in prod), p2-116 and p1-103 (NOTIFICATION_TTL_EXPIRY_ENABLED, false by default), p2-163 (indexes made at start-up, never declared on the record), p1-108 and p2-162 (switching off drops no index) and p2-161 (an expiry time nothing acts on). The scheduled sweeper an earlier extraction recorded is gone from main.",
       "conflicts": []
     },
     {
       "id": "req-1502",
-      "statement": "A notification of any status whose expiry time has passed is removed together with its accompanying documents; a notification with no expireAt is never removed by expiry.",
+      "statement": "A notification of any status whose expiry time has passed is removed, usually within about a minute of its expireAt with no exact time guaranteed. Each accompanying document takes its notification's expiry time when the document is first written and is removed when that time passes, not necessarily in the same pass as its notification. A notification with no expireAt, such as one created while stamping was off, and its documents are never removed by expiry.",
       "why": "Expired test data and its uploads are removed together.",
       "claims": [
         "repo-backend-p2-113",
         "repo-backend-p2-114",
-        "repo-backend-p1-012"
+        "repo-backend-p1-012",
+        "repo-backend-p1-105",
+        "repo-backend-p1-107",
+        "repo-backend-p2-157",
+        "repo-backend-p2-159",
+        "repo-backend-p2-160"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p2-114: expired notifications and accompanying documents are removed by the database through expiry indexes; p2-113: the expiry applies whatever the status; p1-012: a record may carry no expireAt.",
+      "deltaNote": "repo-backend-p2-114: expired notifications and accompanying documents are removed by the database through expiry indexes; p2-113: the expiry applies whatever the status; p1-105 and p2-157: usually within about a minute, with no guarantee a notification and its documents go in one pass; p2-159: a document takes its notification's expiry when first written; p1-012, p1-107 and p2-160: a record with no expireAt stays until deleted.",
       "conflicts": []
     },
     {
@@ -266,11 +279,13 @@
       "why": "Records today's behaviour: removal is done by the database, not by the service's lifecycle code.",
       "claims": [
         "repo-backend-p2-114",
-        "repo-backend-p2-104"
+        "repo-backend-p2-104",
+        "repo-backend-p1-106",
+        "repo-backend-p2-158"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p2-114: the database removes expired records through expiry indexes, so no service code runs; p2-104: only admin hard deletes and replays write an audit record.",
+      "deltaNote": "repo-backend-p2-114: the database removes expired records through expiry indexes, so no service code runs; p2-104: only admin hard deletes and replays write an audit record; p1-106 and p2-158: automatic expiry writes no audit record and no outbox event.",
       "conflicts": []
     },
     {
@@ -278,7 +293,8 @@
       "statement": "At start-up the backend logs whether new notifications get an expiry and, when they do not, why: prod, or no days set.",
       "why": "Operators can see whether expiry is in force in an environment.",
       "claims": [
-        "repo-backend-p2-118"
+        "repo-backend-p2-118",
+        "repo-backend-p1-104"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -319,13 +335,14 @@
       "why": "Cancel-amend must be able to restore exactly what was submitted.",
       "claims": [
         "repo-backend-p1-014",
-        "repo-backend-p1-014-m1",
         "repo-backend-p1-072",
         "repo-backend-p2-046",
         "repo-backend-p2-052",
         "repo-backend-p2-058",
         "repo-tests-p9-029",
-        "trace-e2e-p14-130"
+        "trace-e2e-p14-130",
+        "repo-backend-p1-098",
+        "repo-backend-p1-099"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -334,14 +351,16 @@
     },
     {
       "id": "req-1508",
-      "statement": "Wherever the backend needs a notification's content, a record with no content sub-object fails at once, which the catch-all handler answers as a 500.",
-      "why": "Out of scope: nothing in this area's working set supports it any more. The claim it rested on left the working set when the backend was re-extracted, and the new extraction records only the record's shape (repo-backend-p1-002). The id is kept so earlier citations still resolve.",
+      "statement": "Writing an event for a notification record that has no content sub-object fails with 'NotificationAggregate has no notification sub-object', which the catch-all handler answers as a 500.",
+      "why": "Records today's guard: the GBN-AG body cannot be built without the notification's content, so no event is written without it.",
       "claims": [
-        "repo-backend-p1-002"
+        "repo-backend-p1-002",
+        "repo-backend-p4-195",
+        "repo-backend-p1-086"
       ],
-      "status": "out-of-scope",
+      "status": "adopted",
       "delta": "exists",
-      "deltaNote": "",
+      "deltaNote": "repo-backend-p4-195 (building the GBN-AG body fails on a record with no content) and p1-086 (the catch-all 500 answer); p1-002 gives the record's shape.",
       "conflicts": []
     },
     {
@@ -352,7 +371,8 @@
         "repo-backend-p1-052",
         "repo-backend-p1-053",
         "repo-backend-p1-074",
-        "repo-backend-p2-003"
+        "repo-backend-p2-003",
+        "repo-backend-p1-094"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -430,7 +450,7 @@
     },
     {
       "id": "req-1513",
-      "statement": "Each species line holds a list of animal identifier units, one per animal (every unit kept), each with a microchip, a passport, a tattoo, an ear tag, a horse name, free-text identification details, a description and a permanent address as a full party; an identifier the journey did not ask for is stored as an empty string or left out, and the two are treated alike. The line also keeps single ear tag, passport and microchip fields carrying its first unit.",
+      "statement": "Each species line holds a list of animal identifier units, one per animal (every unit kept), each with a microchip, a passport, a tattoo, an ear tag, a horse name, free-text identification details, a description and a permanent address as a full party; the list has no default, so it can be absent, where a notification's commodities and a commodity's species lines default to empty lists. An identifier the journey did not ask for is stored as an empty string or left out, and the two are treated alike. The line also keeps single ear tag, passport and microchip fields carrying its first unit.",
       "why": "PIMS needs each animal's identifiers, and records saved before per-animal identifiers still map.",
       "claims": [
         "repo-backend-p1-028",
@@ -439,30 +459,31 @@
         "repo-backend-p1-031",
         "repo-backend-p1-032",
         "repo-tests-p9-017",
-        "repo-tests-p9-018",
         "repo-tests-p9-019",
         "repo-tests-p9-041",
         "ruling-sam-2026-10-09-p1-107",
-        "trace-e2e-p14-136"
+        "trace-e2e-p14-136",
+        "repo-backend-p1-095"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p1-028 to p1-032 (Species and AnimalIdentifier) and repo-tests-p9-017, p9-018, p9-019 and p9-041; trace-e2e-p14-136 shows a missing and an empty passport stored the same way.",
+      "deltaNote": "repo-backend-p1-028 to p1-032 (Species and AnimalIdentifier), p1-095 (the identifier list has no default) and repo-tests-p9-017, p9-019 and p9-041; trace-e2e-p14-136 shows a missing and an empty passport stored the same way.",
       "conflicts": []
     },
     {
       "id": "req-1514",
-      "statement": "The record holds the reason for import (for example internalMarket) and the purpose in the internal market (for example breeding) as text codes.",
+      "statement": "The record holds the reason for import (for example internalMarket) and the purpose in the internal market (for example breeding) as the frontend's own text keys, not the schema codes; the codes are applied only when an event is built.",
       "why": "The import reason page saves here and the GBN-AG clauses read it.",
       "claims": [
         "repo-backend-p1-033",
         "repo-backend-p1-049",
         "repo-tests-p9-020",
-        "repo-tests-p9-021"
+        "repo-tests-p9-021",
+        "repo-backend-p1-097"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p1-033 and p1-049 (reasonForImport and purposeInInternalMarket as text) and repo-tests-p9-020, p9-021 (each stored as the answer's code).",
+      "deltaNote": "repo-backend-p1-033 and p1-049 (reasonForImport and purposeInInternalMarket as text), p1-097 (the frontend's keys stored, codes applied when an event is built) and repo-tests-p9-020, p9-021 (each stored as the answer's code).",
       "conflicts": []
     },
     {
@@ -473,7 +494,8 @@
         "repo-backend-p1-034",
         "repo-tests-p9-022",
         "repo-tests-p9-023",
-        "trace-e2e-p14-126"
+        "trace-e2e-p14-126",
+        "repo-backend-p1-097"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -585,7 +607,8 @@
         "repo-backend-p1-048",
         "repo-tests-p9-035",
         "repo-tests-p9-036",
-        "repo-tests-p9-037"
+        "repo-tests-p9-037",
+        "repo-backend-p1-096"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -754,42 +777,46 @@
     },
     {
       "id": "req-1535",
-      "statement": "A failure to write the outbox event, or to get a notification's write lock after two retries 50 milliseconds apart, gets 500 with title 'Internal Server Error' and detail 'An error occurred during submission. Please try again.', whichever lifecycle action failed.",
+      "statement": "A failure to write the outbox event, or to get a notification's write lock after two retries 50 milliseconds apart, gets 500 with type internal-error, title 'Internal Server Error' and detail 'An error occurred during submission. Please try again.', whichever lifecycle action failed.",
       "why": "The user is asked to retry without internal detail leaking.",
       "claims": [
         "repo-backend-p1-085",
         "repo-backend-p2-019",
-        "repo-backend-p2-120"
+        "repo-backend-p2-120",
+        "repo-backend-p1-109"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p1-085 (the outbox-write answer), p2-019 (the lock gives up after two retries with 500) and p2-120 (50 milliseconds between tries).",
+      "deltaNote": "repo-backend-p1-085 (the outbox-write answer), p2-019 (the lock gives up after two retries with 500), p2-120 (50 milliseconds between tries) and p1-109 (problem type internal-error).",
       "conflicts": []
     },
     {
       "id": "req-1536",
-      "statement": "Any other unexpected runtime failure gets 500 with title 'Internal Server Error' and detail 'An unexpected error occurred. Please try again later.'; Spring's own framework errors, such as an unknown path, keep Spring's default answers (for example 404).",
+      "statement": "Any other unexpected runtime failure gets 500 with type internal-error, title 'Internal Server Error' and detail 'An unexpected error occurred. Please try again later.'; Spring's own framework errors, such as an unknown path, keep Spring's default answers (for example 404).",
       "why": "Unexpected faults never leak internals and unknown paths are not turned into 500s.",
       "claims": [
         "repo-backend-p1-086",
-        "repo-backend-p1-087"
+        "repo-backend-p1-087",
+        "repo-backend-p1-109"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p1-086 and p1-087.",
+      "deltaNote": "repo-backend-p1-086 and p1-087, and p1-109 (problem type internal-error).",
       "conflicts": []
     },
     {
       "id": "req-1537",
-      "statement": "The backend listens on port 8085, writes a notification and its outbox event in one MongoDB transaction, so MongoDB runs as a replica set, and serves Swagger UI in the local profile only.",
+      "statement": "The backend listens on port 8085 by default, overridable with PORT, writes a notification and its outbox event in one MongoDB transaction, so MongoDB runs as a replica set, and serves Swagger UI in the local profile only.",
       "why": "Records the runtime the record depends on.",
       "claims": [
         "repo-backend-p1-088",
-        "repo-backend-p2-132"
+        "repo-backend-p2-132",
+        "repo-backend-p2-154",
+        "repo-backend-p2-164"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p1-088 (README: port and replica set) and p2-132 (Swagger UI off in deployed environments, on locally). The Floci provisioning and start-up settings an earlier extraction recorded are no longer in this area's working set.",
+      "deltaNote": "repo-backend-p1-088 (README: port and replica set), p2-154 (one transaction, so a replica set), p2-164 (port 8085, overridable with PORT) and p2-132 (Swagger UI off in deployed environments, on locally). The Floci provisioning and start-up settings an earlier extraction recorded are no longer in this area's working set.",
       "conflicts": []
     },
     {
@@ -884,15 +911,16 @@
     },
     {
       "id": "req-1544",
-      "statement": "Each event's metadata carries the correlation id of the request that caused it, and the published message carries it again as its correlationId attribute.",
+      "statement": "Every trader endpoint reads an optional trace id header, an empty string when absent, as the correlation id of the change; each event's metadata carries that correlation id, and the published message carries it again as its correlationId attribute.",
       "why": "An event can be traced back to the request that caused it, through to PIMS.",
       "claims": [
         "repo-backend-p4-023",
-        "repo-backend-p4-039"
+        "repo-backend-p4-039",
+        "repo-backend-p2-005"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-023 (the metadata correlation id) and p4-039 (the message attributes).",
+      "deltaNote": "repo-backend-p2-005 (the optional trace id header passed on as the correlation id), p4-023 (the metadata correlation id) and p4-039 (the message attributes).",
       "conflicts": []
     },
     {
@@ -902,7 +930,6 @@
       "claims": [
         "repo-backend-p2-041",
         "repo-backend-p2-042",
-        "repo-backend-p2-042-m1",
         "repo-backend-p2-043",
         "repo-backend-p2-044",
         "repo-backend-p2-129",
@@ -937,7 +964,8 @@
         "repo-backend-p2-047",
         "repo-backend-p4-006",
         "repo-backend-p4-007",
-        "repo-backend-p4-033"
+        "repo-backend-p4-033",
+        "repo-backend-p4-193"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -1024,9 +1052,9 @@
       "why": "Concurrent writes cannot interleave their events.",
       "claims": [
         "repo-backend-p2-019",
-        "repo-backend-p2-019-m1",
         "repo-backend-p2-120",
-        "repo-backend-p4-013"
+        "repo-backend-p4-013",
+        "repo-backend-p2-153"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -1039,7 +1067,8 @@
       "why": "A change and its event are never out of step.",
       "claims": [
         "repo-backend-p4-013",
-        "repo-backend-p1-088"
+        "repo-backend-p1-088",
+        "repo-backend-p2-154"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -1068,30 +1097,31 @@
         "repo-backend-p2-093",
         "repo-backend-p2-094",
         "repo-backend-p2-098",
-        "repo-tests-p9-126"
+        "repo-tests-p9-126",
+        "repo-backend-p1-115",
+        "repo-backend-p1-081"
       ],
       "status": "out-of-scope",
       "delta": "change",
-      "deltaNote": "repo-backend-p2-087: the organisation header is taken on trust; p2-093: two admin read routes are protected by neither the header nor the admin secret; p2-094: the admin secret has a built-in fallback in the shared configuration; p2-098: the hard delete is not scoped to an organisation; p2-081: the fulfilments read answers 403 for another organisation's notification where other endpoints answer 404. repo-tests-p9-126 shows every call names the organisation in its header.",
+      "deltaNote": "repo-backend-p2-087 and p1-115: the organisation header is taken on trust and the caller is not verified; p2-093: two admin read routes are protected by neither the header nor the admin secret; p2-094: the admin secret has a built-in fallback in the shared configuration; p2-098: the hard delete is not scoped to an organisation; p2-081 and p1-081: the fulfilments read answers 403 for another organisation's notification where other endpoints answer 404. repo-tests-p9-126 shows every call names the organisation in its header.",
       "conflicts": []
     },
     {
       "id": "req-1557",
-      "statement": "GET /notifications/{referenceNumber}/fulfilments, taking only the organisation header, returns the reference number, concurrency token, status, created and submittedAt, the fulfilments payload and whether an open amendment's answers differ from the submitted version, for a notification in any status, soft-deleted included; it backs the frontend's rehydrate. An unknown reference answers 404, and a reference held by another organisation answers 403 with type forbidden, title 'Forbidden' and detail 'Cannot read fulfilments for notification with reference number: ' followed by the reference and the caller's organisation id.",
+      "statement": "GET /notifications/{referenceNumber}/fulfilments, scoped by the organisation header, returns the reference number, concurrency token, status, created and submittedAt, the fulfilments payload and whether an open amendment's answers differ from the submitted version, for a notification in any status, soft-deleted included; it backs the frontend's rehydrate. An unknown reference answers 404, and a reference held by another organisation answers 403 with type forbidden, title 'Forbidden' and detail 'Cannot read fulfilments for notification with reference number: <reference> organisationId: <organisation>'.",
       "why": "The frontend journey engine rebuilds every page from this view.",
       "claims": [
         "repo-backend-p1-069",
-        "repo-backend-p1-081-m1",
-        "repo-backend-p2-005-m1",
         "repo-backend-p2-080",
         "repo-backend-p2-081",
         "repo-backend-p2-081-m1",
         "repo-backend-p2-082",
-        "repo-tests-p9-124"
+        "repo-tests-p9-124",
+        "repo-backend-p1-081"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p1-069, p2-080 to p2-082, p2-081-m1, p1-081-m1 and p2-005-m1, and repo-tests-p9-124; req-1886 adds the category to it.",
+      "deltaNote": "repo-backend-p1-069, p2-080 to p2-082, p2-081-m1 (the refusal's message), p1-081 (403 with type forbidden for another organisation's trader-scoped resource) and repo-tests-p9-124; req-1886 adds the category to it.",
       "conflicts": []
     },
     {
@@ -1160,18 +1190,20 @@
     },
     {
       "id": "req-1562",
-      "statement": "DELETE /notifications and POST /notifications/{reference}/replay require the Trade-Imports-Animals-Admin-Secret header to match the TRADE_IMPORTS_ANIMALS_ADMIN_SECRET setting, compared in constant time; a missing or wrong secret gets 401, and with no secret configured every check fails, so the routes are closed. The four admin routes need no organisation header.",
+      "statement": "DELETE /notifications and POST /notifications/{reference}/replay require the Trade-Imports-Animals-Admin-Secret header to match the TRADE_IMPORTS_ANIMALS_ADMIN_SECRET setting, compared in constant time, rather than the organisation header; a missing or wrong secret gets 401, and with no secret configured every check fails, so the routes are closed. The four admin routes need no organisation header, and listing reference numbers and reading a notification's outbox events are not behind the admin secret.",
       "why": "Destructive and replay operations are kept to holders of the admin secret.",
       "claims": [
         "repo-backend-p2-089",
         "repo-backend-p2-090",
         "repo-backend-p2-091",
         "repo-backend-p2-092",
-        "repo-backend-p2-094"
+        "repo-backend-p2-094",
+        "repo-backend-p1-113",
+        "repo-backend-p1-114"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p2-089 to p2-092 and p2-094 (AdminSecretFilter and AdminNotificationRoutes).",
+      "deltaNote": "repo-backend-p2-089 to p2-092 and p2-094 (AdminSecretFilter and AdminNotificationRoutes), p1-113 (delete and replay guarded by the shared secret header) and p1-114 (the reference-number list and the outbox-events read need neither).",
       "conflicts": []
     },
     {
@@ -1230,10 +1262,9 @@
     },
     {
       "id": "req-1566",
-      "statement": "Each lifecycle action writes its event: amend NotificationAmendmentRequested, cancel-amend NotificationAmendmentCancelled, soft delete of a DRAFT NotificationDeleted and of a SUBMITTED or AMEND notification NotificationSubmissionDeleted, a repeat soft delete none; a copy appears only as the new draft's NotificationCreated, and the source gets no event.",
+      "statement": "Each lifecycle action writes its event: amend NotificationAmendmentRequested, cancel-amend NotificationAmendmentCancelled, soft delete of a DRAFT NotificationDeleted and of a SUBMITTED or AMEND notification NotificationSubmissionDeleted, and a repeat soft delete none.",
       "why": "Downstream services follow every change of state.",
       "claims": [
-        "repo-backend-p2-030",
         "repo-backend-p2-054",
         "repo-backend-p2-060",
         "repo-backend-p2-064",
@@ -1241,16 +1272,17 @@
         "repo-backend-p4-009",
         "repo-backend-p4-010",
         "repo-backend-p4-011",
-        "repo-backend-p4-012"
+        "repo-backend-p4-012",
+        "repo-backend-p4-193"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-008 to p4-012 (which event each step writes), p2-030 (the copy's NotificationCreated), p2-054, p2-060 and p2-064. The backend has no templates (repo-backend-p2-123), so no template use writes an event today.",
+      "deltaNote": "repo-backend-p4-008 to p4-012 (which event each step writes), p4-193 (each type's name says the lifecycle step it reports), p2-054, p2-060 and p2-064. What a copy writes is the manage-notifications area's. The backend has no templates (repo-backend-p2-123), so no template use writes an event today.",
       "conflicts": []
     },
     {
       "id": "req-1567",
-      "statement": "Outbox events are stored in the MongoDB collection outbox, each with eventId (a new random UUID), aggregateId 'Imports.Notification.GBN-AG.<reference>', aggregateType Notification, subType GBN-AG, aggregateVersion, eventType, timestamp (write time to the millisecond), the notification's organisationId at the top level, data (the GBN-AG body built from the notification as it stands when the event is written, for every event type), metadata (correlationId, schemaVersion 1, schemaUrl), actor and statusChanges.",
+      "statement": "Outbox events are stored in the MongoDB collection outbox, each with eventId (a new random UUID), aggregateId 'Imports.Notification.GBN-AG.<reference>', aggregateType Notification, subType GBN-AG, aggregateVersion, eventType, timestamp (write time to the millisecond), the notification's organisationId at the top level, data (the GBN-AG body built from the notification as it stands when the event is written, for every event type), metadata (correlationId, schemaVersion 1, schemaUrl under schemas.defra.gov.uk naming the event and its version), actor and statusChanges. The collection is indexed for its two reads: unpublished events in timestamp and version order, and a notification's events by event type.",
       "why": "Every consumer reads this envelope.",
       "claims": [
         "repo-backend-p4-014",
@@ -1265,11 +1297,13 @@
         "repo-backend-p4-031",
         "repo-tests-p9-106",
         "repo-tests-p9-109",
-        "repo-tests-p9-159"
+        "repo-tests-p9-159",
+        "repo-backend-p4-192",
+        "repo-tests-p9-107"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-014 to p4-025 and p4-031 (OutboxEvent and OutboxService), repo-tests-p9-106, p9-109 and p9-159; the envelope does not change in this programme, and the notification's category stays off it (c-272).",
+      "deltaNote": "repo-backend-p4-014 to p4-025, p4-031 (OutboxEvent and OutboxService) and p4-192 (the two indexes), repo-tests-p9-106, p9-107, p9-109 and p9-159; the envelope does not change in this programme, and the notification's category stays off it (c-272).",
       "conflicts": [
         "c-272",
         "c-444"
@@ -1277,15 +1311,16 @@
     },
     {
       "id": "req-1568",
-      "statement": "Each event carries the notification's full status history so far, each entry a status, the date it changed and the actor who changed it, adding a status change only when the status differs from the last recorded.",
+      "statement": "Each event carries the notification's full status history so far, each entry a status, the date it changed and the actor who changed it, adding a status change only when the status differs from the last recorded; a new entry is dated with the event's own timestamp and names that event's actor.",
       "why": "PIMS sees who moved the notification between statuses and when.",
       "claims": [
         "repo-backend-p4-028",
-        "repo-backend-p4-029"
+        "repo-backend-p4-029",
+        "repo-backend-p4-194"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-028 and p4-029.",
+      "deltaNote": "repo-backend-p4-028, p4-029 and p4-194 (a new entry takes the event's timestamp and actor).",
       "conflicts": []
     },
     {
@@ -1303,7 +1338,7 @@
     },
     {
       "id": "req-1570",
-      "statement": "A poller (on unless outbox.poller.enabled is false) publishes waiting events, running again 2,000 milliseconds after each run ends, one instance at a time under the lock outbox-poller (held 1 to 30 seconds), reading 10 at a time up to 500 per run (OUTBOX_POLLER_MAX_EVENTS_PER_RUN; zero or less falls back to 10 and 500, and an interval that is not positive stops start-up), oldest written first then by aggregateVersion, marking each published event with its publish time so it is never published again, and logging each published event's eventId, aggregateId and version.",
+      "statement": "A poller (on unless outbox.poller.enabled is false) publishes waiting events, running again 2,000 milliseconds after each run ends, one instance at a time under the lock outbox-poller (held 1 to 30 seconds), reading 10 at a time up to 500 per run by default (OUTBOX_POLLER_MAX_EVENTS_PER_RUN; zero or less falls back to 10 and 500, and an interval that is not positive stops start-up), oldest written first then by aggregateVersion, marking each published event with its publish time so it is not published again, and logging each published event's eventId, aggregateId and version. A run ends when a page returns fewer events than it asked for, when none are left, when a publish fails or when the per-run limit is reached. An event SNS accepted whose publish time then fails to record stays unpublished and is sent again on a later run, so outside SNS FIFO's deduplication window a consumer can receive it twice.",
       "why": "Events reach consumers in order, once, from one publisher.",
       "claims": [
         "repo-backend-p2-121",
@@ -1315,43 +1350,50 @@
         "repo-backend-p4-045",
         "repo-backend-p4-046",
         "repo-backend-p4-047",
-        "repo-backend-p4-051"
+        "repo-backend-p4-051",
+        "repo-backend-p4-179",
+        "repo-backend-p4-180",
+        "repo-backend-p4-190",
+        "repo-backend-p4-190-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-040 to p4-047 and p4-051 (OutboxPoller, OutboxConfig and OutboxPublishService) and p2-121.",
+      "deltaNote": "repo-backend-p4-040 to p4-047, p4-051, p4-179 and p4-180 (OutboxPoller, OutboxConfig and OutboxPublishService), p4-190 (when a run ends), p4-190-m1 (a repeat after a failed publish-time write) and p2-121.",
       "conflicts": []
     },
     {
       "id": "req-1571",
-      "statement": "Events are published to the one SNS FIFO topic set by OUTBOX_SNS_TOPIC_ARN, a setting the configuration marks required, and nothing is published while no topic is configured; each message is the whole event as JSON, with group id the aggregateId, deduplication id the eventId, and string attributes eventType, correlationId, schemaVersion and schemaUrl (empty string when missing). Locally the topic is trade_imports_animals_eu_notifications.",
+      "statement": "Events are published to the one SNS FIFO topic named by the outbox.sns.topic-arn setting, read from OUTBOX_SNS_TOPIC_ARN, which the outbox configuration marks required; the poller publishes nothing while the topic is blank. Each message is the whole event as JSON, with group id the aggregateId, deduplication id the eventId, and string attributes eventType, correlationId, schemaVersion and schemaUrl (empty string when missing). Locally the topic is trade_imports_animals_eu_notifications.",
       "why": "One notification's events stay ordered while different notifications flow independently.",
       "claims": [
         "repo-backend-p2-122",
         "repo-backend-p4-035",
-        "repo-backend-p4-035-m1",
-        "repo-backend-p4-036",
         "repo-backend-p4-037",
         "repo-backend-p4-038",
-        "repo-backend-p4-039"
+        "repo-backend-p4-039",
+        "repo-backend-p4-181",
+        "repo-backend-p4-182",
+        "repo-backend-p4-186"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-035 to p4-039 and p4-035-m1 (OutboxConfig and OutboxPublishService) and p2-122 (the local topic).",
+      "deltaNote": "repo-backend-p4-035, p4-037 to p4-039, p4-181 (one topic named by outbox.sns.topic-arn), p4-182 (marked required, and a blank topic publishes nothing) and p4-186 (the poller checks for a topic) and p2-122 (the local topic). Whether a service with no topic starts at all is recorded as an out-of-scope gap of its own.",
       "conflicts": []
     },
     {
       "id": "req-1572",
-      "statement": "An event with no data is skipped with an error log and never published; an event SNS refuses, or whose payload cannot be turned into JSON, stays unpublished, stops the run and is tried again on the next poll, so no later event overtakes it (a JSON failure is logged as needing manual investigation).",
+      "statement": "An event with no data is skipped with an error log and never published, staying at the head of the unpublished queue; an event SNS refuses, or whose payload cannot be turned into JSON, stays unpublished, stops the run and is tried again on the next poll, so no later event overtakes it. A refused publish is logged at error with the eventId, aggregateId, version and exception, and a JSON failure is logged as needing manual investigation.",
       "why": "No event is lost on a failed publish.",
       "claims": [
         "repo-backend-p4-048",
         "repo-backend-p4-049",
-        "repo-backend-p4-050"
+        "repo-backend-p4-050",
+        "repo-backend-p4-050-m1",
+        "repo-backend-p4-189"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-048 to p4-050.",
+      "deltaNote": "repo-backend-p4-048 to p4-050, p4-050-m1 (the refused publish's error log) and p4-189 (a payload-less event stays at the head of the queue).",
       "conflicts": []
     },
     {
@@ -1359,13 +1401,13 @@
       "statement": "A poison event never blocks later events: an event that always fails, or a run of payload-less events at the head of the queue, is set aside with an alert rather than stopping publication for every notification.",
       "why": "Out of scope: an operability defect in the backend publisher that the DR2.1 parity goal does not fix; it goes to the report.",
       "claims": [
-        "repo-backend-p4-048-m1",
         "repo-backend-p4-049",
-        "repo-backend-p4-050"
+        "repo-backend-p4-050",
+        "repo-backend-p4-189"
       ],
       "status": "out-of-scope",
       "delta": "change",
-      "deltaNote": "repo-backend-p4-049 and p4-050: a refused or unserialisable event stops the run and stays at the head of the queue; p4-048-m1: skipped payload-less events still count towards the run's 500-event limit and are re-read each page.",
+      "deltaNote": "repo-backend-p4-049 and p4-050: a refused or unserialisable event stops the run and stays at the head of the queue; p4-189: payload-less events stay at the head, are skipped again on every page and run and count towards each run's 500-event limit, so enough of them could stop later events being published.",
       "conflicts": []
     },
     {
@@ -1407,24 +1449,26 @@
     },
     {
       "id": "req-1577",
-      "statement": "POST /notifications/{referenceNumber}/replay, with the admin secret and a User-Id header, re-publishes every event for the notification to the SNS FIFO topic in aggregateVersion order with the original group and deduplication ids, changes nothing in the outbox, answers 200 with the number of events replayed, answers 404 'No outbox events found for: <reference number>' with no audit record when there are none, logs the replay with its event count, reference and user id, and writes a REPLAY_EVENTS audit record (result, reference, event count, trace id, user id, time); an event replayed inside SNS FIFO's deduplication window may be dropped.",
+      "statement": "POST /notifications/{referenceNumber}/replay, with the admin secret and a User-Id header, re-publishes every event for the notification to the SNS FIFO topic in aggregateVersion order, whether or not each was published before, with the original group id (the aggregateId) and deduplication id (the eventId); it changes nothing in the outbox, so an event the poller has not yet sent is still sent by the poller afterwards. It answers 200 with the number of events replayed and 404 'No outbox events found for: <reference number>' when there are none, logs the replay at info with its event count, reference and user id, and writes a REPLAY_EVENTS audit record (result, reference, event count, trace id, user id, time); an event replayed inside SNS FIFO's deduplication window may be dropped.",
       "why": "Support can resend a notification to PIMS.",
       "claims": [
         "repo-backend-p1-071",
         "repo-backend-p2-109",
         "repo-backend-p2-110",
         "repo-backend-p2-111",
-        "repo-backend-p2-111-m1",
         "repo-backend-p4-053",
         "repo-backend-p4-054",
         "repo-backend-p4-055",
         "repo-backend-p4-056",
         "repo-backend-p4-057",
-        "repo-backend-p4-060-m1"
+        "repo-backend-p4-183",
+        "repo-backend-p4-184",
+        "repo-backend-p4-185",
+        "repo-backend-p4-187"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p2-109 to p2-111, p2-111-m1, p1-071 and p4-053 to p4-057, p4-060-m1 (OutboxReplayService).",
+      "deltaNote": "repo-backend-p2-109 to p2-111, p1-071, p4-053 to p4-057 and p4-183 to p4-187 (OutboxReplayService).",
       "conflicts": []
     },
     {
@@ -1484,7 +1528,7 @@
     },
     {
       "id": "req-1581",
-      "statement": "The PIMS Dynamics tests run only against a CDP environment (the compose stack has no PIMS Dynamics), set up their Dynamics client before the journey so a missing setting fails at once, run with Playwright tracing off so no credential is recorded, report a failed sign-in and any error without the secret or the request's call log, allow two minutes for a notification to reach PIMS and ten for an amendment or deletion, and attach the row they read to the report; the Mongo persistence and submission-event tests run only on the compose stack, where Mongo can be read.",
+      "statement": "The PIMS Dynamics tests run only against a CDP environment (the compose stack has no PIMS Dynamics), set up their Dynamics client before the journey so a missing setting fails at once, run with Playwright tracing off so no credential is recorded, report a failed sign-in and any error without the secret or the request's call log, ask again every five seconds while waiting, allowing two minutes for a notification to reach PIMS and ten for an amendment or deletion, and attach the row they read to the report; the Mongo persistence and submission-event tests run only on the compose stack, where Mongo can be read.",
       "why": "Each end-to-end proof runs where its dependency exists, without leaking credentials.",
       "claims": [
         "repo-tests-p9-001",
@@ -1495,7 +1539,8 @@
         "repo-tests-p9-101",
         "repo-tests-p9-102",
         "repo-tests-p9-163",
-        "repo-tests-p9-167"
+        "repo-tests-p9-167",
+        "repo-tests-p9-101-m1"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -1544,18 +1589,19 @@
     },
     {
       "id": "req-1585",
-      "statement": "The GBN-AG event data always carries $model 'defra/certificate-internal/1' and $type 'gbn-ag', and two sections, exchangedDocument about the notification and specifiedConsignment about the consignment, built from the notification as it stands when the event is written.",
+      "statement": "The GBN-AG event data always carries $model 'defra/certificate-internal/1' and $type 'gbn-ag', and two sections, exchangedDocument about the notification and specifiedConsignment about the consignment, built from the notification as it stands when the event is written; the notification's internal id and concurrency token are not published in it.",
       "why": "PIMS reads the GBN-AG certificate model.",
       "claims": [
         "repo-backend-p4-031",
         "repo-backend-p4-061",
         "repo-backend-p4-062",
         "repo-backend-p4-063",
-        "repo-tests-p9-109"
+        "repo-tests-p9-109",
+        "repo-backend-p4-196"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-061 to p4-063 (GbnAgEventData), p4-031 and repo-tests-p9-109.",
+      "deltaNote": "repo-backend-p4-061 to p4-063 (GbnAgEventData), p4-031, p4-196 (no internal id or concurrency token) and repo-tests-p9-109.",
       "conflicts": []
     },
     {
@@ -1590,14 +1636,15 @@
     },
     {
       "id": "req-1588",
-      "statement": "Each published accompanying document is one referenceDocument entry with a typeCode from its document type, urlId https://refdata.tbc.defra.gov.uk/gbn-ag-document-types, its document reference as identifier and its date of issue as a date-only issueDateTime.",
+      "statement": "Each published accompanying document is one referenceDocument entry with a typeCode from its document type, urlId https://refdata.tbc.defra.gov.uk/gbn-ag-document-types, its document reference as identifier and its date of issue as a date-only issueDateTime, with no issueDateTime when it has no date of issue and never a relationshipTypeCode.",
       "why": "PIMS receives each scanned supporting document.",
       "claims": [
-        "repo-backend-p4-071"
+        "repo-backend-p4-071",
+        "repo-backend-p4-071-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-071 (ReferencedDocument).",
+      "deltaNote": "repo-backend-p4-071 (ReferencedDocument) and p4-071-m1 (no relationshipTypeCode, and no issueDateTime without a date of issue).",
       "conflicts": []
     },
     {
@@ -1670,26 +1717,26 @@
         "repo-backend-p4-139",
         "repo-backend-p4-140",
         "repo-backend-p4-175",
-        "repo-tests-p9-111"
+        "repo-tests-p9-111",
+        "repo-backend-p4-197"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-125 to p4-130, p4-139, p4-140 and p4-175 (SpecifiedConsignment and TradeParty) and repo-tests-p9-111.",
+      "deltaNote": "repo-backend-p4-125 to p4-130, p4-139, p4-140, p4-175 and p4-197 (email and phone the only contact details, no person's name) (SpecifiedConsignment and TradeParty) and repo-tests-p9-111.",
       "conflicts": []
     },
     {
       "id": "req-1593",
-      "statement": "The carrier is published with the transporter's approval number as identifier (urlId https://refdata.tbc.defra.gov.uk/uk_transporter_authorisation when one is given), its name and postal address, a partyTypeCode holding the transporter type coded against https://traces-codelists.ec.europa.eu/operator_activity_type (none when no type is given), no contact details and no partyRoleCode; with no transporter the carrier is left out.",
+      "statement": "The carrier is published with the transporter's approval number as identifier (urlId https://refdata.tbc.defra.gov.uk/uk_transporter_authorisation when one is given), its name and postal address, a partyTypeCode holding the transporter type coded against https://traces-codelists.ec.europa.eu/operator_activity_type (none when no type is given), no contact details and no partyRoleCode; with no transporter the carrier is not set.",
       "why": "PIMS identifies the authorised transporter.",
       "claims": [
         "repo-backend-p4-141",
         "repo-backend-p4-142",
-        "repo-backend-p4-142-m1",
         "repo-backend-p4-143"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-141 to p4-143 and p4-142-m1 (TradeParty's carrier).",
+      "deltaNote": "repo-backend-p4-141 to p4-143 (TradeParty's carrier).",
       "conflicts": []
     },
     {
@@ -1720,7 +1767,7 @@
     },
     {
       "id": "req-1596",
-      "statement": "originCountry is published with code.value the country of origin code (left out when no country is given), the country subdivision as one subordinateTradeCountrySubDivision entry (the MDM subdivision code as identifier, urlId https://refdata.tbc.defra.gov.uk/country_subdivisions and functionTypeCode 106, left out when none is given), and the regionOfOriginCode, a disease zone from the health certificate, only when the trader answered yes to needing a region code and gave one.",
+      "statement": "originCountry is published with code.value the country of origin code and no name (not set when no country is given), the country subdivision as one subordinateTradeCountrySubDivision entry (the MDM subdivision code as identifier, urlId https://refdata.tbc.defra.gov.uk/country_subdivisions and functionTypeCode 106, not set when none is given), and the regionOfOriginCode, a disease zone from the health certificate, only when the trader answered yes to needing a region code and gave one.",
       "why": "PIMS receives where the animals come from, with the subdivision and the disease zone held apart.",
       "claims": [
         "repo-backend-p1-021",
@@ -1729,30 +1776,30 @@
         "repo-backend-p4-147",
         "repo-backend-p4-148",
         "repo-backend-p4-149",
-        "repo-backend-p4-150"
+        "repo-backend-p4-150",
+        "repo-backend-p4-198"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-131 and p4-146 to p4-150 (TradeCountry and TradeCountrySubDivision) and p1-021 (the origin values it reads).",
+      "deltaNote": "repo-backend-p4-131 and p4-146 to p4-150 (TradeCountry and TradeCountrySubDivision), p4-198 (a coded value carries its value only) and p1-021 (the origin values it reads).",
       "conflicts": []
     },
     {
       "id": "req-1597",
-      "statement": "unloadingBaseportLocation.identifier is the port of entry with no other location details, left out when there are no transport answers or no port; finalDestinationLocation is the CPH number with urlId https://refdata.tbc.defra.gov.uk/cph_number, left out when no CPH number is given.",
+      "statement": "unloadingBaseportLocation.identifier is the port of entry with no other location details; finalDestinationLocation is the CPH number with urlId https://refdata.tbc.defra.gov.uk/cph_number, not set when no CPH number is given.",
       "why": "PIMS receives where the animals arrive and the destination holding.",
       "claims": [
         "repo-backend-p4-132",
-        "repo-backend-p4-132-m1",
         "repo-backend-p4-133"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-132, p4-132-m1 and p4-133 (LogisticsLocation).",
+      "deltaNote": "repo-backend-p4-132 and p4-133 (LogisticsLocation).",
       "conflicts": []
     },
     {
       "id": "req-1598",
-      "statement": "The transport movement is published as one mainCarriageLogisticsTransportMovement whenever there are transport answers, with no identifier or urlId: modeCode from the means of transport (vessel 1, railway 2, road vehicle 3, airplane 4; left out when none), usedLogisticsTransportMeans.name the transport identification (left out when none), a transportContractRelatedReferencedDocument holding the transport document reference with a typeCode inferred from the means (vessel 705, railway 720, road vehicle 730, airplane 740; none when the means is not given; left out when no reference), and an arrivalEvent whose scheduledOccurrenceDateTime is the start of the arrival date in UTC (left out with no date) and which carries no actual time or location; the transited countries go as transitTradeCountry codes, left out when none.",
+      "statement": "The transport movement is published as one mainCarriageLogisticsTransportMovement whenever there are transport answers, with no identifier or urlId: modeCode from the means of transport (vessel 1, railway 2, road vehicle 3, airplane 4; not set when none), usedLogisticsTransportMeans.name the transport identification (not set when none), a transportContractRelatedReferencedDocument holding the transport document reference with a typeCode inferred from the means (vessel 705, railway 720, road vehicle 730, airplane 740; none when the means is not given; not set when no reference), and an arrivalEvent whose scheduledOccurrenceDateTime is the start of the arrival date in UTC (not set with no date) and which carries no actual time or location; the transited countries go as transitTradeCountry codes, not set when none.",
       "why": "PIMS receives how and when the animals travel.",
       "claims": [
         "repo-backend-p4-135",
@@ -1776,7 +1823,7 @@
     },
     {
       "id": "req-1599",
-      "statement": "isOrHasUnweanedAnimals is published as true when the unweaned animals answer is yes (in any letter case), false for any other answer, and left out when it is not answered.",
+      "statement": "isOrHasUnweanedAnimals is published as true when the unweaned animals answer is yes (in any letter case), false for any other answer, and not set when it is not answered.",
       "why": "PIMS receives the unweaned-animals answer.",
       "claims": [
         "repo-backend-p4-137"
@@ -1788,7 +1835,7 @@
     },
     {
       "id": "req-1600",
-      "statement": "includedConsignmentItem holds one consignment item whose trade lines are one per species of every commodity, with that species' counts, and is left out when there are no commodities; a commodity with no species gives one line from the commodity's own totals, with the commodity name as commonName and no scientific name or animals, and a commodity with species publishes no totals of its own. Each line carries a CN applicableClassification of the commodity code (systemId CN, left out with no code), the commodity description as a one-item description (left out when blank), scientificName the species' text, commonName the species' common name or else the commodity name, specifiedLineTradeDelivery.productUnitQuantity.content the number of animals (left out when not given) and physicalReferencedLogisticsPackage.itemQuantity the number of packages (left out when not given), with no unit, level or type codes.",
+      "statement": "includedConsignmentItem holds one consignment item whose trade lines are one per species of every commodity, with that species' counts, and is not set when there are no commodities; a commodity with no species gives one line from the commodity's own totals, with the commodity name as commonName and no scientific name or animals. Each line carries a CN applicableClassification of the commodity code (systemId CN, with no system or class name, not set with no code), the commodity description as a one-item description (not set when blank), scientificName the species' text, commonName the species' common name or else the commodity name, specifiedLineTradeDelivery.productUnitQuantity.content the number of animals (not set when not given) and physicalReferencedLogisticsPackage.itemQuantity the number of packages (not set when not given), with no unit, level or type codes.",
       "why": "PIMS receives what is being imported, line by line.",
       "claims": [
         "repo-backend-p4-138",
@@ -1799,23 +1846,21 @@
         "repo-backend-p4-164",
         "repo-backend-p4-165",
         "repo-backend-p4-166",
-        "repo-backend-p4-166-m1",
         "repo-backend-p4-167",
         "repo-backend-p4-167-m1",
-        "repo-backend-p4-173-m1",
         "repo-tests-p9-112",
         "repo-tests-p9-113"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-backend-p4-138, p4-160 to p4-167 with p4-166-m1, p4-167-m1 and p4-173-m1 (ConsignmentItem, TradeLineItem, LineTradeDelivery and LogisticsPackage) and repo-tests-p9-112, p9-113 meet every part of it. The trade line's typeCode is the one change, made by req-1894 for live-animal lines and req-1800 for germinal ones (c-273).",
+      "deltaNote": "repo-backend-p4-138, p4-160 to p4-167 with p4-167-m1 (ConsignmentItem, TradeLineItem, LineTradeDelivery and LogisticsPackage) and repo-tests-p9-112, p9-113 meet every part of it. The trade line's typeCode is the one change, made by req-1894 for live-animal lines and req-1800 for germinal ones (c-273).",
       "conflicts": [
         "c-273"
       ]
     },
     {
       "id": "req-1601",
-      "statement": "Each identified animal on a species is published as an individualTradeProductInstance: the horse name as name, its identifiers in the order ear tag, passport, microchip, tattoo with typeCodes EAR_TAG, PASSPORT, MICROCHIP and TATTOO and urlId https://codelists.tbc.defra.gov.uk/animal_identifier_types (a blank identifier left out, and no list when there are none), and its permanent address as permanentLocation. A species with no identified animals is published as one instance holding the species' own ear tag, passport and microchip, with no name, tattoo or permanent location.",
+      "statement": "Each identified animal on a species is published as an individualTradeProductInstance: the horse name as name, its identifiers in the order ear tag, passport, microchip, tattoo with typeCodes EAR_TAG, PASSPORT, MICROCHIP and TATTOO and urlId https://codelists.tbc.defra.gov.uk/animal_identifier_types (a blank identifier left out of the list, and the list not set when there are none), and its permanent address as permanentLocation. A species with no identified animals is published as one instance holding the species' own ear tag, passport and microchip, with no name, tattoo or permanent location.",
       "why": "PIMS receives each animal's identity.",
       "claims": [
         "repo-backend-p4-168",
@@ -1846,14 +1891,14 @@
     {
       "id": "req-1603",
       "statement": "GBN-AG mapping edge cases are safe: every section leaves out a field with no value, and a missing port of entry or an empty commodity list sends no empty element.",
-      "why": "Out of scope: latent mapping defects the DR2.1 parity goal does not fix; they go to the report. The claims that recorded the defects left the working set when the backend was re-extracted, and today's extraction shows the port of entry and the consignment item left out when absent (repo-backend-p4-132-m1, p4-138).",
+      "why": "Out of scope: latent mapping behaviour the DR2.1 parity goal does not change; it goes to the report. Today most of the GBN-AG body carries an unset field as null (repo-backend-p4-191).",
       "claims": [
-        "repo-backend-p4-132-m1",
-        "repo-backend-p4-138"
+        "repo-backend-p4-138",
+        "repo-backend-p4-191"
       ],
       "status": "out-of-scope",
       "delta": "change",
-      "deltaNote": "repo-backend-p4-132-m1 and p4-138: the base port and the consignment item are left out when there is nothing to publish.",
+      "deltaNote": "repo-backend-p4-191: outside the actor, exchangedDocument, referenced documents, trade countries and country subdivisions, an unset field is carried in the GBN-AG body with a null value rather than left out; p4-138: an empty commodity list sends no consignment item.",
       "conflicts": []
     },
     {
@@ -1867,9 +1912,9 @@
         "repo-tests-p9-060",
         "repo-tests-p9-061",
         "repo-tests-p9-069",
-        "repo-tests-p9-148-m1",
         "repo-tests-p9-168",
-        "trace-e2e-p14-135"
+        "trace-e2e-p14-135",
+        "repo-tests-p9-148"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -1912,8 +1957,8 @@
       "claims": [
         "repo-tests-p9-068",
         "repo-tests-p9-070",
-        "repo-tests-p9-070-m1",
-        "repo-tests-p9-071"
+        "repo-tests-p9-071",
+        "repo-tests-p9-071-m1"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -1922,12 +1967,13 @@
     },
     {
       "id": "req-1608",
-      "statement": "A seeded draft can be left unlocked (origin and commodity answered, which opens the other tasks), partial (on through arrival) or ready (every section answered, so it can be declared), and can leave the import reason, the certification answer or the unweaned-animals question unanswered; an answer set that gives a region of origin code exactly when the origin does not require one is refused before any post.",
+      "statement": "A seeded draft can be left unlocked (origin and commodity answered, which opens the other tasks), partial (on through arrival) or ready (every section answered, so it can be declared), and can leave the import reason, the certification answer or the unweaned-animals question unanswered; an answer set that gives a region of origin code exactly when the origin does not require one is refused before any post. A seeded notification's origin can be changed afterwards by posting the origin page again.",
       "why": "Records the depths tests seed the record to.",
       "claims": [
         "repo-tests-p9-065",
         "repo-tests-p9-145",
-        "repo-tests-p9-146"
+        "repo-tests-p9-146",
+        "repo-tests-p9-171"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -2322,7 +2368,6 @@
         "repo-backend-p1-025",
         "repo-backend-p1-029",
         "repo-tests-p9-011",
-        "repo-tests-p9-018",
         "repo-tests-p9-144"
       ],
       "status": "adopted",
@@ -2396,7 +2441,6 @@
       "why": "Out of scope: a test gap in the tests repo that the DR2.1 parity goal does not fix; the API seed cannot post files at all, so the uploaded-document parity case cannot be written without new seeding work. It goes to the report.",
       "claims": [
         "repo-tests-p9-062",
-        "repo-tests-p9-066-m1",
         "repo-tests-p9-134",
         "repo-tests-p9-135",
         "repo-tests-p9-138"
@@ -2422,17 +2466,15 @@
     },
     {
       "id": "req-2379",
-      "statement": "Every call the end-to-end suite makes to the notification API carries an API key in an x-api-key header where one is configured, which is required when the suite runs against a CDP environment from outside it; a submit or amend is tried at most three times when the backend answers 500, waiting 500 then 1000 milliseconds, and any rate-limited call is retried up to three times, honouring a Retry-After header where one is given and waiting at most five seconds, or 1, 2 and then 4 seconds without one.",
-      "why": "The outbox lock a submission takes can be held transiently, so a server error on submit is not a failure of the record; and the suite has to reach a CDP environment's API the way any other client does.",
+      "statement": "Every call the end-to-end suite makes to the notification API carries an API key in an x-api-key header where one is configured, which is required when the suite runs against a CDP environment from outside it, and a rate-limited call is retried up to three times, honouring a Retry-After header where one is given and waiting at most five seconds.",
+      "why": "The suite has to reach a CDP environment's API the way any other client does, and ride out rate limiting rather than fail on it.",
       "claims": [
         "repo-tests-p9-127",
-        "repo-tests-p9-128-m1",
-        "repo-tests-p9-129",
-        "repo-tests-p9-129-m1"
+        "repo-tests-p9-129"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-tests-p9-127 (the x-api-key header), p9-128-m1 (submit and amend retried on a 500), and p9-129 and p9-129-m1 (rate-limited calls retried) are the suite's behaviour today.",
+      "deltaNote": "repo-tests-p9-127 (the x-api-key header) and p9-129 (rate-limited calls retried) are the suite's behaviour today.",
       "conflicts": []
     },
     {
@@ -2494,7 +2536,6 @@
       "statement": "Which commodity lines the catalogue offers, and which identifiers the journey asks for each species, follow MDM's content through reference-data and the V4 data dictionary respectively.",
       "why": "Out of scope for this area: the catalogue's content is MDM's and reaches the service through reference-data, and which identifiers a species must give is V4's call, built in the commodities and animal-identification areas. What this area records is only what the record stores once the answers are given.",
       "claims": [
-        "repo-tests-p9-139",
         "repo-tests-p9-141",
         "repo-tests-p9-142",
         "ruling-ian-2026-11-11-p1-012",
@@ -2518,7 +2559,7 @@
         "ruling-sam-2026-11-16-p1-010",
         "repo-backend-p1-002",
         "repo-backend-p1-011",
-        "repo-backend-p1-011-m1"
+        "repo-backend-p1-100"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -2533,7 +2574,8 @@
       "statement": "The canned submission-event fixture the end-to-end suite keeps carries the same GBN-AG document the service publishes.",
       "why": "Out of scope: the fixture's flat summary is stale test data in the tests repo rather than a Design Release 2.1 difference, and no spec reads it, so correcting it is not part of this programme; it goes to the report.",
       "claims": [
-        "repo-tests-p9-116"
+        "repo-tests-p9-116",
+        "repo-tests-p9-106-m1"
       ],
       "status": "out-of-scope",
       "delta": "change",
@@ -2556,7 +2598,8 @@
         "repo-backend-p2-046",
         "repo-backend-p2-058",
         "repo-backend-p4-174",
-        "ruling-sam-2026-11-19-p1-025"
+        "ruling-sam-2026-11-19-p1-025",
+        "repo-backend-p1-101"
       ],
       "status": "adopted",
       "delta": "exists",
@@ -2684,11 +2727,127 @@
         "repo-backend-p2-065",
         "repo-backend-p2-128",
         "ruling-ian-2026-11-25b-p1-010",
-        "ruling-ian-2026-11-25b-p1-011"
+        "ruling-ian-2026-11-25b-p1-011",
+        "repo-backend-p2-007-m1"
       ],
       "status": "out-of-scope",
       "delta": "exists",
       "deltaNote": "repo-backend-p2-026, p2-028, p2-029, p2-049, p2-053, p2-055, p2-057, p2-065 and p2-128 record those endpoints today; the 25 November ruling moves the amend state change behind the amend confirmation page's confirm button, which changes the frontend and not the backend's amend.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-001",
+      "statement": "The backend logs every 4xx refusal at warn with the request's trace id, adding the organisation id to a not-found refusal; an outbox write failure at error with the trace id, the notification's aggregate id, the version it tried to write and the correlation id; and any other unexpected runtime failure at error with the trace id and the exception.",
+      "why": "Support can trace a refused or failed request back to the notification and the call that caused it.",
+      "claims": [
+        "repo-backend-p1-110",
+        "repo-backend-p1-111",
+        "repo-backend-p1-112"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "repo-backend-p1-110 (4xx refusals at warn, with the organisation on a not-found), p1-111 (an outbox write failure at error) and p1-112 (any other failure at error) meet it.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-002",
+      "statement": "Every log line the backend writes while it handles a trader request carries the organisation named in the request's header; every lifecycle change that moves a notification to a new status is logged with the reference number and the old and new status; and each event written to the outbox is logged at info with its aggregateId, version and correlation id.",
+      "why": "An operator can follow one organisation's notification through its status changes and the events they wrote.",
+      "claims": [
+        "repo-backend-p2-152",
+        "repo-backend-p2-155",
+        "repo-backend-p4-188"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "repo-backend-p2-155 (the organisation on every log line), p2-152 (each status change logged with old and new status) and p4-188 (each outbox write logged) meet it.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-003",
+      "statement": "The backend's organisation access check by reference number answers 404 both when the notification belongs to another organisation and when it does not exist.",
+      "why": "A caller cannot tell from the access check whether another organisation holds a reference.",
+      "claims": [
+        "repo-backend-p2-151"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "repo-backend-p2-151 meets it.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-004",
+      "statement": "A backend deployed with no SNS topic configured behaves one defined way: either it refuses to start, or it starts and neither the poller nor a replay sends anything.",
+      "why": "Out of scope: an operability gap in the backend publisher that the Design Release 2.1 parity goal does not fix; it goes to the report. Today the configuration marks the topic required while the poller also handles a blank topic by publishing nothing, so whether such a service starts is unclear, and a replay does not check for a topic before sending (repo-backend-p4-182, p4-186).",
+      "claims": [
+        "repo-backend-p4-182",
+        "repo-backend-p4-186"
+      ],
+      "status": "out-of-scope",
+      "delta": "change",
+      "deltaNote": "repo-backend-p4-182: the topic is marked required yet a blank topic is also handled by publishing nothing; p4-186: a replay does not check that a topic is configured, unlike the poller.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-005",
+      "statement": "Every accompanying document expires with its notification, including one written before documents took an expiry time and one first written after its notification has gone.",
+      "why": "Out of scope: a retention gap in the backend that the Design Release 2.1 parity goal does not fix; it goes to the report. Today such an orphaned document stays until someone deletes it (repo-backend-p2-160-m1).",
+      "claims": [
+        "repo-backend-p2-160-m1"
+      ],
+      "status": "out-of-scope",
+      "delta": "change",
+      "deltaNote": "repo-backend-p2-160-m1: an orphaned document never expires and stays until deleted through DELETE /document-uploads/{uploadId} or in the database.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-006",
+      "statement": "The OpenAPI description of PUT /notifications/{referenceNumber} lists every answer the endpoint gives, the 409 for a stale concurrency token included.",
+      "why": "Out of scope: an API documentation gap the Design Release 2.1 parity goal does not fix; it goes to the report.",
+      "claims": [
+        "repo-backend-p2-007-m1"
+      ],
+      "status": "out-of-scope",
+      "delta": "change",
+      "deltaNote": "repo-backend-p2-007-m1: the content-replace endpoint documents only 200, 400 and 404.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-007",
+      "statement": "In the published GBN-AG body, the actor, exchangedDocument, referenced documents, trade countries and country subdivisions drop an unset field from the JSON, and every other section (specifiedConsignment, parties, addresses, locations, transport movements, trade lines, packages, product instances and clauses) carries an unset field with a null value. A coded value such as a country or commodity code is published with its value only and never a name.",
+      "why": "Records the shape PIMS and every other consumer of the event read today, so each mapping rule that says a field is not set means the same thing.",
+      "claims": [
+        "repo-backend-p4-191",
+        "repo-backend-p4-198"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "repo-backend-p4-191 (which sections drop unset fields and which carry null) and p4-198 (coded values carry their value only) meet it.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-008",
+      "statement": "The animals backend is called by the animals frontend to create, read, update and move notifications through their lifecycle and for their documents, and by the animals admin service for the reference-number list, a notification's outbox events, hard delete and replay.",
+      "why": "Records which services depend on the record's API, so a change to it is made in each caller on the same branch.",
+      "claims": [
+        "repo-backend-p1-116"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "repo-backend-p1-116 meets it.",
+      "conflicts": []
+    },
+    {
+      "id": "req-notification-record-009",
+      "statement": "The end-to-end suite's outbox event model names all eight notification event types, NotificationSubmissionAmended included, and its specs prove that creating, editing, deleting, deleting a submission of, requesting an amendment to and cancelling an amendment of a notification each record their outbox event.",
+      "why": "Out of scope: a test coverage gap in the tests repo, not a Design Release 2.1 difference; it goes to the report.",
+      "claims": [
+        "repo-tests-p9-169",
+        "repo-tests-p9-170"
+      ],
+      "status": "out-of-scope",
+      "delta": "change",
+      "deltaNote": "repo-tests-p9-169: the suite names seven types and not NotificationSubmissionAmended; p9-170: its specs assert only the submission event.",
       "conflicts": []
     }
   ],

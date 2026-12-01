@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 12 read the ten INS address-book specs that read the book rather than change a record, the three helpers beside them, and the page objects, constants, flows, fixtures and tools they lean on, all in full at repos/trade-imports-ins-tests HEAD c433e6b (tag 0.152.0).\n\nSpecs, with what each proves:\n- address-book-list.spec.ts (19 tests, 3 of them without JavaScript): intro, Add a new address, the Filter addresses disclosure, search by button and by Enter, the no-match state, Clear search, a dashboard-to-delete walk-through, 8 a page, five-page pagination, search on address line 2, county, name, address and country, the Name and Address cell layout, newest first, the add and edit success banners.\n- address-book-tabs.spec.ts (7 tests: 2 API, 4 browser, 1 without JavaScript): the three tabs, the default and unknown-tab fallback, each tab's panel heading, columns and rows, the Transporter tab's columns, every seeded fixture on its tab.\n- address-book-role-filter.spec.ts (12 tests: 2 API, 9 browser, 1 without JavaScript): the Type filter's options per tab, server-side filtering on submit only, counts and paging under a filter, filter state across pages and tabs, searching by a role's name, the API's role and searchRole.\n- address-book-transporter-type-filter.spec.ts (2 tests): the Transporter tab's options and a Commercial filter.\n- address-book-roles.spec.ts (12 tests, all API): the five roles read back, kept order, replaced on update, the seven refusals, and abroad addresses in each of the two groups.\n- address-book-country-list.spec.ts (3 tests, compose stack only): the add forms' and edit form's Country select.\n- address-book-seed.spec.ts (1 test): seeding is idempotent.\n- address-book-cross-user-visibility.spec.ts (1 test), address-book-auth.spec.ts (2 tests), address-book-persistence.spec.ts (1 test, compose stack only).\n\nHelpers: expect-address-book-list.ts (list landing, link order, no-match state), expect-other-organisation-address-returns-to-list.ts (another organisation's record returns the user to the list), run-addresses.ts (the three addresses a tab or role-filter test adds).\n\nSupporting files read: the list, record, transporter view and url-with-return page objects, page-objects/ins/index.ts, base-page.ts, summary-list.ts, opens-at-expected-url.ts; the address-book-types, address-book-journey, transporter-types, trader-address, trader-transporter and address-details constants; address-types.ts and test-record-names.ts; the address document model; flows/ins/journey.ts and flows/shared/address-book-seed.ts; fixtures/ui.ts and auth-state.ts; utils/address-book-cleanup.ts and roles-options-assertions.ts; config/users.ts; bin/reset-e2e-address-book.ts. Three files outside the read list were opened only to resolve values: expected-api-refusal.ts, journey-party-names.ts and address-picker-results.ts.\n\nWhat changed since the earlier extract: the Branch address type, tab, role and its two seeded records are gone. The suite now has three tabs, five roles in two groups (sending and receiving), twelve seeded records, and a test proving BRANCH_ADDRESS is refused as an unknown role. Claims that named four tabs, six roles, three groups or fourteen records were replaced under new ids; the rest keep their ids.\n\nClaims also cover the copy and journey hand-off values the constants in the read list hold for the add, transporter and journey pages, flagged in their notes as asserted by parts 13 and 14.",
+  "structure": "Part 12 read, in full, the ten address-book specs under tests/ins/e2e/features/address-book that read the book rather than change a record (list, tabs, role filter, transporter-type filter, roles API, country list, seed reconcile, cross-user visibility, auth, persistence), their three helpers (expect-address-book-list, expect-other-organisation-address-returns-to-list, run-addresses), the list, record and transporter-view page objects with the shared base page, summary list and opens-at-expected-url mixins, the INS page index, the address-book domain constants (tabs, roles and their three wordings, transporter types, journey hand-off, trader address and transporter samples, address details, record-name templates, the stored address document), the INS journey flow, the shared seed flow, the ui and auth-state fixtures, the per-test cleanup client, the roles-options assertion, the suite's users and the reset tool. Outside the list it also read expected-api-refusal.ts, journey-party-names.ts and the address-book API client to confirm claims that rest on them. It covers: the list page at /address-book (heading, intro, Add button, Filter addresses disclosure, Search, results line, column headings, row cells, View link, success banners, Clear search, empty search state); pagination (eight a page, results lines, first/current/neighbour/last links with ellipsis, links keeping tab, search and role); the three tabs, their labels, panel headings, address values and the unknown-tab fallback; the Type filter on role-backed tabs and the Transporter tab, server-side on submit, with and without JavaScript; the roles API rules (five roles, order kept, whole-set replace, refusals naming roles, no mixing of sending and receiving groups, BRANCH_ADDRESS refused); the country list; organisation scoping, cross-user visibility, sign-in redirects and persistence; the twelve seeded records and the seeding and tidy-up rules; and the gaps where constants name something no test asserts (Private filter, Consignee and Place of destination in the UI filter, Previous page, transporter Address cell and Action column, Not applicable approval number, an empty book).",
   "claims": [
     {
       "id": "repo-tests-p12-001",
@@ -175,7 +175,7 @@
       "id": "repo-tests-p12-023",
       "statement": "The page the user is on is marked as the current page in the pagination.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:117-119, asserted at tests/ins/e2e/features/address-book/address-book-list.spec.ts:145,149,153",
+      "ref": "page-objects/shared/base-page.ts:125-127, asserted at tests/ins/e2e/features/address-book/address-book-list.spec.ts:145,149,153",
       "quote": "get currentPaginationPageLink(): Locator {\n    return this.pagination.locator('[aria-current=\"page\"]');",
       "confidence": "verbatim"
     },
@@ -183,7 +183,7 @@
       "id": "repo-tests-p12-024",
       "statement": "The list's pagination is a navigation named \"Pagination\" whose links are named \"Page <n>\", \"Next page\" and \"Previous page\".",
       "kind": "data",
-      "ref": "page-objects/shared/base-page.ts:97-111",
+      "ref": "page-objects/shared/base-page.ts:105-119",
       "quote": "return this.page.getByRole('navigation', { name: 'Pagination', exact: true });",
       "confidence": "verbatim"
     },
@@ -191,7 +191,7 @@
       "id": "repo-tests-p12-025",
       "statement": "No test in this slice proves the address book list's \"Previous page\" link, so paging backwards is unproven even though the suite knows the link.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:105-107; no reference in any of the ten specs read",
+      "ref": "page-objects/shared/base-page.ts:113-115; no reference in any of the ten specs read",
       "quote": "",
       "confidence": "gap",
       "note": "Looked through all ten address-book specs in this part: paging is driven only by paginationPageLink(n) and nextPageLink."
@@ -884,7 +884,7 @@
       "id": "repo-tests-p12-129",
       "statement": "The address book list is the INS service's signed-in landing page: signing in lands on /address-book and the list's heading is what proves the session.",
       "kind": "behaviour",
-      "ref": "fixtures/auth-state.ts:67-70",
+      "ref": "fixtures/auth-state.ts:68-71",
       "quote": "ins: {\n    landingPath: '/address-book',\n    landingHeading: (page) => new InsAddressBookListPage(page).heading,\n  },",
       "confidence": "inferred",
       "note": "mechanism: the suite's sign-in target for the INS domain; follows from every INS session being minted by landing on the address book list."
@@ -893,7 +893,7 @@
       "id": "repo-tests-p12-130",
       "statement": "A user whose identity holds more than one organisation is asked to choose one before reaching the address book.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:239-248, driven at tests/ins/e2e/features/address-book/address-book-cross-user-visibility.spec.ts:24-27",
+      "ref": "page-objects/shared/base-page.ts:247-257, driven at tests/ins/e2e/features/address-book/address-book-cross-user-visibility.spec.ts:24-27",
       "quote": "await organisationPicker.heading.waitFor({ ...pageLoadWait, state: 'visible' });\n    await organisationPicker.select(organisationSbi);",
       "confidence": "verbatim",
       "note": "mechanism: the shared sign-in helper; the cross-user test passes Sarah's SBI because her identity has two organisations."
@@ -926,7 +926,7 @@
       "id": "repo-tests-p12-134",
       "statement": "A deleted address is soft-deleted: it stays readable by its id as a record marked deleted, and deleting it again succeeds.",
       "kind": "rule",
-      "ref": "adapters/http/address-book-api-client.ts:129,134, domain/ins/models/db/address-document.ts (status field)",
+      "ref": "adapters/http/address-book-api-client.ts:135-142, domain/ins/models/db/address-document.ts:16",
       "quote": "/** One address by id, including a soft-deleted tombstone (`deleted: true`). */",
       "confidence": "verbatim",
       "note": "mechanism: the client contract the cleanup and reconcile routines in this part rely on; no test in this slice reads a tombstone back."
@@ -1642,6 +1642,112 @@
       "kind": "constraint",
       "ref": "tests/ins/e2e/features/address-book/address-book-auth.spec.ts:5-10",
       "quote": "test.use({ storageState: COLD_START });\n\ntest.describe('Authentication (ins)', { tag: '@auth' }, () => {",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-221",
+      "statement": "Over 33 matching addresses the results line reads \"Showing 1-8 of 33\" on page 1, \"Showing 25-32 of 33\" on page 4 and \"Showing 33-33 of 33\" on page 5.",
+      "kind": "behaviour",
+      "ref": "tests/ins/e2e/features/address-book/address-book-list.spec.ts:143,147,151",
+      "quote": "await expect(addressBookList.resultsLine).toHaveText('Showing 1-8 of 33');",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-222",
+      "statement": "The pagination's gap marker is the midline ellipsis character \"⋯\", shown as its own pagination item.",
+      "kind": "copy",
+      "ref": "tests/ins/e2e/features/address-book/address-book-list.spec.ts:144,148,152",
+      "quote": "await expect(addressBookList.paginationItems).toHaveText(['1', '2', '⋯', '5']);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-223",
+      "statement": "An address found on the list and opened with its View link can be deleted from its record page: Delete opens a confirmation page whose \"No, cancel\" keeps the address and whose \"Yes, delete\" deletes it.",
+      "kind": "behaviour",
+      "ref": "tests/ins/e2e/features/address-book/address-book-list.spec.ts:89-112",
+      "quote": "an address is found from the dashboard, viewed, kept on No, cancel, then deleted on Yes, delete and no longer found by search",
+      "confidence": "verbatim",
+      "note": "The control wording comes from the test title; the delete page's own object is part 13's."
+    },
+    {
+      "id": "repo-tests-p12-224",
+      "statement": "A user who asks for another organisation's address lands on the plain list at /address-book, with no tab or search in the address.",
+      "kind": "rule",
+      "ref": "tests/ins/e2e/features/address-book/expect-address-book-list.ts:13-14, page-objects/ins/address-book/list-page.ts:18-20, used at expect-other-organisation-address-returns-to-list.ts:22",
+      "quote": "await expect(page).toHaveURL(addressBookList.listUrlPattern);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-225",
+      "statement": "A newly saved address may not be found by a search for its role's name straight away: the suite retries that search for up to its medium timeout before failing.",
+      "kind": "non-functional",
+      "ref": "tests/ins/e2e/features/address-book/address-book-role-filter.spec.ts:226-230,247-256",
+      "quote": "}).toPass({ timeout: timeouts.medium });",
+      "confidence": "inferred",
+      "note": "Inferred from the retry wrapper around only the role-name searches; the spec does not say why."
+    },
+    {
+      "id": "repo-tests-p12-226",
+      "statement": "A transporter's type is held as one of two values, PRIVATE and COMMERCIAL.",
+      "kind": "data",
+      "ref": "domain/ins/constants/transporter-types.ts:1-4",
+      "quote": "private: 'PRIVATE',\n  commercial: 'COMMERCIAL',",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-227",
+      "statement": "The five roles are held, and carried in the list's role filter address, as PLACE_OF_ORIGIN, CONSIGNOR, PLACE_OF_DESTINATION, CONSIGNEE and IMPORTER.",
+      "kind": "data",
+      "ref": "domain/shared/constants/address-types.ts:13-19, asserted in the address at tests/ins/e2e/features/address-book/address-book-role-filter.spec.ts:125",
+      "quote": "placeOfOrigin: 'PLACE_OF_ORIGIN',\n  consignor: 'CONSIGNOR',\n  placeOfDestination: 'PLACE_OF_DESTINATION',\n  consignee: 'CONSIGNEE',\n  importer: 'IMPORTER',",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-228",
+      "statement": "After Clear search the list's address carries exactly two values, addressType and role, and no search term or page.",
+      "kind": "behaviour",
+      "ref": "tests/ins/e2e/features/address-book/address-book-list.spec.ts:82",
+      "quote": "expect(Object.fromEntries(new URL(pages.page.url()).searchParams)).toEqual({ addressType, role: addressRoles.importer });",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-229",
+      "statement": "No test in this slice proves what a transporter row's Address cell shows, though the suite knows it is the second column.",
+      "kind": "behaviour",
+      "ref": "page-objects/ins/address-book/list-page.ts:87-90; not used in any of the ten specs read",
+      "quote": "",
+      "confidence": "gap"
+    },
+    {
+      "id": "repo-tests-p12-230",
+      "statement": "No test in this slice proves what the list shows for an organisation with no addresses at all: the only empty state proven is a search that matches nothing.",
+      "kind": "copy",
+      "ref": "tests/ins/e2e/features/address-book/expect-address-book-list.ts:24-29; every list test searches before asserting",
+      "quote": "",
+      "confidence": "gap"
+    },
+    {
+      "id": "repo-tests-p12-231",
+      "statement": "No test in this slice proves a private transporter's row on the Transporter tab, so the \"Not applicable\" approval number is not asserted there.",
+      "kind": "copy",
+      "ref": "domain/ins/constants/transporter-types.ts:30; tests/ins/e2e/features/address-book/address-book-tabs.spec.ts:84-102 asserts a commercial transporter only",
+      "quote": "",
+      "confidence": "gap"
+    },
+    {
+      "id": "repo-tests-p12-232",
+      "statement": "Choosing United Kingdom on the add form stores the address under the country code GB.",
+      "kind": "integration",
+      "ref": "tests/ins/e2e/features/address-book/address-book-persistence.spec.ts:18,28, domain/ins/constants/trader-address.ts:12",
+      "quote": "expect(doc).toMatchObject({ ...addressWithLineTwoAndCounty(createdName), roles: tickedRoles });",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p12-233",
+      "statement": "The suite's sample address with every line filled adds address line 2 \"Unit 9\" and county \"Cumbria\" to the sample trader address.",
+      "kind": "data",
+      "ref": "domain/ins/constants/trader-address.ts:22-26",
+      "quote": "export const addressWithLineTwoAndCounty = (name: string, { addressLine2 = 'Unit 9', county = 'Cumbria' } = {}) => ({",
       "confidence": "verbatim"
     }
   ]

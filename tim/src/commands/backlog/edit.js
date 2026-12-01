@@ -3,20 +3,28 @@ import { existsSync, readFileSync } from 'node:fs'
 import { addRow } from '../../backlog/add-row.js'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
+import { mergeRows, repointExternalWaits } from '../../backlog/merge-rows.js'
+import { unmergeRow } from '../../backlog/unmerge-row.js'
+import {
+  programmeWorkareasOf,
+  readIndex,
+  themesIndexPathOf
+} from '../../backlog/programme-workareas.js'
 import { NOTE_FIELDS, editNotes, notesOf } from '../../backlog/row-notes.js'
 import { moveRow } from '../../backlog/row-order.js'
-import { workareaBacklogReader } from '../../backlog/workarea.js'
+import {
+  normaliseWorkarea,
+  workareaBacklogReader
+} from '../../backlog/workarea.js'
 import { TimError } from '../../errors.js'
 import { makeBacklogAction, parseOptions } from './shared.js'
 import { backlogPathFor } from './rows.js'
 
 const ROW_ID_MESSAGE = 'must be a row id, such as inc-004.'
+const ROW_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 const rowIdSchema = (option) =>
-  z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, `${option} ${ROW_ID_MESSAGE}`)
+  z.string().trim().regex(ROW_ID, `${option} ${ROW_ID_MESSAGE}`)
 
 const placeSchema = {
   before: rowIdSchema('--before').optional(),
@@ -45,6 +53,22 @@ const addOptsSchema = z
 
 const POSITION = /^[1-9]\d*$/
 const REPLACE_ENTRY = /^([1-9]\d*)=(.+)$/
+
+const GIVE_ABSORB =
+  'Give --absorb: the rows the host takes, separated by commas, such as inc-012,inc-015.'
+
+const mergeOptsSchema = z.object({
+  absorb: z.string({ message: GIVE_ABSORB }).trim().min(1, GIVE_ABSORB),
+  title: z
+    .string({ message: "Give --title: the host row's new title." })
+    .trim()
+    .min(1, "Give --title: the host row's new title."),
+  note: z
+    .string({ message: 'Give --note: why the rows merge.' })
+    .trim()
+    .min(1, 'Give --note: why the rows merge.'),
+  write: z.boolean().optional().default(false)
+})
 
 const notesOptsSchema = z.object({
   remove: z.string().optional(),
@@ -81,6 +105,64 @@ export const parseAddOpts = (opts) =>
     after: opts.after,
     write: opts.write
   })
+
+const parseAbsorb = (raw) => {
+  const ids = raw
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+  const invalid = ids.filter((id) => !ROW_ID.test(id))
+  if (invalid.length || !ids.length) {
+    throw new TimError(
+      'USAGE',
+      `--absorb must be row ids separated by commas, such as inc-012,inc-015. "${invalid.join('", "')}" is not a row id.`
+    )
+  }
+  return ids
+}
+
+const unmergeOptsSchema = z.object({
+  title: z
+    .string({ message: "Give --title: the host row's new title." })
+    .trim()
+    .min(1, "Give --title: the host row's new title."),
+  note: z
+    .string({ message: 'Give --note: why the row comes back out.' })
+    .trim()
+    .min(1, 'Give --note: why the row comes back out.'),
+  write: z.boolean().optional().default(false)
+})
+
+/**
+ * Validate `tim backlog unmerge`'s options before the backlog is read.
+ *
+ * @param {object} opts
+ * @returns {{title: string, note: string, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseUnmergeOpts = (opts) =>
+  parseOptions(unmergeOptsSchema, {
+    title: opts.title,
+    note: opts.note,
+    write: opts.write
+  })
+
+/**
+ * Validate `tim backlog merge`'s options before the backlog is read.
+ *
+ * @param {object} opts
+ * @returns {{absorb: string[], title: string, note: string, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseMergeOpts = (opts) => {
+  const parsed = parseOptions(mergeOptsSchema, {
+    absorb: opts.absorb,
+    title: opts.title,
+    note: opts.note,
+    write: opts.write
+  })
+  return { ...parsed, absorb: parseAbsorb(parsed.absorb) }
+}
 
 const parseRemove = (raw) => {
   if (raw === undefined) return []
@@ -186,9 +268,119 @@ const renderNotes = (result) => {
   ].join('\n\n')
 }
 
+const renderMerge = (result) =>
+  [
+    `${result.id} absorbs ${result.absorbed.join(', ')} and now holds ${result.criteria} criteria.`,
+    ...result.repointed.map(
+      ({ workarea, id, from, to }) =>
+        `${workarea ? `${workarea} ` : ''}${id} waits on ${to}, not ${from}.`
+    ),
+    writeLine(result)
+  ].join('\n')
+
 const writeIf = (shouldWrite, path, backlog) => {
   if (shouldWrite) writeJsonAtomic(path, backlog)
   return shouldWrite
+}
+
+const otherProgrammeWorkareas = ({
+  workspaceRoot,
+  workarea,
+  backlog,
+  read
+}) => {
+  const parentWorkarea = backlog.parent?.workarea ?? workarea
+  const index = readIndex(themesIndexPathOf(workspaceRoot, parentWorkarea))
+  return [
+    ...new Set(
+      programmeWorkareasOf(parentWorkarea, read(parentWorkarea), index)
+    )
+  ].filter((other) => other !== workarea)
+}
+
+const runMerge = ({ workspaceRoot, args }, opts) => {
+  const workarea = normaliseWorkarea(args[0])
+  const path = backlogPathFor(workspaceRoot, workarea)
+  const host = args[1]
+  const options = parseMergeOpts(opts)
+  const read = workareaBacklogReader(workspaceRoot)
+  const backlog = readJsonFile(path)
+  const merged = mergeRows({
+    backlog,
+    host,
+    absorb: options.absorb,
+    title: options.title,
+    note: options.note,
+    schema: loadBacklogSchema(workspaceRoot),
+    readWorkareaBacklog: read
+  })
+  const absorbedTo = new Map(options.absorb.map((id) => [id, host]))
+  const others = otherProgrammeWorkareas({
+    workspaceRoot,
+    workarea,
+    backlog,
+    read
+  }).flatMap((otherWorkarea) => {
+    const otherBacklog = read(otherWorkarea)
+    return otherBacklog
+      ? repointExternalWaits({
+          otherWorkarea,
+          otherBacklog,
+          workarea,
+          absorbedTo
+        })
+      : []
+  })
+  const written = writeIf(options.write, path, merged.backlog)
+  others.forEach((other) =>
+    writeIf(
+      options.write,
+      backlogPathFor(workspaceRoot, other.workarea),
+      other.backlog
+    )
+  )
+  return {
+    path,
+    id: host,
+    absorbed: options.absorb,
+    criteria: merged.criteria,
+    repointed: [
+      ...merged.repointed,
+      ...others.flatMap((other) =>
+        other.repointed.map((entry) => ({ workarea: other.workarea, ...entry }))
+      )
+    ],
+    written
+  }
+}
+
+const renderUnmerge = (result) =>
+  [
+    `${result.id} is back to build on its own with ${result.rowCriteria} criteria. ${result.host} keeps ${result.hostCriteria}.`,
+    writeLine(result)
+  ].join('\n')
+
+const runUnmerge = ({ workspaceRoot, args }, opts) => {
+  const workarea = normaliseWorkarea(args[0])
+  const path = backlogPathFor(workspaceRoot, workarea)
+  const id = args[1]
+  const options = parseUnmergeOpts(opts)
+  const unmerged = unmergeRow({
+    backlog: readJsonFile(path),
+    id,
+    title: options.title,
+    note: options.note,
+    schema: loadBacklogSchema(workspaceRoot),
+    readWorkareaBacklog: workareaBacklogReader(workspaceRoot)
+  })
+  return {
+    path,
+    id,
+    host: unmerged.host,
+    hostCriteria: unmerged.hostCriteria,
+    rowCriteria: unmerged.rowCriteria,
+    written: writeIf(options.write, path, unmerged.backlog)
+  }
 }
 
 const DRY_RUN = 'A dry run unless given --write'
@@ -271,6 +463,53 @@ export const register = (backlog, { timVersion }) => {
           }
         },
         renderText: renderAdd,
+        timVersion
+      })
+    )
+
+  backlog
+    .command('merge <workarea> <host>')
+    .description(
+      `Combine rows still to build into one host row. The host keeps its id and takes the new title; every criterion, repo, dependency, requirement, source, code area, open question, gate and note of the rows it absorbs is carried onto it. Each absorbed row keeps its id as merged-into. Every row that waited on an absorbed row, in this backlog or another backlog of the programme, waits on the host. Refused when the backlog would go out of shape. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog merge shared/my-programme inc-004 --absorb inc-009,inc-012 --title "The origin page and its Back link" --note "Both change the origin page" --json\n' +
+        '  tim backlog merge shared/my-programme inc-004 --absorb inc-009 --title "The origin page" --note "Same page" --write --json'
+    )
+    .option('--absorb <ids>', 'The rows the host takes, separated by commas')
+    .option('--title <text>', "The host row's new title")
+    .option('--note <text>', "Why the rows merge, added to the host's notes")
+    .option(
+      '--write',
+      'Write the merged backlog, and any other backlog of the programme it repoints'
+    )
+    .action(
+      makeBacklogAction({ run: runMerge, renderText: renderMerge, timVersion })
+    )
+
+  backlog
+    .command('unmerge <workarea> <id>')
+    .description(
+      `Take one merged-into row back out of the host that absorbed it, so it builds on its own again. The row turns todo with its own criteria, requirements and notes. The host loses those, and takes the new title. The host keeps the repos, dependencies, sources and code areas it took, and rows that waited on the row still wait on the host. Refused when the host has landed or the backlog would go out of shape. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog unmerge shared/my-programme inc-009 --title "The origin page" --note "The Back link waits on another theme" --json\n' +
+        '  tim backlog unmerge shared/my-programme inc-009 --title "The origin page" --note "The Back link waits on another theme" --write --json'
+    )
+    .option('--title <text>', "The host row's new title")
+    .option(
+      '--note <text>',
+      "Why the row comes back out, added to both rows' notes"
+    )
+    .option('--write', 'Write the backlog')
+    .action(
+      makeBacklogAction({
+        run: runUnmerge,
+        renderText: renderUnmerge,
         timVersion
       })
     )

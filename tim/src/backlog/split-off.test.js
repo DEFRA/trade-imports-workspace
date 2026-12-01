@@ -1,9 +1,11 @@
 import { describe, test, expect } from 'vitest'
 import {
+  isClosedPointer,
   pointerOf,
+  pointersAfterSplit,
   requirementsOfPointer,
   splitOffOf,
-  splitOffRequirements,
+  splitOffProblems,
   splitOffThemeIds
 } from './split-off.js'
 
@@ -31,6 +33,42 @@ const pointer = (overrides = {}) => ({
     at: '2026-10-09T12:00:00.000Z'
   }),
   ...overrides
+})
+
+describe('pointersAfterSplit', () => {
+  const added = {
+    theme: 'catch-up',
+    requirements: ['req-001'],
+    fingerprints: { 'req-001': 'new' }
+  }
+
+  test('takes a requirement a new theme holds out of a closed theme, fingerprint included', () => {
+    const closed = pointer({
+      closed: '2026-11-30',
+      fingerprints: { 'req-001': 'old', 'req-002': 'two' }
+    })
+
+    const [after] = pointersAfterSplit([closed], [added])
+
+    expect([after.requirements, after.fingerprints]).toEqual([
+      ['req-002'],
+      { 'req-002': 'two' }
+    ])
+  })
+
+  test('leaves an open theme holding its requirements, so the clash is still refused', () => {
+    expect(
+      splitOffProblems(
+        {
+          splitOff: pointersAfterSplit([pointer()], [added]),
+          increments: []
+        },
+        new Set()
+      )
+    ).toContain(
+      'req-001 is held by more than one split-off theme: origin, catch-up. Each requirement sits in one.'
+    )
+  })
 })
 
 describe('pointerOf', () => {
@@ -76,18 +114,45 @@ describe('reading split-off pointers', () => {
   })
 
   test('holds the requirements a theme left with and the ones it picks up', () => {
-    const backlog = { splitOff: [pointer({ pickUp: ['req-007', 'req-002'] })] }
+    const held = pointer({ pickUp: ['req-007', 'req-002'] })
 
-    expect([
-      requirementsOfPointer(backlog.splitOff[0]),
-      [...splitOffRequirements(backlog).keys()]
-    ]).toEqual([
-      ['req-001', 'req-002', 'req-007'],
-      ['req-001', 'req-002', 'req-007']
+    expect(requirementsOfPointer(held)).toEqual([
+      'req-001',
+      'req-002',
+      'req-007'
     ])
   })
 
   test('reads a backlog with no splitOff as none', () => {
     expect([splitOffOf({ increments: [] }), splitOffOf(null)]).toEqual([[], []])
+  })
+
+  test('reads a pointer with a closed date as closed, and one without as open', () => {
+    expect([
+      isClosedPointer(pointer({ closed: '2026-11-30' })),
+      isClosedPointer(pointer())
+    ]).toEqual([true, false])
+  })
+})
+
+describe('splitOffProblems with a closed theme', () => {
+  test('refuses a closed theme that still has requirements to pick up', () => {
+    const backlog = {
+      increments: [],
+      splitOff: [pointer({ closed: '2026-11-30', pickUp: ['req-007'] })]
+    }
+
+    expect(splitOffProblems(backlog, new Set())).toEqual([
+      'Theme "origin" was closed on 2026-11-30: its branch has merged, so it takes no new work. Take req-007 out of its "pickUp" and cover each in a row in this backlog.'
+    ])
+  })
+
+  test('lets a closed theme with nothing to pick up pass', () => {
+    const backlog = {
+      increments: [],
+      splitOff: [pointer({ closed: '2026-11-30', pickUp: [] })]
+    }
+
+    expect(splitOffProblems(backlog, new Set())).toEqual([])
   })
 })

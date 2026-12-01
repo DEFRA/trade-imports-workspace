@@ -1,1140 +1,184 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 7, \"Declaration, confirmation, delete and cancel amendment\": the four feature folders that end a live-animals notification, read in full from repos/trade-imports-animals-frontend on main — src/server/app/sets/live-animals/journeys/linear/features/{declaration,confirmation,delete-notification,cancel-amend}. Each folder holds page.js (id, slug, maturity), controller.js (Hapi routes and handlers), template.njk (Nunjucks, extending shared/layout.njk), copy/copy.en.js and copy/copy.cy.js, and a co-located Playwright fit spec; declaration also has test-support.js and confirmation also has outstanding.js. Four pages are covered. (1) Declaration, /notifications/{journeyId}/declaration (GET and POST, slug 'declaration', maturity 'detailing'): a statements-and-one-checkbox page rendered only by POSTing step=review from the review page — its GET always redirects — with one required confirmation checkbox, a date-of-declaration line, a Continue button, and seven refusal paths (already-submitted, opened-before-review, unknown-step, changed-since-review, review-not-recorded, review-refused, not-ready-to-submit) that all redirect to the confirmation or the review. (2) Confirmation, /notifications/{journeyId}/confirmation (GET only, maturity 'detailing'): a govukPanel carrying the reference number, a conditional outstanding-items section computed by outstanding.js, then three fixed sections — Transporting the consignment, How to view or amend this notification (dashboard link plus a POST button that starts a new notification), and Getting help (APHA email, telephone, APHA Service Desk email, opening hours, HMRC and call-charges links) — and no back link. (3) Delete, /notifications/{journeyId}/delete (GET and POST, slug 'delete', maturity 'detailing'): a question-as-H1 confirmation page with a warning Yes button and a secondary No button back to the dashboard, allowed only for a draft, submitted or amending notification, redirecting to the dashboard with ?deleted=1 on success. (4) Cancel amendment, /notifications/{journeyId}/cancel-amend (GET and POST, slug from the shared kit, maturity 'detailing'): the same two-button shape, allowed only while the notification is amending, restoring the submitted snapshot and returning to the notification view with ?cancelled=1. The part also covers every behaviour the four fit specs prove (declaration 398 lines, confirmation 190, delete-notification 105, cancel-amend 192), including the axe checks and the no-JavaScript cancel-amendment path, and key parity between each copy.cy.js and its English twin. Routes are read against src/server/app/shared/paths.js (pageRoutePath = /notifications/{journeyId}/<slug>) and the slug constants in src/server/app/shared/kit.js (CYA_SLUG = 'notification-view', CANCEL_AMEND_SLUG = 'cancel-amend'); the engine helpers softDeleteJourney and cancelAmendJourney in src/server/app/engine/journey.js are cited only where a controller's observable outcome depends on them. The part stops at the review page (part 6) and the notification list (part 4): copy owned by shared/, check-answers or dashboard is cited but not claimed. Against the last extract (repo head dd970606), this read at main e09a93aa found only two changes in the slice: the declaration controller now asks the engine whether an error is a stale-concurrency refusal and holds its step names locally (same behaviour, new line numbers), and the declaration fit spec's unfinished-card list no longer has a contact-address card (seven cards, not eight).",
+  "structure": "Part 7 read, in full, five feature folders under src/server/app/sets/live-animals/journeys/linear/features/: declaration/ (page.js, controller.js, template.njk, test-support.js, copy/copy.en.js, copy/copy.cy.js, declaration.fit.spec.js), confirmation/ (page.js, controller.js, template.njk, outstanding.js, copy en and cy, confirmation.fit.spec.js), delete-notification/ (page.js, controller.js, template.njk, view-model/summary.js, copy en and cy, delete-notification.fit.spec.js), cancel-amend/ (page.js, controller.js, template.njk, copy en and cy, cancel-amend.fit.spec.js) and the new amend/ (page.js, controller.js, template.njk, copy en and cy, amend.fit.spec.js). To pin down behaviour those files call, it also looked at the engine's amendableJourney, amendJourney, cancelAmendJourney and softDeleteJourney (src/server/app/engine/journey.js:135-175, 255-261), the helpers the delete summary formats with (commoditySummaryLabel, totalAnimalCount, countryDisplayLabel, shared notApplicable) and flow/notification-action-slugs.js, which registers the amend slug; those are cited, not claimed on their own. It covers six pages: the declaration (/notifications/{journeyId}/declaration, reached only by the review's POST, with the declaration wording, its one checkbox, its error, the Continue submit and the seven refusal branches), the confirmation (/confirmation, its panel, the conditional outstanding-items section, transporting, view-or-amend and help sections), the delete confirmation (/delete, now with a four-row notification summary, a question sentence, a warning, a Yes, delete button and a No, cancel link to the notification view), the cancel-amendment confirmation (/cancel-amend, now a question heading with a Yes button and a Go back link and nothing else), and the new amend confirmation (/amend, opened from the Amend action, which starts the amendment and lands on the notification review). Against the earlier extract, the declaration and confirmation code is unchanged and only the declaration fit spec's line numbers moved; the delete and cancel-amend pages were reworked (new copy, new links, no back link on cancel-amend, a summary on delete), so their changed claims get new ids and the unchanged ones keep theirs. Every fit-spec test in the five specs is claimed. Welsh copy is checked for key parity only. The co-located *.test.js unit tests are out of the source's scope and were not read.",
   "claims": [
-    {
-      "id": "repo-frontend-p7-001",
-      "statement": "The declaration page lives at /notifications/{journeyId}/declaration and answers both GET and POST.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:222, src/server/app/sets/live-animals/journeys/linear/features/declaration/page.js:3",
-      "quote": "export const routes = kit.pageRoutes(page, { get, post })",
-      "confidence": "verbatim",
-      "note": "slug is 'declaration' and src/server/app/shared/paths.js:5 builds the path as `/notifications/{journeyId}/${slug}`."
-    },
-    {
-      "id": "repo-frontend-p7-002",
-      "statement": "Opening the declaration URL directly never shows the declaration page: a GET on a submitted notification redirects to its confirmation page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:86-92",
-      "quote": "if (journey.status === state.SUBMITTED) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.alreadySubmitted,\n      target: pagePath(journey.journeyId, confirmationPage.slug)\n    })\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-003",
-      "statement": "A GET on the declaration URL for any notification that is not submitted redirects to the review page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:93-97",
-      "quote": "return logRefusalAndRedirect(request, h, {\n    journey,\n    refusal: DECLARATION_REFUSAL.openedBeforeReview,\n    target: reviewHref(journey.journeyId)\n  })",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-004",
-      "statement": "A typed or bookmarked declaration URL sends the user to the review page instead.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:250-258",
-      "quote": "test('sends a typed or bookmarked declaration URL back to the review', async ({\n    page\n  }) => {\n    await startNotification(page)\n\n    await page.goto(journeyUrl(page, 'declaration'))\n\n    await expect(page).toHaveURL(REVIEW_URL)\n  })",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-005",
-      "statement": "The declaration page is shown only by posting step=review, which is what the review page's submit button does.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:214-218",
-      "quote": "if (payload.step === reviewStep) {\n    return render(h, journey, reviewedConcurrencyToken, {\n      declaration: ''\n    })\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-006",
-      "statement": "A posted step that is neither review nor declare redirects to the review page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:179-185",
-      "quote": "if (payload.step !== reviewStep && payload.step !== declareStep) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.unknownStep,\n      target: reviewHref(journey.journeyId)\n    })\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-007",
-      "statement": "A hand-crafted Continue posted from a browser that never opened the review page is sent back to the review and the declaration is not shown.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:260-271",
-      "quote": "await postJourneyFormToDeclaration(page, { step: 'review' })\n\n    await expect(page).toHaveURL(REVIEW_URL)\n    await expect(page.getByRole('heading', { name: copy.title })).toHaveCount(0)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-008",
-      "statement": "The declaration page's H1 is \"Declaration\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:8, src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:2",
-      "quote": "<h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>",
-      "confidence": "verbatim",
-      "note": "copy.title is 'Declaration'; it is also the page title passed to kit.base."
-    },
-    {
-      "id": "repo-frontend-p7-009",
-      "statement": "The declaration page has no caption or other content above its heading: the H1 is the first thing in the page content.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:160-164",
-      "quote": "test('starts the page with the heading', async ({ page }) => {\n    const title = page.getByRole('heading', { level: 1, name: copy.title })\n    await expect(title).toBeVisible()\n    await expect(title.locator('xpath=preceding-sibling::*')).toHaveCount(0)\n  })",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-010",
-      "statement": "The declaration page hides the journey strip.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:51-56",
-      "quote": "...kit.base(copy.title, {\n      backLink: pagePath(journey.journeyId, kit.CYA_SLUG),\n      journey,\n      showJourneyStrip: false,\n      recoverableError\n    }),",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-011",
-      "statement": "The declaration page's back link returns to the notification view (the review page).",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:52, src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:188-197",
-      "quote": "backLink: pagePath(journey.journeyId, kit.CYA_SLUG),",
-      "confidence": "verbatim",
-      "note": "kit.CYA_SLUG is 'notification-view' (src/server/app/shared/kit.js:69); the fit spec clicks the back link and expects the review URL."
-    },
-    {
-      "id": "repo-frontend-p7-012",
-      "statement": "The declaration's first statement is the heading \"I am the contact for the authorities and located in the UK.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:4, template.njk:10",
-      "quote": "contactUk: 'I am the contact for the authorities and located in the UK.',",
-      "confidence": "verbatim",
-      "note": "rendered as <h2 class=\"govuk-heading-m\">."
-    },
-    {
-      "id": "repo-frontend-p7-013",
-      "statement": "Under that heading the declaration says \"I am complying with the requirements of Regulation (EU) 2017/625 including on animal health and welfare.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:5-6, template.njk:12",
-      "quote": "contactUkDetail:\n      'I am complying with the requirements of Regulation (EU) 2017/625 including on animal health and welfare.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-014",
-      "statement": "The declaration's second statement is the heading \"I confirm I am responsible for this consignment.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:7, template.njk:14",
-      "quote": "responsible: 'I confirm I am responsible for this consignment.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-015",
-      "statement": "Under that heading the declaration says \"I am responsible from the submission of this notification to when it enters Great Britain. And I am responsible until it has either:\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:8-9, template.njk:16",
-      "quote": "responsibleDetail:\n      'I am responsible from the submission of this notification to when it enters Great Britain. And I am responsible until it has either:',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-016",
-      "statement": "That responsibility statement is followed by a bulleted list of two items: \"cleared official checks at the border\" and \"reached the Place of Destination as stated on the health certificate or notification\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:10-13, template.njk:18-22",
-      "quote": "responsibleItems: [\n      'cleared official checks at the border',\n      'reached the Place of Destination as stated on the health certificate or notification'\n    ],",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-017",
-      "statement": "The declaration's third statement is the heading \"I confirm that I am accountable for:\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:14, template.njk:24",
-      "quote": "accountableFor: 'I confirm that I am accountable for:',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-018",
-      "statement": "That accountability statement is followed by a bulleted list of four items: any payment for the official controls at the border; any arrangements to re-dispatch the consignment; any costs needed for quarantine or isolation of consignments; any costs needed for destruction and disposal of consignments, when instructed by the authorities.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:15-20, template.njk:26-30",
-      "quote": "accountableItems: [\n      'any payment for the official controls at the border',\n      'any arrangements to re-dispatch the consignment',\n      'any costs needed for quarantine or isolation of consignments',\n      'any costs needed for destruction and disposal of consignments, when instructed by the authorities'\n    ],",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-019",
-      "statement": "The declaration then says \"I am authorised as being accountable for these things if raising notifications on behalf of a third party.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:21-22, template.njk:32",
-      "quote": "authorised:\n      'I am authorised as being accountable for these things if raising notifications on behalf of a third party.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-020",
-      "statement": "The declaration's last statement before the checkbox is \"I can legally act on behalf of a third party in relation to the conditions of this declaration.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:23-24, template.njk:34",
-      "quote": "legallyAct:\n      'I can legally act on behalf of a third party in relation to the conditions of this declaration.'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-021",
-      "statement": "The declaration asks for a single small checkbox labelled \"I confirm that I have reviewed and comply with this declaration and that the information submitted in this notification is true and correct.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:26-27, template.njk:41-58",
-      "quote": "declarationLabel:\n    'I confirm that I have reviewed and comply with this declaration and that the information submitted in this notification is true and correct.',",
-      "confidence": "verbatim",
-      "note": "the checkbox is named 'declaration' with value 'confirmed' and classes 'govuk-checkboxes--small'."
-    },
-    {
-      "id": "repo-frontend-p7-022",
-      "statement": "The confirmation checkbox sits in a fieldset whose legend is the visually hidden text \"Declaration confirmation\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:28, template.njk:44-49",
-      "quote": "legend: {\n          text: copy.declarationLegend,\n          classes: \"govuk-visually-hidden\"\n        }",
-      "confidence": "verbatim",
-      "note": "copy.declarationLegend is 'Declaration confirmation'; the fit spec checks the checkbox is inside a group of that name."
-    },
-    {
-      "id": "repo-frontend-p7-023",
-      "statement": "Ticking the box keeps it ticked when the page is re-rendered, because the checkbox is checked when the saved answer is 'confirmed'.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:55",
-      "quote": "checked: values.declaration == \"confirmed\"",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-024",
-      "statement": "Submitting the declaration without ticking the box is refused with the error \"Confirm that you have reviewed and comply with this declaration\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:31-34, controller.js:39-41",
-      "quote": "errors: {\n    declarationRequired:\n      'Confirm that you have reviewed and comply with this declaration'\n  }",
-      "confidence": "verbatim",
-      "note": "the rule is requiredOneOf('declaration', ['confirmed'], copy.errors.declarationRequired)."
-    },
-    {
-      "id": "repo-frontend-p7-025",
-      "statement": "A declaration submitted without the box ticked re-renders the page with HTTP 400.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:139-143",
-      "quote": "if (errors) {\n    return render(h, journey, reviewedConcurrencyToken, values, {\n      errors\n    }).code(HTTP_STATUS_BAD_REQUEST)\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-026",
-      "statement": "The declaration error appears both in the error summary and as the field's own error message, and the summary link moves focus to the still-unticked checkbox.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:166-186",
-      "quote": "await declarationError.click()\n    await expect(\n      page.getByRole('checkbox', { name: copy.declarationLabel })\n    ).toBeFocused()\n    await expect(\n      page.getByRole('checkbox', { name: copy.declarationLabel })\n    ).not.toBeChecked()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-027",
-      "statement": "Below the checkbox the page shows \"Date of declaration:\" followed by today's date in bold.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:60, copy/copy.en.js:29, controller.js:59",
-      "quote": "<p class=\"govuk-body\">{{ copy.dateOfDeclaration }} <strong>{{ submissionDate }}</strong></p>",
-      "confidence": "verbatim",
-      "note": "submissionDate is formatMomentAsLongDay(new Date()), so it is the date the page was rendered, not a stored answer."
-    },
-    {
-      "id": "repo-frontend-p7-028",
-      "statement": "The date of declaration is shown as a long day-month-year date, such as \"3 November 2026\".",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:149-158",
-      "quote": "await expect(date).toHaveText(/^\\d{1,2} [A-Z][a-z]+ \\d{4}$/)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-029",
-      "statement": "The declaration page's submit button is labelled \"Continue\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:30, template.njk:62",
-      "quote": "continueButton: 'Continue',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-030",
-      "statement": "The declaration form posts three hidden values with the answer: the CSRF crumb, the concurrency token the page was rendered with, and step=declare.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:36-39",
-      "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />\n    <input type=\"hidden\" name=\"step\" value=\"declare\" />",
-      "confidence": "verbatim",
-      "note": "the form has novalidate, so validation is always server-side."
-    },
-    {
-      "id": "repo-frontend-p7-031",
-      "statement": "Submitting a ticked declaration saves the declaration answer and then submits the notification.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:111-114, 34",
-      "quote": "await state.commit(request, h, values)\n        return state.submitJourney(request, h, {\n          concurrencyToken: reviewedConcurrencyToken\n        })",
-      "confidence": "verbatim",
-      "note": "the page's meta declares collects: ['declaration'], so the ticked box is a stored answer."
-    },
-    {
-      "id": "repo-frontend-p1-043",
-      "statement": "The declaration page collects one answer, the declaration itself, which is a flow-only key rather than a notification obligation.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:34",
-      "quote": "export const meta = { ...page, collects: ['declaration'] }",
-      "confidence": "verbatim",
-      "note": "'declaration' is also the first entry of FLOW_ONLY_KEYS, so it is stored in the flow-only cookie and is not part of the obligation manifest (that list lives outside this part's slice and was not re-read here)."
-    },
-    {
-      "id": "repo-frontend-p7-032",
-      "statement": "A successful submit redirects to the notification's confirmation page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:163",
-      "quote": "return h.redirect(pagePath(journey.journeyId, confirmationPage.slug))",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-033",
-      "statement": "After a notification is submitted, returning to its declaration URL shows the confirmation page instead, so a second submit cannot be made.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:203-214",
-      "quote": "await expect(page).toHaveURL(CONFIRMATION_URL)\n    await page.goto(declarationUrl)\n    await expect(page).toHaveURL(CONFIRMATION_URL)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-034",
-      "statement": "A second submit posted after the notification was already submitted redirects to the confirmation page rather than submitting again.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:170-176",
-      "quote": "if (journey.status === state.SUBMITTED) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.alreadySubmitted,\n      target: pagePath(journey.journeyId, confirmationPage.slug)\n    })\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-035",
-      "statement": "When another browser tab submitted the same notification first, submitting the declaration still shows that notification's confirmation page with its reference number.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:229-240",
-      "quote": "await expect(page).toHaveURL(CONFIRMATION_URL)\n    await expect(page.getByText(reference, { exact: true })).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-036",
-      "statement": "A declaration submitted after the notification changed since the review was shown is refused and the user is returned to the review page with a changed-notification banner.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:188-194, declaration.fit.spec.js:91-96",
-      "quote": "if (reviewedConcurrencyToken !== journey.concurrencyToken) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.changedSinceReview,\n      target: reviewHref(journey.journeyId, { changed: true })\n    })\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-037",
-      "statement": "The changed-notification refusal lands on the review URL with the query staleAction=1 and shows the shared stale-action banner, the current edited value and a draft review ending with Continue.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:36-38, 216-227",
-      "quote": "const CHANGED_REVIEW_URL = urlUnderBase(\n  '/notifications/[^/]+/notification-view\\\\?staleAction=1'\n)",
-      "confidence": "verbatim",
-      "note": "the banner text comes from sharedCopy.staleActionRejected.title, owned by shared/ and not claimed here."
-    },
-    {
-      "id": "repo-frontend-p7-038",
-      "statement": "A declaration submit whose concurrency token matches the notification but was never recorded as reviewed by this browser is refused and returns to the review page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:195-204",
-      "quote": "if (\n    reviewedConcurrencyToken !==\n    (await reviewedConcurrencyTokenOf(request, journey.journeyId))\n  ) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.reviewNotRecorded,\n      target: reviewHref(journey.journeyId)\n    })\n  }",
-      "confidence": "verbatim",
-      "note": "mechanism: compares the posted token with the reviewed-concurrency-token the browser's session cookie holds for this notification."
-    },
-    {
-      "id": "repo-frontend-p7-039",
-      "statement": "A declaration submit is refused when the review itself was refused, and returns to the review page marked as refused.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:206-212",
-      "quote": "if (await isReviewRefused(request, h)) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.reviewRefused,\n      target: reviewHref(journey.journeyId, { refused: true })\n    })\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-040",
-      "statement": "A declaration that passes every check but whose notification is not ready to submit is refused and returns to the review page marked as refused.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:156-162",
-      "quote": "if (!result.ok) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.notReadyToSubmit,\n      target: reviewHref(journey.journeyId, { refused: true })\n    })\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-041",
-      "statement": "A declaration ticked on a notification whose document is still being virus-scanned is refused, and the review page is shown as a draft with the still-scanning error in the summary and on that document's card.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:273-303",
-      "quote": "await expect(page).toHaveURL(REFUSED_REVIEW_URL)\n    await expect(\n      errorSummaryLinks(page, documentsCopy.errors.someStillScanning, {\n        exact: true\n      })\n    ).toBeVisible()",
-      "confidence": "verbatim",
-      "note": "REFUSED_REVIEW_URL is '/notifications/[^/]+/notification-view\\?refused=1'; the message text is owned by the documents feature."
-    },
-    {
-      "id": "repo-frontend-p7-134",
-      "statement": "A declaration ticked on an incomplete notification is refused, and the review page's error summary lists one message for each unfinished card, in order: what are you importing, main import reason, commodity details, additional details, arrival details, transport details, consignment addresses. There is no contact-address card in the list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:44-52, 305-321",
-      "quote": "const UNFINISHED_CARD_MESSAGES = [\n  checkAnswersCopy.errors.cards.whatAreYouImporting,\n  checkAnswersCopy.errors.cards.mainImportReason,\n  checkAnswersCopy.errors.cards.commodityDetails,\n  checkAnswersCopy.errors.cards.additionalDetails,\n  checkAnswersCopy.errors.cards.arrivalDetails,\n  checkAnswersCopy.errors.cards.transportDetails,\n  checkAnswersCopy.errors.cards.consignmentAddresses\n]",
-      "confidence": "verbatim",
-      "note": "replaces repo-frontend-p7-042, which listed eight cards ending with contact address; the contact address card has left the review since the last extract. The seven messages are check-answers copy (part 6); only the ordering and the refusal are claimed here."
-    },
-    {
-      "id": "repo-frontend-p7-043",
-      "statement": "A declaration ticked on an otherwise complete notification whose main import reason was left blank is refused and the review names only the main-import-reason card, showing that row as missing.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:331-336, 354-379",
-      "quote": "await expect(errorSummary(page).getByRole('link')).toHaveText([\n        cardMessage\n      ])",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-044",
-      "statement": "A declaration ticked on an otherwise complete notification whose certified-for answer was left blank is refused and the review names only the additional-details card, showing certified-for as missing while the unweaned row still reads \"No\".",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:337-344, 354-379",
-      "quote": "{\n      question: 'certified-for answer',\n      unanswered: 'certifiedFor',\n      cardMessage: checkAnswersCopy.errors.cards.additionalDetails,\n      blankRowLabel: checkAnswersCopy.rows.certifiedFor,\n      answeredRowLabel: checkAnswersCopy.rows.unweaned,\n      answeredRowValue: 'No'\n    },",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-045",
-      "statement": "A declaration ticked on an otherwise complete notification whose unweaned answer was left blank is refused and the review names only the additional-details card, showing unweaned as missing while the certified-for row still reads \"Slaughter\".",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:345-352, 354-379",
-      "quote": "{\n      question: 'unweaned answer',\n      unanswered: 'unweaned',\n      cardMessage: checkAnswersCopy.errors.cards.additionalDetails,\n      blankRowLabel: checkAnswersCopy.rows.unweaned,\n      answeredRowLabel: checkAnswersCopy.rows.certifiedFor,\n      answeredRowValue: 'Slaughter'\n    }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-046",
-      "statement": "Pressing Continue on the review page when the notification changed in another tab is refused and the review is redisplayed with the changed banner and the new value.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:382-396",
-      "quote": "await expectChangedBanner(page)\n    await expect(page.getByText(EDITED_REFERENCE)).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-047",
-      "statement": "When saving or submitting the declaration fails recoverably, the declaration page is redisplayed with a recoverable-error state and HTTP 500.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:107-120",
-      "quote": "() =>\n        render(h, journey, reviewedConcurrencyToken, values, {\n          recoverableError: true\n        }).code(HTTP_STATUS_INTERNAL_SERVER_ERROR)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-048",
-      "statement": "A stale concurrency token raised while submitting is treated the same as a notification changed since the review: the user is returned to the review with the changed banner.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:121-130",
-      "quote": "if (state.isStaleConcurrencyRefusal(error)) {\n      return {\n        failure: logRefusalAndRedirect(request, h, {\n          journey,\n          refusal: DECLARATION_REFUSAL.changedSinceReview,\n          target: reviewHref(journey.journeyId, { changed: true })\n        })\n      }\n    }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-049",
-      "statement": "Every declaration refusal is logged as \"Declaration refused\" with the notification id, its status, the refusal reason and both concurrency tokens.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:70-80",
-      "quote": "request.logger.info(\n    {\n      journeyId: journey.journeyId,\n      status: journey.status,\n      refusal,\n      concurrencyToken: journey.concurrencyToken,\n      postedConcurrencyToken: postedConcurrencyToken(request.payload ?? {})\n    },\n    'Declaration refused'\n  )",
-      "confidence": "verbatim",
-      "note": "the seven refusal reasons are already-submitted, opened-before-review, unknown-step, changed-since-review, review-not-recorded, review-refused and not-ready-to-submit."
-    },
-    {
-      "id": "repo-frontend-p7-050",
-      "statement": "A posted concurrency token that is absent or empty is treated as no token at all, so such a submit is refused as changed-since-review.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:65-68",
-      "quote": "const postedConcurrencyToken = (payload) =>\n  payload.concurrencyToken == null || payload.concurrencyToken === ''\n    ? undefined\n    : Number(payload.concurrencyToken)",
-      "confidence": "inferred",
-      "note": "mechanism: parses the posted token; it follows that undefined can never equal a real journey.concurrencyToken, so the check at line 188 refuses."
-    },
-    {
-      "id": "repo-frontend-p7-051",
-      "statement": "The declaration page is at maturity level \"detailing\", so its behaviour is not signed off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/page.js:1-5",
-      "quote": "export const declarationPage = {\n  id: 'declaration',\n  slug: 'declaration',\n  maturity: 'detailing'\n}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-052",
-      "statement": "The declaration page has no serious or critical accessibility violations.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:199-201",
-      "quote": "test('has no serious or critical axe violations', async ({ page }) => {\n    await expectNoSeriousOrCriticalViolations(page, 'Declaration')\n  })",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-053",
-      "statement": "The repo provides a test-only route that reaches the declaration page by replaying the review POST with the notification's current concurrency token, which is how tests see a page no GET can open.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/test-support.js:10-30",
-      "quote": "export const continueRequest = (request, token, payload = {}) => ({\n  ...request,\n  payload: { step: 'review', concurrencyToken: `${token}`, ...payload },\n  state: {\n    ...request.state,\n    ...reviewedState(request.params.journeyId, token)\n  }\n})",
-      "confidence": "verbatim",
-      "note": "mechanism: test support that forges the review POST and the reviewed-token session cookie; not user-facing behaviour."
-    },
-    {
-      "id": "repo-frontend-p7-054",
-      "statement": "The Welsh declaration copy carries exactly the same keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft that must not ship without Welsh Language Standards sign-off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.cy.js:1-37 against copy/copy.en.js:1-35",
-      "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
-      "confidence": "verbatim",
-      "note": "keys compared: title, body.{contactUk, contactUkDetail, responsible, responsibleDetail, responsibleItems, accountableFor, accountableItems, authorised, legallyAct}, declarationLabel, declarationLegend, dateOfDeclaration, continueButton, errors.declarationRequired. Both responsibleItems have 2 entries and both accountableItems have 4."
-    },
-    {
-      "id": "repo-frontend-p7-055",
-      "statement": "The confirmation page lives at /notifications/{journeyId}/confirmation and answers GET only, so it cannot be posted to.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:46-53, page.js:3",
-      "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: pageRoutePath(page.slug),\n    options: pageRouteOptions(page),\n    handler: get\n  }\n]",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-056",
-      "statement": "Opening the confirmation page for a notification that has not been submitted redirects to its declaration page, which in turn sends the user to the review page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:24-35, confirmation.fit.spec.js:89-105",
-      "quote": "if (journey.status !== state.SUBMITTED) {\n      request.logger.info(\n        {\n          journeyId: journey.journeyId,\n          status: journey.status,\n          organisationId: organisationIdOf(request),\n          refusal: 'not-submitted'\n        },\n        'Confirmation refused'\n      )\n      return h.redirect(pagePath(journey.journeyId, declarationPage.slug))\n    }",
-      "confidence": "verbatim",
-      "note": "the fit spec proves the chain ends on the review page showing a draft review."
-    },
-    {
-      "id": "repo-frontend-p7-057",
-      "statement": "A refused confirmation is logged as \"Confirmation refused\" with the notification id, its status, the organisation id and the reason not-submitted.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:25-33",
-      "quote": "'Confirmation refused'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-058",
-      "statement": "The confirmation page opens with a GOV.UK panel whose title is \"Import notification submitted\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:3-6, template.njk:6-9",
-      "quote": "panel: {\n    title: 'Import notification submitted',\n    referencePrefix: 'Your reference number'\n  },",
-      "confidence": "verbatim",
-      "note": "copy.title is the same wording and is used as the page title."
-    },
-    {
-      "id": "repo-frontend-p7-059",
-      "statement": "The confirmation panel's body reads \"Your reference number\" on one line and the notification's reference number in bold on the next, and contains nothing else.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:5, confirmation.fit.spec.js:24-28",
-      "quote": "{% set referencePanelHtml %}{{ copy.panel.referencePrefix }}<br><strong>{{ referenceNumber }}</strong>{% endset %}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-060",
-      "statement": "The reference number shown on the confirmation page is the notification's own id, the same reference the notification list shows.",
-      "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:39",
-      "quote": "referenceNumber: journey.journeyId,",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-061",
-      "statement": "The confirmation page has no back link.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/confirmation.fit.spec.js:156-158, controller.js:37",
-      "quote": "await expect(\n      page.getByRole('link', { name: 'Back', exact: true })\n    ).toHaveCount(0)",
-      "confidence": "verbatim",
-      "note": "the controller calls base(copy.title, { journey, showJourneyStrip: false }) with no backLink."
-    },
-    {
-      "id": "repo-frontend-p7-062",
-      "statement": "The confirmation page hides the journey strip.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:37",
-      "quote": "...base(copy.title, { journey, showJourneyStrip: false }),",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-063",
-      "statement": "When something is still outstanding, the confirmation page shows a section headed \"Before the consignment is imported\" introduced by \"You still need to:\" and then a bulleted list of what is outstanding.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:7-13, template.njk:11-19",
-      "quote": "outstanding: {\n    heading: 'Before the consignment is imported',\n    intro: 'You still need to:',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-064",
-      "statement": "The outstanding list says \"upload the ITAHC and any other required documents\" when the notification carries no document of type ITAHC.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/outstanding.js:9-14, copy/copy.en.js:10",
-      "quote": "const itahcUploaded = state\n    .collectionView(answers, ['documents'], evaluation)\n    .some(({ entry }) => entry.accompanyingDocumentType === 'ITAHC')\n  return itahcUploaded ? [] : [copy.outstanding.documents]",
-      "confidence": "verbatim",
-      "note": "mechanism: reads the documents collection of the submitted answers and looks for accompanyingDocumentType 'ITAHC'."
-    },
-    {
-      "id": "repo-frontend-p7-135",
-      "statement": "A complete notification submitted with no ITAHC uploaded shows the \"Before the consignment is imported\" section on its confirmation page, with \"You still need to:\" and the item \"upload the ITAHC and any other required documents\".",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/confirmation.fit.spec.js:30-38, 140-159",
-      "quote": "await expect(\n    page.getByText(copy.outstanding.documents, { exact: true })\n  ).toBeVisible()",
-      "confidence": "verbatim",
-      "note": "the fit spec's submitted beforeEach calls submitCompleteNotification(page) without withItahc, so the outstanding section is present."
-    },
-    {
-      "id": "repo-frontend-p7-065",
-      "statement": "The outstanding list says \"complete the animal identifier information in the notification\" when any commodity line has fewer identified animals than it needs.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/outstanding.js:16-19, copy/copy.en.js:11-12",
-      "quote": "const identifierItems = (answers, evaluation) =>\n  anyLineIsShortOfIdentifiedAnimals(answers, evaluation)\n    ? [copy.outstanding.completeIdentifiers]\n    : []",
-      "confidence": "verbatim",
-      "note": "mechanism: counts identified animals per commodity line against the line's expected count."
-    },
-    {
-      "id": "repo-frontend-p7-066",
-      "statement": "The outstanding items are listed documents-first, then animal identifiers, when both apply.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/outstanding.js:21-24",
-      "quote": "export const outstandingItems = (answers, evaluation) => [\n  ...certificateItems(answers, evaluation),\n  ...identifierItems(answers, evaluation)\n]",
-      "confidence": "verbatim",
-      "note": "mechanism: concatenates the two item lists in that order."
-    },
-    {
-      "id": "repo-frontend-p7-067",
-      "statement": "When nothing is outstanding the whole \"Before the consignment is imported\" section is left off the confirmation page, which then shows only the transporting, view-or-amend and getting-help sections.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:11, confirmation.fit.spec.js:115-130",
-      "quote": "await expect(\n      page.getByRole('main').getByRole('heading', { level: 2 })\n    ).toHaveText([\n      copy.transporting.heading,\n      copy.viewOrAmend.heading,\n      copy.help.heading\n    ])",
-      "confidence": "verbatim",
-      "note": "the template guards the section with {% if outstandingItems.length %}; the fit spec proves it with an ITAHC uploaded."
-    },
-    {
-      "id": "repo-frontend-p7-068",
-      "statement": "The confirmation page has a section headed \"Transporting the consignment\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:14-15, template.njk:21",
-      "quote": "transporting: {\n    heading: 'Transporting the consignment',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-069",
-      "statement": "The transporting section tells the user \"Tell the transporter that this consignment must go directly to the place of destination on entry to Great Britain.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:16-17, template.njk:22",
-      "quote": "direct:\n      'Tell the transporter that this consignment must go directly to the place of destination on entry to Great Britain.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-070",
-      "statement": "The transporting section says \"The animals or consignment may need to be inspected.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:18, template.njk:23",
-      "quote": "inspection: 'The animals or consignment may need to be inspected.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-071",
-      "statement": "The transporting section says \"If so, the animals must stay at the place of destination for either:\" followed by two bullets, \"the time stated on the health certificate\" and \"48 hours if no time is specified\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:19-23, template.njk:24-29",
-      "quote": "stay: 'If so, the animals must stay at the place of destination for either:',\n    stayItems: [\n      'the time stated on the health certificate',\n      '48 hours if no time is specified'\n    ]",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-072",
-      "statement": "The confirmation page has a section headed \"How to view or amend this notification\" which says \"You can view or change this notification from your dashboard.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:25-27, template.njk:31-32",
-      "quote": "viewOrAmend: {\n    heading: 'How to view or amend this notification',\n    body: 'You can view or change this notification from your dashboard.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-073",
-      "statement": "The confirmation page offers a link \"Return to your dashboard\" that goes to the service's dashboard, where the notification list is shown.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:28, template.njk:34, confirmation.fit.spec.js:161-170",
-      "quote": "await expect(dashboardLink).toHaveAttribute('href', BASE)\n\n    await dashboardLink.click()\n\n    await expect(page).toHaveURL(BASE)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-074",
-      "statement": "The confirmation page offers \"Create a new notification\" as a form button styled to look like a link, which posts to the notifications path and starts a fresh notification with a new reference, landing on the \"Origin of the import\" page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:36-41, confirmation.fit.spec.js:172-185",
-      "quote": "<button type=\"submit\" class=\"govuk-link app-link-button\">{{ copy.viewOrAmend.createButton }}</button>",
-      "confidence": "verbatim",
-      "note": "mechanism: the action is createPath(), '<set base>/notifications'; posting rather than linking means it works without JavaScript and is protected by the crumb."
-    },
-    {
-      "id": "repo-frontend-p7-075",
-      "statement": "The confirmation page has a section headed \"Getting help\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:31-32, template.njk:43",
-      "quote": "help: {\n    heading: 'Getting help',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-076",
-      "statement": "The getting-help section says \"To get help with import notifications for live animals or germinal products, email\" followed by a mailto link to importsriskmanagement@apha.gov.uk and a full stop.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:33-35, template.njk:44",
-      "quote": "<p class=\"govuk-body\">{{ copy.help.importsEmailPrefix }} <a class=\"govuk-link\" href=\"mailto:{{ copy.help.importsEmail }}\">{{ copy.help.importsEmail }}</a>.</p>",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-077",
-      "statement": "The getting-help section says \"Contact the Animal and Plant Health Agency (APHA) if you need technical help with this service:\" and then lists a telephone number and an email address.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:36-39, template.njk:45-49",
-      "quote": "technicalHelp:\n      'Contact the Animal and Plant Health Agency (APHA) if you need technical help with this service:',\n    telephone: 'Telephone: 0330 041 6999',\n    emailPrefix: 'Email:',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-078",
-      "statement": "The APHA Service Desk email address shown and linked in the getting-help list is APHAServiceDesk@apha.gov.uk, written into the template rather than held in the copy file.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:48",
-      "quote": "<li>{{ copy.help.emailPrefix }} <a class=\"govuk-link\" href=\"mailto:APHAServiceDesk@apha.gov.uk\">APHAServiceDesk@apha.gov.uk</a></li>",
-      "confidence": "verbatim",
-      "note": "unlike every other string on the page this address has no Welsh twin, because it is not in copy.en.js or copy.cy.js."
-    },
-    {
-      "id": "repo-frontend-p7-079",
-      "statement": "The getting-help section gives the opening hours as \"Monday to Friday, 8:30am to 5pm, except bank holidays\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:40, template.njk:50",
-      "quote": "openingHours: 'Monday to Friday, 8:30am to 5pm, except bank holidays',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-080",
-      "statement": "The getting-help section says \"If you need help with your customs declaration,\" followed by a \"contact HMRC\" link that opens the HMRC customs, international trade and excise enquiries page on GOV.UK in a new tab, with \"(opens in a new tab)\" available to screen readers.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:41-44, template.njk:51",
-      "quote": "<p class=\"govuk-body\">{{ copy.help.customsPrefix }} <a class=\"govuk-link\" href=\"https://www.gov.uk/government/organisations/hm-revenue-customs/contact/customs-international-trade-and-excise-enquiries\" target=\"_blank\" rel=\"noreferrer noopener\">{{ copy.help.customsLink }}<span class=\"govuk-visually-hidden\"> {{ copy.help.opensInNewTab }}</span></a>.</p>",
-      "confidence": "verbatim",
-      "note": "the URL is written into the template, not the copy file."
-    },
-    {
-      "id": "repo-frontend-p7-081",
-      "statement": "The getting-help section ends with a \"Find out about call charges\" link to https://www.gov.uk/call-charges, opening in a new tab with \"(opens in a new tab)\" available to screen readers.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:43-44, template.njk:52-54",
-      "quote": "<a class=\"govuk-link\" href=\"https://www.gov.uk/call-charges\" target=\"_blank\" rel=\"noreferrer noopener\">{{ copy.help.callCharges }}<span class=\"govuk-visually-hidden\"> {{ copy.help.opensInNewTab }}</span></a>",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-082",
-      "statement": "The confirmation page has no serious or critical accessibility violations.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/confirmation.fit.spec.js:187-189",
-      "quote": "await expectNoSeriousOrCriticalViolations(page, 'Confirmation')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-083",
-      "statement": "The confirmation page is at maturity level \"detailing\", so its behaviour is not signed off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/page.js:1-5",
-      "quote": "export const confirmationPage = {\n  id: 'confirmation',\n  slug: 'confirmation',\n  maturity: 'detailing'\n}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-084",
-      "statement": "The confirmation page has no heading or section called \"What happens next\": its four section headings are \"Before the consignment is imported\" (conditional), \"Transporting the consignment\", \"How to view or amend this notification\" and \"Getting help\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:11-54",
-      "quote": "<h2 class=\"govuk-heading-m\">{{ copy.transporting.heading }}</h2>",
-      "confidence": "verbatim",
-      "note": "recorded because the part's scope expects a \"What happens next\" treatment; the repo spreads that content across the three fixed sections instead."
-    },
-    {
-      "id": "repo-frontend-p7-085",
-      "statement": "The Welsh confirmation copy carries exactly the same keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.cy.js:1-48 against copy/copy.en.js:1-46",
-      "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
-      "confidence": "verbatim",
-      "note": "keys compared: title, panel.{title, referencePrefix}, outstanding.{heading, intro, documents, completeIdentifiers}, transporting.{heading, direct, inspection, stay, stayItems}, viewOrAmend.{heading, body, dashboardLink, createButton}, help.{heading, importsEmailPrefix, importsEmail, technicalHelp, telephone, emailPrefix, openingHours, customsPrefix, customsLink, callCharges, opensInNewTab}. Both stayItems have 2 entries, and help.importsEmail is the same address in both."
-    },
-    {
-      "id": "repo-frontend-p7-086",
-      "statement": "The delete confirmation page lives at /notifications/{journeyId}/delete and answers both GET and POST.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:66-79, page.js:3",
-      "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: pageRoutePath(page.slug),\n    options: kit.pageRouteOptions(page),\n    handler: get\n  },\n  {\n    method: 'POST',\n    path: pageRoutePath(page.slug),\n    options: kit.pageRouteOptions(page),\n    handler: post\n  }\n]",
-      "confidence": "verbatim",
-      "note": "the page id is 'delete-notification' but its slug, and so its URL, is 'delete'."
-    },
-    {
-      "id": "repo-frontend-p7-087",
-      "statement": "The delete confirmation page is reached from the Delete action on a notification's row in the notification list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:16-26",
-      "quote": "await page\n      .getByRole('link', {\n        name: `Delete ${dashboardCopy.actionHidden(reference)}`\n      })\n      .click()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-088",
-      "statement": "The delete confirmation page asks its question as the H1, \"Delete this notification?\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:2, template.njk:5, controller.js:32",
-      "quote": "title: 'Delete this notification?',",
-      "confidence": "verbatim",
-      "note": "the same string is the page title and the H1 (passed to the template as `heading`)."
-    },
-    {
-      "id": "repo-frontend-p7-089",
-      "statement": "The delete confirmation page warns \"This cannot be undone.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:3, template.njk:6",
-      "quote": "body: 'This cannot be undone.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-090",
-      "statement": "The delete confirmation offers a red warning button \"Yes, delete notification\" that submits the form.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:4, template.njk:12-15",
-      "quote": "{{ govukButton({\n        text: copy.confirmButton,\n        classes: \"govuk-button--warning\"\n      }) }}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-091",
-      "statement": "The delete confirmation offers a secondary button \"No, return to dashboard\" that links to the dashboard rather than submitting.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:5, template.njk:16-20, controller.js:35",
-      "quote": "{{ govukButton({\n        text: copy.noLink,\n        href: noHref,\n        classes: \"govuk-button--secondary\"\n      }) }}",
-      "confidence": "verbatim",
-      "note": "noHref is dashboardPath(); the two buttons sit in a govuk-button-group."
-    },
-    {
-      "id": "repo-frontend-p7-092",
-      "statement": "Choosing \"No, return to dashboard\" returns to the notification list with the notification still there.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:44-55",
-      "quote": "await expect(page).toHaveURL(BASE)\n    await expect(\n      page.getByRole('heading', { name: reference, exact: true })\n    ).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-093",
-      "statement": "The delete confirmation page's back link returns to the dashboard.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:28, delete-notification.fit.spec.js:39-41",
-      "quote": "backLink: dashboardPath(),",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-094",
-      "statement": "A notification can be deleted only while it is a draft, submitted or being amended; any other state sends the user to the dashboard instead of the delete page.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:20-23, 38-41",
-      "quote": "const deletable = (journey) =>\n  journey.status === state.DRAFT ||\n  journey.status === state.SUBMITTED ||\n  journey.status === state.AMEND",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-095",
-      "statement": "A delete posted for a notification that is not in a deletable state is ignored and the user is sent to the dashboard.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:43-47",
-      "quote": "if (!deletable(journey)) {\n    return h.redirect(dashboardPath())\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-096",
-      "statement": "Confirming the delete removes the notification and returns to the dashboard with the query deleted=1, which shows the delete success banner, and the notification is no longer listed.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:61-63, delete-notification.fit.spec.js:57-74",
-      "quote": "return deleted\n    ? h.redirect(`${dashboardPath()}?deleted=1`)\n    : h.redirect(dashboardPath())",
-      "confidence": "verbatim",
-      "note": "the banner wording comes from shared copy notificationActions.delete.successTitle and successBody, owned by shared/ and not claimed here."
-    },
-    {
-      "id": "repo-frontend-p7-097",
-      "statement": "A deleted notification is only soft deleted: the record is marked deleted rather than removed.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:8, 51",
-      "quote": "() => softDeleteJourney(request, h, request.params.journeyId),",
-      "confidence": "verbatim",
-      "note": "mechanism: the engine's softDeleteJourney (src/server/app/engine/journey.js:197) calls records.softDelete; the user still sees the notification gone from the list."
-    },
-    {
-      "id": "repo-frontend-p7-098",
-      "statement": "Confirming the delete for a notification this browser session does not know about deletes nothing and returns to the dashboard with no success banner.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:61-63 with src/server/app/engine/journey.js:197-202",
-      "quote": "export const softDeleteJourney = async (request, _h, journeyId) => {\n  if (!(await isKnownJourney(request, journeyId))) {\n    return undefined\n  }",
-      "confidence": "inferred",
-      "note": "mechanism: the engine returns undefined for an unknown notification, so the controller takes its no-banner dashboard redirect. Recorded as an access-control behaviour of the delete action; no exploit detail is given."
-    },
-    {
-      "id": "repo-frontend-p7-099",
-      "statement": "A submitted notification that carries address-book parties can be deleted the same way as a draft, with the same success banner.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:83-104",
-      "quote": "test('confirmation removes a submitted notification carrying address-book parties', async ({\n    page\n  }) => {",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-100",
-      "statement": "When the delete fails recoverably, the delete confirmation page is redisplayed with a recoverable-error state and HTTP 500.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:49-59",
-      "quote": "() =>\n      render(h, journey, { recoverableError: true }).code(\n        HTTP_STATUS_INTERNAL_SERVER_ERROR\n      )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-101",
-      "statement": "The delete form posts the CSRF crumb and the notification's concurrency token, but the delete is carried out without comparing that token, so a delete is never refused as stale.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/template.njk:9-10 with controller.js:43-63",
-      "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />",
-      "confidence": "inferred",
-      "note": "mechanism: the token comes from kit.base (journey.concurrencyToken) and is posted, but the handler passes only the journey id to softDeleteJourney, which does not read request.payload."
-    },
-    {
-      "id": "repo-frontend-p7-102",
-      "statement": "The delete confirmation page is at maturity level \"detailing\", so its behaviour is not signed off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/page.js:1-5",
-      "quote": "export const deleteNotificationPage = {\n  id: 'delete-notification',\n  slug: 'delete',\n  maturity: 'detailing'\n}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-103",
-      "statement": "The delete confirmation page has no serious or critical accessibility violations.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:76-80",
-      "quote": "await expectNoSeriousOrCriticalViolations(page, 'Delete notification')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-104",
-      "statement": "The delete confirmation asks its question with two buttons rather than a radio question, so it has no option list and no validation message: pressing Yes acts straight away and nothing can be submitted blank.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/template.njk:4-22",
-      "quote": "",
-      "confidence": "gap",
-      "note": "the part's scope expects \"the question and its options\" and \"the validation message\". The template holds no radios, the copy file holds no errors key, and the controller runs no validate() call, so there is nothing to claim. Looked in template.njk, copy/copy.en.js, copy/copy.cy.js and controller.js, and there is no validate.js in the folder."
-    },
-    {
-      "id": "repo-frontend-p7-105",
-      "statement": "The Welsh delete copy carries exactly the same four keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.cy.js:1-7 against copy/copy.en.js:1-6",
-      "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
-      "confidence": "verbatim",
-      "note": "keys compared: title, body, confirmButton, noLink."
-    },
-    {
-      "id": "repo-frontend-p7-106",
-      "statement": "The cancel-amendment confirmation page lives at /notifications/{journeyId}/cancel-amend and answers both GET and POST.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:85-98",
-      "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: pageRoutePath(CANCEL_AMEND_SLUG),\n    options: kit.pageRouteOptions(cancelAmendPage),\n    handler: get\n  },\n  {\n    method: 'POST',\n    path: pageRoutePath(CANCEL_AMEND_SLUG),\n    options: kit.pageRouteOptions(cancelAmendPage),\n    handler: post\n  }\n]",
-      "confidence": "verbatim",
-      "note": "the slug comes from the shared kit (CANCEL_AMEND_SLUG = 'cancel-amend', src/server/app/shared/kit.js:71) rather than from the page's own page.js, which declares only an id and a maturity."
-    },
-    {
-      "id": "repo-frontend-p7-107",
-      "statement": "The cancel-amendment page's H1 is \"Cancel this amendment?\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.en.js:2, template.njk:5, controller.js:37",
-      "quote": "title: 'Cancel this amendment?',",
-      "confidence": "verbatim",
-      "note": "the same string is the page title and the H1."
-    },
-    {
-      "id": "repo-frontend-p7-108",
-      "statement": "The cancel-amendment page explains \"Your changes since you started amending will be discarded and the submitted version restored.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.en.js:3, template.njk:6",
-      "quote": "body: 'Your changes since you started amending will be discarded and the submitted version restored.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-109",
-      "statement": "The cancel-amendment page offers a standard (not warning) button \"Yes, cancel amendment\" that submits the form.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.en.js:4, template.njk:12",
-      "quote": "{{ govukButton({ text: copy.confirmButton }) }}",
-      "confidence": "verbatim",
-      "note": "this differs from the delete page, whose confirm button carries govuk-button--warning."
-    },
-    {
-      "id": "repo-frontend-p7-110",
-      "statement": "The cancel-amendment page offers a secondary button \"No, return to notification\" that links back to the notification view.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.en.js:5, template.njk:13-17, controller.js:40",
-      "quote": "{{ govukButton({\n        text: copy.noLink,\n        href: noHref,\n        classes: \"govuk-button--secondary\"\n      }) }}",
-      "confidence": "verbatim",
-      "note": "noHref is the notification view path for this notification."
-    },
-    {
-      "id": "repo-frontend-p7-111",
-      "statement": "Choosing \"No, return to notification\" keeps the amendment and the value changed during it, and returns to the notification view headed as a resubmission.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:55-63",
-      "quote": "await expect(\n      page.getByRole('heading', { name: checkAnswersCopy.resubmittingTitle })\n    ).toBeVisible()\n    await expectAmendStrip(page)\n    await expect(page.getByText('DiscardMe99', { exact: true })).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-112",
-      "statement": "The cancel-amendment page's back link returns to the notification view.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:32, cancel-amend.fit.spec.js:50-52",
-      "quote": "await expect(\n      page.getByRole('link', { name: 'Back', exact: true })\n    ).toHaveAttribute('href', /\\/notifications\\/[^/]+\\/notification-view$/)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-113",
-      "statement": "The cancel-amendment page can only be opened while the notification is being amended.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:55-60",
-      "quote": "const get = async (request, h) => {\n  const { journey } = await state.get(request, h)\n  return journey.status === state.AMEND\n    ? render(h, journey)\n    : redirectNotInAmend(request, h, journey)\n}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-114",
-      "statement": "Opening the cancel-amendment page for a submitted notification sends the user to that notification's view page, and for any other state to the dashboard.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:24-27",
-      "quote": "const nonAmendTarget = (journey) =>\n  journey.status === state.SUBMITTED\n    ? cyaPath(journey.journeyId)\n    : dashboardPath()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-115",
-      "statement": "A cancel-amendment posted for a notification that is not being amended is ignored and redirected the same way as the GET.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:62-66",
-      "quote": "if (journey.status !== state.AMEND) {\n    return redirectNotInAmend(request, h, journey)\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-116",
-      "statement": "A refused cancel amendment is logged as \"Cancel amend refused\" with the notification id, its status and the reason not-in-amend.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:43-53",
-      "quote": "request.logger.info(\n    {\n      journeyId: journey.journeyId,\n      status: journey.status,\n      refusal: 'not-in-amend'\n    },\n    'Cancel amend refused'\n  )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-117",
-      "statement": "Confirming the cancel restores the submitted version of the notification and returns to its view page with the query cancelled=1, which shows the cancel-amendment success banner.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:80-82, cancel-amend.fit.spec.js:81-88",
-      "quote": "return restored\n    ? h.redirect(`${cyaPath(restored.journeyId)}?cancelled=1`)\n    : h.redirect(dashboardPath())",
-      "confidence": "verbatim",
-      "note": "the banner wording is checkAnswersCopy.cancelAmend.successBody, owned by the check-answers feature (part 6)."
-    },
-    {
-      "id": "repo-frontend-p7-118",
-      "statement": "After the cancel, the restored notification view is tagged Submitted, the value changed during the amendment is gone, the previously submitted value is back and no Change links are offered.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:89-97",
-      "quote": "await expect(page.getByText('DiscardMe99', { exact: true })).toHaveCount(0)\n    await expect(\n      page.getByText(values.internalReferenceNumber, { exact: true })\n    ).toBeVisible()\n    await expect(page.getByRole('link', { name: /^Change/ })).toHaveCount(0)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-119",
-      "statement": "Back from the restored submitted notification view opens the notification list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:99-113",
-      "quote": "await page.getByRole('link', { name: 'Back', exact: true }).click()\n\n    await expect(page).toHaveURL(BASE)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-120",
-      "statement": "Cancelling an amendment on a notification this browser session does not know about restores nothing and returns to the dashboard.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:80-82 with src/server/app/engine/journey.js:171-174",
-      "quote": "export const cancelAmendJourney = async (request, _h, journeyId) => {\n  if (!(await isKnownJourney(request, journeyId))) {\n    return undefined\n  }",
-      "confidence": "inferred",
-      "note": "mechanism: the engine returns undefined for an unknown notification, so the controller takes its dashboard redirect. Recorded as an access-control behaviour of the cancel action; no exploit detail is given."
-    },
-    {
-      "id": "repo-frontend-p7-121",
-      "statement": "When the cancel fails recoverably, the cancel-amendment page is redisplayed with a recoverable-error state and HTTP 500.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:68-78",
-      "quote": "() =>\n      render(h, journey, { recoverableError: true }).code(\n        HTTP_STATUS_INTERNAL_SERVER_ERROR\n      )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-122",
-      "statement": "A \"Cancel amend\" link is offered in the amendment status strip on the notification's question pages and its view page while an amendment is in progress.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:25-30, 65-79",
-      "quote": "const expectAmendStrip = async (page) => {\n  await expect(strip(page).locator(TAG)).toHaveText(\n    sharedCopy.journeyStrip.amend\n  )\n  await expect(cancelAmendLink(page)).toBeVisible()\n}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-123",
-      "statement": "The cancel-amendment page itself still shows the Amend status strip but does not offer the Cancel amend link again.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:35, cancel-amend.fit.spec.js:75-78",
-      "quote": "offerCancelAmend: false",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-124",
-      "statement": "The cancel-amendment URL may carry a from query naming the page the user came from.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:73, 183",
-      "quote": "await expect(page).toHaveURL(/\\/cancel-amend(?:\\?from=[^#]*)?$/)",
-      "confidence": "verbatim",
-      "note": "the query is tolerated by the spec rather than required; the link that sets it is built in the shared kit, not in this feature."
-    },
-    {
-      "id": "repo-frontend-p7-125",
-      "statement": "Cancelling an amendment works with JavaScript turned off: the status bar's Cancel amend link reaches the confirmation page and Yes restores the Submitted notification.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:170-192",
-      "quote": "test('the status bar Cancel amend reaches the confirmation and Yes restores Submitted', async ({\n    page,\n    browser\n  }) => {",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-126",
-      "statement": "The cancel-amendment form posts the CSRF crumb and the notification's concurrency token, but the cancel is carried out without comparing that token, so a cancel is never refused as stale.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/template.njk:9-10 with controller.js:62-82",
-      "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />",
-      "confidence": "inferred",
-      "note": "mechanism: the token comes from kit.base (journey.concurrencyToken) and is posted, but the handler passes only the journey id to cancelAmendJourney, which does not read request.payload."
-    },
-    {
-      "id": "repo-frontend-p7-127",
-      "statement": "The cancel-amendment page is at maturity level \"detailing\", so its behaviour is not signed off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/page.js:1",
-      "quote": "export const cancelAmendPage = { id: 'cancel-amend', maturity: 'detailing' }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-128",
-      "statement": "The cancel-amendment page and the restored submitted notification view both have no serious or critical accessibility violations.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:115-133",
-      "quote": "await expectNoSeriousOrCriticalViolations(page, 'Cancel amendment')",
-      "confidence": "verbatim",
-      "note": "the second check is labelled 'Read-only submitted check answers'."
-    },
-    {
-      "id": "repo-frontend-p7-129",
-      "statement": "The cancel-amendment page asks its question with two buttons rather than a radio question, so it has no option list and no validation message: pressing Yes acts straight away.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/template.njk:4-19",
-      "quote": "",
-      "confidence": "gap",
-      "note": "the part's scope expects \"the question and its options\" and \"the validation message\". The template holds no radios, the copy file holds no errors key, and the controller runs no validate() call. Looked in template.njk, copy/copy.en.js, copy/copy.cy.js and controller.js, and there is no validate.js in the folder."
-    },
-    {
-      "id": "repo-frontend-p7-130",
-      "statement": "The Welsh cancel-amendment copy carries exactly the same four keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.cy.js:1-7 against copy/copy.en.js:1-6",
-      "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
-      "confidence": "verbatim",
-      "note": "keys compared: title, body, confirmButton, noLink."
-    },
-    {
-      "id": "repo-frontend-p7-131",
-      "statement": "Pressing Continue on an incomplete amendment is refused: the notification view is reloaded with the query refused=1, shows the \"There is a problem\" error summary naming the unfinished card, and keeps the Amend status strip.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:137-167",
-      "quote": "await expect(page).toHaveURL(/\\/notification-view\\?refused=1$/)\n    await expect(\n      page.getByRole('heading', { name: sharedCopy.errorSummary.title })\n    ).toBeVisible()",
-      "confidence": "verbatim",
-      "note": "the test clears the arrival date at the port of entry, so the summary names the arrival-details card."
-    },
-    {
-      "id": "repo-frontend-p7-132",
-      "statement": "An amendment is started from the notification list and an amending notification's question pages can be opened directly by URL while the amendment is in progress.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:65-71, 144-147",
-      "quote": "await amendFromList(page, reference)\n    await page.goto(`${BASE}/notifications/${reference}/port-of-entry`)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p7-133",
-      "statement": "There is no rulings or decisions ledger file in any of the four feature folders that end a notification.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/{declaration,confirmation,delete-notification,cancel-amend}",
-      "quote": "",
-      "confidence": "gap",
-      "note": "listed every file in the four folders; they hold only page.js, controller.js, template.njk, copy/, the fit spec, the co-located unit tests, declaration/test-support.js and confirmation/outstanding.js. The repo's design-decision records live in src/server/app/sets/live-animals/docs/page-design.md and src/server/app/docs/decisions.md, which other parts read."
-    }
+    {"id": "repo-frontend-p7-001", "statement": "The declaration page lives at /notifications/{journeyId}/declaration and answers both GET and POST.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:222, src/server/app/sets/live-animals/journeys/linear/features/declaration/page.js:3", "quote": "export const routes = kit.pageRoutes(page, { get, post })", "confidence": "verbatim", "note": "slug is 'declaration' and src/server/app/shared/paths.js builds the path as `/notifications/{journeyId}/${slug}`."},
+    {"id": "repo-frontend-p7-002", "statement": "Opening the declaration URL directly never shows the declaration page: a GET on a submitted notification redirects to its confirmation page.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:86-92", "quote": "if (journey.status === state.SUBMITTED) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.alreadySubmitted,\n      target: pagePath(journey.journeyId, confirmationPage.slug)\n    })\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-003", "statement": "A GET on the declaration URL for any notification that is not submitted redirects to the review page.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:93-97", "quote": "return logRefusalAndRedirect(request, h, {\n    journey,\n    refusal: DECLARATION_REFUSAL.openedBeforeReview,\n    target: reviewHref(journey.journeyId)\n  })", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-004", "statement": "A typed or bookmarked declaration URL sends the user to the review page instead.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:239-247", "quote": "test('sends a typed or bookmarked declaration URL back to the review', async ({\n    page\n  }) => {\n    await startNotification(page)\n\n    await page.goto(journeyUrl(page, 'declaration'))\n\n    await expect(page).toHaveURL(REVIEW_URL)\n  })", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-005", "statement": "The declaration page is shown only by posting step=review, which is what the review page's submit button does.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:214-218", "quote": "if (payload.step === reviewStep) {\n    return render(h, journey, reviewedConcurrencyToken, {\n      declaration: ''\n    })\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-006", "statement": "A posted step that is neither review nor declare redirects to the review page.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:179-185", "quote": "if (payload.step !== reviewStep && payload.step !== declareStep) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.unknownStep,\n      target: reviewHref(journey.journeyId)\n    })\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-007", "statement": "A hand-crafted Continue posted from a browser that never opened the review page is sent back to the review and the declaration is not shown.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:249-260", "quote": "await postJourneyFormToDeclaration(page, { step: 'review' })\n\n    await expect(page).toHaveURL(REVIEW_URL)\n    await expect(page.getByRole('heading', { name: copy.title })).toHaveCount(0)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-008", "statement": "The declaration page's H1 is \"Declaration\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:8, src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:2", "quote": "<h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>", "confidence": "verbatim", "note": "copy.title is 'Declaration'; it is also the page title passed to kit.base."},
+    {"id": "repo-frontend-p7-009", "statement": "The declaration page has no caption or other content above its heading: the H1 is the first thing in the page content.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:149-153", "quote": "test('starts the page with the heading', async ({ page }) => {\n    const title = page.getByRole('heading', { level: 1, name: copy.title })\n    await expect(title).toBeVisible()\n    await expect(title.locator('xpath=preceding-sibling::*')).toHaveCount(0)\n  })", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-010", "statement": "The declaration page hides the journey strip.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:51-56", "quote": "...kit.base(copy.title, {\n      backLink: pagePath(journey.journeyId, kit.CYA_SLUG),\n      journey,\n      showJourneyStrip: false,\n      recoverableError\n    }),", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-011", "statement": "The declaration page's back link returns to the notification view (the review page).", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:52, src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:177-186", "quote": "backLink: pagePath(journey.journeyId, kit.CYA_SLUG),", "confidence": "verbatim", "note": "kit.CYA_SLUG is 'notification-view'; the fit spec checks the href and clicks the back link to land on the review URL."},
+    {"id": "repo-frontend-p7-012", "statement": "The declaration's first statement is the heading \"I am the contact for the authorities and located in the UK.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:4, template.njk:10", "quote": "contactUk: 'I am the contact for the authorities and located in the UK.',", "confidence": "verbatim", "note": "rendered as <h2 class=\"govuk-heading-m\">."},
+    {"id": "repo-frontend-p7-013", "statement": "Under that heading the declaration says \"I am complying with the requirements of Regulation (EU) 2017/625 including on animal health and welfare.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:5-6, template.njk:12", "quote": "contactUkDetail:\n      'I am complying with the requirements of Regulation (EU) 2017/625 including on animal health and welfare.',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-014", "statement": "The declaration's second statement is the heading \"I confirm I am responsible for this consignment.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:7, template.njk:14", "quote": "responsible: 'I confirm I am responsible for this consignment.',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-015", "statement": "Under that heading the declaration says \"I am responsible from the submission of this notification to when it enters Great Britain. And I am responsible until it has either:\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:8-9, template.njk:16", "quote": "responsibleDetail:\n      'I am responsible from the submission of this notification to when it enters Great Britain. And I am responsible until it has either:',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-016", "statement": "That responsibility statement is followed by a bulleted list of two items: \"cleared official checks at the border\" and \"reached the Place of Destination as stated on the health certificate or notification\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:10-13, template.njk:18-22", "quote": "responsibleItems: [\n      'cleared official checks at the border',\n      'reached the Place of Destination as stated on the health certificate or notification'\n    ],", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-017", "statement": "The declaration's third statement is the heading \"I confirm that I am accountable for:\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:14, template.njk:24", "quote": "accountableFor: 'I confirm that I am accountable for:',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-018", "statement": "That accountability statement is followed by a bulleted list of four items: any payment for the official controls at the border; any arrangements to re-dispatch the consignment; any costs needed for quarantine or isolation of consignments; any costs needed for destruction and disposal of consignments, when instructed by the authorities.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:15-20, template.njk:26-30", "quote": "accountableItems: [\n      'any payment for the official controls at the border',\n      'any arrangements to re-dispatch the consignment',\n      'any costs needed for quarantine or isolation of consignments',\n      'any costs needed for destruction and disposal of consignments, when instructed by the authorities'\n    ],", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-019", "statement": "The declaration then says \"I am authorised as being accountable for these things if raising notifications on behalf of a third party.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:21-22, template.njk:32", "quote": "authorised:\n      'I am authorised as being accountable for these things if raising notifications on behalf of a third party.',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-020", "statement": "The declaration's last statement before the checkbox is \"I can legally act on behalf of a third party in relation to the conditions of this declaration.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:23-24, template.njk:34", "quote": "legallyAct:\n      'I can legally act on behalf of a third party in relation to the conditions of this declaration.'", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-021", "statement": "The declaration asks for a single small checkbox labelled \"I confirm that I have reviewed and comply with this declaration and that the information submitted in this notification is true and correct.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:26-27, template.njk:41-58", "quote": "declarationLabel:\n    'I confirm that I have reviewed and comply with this declaration and that the information submitted in this notification is true and correct.',", "confidence": "verbatim", "note": "the checkbox is named 'declaration' with value 'confirmed' and classes 'govuk-checkboxes--small'."},
+    {"id": "repo-frontend-p7-022", "statement": "The confirmation checkbox sits in a fieldset whose legend is the visually hidden text \"Declaration confirmation\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:28, template.njk:44-49, declaration.fit.spec.js:128-136", "quote": "legend: {\n          text: copy.declarationLegend,\n          classes: \"govuk-visually-hidden\"\n        }", "confidence": "verbatim", "note": "copy.declarationLegend is 'Declaration confirmation'; the fit spec checks the checkbox is inside a group of that name."},
+    {"id": "repo-frontend-p7-023", "statement": "Ticking the box keeps it ticked when the page is re-rendered, because the checkbox is checked when the saved answer is 'confirmed'.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:55", "quote": "checked: values.declaration == \"confirmed\"", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-024", "statement": "Submitting the declaration without ticking the box is refused with the error \"Confirm that you have reviewed and comply with this declaration\".", "kind": "rule", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:31-34, controller.js:39-41", "quote": "errors: {\n    declarationRequired:\n      'Confirm that you have reviewed and comply with this declaration'\n  }", "confidence": "verbatim", "note": "the rule is requiredOneOf('declaration', ['confirmed'], copy.errors.declarationRequired)."},
+    {"id": "repo-frontend-p7-025", "statement": "A declaration submitted without the box ticked re-renders the page with HTTP 400.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:139-143", "quote": "if (errors) {\n    return render(h, journey, reviewedConcurrencyToken, values, {\n      errors\n    }).code(HTTP_STATUS_BAD_REQUEST)\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-026", "statement": "The declaration error appears both in the error summary and as the field's own error message, and the summary link moves focus to the still-unticked checkbox.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:155-175", "quote": "await declarationError.click()\n    await expect(\n      page.getByRole('checkbox', { name: copy.declarationLabel })\n    ).toBeFocused()\n    await expect(\n      page.getByRole('checkbox', { name: copy.declarationLabel })\n    ).not.toBeChecked()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-027", "statement": "Below the checkbox the page shows \"Date of declaration:\" followed by today's date in bold.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:60, copy/copy.en.js:29, controller.js:59", "quote": "<p class=\"govuk-body\">{{ copy.dateOfDeclaration }} <strong>{{ submissionDate }}</strong></p>", "confidence": "verbatim", "note": "submissionDate is formatMomentAsLongDay(new Date()), so it is the date the page was rendered, not a stored answer."},
+    {"id": "repo-frontend-p7-028", "statement": "The date of declaration is shown as a long day-month-year date, such as \"3 November 2026\".", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:138-147", "quote": "await expect(date).toHaveText(/^\\d{1,2} [A-Z][a-z]+ \\d{4}$/)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-029", "statement": "The declaration page's submit button is labelled \"Continue\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.en.js:30, template.njk:62", "quote": "continueButton: 'Continue',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-030", "statement": "The declaration form posts three hidden values with the answer: the CSRF crumb, the concurrency token the page was rendered with, and step=declare.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/template.njk:36-39", "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />\n    <input type=\"hidden\" name=\"step\" value=\"declare\" />", "confidence": "verbatim", "note": "the form has novalidate, so validation is always server-side."},
+    {"id": "repo-frontend-p7-031", "statement": "Submitting a ticked declaration saves the declaration answer and then submits the notification.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:111-114, 34", "quote": "await state.commit(request, h, values)\n        return state.submitJourney(request, h, {\n          concurrencyToken: reviewedConcurrencyToken\n        })", "confidence": "verbatim", "note": "the page's meta declares collects: ['declaration'], so the ticked box is a stored answer."},
+    {"id": "repo-frontend-p1-043", "statement": "The declaration page collects one answer, the declaration itself, which is a flow-only key rather than a notification obligation.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:34", "quote": "export const meta = { ...page, collects: ['declaration'] }", "confidence": "verbatim", "note": "'declaration' is also the first entry of FLOW_ONLY_KEYS, so it is stored in the flow-only cookie and is not part of the obligation manifest (that list lives outside this part's slice and was not re-read here)."},
+    {"id": "repo-frontend-p7-032", "statement": "A successful submit redirects to the notification's confirmation page.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:163", "quote": "return h.redirect(pagePath(journey.journeyId, confirmationPage.slug))", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-033", "statement": "After a notification is submitted, returning to its declaration URL shows the confirmation page instead, so a second submit cannot be made.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:192-203", "quote": "await expect(page).toHaveURL(CONFIRMATION_URL)\n    await page.goto(declarationUrl)\n    await expect(page).toHaveURL(CONFIRMATION_URL)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-034", "statement": "A second submit posted after the notification was already submitted redirects to the confirmation page rather than submitting again.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:170-176", "quote": "if (journey.status === state.SUBMITTED) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.alreadySubmitted,\n      target: pagePath(journey.journeyId, confirmationPage.slug)\n    })\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-035", "statement": "When another browser tab submitted the same notification first, submitting the declaration still shows that notification's confirmation page with its reference number.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:218-229", "quote": "await expect(page).toHaveURL(CONFIRMATION_URL)\n    await expect(page.getByText(reference, { exact: true })).toBeVisible()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-036", "statement": "A declaration submitted after the notification changed since the review was shown is refused and the user is returned to the review page with a changed-notification banner.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:188-194, declaration.fit.spec.js:205-216", "quote": "if (reviewedConcurrencyToken !== journey.concurrencyToken) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.changedSinceReview,\n      target: reviewHref(journey.journeyId, { changed: true })\n    })\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-037", "statement": "The changed-notification refusal lands on the review URL with the query staleAction=1 and shows the shared stale-action banner, the current edited value and a draft review ending with Continue.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:36-38, 205-216", "quote": "const CHANGED_REVIEW_URL = urlUnderBase(\n  '/notifications/[^/]+/notification-view\\\\?staleAction=1'\n)", "confidence": "verbatim", "note": "the banner text comes from sharedCopy.staleActionRejected.title, owned by shared/ and not claimed here."},
+    {"id": "repo-frontend-p7-038", "statement": "A declaration submit whose concurrency token matches the notification but was never recorded as reviewed by this browser is refused and returns to the review page.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:195-204", "quote": "if (\n    reviewedConcurrencyToken !==\n    (await reviewedConcurrencyTokenOf(request, journey.journeyId))\n  ) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.reviewNotRecorded,\n      target: reviewHref(journey.journeyId)\n    })\n  }", "confidence": "verbatim", "note": "mechanism: compares the posted token with the reviewed-concurrency-token the browser's session cookie holds for this notification."},
+    {"id": "repo-frontend-p7-039", "statement": "A declaration submit is refused when the review itself was refused, and returns to the review page marked as refused.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:206-212", "quote": "if (await isReviewRefused(request, h)) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.reviewRefused,\n      target: reviewHref(journey.journeyId, { refused: true })\n    })\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-040", "statement": "A declaration that passes every check but whose notification is not ready to submit is refused and returns to the review page marked as refused.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:156-162", "quote": "if (!result.ok) {\n    return logRefusalAndRedirect(request, h, {\n      journey,\n      refusal: DECLARATION_REFUSAL.notReadyToSubmit,\n      target: reviewHref(journey.journeyId, { refused: true })\n    })\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-041", "statement": "A declaration ticked on a notification whose document is still being virus-scanned is refused, and the review page is shown as a draft with the still-scanning error in the summary and on that document's card.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:262-292", "quote": "await expect(page).toHaveURL(REFUSED_REVIEW_URL)\n    await expect(\n      errorSummaryLinks(page, documentsCopy.errors.someStillScanning, {\n        exact: true\n      })\n    ).toBeVisible()", "confidence": "verbatim", "note": "REFUSED_REVIEW_URL is '/notifications/[^/]+/notification-view\\?refused=1'; the message text is owned by the documents feature."},
+    {"id": "repo-frontend-p7-134", "statement": "A declaration ticked on an incomplete notification is refused, and the review page's error summary lists one message for each unfinished card, in order: what are you importing, main import reason, commodity details, additional details, arrival details, transport details, consignment addresses. There is no contact-address card in the list.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:44-52, 294-310", "quote": "const UNFINISHED_CARD_MESSAGES = [\n  checkAnswersCopy.errors.cards.whatAreYouImporting,\n  checkAnswersCopy.errors.cards.mainImportReason,\n  checkAnswersCopy.errors.cards.commodityDetails,\n  checkAnswersCopy.errors.cards.additionalDetails,\n  checkAnswersCopy.errors.cards.arrivalDetails,\n  checkAnswersCopy.errors.cards.transportDetails,\n  checkAnswersCopy.errors.cards.consignmentAddresses\n]", "confidence": "verbatim", "note": "The seven messages are check-answers copy (part 6); only the ordering and the refusal are claimed here."},
+    {"id": "repo-frontend-p7-043", "statement": "A declaration ticked on an otherwise complete notification whose main import reason was left blank is refused and the review names only the main-import-reason card, showing that row as missing.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:320-325, 343-368", "quote": "await expect(errorSummary(page).getByRole('link')).toHaveText([\n        cardMessage\n      ])", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-044", "statement": "A declaration ticked on an otherwise complete notification whose certified-for answer was left blank is refused and the review names only the additional-details card, showing certified-for as missing while the unweaned row still reads \"No\".", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:326-333, 343-368", "quote": "{\n      question: 'certified-for answer',\n      unanswered: 'certifiedFor',\n      cardMessage: checkAnswersCopy.errors.cards.additionalDetails,\n      blankRowLabel: checkAnswersCopy.rows.certifiedFor,\n      answeredRowLabel: checkAnswersCopy.rows.unweaned,\n      answeredRowValue: 'No'\n    },", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-045", "statement": "A declaration ticked on an otherwise complete notification whose unweaned answer was left blank is refused and the review names only the additional-details card, showing unweaned as missing while the certified-for row still reads \"Slaughter\".", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:334-341, 343-368", "quote": "{\n      question: 'unweaned answer',\n      unanswered: 'unweaned',\n      cardMessage: checkAnswersCopy.errors.cards.additionalDetails,\n      blankRowLabel: checkAnswersCopy.rows.unweaned,\n      answeredRowLabel: checkAnswersCopy.rows.certifiedFor,\n      answeredRowValue: 'Slaughter'\n    }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-046", "statement": "Pressing Continue on the review page when the notification changed in another tab is refused and the review is redisplayed with the changed banner and the new value.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:371-385", "quote": "await expectChangedBanner(page)\n    await expect(page.getByText(ANOTHER_TAB_INTERNAL_REFERENCE)).toBeVisible()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-047", "statement": "When saving or submitting the declaration fails recoverably, the declaration page is redisplayed with a recoverable-error state and HTTP 500.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:107-120", "quote": "() =>\n        render(h, journey, reviewedConcurrencyToken, values, {\n          recoverableError: true\n        }).code(HTTP_STATUS_INTERNAL_SERVER_ERROR)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-048", "statement": "A stale concurrency token raised while submitting is treated the same as a notification changed since the review: the user is returned to the review with the changed banner.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:121-130", "quote": "if (state.isStaleConcurrencyRefusal(error)) {\n      return {\n        failure: logRefusalAndRedirect(request, h, {\n          journey,\n          refusal: DECLARATION_REFUSAL.changedSinceReview,\n          target: reviewHref(journey.journeyId, { changed: true })\n        })\n      }\n    }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-049", "statement": "Every declaration refusal is logged as \"Declaration refused\" with the notification id, its status, the refusal reason and both concurrency tokens.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:70-80", "quote": "request.logger.info(\n    {\n      journeyId: journey.journeyId,\n      status: journey.status,\n      refusal,\n      concurrencyToken: journey.concurrencyToken,\n      postedConcurrencyToken: postedConcurrencyToken(request.payload ?? {})\n    },\n    'Declaration refused'\n  )", "confidence": "verbatim", "note": "the seven refusal reasons are already-submitted, opened-before-review, unknown-step, changed-since-review, review-not-recorded, review-refused and not-ready-to-submit (controller.js:24-32)."},
+    {"id": "repo-frontend-p7-050", "statement": "A posted concurrency token that is absent or empty is treated as no token at all, so such a submit is refused as changed-since-review.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.js:65-68", "quote": "const postedConcurrencyToken = (payload) =>\n  payload.concurrencyToken == null || payload.concurrencyToken === ''\n    ? undefined\n    : Number(payload.concurrencyToken)", "confidence": "inferred", "note": "mechanism: parses the posted token; it follows that undefined can never equal a real journey.concurrencyToken, so the check at line 188 refuses."},
+    {"id": "repo-frontend-p7-051", "statement": "The declaration page is at maturity level \"detailing\", so its behaviour is not signed off.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/page.js:1-5", "quote": "export const declarationPage = {\n  id: 'declaration',\n  slug: 'declaration',\n  maturity: 'detailing'\n}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-052", "statement": "The declaration page has no serious or critical accessibility violations.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:188-190", "quote": "test('has no serious or critical axe violations', async ({ page }) => {\n    await expectNoSeriousOrCriticalViolations(page, 'Declaration')\n  })", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-053", "statement": "The repo provides a test-only route that reaches the declaration page by replaying the review POST with the notification's current concurrency token, which is how tests see a page no GET can open.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/test-support.js:10-30", "quote": "export const continueRequest = (request, token, payload = {}) => ({\n  ...request,\n  payload: { step: 'review', concurrencyToken: `${token}`, ...payload },\n  state: {\n    ...request.state,\n    ...reviewedState(request.params.journeyId, token)\n  }\n})", "confidence": "verbatim", "note": "mechanism: test support that forges the review POST and the reviewed-token session cookie; not user-facing behaviour."},
+    {"id": "repo-frontend-p7-054", "statement": "The Welsh declaration copy carries exactly the same keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft that must not ship without Welsh Language Standards sign-off.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/copy/copy.cy.js:1-37 against copy/copy.en.js:1-35", "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.", "confidence": "verbatim", "note": "keys compared: title, body.{contactUk, contactUkDetail, responsible, responsibleDetail, responsibleItems, accountableFor, accountableItems, authorised, legallyAct}, declarationLabel, declarationLegend, dateOfDeclaration, continueButton, errors.declarationRequired. Both responsibleItems have 2 entries and both accountableItems have 4."},
+    {"id": "repo-frontend-p7-136", "statement": "The declaration fit spec proves every declaration statement, both bulleted lists, the checkbox, the \"Date of declaration:\" line and the Continue button are shown once the user continues from the review.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/declaration/declaration.fit.spec.js:95-126", "quote": "test('renders every declaration statement and the current date', async ({", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-055", "statement": "The confirmation page lives at /notifications/{journeyId}/confirmation and answers GET only, so it cannot be posted to.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:46-53, page.js:3", "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: pageRoutePath(page.slug),\n    options: pageRouteOptions(page),\n    handler: get\n  }\n]", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-056", "statement": "Opening the confirmation page for a notification that has not been submitted redirects to its declaration page, which in turn sends the user to the review page.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:24-35, confirmation.fit.spec.js:89-105", "quote": "if (journey.status !== state.SUBMITTED) {\n    request.logger.info(\n      {\n        journeyId: journey.journeyId,\n        status: journey.status,\n        organisationId: organisationIdOf(request),\n        refusal: 'not-submitted'\n      },\n      'Confirmation refused'\n    )\n    return h.redirect(pagePath(journey.journeyId, declarationPage.slug))\n  }", "confidence": "verbatim", "note": "the fit spec proves the chain ends on the review page showing a draft review."},
+    {"id": "repo-frontend-p7-057", "statement": "A refused confirmation is logged as \"Confirmation refused\" with the notification id, its status, the organisation id and the reason not-submitted.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:25-33", "quote": "'Confirmation refused'", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-058", "statement": "The confirmation page opens with a GOV.UK panel whose title is \"Import notification submitted\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:3-6, template.njk:6-9", "quote": "panel: {\n    title: 'Import notification submitted',\n    referencePrefix: 'Your reference number'\n  },", "confidence": "verbatim", "note": "copy.title is the same wording and is used as the page title."},
+    {"id": "repo-frontend-p7-059", "statement": "The confirmation panel's body reads \"Your reference number\" on one line and the notification's reference number in bold on the next, and contains nothing else.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:5, confirmation.fit.spec.js:24-28", "quote": "{% set referencePanelHtml %}{{ copy.panel.referencePrefix }}<br><strong>{{ referenceNumber }}</strong>{% endset %}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-060", "statement": "The reference number shown on the confirmation page is the notification's own id, the same reference the notification list shows.", "kind": "data", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:39", "quote": "referenceNumber: journey.journeyId,", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-061", "statement": "The confirmation page has no back link.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/confirmation.fit.spec.js:156-158, controller.js:37", "quote": "await expect(\n      page.getByRole('link', { name: 'Back', exact: true })\n    ).toHaveCount(0)", "confidence": "verbatim", "note": "the controller calls base(copy.title, { journey, showJourneyStrip: false }) with no backLink."},
+    {"id": "repo-frontend-p7-062", "statement": "The confirmation page hides the journey strip.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.js:37", "quote": "...base(copy.title, { journey, showJourneyStrip: false }),", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-063", "statement": "When something is still outstanding, the confirmation page shows a section headed \"Before the consignment is imported\" introduced by \"You still need to:\" and then a bulleted list of what is outstanding.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:7-13, template.njk:11-19", "quote": "outstanding: {\n    heading: 'Before the consignment is imported',\n    intro: 'You still need to:',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-064", "statement": "The outstanding list says \"upload the ITAHC and any other required documents\" when the notification carries no document of type ITAHC.", "kind": "rule", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/outstanding.js:9-14, copy/copy.en.js:10", "quote": "const itahcUploaded = state\n    .collectionView(answers, ['documents'], evaluation)\n    .some(({ entry }) => entry.accompanyingDocumentType === 'ITAHC')\n  return itahcUploaded ? [] : [copy.outstanding.documents]", "confidence": "verbatim", "note": "mechanism: reads the documents collection of the submitted answers and looks for accompanyingDocumentType 'ITAHC'."},
+    {"id": "repo-frontend-p7-135", "statement": "A complete notification submitted with no ITAHC uploaded shows the \"Before the consignment is imported\" section on its confirmation page, with \"You still need to:\" and the item \"upload the ITAHC and any other required documents\".", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/confirmation.fit.spec.js:30-38, 140-159", "quote": "await expect(\n    page.getByText(copy.outstanding.documents, { exact: true })\n  ).toBeVisible()", "confidence": "verbatim", "note": "the fit spec's submitted beforeEach calls submitCompleteNotification(page) without withItahc, so the outstanding section is present."},
+    {"id": "repo-frontend-p7-065", "statement": "The outstanding list says \"complete the animal identifier information in the notification\" when any commodity line has fewer identified animals than it needs.", "kind": "rule", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/outstanding.js:16-19, copy/copy.en.js:11-12", "quote": "const identifierItems = (answers, evaluation) =>\n  anyLineIsShortOfIdentifiedAnimals(answers, evaluation)\n    ? [copy.outstanding.completeIdentifiers]\n    : []", "confidence": "verbatim", "note": "mechanism: counts identified animals per commodity line against the line's expected count."},
+    {"id": "repo-frontend-p7-066", "statement": "The outstanding items are listed documents-first, then animal identifiers, when both apply.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/outstanding.js:21-24", "quote": "export const outstandingItems = (answers, evaluation) => [\n  ...certificateItems(answers, evaluation),\n  ...identifierItems(answers, evaluation)\n]", "confidence": "verbatim", "note": "mechanism: concatenates the two item lists in that order."},
+    {"id": "repo-frontend-p7-067", "statement": "When nothing is outstanding the whole \"Before the consignment is imported\" section is left off the confirmation page, which then shows only the transporting, view-or-amend and getting-help sections.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:11, confirmation.fit.spec.js:115-130", "quote": "await expect(\n      page.getByRole('main').getByRole('heading', { level: 2 })\n    ).toHaveText([\n      copy.transporting.heading,\n      copy.viewOrAmend.heading,\n      copy.help.heading\n    ])", "confidence": "verbatim", "note": "the template guards the section with {% if outstandingItems.length %}; the fit spec proves it with an ITAHC uploaded."},
+    {"id": "repo-frontend-p7-068", "statement": "The confirmation page has a section headed \"Transporting the consignment\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:14-15, template.njk:21", "quote": "transporting: {\n    heading: 'Transporting the consignment',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-069", "statement": "The transporting section tells the user \"Tell the transporter that this consignment must go directly to the place of destination on entry to Great Britain.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:16-17, template.njk:22", "quote": "direct:\n      'Tell the transporter that this consignment must go directly to the place of destination on entry to Great Britain.',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-070", "statement": "The transporting section says \"The animals or consignment may need to be inspected.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:18, template.njk:23", "quote": "inspection: 'The animals or consignment may need to be inspected.',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-071", "statement": "The transporting section says \"If so, the animals must stay at the place of destination for either:\" followed by two bullets, \"the time stated on the health certificate\" and \"48 hours if no time is specified\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:19-23, template.njk:24-29", "quote": "stay: 'If so, the animals must stay at the place of destination for either:',\n    stayItems: [\n      'the time stated on the health certificate',\n      '48 hours if no time is specified'\n    ]", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-072", "statement": "The confirmation page has a section headed \"How to view or amend this notification\" which says \"You can view or change this notification from your dashboard.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:25-27, template.njk:31-32", "quote": "viewOrAmend: {\n    heading: 'How to view or amend this notification',\n    body: 'You can view or change this notification from your dashboard.',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-073", "statement": "The confirmation page offers a link \"Return to your dashboard\" that goes to the service's dashboard, where the notification list is shown.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:28, template.njk:34, confirmation.fit.spec.js:161-170", "quote": "await expect(dashboardLink).toHaveAttribute('href', BASE)\n\n    await dashboardLink.click()\n\n    await expect(page).toHaveURL(BASE)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-074", "statement": "The confirmation page offers \"Create a new notification\" as a form button styled to look like a link, which posts to the notifications path and starts a fresh notification with a new reference, landing on the \"Origin of the import\" page.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:36-41, confirmation.fit.spec.js:172-185", "quote": "<button type=\"submit\" class=\"govuk-link app-link-button\">{{ copy.viewOrAmend.createButton }}</button>", "confidence": "verbatim", "note": "mechanism: the action is createPath(), '<set base>/notifications'; posting rather than linking means it works without JavaScript and is protected by the crumb."},
+    {"id": "repo-frontend-p7-075", "statement": "The confirmation page has a section headed \"Getting help\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:31-32, template.njk:43", "quote": "help: {\n    heading: 'Getting help',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-076", "statement": "The getting-help section says \"To get help with import notifications for live animals or germinal products, email\" followed by a mailto link to importsriskmanagement@apha.gov.uk and a full stop.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:33-35, template.njk:44", "quote": "<p class=\"govuk-body\">{{ copy.help.importsEmailPrefix }} <a class=\"govuk-link\" href=\"mailto:{{ copy.help.importsEmail }}\">{{ copy.help.importsEmail }}</a>.</p>", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-077", "statement": "The getting-help section says \"Contact the Animal and Plant Health Agency (APHA) if you need technical help with this service:\" and then lists a telephone number and an email address.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:36-39, template.njk:45-49", "quote": "technicalHelp:\n      'Contact the Animal and Plant Health Agency (APHA) if you need technical help with this service:',\n    telephone: 'Telephone: 0330 041 6999',\n    emailPrefix: 'Email:',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-078", "statement": "The APHA Service Desk email address shown and linked in the getting-help list is APHAServiceDesk@apha.gov.uk, written into the template rather than held in the copy file.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:48", "quote": "<li>{{ copy.help.emailPrefix }} <a class=\"govuk-link\" href=\"mailto:APHAServiceDesk@apha.gov.uk\">APHAServiceDesk@apha.gov.uk</a></li>", "confidence": "verbatim", "note": "unlike every other string on the page this address has no Welsh twin, because it is not in copy.en.js or copy.cy.js."},
+    {"id": "repo-frontend-p7-079", "statement": "The getting-help section gives the opening hours as \"Monday to Friday, 8:30am to 5pm, except bank holidays\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:40, template.njk:50", "quote": "openingHours: 'Monday to Friday, 8:30am to 5pm, except bank holidays',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-080", "statement": "The getting-help section says \"If you need help with your customs declaration,\" followed by a \"contact HMRC\" link that opens the HMRC customs, international trade and excise enquiries page on GOV.UK in a new tab, with \"(opens in a new tab)\" available to screen readers.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:41-44, template.njk:51", "quote": "<p class=\"govuk-body\">{{ copy.help.customsPrefix }} <a class=\"govuk-link\" href=\"https://www.gov.uk/government/organisations/hm-revenue-customs/contact/customs-international-trade-and-excise-enquiries\" target=\"_blank\" rel=\"noreferrer noopener\">{{ copy.help.customsLink }}<span class=\"govuk-visually-hidden\"> {{ copy.help.opensInNewTab }}</span></a>.</p>", "confidence": "verbatim", "note": "the URL is written into the template, not the copy file."},
+    {"id": "repo-frontend-p7-081", "statement": "The getting-help section ends with a \"Find out about call charges\" link to https://www.gov.uk/call-charges, opening in a new tab with \"(opens in a new tab)\" available to screen readers.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.en.js:43-44, template.njk:52-54", "quote": "<a class=\"govuk-link\" href=\"https://www.gov.uk/call-charges\" target=\"_blank\" rel=\"noreferrer noopener\">{{ copy.help.callCharges }}<span class=\"govuk-visually-hidden\"> {{ copy.help.opensInNewTab }}</span></a>", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-082", "statement": "The confirmation page has no serious or critical accessibility violations.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/confirmation.fit.spec.js:187-189", "quote": "await expectNoSeriousOrCriticalViolations(page, 'Confirmation')", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-083", "statement": "The confirmation page is at maturity level \"detailing\", so its behaviour is not signed off.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/page.js:1-5", "quote": "export const confirmationPage = {\n  id: 'confirmation',\n  slug: 'confirmation',\n  maturity: 'detailing'\n}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-084", "statement": "The confirmation page has no heading or section called \"What happens next\": its four section headings are \"Before the consignment is imported\" (conditional), \"Transporting the consignment\", \"How to view or amend this notification\" and \"Getting help\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.njk:11-54", "quote": "<h2 class=\"govuk-heading-m\">{{ copy.transporting.heading }}</h2>", "confidence": "verbatim", "note": "recorded because the part's scope expects a \"What happens next\" treatment; the repo spreads that content across the three fixed sections instead."},
+    {"id": "repo-frontend-p7-085", "statement": "The Welsh confirmation copy carries exactly the same keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/copy/copy.cy.js:1-48 against copy/copy.en.js:1-46", "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.", "confidence": "verbatim", "note": "keys compared: title, panel.{title, referencePrefix}, outstanding.{heading, intro, documents, completeIdentifiers}, transporting.{heading, direct, inspection, stay, stayItems}, viewOrAmend.{heading, body, dashboardLink, createButton}, help.{heading, importsEmailPrefix, importsEmail, technicalHelp, telephone, emailPrefix, openingHours, customsPrefix, customsLink, callCharges, opensInNewTab}. Both stayItems have 2 entries, and help.importsEmail is the same address in both."},
+    {"id": "repo-frontend-p7-086", "statement": "The delete confirmation page lives at /notifications/{journeyId}/delete and answers both GET and POST.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:99-112, page.js:3", "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: pageRoutePath(page.slug),\n    options: kit.pageRouteOptions(page),\n    handler: get\n  },\n  {\n    method: 'POST',\n    path: pageRoutePath(page.slug),\n    options: kit.pageRouteOptions(page),\n    handler: post\n  }\n]", "confidence": "verbatim", "note": "the page id is 'delete-notification' but its slug, and so its URL, is 'delete'."},
+    {"id": "repo-frontend-p7-087", "statement": "The delete confirmation page is reached from the Delete action on a notification's row in the notification list.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:24-35", "quote": "await page\n      .getByRole('link', {\n        name: `Delete ${dashboardCopy.actionHidden(reference)}`\n      })\n      .click()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-088", "statement": "The delete confirmation page asks its question as the H1, \"Delete this notification?\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:2, template.njk:6, controller.js:48-54", "quote": "title: 'Delete this notification?',", "confidence": "verbatim", "note": "the same string is the page title and the H1 (passed to the template as `heading`)."},
+    {"id": "repo-frontend-p7-137", "statement": "Under its heading the delete confirmation page shows a summary list of the notification with four rows, in order: \"Reference number\", \"Commodity\", \"Number\" and \"Origin\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.js:23-28, copy/copy.en.js:3-6, template.njk:8", "quote": "return [\n    row(copy.referenceNumberLabel, journey.journeyId),\n    row(copy.commodityLabel, commoditySummaryLabel(lines)),\n    row(copy.numberLabel, totalAnimalCount(lines)),\n    row(copy.originLabel, origin)\n  ]", "confidence": "verbatim", "note": "labels: referenceNumberLabel 'Reference number', commodityLabel 'Commodity', numberLabel 'Number', originLabel 'Origin'. Rendered with govukSummaryList and no row actions."},
+    {"id": "repo-frontend-p7-138", "statement": "The delete summary's Reference number row shows the notification's own reference.", "kind": "data", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.js:24, delete-notification.fit.spec.js:44-46", "quote": "row(copy.referenceNumberLabel, journey.journeyId),", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-139", "statement": "The delete summary's Commodity row lists each selected commodity's label, separated by commas, with its Latin names in brackets after the label when the commodity has any.", "kind": "data", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.js:25, src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.js:104-112", "quote": "const commodityRowSummaryLabel = (row) => {\n  const latinNames = latinNamesOf(row.lines)\n  return latinNames\n    ? `${commodityRowLabel(row)} (${latinNames})`\n    : commodityRowLabel(row)\n}", "confidence": "verbatim", "note": "mechanism: commoditySummaryLabel, owned by the commodities feature, builds one label per selected commodity row and joins them with ', '."},
+    {"id": "repo-frontend-p7-140", "statement": "The delete summary's Number row shows the total number of animals across every commodity line that has an animal count; when no line has one, the row is blank and so shows \"Not applicable\".", "kind": "data", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.js:26, src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:30-35", "quote": "export const totalAnimalCount = (lines) => {\n  const countedLines = lines.filter(hasAnimalCount)\n  return countedLines.length === 0\n    ? undefined\n    : countedLines.reduce((total, line) => total + animalCountOf(line), 0)\n}", "confidence": "verbatim", "note": "mechanism: sums animal counts of the lines that hold one."},
+    {"id": "repo-frontend-p7-141", "statement": "The delete summary's Origin row shows the display label of the country of origin answer (a country name, a subdivision label, or the code itself when no label is known).", "kind": "data", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.js:21, 27, src/server/app/services/countries/index.js:82-90", "quote": "const origin = await countries.countryDisplayLabel(answers.countryOfOrigin)", "confidence": "verbatim", "note": "mechanism: countryDisplayLabel returns '' for no answer, which the row then shows as Not applicable."},
+    {"id": "repo-frontend-p7-142", "statement": "Any delete summary row whose value is blank shows \"Not applicable\" instead.", "kind": "rule", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/view-model/summary.js:14-17, src/server/app/shared/copy.en.js:39", "quote": "value: { text: isBlank(value) ? sharedCopy.notApplicable : String(value) }", "confidence": "verbatim", "note": "sharedCopy.notApplicable is 'Not applicable'."},
+    {"id": "repo-frontend-p7-143", "statement": "On a freshly started notification with only an origin answered, the delete summary shows the reference, \"Not applicable\" for Commodity and Number, and \"France\" for Origin.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:37-55", "quote": "await expect(\n      rowFor(page, copy.commodityLabel).getByText(NOT_APPLICABLE)\n    ).toBeVisible()\n    await expect(\n      rowFor(page, copy.numberLabel).getByText(NOT_APPLICABLE)\n    ).toBeVisible()\n    await expect(\n      rowFor(page, copy.originLabel).getByText('France')\n    ).toBeVisible()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-144", "statement": "On a draft with no answer entered, the delete summary's Origin row shows \"Not applicable\".", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:128-145", "quote": "await expect(\n      rowFor(page, copy.originLabel).getByText(NOT_APPLICABLE)\n    ).toBeVisible()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-145", "statement": "Below the summary the delete confirmation page says \"Confirm that you want to delete this notification.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:7, template.njk:10", "quote": "question: 'Confirm that you want to delete this notification.',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-146", "statement": "The delete confirmation page warns \"This action cannot be undone.\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:8, template.njk:11", "quote": "warning: 'This action cannot be undone.',", "confidence": "verbatim", "note": "a plain govuk-body paragraph, not a warning-text component."},
+    {"id": "repo-frontend-p7-147", "statement": "The delete confirmation offers a red warning button \"Yes, delete\" that submits the form.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:9, template.njk:17-20, delete-notification.fit.spec.js:58-63", "quote": "{{ govukButton({\n        text: copy.confirmButton,\n        classes: \"govuk-button--warning\"\n      }) }}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-148", "statement": "Beside the delete button the page offers a plain link \"No, cancel\" that goes to the notification view.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.en.js:10, template.njk:21, controller.js:46, 58, delete-notification.fit.spec.js:64-67", "quote": "<a class=\"govuk-link\" href=\"{{ viewHref }}\">{{ copy.noLink }}</a>", "confidence": "verbatim", "note": "viewHref is reviewHref(journeyId), the notification-view path; the button and link sit in a govuk-button-group."},
+    {"id": "repo-frontend-p7-149", "statement": "The delete confirmation page's back link goes to the notification view.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:46-49, delete-notification.fit.spec.js:68-70", "quote": "backLink: viewHref,", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-150", "statement": "Choosing \"No, cancel\" on a started notification returns to its notification view with the notification still there.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:89-100", "quote": "await page.getByRole('link', { name: copy.noLink }).click()\n\n    await expect(page).toHaveURL(journeyUrl(page, VIEW_SLUG))\n    await expect(\n      page.getByRole('heading', { name: reference, exact: true })\n    ).toBeVisible()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-151", "statement": "On a draft with no answer entered, the Back link and \"No, cancel\" both point at the notification view, and following \"No, cancel\" lands on the journey's first question (the origin page) with the notification kept, so the delete page can be opened again for the same reference.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:134-163", "quote": "await page.getByRole('link', { name: copy.noLink }).click()\n\n    await expect(page).toHaveURL(originUrl)", "confidence": "verbatim", "note": "the step from the notification view to the origin page is the notification view's own behaviour for an empty draft (another part)."},
+    {"id": "repo-frontend-p7-152", "statement": "The delete confirmation page hides the journey strip, so nothing sits above its heading, even for a notification being amended.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:48-53, delete-notification.fit.spec.js:174-180", "quote": "showJourneyStrip: false", "confidence": "verbatim", "note": "the amending fit test asserts no status tag, reference or Cancel amend control sits above the heading."},
+    {"id": "repo-frontend-p7-153", "statement": "The delete page's content column holds exactly five things in order: the heading, the summary list, the question sentence, the warning and the form holding the button group.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:73-87", "quote": "await expect(children).toHaveCount(5)\n    await expect(children.nth(1)).toHaveClass(/govuk-summary-list/)\n    await expect(children.nth(2)).toHaveText(copy.question)\n    await expect(children.nth(3)).toHaveText(copy.warning)\n    await expect(children.nth(4)).toHaveJSProperty('tagName', 'FORM')", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-154", "statement": "A notification being amended can be deleted from its review, and confirming removes it and returns to the dashboard with the deleted banner query.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:166-189", "quote": "await amendFromList(page, reference)\n    await deleteFromReview(page, copy.title)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-094", "statement": "A notification can be deleted only while it is a draft, submitted or being amended; any other state sends the user to the dashboard instead of the delete page.", "kind": "rule", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:26-29, 62-67", "quote": "const deletable = (journey) =>\n  journey.status === state.DRAFT ||\n  journey.status === state.SUBMITTED ||\n  journey.status === state.AMEND", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-095", "statement": "A delete posted for a notification that is not in a deletable state is ignored and the user is sent to the dashboard.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:71-78", "quote": "if (!deletable(journey)) {\n    return redirectDeleteRefused(\n      request,\n      h,\n      journey,\n      DELETE_REFUSAL.notDeletable\n    )\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-155", "statement": "A refused delete, on GET or POST, is logged as \"Delete refused\" with the notification id, its status when known and the reason not-deletable.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:21-23, 31-37", "quote": "request.logger.info(\n    { journeyId, ...(status != null && { status }), refusal },\n    'Delete refused'\n  )", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-096", "statement": "Confirming the delete removes the notification and returns to the dashboard with the query deleted=1, which shows the delete success banner, and the notification is no longer listed.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:94-96, delete-notification.fit.spec.js:102-119", "quote": "return deleted\n    ? h.redirect(`${dashboardPath()}?deleted=1`)\n    : h.redirect(dashboardPath())", "confidence": "verbatim", "note": "the banner wording comes from shared copy notificationActions.delete.successTitle and successBody, owned by shared/ and not claimed here."},
+    {"id": "repo-frontend-p7-097", "statement": "A deleted notification is only soft deleted: the record is marked deleted rather than removed.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:8, 82", "quote": "() => softDeleteJourney(request, h, request.params.journeyId),", "confidence": "verbatim", "note": "mechanism: the engine's softDeleteJourney (src/server/app/engine/journey.js:255-261) calls records.softDelete; the user still sees the notification gone from the list."},
+    {"id": "repo-frontend-p7-098", "statement": "Confirming the delete for a notification this browser session does not know about deletes nothing and returns to the dashboard with no success banner.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:94-96 with src/server/app/engine/journey.js:255-258", "quote": "export const softDeleteJourney = async (request, _h, journeyId) => {\n  if (!(await isKnownJourney(request, journeyId))) {\n    return undefined\n  }", "confidence": "inferred", "note": "mechanism: the engine returns undefined for an unknown notification, so the controller takes its no-banner dashboard redirect. Recorded as an access-control behaviour of the delete action; no exploit detail is given."},
+    {"id": "repo-frontend-p7-099", "statement": "A submitted notification that carries address-book parties can be deleted the same way as a draft, with the same success banner.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:191-212", "quote": "test('confirmation removes a submitted notification carrying address-book parties', async ({\n    page\n  }) => {", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-100", "statement": "When the delete fails recoverably, the delete confirmation page is redisplayed with a recoverable-error state and HTTP 500.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.js:80-89", "quote": "const response = await render(h, journey, answers, evaluation, {\n        recoverableError: true\n      })\n      return response.code(HTTP_STATUS_INTERNAL_SERVER_ERROR)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-101", "statement": "The delete form posts the CSRF crumb and the notification's concurrency token, but the delete is carried out without comparing that token, so a delete is never refused as stale.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/template.njk:14-15 with controller.js:69-97", "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />", "confidence": "inferred", "note": "mechanism: the token comes from kit.base (journey.concurrencyToken) and is posted, but the handler passes only the journey id to softDeleteJourney, which does not read request.payload."},
+    {"id": "repo-frontend-p7-102", "statement": "The delete confirmation page is at maturity level \"detailing\", so its behaviour is not signed off.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/page.js:1-5", "quote": "export const deleteNotificationPage = {\n  id: 'delete-notification',\n  slug: 'delete',\n  maturity: 'detailing'\n}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-103", "statement": "The delete confirmation page has no serious or critical accessibility violations.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:121-125", "quote": "await expectNoSeriousOrCriticalViolations(page, 'Delete notification')", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-156", "statement": "The delete confirmation asks its question with one button and one link rather than a radio question, so it has no option list and no validation message: pressing Yes acts straight away and nothing can be submitted blank.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/template.njk:5-24", "quote": "", "confidence": "gap", "note": "the part's scope expects \"the question and its options\" and \"the validation message\". The template holds no radios, the copy file holds no errors key, and the controller runs no validate() call. Looked in template.njk, copy/copy.en.js, copy/copy.cy.js, controller.js and view-model/summary.js; there is no validate.js in the folder."},
+    {"id": "repo-frontend-p7-157", "statement": "The Welsh delete copy carries exactly the same nine keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/copy/copy.cy.js:1-12 against copy/copy.en.js:1-11", "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.", "confidence": "verbatim", "note": "keys compared: title, referenceNumberLabel, commodityLabel, numberLabel, originLabel, question, warning, confirmButton, noLink."},
+    {"id": "repo-frontend-p7-106", "statement": "The cancel-amendment confirmation page lives at /notifications/{journeyId}/cancel-amend and answers both GET and POST.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:83-96", "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: pageRoutePath(CANCEL_AMEND_SLUG),\n    options: kit.pageRouteOptions(cancelAmendPage),\n    handler: get\n  },\n  {\n    method: 'POST',\n    path: pageRoutePath(CANCEL_AMEND_SLUG),\n    options: kit.pageRouteOptions(cancelAmendPage),\n    handler: post\n  }\n]", "confidence": "verbatim", "note": "the slug comes from the shared kit (CANCEL_AMEND_SLUG = 'cancel-amend') rather than from the page's own page.js, which declares only an id and a maturity."},
+    {"id": "repo-frontend-p7-158", "statement": "The cancel-amendment page's H1, and its page title, is \"Are you sure you want to cancel this amendment?\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.en.js:2, template.njk:5, controller.js:30, 35", "quote": "title: 'Are you sure you want to cancel this amendment?',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-159", "statement": "The cancel-amendment page has no body text: its whole content is the question heading, the confirm button and a Go back link, with nothing above the heading.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/template.njk:4-15, cancel-amend.fit.spec.js:44-69", "quote": "await expect(contentColumn).toHaveText(\n      `${copy.title} ${copy.confirmButton} ${copy.goBackLink}`\n    )", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-109", "statement": "The cancel-amendment page offers a standard (not warning) button \"Yes, cancel amendment\" that submits the form.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.en.js:3, template.njk:11", "quote": "{{ govukButton({ text: copy.confirmButton }) }}", "confidence": "verbatim", "note": "this differs from the delete page, whose confirm button carries govuk-button--warning."},
+    {"id": "repo-frontend-p7-160", "statement": "Beside the button the cancel-amendment page offers a plain link \"Go back\" that goes to the notification view.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.en.js:4, template.njk:12, controller.js:38, cancel-amend.fit.spec.js:59-62", "quote": "<a class=\"govuk-link\" href=\"{{ goBackHref }}\">{{ copy.goBackLink }}</a>", "confidence": "verbatim", "note": "goBackHref is reviewHref(journeyId), the notification-view path."},
+    {"id": "repo-frontend-p7-161", "statement": "The cancel-amendment page has no Back link.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:30-34, cancel-amend.fit.spec.js:63-65", "quote": "await expect(\n      page.getByRole('link', { name: 'Back', exact: true })\n    ).toHaveCount(0)", "confidence": "verbatim", "note": "kit.base is called with no backLink."},
+    {"id": "repo-frontend-p7-162", "statement": "The cancel-amendment page hides the journey strip, so it shows neither the Amend status nor a Cancel amend link.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:33, cancel-amend.fit.spec.js:83-94", "quote": "await expect(journeyStrip(page)).toHaveCount(0)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-163", "statement": "Following \"Go back\" keeps the amendment and the value changed during it, and returns to the notification view headed as a resubmission with the Amend status strip and its Cancel amend link.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:71-81", "quote": "await goBackLink(page).click()\n\n    await expect(\n      page.getByRole('heading', { name: checkAnswersCopy.resubmittingTitle })\n    ).toBeVisible()\n    await expectAmendStrip(page)\n    await expect(page.getByText('DiscardMe99', { exact: true })).toBeVisible()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-113", "statement": "The cancel-amendment page can only be opened while the notification is being amended.", "kind": "rule", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:53-58", "quote": "const get = async (request, h) => {\n  const { journey } = await state.get(request, h)\n  return journey.status === state.AMEND\n    ? render(h, journey)\n    : redirectNotInAmend(request, h, journey)\n}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-164", "statement": "Opening the cancel-amendment page for a notification that is not being amended, in any state, sends the user to the dashboard.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:41-51", "quote": "return h.redirect(dashboardPath())", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-165", "statement": "Opening the cancel-amendment address again after the amendment has been cancelled opens the notification list.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:132-147", "quote": "await page.goto(`${BASE}/notifications/${reference}/cancel-amend`)\n\n    await expect(page).toHaveURL(BASE)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-115", "statement": "A cancel-amendment posted for a notification that is not being amended is ignored and redirected the same way as the GET.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:60-64", "quote": "if (journey.status !== state.AMEND) {\n    return redirectNotInAmend(request, h, journey)\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-116", "statement": "A refused cancel amendment is logged as \"Cancel amend refused\" with the notification id, its status and the reason not-in-amend.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:41-50", "quote": "request.logger.info(\n    {\n      journeyId: journey.journeyId,\n      status: journey.status,\n      refusal: CANCEL_AMEND_REFUSAL.notInAmend\n    },\n    'Cancel amend refused'\n  )", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-166", "statement": "Confirming the cancel restores the submitted version of the notification and returns to its notification view with the query cancelled=1.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:78-80, cancel-amend.fit.spec.js:220", "quote": "return restored\n    ? h.redirect(`${reviewHref(restored.journeyId)}?cancelled=1`)\n    : h.redirect(dashboardPath())", "confidence": "verbatim", "note": "what the view shows for cancelled=1 is the check-answers feature's (part 6)."},
+    {"id": "repo-frontend-p7-167", "statement": "After the cancel, the notification view shows no banner above the reference heading.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:96-105", "quote": "const referenceHeading = notificationReferenceHeading(page)\n    await expect(referenceHeading).toBeVisible()\n    await expect(\n      referenceHeading.locator('xpath=preceding-sibling::*')\n    ).toHaveCount(0)", "confidence": "verbatim", "note": "the test is titled 'confirmation opens the notification view showing it Submitted with no banner above the reference'; it does not say whether a banner shows elsewhere on the page."},
+    {"id": "repo-frontend-p7-118", "statement": "After the cancel, the restored notification view is tagged Submitted, the value changed during the amendment is gone, the previously submitted value is back and no Change links are offered.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:106-113", "quote": "await expect(page.getByText('DiscardMe99', { exact: true })).toHaveCount(0)\n    await expect(\n      page.getByText(values.internalReferenceNumber, { exact: true })\n    ).toBeVisible()\n    await expect(page.getByRole('link', { name: /^Change/ })).toHaveCount(0)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-119", "statement": "Back from the restored submitted notification view opens the notification list.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:116-130", "quote": "await page.getByRole('link', { name: 'Back', exact: true }).click()\n\n    await expect(page).toHaveURL(BASE)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-120", "statement": "Cancelling an amendment on a notification this browser session does not know about restores nothing and returns to the dashboard.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:78-80 with src/server/app/engine/journey.js:167-170", "quote": "export const cancelAmendJourney = async (request, _h, journeyId) => {\n  if (!(await isKnownJourney(request, journeyId))) {\n    return undefined\n  }", "confidence": "inferred", "note": "mechanism: the engine returns undefined for an unknown notification, so the controller takes its dashboard redirect. Recorded as an access-control behaviour of the cancel action; no exploit detail is given."},
+    {"id": "repo-frontend-p7-121", "statement": "When the cancel fails recoverably, the cancel-amendment page is redisplayed with a recoverable-error state and HTTP 500.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/controller.js:66-76", "quote": "() =>\n      render(h, journey, { recoverableError: true }).code(\n        HTTP_STATUS_INTERNAL_SERVER_ERROR\n      )", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-122", "statement": "A \"Cancel amend\" link is offered in the amendment status strip on the notification's question pages and its view page while an amendment is in progress.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:28-33, 71-94", "quote": "const expectAmendStrip = async (page) => {\n  await expect(journeyStrip(page).locator(TAG)).toHaveText(\n    sharedCopy.journeyStrip.amend\n  )\n  await expect(cancelAmendLink(page)).toBeVisible()\n}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-124", "statement": "The cancel-amendment URL may carry a from query naming the page the user came from.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:91, 217", "quote": "await expect(page).toHaveURL(/\\/cancel-amend(?:\\?from=[^#]*)?$/)", "confidence": "verbatim", "note": "the query is tolerated by the spec rather than required; the link that sets it is built in the shared kit, not in this feature."},
+    {"id": "repo-frontend-p7-125", "statement": "Cancelling an amendment works with JavaScript turned off: the status bar's Cancel amend link reaches the confirmation page and Yes restores the Submitted notification.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:204-226", "quote": "test('the status bar Cancel amend reaches the confirmation and Yes restores Submitted', async ({\n    page,\n    browser\n  }) => {", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-126", "statement": "The cancel-amendment form posts the CSRF crumb and the notification's concurrency token, but the cancel is carried out without comparing that token, so a cancel is never refused as stale.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/template.njk:8-9 with controller.js:60-81", "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />", "confidence": "inferred", "note": "mechanism: the token comes from kit.base (journey.concurrencyToken) and is posted, but the handler passes only the journey id to cancelAmendJourney, which does not read request.payload."},
+    {"id": "repo-frontend-p7-127", "statement": "The cancel-amendment page is at maturity level \"detailing\", so its behaviour is not signed off.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/page.js:1", "quote": "export const cancelAmendPage = { id: 'cancel-amend', maturity: 'detailing' }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-128", "statement": "The cancel-amendment page and the restored submitted notification view both have no serious or critical accessibility violations.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:149-167", "quote": "await expectNoSeriousOrCriticalViolations(page, 'Cancel amendment')", "confidence": "verbatim", "note": "the second check is labelled 'Read-only submitted check answers'."},
+    {"id": "repo-frontend-p7-168", "statement": "The cancel-amendment page asks its question with one button and one link rather than a radio question, so it has no option list and no validation message: pressing Yes acts straight away.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/template.njk:4-15", "quote": "", "confidence": "gap", "note": "the part's scope expects \"the question and its options\" and \"the validation message\". The template holds no radios, the copy file holds no errors key, and the controller runs no validate() call. Looked in template.njk, copy/copy.en.js, copy/copy.cy.js and controller.js; there is no validate.js in the folder."},
+    {"id": "repo-frontend-p7-169", "statement": "The Welsh cancel-amendment copy carries exactly the same three keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/copy/copy.cy.js:1-6 against copy/copy.en.js:1-5", "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.", "confidence": "verbatim", "note": "keys compared: title, confirmButton, goBackLink."},
+    {"id": "repo-frontend-p7-131", "statement": "Pressing Continue on an incomplete amendment is refused: the notification view is reloaded with the query refused=1, shows the \"There is a problem\" error summary naming the unfinished card, and keeps the Amend status strip.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:170-201", "quote": "await expect(page).toHaveURL(/\\/notification-view\\?refused=1$/)\n    await expect(\n      page.getByRole('heading', { name: sharedCopy.errorSummary.title })\n    ).toBeVisible()", "confidence": "verbatim", "note": "the test clears the arrival date at the port of entry, so the summary names the arrival-details card."},
+    {"id": "repo-frontend-p7-170", "statement": "An amendment's review with an unfinished card shows no error summary until the user presses Continue.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:182-185", "quote": "await openReviewFromHub(page)\n    await expect(\n      page.getByRole('heading', { name: sharedCopy.errorSummary.title })\n    ).toHaveCount(0)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-132", "statement": "An amendment is started from the notification list and an amending notification's question pages can be opened directly by URL while the amendment is in progress.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:178-179, 213-215", "quote": "await amendFromList(page, reference)\n    await page.goto(`${BASE}/notifications/${reference}/port-of-entry`)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-171", "statement": "The amend confirmation page lives at /notifications/{journeyId}/amend and answers both GET and POST.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:80-93, page.js:1-5", "quote": "export const amendPage = {\n  id: 'amend',\n  slug: 'amend',\n  maturity: 'detailing'\n}", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-172", "statement": "The amend confirmation page is opened by the Amend action on a submitted notification's card in the notification list.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js:26-33", "quote": "await page\n    .getByRole('link', {\n      name: `Amend ${dashboardCopy.actionHidden(reference)}`\n    })\n    .click()", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-173", "statement": "The amend page's slug is registered as the target of the notification Amend action, which is how the shared notification actions (including the notification view header's Amend) link to it.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/flow/notification-action-slugs.js:2, 6", "quote": "amend: amendPage.slug,", "confidence": "inferred", "note": "the view header and its Amend link are built in check-answers and notification-actions (parts 5 and 6). This slice's fit spec only opens the page from the list card, so the view-header route is inferred from the shared action-slug map, not proven here."},
+    {"id": "repo-frontend-p7-174", "statement": "The amend confirmation page's H1, and its page title, is \"Amend notification\".", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/copy/copy.en.js:2, template.njk:5, controller.js:27, 32, amend.fit.spec.js:42-50", "quote": "title: 'Amend notification',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-175", "statement": "Under the heading the amend page asks \"Are you sure you want to change this notification?\"", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/copy/copy.en.js:3, template.njk:6", "quote": "question: 'Are you sure you want to change this notification?',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-176", "statement": "The amend page has no caption; it shows the notification's status strip, tagged Submitted with its reference, above the heading.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:27-31, amend.fit.spec.js:52-66", "quote": "await expect(\n      viewHeaderTag(page, sharedCopy.journeyStrip.submitted)\n    ).toBeVisible()\n    await expect(page.getByText(reference, { exact: true })).toBeVisible()", "confidence": "verbatim", "note": "kit.base is called without showJourneyStrip: false, so the strip shows; the content column holds four things: the strip, the heading, the question and the form."},
+    {"id": "repo-frontend-p7-177", "statement": "The amend page offers a standard button \"Yes, continue\" that submits the form.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/copy/copy.en.js:4, template.njk:11", "quote": "confirmButton: 'Yes, continue',", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-178", "statement": "Beside the button the amend page offers a plain link \"No, go back\" that goes to the notification view.", "kind": "copy", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/copy/copy.en.js:5, template.njk:12, controller.js:35", "quote": "goBackLink: 'No, go back'", "confidence": "verbatim", "note": "the button and link sit in a govuk-button-group."},
+    {"id": "repo-frontend-p7-179", "statement": "The amend page's Back link goes to the notification view.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:28, amend.fit.spec.js:75-80", "quote": "backLink: reviewHref(journey.journeyId),", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-180", "statement": "The amend form posts only the CSRF crumb to the amend address; it carries no concurrency token.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/template.njk:8-9, amend.fit.spec.js:83-95", "quote": "await expect(form.locator('input')).toHaveCount(1)\n    await expect(form.locator('input[name=\"crumb\"]')).toHaveCount(1)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-181", "statement": "Confirming the amend turns the submitted notification into an amendment and opens its notification review, headed as the review and tagged Amend.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:50-52, 73-77, amend.fit.spec.js:97-108", "quote": "return h.redirect(\n    kit.withTrail(pagePath(started.journeyId, kit.CYA_SLUG), [\n      kit.TRAIL_START.dashboard\n    ])\n  )", "confidence": "verbatim", "note": "mechanism: amendJourney calls records.amend for the notification (src/server/app/engine/journey.js:160-165)."},
+    {"id": "repo-frontend-p7-182", "statement": "The review opened after confirming an amend carries a trail that starts at the dashboard.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:73-77", "quote": "kit.withTrail(pagePath(started.journeyId, kit.CYA_SLUG), [\n      kit.TRAIL_START.dashboard\n    ])", "confidence": "verbatim", "note": "mechanism: the trail decides where the review's Back leads; it is the shared kit's."},
+    {"id": "repo-frontend-p7-183", "statement": "Starting an amendment is logged as \"Amendment started\" with the notification id and the organisation id.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:66-72", "quote": "request.logger.info(\n    {\n      journeyId: started.journeyId,\n      organisationId: organisationIdOf(request)\n    },\n    'Amendment started'\n  )", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-184", "statement": "Following \"No, go back\" returns to the notification view, still tagged Submitted, with no Change links.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js:110-120", "quote": "await goBackLink(page).click()\n\n    await expect(notificationReferenceHeading(page)).toBeVisible()\n    await expect(\n      viewHeaderTag(page, sharedCopy.journeyStrip.submitted)\n    ).toBeVisible()\n    await expect(page.getByRole('link', { name: /^Change/ })).toHaveCount(0)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-185", "statement": "The amend page's Back link returns to the notification view, still tagged Submitted.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js:122-129", "quote": "test('the Back link returns to the notification view', async ({ page }) => {", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-186", "statement": "A notification that cannot be amended (one the service cannot find for this user, or one that is not submitted) never shows the amend page: a GET or POST sends the user to the dashboard.", "kind": "rule", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:38-48, src/server/app/engine/journey.js:138-158", "quote": "const get = async (request, h) => {\n  const journey = await amendableJourney(request, h, request.params.journeyId)\n  return journey ? render(h, journey) : h.redirect(dashboardPath())\n}", "confidence": "verbatim", "note": "the engine logs each refusal as an Amend action refused with reason not-found or not-editable (and the status)."},
+    {"id": "repo-frontend-p7-187", "statement": "Opening the amend address again once the amendment has started opens the notification list.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js:131-141", "quote": "await page.goto(`${BASE}/notifications/${reference}/amend`)\n\n    await expect(page).toHaveURL(BASE)\n    await expectNotificationListOpen(page)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-188", "statement": "Opening the amend address for a reference the service does not hold opens the notification list.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js:150-159", "quote": "await page.goto(`${BASE}/notifications/GBN-AG-26-UNKNOWN/amend`)\n\n  await expect(page).toHaveURL(BASE)", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-189", "statement": "When starting the amendment does not return an editable notification, the user is sent to the dashboard.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:62-64", "quote": "if (!started) {\n    return h.redirect(dashboardPath())\n  }", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-190", "statement": "When starting the amendment fails recoverably, the amend page is redisplayed with a recoverable-error state and HTTP 500.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/controller.js:50-60", "quote": "() =>\n      render(h, journey, { recoverableError: true }).code(\n        HTTP_STATUS_INTERNAL_SERVER_ERROR\n      )", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-191", "statement": "Amending works with JavaScript turned off: the card's Amend opens the page and the confirm button starts the amendment and opens the review tagged Amend.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js:161-184", "quote": "test('the card Amend opens the page and the confirm control starts the amendment', async ({", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-192", "statement": "The amend confirmation page has no serious or critical accessibility violations.", "kind": "non-functional", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/amend.fit.spec.js:143-147", "quote": "await expectNoSeriousOrCriticalViolations(page, 'Amend notification')", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-193", "statement": "The amend confirmation page is at maturity level \"detailing\", so its behaviour is not signed off.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/page.js:4", "quote": "maturity: 'detailing'", "confidence": "verbatim"},
+    {"id": "repo-frontend-p7-194", "statement": "The amend page asks its question with one button and one link rather than a radio question, so it has no option list and no validation message: pressing Yes acts straight away.", "kind": "behaviour", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/template.njk:4-15", "quote": "", "confidence": "gap", "note": "Looked in template.njk, copy/copy.en.js, copy/copy.cy.js and controller.js: no radios, no errors key, no validate() call and no validate.js."},
+    {"id": "repo-frontend-p7-195", "statement": "The Welsh amend copy carries exactly the same four keys as the English file, with no key missing or extra, and is marked as an unreviewed machine draft.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/amend/copy/copy.cy.js:1-7 against copy/copy.en.js:1-6", "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.", "confidence": "verbatim", "note": "keys compared: title, question, confirmButton, goBackLink."},
+    {"id": "repo-frontend-p7-196", "statement": "There is no rulings or decisions ledger file in any of the five feature folders that end or reopen a notification.", "kind": "constraint", "ref": "src/server/app/sets/live-animals/journeys/linear/features/{declaration,confirmation,delete-notification,cancel-amend,amend}", "quote": "", "confidence": "gap", "note": "listed every file in the five folders; they hold only page.js, controller.js, template.njk, copy/, the fit spec, co-located unit tests, declaration/test-support.js, confirmation/outstanding.js and delete-notification/view-model/. The repo's design-decision records live in src/server/app/sets/live-animals/docs/page-design.md and src/server/app/docs/decisions.md, which other parts read."}
   ]
 }

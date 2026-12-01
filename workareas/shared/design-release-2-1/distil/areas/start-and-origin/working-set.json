@@ -143,7 +143,7 @@
       "c-455"
     ]
   },
-  "total": 2142,
+  "total": 2148,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -16607,42 +16607,22 @@
         },
         {
           "id": "repo-frontend-p8-035-m1",
-          "statement": "When a saved country of origin has left the list, reopening the origin page blanks the country, its territory and the region of origin code typed beside it, so the user picks the country again and re-enters the code. A refused submit never blanks what the user typed.",
+          "statement": "When a saved country of origin is no longer in the list, reopening the origin page shows the country box empty and also empties the region of origin code box, alongside the 'no longer available' error.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/validate.js:130-137,153 with src/server/app/lib/validate/page-validation.js:23",
-          "quote": "Fields to blank when the given field's stored value is rejected — itself by default. Applied only on the stored reading; onSubmit never blanks so a trader keeps seeing what they typed.",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/validate.js:130-137,153 and lib/validate/page-validation.js:23,57-65",
+          "quote": "const fieldsToBlankWhenChanged = (field) =>\n  field === 'countryOfOrigin'\n    ? [\n        'countryOfOrigin',\n        'countryOfOriginSubdivisionCode',\n        REGION_CODE_SUFFIX_FIELD\n      ]\n    : [field]",
           "confidence": "verbatim",
-          "note": "mechanism: blanks the stored countryOfOrigin, countryOfOriginSubdivisionCode and regionOfOriginCodeSuffix when the stored country fails the no-longer-available check. Replaces the refuted repo-frontend-p8-035.",
+          "note": "mechanism: blanks the displayed country, subdivision and region code suffix when the stored country fails its rule on reopen; page-validation.js says blanks apply only on the stored reading, never on submit.",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p8-016-m1",
-          "statement": "The region of origin code Yes or No question does not have to be answered: the origin page saves and moves on with only a country chosen.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/validate.js:113 with lib/validate/validators.js:189-196, and origin.fit.spec.js:838-849",
-          "quote": "oneOf('regionOfOriginCodeRequirement', REGION_CODE_REQUIREMENT_ANSWERS),",
-          "confidence": "verbatim",
-          "note": "oneOf allows '' (validators.js:193), and the fit test 'saves a reference punctuated the way the user holds it' chooses France, answers no region question and reaches the commodities page.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p8-042-m1",
-          "statement": "The region of origin code question does not have to be answered: the origin page saves and moves on to the commodities question with a country chosen and neither Yes nor No picked.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/validate.js:113 and origin.fit.spec.js:838-849",
-          "quote": "oneOf('regionOfOriginCodeRequirement', REGION_CODE_REQUIREMENT_ANSWERS)",
-          "confidence": "verbatim",
-          "note": "The rule is oneOf, not requiredOneOf like the country. The punctuated internal reference test chooses only a country and a reference, never a region answer, and lands on commodities.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p8-041-m1",
-          "statement": "A region of origin code typed in lower case is saved in capitals, joined to the country code, so '75ab' under France is saved as 'FR-75AB'.",
+          "id": "repo-frontend-p8-031-m1",
+          "statement": "A region of origin code typed in lower case is checked and saved upper-cased, so '75ab' for France is saved as 'FR-75AB'.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/validate.js:57-79",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/validate.js:57-62,122-128",
           "quote": "const value = (code ?? '').trim().toUpperCase()",
-          "confidence": "inferred",
-          "note": "mechanism: upper-cases the typed region code before joining it to the country prefix. Inferred from normalisedSuffixOf and regionCodeFrom; no fit test types lower case.",
+          "confidence": "verbatim",
+          "note": "mechanism: upper-cases the typed region code suffix before validation and storage; no fit test exercises a lower-case code.",
           "origin": "missed"
         }
       ]
@@ -17432,42 +17412,44 @@
           "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p3-015-m1",
-          "statement": "A refused notification type answer for a returning notification keeps that notification: the redisplayed page still carries the hidden notification-id and current-notification-type fields.",
+          "id": "repo-insfrontend-p3-086",
+          "statement": "The hand-shake values and the returning notification's notification-id and current-notification-type are read with surrounding whitespace trimmed, so a blank value counts as missing.",
           "kind": "behaviour",
-          "ref": "src/server/app/features/notification-type/controller.js:146-151; template.njk:10-13",
-          "quote": "return buildView(h, { selected, returningNotification, errors }).code(",
-          "confidence": "verbatim",
-          "origin": "missed"
+          "ref": "src/server/app/features/address-book/handshake-context.js:52-58,70-76; src/server/app/features/notification-type/controller.js:34-38",
+          "quote": "const reference = trimmedField(source, 'notification-id')",
+          "confidence": "inferred",
+          "note": "mechanism: trims query and form values; inferred from the helper's name trimmedField, which is outside this slice.",
+          "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p3-018-m1",
-          "statement": "The notification type form turns off browser validation, so the empty-choice check happens on the server.",
+          "id": "repo-insfrontend-p3-087",
+          "statement": "Building a return URL for a journey type that is not registered, or for a hand-shake missing its notification id or fulfilment id, fails as a server error rather than redirecting.",
           "kind": "behaviour",
-          "ref": "src/server/app/features/notification-type/template.njk:8",
-          "quote": "<form method=\"post\" novalidate>",
-          "confidence": "verbatim",
-          "origin": "missed"
+          "ref": "src/server/app/features/address-book/journey-registry.js:91-105",
+          "quote": "throw new Error(`Unknown journey type \"${context.journeyType}\"`)",
+          "confidence": "inferred",
+          "note": "mechanism: a guard on the hand-shake context; the hand-shake reader already refuses such contexts, so a trader should not reach it. That it surfaces as a 500 is inferred.",
+          "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p3-029-m1",
-          "statement": "The notification-id and current-notification-type values are trimmed, and a missing or blank notification-id means no returning notification, with no warning logged.",
+          "id": "repo-insfrontend-p3-088",
+          "statement": "The address book can tell whether a leaving destination is the address book list itself, by its path alone, ignoring any query.",
           "kind": "behaviour",
-          "ref": "src/server/app/features/notification-type/controller.js:34-38",
-          "quote": "const reference = trimmedField(source, 'notification-id')\n  const type = trimmedField(source, 'current-notification-type')\n  if (!reference) {\n    return undefined\n  }",
+          "ref": "src/server/app/features/address-book/return-to.js:137-138",
+          "quote": "export const landsOnAddressBook = (destination) =>\n  pathnameOf(destination) === addressBookPath()",
           "confidence": "verbatim",
-          "note": "mechanism: reads the returning notification fields from the query or payload.",
-          "origin": "missed"
+          "note": "mechanism: compares a destination's path with the address book list path; the caller decides what follows, in another part.",
+          "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p3-048-m1",
-          "statement": "Each hand-shake value is trimmed before it is checked, so a value of only spaces, or one that is not a single text value, counts as missing.",
-          "kind": "rule",
-          "ref": "src/server/common/helpers/trimmed-field.js:1-4; src/server/app/features/address-book/handshake-context.js:52-58,70-76",
-          "quote": "return typeof value === 'string' ? value.trim() : ''",
+          "id": "repo-insfrontend-p3-089",
+          "statement": "The tests hold a hand-shake for every one of the five parties in both registered journeys, and an unregistered journey type 'not-a-journey' for refusal tests.",
+          "kind": "data",
+          "ref": "src/server/common/test-helpers/journey-handshake.js:18-52,122",
+          "quote": "export const UNREGISTERED_JOURNEY_TYPE = 'not-a-journey'",
           "confidence": "verbatim",
-          "note": "mechanism: trims the four hand-shake query and form values; a blank one then trips the incomplete hand-shake refusal when any other is present.",
-          "origin": "missed"
+          "note": "Test data, not a production rule.",
+          "origin": "extract"
         }
       ]
     },
@@ -17483,10 +17465,10 @@
           "id": "repo-plantsfrontend-p5-001",
           "statement": "The origin page is served at /notifications/{journeyId}/origin under the high-risk plants set, for both GET and POST.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.js:165, with shared/paths.js:5 pageRoutePath",
+          "ref": "journeys/linear/features/origin/controller.js:166, with shared/paths.js:5 pageRoutePath",
           "quote": "export const routes = kit.pageRoutes(page, { get, post })",
           "confidence": "verbatim",
-          "note": "pageRoutePath(slug) is `/notifications/{journeyId}/${slug}` and page.slug is 'origin'; shared/paths.js and kit.js are part 13's.",
+          "note": "pageRoutePath(slug) is `/notifications/{journeyId}/${slug}` and page.slug is 'origin'; shared/paths.js and kit.js are outside this part (kit.js is part 14's).",
           "origin": "extract"
         },
         {
@@ -17529,7 +17511,7 @@
           "id": "repo-plantsfrontend-p5-006",
           "statement": "The origin page collects one answer, the country of origin, and nothing else.",
           "kind": "data",
-          "ref": "journeys/linear/features/origin/controller.js:22, pinned at controller.test.js:60-67",
+          "ref": "journeys/linear/features/origin/controller.js:23, pinned at controller.test.js:60-67",
           "quote": "export const meta = { ...page, collects: ['countryOfOrigin'] }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17584,7 +17566,7 @@
           "id": "repo-plantsfrontend-p5-012",
           "statement": "The country list opens with an empty-valued 'Select a country' entry ahead of every country.",
           "kind": "copy",
-          "ref": "journeys/linear/features/origin/controller.js:33-36 and copy/copy.en.js:9",
+          "ref": "journeys/linear/features/origin/controller.js:34-37 and copy/copy.en.js:9",
           "quote": "const countryItems = async () => [\n  { value: '', text: copy.country.selectText },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17615,7 +17597,7 @@
           "ref": "journeys/linear/features/origin/template.njk:35 and origin.fit.spec.js:119-123, with the labels at shared/copy.en.js:62-64",
           "quote": "{{ saveActions({ hubHref: hubHref, copy: sharedCopy.saveActions }) }}",
           "confidence": "verbatim",
-          "note": "The three labels are 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'; shared/copy.en.js is part 13's.",
+          "note": "The three labels are 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'; shared/copy.en.js and the save-actions macro are outside this part.",
           "origin": "extract"
         },
         {
@@ -17631,7 +17613,7 @@
           "id": "repo-plantsfrontend-p5-017",
           "statement": "Save and return to overview on the origin page saves the chosen country and reaches the overview.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.test.js:422-429, proven at origin.fit.spec.js:152-164",
+          "ref": "journeys/linear/features/origin/controller.test.js:427-434, proven at origin.fit.spec.js:152-164",
           "quote": "expect(result.response).toEqual({ redirect: hubPath(result.journeyId) })\n    expect(result.after).toEqual({ countryOfOrigin: FRANCE })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17649,7 +17631,7 @@
           "id": "repo-plantsfrontend-p5-019",
           "statement": "The origin page's Back link returns to wherever the notifier came from, and to the overview when the page was opened from the overview task row.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.js:119, proven at origin.fit.spec.js:125-136 and controller.test.js:117-120",
+          "ref": "journeys/linear/features/origin/controller.js:120 and 133, proven at origin.fit.spec.js:125-136 and controller.test.js:117-120",
           "quote": "backLink: kit.trailBackLink(request),",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17676,7 +17658,7 @@
           "id": "repo-plantsfrontend-p5-022",
           "statement": "A refused origin answer is answered with HTTP 400 and the page shown again, with nothing committed.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.js:135-139 with controller.test.js:199-203",
+          "ref": "journeys/linear/features/origin/controller.js:136-140 with controller.test.js:199-203",
           "quote": "expect(result.response.statusCode).toBe(400)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17696,6 +17678,24 @@
           "kind": "behaviour",
           "ref": "journeys/linear/features/origin/controller.test.js:218-229",
           "quote": "expect(result.view.context.errorSummary.errorList).toEqual([\n      { text: copy.errors.countryRequired, href: '#countryOfOrigin' }\n    ])",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p5-128",
+          "statement": "Save and return to overview with no country chosen is refused with 'Select the country where the consignment originates from' and saves nothing, rather than letting the notifier leave the origin blank.",
+          "kind": "rule",
+          "ref": "journeys/linear/features/origin/controller.test.js:231-242",
+          "quote": "it('Should refuse no country on Save and return to overview, showing the required message and saving nothing', async () => {",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p5-129",
+          "statement": "Save and return to overview with a country the consignment's narrowing rules do not allow is refused with the narrowing message and saves nothing.",
+          "kind": "rule",
+          "ref": "journeys/linear/features/origin/controller.test.js:244-255",
+          "quote": "it('Should refuse a country the consignment may not name on Save and return to overview', async () => {",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -17730,7 +17730,7 @@
           "id": "repo-plantsfrontend-p5-028",
           "statement": "The country a notifier may name is narrowed by the categories of the commodity lines already on the consignment, not by the commodity type alone.",
           "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.js:38-48",
+          "ref": "journeys/linear/features/origin/controller.js:44-49",
           "quote": "const constraintsOn = (categories) =>\n  commodities\n    .originConstraints()\n    .filter((constraint) =>\n      constraint.categories.some((category) => categories.includes(category))\n    )",
           "confidence": "verbatim",
           "note": "mechanism: reads the category of every commodity line in the collection view and matches it against the set-owned origin constraints; the constraint vocabulary itself lives in services/commodities, outside this part.",
@@ -17755,6 +17755,24 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p5-126",
+          "statement": "A consignment holding a ware-potato line may name Spain: the origin is accepted and the notifier carries on to the arrival details.",
+          "kind": "behaviour",
+          "ref": "journeys/linear/features/origin/origin.fit.spec.js:313-327, with controller.test.js:336-343",
+          "quote": "test('accepts one of the four ware-potato countries', async ({ page }) => {",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p5-127",
+          "statement": "A wood consignment holding a cut-coniferous-trees line is shown no ware-potato guidance, and naming Norway is refused with the EU member state message.",
+          "kind": "rule",
+          "ref": "journeys/linear/features/origin/origin.fit.spec.js:329-353",
+          "quote": "test('refuses a country outside the EU for a wood consignment', async ({",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p5-032",
           "statement": "A consignment of seed potatoes alone is narrowed by nothing and may name any country the service primes.",
           "kind": "rule",
@@ -17767,7 +17785,7 @@
           "id": "repo-plantsfrontend-p5-033",
           "statement": "A consignment with no commodity line yet is narrowed by nothing and any primed country is accepted.",
           "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.test.js:375-382",
+          "ref": "journeys/linear/features/origin/controller.test.js:380-387",
           "quote": "it('Should narrow nothing while the consignment holds no line', async () => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17776,25 +17794,36 @@
           "id": "repo-plantsfrontend-p5-034",
           "statement": "A territory is held to the constraints of the country it belongs to, so the Canary Islands are accepted wherever Spain is allowed.",
           "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.js:64-70 with controller.test.js:345-352",
+          "ref": "journeys/linear/features/origin/controller.js:65-71 with controller.test.js:345-352",
           "quote": "!constraint.countries.includes(countries.parentCountryCode(country))",
           "confidence": "verbatim",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p5-035",
-          "statement": "A territory whose parent country a constraint leaves out is refused, so Martinique is refused for a ware-potato consignment.",
+          "id": "repo-plantsfrontend-p5-124",
+          "statement": "The origin check would refuse a territory whose parent country a narrowing constraint leaves out, because it judges every chosen code by its parent country's code. Inferred: the only test of this is skipped, so nothing proves it today.",
           "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.test.js:354-364",
-          "quote": "it('Should refuse a territory whose country a constraint leaves out', async () => {",
+          "ref": "journeys/linear/features/origin/controller.js:65-71, with the skipped test at controller.test.js:354-369",
+          "quote": "!constraint.countries.includes(countries.parentCountryCode(country))",
+          "confidence": "inferred",
+          "note": "Replaces the earlier claim that Martinique is refused for a ware-potato consignment: that test is now skipped.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p5-125",
+          "statement": "No territory the origin list offers today can be refused by a narrowing rule: the reference data no longer serves France's territories, and every territory it serves belongs to Portugal or Spain, which every origin constraint allows.",
+          "kind": "data",
+          "ref": "journeys/linear/features/origin/controller.test.js:357-359",
+          "quote": "skip(\n      'MDM no longer serves France’s territories, and every territory it serves belongs to Portugal or Spain, which every origin constraint allows, so none can be refused'\n    )",
           "confidence": "verbatim",
+          "note": "The test 'Should refuse a territory whose country a constraint leaves out' (Martinique, ware potatoes) is skipped for this reason.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p5-036",
           "statement": "A consignment whose country breaks two narrowing constraints at once is refused with the narrowest one's message alone, never two messages.",
           "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.js:64-70 with controller.test.js:320-334",
+          "ref": "journeys/linear/features/origin/controller.js:65-71 with controller.test.js:320-334",
           "quote": "const failing = constraints.find(\n    (constraint) =>\n      !constraint.countries.includes(countries.parentCountryCode(country))\n  )",
           "confidence": "verbatim",
           "note": "mechanism: takes the first failing origin constraint in the order services/commodities lists them and shows only its sentence; the test names that first one 'the narrowest failing constraint'.",
@@ -17804,7 +17833,7 @@
           "id": "repo-plantsfrontend-p5-037",
           "statement": "The membership check runs before the narrowing check, so a country that is not in the list at all gets the required message rather than a narrowing message.",
           "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.js:72-79",
+          "ref": "journeys/linear/features/origin/controller.js:73-80",
           "quote": "const { errors, value } = validate(await membershipRule(), payload)\n  if (errors) {\n    return errors\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17831,7 +17860,7 @@
           "id": "repo-plantsfrontend-p5-040",
           "statement": "The origin guidance inset stays on the page when the answer is refused.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.test.js:366-373",
+          "ref": "journeys/linear/features/origin/controller.test.js:371-378",
           "quote": "it('Should keep the guidance on the page it refuses', async () => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17878,7 +17907,7 @@
           "id": "repo-plantsfrontend-p5-045",
           "statement": "Opening the origin page on a notification whose saved country the service no longer offers shows the field unanswered rather than showing a country the notifier can no longer pick.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.js:102-125 with controller.test.js:126-132",
+          "ref": "journeys/linear/features/origin/controller.js:103-126 with controller.test.js:126-132",
           "quote": "expect(result.view.context.values).toEqual({ countryOfOrigin: '' })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17914,7 +17943,7 @@
           "id": "repo-plantsfrontend-p5-049",
           "statement": "An accepted origin answer saves exactly the chosen country code and nothing else.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.test.js:388-394",
+          "ref": "journeys/linear/features/origin/controller.test.js:393-399",
           "quote": "expect(result.after).toEqual({ countryOfOrigin: FRANCE })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17923,7 +17952,7 @@
           "id": "repo-plantsfrontend-p5-050",
           "statement": "The saved country code has surrounding spaces removed before it is stored.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.js:146",
+          "ref": "journeys/linear/features/origin/controller.js:147",
           "quote": "[COUNTRY_FIELD]: values[COUNTRY_FIELD].trim()",
           "confidence": "verbatim",
           "note": "mechanism: trims the posted country code on the way into the answer tree.",
@@ -17933,7 +17962,7 @@
           "id": "repo-plantsfrontend-p5-051",
           "statement": "Saving the origin of a plants-for-planting notification takes the notifier on to the arrival-status question.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.test.js:396-407",
+          "ref": "journeys/linear/features/origin/controller.test.js:401-412",
           "quote": "it('Should redirect to the arrival status, the next page that applies', async () => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17942,7 +17971,7 @@
           "id": "repo-plantsfrontend-p5-052",
           "statement": "Saving the origin of a potato notification skips the arrival-status question and takes the notifier straight to the arrival details.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.test.js:409-420, proven at arrival-status.fit.spec.js:303-312",
+          "ref": "journeys/linear/features/origin/controller.test.js:414-425, proven at arrival-status.fit.spec.js:303-312",
           "quote": "it('Should redirect a potato notification past the arrival status to the arrival details', async () => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17969,7 +17998,7 @@
           "id": "repo-plantsfrontend-p5-055",
           "statement": "When saving the origin fails on a recoverable backend error, such as the backend refusing or being unavailable, the page is shown again at HTTP 500 with a recoverable-error banner and the country the notifier chose still in the box.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.js:141-160 with controller.test.js:435-446",
+          "ref": "journeys/linear/features/origin/controller.js:142-161 with controller.test.js:440-451",
           "quote": "expect(result.response.statusCode).toBe(500)\n    expect(result.view.context.recoverableError).toBe(true)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17978,7 +18007,7 @@
           "id": "repo-plantsfrontend-p5-056",
           "statement": "A programming failure while saving the origin is not dressed up as a recoverable error; it escapes to the service-wide error handler.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.test.js:448-455",
+          "ref": "journeys/linear/features/origin/controller.test.js:453-460",
           "quote": "it('Should let a programming error escape to the promoted catch-all', async () => {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17987,7 +18016,7 @@
           "id": "repo-plantsfrontend-p5-058",
           "statement": "The origin page's country check is exposed so another page can re-check a saved origin answer against the consignment as it stands.",
           "kind": "integration",
-          "ref": "journeys/linear/features/origin/controller.js:81-82",
+          "ref": "journeys/linear/features/origin/controller.js:82-83",
           "quote": "export const originErrors = async (current) =>\n  errorsFor(current.answers, constraintsOn(categoriesOf(current)))",
           "confidence": "verbatim",
           "note": "mechanism: re-runs the membership and narrowing checks over the stored answers and the consignment's commodity-line categories; the callers are outside this part.",
@@ -18009,7 +18038,7 @@
           "ref": "journeys/linear/features/origin/evaluation.js:7-9",
           "quote": "export const evaluationBindings = feature('origin', [\n  scalar({ field: 'countryOfOrigin', obligation: countryOfOrigin })\n])",
           "confidence": "verbatim",
-          "note": "mechanism: binds the countryOfOrigin answer to its obligation so the engine can judge whether the origin matter is met; the obligation itself is part 12's.",
+          "note": "mechanism: binds the countryOfOrigin answer to its obligation so the engine can judge whether the origin matter is met; the obligation itself is part 13's.",
           "origin": "extract"
         },
         {
@@ -18079,7 +18108,7 @@
           "id": "repo-plantsfrontend-p5-119",
           "statement": "Two of the three origin narrowing rules are never stated to the notifier before they answer: only the ware-potato rule has an inset, so a notifier of conifer wood without bark, or of plants and wood generally, learns the rule only by being refused. Inferred because the guidance block holds one key and the page builds its insets only from constraints that have one.",
           "kind": "copy",
-          "ref": "journeys/linear/features/origin/copy/copy.en.js:13-16 (guidance holds one key) with controller.js:50-54",
+          "ref": "journeys/linear/features/origin/copy/copy.en.js:13-16 (guidance holds one key) with controller.js:51-55",
           "quote": "guidance: {\n    'ware-potatoes':\n      'Notify ware potatoes grown, or suspected to have been grown, in Poland, Portugal, Romania or Spain. Spain does not include the Balearic Islands.'\n  },",
           "confidence": "inferred",
           "note": "The guidance list is built only from constraints that have a guidance string, so the other two constraints contribute nothing to the page.",
@@ -18099,7 +18128,7 @@
           "id": "repo-plantsfrontend-p5-121",
           "statement": "A saved country the service no longer offers is listed in the error summary as well as on the field when the origin page opens, because the page builds its error summary from the same errors it shows on the field.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/origin/controller.js:84-99 and 121-123",
+          "ref": "journeys/linear/features/origin/controller.js:85-100 and 122-124",
           "quote": "errorSummary: kit.errorSummary(errors),",
           "confidence": "inferred",
           "note": "No test asserts the summary in the stale-country state; controller.test.js:143-151 asserts only the field error.",
@@ -18109,7 +18138,7 @@
           "id": "repo-plantsfrontend-p5-122",
           "statement": "The narrowing of origin countries by commodity line is checked on the origin page itself, not by the obligation's scope rules, because a line's category sits below the notification-level answer an obligation gate reads.",
           "kind": "rule",
-          "ref": "obligations/sections/origin.js:5-9 (read for context; part 12 claims the obligation)",
+          "ref": "obligations/sections/origin.js:5-9 (read for context; part 13 claims the obligation)",
           "quote": "so the narrowing is validated on the page\n// against the set-owned commodities service instead.",
           "confidence": "verbatim",
           "note": "Quoted here because this part covers the narrowing rules the origin page enforces.",
@@ -18126,22 +18155,23 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p5-021-m1",
-          "statement": "Save and return to overview on the origin page applies the same checks as Save and continue: no country is refused with the required message, and a country the consignment's lines may not name is refused with its narrowing sentence, each at HTTP 400 with nothing saved.",
+          "id": "repo-plantsfrontend-p5-031-m1",
+          "statement": "A plants-for-planting consignment holding a plants-for-planting line may name only an EU member state: naming Norway is refused at HTTP 400 with 'Select an EU member state – plants and wood from other countries do not need to be notified' and nothing is saved.",
           "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.test.js:231-255",
-          "quote": "it('Should refuse a country the consignment may not name on Save and return to overview', async () => {",
+          "ref": "journeys/linear/features/origin/controller.test.js:282-294, with copy/copy.en.js:26-27",
+          "quote": "it('Should refuse a non-EU country for plants for planting', async () => {",
           "confidence": "verbatim",
+          "note": "Corrects p5-031. The EU member state constraint covers named categories only: plants for planting, trees for planting, conifer wood with bark, cut coniferous trees, hardwood round surface and hardwood chips (services/commodities/index.js:103-113, outside this part). Seed potatoes fall under no constraint.",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p5-031-m1",
-          "statement": "A consignment holding a plants-for-planting line, or a cut-coniferous-trees wood line, may name only an EU member state: Norway is refused with 'Select an EU member state – plants and wood from other countries do not need to be notified'. The rule applies to the line categories the constraint names, not to every line without a narrower rule, since a seed-potato line is narrowed by nothing.",
-          "kind": "rule",
-          "ref": "journeys/linear/features/origin/controller.test.js:282-294 and origin.fit.spec.js:329-353",
-          "quote": "it('Should refuse a non-EU country for plants for planting', async () => {",
+          "id": "repo-plantsfrontend-p5-057-m1",
+          "statement": "When the origin page is refused and shown again after Save and continue on the commodities page, it answers HTTP 400 and its Back link still goes to the commodities page, keeping the overview trail.",
+          "kind": "behaviour",
+          "ref": "journeys/linear/features/origin/controller.test.js:111-115, with the helper at journeys/linear/test-support.js:207-223",
+          "quote": "it(`Should go back to ${savedPage}, the page Save and continue was pressed on, from the page shown again after a refused save`, async () => {",
           "confidence": "verbatim",
-          "note": "Replaces the overreaching p5-031. Which categories the eu-member-states constraint names lives in services/commodities, outside this part.",
+          "note": "Replaces the misread in p5-057: the test pins the Back link of the re-shown page, not where an accepted answer leads.",
           "origin": "missed"
         }
       ]
@@ -18494,6 +18524,25 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p1-191",
+          "statement": "A live-animals notification can also be started from the Import Notification Service's notification type question: choosing live animals there lands the trader on the Origin of the import page.",
+          "kind": "behaviour",
+          "ref": "flows/animals/journey.ts:180-185",
+          "quote": "await notificationTypePage.chooseNotificationType(type);\n    await this.animalsPages.originOfImport.heading.waitFor(pageLoadWait);",
+          "confidence": "verbatim",
+          "note": "A flow step in this part's read; the specs that use it sit in another part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-192",
+          "statement": "Back on the origin page of a live-animals draft started from the notification type question leaves the animals service and returns the trader to that question, signing them in to the Import Notification Service if it asks.",
+          "kind": "behaviour",
+          "ref": "page-objects/animals/origin-of-import-page.ts:46-49 with flows/animals/journey.ts:191-196",
+          "quote": "/** Follows Back out of the animals service, then completes any sign-in the INS asks for. */",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p14-040",
           "statement": "A notification is started on the INS frontend at '/notification-type' with the question 'What are you importing?'.",
           "kind": "behaviour",
@@ -18571,10 +18620,10 @@
           "id": "repo-tests-p14-048",
           "statement": "The notification-type question shows no journey strip, so no notification reference or status is shown before a type is chosen.",
           "kind": "behaviour",
-          "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:72, with page-objects/shared/base-page.ts:142-152",
+          "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:72, with page-objects/shared/base-page.ts:150-160",
           "quote": "await expect(notificationTypePage.journeyStrip).toHaveCount(0);",
           "confidence": "verbatim",
-          "note": "The journey strip is where the suite reads a notification's status tag and reference (base-page.ts:146-152).",
+          "note": "The journey strip is where the suite reads a notification's status tag and reference (base-page.ts:154-160).",
           "origin": "extract"
         },
         {
@@ -18678,6 +18727,15 @@
           "quote": "expect(reference).toMatch(ANIMALS_REFERENCE);",
           "confidence": "verbatim",
           "note": "ANIMALS_REFERENCE is the animals domain's WHOLE_REFERENCE_NUMBER_PATTERN; the pattern itself belongs to an animals part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p14-060",
+          "statement": "A notification started from the INS question opens with the status 'Draft' and its reference shown on the page.",
+          "kind": "behaviour",
+          "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:103-104 and 196-197",
+          "quote": "await expect(animalsPages.originOfImport.statusTag).toHaveText('Draft');\n    await expect(animalsPages.originOfImport.notificationReference).toContainText(reference);",
+          "confidence": "verbatim",
           "origin": "extract"
         },
         {
@@ -18833,7 +18891,7 @@
           "id": "repo-tests-p14-077",
           "statement": "A notification is returned to the user's own trail: the animals origin page can be opened carrying 'ins' as where the user came from.",
           "kind": "behaviour",
-          "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:213, with page-objects/shared/base-page.ts:29 and 33-35",
+          "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:213, with page-objects/shared/base-page.ts:25-35 and 384-388",
           "quote": "await animalsPages.originOfImport.openOnTrail(reference, ['ins']);",
           "confidence": "verbatim",
           "note": "mechanism: the trail is a `?from=` query listing the places the trader came by, newest last (base-page.ts:32-35); 'ins' is one of three recognised starts, with 'overview' and 'dashboard'.",
@@ -18900,14 +18958,14 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p1-030-m1",
-          "statement": "On an origin page reached from the INS notification type question, Back leaves the animals service, and the trader may be asked to sign in to the INS before the question shows.",
+          "id": "repo-tests-p14-117",
+          "statement": "A notification abandoned for another type is still listed on the animals service's own dashboard as a card showing its reference, with its Status shown as 'Draft'.",
           "kind": "behaviour",
-          "ref": "page-objects/animals/origin-of-import-page.ts:46-49 with flows/animals/journey.ts:187-196",
-          "quote": "/** Follows Back out of the animals service, then completes any sign-in the INS asks for. */",
+          "ref": "tests/ins/e2e/features/notification-type/notification-type.spec.ts:217-220, with page-objects/animals/dashboard-page.ts:55-65",
+          "quote": "await expect(animalsPages.dashboard.notificationCard(reference)).toBeVisible();\n    await expect(animalsPages.dashboard.cardStatusTag(reference)).toHaveText('Draft');",
           "confidence": "verbatim",
-          "note": "No spec in this part uses it; the INS notification type specs do. It differs from repo-tests-p1-030, where Back returns to the animals dashboard.",
-          "origin": "missed"
+          "note": "Splits the dashboard half out of repo-tests-p14-070, which states the overall rule.",
+          "origin": "extract"
         }
       ]
     },

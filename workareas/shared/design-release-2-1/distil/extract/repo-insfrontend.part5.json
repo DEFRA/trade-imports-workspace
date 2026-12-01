@@ -1,6 +1,6 @@
 {
   "source": "repo:insfrontend",
-  "structure": "Part 5, Add an address. Read in full: the address-type step (address-type/page.js, address-type.controller.js, address-type.njk), the add page (add/page.js, add.controller.js, add.njk), the shared address-fields.njk macro, fields.js (field rules), field-rule.js, address-countries.js, add-in-progress.js (the session store for an add in progress), stored-address.js, lines-html.js, the address-book copy in English and Welsh (copy.en.js, copy.cy.js; only the add, addressType, form, roles, add success banner and field error keys claimed here), lib/validate (index.js, run.js, validators.js, calendar.js), the countries service (client.js, index.js, stub.js), and the fit helper address-form.js with the two fit specs add.fit.spec.js and address-type.fit.spec.js. Also looked up, for routes and roles only: shared/paths.js (address-book, add and address-type paths and the start query) and services/address-book/address-types.js (address types, form types, roles by type, place roles), and the ROLES_BY_PARTY table in common/test-helpers/journey-handshake.js. Covered: two pages. The address-type page at /address-book/add/address-type (three radio options with hints, one error, Continue, Back, where each option leads, the start query that clears an add in progress). The add page at /address-book/add in its two modes: the address-book mode (after the address-type step, roles question by address type, Save and continue, Cancel and return to address book, success banner and landing on the type's list tab) and the role-handshake mode a notification journey opens (journey strip, the other-roles question, Save and select, Save and return to address page, Cancel and return to hub). For both: every address and contact field with label, hint, width, autocomplete, required and maximum length, the country select and how its list is built from reference data, every validation message in English and Welsh, error handling when the address book refuses or fails, and what is saved. Every validator exported by lib/validate with its limits, and which ones the address fields use. Every test in the two fit specs, a looped test claimed once naming its instances. The handshake context, return URL and journey registry mechanics themselves are part 3's; the list the add lands on is part 4's; view, edit and delete are part 6's.",
+  "structure": "Part 5, Add an address. repos/trade-imports-ins-frontend at 65ee37c; the code in this slice is unchanged since the earlier extract at 59fa027 (git diff shows only the out-of-scope countries capture fixture), so every earlier claim was re-checked against the files and kept. Read in full: the address-type step (address-type/page.js, address-type.controller.js, address-type.njk), the add page (add/page.js, add.controller.js, add.njk), the shared address-fields.njk macro, fields.js (field rules), field-rule.js, address-countries.js, add-in-progress.js (the session store for an add in progress), stored-address.js, lines-html.js, the address-book copy in English and Welsh (copy.en.js, copy.cy.js; only the add, addressType, form, roles, add success banner and field error keys claimed here), lib/validate (index.js, run.js, validators.js, calendar.js), the countries service (client.js, index.js, stub.js), the fit helper address-form.js and the two fit specs add.fit.spec.js (every test, loops claimed once naming their instances) and address-type.fit.spec.js (every test). Covered: two pages. The address-type page at /address-book/add/address-type (three radio options with hints, one error, Continue, Back, where each option leads, the start query that clears an add in progress). The add page at /address-book/add in its two modes: the address-book mode (after the address-type step, roles question by address type, Save and continue, Cancel and return to address book, success banner and landing on the type's list tab) and the role-handshake mode a notification journey opens (journey strip, the other-roles question, Save and select, Save and return to address page, Cancel and return to hub). For both: every address and contact field with label, hint, width, autocomplete, required and maximum length, the country select and how its list is built from reference data, every validation message in English and Welsh, error handling when the address book refuses or fails, logging, the session-held add in progress, and what is saved. Every validator and date helper exported by lib/validate with its limits, and which ones the address fields use. The handshake context, return URL and journey registry mechanics are part 3's; the list the add lands on is part 4's; view, edit and delete are part 6's.",
   "claims": [
     {
       "id": "repo-insfrontend-p5-001",
@@ -917,7 +917,7 @@
     },
     {
       "id": "repo-insfrontend-p5-112",
-      "statement": "In Welsh the field errors read: 'Rhowch enw neu sefydliad', 'Rhowch linell gyfeiriad 1', 'Rhowch dref neu ddinas', 'Rhowch god post neu god zip', 'Dewiswch wlad', 'Rhowch rif ffôn', 'Rhowch gyfeiriad e-bost', 'Rhowch gyfeiriad e-bost yn y fformat cywir', the roles error 'Dewiswch ar gyfer beth y gellir defnyddio’r cyfeiriad hwn', and each length error as 'Rhaid i’r <field> fod yn <max> nod neu lai'.",
+      "statement": "In Welsh the field errors read: 'Rhowch enw neu sefydliad', 'Rhowch linell gyfeiriad 1', 'Rhowch dref neu ddinas', 'Rhowch god post neu god zip', 'Dewiswch wlad', 'Rhowch rif ffôn', 'Rhowch gyfeiriad e-bost', 'Rhowch gyfeiriad e-bost yn y fformat cywir', the roles error 'Dewiswch ar gyfer beth y gellir defnyddio’r cyfeiriad hwn', and each length error as 'Rhaid i’r <field> fod yn <max> nod neu lai' (address lines read 'Rhaid i linell gyfeiriad <n> fod yn <max> nod neu lai').",
       "kind": "copy",
       "ref": "src/server/app/features/address-book/copy/copy.cy.js:257-293",
       "quote": "required: 'Rhowch enw neu sefydliad',\n      maxLength: (max) => `Rhaid i’r enw fod yn ${max} nod neu lai`",
@@ -1412,6 +1412,121 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked through the add template, the address fields macro and the add controller; the dev-only address lookup spike is part 8's."
+    },
+    {
+      "id": "repo-insfrontend-p5-172",
+      "statement": "lib/validate's optionalText accepts any text, blank included, trimmed of surrounding spaces.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/validators.js:50-51",
+      "quote": "export const optionalText = (name) =>\n  single(name, Joi.string().trim().allow(''))",
+      "confidence": "verbatim",
+      "note": "Not used by the address fields; claimed because the scope asks for every validator in lib/validate."
+    },
+    {
+      "id": "repo-insfrontend-p5-173",
+      "statement": "lib/validate builds a required text field with a maximum length as one rule rather than combining the required and maximum-length rules, because combining them would let a blank value pass.",
+      "kind": "constraint",
+      "ref": "src/server/app/lib/validate/validators.js:63-77",
+      "quote": "// Not `compose(requiredText, maxText)`: composing schemas merges `maxText`'s\n// `.allow('')` onto the required rule, so blank would then pass.",
+      "confidence": "verbatim",
+      "note": "mechanism: how the required address fields (name, address line 1, town or city, postcode, phone) are checked."
+    },
+    {
+      "id": "repo-insfrontend-p5-174",
+      "statement": "lib/validate writes a date as d/M/yyyy (day and month without leading zeros), the same shape its date text validators accept.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/calendar.js:80-81",
+      "quote": "export const formatDateText = (date) =>\n  `${date.getUTCDate()}/${date.getUTCMonth() + 1}/${date.getUTCFullYear()}`",
+      "confidence": "verbatim",
+      "note": "mechanism: date helpers exported by lib/validate; not used by the add pages."
+    },
+    {
+      "id": "repo-insfrontend-p5-175",
+      "statement": "lib/validate adds months to a date by keeping the day of the month, moved back to the last day of the target month when that month is shorter.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/calendar.js:50-63",
+      "quote": "Math.min(date.getUTCDate(), lastDayOfTargetMonth)",
+      "confidence": "verbatim",
+      "note": "mechanism: date arithmetic helper exported by lib/validate (with addUtcDays, startOfUtcDay and utcMidnightOfDayInZone, which takes today's date in a named time zone); not used by the add pages."
+    },
+    {
+      "id": "repo-insfrontend-p5-176",
+      "statement": "lib/validate can work out the calendar day a moment falls on in a named time zone, as midnight UTC of that day.",
+      "kind": "rule",
+      "ref": "src/server/app/lib/validate/calendar.js:27-39",
+      "quote": "export const utcMidnightOfDayInZone = (date, timeZone) => {",
+      "confidence": "verbatim",
+      "note": "mechanism: date helper exported by lib/validate; not used by the add pages."
+    },
+    {
+      "id": "repo-insfrontend-p5-177",
+      "statement": "Starting a new address from the address book (the address-type page opened with start=true) is logged with the organisation id and path.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/address-type/address-type.controller.js:54-62",
+      "quote": "'Starting a new address, clearing the address being added'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p5-178",
+      "statement": "A successful add is logged: from the address book with the organisation id, the new address id and the address type; from a journey with the organisation id, journey type, notification id, fulfilment id, new address id and the landing chosen.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/add/add.controller.js:91-99,194-201,302-305",
+      "quote": "'Address added from the address book'",
+      "confidence": "verbatim",
+      "note": "The journey hand-back logs 'Address handed back to the journey'."
+    },
+    {
+      "id": "repo-insfrontend-p5-179",
+      "statement": "The address-type form and the add form each carry a hidden crumb field, the anti-forgery token every post must send back.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/address-type/address-type.njk:12; src/server/app/features/address-book/add/add.njk:13",
+      "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p5-180",
+      "statement": "Changing the address type part-way through an add keeps the values already entered: choosing a type stores it alongside the entered address rather than replacing it, and only the roles the newly chosen type offers can show ticked.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/add-in-progress.js:7-11; src/server/app/features/address-book/add/add.controller.js:116-136",
+      "quote": "request.yar.set(SESSION_KEY, {\n    ...request.yar.get(SESSION_KEY),\n    addressType\n  })",
+      "confidence": "inferred",
+      "note": "mechanism: the add in progress is one session entry; inferred because no test switches type with values entered."
+    },
+    {
+      "id": "repo-insfrontend-p5-181",
+      "statement": "When saving fails with an error already shaped as an HTTP error, such as reference data being unavailable, the add page is not shown again: the error goes to the service's error page.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/add/add.controller.js:311-314,366-368",
+      "quote": "if (Boom.isBoom(err)) {\n    throw err\n  }",
+      "confidence": "inferred",
+      "note": "mechanism: the country list is loaded before the save is tried, so an unavailable country list fails the post the same way it fails the page."
+    },
+    {
+      "id": "repo-insfrontend-p5-182",
+      "statement": "When a saved address or record cannot be loaded, a not-found answer becomes a not-found page and any other unexpected failure is logged and becomes a server error page.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/stored-address.js:52-69",
+      "quote": "if (isNotFound(err)) {\n    return Boom.notFound()\n  }",
+      "confidence": "verbatim",
+      "note": "mechanism: shared helper the view, edit and delete pages use; claimed here because the file is in this part's read."
+    },
+    {
+      "id": "repo-insfrontend-p5-183",
+      "statement": "Each stored address line is HTML-escaped before it is shown on its own line, so text a user typed is shown as text and never as markup.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/lines-html.js:3-4",
+      "quote": "lines.map(escapeHtml).join(`${lineEnding}<br> `)",
+      "confidence": "verbatim",
+      "note": "mechanism: formats postal lines for display in the list and summaries."
+    },
+    {
+      "id": "repo-insfrontend-p5-184",
+      "statement": "The add in progress (chosen address type, entered values and ticked roles) is held in the user's server-side session, under one entry, until the add is saved or a new add is started.",
+      "kind": "data",
+      "ref": "src/server/app/features/address-book/add-in-progress.js:3,7-30",
+      "quote": "const SESSION_KEY = 'addressBookAddInProgress'",
+      "confidence": "verbatim",
+      "note": "mechanism: the session store for an add in progress."
     }
   ]
 }

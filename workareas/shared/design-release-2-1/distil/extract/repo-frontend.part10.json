@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 10 read, in full, every non-test file under features/commodities/consignment-details/ (controller, fields.js, consignment-details.njk, _selected-commodities-table.njk, _species-quantities.njk, remove/actions.js, remove/post-remove.js, validation/count-drop.js, view-model/groups.js, selected-rows.js, values.js) and features/commodities/animal-identification/ (controller, animal-label.js, fields.js, line-cap.js, identified-animals.js, units-for-commodity-line.js, animal-identification.njk, _identification-card.njk, _saved-animals-table.njk, _selected-commodities-summary.njk, card/error-summary.js, card/view-model.js, form/forms.js, identifier/fields.js, identifier/table.js, records/append.js, remove/post-remove.js, summary/selected-commodities.js), the commodity feature's shared page.js, lines.js, species-label.js, commodity-label.js, action-prefix.js, copy/copy.en.js, copy/copy.cy.js and copy/thousands-separators.js, and the two fit specs fit/consignment-details.fit.spec.js (548 lines) and fit/identification.fit.spec.js (1460 lines), on the repo's main branch. It covers two pages. The commodity details page (id consignmentDetails, slug consignment-details, maturity agreed): its caption and heading, the Selected commodities table with per-code or per-species Remove buttons and what removal does, the Add another commodity link, the per-code groups of species with Number of animals and, where packages apply, Number of packages fields, every quantity rule and message (required, whole number above zero, the 2,147,483,647 ceiling, the count-drop rule against saved identifier records), saving, and the save buttons. The identification details page (id animalIdentification, slug commodities/identification, maturity detailing): its heading, inset, the selected commodities summary with Change links, the per-code sections of species cards with their counter, the identifier fields each species is asked for, the in-card save buttons, the saved animals table with its Remove buttons, the line cap and over-count wording, the at-least-one-identifier and 58-character rules, the error summary, how Enter, an in-card save and Save and continue each read the cards, and the skip when no commodity line exists. It claims only the copy keys the two detail pages use (selectedCommodities, consignmentDetails, identification), and records that the Welsh file carries the same keys as a machine draft. The search and selection pages, and the view-model/ files this part's pages import from the commodity feature's root (selected-commodity-rows.js, commodity-groups.js), belong to part 9; this part claims what those tables show on its pages only as the fit specs prove it. The Save and continue action value and the page surfaces are set in shared files outside this part, so the claims resting on them are inferred. Since the last extract one claim changed meaning: the stay-on-page rule after a whole-form submit now applies to an Enter press, not to Save and continue, so the old claim is replaced by new ones.",
+  "structure": "Part 10 read, in full: features/commodities/page.js, lines.js, species-label.js, commodity-label.js, action-prefix.js, copy/copy.en.js, copy/copy.cy.js and copy/thousands-separators.js; every non-test file under consignment-details/ (controller, fields.js, the page template, _selected-commodities-table.njk, _species-quantities.njk, remove/actions.js, remove/post-remove.js, validation/count-drop.js, view-model/groups.js, selected-rows.js, values.js) and under animal-identification/ (controller, the page template, _identification-card.njk, _saved-animals-table.njk, _selected-commodities-summary.njk, animal-label.js, fields.js, identified-animals.js, line-cap.js, units-for-commodity-line.js, card/error-summary.js, card/view-model.js, form/forms.js, identifier/fields.js, identifier/table.js, records/append.js, remove/post-remove.js, summary/selected-commodities.js); and fit/consignment-details.fit.spec.js (27 tests) and fit/identification.fit.spec.js (61 tests, counting each parameterised identifier-length case). For context only it read view-model/selected-commodity-rows.js, view-model/commodity-groups.js and commodity-question-detour.js, which part 9 owns. It covers two pages. Commodity details (slug consignment-details, maturity agreed): caption, heading, the selected commodities table with per-code or per-species Remove, Add another commodity, per-code groups of per-species number of animals and number of packages fields, their validation (required, whole number, 2,147,483,647 maximum, count-drop against saved identifier records), removal and the redirect to the commodity question, and saving. Identification details (slug commodities/identification, maturity detailing): inset, the selected commodities summary with Change links, per-code sections of per-species summary cards with a counter, species-driven identifier fields, in-card Save and add another or Save and finish, the saved animals table with Remove, the at-least-one-identifier, 58-character and cap-reached rules, the over-count message, the error summary, Enter-key and Save and continue behaviour, and the skip when no commodity line exists. It also claims the count and label helpers both pages use, and the Welsh copy's parity and draft status. The earlier extract's claims were kept wherever the code still says the same thing; two summary-total claims kept their ids with quotes moved to the shared total helper the summary now uses.",
   "claims": [
     {
       "id": "repo-frontend-p1-031",
@@ -631,19 +631,19 @@
       "id": "repo-frontend-p10-075",
       "statement": "A summary row's Number of animals is the total of the counts of every species line the row covers, so two species under one code show their sum.",
       "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/summary/selected-commodities.js:4-13",
-      "quote": "const sumOfCounts = (lines) =>\n  lines.reduce(\n    (total, { entry }) => total + Number(entry.numberOfAnimalsQuantity),\n    0\n  )",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/summary/selected-commodities.js:9; features/commodities/lines.js:30-35",
+      "quote": "animals: totalAnimalCount(rowLines)?.toString() ?? ''",
       "confidence": "verbatim",
-      "note": "mechanism: totals the stored numberOfAnimalsQuantity of the lines behind one summary row. The fit spec proves 2 and 3 on one code show as 5 (fit/identification.fit.spec.js:846-872)."
+      "note": "mechanism: totals the stored numberOfAnimalsQuantity of the lines behind one summary row, through the shared totalAnimalCount in lines.js. The fit spec proves 2 and 3 on one code show as 5 (fit/identification.fit.spec.js:846-872)."
     },
     {
       "id": "repo-frontend-p10-076",
       "statement": "A summary row whose species lines carry no count at all shows an empty Number of animals cell rather than a zero.",
       "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/summary/selected-commodities.js:10-13",
-      "quote": "const totalAnimalsText = (lines) => {\n  const counted = lines.filter(hasAnimalCount)\n  return counted.length === 0 ? '' : String(sumOfCounts(counted))\n}",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:30-35; animal-identification/summary/selected-commodities.js:9",
+      "quote": "const countedLines = lines.filter(hasAnimalCount)\n  return countedLines.length === 0\n    ? undefined",
       "confidence": "verbatim",
-      "note": "mechanism: a line counts towards the total only when its stored numberOfAnimalsQuantity is not blank (features/commodities/lines.js:9-10)."
+      "note": "mechanism: a line counts towards the total only when its stored numberOfAnimalsQuantity is not blank (features/commodities/lines.js:11-12); no total renders as an empty cell."
     },
     {
       "id": "repo-frontend-p10-077",
@@ -1544,6 +1544,59 @@
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.js:168-174",
       "quote": "if (Object.keys(errors).length > 0) {\n    return renderRefused(request, h, current, { forms, errors })\n  }",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p10-187",
+      "statement": "When totalling a notification's animal counts, a stored count that is not a number adds nothing to the total rather than failing.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:15-18",
+      "quote": "const countOf = (value) => {\n  const count = Number((value ?? '').toString().trim())\n  return Number.isFinite(count) ? count : 0\n}",
+      "confidence": "verbatim",
+      "note": "mechanism: reads a commodity line's stored numberOfAnimalsQuantity or numberOfPackages for the totals."
+    },
+    {
+      "id": "repo-frontend-p10-188",
+      "statement": "A notification's package total is the sum of the package counts of the lines that carry one, and there is no total when no line carries a package count.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:40-55",
+      "quote": "export const totalPackageCount = (lines) => {\n  const countedLines = lines.filter(hasPackageCount)\n  return countedLines.length === 0\n    ? undefined\n    : countedLines.reduce((total, line) => total + packageCountOf(line), 0)\n}",
+      "confidence": "verbatim",
+      "note": "mechanism: totals the stored numberOfPackages across commodity lines. Neither detail page shows it; it is read by views outside this part."
+    },
+    {
+      "id": "repo-frontend-p10-189",
+      "statement": "Every commodity line whose commodity code is one that is identified animal by animal must carry a number of animals before the identification work counts as ready.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:57-62",
+      "quote": "export const everyIdentifyingLineHasAnimalCount = (answers, evaluation) =>\n  linesOf(answers, evaluation)\n    .filter(({ entry }) =>\n      identifiedCommodityCodes().includes(entry.commodityCode)\n    )\n    .every(hasAnimalCount)",
+      "confidence": "inferred",
+      "note": "mechanism: checks the stored numberOfAnimalsQuantity of every identified commodity line. Inferred: what reads this check (the journey flow or an obligation) sits outside this part, so 'before the identification work counts as ready' is read from its name."
+    },
+    {
+      "id": "repo-frontend-p10-190",
+      "statement": "A count-drop error is shown against that species' number of animals field as well as in the error summary.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/consignment-details.controller.js:163-179",
+      "quote": "const countDropErrors = Object.fromEntries(\n      issues.map((issue) => [issue.field, issue.text])\n    )",
+      "confidence": "verbatim",
+      "note": "The summary link goes to the identification card (p10-057); the inline message sits on the field (validation/count-drop.js:25, field: animalsField(index))."
+    },
+    {
+      "id": "repo-frontend-p10-191",
+      "statement": "Posting the identification details page when the notification holds no commodity line also moves the user on to the next page in the journey, without saving anything.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.js:131-142",
+      "quote": "const post = async (request, h) => {\n  const current = await state.get(request, h)\n  const { answers, evaluation, scope } = current\n  const onwards = await noCommodityLineTarget(",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p10-192",
+      "statement": "A line already at its cap is left out of the forms a submission reads, so values posted for it are neither validated nor saved.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/form/forms.js:69-80",
+      "quote": ".filter(({ index }) => !capByLineAtCap.has(index))",
+      "confidence": "verbatim",
+      "note": "mechanism: chooses which commodity lines' posted identifier fields to read."
     }
   ]
 }

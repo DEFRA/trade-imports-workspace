@@ -1509,6 +1509,7 @@ const COVERAGE_SCHEMA = {
           theme: { type: 'string' },
           branch: { type: 'string' },
           workarea: { type: 'string' },
+          closed: { type: ['string', 'null'] },
           touches: STRINGS,
           requirements: STRINGS,
           pickUp: STRINGS
@@ -1540,11 +1541,13 @@ const COVERAGE_SCHEMA = {
           branch: { type: 'string' },
           workarea: { type: 'string' },
           backlog: { type: 'string' },
+          closed: { type: ['string', 'null'] },
           requirements: STRINGS,
           pickUp: STRINGS,
           changed: STRINGS,
           noLongerToBuild: STRINGS,
           nowInPlace: STRINGS,
+          released: STRINGS,
           fingerprintsNow: { type: 'object', additionalProperties: { type: 'string' } }
         },
         additionalProperties: false
@@ -1916,12 +1919,20 @@ const DRAFT_SCHEMA = {
   additionalProperties: false
 }
 
-const splitOffList = SPLIT_OFF.map(
+const OPEN_SPLIT_OFF = SPLIT_OFF.filter((theme) => !theme.closed)
+const CLOSED_SPLIT_OFF = SPLIT_OFF.filter((theme) => theme.closed)
+
+const splitOffList = OPEN_SPLIT_OFF.map(
   (theme) =>
     `- ${theme.theme}, on ${theme.branch}: touches ${(theme.touches ?? []).join(', ') || 'the code its pointer names'}; holds ${[...(theme.requirements ?? []), ...(theme.pickUp ?? [])].join(', ') || 'no requirement'}`
 ).join('\n')
 
-const draftSplitOffNote = SPLIT_OFF.length
+const closedSplitOffList = CLOSED_SPLIT_OFF.map(
+  (theme) =>
+    `- ${theme.theme}, merged from ${theme.branch} and closed on ${theme.closed}: touches ${(theme.touches ?? []).join(', ') || 'the code its pointer names'}`
+).join('\n')
+
+const openSplitOffDraftNote = OPEN_SPLIT_OFF.length
   ? `
 THEMES SPLIT OFF EARLY. These left backlog.json and build on their own branches:
 ${splitOffList}
@@ -1930,6 +1941,16 @@ A requirement in toBuild whose code falls in one of their touches is that branch
 and list it in rows.json's "splitOff" as { "requirement", "theme", "why" }, as the brief's "Themes split off early"
 section says.`
   : ''
+
+const closedSplitOffNote = CLOSED_SPLIT_OFF.length
+  ? `
+THEMES CLOSED. These were split off early and their branches have merged, so they take no new work:
+${closedSplitOffList}
+A requirement in toBuild whose code falls in one of their touches gets a row here like any other, in a theme in
+"themes". Never list it in "splitOff" or hand it to a closed theme.`
+  : ''
+
+const draftSplitOffNote = `${openSplitOffDraftNote}${closedSplitOffNote}`
 
 const draftPrompt = (area) => `You are a ROW DRAFT step of the DISTIL workflow for the workarea ${WORKAREA}: area ${area.id}, ${area.title}.
 You draft the backlog rows for this area's requirements, and the code each one touches. One combiner joins every
@@ -1981,7 +2002,7 @@ row comes back to you as a problem to put right, and the run stops if it is stil
   return round === 1 ? `${BACKLOG_ABS} does not exist yet.` : `${BACKLOG_ABS} is the first pass from this run. Rewrite any row in it.`
 }
 
-const combineSplitOffNote = SPLIT_OFF.length
+const openSplitOffCombineNote = OPEN_SPLIT_OFF.length
   ? `
 THEMES SPLIT OFF EARLY. These left backlog.json and build on their own branches:
 ${splitOffList}
@@ -1992,6 +2013,18 @@ split-off theme's touches (each draft's "splitOff" lists the ones its drafter fo
 that pointer's "pickUp", and the report hands it to that branch. The workflow compares every pointer before and after
 you.`
   : ''
+
+const closedSplitOffCombineNote = CLOSED_SPLIT_OFF.length
+  ? `
+THEMES CLOSED. These were split off early and their branches have merged, so they take no new work:
+${closedSplitOffList}
+Carry each closed pointer over exactly as it is, "pickUp" included: never add to its "pickUp". Never put a closed theme
+back in "themes", give a row its theme, or reuse the id of a row that moved with it. A new or changed requirement
+whose code falls in a closed theme's touches gets a row here, in a theme in "themes", which may touch that code. So
+does every requirement tim distil coverage lists as released by a closed theme and still to build.`
+  : ''
+
+const combineSplitOffNote = `${openSplitOffCombineNote}${closedSplitOffCombineNote}`
 
 const reconcilerAnswered = (answered) =>
   answered.length
@@ -2036,7 +2069,7 @@ const snapshotFileOf = (tag) => `${WORKAREA_ABS}/distil/backlog-snapshot.${tag}.
 const splitOffPointerProblems = (checked, tag) =>
   (checked.splitOffChanged ?? []).length
     ? [
-        `${checked.splitOffChanged.join(', ')}: a theme split off early lost its pointer in "splitOff", or the pointer changed in a field other than "pickUp". Put each back exactly as it is in ${snapshotFileOf(tag)}, adding only to "pickUp".`
+        `${checked.splitOffChanged.join(', ')}: a theme split off early lost its pointer in "splitOff", or the pointer changed in a field other than "pickUp", or a closed pointer changed at all. Put each back exactly as it is in ${snapshotFileOf(tag)}, adding only to an open pointer's "pickUp".`
       ]
     : []
 
@@ -2362,10 +2395,13 @@ const BACKLOG = {
 // What a re-distil hands each theme split off early, from tim distil coverage:
 // requirements to pick up, ones changed since the split, and ones no longer to
 // build. The report lists them for each split branch.
+// A closed theme's branch has merged, so it is handed nothing.
 const SPLIT_OFF_STANDING = finalCheck.splitOff ?? []
+const OPEN_SPLIT_OFF_STANDING = SPLIT_OFF_STANDING.filter((theme) => !theme.closed)
+const CLOSED_SPLIT_OFF_STANDING = SPLIT_OFF_STANDING.filter((theme) => theme.closed)
 const hasHandover = (theme) =>
   [theme.pickUp, theme.changed, theme.noLongerToBuild].some((list) => (list ?? []).length > 0)
-const SPLIT_OFF_HANDOVER = SPLIT_OFF_STANDING.filter(hasHandover)
+const SPLIT_OFF_HANDOVER = OPEN_SPLIT_OFF_STANDING.filter(hasHandover)
 
 // ---------------------------------------------------------------------------
 // Report: drafted to REPORT.md from the files on disk, and returned as text.
@@ -2411,9 +2447,18 @@ const describeHandover = (theme) =>
     `  no longer to build: ${(theme.noLongerToBuild ?? []).join(', ') || 'none'}`
   ].join('\n')
 
-const splitOffReportNote = SPLIT_OFF_STANDING.length
+const closedReportNote = CLOSED_SPLIT_OFF_STANDING.length
   ? `
-THEMES SPLIT OFF EARLY: ${SPLIT_OFF_STANDING.map((theme) => `${theme.theme} (${theme.branch})`).join(', ')}. Their rows live only on
+THEMES CLOSED: ${CLOSED_SPLIT_OFF_STANDING.map((theme) => `${theme.theme} (merged from ${theme.branch} on ${theme.closed})`).join(', ')}. They take no new
+work: never list them under "For the split branches". Any new or changed requirement in their code has a row in this
+backlog, like any other.${CLOSED_SPLIT_OFF_STANDING.filter((theme) => (theme.released ?? []).length)
+      .map((theme) => ` ${theme.theme} no longer holds ${theme.released.join(', ')}: any still to build has a row in this backlog, reported with the rest of its work, never as work for a branch.`)
+      .join('')}`
+  : ''
+
+const openReportNote = OPEN_SPLIT_OFF_STANDING.length
+  ? `
+THEMES SPLIT OFF EARLY: ${OPEN_SPLIT_OFF_STANDING.map((theme) => `${theme.theme} (${theme.branch})`).join(', ')}. Their rows live only on
 their own branches, so none of this run's changes reached them.${
       SPLIT_OFF_HANDOVER.length
         ? ` Write the "For the split branches" section, as REPORT.md says, with
@@ -2422,6 +2467,8 @@ ${SPLIT_OFF_HANDOVER.map(describeHandover).join('\n')}`
         : ' Nothing this run adopted or changed falls to them: leave the "For the split branches" section out.'
     }`
   : ''
+
+const splitOffReportNote = `${openReportNote}${closedReportNote}`
 
 const usageById = Object.fromEntries(SOURCE_USAGE.map((usage) => [usage.id, usage]))
 const sourceCountsTable = SOURCE_COUNTS.map((source) => {

@@ -2,6 +2,43 @@
   "area": "plants-set-docs",
   "rows": [
     {
+      "title": "The high-risk plants consignment contact page's return controls name the Overview",
+      "detail": "A return control names the page it opens. That page is headed Overview, and every other page in the plants and live animals journeys names it that way. The consignment contact page is the one plants page where the internal name Hub reaches the screen, in both its save-and-return control and its cancel link. Renaming both to name the Overview makes the page read like every other page the overview links to, and the guide to the set's features stops recording this page as an exception.",
+      "acceptanceCriteria": [
+        "The consignment contact page ends with \"Save and continue\" and \"Save and return to overview\" side by side, and \"Cancel and return to overview\" on its own line below them (repo:plantsfrontend src/server/app/sets/high-risk-plants/docs/features.md:100, 109)",
+        "Choosing an address on the consignment contact page and selecting \"Save and return to overview\" saves the address and opens the Overview (repo:plantsfrontend src/server/app/sets/high-risk-plants/docs/features.md:100)",
+        "Selecting \"Save and return to overview\" on the consignment contact page with no address chosen opens the Overview with the contact task not yet started (repo:plantsfrontend src/server/app/sets/high-risk-plants/docs/features.md:100)",
+        "Choosing a different address on the consignment contact page and selecting \"Cancel and return to overview\" opens the Overview with the notification keeping the contact address it held before (repo:plantsfrontend src/server/app/sets/high-risk-plants/docs/features.md:100)",
+        "The guide to the set's features says every page the overview links to reads \"Save and return to overview\" and \"Cancel and return to overview\" (repo:plantsfrontend src/server/app/sets/high-risk-plants/docs/features.md:100, 109)"
+      ],
+      "requirements": ["req-2486"],
+      "sources": [
+        { "source": "repo:plantsfrontend", "ref": "src/server/app/sets/high-risk-plants/docs/features.md:100, 104, 109" },
+        { "source": "repo:plantsfrontend", "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/consignment-contact-select/copy/copy.en.js:9-10" }
+      ],
+      "repos": ["plantsfrontend", "tests"],
+      "kind": "fix",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": [
+        "One slice, nothing to combine: one page's two return controls, its own browser spec and the end-to-end contact spec. Claims behind it: repo-plantsfrontend-p18-077, -078, -079.",
+        "New row. This requirement was not in the consignment-parties pointer's pickUp, and that theme closed on 30 November, so the row belongs to a theme still in themes (the brief's closed-theme rule). The page folder consignment-contact-select is touched by no open theme, so the combiner may place it in recorded-decisions-plants, which already owns the set's guides, or a theme of its choosing.",
+        "Code today: the page's own copy pair holds saveAndReturnToHub and cancelAndReturnToHub, reading the Hub wording in English and \"Cadw a dychwelyd i'r hwb\" / \"Canslo a dychwelyd i'r hwb\" in Welsh. The Welsh moves to the machine-draft wording the other overview-linked plants pages already use for the same two controls, inventing none; no criterion asserts Welsh text, because the Welsh is an unreviewed machine draft.",
+        "Tests that hold the old wording and change with it: the page's copy.test.js and consignment-contact-select.fit.spec.js in plantsfrontend, and tests/plants/e2e/features/contact.spec.ts in the tests repo.",
+        "The Behaviour Spec page openspec/specs/plants/journey-pages/consignment-contact-select/spec.md quotes the Hub wording in its description and scenarios; the frontend-change sync brings it in step in this workspace on the same branch name.",
+        "Shares docs/features.md with the row that brings the set's guides in step (existing inc-278): this row rewrites only the sentence recording the consignment contact page as the exception, as the rule that a guide changes with the behaviour it describes asks. Build this row first, so inc-278 reads the page as served."
+      ],
+      "touches": [
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/consignment-contact-select",
+        "tests:tests/plants/e2e/features/contact.spec.ts"
+      ],
+      "shared": [
+        "plantsfrontend:src/server/app/sets/high-risk-plants/docs/features.md"
+      ],
+      "existingRow": null
+    },
+    {
       "title": "The high-risk plants set's guides describe the journey the service serves",
       "detail": "The set's own record of documentation drift treats a document stating something the service does not do as a defect, because a second, false specification gets read as though it were current. The served-surface reference, the guide to the set's features, the guide to the journey's flow and the table of each page's copy state all describe the journey as it stood before this work: the dashboard and the picker, how a page ends and what the view header carries, the sections, task rows, Back rules and caption map, and each page's copy state. Bringing each one to what the service does, and writing into the set's documentation that a guide changes in the same increment as the behaviour it describes, puts the drift right and stops it returning.",
       "acceptanceCriteria": [
@@ -25,11 +62,11 @@
       "gate": null,
       "openQuestions": [],
       "notes": [
-        "One slice: the four guides describe one journey and a reader checks them together, so correcting them apart would repeat the same walk of the journey four times. Claims behind it: repo-plantsfrontend-p18-001, -002, -006, -075, -090, -108, -116, -125, -155, -189.",
-        "Already sits in inc-278, which absorbed inc-279 on the last combine review; the combiner keeps inc-278 and its theme recorded-decisions-plants. inc-278 also carries req-2482 from the plants specification area, whose criteria this draft leaves untouched.",
-        "The guides read the overview, page order, pickers and view header as the split-off overview-and-review, consignment-parties and manage-notifications branches leave them, so the row builds once those land, as inc-278 already depends.",
-        "The set's testing guide is left alone: it is the split-off test-hygiene branch's to change.",
-        "The consignment contact page's return-control wording, which the features guide records as that page's exception, changes with the page on the split-off consignment-parties branch, which already holds that requirement in its pickUp.",
+        "One slice: the four guides describe one journey and a reader checks them together, so correcting them apart would repeat the same walk of the journey four times. Claims behind it: repo-plantsfrontend-p18-001, -002, -006, -075, -090, -108, -116, -125, -189, p19-007.",
+        "Already sits in inc-278, which absorbed inc-279 on an earlier combine review; the combiner keeps inc-278 and its theme recorded-decisions-plants. inc-278 also carries req-2482 from the plants specification area, whose criteria this draft leaves untouched.",
+        "The guides read the overview, page order, pickers and view header as the overview-and-review, consignment-parties and manage-notifications themes left them; those themes have now merged and closed, so inc-278's existing dependencies are already met.",
+        "The consignment contact page's return-control wording, which the features guide records as that page's exception, changes with the page in this area's other draft row, which rewrites that one sentence; inc-278 builds after it and reads the page as served.",
+        "The set's testing guide is left alone: the test-hygiene theme changed it and has closed, and no requirement here changes the runs it names.",
         "The drift this programme does not change (finished entries, the entry-guard entry, the registration-module and empty-folder wording, the guides that disagree about flow-only keys and captioned sections) is out of scope and gets no criterion here."
       ],
       "touches": [

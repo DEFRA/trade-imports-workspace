@@ -106,15 +106,14 @@
     },
     {
       "id": "req-2394",
-      "statement": "Evaluating the obligation model is pure: answers and fulfilments go in, and derived views and cleaned fulfilment come out, with applicability evaluated, scope converged and fulfilment that is unknown or out of scope purged. Read-only queries over evaluated state are served by one module of their own rather than by the evaluator.",
-      "why": "A pure evaluation can be run as often as a request needs it, and keeping the read-only queries apart stops a caller reaching into the evaluator for a view.",
+      "statement": "Evaluating the obligation model is pure: answers and fulfilments go in, and derived views and cleaned fulfilment come out, with an index built for the configured manifest, applicability evaluated, scope converged and fulfilment that is unknown or out of scope purged.",
+      "why": "A pure evaluation can be run as often as a request needs it, with no hidden state carried between runs.",
       "claims": [
-        "repo-frontend-p19-059",
-        "repo-frontend-p19-059-m1"
+        "repo-frontend-p19-059"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-059, with the separate query module recorded at repo-frontend-p19-059-m1.",
+      "deltaNote": "Met by repo-frontend-p19-059: the platform's record states the evaluation is pure and what goes in and comes out.",
       "conflicts": []
     },
     {
@@ -123,29 +122,27 @@
       "why": "Naming both limits keeps a reader from expecting the model to be serialisable configuration or a write to be atomic across projections.",
       "claims": [
         "repo-frontend-p19-041",
-        "repo-frontend-p19-045",
-        "repo-frontend-p19-050-m1"
+        "repo-frontend-p19-045"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-041 and repo-frontend-p19-045, with the scope helpers that attach the dependency metadata at repo-frontend-p19-050-m1.",
+      "deltaNote": "Met by repo-frontend-p19-041, which records the applicability rules as code with helper metadata making their dependencies inspectable, and repo-frontend-p19-045, which records the non-transactional persistence.",
       "conflicts": []
     },
     {
       "id": "req-2396",
-      "statement": "A journey owns one page order, the order the overview lists its tasks in, and its task rows, and the platform only consumes that topology. One injection seam takes the journey's sections, task rows, row status, the Import Notification Service's type question address, the flow-only keys, the entry-guard target, the layout and the section captions; the set's gateway passes them, the route barrel only re-exporting it; the composition root calls the seam once while registering routes; its accessors fail when callable policy has not been configured; and adding an entry to an existing sections or task-rows array needs no further registration while a new feature still registers its controller and bindings in the journey barrels.",
+      "statement": "A journey owns one page order, the order the overview lists its tasks in, and its task rows, and the platform only consumes that topology. One injection seam takes the journey's sections, task rows, row status, the Import Notification Service's type question address, the flow-only keys, the entry-guard target, the layout and the section captions; the set's gateway passes them; the composition root calls the seam once while registering routes; its accessors fail when callable policy has not been configured; and adding an entry to an existing sections or task-rows array needs no further registration while a new feature still registers its controller and bindings in the journey barrels.",
       "why": "One seam taking the whole policy keeps the platform free of journey knowledge, and failing accessors turn a missed registration into an immediate error rather than a silent empty journey.",
       "claims": [
         "repo-frontend-p19-012",
         "repo-frontend-p19-013",
         "repo-frontend-p19-076",
         "repo-frontend-p19-147",
-        "repo-frontend-p19-147-m1",
         "repo-frontend-p19-148"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-013 and repo-frontend-p19-147: the platform's and the journey's own records state the seam and what the gateway passes it, and repo-frontend-p19-147-m1 names the gateway the barrel re-exports.",
+      "deltaNote": "Met by repo-frontend-p19-013 and repo-frontend-p19-147: the platform's and the journey's own records state the seam and what the gateway passes it, with repo-frontend-p19-148 recording what needs no further registration.",
       "conflicts": []
     },
     {
@@ -251,8 +248,8 @@
         "repo-frontend-p19-030",
         "repo-frontend-p19-031",
         "repo-frontend-p19-032",
+        "repo-frontend-p19-032-m1",
         "repo-frontend-p19-033",
-        "repo-frontend-p19-033-m1",
         "repo-frontend-p19-034",
         "repo-frontend-p19-035",
         "repo-frontend-p19-036",
@@ -261,13 +258,13 @@
         "repo-frontend-p19-039",
         "repo-frontend-p19-040",
         "repo-frontend-p19-129-m1",
-        "repo-frontend-p19-129-m2",
+        "repo-frontend-p19-130-m1",
         "repo-frontend-p19-131-m1",
         "repo-frontend-p19-134-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-030 to repo-frontend-p19-040: the platform's flow and gates record states the trail, its operations and its checks.",
+      "deltaNote": "Met by repo-frontend-p19-030 to repo-frontend-p19-040: the platform's flow and gates record states the trail, its operations and its checks, with the push on Save and continue at repo-frontend-p19-032-m1 and the check your answers link at repo-frontend-p19-130-m1.",
       "conflicts": []
     },
     {
@@ -296,36 +293,38 @@
     },
     {
       "id": "req-2405",
-      "statement": "The journey's entry guard owns the redirect policy before any handler runs. It admits a request only when the journey carries an answer the trader entered, with system-populated obligations and flow-only keys never counting as a trader's answer, and sends a journey with none to its origin page, as it does a request for the overview, the review, the declaration or the confirmation, logging each redirect once with the journey and the requested path. A journey it sends to the origin page carries no places, so that page's Back is the dashboard until an answer is entered, and the request goes on to the first question like any other start. A notification is created by the dashboard's create post or by the set's start address, which the Import Notification Service's type question opens, through one helper that redirects to the origin page with the dashboard or that service as the first place; the start address sits outside the notification paths so the guard never sees it, and the origin page is the journey entry. The origin page and its children and the amend, cancel-amend, copy and delete actions are exempt from the guard so there is no redirect loop, and an exempt path answers a notification that cannot be found the same way the guard does: the service's standard page not found, on every page including the review, before any page runs, and never a redirect to the origin page or the notification list.",
-      "why": "A guard that admits only a journey a trader has begun keeps an empty notification out of the middle of the journey, and answering a missing notification with the standard page not found keeps the service from telling a stranger which notifications exist.",
+      "statement": "The journey's entry guard owns the redirect policy before any handler runs. It admits a request only when the journey carries an answer the trader entered, with system-populated obligations and flow-only keys never counting as a trader's answer, and sends a journey with none to its origin page, as it does a request for the overview, the review, the declaration or the confirmation, logging each redirect once with the journey and the requested path. A journey it sends to the origin page carries no places, so that page's Back is the dashboard until an answer is entered, and the request goes on to the first question like any other start. A notification is created by the dashboard's create post or by the set's start address, which the Import Notification Service's type question opens, through one helper that redirects to the origin page with the dashboard or that service as the first place; the start address sits outside the notification paths so the guard never sees it, and the origin page is the journey entry. A notification that cannot be found at all is answered by the guard with the service's standard page not found, on every page including the review, before any page runs, and is never sent to the origin page or the notification list. The origin page and its children and the amend, cancel-amend, copy and delete actions are exempt from the guard so there is no redirect loop. An exempt path's own page answers a notification reference it cannot find the same way as a rule: of the exempt actions, cancel-amend and delete answer it with the same standard page not found, while the amend page and the copy post open the notification list instead.",
+      "why": "A guard that admits only a journey a trader has begun keeps an empty notification out of the middle of the journey, and answering a missing notification with the standard page not found keeps the service from telling a stranger which notifications exist; the amend page and the copy post land on the notification list, which names nothing about the reference asked for.",
       "claims": [
         "repo-frontend-p19-137",
         "repo-frontend-p19-138",
         "repo-frontend-p19-139",
         "repo-frontend-p19-140",
-        "repo-frontend-p19-141",
-        "repo-frontend-p19-142"
+        "repo-frontend-p19-142",
+        "repo-frontend-p19-467",
+        "repo-frontend-p19-468",
+        "repo-frontend-p19-469"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-139 and repo-frontend-p19-140, with the exemptions at repo-frontend-p19-141.",
+      "deltaNote": "Met by repo-frontend-p19-139 and repo-frontend-p19-140, with the exemptions at repo-frontend-p19-467 and how each exempt action answers a reference it cannot find at repo-frontend-p19-468 and repo-frontend-p19-469.",
       "conflicts": []
     },
     {
       "id": "req-2406",
-      "statement": "The live-animals journey has seven ordered flow sections, each an overview group, which together are the journey's one page order. Its consignment-parties section holds the county parish holding number page, then the permanent address page, then consignment addresses: the permanent address page is a sub-page that goes on from the page that opens it to consignment addresses, the county parish holding number page goes on to consignment addresses however it was reached, and consignment addresses goes on to the review page. That section keeps a stable identifier the journey specification and the design share while its caption and group heading read Addresses. Four keys are kept in the session's flow-only store rather than as canonical fulfilment and are never sent to the backend: the declaration, the commodity search rows, the values an add-transporter form keeps after a refused save held per transporter type, and the name of a transporter a save has just added, read once by the transporter list for its banner. The transport section lists one transporter step, the transporter list, and the pages that add a transporter are detours off that list belonging to no section.",
+      "statement": "The live-animals journey has seven ordered flow sections, each an overview group, which together are the journey's one page order. Its consignment-parties section holds the county parish holding number page, then the permanent address page, then consignment addresses: each of those sub-pages goes on to consignment addresses, the county parish holding number page however it was reached, and consignment addresses goes on to the review page. That section keeps a stable identifier the journey specification and the design share while its caption and group heading read Addresses. Four keys are kept in the session's flow-only store rather than as canonical fulfilment and are never sent to the backend: the declaration, the commodity search rows, the values an add-transporter form keeps after a refused save held per transporter type, and the name of a transporter a save has just added, read once by the transporter list for its banner. The transport section lists one transporter step, the transporter list, and the pages that add a transporter are detours off that list belonging to no section.",
       "why": "Naming which values are flow-only keeps working state out of the notification the backend stores, and recording the sections' order is what makes the page order reviewable.",
       "claims": [
         "repo-frontend-p19-441",
         "repo-frontend-p19-442",
-        "repo-frontend-p19-136-m1",
+        "repo-frontend-p19-133",
         "repo-frontend-p19-107",
         "repo-frontend-p19-108",
         "repo-frontend-p19-109"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-441 and repo-frontend-p19-108: the journey records the seven sections and the four flow-only keys, with the consignment-parties order at repo-frontend-p19-442 and repo-frontend-p19-136-m1.",
+      "deltaNote": "Met by repo-frontend-p19-441 and repo-frontend-p19-108: the journey records the seven sections and the four flow-only keys, with the consignment-parties order at repo-frontend-p19-442 and the county parish holding number page's onward step at repo-frontend-p19-133.",
       "conflicts": []
     },
     {
@@ -348,22 +347,22 @@
     },
     {
       "id": "req-2408",
-      "statement": "A journey page renders the name of the section of the notification it belongs to immediately above its heading, taken from a map that files every page under its section and names those sections in the journey's own copy bundles, with one entry per section listing its pages rather than a string per page, so one name serves every page in a section and names where a page sits rather than repeating the page's own words. The shared page context resolves the section name for the page the controller passes and hands it to the view as the caption, and each page template calls the shared caption macro immediately above its heading. The caption is passed the size matching its heading with nothing between the two, because its bottom margin collapses from the tablet breakpoint and it reads as a caption only directly above the heading. A page left out of the map renders no caption, and a unit test lists those pages so a new page cannot be added without a decision either way: the overview, check your answers, declaration and confirmation open straight into their heading, delete notification and cancel amend are interruptions rather than steps in a section, and the address pickers take their caption from the addresses feature. The caption sections a reader sees are finer than the hub's groups and are not derived from them, keeping animal identification with the other consignment questions and separating arrival, transit and adding a transporter; commodity details, holding the selected commodities table and the quantities, sits under its own section for the description of the goods, while the section captioned for commodity details holds the additional details page. A journey that names no sections renders no caption on its pages.",
+      "statement": "A journey page renders the name of the section of the notification it belongs to immediately above its heading, taken from a map that files every page under its section and names those sections in the journey's own copy bundles, with one entry per section listing its pages rather than a string per page, so one name serves every page in a section and names where a page sits rather than repeating the page's own words. The caption is passed the size matching its heading with nothing between the two, because its bottom margin collapses from the tablet breakpoint and it reads as a caption only directly above the heading. A page left out of the map renders no caption, and a unit test lists those pages so a new page cannot be added without a decision either way: the overview, check your answers, declaration and confirmation open straight into their heading; delete notification, cancel amend and the amend confirmation page are interruptions rather than steps in a section; and the address pickers take their caption from the addresses feature. The caption sections a reader sees are finer than the hub's groups and are not derived from them, keeping animal identification with the other consignment questions and separating arrival, transit and adding a transporter; commodity details, holding the selected commodities table and the quantities, sits under its own section for the description of the goods, while the section captioned for commodity details holds the additional details page. A journey that names no sections renders no caption on its pages.",
       "why": "A caption that names the part of the notification a page belongs to orients a trader who arrived from the hub, and listing the deliberately uncaptioned pages in a test stops a new page getting one by accident.",
       "claims": [
         "repo-frontend-p19-014",
         "repo-frontend-p19-149",
-        "repo-frontend-p19-149-m1",
         "repo-frontend-p19-150",
         "repo-frontend-p19-151",
         "repo-frontend-p19-152",
         "repo-frontend-p19-153",
         "repo-frontend-p19-154",
-        "repo-frontend-p19-444"
+        "repo-frontend-p19-470",
+        "repo-frontend-p19-471"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-149 and repo-frontend-p19-153, with how the caption reaches the template at repo-frontend-p19-149-m1 and the uncaptioned pages at repo-frontend-p19-444.",
+      "deltaNote": "Met by repo-frontend-p19-149 and repo-frontend-p19-153, with the deliberately uncaptioned pages at repo-frontend-p19-470 and repo-frontend-p19-471, the amend confirmation page among the interruptions.",
       "conflicts": []
     },
     {
@@ -415,18 +414,17 @@
     },
     {
       "id": "req-2412",
-      "statement": "The live-animals set has a script that runs only its own tests, while the whole-application script covers composition, the bridge, the conventions and full-suite coverage, and its browser specs run under two named scripts, the features project needing its own port and the journeys project not. A coverage test checks the manifest's identity, dependency and group invariants. The allow-list test checks each commodity allow-list against the set's own reference service, each list's block iterating its own entries and checking that a control value on no list leaves the obligation out of scope, while the package-count check iterates every code the captured catalogue serves and asserts the exact served codes the list leaves out, so a code new to the capture fails there; one anti-drift block pins every list's exact contents against an expected map, and changing a list on purpose means editing the rules and its expected list in the same change.",
+      "statement": "The live-animals set has a script that runs only its own tests, while the whole-application script covers composition, the bridge, the conventions and full-suite coverage. A coverage test checks the manifest's identity, dependency and group invariants. The allow-list test checks each commodity allow-list against the set's own reference service, each list's block iterating its own entries and checking that a control value on no list leaves the obligation out of scope, while the package-count check iterates every code the captured catalogue serves and asserts the exact served codes the list leaves out, so a code new to the capture fails there; one anti-drift block pins every list's exact contents against an expected map, and changing a list on purpose means editing the rules and its expected list in the same change.",
       "why": "Pinning each allow-list's contents against the served catalogue is what turns a silent change of commodity scope into a failing test.",
       "claims": [
         "repo-frontend-p19-062",
-        "repo-frontend-p19-062-m1",
         "repo-frontend-p19-086",
         "repo-frontend-p19-086-m1",
         "repo-frontend-p19-087"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-086 and repo-frontend-p19-087, with the set's scripts at repo-frontend-p19-062 and repo-frontend-p19-062-m1.",
+      "deltaNote": "Met by repo-frontend-p19-086 and repo-frontend-p19-087, with the set's scripts at repo-frontend-p19-062 and the coverage test at repo-frontend-p19-086-m1.",
       "conflicts": []
     },
     {
@@ -553,7 +551,7 @@
     },
     {
       "id": "req-2421",
-      "statement": "Every task on the overview is a link from the moment the notification exists, so a trader can work in any order, and a task that does not apply to the consignment is left off the list rather than shown shut: the identification task appears for any consignment holding a chosen commodity line and reads Not applicable only when the notification holds none, carrying its own applicability test, the same one its page uses, because its facet is always in scope. Commodity details comes first in the second section, then identification, then additional details, matching the page order Save and continue follows, and with no commodity chosen commodity details is still a link, its page asking the commodity question rather than drawing an empty table; a task opened from the overview goes on to the next page that applies when saved. Only the consignment addresses row carries a hint, and a row with no hint has no hint slot at all, because the task list component draws an empty hint element for undefined hint text. The commodity totals show from the first visit, reading zero, the commodities block, the task list and each numbered section are regions named by their heading and each total box is a region of its own named by its own copy so a screen reader can list and jump between them, and each total box shows its label as a heading apart from the region's name. Each hub group renders a task list of its own, whose component stamps the group's identifier on the status of every item in it.",
+      "statement": "Every task on the overview is a link from the moment the notification exists, so a trader can work in any order, and a task that does not apply to the consignment is left off the list rather than shown shut: the identification task appears for any consignment holding a chosen commodity line and reads Not applicable only when the notification holds none, carrying its own applicability test, the same one its page uses, because its facet is always in scope. Commodity details comes first in the second section, then identification, then additional details, matching the page order Save and continue follows, and with no commodity chosen commodity details is still a link, its page asking the commodity question rather than drawing an empty table; a task opened from the overview goes on to the next page that applies when saved. Only the consignment addresses row carries a hint, and a row with no hint has no hint slot at all, because the task list component draws an empty hint element for undefined hint text. The animals total is the sum of the commodity lines' numbers of animals, so it always shows a figure: zero before any commodity line has been added, and zero once lines exist with none of them given a number of animals. The packages total shows a figure the same way, except that once the notification has at least one commodity line and none of them holds a number of packages, it shows no figure at all. The commodities block, the task list and each numbered section are regions named by their heading and each total box is a region of its own named by its own copy so a screen reader can list and jump between them, and each total box shows its label as a heading apart from the region's name. Each hub group renders a task list of its own, whose component stamps the group's identifier on the status of every item in it.",
       "why": "Leaving an inapplicable task off, rather than showing it shut, keeps the hub to the work the consignment actually needs, and naming the blocks as regions lets a screen-reader user move between them.",
       "claims": [
         "repo-frontend-p19-163",
@@ -563,7 +561,8 @@
         "repo-frontend-p19-167",
         "repo-frontend-p19-168",
         "repo-frontend-p19-169",
-        "repo-frontend-p19-170",
+        "repo-frontend-p19-472",
+        "repo-frontend-p19-473",
         "repo-frontend-p19-171",
         "repo-frontend-p19-172",
         "repo-frontend-p19-173",
@@ -573,7 +572,7 @@
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-163 to repo-frontend-p19-175; ruling-sam-2026-11-17-p1-016 keeps the row's hint, which repo-frontend-p19-168 already records as the only one.",
+      "deltaNote": "Met by repo-frontend-p19-163 to repo-frontend-p19-175, with the two totals at repo-frontend-p19-472 and repo-frontend-p19-473; ruling-sam-2026-11-17-p1-016 keeps the row's hint, which repo-frontend-p19-168 already records as the only one.",
       "conflicts": []
     },
     {
@@ -1427,37 +1426,34 @@
     },
     {
       "id": "req-2473",
-      "statement": "The animals frontend's pre-commit hook is cheap, running the staged-file formatter and lint auto-fix on the staged files only, with no build and no tests, so a fix lands in the commit that caused it, while the pre-push hook is the full gate, running the format check, lint and the unit suite, which builds the frontend first. The slow half of the gate sits on the push rather than the commit because the suite is thousands of tests with coverage on top of a production build, mostly fixed startup cost that does not shrink for a small change, and charging that to every commit is what teaches people to skip the hooks, which skips the cheap format and lint checks as well, while a push is the first point the work affects anyone else. Installing dependencies installs both hooks. The whole gate, or just its fast half, can be run by hand at any time, and when the workspace's quality gate has already run the format check, lint and the suite for the exact commit and left a marker naming the verified revision, the pre-push hook skips rather than repeating it, while without that workspace the full gate always runs locally; the workspace gate runs its cheap checks before the build, so a formatting slip fails in seconds instead of after a full suite. The SonarCloud analysis the gate uploads is set up in the repo's own Sonar project properties file.",
+      "statement": "The animals frontend's pre-commit hook is cheap, running the staged-file formatter and lint auto-fix on the staged files only, with no build and no tests, so a fix lands in the commit that caused it, while the pre-push hook is the full gate, running the format check, lint and the unit suite, which builds the frontend first. The slow half of the gate sits on the push rather than the commit because the suite is thousands of tests with coverage on top of a production build, mostly fixed startup cost that does not shrink for a small change, and charging that to every commit is what teaches people to skip the hooks, which skips the cheap format and lint checks as well, while a push is the first point the work affects anyone else. Installing dependencies installs both hooks. The whole gate, or just its fast half, can be run by hand at any time, and when the workspace's quality gate has already run the format check, lint and the suite for the exact commit and left a marker naming the verified revision, the pre-push hook skips rather than repeating it, while without that workspace the full gate always runs locally; the workspace gate runs its cheap checks before the build, so a formatting slip fails in seconds instead of after a full suite.",
       "why": "A cheap commit and a thorough push is what keeps people using the hooks instead of skipping them, and the shared marker stops the same suite running twice for one revision.",
       "claims": [
         "repo-frontend-p19-429",
         "repo-frontend-p19-430",
+        "repo-frontend-p19-430-m1",
         "repo-frontend-p19-431",
         "repo-frontend-p19-432",
-        "repo-frontend-p19-432-m1",
-        "repo-frontend-p19-432-m2",
-        "repo-frontend-p19-432-m3",
-        "repo-frontend-p19-437-m1"
+        "repo-frontend-p19-432-m1"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-429 to repo-frontend-p19-432 and the three notes beside them, with the SonarCloud set-up at repo-frontend-p19-437-m1.",
+      "deltaNote": "Met by repo-frontend-p19-429 to repo-frontend-p19-432, with the hook install and the by-hand commands at repo-frontend-p19-430-m1 and the workspace gate's ordering at repo-frontend-p19-432-m1.",
       "conflicts": []
     },
     {
       "id": "req-2474",
-      "statement": "The animals frontend builds a development image and a production image from its Dockerfile, each run with the container's port 3000 published on the host's port 3000. The recommended path for local cross-service development is the workspace Docker stack, held in the trade imports workspace repository, which stands the identity stub up alongside the frontend with the right environment wiring and needs no host-file edits, while a standalone run against that stub needs its own environment file naming the sign-in configuration address, client identifier, client secret, service identifier and policy; the full local environment, the database, the file store, Redis, the stubs and every animals service including this one, is that stack, which can also be started built from local source or with this service left out to run natively. The session cookie's same-site setting is fixed at strict in the authentication plugin while the identity state cookie is lax by default and set by its own variable, because the identity callback is a cross-site top-level navigation on which a strict state cookie is not sent, so sign-in fails.",
+      "statement": "The recommended path for local cross-service development of the animals frontend is the workspace Docker stack, held in the trade imports workspace repository, which stands the identity stub up alongside the frontend with the right environment wiring and needs no host-file edits, while a standalone run against that stub needs its own environment file naming the sign-in configuration address, client identifier, client secret, service identifier and policy; the full local environment, the database, the file store, Redis, the stubs and every animals service including this one, is that stack, which can also be started built from local source or with this service left out to run natively. The session cookie's same-site setting is fixed at strict in the authentication plugin while the identity state cookie is lax by default and set by its own variable, because the identity callback is a cross-site top-level navigation on which a strict state cookie is not sent, so sign-in fails.",
       "why": "A strict state cookie silently breaks sign-in, so the reason it is lax has to be recorded beside the setting, and naming the stack as the local path saves each developer wiring the stubs by hand.",
       "claims": [
         "repo-frontend-p19-433",
         "repo-frontend-p19-434",
         "repo-frontend-p19-435",
-        "repo-frontend-p19-435-m1",
         "repo-frontend-p19-466"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "Met by repo-frontend-p19-433 to repo-frontend-p19-435, with the two images at repo-frontend-p19-435-m1 and the workspace that holds the stack at repo-frontend-p19-466.",
+      "deltaNote": "Met by repo-frontend-p19-433 to repo-frontend-p19-435, with the workspace that holds the stack at repo-frontend-p19-466.",
       "conflicts": []
     },
     {

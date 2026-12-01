@@ -194,6 +194,12 @@ backlog and in every other backlog of the programme. That matters because `merge
 row left waiting on an absorbed row would build before the host does. A theme split off early is merged this way in
 its own backlog, which is the only copy of its rows.
 
+When a merged row turns out to wait on something the host does not, such as rows in another theme or a repo the host
+does not touch, take it back out with `tim backlog unmerge <workarea> <id> --title <host's title> --note <why>`, a
+dry run until `--write`. The row builds on its own again with its own criteria and requirements, and the host keeps
+the rest. Then give the row its own waits: `tim backlog set <workarea> <id> --external-depends-on
+<workarea>:<row>,...` for rows in other backlogs, and `--repos` for the repos it needs.
+
 ## A prototype sets look and feel, never structure
 
 A row may change page content, wording, layout, components and question order to match a design prototype. No row

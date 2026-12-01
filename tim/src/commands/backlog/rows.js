@@ -74,6 +74,7 @@ const setOptsSchemaFor = (statuses) =>
       merge: z.array(z.string()).optional(),
       repos: z.string().optional(),
       dependsOn: z.string().optional(),
+      externalDependsOn: z.string().optional(),
       attempt: z.string().optional(),
       rigour: z.string().optional()
     })
@@ -81,7 +82,7 @@ const setOptsSchemaFor = (statuses) =>
       (opts) => Object.values(opts).some((value) => value !== undefined),
       {
         message:
-          'Give at least one of --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --attempt or --rigour.'
+          'Give at least one of --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
       }
     )
 
@@ -170,6 +171,33 @@ const parseDependsOn = (raw) => {
   return ids
 }
 
+const EXTERNAL_WAIT = /^([^\s:]+):([A-Za-z0-9][A-Za-z0-9._-]*)$/
+
+const externalWaitOf = (entry) => {
+  const [, workarea, id] = entry.match(EXTERNAL_WAIT)
+  return { workarea, id }
+}
+
+const parseExternalDependsOn = (raw) => {
+  const entries = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+  const invalid = entries.filter((entry) => !EXTERNAL_WAIT.test(entry))
+  if (invalid.length) {
+    throw new TimError(
+      'USAGE',
+      `--external-depends-on must be workarea:row pairs separated by commas, such as shared/my-programme/themes/other:inc-304. "${invalid.join('", "')}" is not one.`
+    )
+  }
+  const waits = entries.map(externalWaitOf)
+  return [
+    ...new Map(
+      waits.map((wait) => [`${wait.workarea}:${wait.id}`, wait])
+    ).values()
+  ]
+}
+
 const REPO_KEY = /^[a-z][a-z0-9-]*$/
 
 const parseRepos = (raw) => {
@@ -195,6 +223,21 @@ const parseRepos = (raw) => {
 
 const collect = (value, previous = []) => [...previous, value]
 
+const refuseNewProblems = ({ before, after, schema, readWorkareaBacklog }) => {
+  const problemsOf = (candidate) =>
+    checkBacklog(candidate, schema, { readWorkareaBacklog }).problems
+  const existing = new Set(problemsOf(before))
+  const introduced = problemsOf(after).filter(
+    (problem) => !existing.has(problem)
+  )
+  if (introduced.length) {
+    throw new TimError(
+      'LINT',
+      `That change would put the backlog out of shape:\n${introduced.join('\n')}`
+    )
+  }
+}
+
 /**
  * Validate `tim backlog set`'s options before the backlog is read.
  *
@@ -217,6 +260,7 @@ export const parseSetOpts = (opts, statuses, rigours) => {
     merge: opts.merge,
     repos: opts.repos,
     dependsOn: opts.dependsOn,
+    externalDependsOn: opts.externalDependsOn,
     attempt: opts.attempt,
     rigour: opts.rigour
   })
@@ -230,6 +274,10 @@ export const parseSetOpts = (opts, statuses, rigours) => {
         parsed.dependsOn === undefined
           ? undefined
           : parseDependsOn(parsed.dependsOn),
+      externalDependsOn:
+        parsed.externalDependsOn === undefined
+          ? undefined
+          : parseExternalDependsOn(parsed.externalDependsOn),
       attempt:
         parsed.attempt === undefined ? undefined : parseAttempt(parsed.attempt),
       rigour:
@@ -391,6 +439,7 @@ export const register = (backlog, { timVersion }) => {
         '  tim backlog set shared/my-programme inc-004 --repos frontend,plantsfrontend,tests --json\n' +
         '  tim backlog set shared/my-programme inc-009 --depends-on inc-004,inc-007 --json\n' +
         '  tim backlog set shared/my-programme inc-009 --depends-on "" --json\n' +
+        '  tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json\n' +
         '  tim backlog set shared/my-programme inc-004 --attempt \'{"stage":"ladder","reason":"ladder-red","at":"2026-10-30T11:00:00Z","planReviewed":true,"work":{"kind":"wip","branch":"feat/EUDPA-900-x","sha":"abc1234"}}\' --json\n' +
         '  tim backlog set shared/my-programme inc-004 --attempt none --json\n' +
         '  tim backlog set shared/my-programme inc-004 --rigour fast --json\n'
@@ -429,6 +478,10 @@ export const register = (backlog, { timVersion }) => {
       'Replace the rows the increment waits for in this backlog, separated by commas. Give "" for none'
     )
     .option(
+      '--external-depends-on <waits>',
+      'Replace the rows the increment waits for in other backlogs of the programme, as workarea:row pairs separated by commas, such as shared/my-programme/themes/other:inc-304. Each row must be in its own workarea\'s backlog. Give "" for none'
+    )
+    .option(
       '--attempt <json>',
       'How far the last failed attempt got, as JSON with a "stage" of implement, review or ladder, a "reason", an "at", a "planReviewed" and a "work". "none" clears it, and so does recording a --commit'
     )
@@ -447,11 +500,20 @@ export const register = (backlog, { timVersion }) => {
             statusesOf(schema),
             rigoursOf(schema)
           )
+          const backlog = readJsonFile(path)
           const { backlog: updated, changed } = setRowFields({
-            backlog: readJsonFile(path),
+            backlog,
             id,
             changes
           })
+          if (changes.externalDependsOn !== undefined) {
+            refuseNewProblems({
+              before: backlog,
+              after: updated,
+              schema,
+              readWorkareaBacklog: workareaBacklogReader(workspaceRoot)
+            })
+          }
           if (Object.keys(changed).length) writeJsonAtomic(path, updated)
           return { path, id, changed }
         },

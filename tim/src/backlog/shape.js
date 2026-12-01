@@ -508,6 +508,9 @@ export const setRowFields = ({ backlog, id, changes }) => {
   if (changes.dependsOn !== undefined) {
     after.dependsOn = dependenciesFor(before, changes.dependsOn, backlog)
   }
+  if (changes.externalDependsOn !== undefined) {
+    after.externalDependsOn = changes.externalDependsOn
+  }
   if (changes.attempt !== undefined) {
     if (changes.attempt === 'none') delete after.attempt
     else after.attempt = changes.attempt

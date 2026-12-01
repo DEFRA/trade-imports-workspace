@@ -4,6 +4,7 @@ import { addRow } from '../../backlog/add-row.js'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
 import { mergeRows, repointExternalWaits } from '../../backlog/merge-rows.js'
+import { unmergeRow } from '../../backlog/unmerge-row.js'
 import {
   programmeWorkareasOf,
   readIndex,
@@ -119,6 +120,32 @@ const parseAbsorb = (raw) => {
   }
   return ids
 }
+
+const unmergeOptsSchema = z.object({
+  title: z
+    .string({ message: "Give --title: the host row's new title." })
+    .trim()
+    .min(1, "Give --title: the host row's new title."),
+  note: z
+    .string({ message: 'Give --note: why the row comes back out.' })
+    .trim()
+    .min(1, 'Give --note: why the row comes back out.'),
+  write: z.boolean().optional().default(false)
+})
+
+/**
+ * Validate `tim backlog unmerge`'s options before the backlog is read.
+ *
+ * @param {object} opts
+ * @returns {{title: string, note: string, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseUnmergeOpts = (opts) =>
+  parseOptions(unmergeOptsSchema, {
+    title: opts.title,
+    note: opts.note,
+    write: opts.write
+  })
 
 /**
  * Validate `tim backlog merge`'s options before the backlog is read.
@@ -327,6 +354,35 @@ const runMerge = ({ workspaceRoot, args }, opts) => {
   }
 }
 
+const renderUnmerge = (result) =>
+  [
+    `${result.id} is back to build on its own with ${result.rowCriteria} criteria. ${result.host} keeps ${result.hostCriteria}.`,
+    writeLine(result)
+  ].join('\n')
+
+const runUnmerge = ({ workspaceRoot, args }, opts) => {
+  const workarea = normaliseWorkarea(args[0])
+  const path = backlogPathFor(workspaceRoot, workarea)
+  const id = args[1]
+  const options = parseUnmergeOpts(opts)
+  const unmerged = unmergeRow({
+    backlog: readJsonFile(path),
+    id,
+    title: options.title,
+    note: options.note,
+    schema: loadBacklogSchema(workspaceRoot),
+    readWorkareaBacklog: workareaBacklogReader(workspaceRoot)
+  })
+  return {
+    path,
+    id,
+    host: unmerged.host,
+    hostCriteria: unmerged.hostCriteria,
+    rowCriteria: unmerged.rowCriteria,
+    written: writeIf(options.write, path, unmerged.backlog)
+  }
+}
+
 const DRY_RUN = 'A dry run unless given --write'
 
 export const register = (backlog, { timVersion }) => {
@@ -431,6 +487,31 @@ export const register = (backlog, { timVersion }) => {
     )
     .action(
       makeBacklogAction({ run: runMerge, renderText: renderMerge, timVersion })
+    )
+
+  backlog
+    .command('unmerge <workarea> <id>')
+    .description(
+      `Take one merged-into row back out of the host that absorbed it, so it builds on its own again. The row turns todo with its own criteria, requirements and notes. The host loses those, and takes the new title. The host keeps the repos, dependencies, sources and code areas it took, and rows that waited on the row still wait on the host. Refused when the host has landed or the backlog would go out of shape. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog unmerge shared/my-programme inc-009 --title "The origin page" --note "The Back link waits on another theme" --json\n' +
+        '  tim backlog unmerge shared/my-programme inc-009 --title "The origin page" --note "The Back link waits on another theme" --write --json'
+    )
+    .option('--title <text>', "The host row's new title")
+    .option(
+      '--note <text>',
+      "Why the row comes back out, added to both rows' notes"
+    )
+    .option('--write', 'Write the backlog')
+    .action(
+      makeBacklogAction({
+        run: runUnmerge,
+        renderText: renderUnmerge,
+        timVersion
+      })
     )
 
   backlog

@@ -463,3 +463,91 @@ describe('tim backlog merge', () => {
     )
   })
 })
+
+describe('tim backlog unmerge', () => {
+  const writeMergedBacklog = async () => {
+    writeBacklog([
+      row({ acceptanceCriteria: ['The origin page asks the country.'] }),
+      row({ id: 'inc-002', acceptanceCriteria: ['Back returns to the list.'] })
+    ])
+    await runTim([
+      'merge',
+      WORKAREA,
+      'inc-001',
+      '--absorb',
+      'inc-002',
+      '--title',
+      'The origin page and its Back link',
+      '--note',
+      'Both change the origin page.',
+      '--write'
+    ])
+  }
+
+  const unmergeArgs = [
+    'unmerge',
+    WORKAREA,
+    'inc-002',
+    '--title',
+    'The origin page',
+    '--note',
+    'The Back link waits on another theme.'
+  ]
+
+  test('reports what each row keeps, and writes nothing without --write', async () => {
+    await writeMergedBacklog()
+
+    const run = await runTim(unmergeArgs)
+
+    expect([
+      envelopeOf(run).result,
+      readBacklogRows(workspace, WORKAREA).map((entry) => entry.status)
+    ]).toEqual([
+      {
+        path: backlogPathIn(workspace, WORKAREA),
+        id: 'inc-002',
+        host: 'inc-001',
+        hostCriteria: 1,
+        rowCriteria: 1,
+        written: false
+      },
+      ['todo', 'merged-into']
+    ])
+  })
+
+  test('with --write, sets the row back to build with its own criteria', async () => {
+    await writeMergedBacklog()
+
+    await runTim([...unmergeArgs, '--write'])
+
+    expect(
+      readBacklogRows(workspace, WORKAREA).map((entry) => ({
+        status: entry.status,
+        title: entry.title,
+        acceptanceCriteria: entry.acceptanceCriteria
+      }))
+    ).toEqual([
+      {
+        status: 'todo',
+        title: 'The origin page',
+        acceptanceCriteria: ['The origin page asks the country.']
+      },
+      {
+        status: 'todo',
+        title: row({ id: 'inc-002' }).title,
+        acceptanceCriteria: ['Back returns to the list.']
+      }
+    ])
+  })
+
+  test('refuses without --note', async () => {
+    await writeMergedBacklog()
+
+    const run = await runTim(unmergeArgs.slice(0, 5))
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      'Give --note: why the row comes back out.'
+    ])
+  })
+})

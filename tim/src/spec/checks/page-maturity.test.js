@@ -137,6 +137,53 @@ describe('#checkPageMaturityMatchesFrontend', () => {
     ])
   })
 
+  describe('with two sets in one frontend', () => {
+    const ANIMALS_FRONTEND = 'trade-imports-animals-frontend'
+    const pageSource = (maturity) =>
+      `export const originPage = { id: 'origin', maturity: '${maturity}' }\n`
+
+    beforeEach(() => {
+      writePageFile(
+        ANIMALS_FRONTEND,
+        'src/server/app/sets/live-animals/journeys/linear/features/origin/page.js',
+        pageSource('agreed')
+      )
+      writePageFile(
+        ANIMALS_FRONTEND,
+        'src/server/app/sets/germinal-products/journeys/linear/features/origin/page.js',
+        pageSource('detailing')
+      )
+    })
+
+    test('Should match a germinal spec to the germinal page with the same id as a live page', () => {
+      const capability = capabilityAt('germinal-products/journey-pages/origin', [
+        '**Maturity**: detailing'
+      ])
+
+      expect(checked(capability)).toEqual({ findings: [], uncheckedRepos: [] })
+    })
+
+    test('Should report a germinal spec whose Maturity differs from the germinal page', () => {
+      const capability = capabilityAt('germinal-products/journey-pages/origin', [
+        '**Maturity**: agreed'
+      ])
+
+      expect(
+        checked(capability).findings.map(({ message }) => message)
+      ).toEqual([
+        'Maturity is agreed, but page "origin" in trade-imports-animals-frontend/src/server/app/sets/germinal-products/journeys/linear/features/origin/page.js is detailing. They must match.'
+      ])
+    })
+
+    test('Should match a live spec to the live page only', () => {
+      const capability = capabilityAt('live-animals/journey-pages/origin', [
+        '**Maturity**: agreed'
+      ])
+
+      expect(checked(capability)).toEqual({ findings: [], uncheckedRepos: [] })
+    })
+  })
+
   test('Should leave out a page spec whose frontend is not checked out, and report its repo', () => {
     const capability = capabilityAt('ins/journey-pages/address-book', [
       '**Maturity**: exploring'

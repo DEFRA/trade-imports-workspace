@@ -280,7 +280,9 @@ knobs that must use `host.docker.internal`, and the running-E2E recipe.
 
 **Why not the server-side "Agentic Analysis" (Vortex) feature** the `sonar` CLI also offers (`sonar analyze agentic`, or `sonar analyze --staged`'s quality-check half): this DEFRA SonarCloud organization does not have that feature licensed (`403 Vortex Analysis is not available for this organization`) — confirmed by direct testing, not a config problem. The secrets-scanning half of the `sonar` CLI integration above is unaffected and still works. Don't reach for `sonar analyze agentic`/`--staged` expecting a working quality check; use the pre-push hook or run its script manually instead.
 
-**Requires `SONAR_TOKEN`** in the environment (a personal SonarCloud token, works across all these repos) — set alongside the other credentials in `~/.zshrc`. If it isn't set, the hook skips gracefully rather than blocking pushes over a missing local prerequisite; CI's own SonarCloud Scan check is still the authoritative backstop either way. To run the same check manually (e.g. mid-investigation, or on a repo without an open PR yet):
+**Requires `SONAR_TOKEN`** in the environment (a personal SonarCloud token, works across all these repos) — set alongside the other credentials in `~/.zshrc`. If it isn't set, the hook skips gracefully rather than blocking pushes over a missing local prerequisite; CI's own SonarCloud Scan check is still the authoritative backstop either way.
+
+The check also skips when SonarCloud has no project for the repo, because a scanner run cannot create one and would fail whatever the code says. Every CDP repo ships `sonar-project.properties`, which is the check's only signal that a repo is in scope, so a newly created service reaches it before anyone has created its SonarCloud project. Create the project to turn the check on for that repo. To run the same check manually (e.g. mid-investigation, or on a repo without an open PR yet):
 
 ```bash
 bash tools/sonar/sonar-push-check.sh <<< '{"tool_input":{"command":"git push"}}'

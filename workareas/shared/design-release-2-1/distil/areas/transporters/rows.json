@@ -2,73 +2,257 @@
   "area": "transporters",
   "rows": [
     {
-      "title": "A germinal products notification picks its transporter from the germinal set's own transporter list",
-      "detail": "A trader making a germinal products notification has to say who is transporting the consignment, and the germinal journey has no transporter step of its own. The germinal products set gets its own transporter list page, built as a copy of the live animals transporter list in the germinal set and reached at the germinal notification path with the same slug. Transporters belong to the trader's organisation rather than to a set, so the germinal list offers the same transporters a live animals notification offers, and a transporter added on either kind of notification is on the other's list next time. The list has no add pages of its own: its 'Add a transporter' button opens the add-a-transporter pages the address book front door serves, in journey mode, and the trader lands back on the germinal list on save or on cancel. The germinal list carries none of the live animals list's transporter authorisation guidance: it shows the heading and one sentence of intro only.",
+      "title": "Show the chosen transporter on its own, with Change and Remove, and keep one transporter on the notification",
+      "detail": "Once a notification has a transporter, the transporter page shows that transporter on its own under 'Selected transporter' instead of the search and table, so the trader sees what is saved without reading a table. A Change link brings the list back with the saved transporter ticked, and a Remove button clears it. The saved transporter is matched back to the address book record it came from, not to its name, the notification holds only the chosen type's transporter record, and a failed save leaves the notification as it was.",
       "acceptanceCriteria": [
-        "In a germinal products notification, the transport step opens a transporter list page headed 'Transporter details', with the intro 'This is the person or company responsible for transporting the consignment.', a 'Search' box hinted 'Name, address or approval number' with a 'Search' button, an 'Add a transporter' button, and a 'Select a transporter' table of radio rows with the columns Name, Address, Approval number, Type and Status and a 'View details' link on each row. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-101; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014; repo:frontend repo-frontend-p12-001)",
-        "On the germinal transporter list, the heading 'Transporter details' is followed by the one paragraph 'This is the person or company responsible for transporting the consignment.' and then the 'Search' box, with no other text between them. (prototype:dr2-1-source prototype-dr2-1-source-p7-124; prototype:dr2-1-specs prototype-dr2-1-specs-p3-058, -p3-059, -p3-060; trace:prototype-dr2-1 trace-prototype-dr2-1-p9-009; repo:frontend repo-frontend-p12-001, repo-frontend-p12-007)",
-        "The germinal transporter list shows each transporter's type as 'Commercial' or 'Private' and its approval status as 'Approved' or 'New', and says how many are shown, reading '1 transporter shown' for one transporter and '8 transporters shown' for eight. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-102; repo:frontend repo-frontend-p12-024, repo-frontend-p12-033)",
-        "The germinal transporter list shows at most eight transporters a page, with pagination below the table whose links carry the search term and the chosen transporter, no pagination where eight or fewer are found, and an inset between the search box and the table naming the transporter the trader has chosen. (ruling:ian-2026-11-25 ruling-ian-2026-11-25-p1-007, -p1-022, -p1-025, -p1-035-m1)",
-        "Where a search leaves no row, the germinal transporter list shows 'No transporters match your search.' in place of the table. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-101; repo:frontend repo-frontend-p12-033)",
-        "Saving the germinal transporter list with no transporter chosen keeps the trader on the list and shows the one error 'Select a transporter from the list', in the error summary and against the list. (confluence:6497338582 confluence-6497338582-p2-072, -p2-084, -p2-094; repo:frontend repo-frontend-p12-044)",
-        "The germinal transporter list offers the transporters the address book holds for the signed-in trader's organisation, so a transporter added while making a live animals notification is on the list of that organisation's next germinal products notification, ready to pick, and one added while making a germinal products notification is on its next live animals notification's list. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-057; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-002; repo:frontend repo-frontend-p12-029, repo-frontend-p12-061; confluence:6497338582 confluence-6497338582-p2-072, -p2-084, -p2-094)",
-        "From the germinal transporter list, 'Add a transporter' opens the add-a-transporter pages the address book front door serves, in journey mode, and the germinal products set serves no transporter add pages of its own. (ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-012, -p1-055; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-002)",
-        "Saving a transporter on those add pages lands the trader back on the germinal transporter list under a success banner titled 'Success' reading '<transporter name> transporter added', with the new transporter in the list ready to pick, and cancelling lands them back on the germinal transporter list with the transporter the notification already had still ticked. (ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-012; repo:frontend repo-frontend-p12-056, repo-frontend-p13-092)",
-        "Picking a transporter on a germinal products notification and saving keeps it ticked when the trader opens the germinal transporter list again. (trace:prototype-dr2-1 trace-prototype-dr2-1-p12-102; repo:frontend repo-frontend-p12-042)",
-        "A germinal transporter list opened from the germinal notification view keeps that trail: its Back link returns to the view, and a transporter saved from the add pages lands back on that same trailed list. (repo:frontend repo-frontend-p13-092, repo-frontend-p13-096)",
-        "The germinal transporter list is at the germinal products notification path followed by the live animals transporter list's slug, so the address book front door's add pages return the trader to it. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-011; repo:frontend repo-frontend-p12-001; ruling:ian-2026-11-06 ruling-ian-2026-11-06-p1-012)"
+        "With a transporter saved on the notification, the transporter page shows the sub-heading 'Selected transporter' and, as GOV.UK inset text, the transporter's name, then its address, 'Approval number: <approval number>' and its type, each of those three only when it has a value, in place of the search box, 'Add a transporter' and the transporter table (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:75-80; prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js:155-156)",
+        "A saved private transporter with no approval number shows 'Approval number: Not applicable' in the 'Selected transporter' summary (prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js:155-156; trace:prototype-dr2-1 transporter)",
+        "The transporter page shows the search box, 'Add a transporter' and the transporter table, and no 'Selected transporter' summary, when the notification has no transporter saved, when the trader has chosen Change, when the trader has searched, and when the page shows an error (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:75-80; app/routes.js:3817-3819)",
+        "Selecting 'Save and continue' with the 'Selected transporter' summary showing moves on in the journey and keeps the same transporter saved on the notification (prototype:dr2-1-source app/views/design-release-2.1/transporter.html; trace:prototype-dr2-1 transporter)",
+        "The summary's 'Change' link reads 'Change transporter' to a screen reader, and selecting it shows the search box, 'Add a transporter' and the transporter table with the saved transporter's radio checked (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:96; prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js)",
+        "The summary's 'Remove' control is a button styled as a link that reads 'Remove transporter' to a screen reader; selecting it clears the notification's transporter straight away and shows the transporter page with the search box, 'Add a transporter', the transporter table and no radio checked, with no confirmation page and no success banner (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:97-102; prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js)",
+        "After Remove, the hub shows the transporter task as not complete, and 'Save and continue' with no transporter chosen keeps the trader on the transporter page with 'Select a transporter from the list' in a 'There is a problem' summary (prototype:dr2-1-source app/routes.js remove-transporter; repo:frontend transporters/validate.js)",
+        "With two transporters of the same name in the organisation's address book, saving one and reopening the transporter page and choosing Change shows that same transporter's radio checked and the other unchecked (repo:frontend transporters/transporters.controller.js:92-103; repo:tests tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts:33-39)",
+        "Saving a private transporter on a notification that held a commercial one leaves the notification holding the private transporter's details alone: the 'Selected transporter' summary and the review page show only the private transporter, with type 'Private' (confluence:6497338582 §Transporter; repo:frontend transporters/transporters.controller.js:32-36)",
+        "If saving the chosen transporter fails in a recoverable way, the transporter page is shown again at HTTP 500 with the recoverable-error message, the trader's pick and search term kept and no success banner, and the notification still holds the transporter it held before the save (repo:frontend transporters/transporters.controller.js:196-214; transport/transporter-details-save.js:85-107)",
+        "Change and Remove each work with JavaScript switched off, ending where they do with JavaScript on (repo:frontend transport/fit/transporters.fit.spec.js:677-775; ruling:sam-2026-10-09-pm §JavaScript)",
+        "The transporter page has no serious or critical axe violations against WCAG 2.0, 2.1 and 2.2 A and AA rules with the 'Selected transporter' summary showing, after Change and after Remove (repo:frontend transport/fit/transporters.fit.spec.js:570-578)"
       ],
-      "requirements": ["req-1820", "req-2638"],
+      "requirements": ["req-2634", "req-2635", "req-2636", "req-2272", "req-2170", "req-466"],
       "sources": [
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p12-101, -p12-102: the transporter page's search, button and table, and the germinal journey picking a transporter; trace-prototype-dr2-1-p9-009: the germinal list's heading and intro" },
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p7-124: the transporter authorisation guidance shows only for live animals (transporter.html:48,64)" },
-        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p3-058, -p3-059, -p3-060: the germinal list leaves out the transporter authorisation guidance" },
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-006, -p1-009, -p1-011, -p1-014, -p1-057: the germinal set, pages copied from live-animals feature folders, the shared slugs, organisation-wide transporters" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p2-049: the germinal copy of the transporter step no longer waits on the live-animals transporter rows" },
-        { "source": "ruling:ian-2026-11-06", "ref": "ruling-ian-2026-11-06-p1-002, -p1-012, -p1-055: the address book manages transporters, a journey that needs a new one opens the front door's add pages in journey mode and lands back on save or cancel, and those pages live in the front door" },
-        { "source": "ruling:ian-2026-11-25", "ref": "ruling-ian-2026-11-25-p1-007, -p1-022, -p1-025, -p1-035-m1: every address book list and picker pages, at eight, with the chosen-record restatement" },
-        { "source": "confluence:6497338582", "ref": "confluence-6497338582-p2-072, -p2-084, -p2-094: the transporter type and both transporter records impact the germinals journey too" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p12-001, -p12-007, -p12-024, -p12-029, -p12-033, -p12-042, -p12-044, -p12-056, -p12-061, -p13-092, -p13-096: the live-animals transporter list the germinal copy is taken from (features/transport/transporters)" }
+        { "source": "prototype:dr2-1-source", "ref": "app/views/design-release-2.1/transporter.html:75-102; app/routes.js:3817-3819" },
+        { "source": "prototype:dr2-1-specs", "ref": "e2e/transport-and-arrival.fit.spec.js:155-156" },
+        { "source": "trace:prototype-dr2-1", "ref": "transporter pages, part 9" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters; transport/transporter-details-save.js" },
+        { "source": "repo:tests", "ref": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts:30-39" },
+        { "source": "confluence:6497338582", "ref": "Live Animals and Germinals Data Fields, transporter records" },
+        { "source": "ruling:ian-2026-11-06", "ref": "transporters held by the address book with ids of their own" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": "Keeps the existing row inc-178, its id, its germinal-products theme and its dependsOn on the germinal set's foundation row (inc-176). Pass 1 gave two slices on one page, the germinal transporter list (req-1820) and its content without the live-animal authorisation guidance (req-2638); pass 2 combines them because they share one page, one feature folder and one set-up. Neither requirement changed since the last distil, so the criteria stand as they were; checked against c-385 (whose overruled claims repo-frontend-p13-001 and -p13-002 this row does not cite) and c-471 (the banner criterion quotes the name as the trader entered it, matching that question's default). The germinal set does not exist on main yet (only sets/live-animals), so the code lives under sets/germinal-products, which no split-off theme touches: it stays here rather than going to the transporters branch. The add pages are the address book front door's, so the germinal set copies the list only. Combiner: the 'Add a transporter' and save-and-return criteria can only be observed once the transporters branch has built the journey-mode transporter hand-off (req-2264) and the live-animals list this copies; give the row an externalDependsOn on shared/design-release-2-1/themes/transporters for that, as the earlier notes asked. Stands alone from the other germinal rows: merging would carry more than about 15 criteria.",
+      "notes": "Combines four thin slices that all change the transporter list page's GET and its save: the selected-transporter summary with Change and Remove (req-2634, req-2635, req-2636), matching the saved pick to its address book record id (req-2272), holding only the chosen type's record on save (req-2170) and keeping the notification unchanged on a failed save (req-466). They share the controller, view and fit set-up, so building them apart would repeat it. The prototype's '?change=1' is not used; how Change carries its state is the service's own (req-2635 delta note). The add forms' part of req-466 sits with the address book's add pages, which become the one route (req-2264, transporter-records). req-2170's add-form half goes with those pages too; on the list it is the save that keeps one record. Both animals frontend details pages are signed off, but this row changes only the transporter list.",
       "touches": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters",
-        "tests:page-objects/germinal-products",
-        "tests:tests/animals/e2e/germinal-products"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit",
+        "tests:page-objects/animals/transporter-page.ts",
+        "tests:tests/animals/e2e/pages/transporter.spec.ts",
+        "tests:tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts"
       ],
       "shared": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/flow",
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/transport/page.js"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/copy",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js",
+        "frontend:src/server/app/services/transporters"
       ],
-      "existingRow": "inc-178"
+      "existingRow": null
+    },
+    {
+      "title": "Page the transporter list at eight, with the chosen transporter named above the table",
+      "detail": "The transporter list is a picker over the organisation's address book records, which grow, so it pages at eight like every other picker and the INS address book list. Because the chosen transporter can be on another page, an inset above the table names it. The approved commercial transporter register page stays gone from the journey.",
+      "acceptanceCriteria": [
+        "The transporter table shows at most eight transporters a page (ruling:ian-2026-11-25 points 2 and 35; ruling:ian-2026-11-23 point 2)",
+        "When more than eight transporters match, GOV.UK pagination shows below the table, and each of its links keeps the search term and the chosen transporter (ruling:ian-2026-11-25; ruling:paul-2026-11-05)",
+        "When eight or fewer transporters match, the table shows them all with no pagination below it (ruling:ian-2026-11-25)",
+        "With a transporter chosen, an inset between the search box and the table names the chosen transporter on every page of results, including a page that does not hold its row (ruling:ian-2026-11-25 point 35)",
+        "A transporter chosen on one page stays chosen after moving to another page or searching, and 'Save and continue' saves it (repo:frontend transporters/transporters.njk:34-36; transport/fit/transporters.fit.spec.js:661-674)",
+        "With JavaScript switched off, the trader can move between pages of transporters and save a transporter chosen on any page (repo:frontend transport/fit/transporters.fit.spec.js:677-775; repo:tests tests/animals/e2e/pages/transporter.spec.ts:93-105)",
+        "The transporter page has no serious or critical axe violations against WCAG 2.0, 2.1 and 2.2 A and AA rules on a second page of results with the chosen-transporter inset showing (repo:frontend transport/fit/transporters.fit.spec.js:570-578)",
+        "A request for the address of the former approved commercial transporter register page, 'Search for an approved commercial transporter', answers with the service's page not found page at HTTP 404 (trace:e2e transporter-selection.spec.ts call@1230; trace:animals-fit call@5413; ruling:sam-2026-10-09 inc-044)"
+      ],
+      "requirements": ["req-2268", "req-472"],
+      "sources": [
+        { "source": "ruling:ian-2026-11-25", "ref": "points 2, 3, 7, 8, 22, 25, 35" },
+        { "source": "ruling:ian-2026-11-23", "ref": "points 1, 3, 4, 10, 11, 12" },
+        { "source": "ruling:paul-2026-11-05", "ref": "points 13 to 16 and 44" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters" },
+        { "source": "trace:e2e", "ref": "part 11, transporter-selection.spec.ts" },
+        { "source": "trace:animals-fit", "ref": "part 18, register page" },
+        { "source": "ruling:sam-2026-10-09", "ref": "claim 112, register page removal kept" }
+      ],
+      "repos": ["frontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Kept apart from the selected-transporter summary row: paging is its own ticket (EUDPA-824, ruling:ian-2026-11-23 point 2) and its own set-up (more than eight transporters in the organisation's address book), and adding it to that row would take it past 15 criteria. The two rows change the same list page, so build the summary row first and this one after it; the inset shows whenever the table shows with a transporter chosen. req-472's removal is already on main (EUDPA-739, inc-044) and nothing in the animals frontend or the tests repo still names the page, so its one criterion proves the page is gone; it rides here because it changes the same feature folder. c-386 sets the one-table rendering aside.",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit",
+        "tests:page-objects/animals/transporter-page.ts",
+        "tests:tests/animals/e2e/pages/transporter.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/copy",
+        "frontend:src/server/app/services/transporters"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Make the address book's add-a-transporter pages read as the design when reached from the journey",
+      "detail": "Adding a transporter from the journey now opens the address book's own add pages. Those pages must ask the design's question and use the design's labels and heading, take the Standard Address Block's fields and limits, refuse a commercial transporter outside Northern Ireland whatever is posted, list the private transporter's countries as reference data serves them, and work and stay accessible in every state, with JavaScript or without.",
+      "acceptanceCriteria": [
+        "Continuing on 'Choose a transporter type' with no option chosen keeps the trader on the page at HTTP 400, with 'Select a transporter type' in a 'There is a problem' summary linking to the first option and shown inline against the radio group (prototype:dr2-1-source app/routes.js:3888-3912; prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js:220-222)",
+        "The name field on 'Add a commercial transporter' and 'Add a private transporter' is labelled 'Name or organisation name' (prototype:dr2-1-source app/views/partials/transporter-add-private-fields.html:16-27; transporter-add-commercial-fields.html)",
+        "The first field on 'Add a commercial transporter' is labelled 'Transporter authorisation number' (prototype:dr2-1-source app/views/partials/transporter-add-commercial-fields.html:19-29)",
+        "Both add-a-transporter pages show one section heading, 'Enter contact details', after the country and before the email address, and the address fields have no heading above them (prototype:dr2-1-source app/views/partials/transporter-add-private-fields.html:169; transporter-add-commercial-fields.html)",
+        "Both add-a-transporter pages ask the Standard Address Block's address and contact fields with its formats and length limits, in the design's order and with the design's labels and hints; 'Add a commercial transporter' also asks 'Transporter authorisation number' and 'Add a private transporter' asks no authorisation number (confluence:6497338582 §Transporter; ruling:ian-2026-11-11 points 13, 15, 16; prototype:dr2-1-source app/views/partials/transporter-add-*-fields.html)",
+        "Saving 'Add a commercial transporter' posted with a country other than Northern Ireland, or with the country empty or left out, is refused with 'A commercial transporter you add must be in Northern Ireland' and nothing is saved (ruling:ian-2026-11-06 point 40; repo:frontend src/server/app/lib/validate/validators.js:189-196)",
+        "The Country select on 'Add a private transporter' lists the United Kingdom followed by the countries reference data serves for the GBNAG_SPS_EX block, exactly as it serves them (ruling:sam-2026-10-09 claims 129 to 149; ruling:ian-2026-11-06 point 48; ruling:ian-2026-11-11 point 12)",
+        "If saving either add-a-transporter page fails in a recoverable way, the page is shown again at HTTP 500 with the recoverable-error message and the trader's entries kept, and no success banner follows on the transporter list (repo:frontend transport/transporter-details-save.js:85-110)",
+        "With JavaScript switched off, a trader can save 'Add a commercial transporter' and 'Add a private transporter', each landing on the journey's transporter list, and can cancel either, each ending where it does with JavaScript on (repo:frontend transport/fit/commercial-transporter-details.fit.spec.js; transport/fit/transporters.fit.spec.js:1437-1469)",
+        "'Choose a transporter type', 'Add a commercial transporter' and 'Add a private transporter' have no serious or critical axe violations against WCAG 2.0, 2.1 and 2.2 A and AA rules, each as first opened and with errors showing (repo:frontend transport/fit/transporters.fit.spec.js:1471-1508; transport/fit/commercial-transporter-details.fit.spec.js:354-364)"
+      ],
+      "requirements": ["req-420", "req-2171", "req-2265", "req-2266", "req-2267", "req-455", "req-432", "req-470", "req-2283"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "app/routes.js:3888-4129; app/views/partials/transporter-add-private-fields.html; app/views/partials/transporter-add-commercial-fields.html" },
+        { "source": "prototype:dr2-1-specs", "ref": "e2e/transport-and-arrival.fit.spec.js:220-222" },
+        { "source": "confluence:6497338582", "ref": "Live Animals and Germinals Data Fields, commercial and private transporter" },
+        { "source": "ruling:ian-2026-11-11", "ref": "points 12, 13, 15, 16" },
+        { "source": "ruling:ian-2026-11-06", "ref": "points 40, 48" },
+        { "source": "ruling:sam-2026-10-09", "ref": "claims 129 to 149, private transporter countries" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport (today's journey forms, the evidence for the wording)" },
+        { "source": "repo:insfrontend", "ref": "src/server/app/features/address-book/transporter" },
+        { "source": "repo:tests", "ref": "domain/ins/constants/transporter-types.ts:8-13; page-objects/animals/private-transporter-page.ts:51-59" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Combines the type question's error, the three label and heading changes, the Standard Address Block fields, the commercial country refusal, the private country list, and the add pages' accessibility and no-JavaScript gaps. All of them land on the same INS front door pages: the 6 November ruling makes the address book's add pages the one route to adding a transporter (req-2264, c-385, held by the transporter-records area), so the journey's own forms, which already read this way, are the evidence and the address book's pages are where the change is built. Order this row after the transporter-records row that builds the journey hand-off for req-2264, or merge it into that row: they own the same feature folder. The address book's own refusal of a commercial transporter outside Northern Ireland is already built (c-389, req-2277); this row adds the form's refusal of a blank or missing country. Manual entry stays the way in: every field shows from the start (req-2105, req-2648). The private country list's content is MDM's (c-054, req-1818); nothing edits it in code. The list half of req-466 is the selected-transporter row's; its add-page half is the recoverable-save criterion here.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/transporter",
+        "insfrontend:src/server/app/features/address-book/transporter-fields.js",
+        "insfrontend:src/server/app/features/address-book/transporter-save.js",
+        "tests:tests/ins/e2e/features/transporters"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/copy",
+        "insfrontend:src/server/app/features/address-book/address-countries.js",
+        "insfrontend:src/server/app/features/address-book/fields.js",
+        "insfrontend:src/server/app/features/address-book/fit"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Hold a transporter's approval status in the address book, apart from its deleted status",
+      "detail": "The transporter list shows each transporter as 'Approved' or 'New'. Now that transporters are address book records, the address book holds that approval status in a field of its own, separate from the soft-delete status every record has, and the list reads it from there.",
+      "acceptanceCriteria": [
+        "The address book's transporter record returned to a reader carries its approval status, 'Approved' or 'New', in a field of its own beside the record's soft-delete status (ruling:ian-2026-11-06 points 60 to 62; repo:addressbook transporter/Transporter.java)",
+        "A transporter added through the address book's add-a-transporter pages, from the journey or from the address book, has the approval status 'New' (repo:frontend services/transporters/to-wire-transporter.js; repo:tests tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts:30-31)",
+        "Editing a transporter in the address book leaves its approval status as it was (ruling:ian-2026-11-06 point 62)",
+        "The journey's transporter list shows each transporter's status tag, 'Approved' or 'New', from the approval status its record holds (repo:frontend transport/copy/copy.en.js:120-123; ruling:ian-2026-11-06 point 60)"
+      ],
+      "requirements": ["req-2263"],
+      "sources": [
+        { "source": "ruling:ian-2026-11-06", "ref": "points 60, 61, 62" },
+        { "source": "ruling:sam-2026-10-09", "ref": "claim 116" },
+        { "source": "repo:frontend", "ref": "src/server/app/services/transporters; transport/copy/copy.en.js:120-123" },
+        { "source": "repo:addressbook", "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter" },
+        { "source": "repo:tests", "ref": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts:30-31" }
+      ],
+      "repos": ["addressbook", "frontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Its own row: a different code area (the address book's transporter document and the animals frontend's transporter client) with no set-up shared with the page rows. The field's name is the address book's own design (req-2263). The transporter-records area also changes the address book's transporter package; the combiner may merge this with its transporter-record row if they touch the same files. Approved transporters themselves stay parked (req-2172), so nothing here turns a transporter 'Approved'; the commercial records the service ships keep their status.",
+      "touches": [
+        "addressbook:src/main/java/uk/gov/defra/trade/imports/addressbook/transporter",
+        "frontend:src/server/app/services/transporters",
+        "tests:tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Find a transporter's address by postcode on both add-a-transporter pages",
+      "detail": "Both add-a-transporter pages offer a postcode lookup using the INS backend's address lookup, as the design's GOV.UK addresses pattern shows. The commercial page keeps only Northern Ireland results. The stub's lookup data gains Northern Ireland addresses so the lookup can be seen locally. It waits for the INS address lookup to become a real feature.",
+      "acceptanceCriteria": [
+        "'Add a commercial transporter' shows a field labelled 'Enter a UK postcode' with the hint 'For example, BT1 5GS', a 'Find address' button and an 'Enter address manually' button styled as a link, and offers only looked-up addresses whose postcode starts 'BT' (ruling:sam-2026-10-09 address search; prototype:dr2-1-source app/views/partials/transporter-add-commercial-fields.html)",
+        "'Add a private transporter' shows 'Name or organisation name', then a field labelled 'Enter a UK postcode' with the hint 'For example, AB12 3CD', a 'Find address' button and an 'Enter address manually' button styled as a link (prototype:dr2-1-source app/views/partials/transporter-add-private-fields.html)",
+        "On both pages, 'Find address' with a postcode that has addresses shows a step titled and headed 'Select an address', showing 'Postcode' with the postcode entered and a 'Change postcode' button styled as a link, a select labelled 'Select an address' whose first option counts the matches, such as '1 address found' or '2 addresses found', followed by each address as one comma-separated line, a 'Continue' button and an 'Enter address manually' button styled as a link (prototype:dr2-1-source transporter-add pages; trace:prototype-dr2-1 transporter add)",
+        "On both pages, 'Find address' with no postcode shows 'Enter a postcode' linked to the postcode field and stays on the postcode step, without checking the name (prototype:dr2-1-source app/routes.js transporter lookup)",
+        "On both pages, a postcode that is not a UK postcode shows 'Enter a full UK postcode' and stays on the postcode step with the entered value kept (prototype:dr2-1-source app/routes.js transporter lookup)",
+        "On both pages, a UK postcode with no matching addresses shows 'No addresses found for <postcode>. Check the postcode or enter the address manually', with the postcode formatted, and stays on the postcode step (prototype:dr2-1-source app/routes.js transporter lookup)",
+        "On both pages, 'Continue' on 'Select an address' with no address chosen shows 'Select an address' linked to the select and shows the list again (prototype:dr2-1-source app/routes.js transporter lookup)",
+        "On 'Add a commercial transporter', choosing a looked-up address fills the name where the trader has not given one, and address line 1, address line 2, town or city, county and postcode from the lookup; the country stays Northern Ireland (ruling:ian-2026-11-06 lookup; prototype:dr2-1-source transporter-add-commercial-fields.html)",
+        "On 'Add a private transporter', choosing a looked-up address fills address line 1, address line 2, town or city, county and postcode from the lookup and sets the country to United Kingdom, keeping the name the trader typed (prototype:dr2-1-source transporter-add-private-fields.html)",
+        "On both pages, 'Change postcode' goes back to the postcode step and 'Enter address manually' to the details step, each clearing the address fields and any errors (prototype:dr2-1-source app/routes.js transporter lookup)",
+        "On the local stack and in the fit suites, a postcode search for a Northern Ireland 'BT' postcode returns addresses from the stub's address lookup, so the commercial lookup and its fill can be seen there (ruling:sam-2026-10-09 address search; repo:stub federated/AddressLookupSimulatorController.java)"
+      ],
+      "requirements": ["req-456", "req-457", "req-1819", "req-2641", "req-2642", "req-2643", "req-2644", "req-2645", "req-2646", "req-2647"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "app/views/partials/transporter-add-commercial-fields.html; app/views/partials/transporter-add-private-fields.html; app/routes.js transporter lookup" },
+        { "source": "trace:prototype-dr2-1", "ref": "part 9, transporter add" },
+        { "source": "ruling:sam-2026-10-09", "ref": "claim 34, address search built with the INS address lookup" },
+        { "source": "ruling:ian-2026-11-06", "ref": "point 8, lookup blocker kept; BT filter a search convenience" },
+        { "source": "ruling:sam-2026-11-09", "ref": "point 2, address search parked as concept work" },
+        { "source": "repo:stub", "ref": "src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java" },
+        { "source": "repo:insfrontend", "ref": "src/server/app/features/address-book/transporter; src/server/app/services/address-lookup" }
+      ],
+      "repos": ["stub", "insbackend", "insfrontend", "tests"],
+      "kind": "feat",
+      "status": "blocked",
+      "gate": null,
+      "openQuestions": [
+        "Blocked: the INS address lookup must become a real feature first (today only the dev-and-local spike exists, not wired in; ruling:ian-2026-11-06 point 8, ruling:sam-2026-10-09 claim 34), and address search is parked as concept work (ruling:sam-2026-11-09 point 2). Whoever unparks address search builds this with the address book's own postcode lookup rows, and this area is re-distilled then."
+      ],
+      "notes": "Combines both add pages' postcode lookups, their results step, errors and fills, and the stub's Northern Ireland addresses: one blocker, one mechanism, one set-up (c-218). Kept apart from the add-page wording row because it carries a blocker that row does not. Manual entry never waits: every field shows from the start until this lands (req-2105, req-2648). The prototype's commercial lookup over every address is set aside (c-218, prototype-dr2-1-source-p7-157). The step-by-step layout that hides the fields (req-458) is parked as concept work and sits in the deferred waiting-on-design row.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/transporter",
+        "insfrontend:src/server/app/services/address-lookup",
+        "stub:src/main/java/uk/gov/defra/trade/imports/stubs/federated",
+        "tests:tests/ins/e2e/features/transporters"
+      ],
+      "shared": [
+        "insbackend:src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup",
+        "insfrontend:src/server/app/features/address-book/copy"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Offer commercial transporters from the approved-transporter list",
+      "detail": "The commercial transporters a trader can choose should be the approved transporters the service's approved-transporter list holds, rather than records the animals frontend ships. Approved transporters are parked, and which list they come from is open.",
+      "acceptanceCriteria": [
+        "The commercial transporters the transporter list offers are the approved transporters the approved-transporter list holds, each shown with the status 'Approved' (confluence:6497338582 §Commercial transporter, approved transporters; ruling:ian-2026-11-06 decision 3)"
+      ],
+      "requirements": ["req-2172"],
+      "sources": [
+        { "source": "confluence:6497338582", "ref": "commercial transporter consumed from a list of approved transporters (TBC)" },
+        { "source": "ruling:ian-2026-11-06", "ref": "decision 3, approved transporters parked" },
+        { "source": "repo:frontend", "ref": "src/server/app/services/transporters/records.js" }
+      ],
+      "repos": ["frontend", "tests"],
+      "kind": "feat",
+      "status": "blocked",
+      "gate": null,
+      "openQuestions": [
+        "Blocked: approved transporters are parked (ruling:ian-2026-11-06 decision 3). The product owner must unpark them and say which approved-transporter list the commercial records come from, the ruling's one open point and the data fields page's one TBC. The transporter area is re-distilled then, and the repos this row needs are settled with the list's source."
+      ],
+      "notes": "Its own row: its blocker is not the address lookup's. Until it is unparked the commercial records the service ships stay exactly as they are (req-397, req-398, c-057). Repos are a placeholder: the list's source decides whether reference data, the stub or the address book also change.",
+      "touches": [
+        "frontend:src/server/app/services/transporters"
+      ],
+      "shared": [],
+      "existingRow": null
     },
     {
       "title": "Waiting on design: address search's search-only layout, results as the trader types, reveal on a pick and its announcements, in the address book and the commercial transporter form",
-      "detail": "With JavaScript, the design starts the add-a-transporter pages on their address lookup with the address fields and contact-details section not yet shown. The lookup is parked as concept work and blocked on the INS address lookup becoming a real feature, so this waits in the deferred waiting-on-design row with the address book's own search-only layout. Without JavaScript every field shows from the start, which is already how the forms work and stays so.",
-      "acceptanceCriteria": [
-        "With JavaScript, the commercial transporter form opens showing the address search and an 'Enter address manually' link-style button, with the address fields and the 'Enter contact details' section not yet shown, and pressing that button shows them. (prototype:dr2-1-source prototype-dr2-1-source-p7-096, -p7-097; trace:prototype-dr2-1 trace-prototype-dr2-1-p9-057)",
-        "With JavaScript, the address fields and the contact-details section are shown from the start when an address has been looked up, when address line 1 holds a value, when any address field carries an error, or after a refused save, with the search text and the chosen address still shown. (prototype:dr2-1-source prototype-dr2-1-source-p7-097; repo:frontend repo-frontend-p12-085)",
-        "Without JavaScript, the commercial transporter form shows every address and contact field from the start. (repo:frontend repo-frontend-p12-085; trace:animals-fit trace-animals-fit-p20-036)"
-      ],
+      "detail": "Carried over unchanged: this deferred row already holds the step-by-step add-a-transporter layout.",
+      "acceptanceCriteria": [],
       "requirements": ["req-458"],
-      "sources": [
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p7-096, -p7-097 (transporter-add-commercial-fields.html)" },
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p9-057" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p12-085 (features/transport/commercial-transporter-details, every field shown today)" },
-        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p20-036" },
-        { "source": "ruling:sam-2026-11-09", "ref": "ruling-sam-2026-11-09-p1-014, -p1-020: address search is parked as concept work" }
-      ],
+      "sources": [],
       "repos": ["insfrontend", "frontend", "tests"],
       "kind": "feat",
       "status": "deferred",
       "gate": null,
       "openQuestions": [],
-      "notes": "This is the existing deferred row inc-194, which already holds req-458 beside the address book's and party pages' search-only layout. A deferred row is never changed on a re-distil, so the combiner keeps inc-194 exactly as it stands in backlog.json: its id, every field, its full requirements list, its waiting-on-design theme and its externalDependsOn. This draft names only this area's share of it so coverage sees req-458 placed once. req-458's statement has moved since the row was written (it now describes the add-a-transporter pages opening on postcode lookup steps), but it still carries its blockedBy (parked by ruling:sam-2026-11-09 point 2, deferred with address search by the 13 November design ruling, waiting on design question 10 and the INS address lookup), so it stays deferred. When address search is planned, the row is rewritten from the requirement as it then stands; its code is then the address book's transporter add pages, which the split-off transporters theme owns.",
+      "notes": "Not a new draft. req-458 already sits in the deferred row inc-194 with other areas' requirements; a deferred row is never changed, so the combiner keeps inc-194 exactly as it is. This entry only names it so req-458 is accounted for.",
       "touches": [],
       "shared": [],
       "existingRow": "inc-194"

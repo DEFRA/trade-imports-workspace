@@ -341,6 +341,59 @@ describe('#deriveTheme refusals', () => {
   })
 })
 
+describe('#deriveTheme on a theme split onto its own branch', () => {
+  const ANIMALS_SPEC =
+    'openspec/specs/live-animals/notification-lifecycle/spec.md'
+  const PLANTS_SPEC = 'openspec/specs/plants/notification-lifecycle/spec.md'
+
+  test('Should read the repos from its backlog envelope, so each row reaches only the domains it changed', async () => {
+    workspace = await createGitWorkspace()
+    workspace.write({
+      'workareas/split/backlog.json': json({
+        repos: {
+          frontend: {
+            path: 'repos/trade-imports-animals-frontend',
+            github: 'DEFRA/trade-imports-animals-frontend'
+          },
+          plantsfrontend: {
+            path: 'repos/trade-imports-plants-frontend',
+            github: 'DEFRA/trade-imports-plants-frontend'
+          }
+        },
+        increments: [
+          {
+            id: 'inc-1',
+            title: 'Delete page in both',
+            status: 'done',
+            repos: ['frontend', 'plantsfrontend']
+          },
+          {
+            id: 'inc-2',
+            title: 'Animals only',
+            status: 'done',
+            repos: ['frontend']
+          }
+        ]
+      }),
+      [ANIMALS_SPEC]: specText('Lifecycle', [scenario('Deletes', 'SCN-A')]),
+      [PLANTS_SPEC]: specText('Lifecycle', [scenario('Deletes', 'SCN-P')])
+    })
+    await workspace.commit('feat(release-split): the delete page')
+
+    const derived = await deriveIn({ workarea: 'split', theme: 'split' })
+
+    expect({
+      warnings: derived.warnings,
+      animalsRows: derived.domains.animals.rows,
+      plantsRows: derived.domains.plants.rows
+    }).toEqual({
+      warnings: [],
+      animalsRows: ['inc-1', 'inc-2'],
+      plantsRows: ['inc-1']
+    })
+  })
+})
+
 describe('#domainOfRepo', () => {
   test.each([
     ['repos/trade-imports-ins-tests', 'ignore'],

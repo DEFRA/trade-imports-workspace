@@ -32,7 +32,7 @@
       "c-449"
     ]
   },
-  "total": 1974,
+  "total": 2019,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -13388,6 +13388,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p15-006",
+          "statement": "The specification cites a set of mural images as a source, including the service blueprint and the data-fields board.",
+          "kind": "integration",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:27-29 (sources mural)",
+          "quote": "\"id\": \"mural\",\n      \"type\": \"images\",\n      \"ref\": \"workareas/high-risk-plants/high-risk-plants-requirements/mural\"",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p15-007",
           "statement": "The specification cites the GB-notification-service design prototype repo as a source, by a path under a named person's home directory.",
           "kind": "integration",
@@ -13461,6 +13470,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p15-015",
+          "statement": "Only the check and submit section is gated: every other section opens with no gate of its own.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:715, 765, 833, 861, 908, 942, 994, 1019 (section gate fields)",
+          "quote": "\"gate\": null,",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p15-016",
           "statement": "The service's home page is a notification list at the site root titled Import notification service, captioned Dashboard, which collects nothing.",
           "kind": "behaviour",
@@ -13475,6 +13493,25 @@
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:732-734 (dashboard startButton, startAction)",
           "quote": "\"startAction\": \"POST /notifications creates the record (reference minted) and redirects to commodity-type\"",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-207",
+          "statement": "On the notification list, a submitted notification's Amend is a link to the amend confirmation page, which starts the amendment and opens the review rather than the overview.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:735 (dashboard notes, ruled d-062)",
+          "quote": "Amend (link to the amend confirmation page, which POSTs to engine amendJourney -> AMEND -> the review)",
+          "confidence": "verbatim",
+          "note": "Replaces the earlier 'Amend (POST amend -> engine amendJourney -> AMEND -> hub)' wording.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-208",
+          "statement": "The notification list renders Amend, Delete and Cancel amendment as links, each to its own confirmation page: the amend page, the delete notification page and the cancel amendment page.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:735 (dashboard notes)",
+          "quote": "The dashboard increment renders the Amend, Delete and Cancel amendment links; their confirmation pages arrive as the amend-page, delete-notification-page and cancel-amend-page extras (copied from animals dashboard/view-model/row/actions.js with copyAction omitted).",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -13679,15 +13716,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-040",
-          "statement": "The consignor page at /notifications/{journeyId}/consignors/select, captioned Addresses and described as the sender of the consignment, is the only party picker the plants journey has.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:945-961 (sections parties, page consignor-select)",
-          "quote": "\"description\": \"This is the sender of the consignment.\"",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p15-041",
           "statement": "A potato notification never sees the consignor page: it is passed over by Save and continue and its overview row is hidden, because the potato regulation names no consignor.",
           "kind": "rule",
@@ -13769,11 +13797,57 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-050",
-          "statement": "A submitted notification's view has no Change links, shows a late banner when the stored late flag says late, and carries a header with the reference heading, the status tag, the date line, Amend, Delete notification and the import reference numbers, with no Copy as new.",
+          "id": "repo-plantsfrontend-p16-201",
+          "statement": "A submitted notification's view has no Change links and shows a late-notification banner when the stored late flag says late.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1042 (notification-view readOnly)",
-          "quote": "SUBMITTED: no Change links, late-notification banner when lateNotificationIndicator is late; AMEND: the amendment-cancelled banner after ?cancelled=1; for DRAFT and SUBMITTED, the view header holds the reference heading, the status tag, the date line (Date created or Date submitted), Amend (submitted only), Delete notification and the import reference numbers; there is no Copy as new",
+          "quote": "SUBMITTED: no Change links, late-notification banner when lateNotificationIndicator is late",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-202",
+          "statement": "After an amendment is cancelled, the notification's view shows no banner, although its address still carries ?cancelled=1.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1042 (notification-view readOnly)",
+          "quote": "no banner after a cancelled amendment though the address still carries ?cancelled=1",
+          "confidence": "verbatim",
+          "note": "The amendment-cancelled banner the earlier readOnly text named is gone.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-203",
+          "statement": "The view header of a draft or submitted notification holds the reference heading, the status tag, the date line (Date created or Date submitted), Delete notification, the import reference numbers and Copy as new.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1042 (notification-view readOnly)",
+          "quote": "for DRAFT and SUBMITTED, the view header holds the reference heading, the status tag, the date line (Date created or Date submitted), Delete notification, the import reference numbers and Copy as new",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-204",
+          "statement": "Copy as new is the primary action on a draft's view header and a secondary action beside Amend on a submitted notification's.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1042 (notification-view readOnly)",
+          "quote": "primary on a draft, secondary beside Amend on a submitted notification",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-205",
+          "statement": "On a submitted notification's view, Amend this notification is a link to the amend confirmation page, not a button that posts.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1042 (notification-view readOnly)",
+          "quote": "where 'Amend this notification' is a link to the amend confirmation page rather than a posting button",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-206",
+          "statement": "A notification being amended keeps the journey strip on its view and shows a secondary Cancel amend button after Continue.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1042 (notification-view readOnly)",
+          "quote": "an amendment keeps the journey strip and a secondary Cancel amend button after Continue.",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14491,12 +14565,168 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-131",
-          "statement": "The notification list offers View, Amend and Delete on a submitted notification, Resume and Delete on a draft, and Resume, Cancel amendment and Delete while amending, and the read-only view offers Delete when submitted and a Cancel amendment link while amending, with no Copy as new anywhere.",
+          "id": "repo-plantsfrontend-p16-209",
+          "statement": "The notification list offers View, Amend and Delete on a submitted notification, Resume and Delete on a draft, and Resume, Cancel amendment and Delete while amending.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruled d-065; decision now d-103)",
+          "quote": "dashboard SUBMITTED: View | Amend | Delete; DRAFT: Resume | Delete; AMEND: Resume | Cancel amendment | Delete",
+          "confidence": "verbatim",
+          "note": "The behaviour's decision field moved from d-065 to d-103, which appends four new rulings.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-210",
+          "statement": "The read-only view offers Delete when the notification is submitted and a Cancel amendment link while it is being amended.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruled d-065)",
-          "quote": "dashboard SUBMITTED: View | Amend | Delete; DRAFT: Resume | Delete; AMEND: Resume | Cancel amendment | Delete; CYA read-only offers Delete (SUBMITTED) and the Cancel amendment link (AMEND)",
+          "quote": "CYA read-only offers Delete (SUBMITTED) and the Cancel amendment link (AMEND)",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-211",
+          "statement": "The cancel amendment confirmation page holds only its question Are you sure you want to cancel this amendment?, a Yes, cancel amendment button and a link-styled Go back.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "The cancel-amendment confirmation page's whole content is its question, 'Are you sure you want to cancel this amendment?', the button 'Yes, cancel amendment' and a link-styled 'Go back'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-212",
+          "statement": "The cancel amendment page shows no caption, no status tag, no reference and no back link above its heading.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "it shows no caption, no status tag, no reference and no back link above the heading.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-213",
+          "statement": "Go back on the cancel amendment page returns to the notification's view and leaves the amendment and its changed answers in place.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "'Go back' returns to the notification's view, leaving the amendment and its changed answers in place.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-214",
+          "statement": "Confirming the cancellation restores the submitted version and lands on the notification's view, read only and showing it submitted.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "Confirming restores the submitted version and lands on the notification's view, read only and showing it submitted, with no banner above the heading though the address still carries ?cancelled=1.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-215",
+          "statement": "Opening or posting to the cancel amendment address for a notification nobody is amending changes nothing and returns the trader to the notification list with no message.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "Opening the cancel-amendment address, or posting to it, for a notification nobody is amending changes nothing and returns the trader, with no message, to the notification list.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-216",
+          "statement": "The notification view header offers Copy as new on a submitted notification beside Amend this notification and on a draft beside Delete notification, while the notification list's actions carry no Copy as new.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "The notification view header offers Copy as new too, on a submitted notification beside Amend this notification and on a draft beside Delete notification, so both journeys offer the same three header actions. The dashboard's action set is unchanged and carries no Copy as new.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-217",
+          "statement": "One amend confirmation page stands in front of both ways into an amendment: the notification list card and the notification view header.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "One amend confirmation page now stands in front of both ways into an amendment — the dashboard card and the notification view header alike.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-218",
+          "statement": "Confirming on the amend page starts the amendment and lands on the review.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "Confirming it starts the amendment and lands on the review",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-219",
+          "statement": "A refused amend changes nothing and returns the trader to the notification list with no message.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "a refused amend changes nothing and returns the trader to the notification list with no message.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-220",
+          "statement": "The delete confirmation page identifies the notification with a summary list of its reference number, its commodity (the distinct categories its lines carry), its quantity and its country of origin, each row reading Not applicable where the notification has no value.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "The delete confirmation page identifies the notification with a GOV.UK summary list of its reference number, its commodity (the distinct categories its lines carry), its quantity and its country of origin, each row reading 'Not applicable' where the notification carries no value",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-221",
+          "statement": "Below the summary the delete page asks Confirm that you want to delete this notification. and warns This action cannot be undone.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "below the summary it asks the trader to confirm, 'Confirm that you want to delete this notification.', and warns 'This action cannot be undone.'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-222",
+          "statement": "The delete page offers a red warning button Yes, delete and, beside it, a plain link No, cancel.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "it offers a red warning button 'Yes, delete' and, beside it, a plain link 'No, cancel'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-223",
+          "statement": "The delete page's heading is the first thing on the page, with no status tag, reference number or Cancel amendment control above it.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "the heading is the first thing on the page, with no status tag, reference number or Cancel amendment control above it",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-224",
+          "statement": "No, cancel and the delete page's Back link leave the notification unchanged and return the trader to its view, or to the commodity type question when the notification holds no answer the trader has entered.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-103)",
+          "quote": "both the plain link and the page's Back link leave the notification unchanged and return the trader to its view, or to the commodity-type question where the notification carries no answer the trader has entered.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-225",
+          "statement": "The specification still describes Copy as new as parked in several places while its latest ruling puts Copy as new on the notification view header, so it disagrees with itself on whether a trader can copy a notification.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (d-065 text against the d-103 ruling), :735 (dashboard notes) and obligations lateNotificationIndicator input.derivation",
+          "quote": "a Copy as new, if ever unparked, yields a DRAFT and recomputes at its own first submission",
+          "confidence": "inferred",
+          "note": "The d-065 text in the same behaviour reads 'Copy as new and the Notification copied banner stay parked with reuse-previous-consignment'; the dashboard notes say 'the copied banner stays dormant'; the later ruling and the notification-view readOnly field put Copy as new on the view header. The later ruling reads as superseding for the view header only.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-226",
+          "statement": "The specification does not say where Copy as new from the view header lands or what the trader sees after it, such as a notification-copied banner.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 and :484 (notification-actions-after-submission, reuse-previous-consignment)",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked through the behaviours, the notification-view page entry and the obligations; only the parked reuse behaviour describes the animals copy action (new DRAFT opened at the hub, ?copied=1 banner) and says the banner carries no Copy as new.",
           "origin": "extract"
         },
         {
@@ -14554,12 +14784,13 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-138",
-          "statement": "A trader cannot reuse a previous notification: there is no Copy as new action and no notification-copied banner, and the prototype's templates pattern is not adopted.",
+          "id": "repo-plantsfrontend-p16-227",
+          "statement": "The wider reuse of a previous consignment stays parked even though the view header now offers Copy as new: the prototype's templates pattern is not adopted, and the notification list's actions and the notification-copied banner carry no Copy as new.",
           "kind": "constraint",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:484 (behaviours reuse-previous-consignment, ruled d-038)",
-          "quote": "the dashboard and CYA action sets omit Copy as new and the Notification copied banner until this is unparked",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:484 (behaviours reuse-previous-consignment, ruling d-100)",
+          "quote": "The notification view header now offers Copy as new — see notification-actions-after-submission — but the wider reuse-a-previous-consignment journey this behaviour names stays parked: the templates pattern (manageTemplates) is not adopted, and the dashboard's action set and the Notification copied banner carry no Copy as new.",
           "confidence": "verbatim",
+          "note": "The behaviour's decision field moved from d-038 to d-100.",
           "origin": "extract"
         },
         {
@@ -15392,17 +15623,27 @@
           "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:367 (behaviours import-reason-purpose-service-unused) against src/server/app/services/",
           "quote": "Whether to delete or keep them is a declared chore at the start of the backlog.",
           "confidence": "inferred",
-          "note": "src/server/app/services/ now holds only _capture, address-book, countries, persistence, ports and set-context, so the chore has been done and the behaviour's description of the repo is stale.",
+          "note": "src/server/app/services/ now holds _capture, address-book, countries, http, persistence, ports, reference-data and set-context, with no import-reason-purpose, transport-reference or commercial-transporters service, so the chore has been done and the behaviour's description of the repo is stale.",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-231",
-          "statement": "The specification's list of pages covers none of the amend, cancel amendment, delete notification or party edit pages the service serves, so their headings, fields and messages are specified nowhere in it.",
+          "id": "repo-plantsfrontend-p16-228",
+          "statement": "The specification's sections list no page for the amend confirmation, cancel amendment, delete notification or party edit pages the service serves; the cancel amendment and delete pages are described only inside the post-submission actions ruling.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:711-1100 (sections) against journeys/linear/features/",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:711-1100 (sections) against journeys/linear/features/ and :435 (ruling d-103)",
           "quote": "The delete-notification-page (before key:e2e-start-section) and cancel-amend-page (before key:e2e-review-section) chore extras copy the two confirmation pages from animals",
           "confidence": "inferred",
-          "note": "The feature folders cancel-amend, delete-notification and party-edit exist in the set, but the specification names them only inside behaviour and page notes, never as pages of its own sections.",
+          "note": "The feature folders amend, cancel-amend, delete-notification and party-edit exist in the set, but none has a page entry with a slug, title or copy in the sections.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-229",
+          "statement": "The specification gives no heading, body text or button wording for the amend confirmation page or the party edit page.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission) and :148 (behaviours address-book-picker)",
+          "quote": "",
+          "confidence": "gap",
+          "note": "The amend page is named only as 'One amend confirmation page'; party edit only as 'a per-party edit page (INS address-book field rules and messages ...)'.",
           "origin": "extract"
         },
         {
@@ -15434,59 +15675,59 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-001",
-          "statement": "The high-risk plants set keeps a decisions ledger of 97 numbered rulings (d-001 to d-097), each settling either a recorded source conflict or a named behaviour, and each one of three kinds: resolve a conflict, adopt a behaviour for the build, or park it.",
+          "id": "repo-plantsfrontend-p17-201",
+          "statement": "The high-risk plants set keeps a decisions ledger of 103 numbered rulings (d-001 to d-103), each settling either a recorded source conflict (45) or a named behaviour (58), and each one of three kinds: resolve a conflict (45), adopt a behaviour for the build (34), or park it (24).",
           "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1-1654",
-          "quote": "\"schema_version\": 1,\n  \"decisions\": [",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1-1756 (subject.kind and ruling fields on every decision)",
+          "quote": "\"id\": \"d-103\"",
           "confidence": "verbatim",
-          "note": "Counted with jq: 97 decisions; rulings 44 resolve, 30 adopt, 23 park; subjects 44 conflict, 53 behaviour.",
+          "note": "Counts taken with jq over decisions[]. Replaces the earlier extract's count of 97 rulings.",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-002",
-          "statement": "A ruling in the plants ledger is attributed either to a three-judge panel (policy and legal, GDS service design, engineering) or to the owner Sam: 75 of the 97 are panel rulings and 22 are Sam's.",
+          "id": "repo-plantsfrontend-p17-202",
+          "statement": "A ruling in the plants ledger is attributed to a three-judge panel or to a named owner: 75 of the 103 are panel rulings, 24 are Sam's and 4 are Ian's (d-099 to d-102, all dated 2026-11-25).",
           "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, decidedBy field on every decision",
-          "quote": "\"decidedBy\": \"panel\"",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, decidedBy field on every decision; d-099 at :1671",
+          "quote": "\"decidedBy\": \"ian\"",
           "confidence": "verbatim",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-003",
-          "statement": "43 of the 97 rulings record a losing judge's dissent in full, naming the judge, what they wanted and why it lost, so a reopened question starts from the argument rather than the outcome.",
+          "id": "repo-plantsfrontend-p17-203",
+          "statement": "43 of the 103 rulings record a losing judge's dissent in full, naming the judge, what they wanted and why it lost; no ruling made after 2026-09-06 records a dissent, because every later ruling is an owner's ruling with dissent null.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, dissent field (d-004 shown)",
-          "quote": "\"dissent\": \"GDS judge (sanity window [today - 1 year, today + 1 year] with the bounds named in the error): lost because the numbers have no source and standing ruling 1 parks a policy answer nobody has",
+          "quote": "GDS judge (sanity window [today - 1 year, today + 1 year] with the bounds named in the error): lost because the numbers have no source",
           "confidence": "verbatim",
+          "note": "d-033 (decidedBy sam, 2026-09-06) is the one owner ruling that carries a dissent; every ruling dated after 2026-09-06 has dissent null.",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-004",
-          "statement": "No ruling in the plants ledger was escalated: every one of the 97 carries escalate false.",
+          "id": "repo-plantsfrontend-p17-204",
+          "statement": "No ruling in the plants ledger was escalated: every one of the 103 carries escalate false.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, escalate field on every decision",
-          "quote": "\"escalate\": false,",
+          "quote": "\"escalate\": false",
           "confidence": "verbatim",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-005",
-          "statement": "A superseded ruling is kept in the ledger rather than edited or deleted: seven rulings carry status superseded and name the ruling that replaced them (d-008 by d-090, d-013 by d-088, d-014 by d-089, d-023 by d-091, d-029 by d-092, d-069 by d-087, d-085 by d-086), and the replacement names what it supersedes.",
+          "id": "repo-plantsfrontend-p17-205",
+          "statement": "A superseded ruling is kept in the ledger rather than edited or deleted: thirteen rulings carry status superseded and name the ruling that replaced them (d-008 by d-090, d-013 by d-088, d-014 by d-089, d-023 by d-091, d-029 by d-092, d-038 by d-100, d-062 by d-099, d-065 by d-098, d-069 by d-087, d-085 by d-086, d-098 by d-101, d-101 by d-102, d-102 by d-103), and each replacement names what it supersedes.",
           "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:136-138 (d-008) and the supersedes/supersededBy fields throughout",
-          "quote": "\"supersededBy\": \"d-090\",\n      \"decidedAt\": \"2026-09-06\",\n      \"status\": \"superseded\"",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, status, supersedes and supersededBy fields",
+          "quote": "\"status\": \"superseded\"",
           "confidence": "verbatim",
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-006",
-          "statement": "The plants rulings were taken in four sittings: 84 on 2026-09-06 (the panel dockets), 1 on 2026-10-09, 8 on 2026-11-06 and 4 on 2026-11-09, and every ruling after 2026-09-06 is the owner's.",
+          "id": "repo-plantsfrontend-p17-206",
+          "statement": "The plants rulings were taken in seven sittings: 84 on 2026-09-06 (the panel dockets), 1 on 2026-10-09, 8 on 2026-11-06, 4 on 2026-11-09, 4 on 2026-11-25, 1 on 2026-11-26 and 1 on 2026-11-28, and every ruling after 2026-09-06 is an owner's (Sam's or Ian's).",
           "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, decidedAt and decidedBy fields",
-          "quote": "\"decidedAt\": \"2026-11-09\",",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, decidedAt field on every decision",
+          "quote": "\"decidedAt\": \"2026-11-28\"",
           "confidence": "verbatim",
-          "note": "Counted with jq. The later sittings are the owner rulings sam-2026-10-09-pm, sam-2026-11-06/-06b/-06c and the 2026-11-09 ruling given after the engineering review of the save-and-continue ticket.",
           "origin": "extract"
         },
         {
@@ -15882,16 +16123,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-049",
-          "statement": "Reusing a previous consignment is parked with no increment of its own: it maps onto the animals Copy as new action, which was left out of the first pass, and unparking it later is one increment copying that action; the prototype's templates pattern is not adopted.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-038 (subject behaviour reuse-previous-consignment, ruling park)",
-          "quote": "The prototype's templates pattern (manageTemplates) is not adopted.",
-          "confidence": "verbatim",
-          "note": "The rationale records the prototype's templates feature as design-release shared chrome whose seeds are all Live animals, ranking below every plants source.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p16-050",
           "statement": "An agent acting on behalf of an importer is parked: the signed-in organisation is the notifier, no agent party, agent sign-in model, authorisation or importer-agent link is collected, and the declaration carries no third-party authority clause; it is revisited when policy says how an agent is identified, authorised and linked to the professional operator.",
           "kind": "rule",
@@ -16105,16 +16336,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-073",
-          "statement": "The animals post-submission action set is in scope minus Copy as new: a submitted notification offers View, Amend and Delete on the dashboard, a draft offers Resume and Delete, an amendment offers Resume, Cancel amendment and Delete, the read-only check-your-answers view offers Delete when submitted and the Cancel amendment link when amending, and the confirmation page restores the animals block on how to view or amend the notification.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-062 (subject conflict c-030, ruling resolve)",
-          "quote": "dashboard SUBMITTED shows View | Amend | Delete; DRAFT shows Resume | Delete; AMEND shows Resume | Cancel amendment | Delete; the CYA read-only view offers Delete when SUBMITTED and the Cancel amendment link when AMEND",
-          "confidence": "verbatim",
-          "note": "The late flag is computed once at the first submission from draft and left untouched on a re-submit from an amendment; the date of notification stays the record's latest submission timestamp. Two policy questions are recorded as parked, not blockers: whether an amended arrival date should re-run the timing test, and whether the backend should keep a first-submission timestamp.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p16-074",
           "statement": "The plants reference-number type-code prefix is parked as a policy answer nobody has: the first pass builds on the unprefixed format the backend and stub mint, shown verbatim in every display place, and the cross-repo owner-gated increment stays on the backlog anchored at the end so its gate does not halt the review section.",
           "kind": "rule",
@@ -16129,15 +16350,6 @@
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-064 (subject behaviour notification-status-vocabulary, ruling adopt)",
           "quote": "the animals tags Draft / Submitted / Amending / Deleted (blue / green / yellow / grey) on the journey strip, dashboard card and confirmation page as the notification status the importer sees",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p16-076",
-          "statement": "The post-submission actions are adopted with the delete-notification and cancel-amend confirmation pages copied from animals as their own increments; Copy as new stays parked, and the policy questions (whether a submitted notification the regulator has acted on may still be amended or withdrawn, and whether an amended arrival date re-runs the timing test) are recorded as parked rather than blockers while the late flag freezes at the first submission.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-065 (subject behaviour notification-actions-after-submission, ruling adopt)",
-          "quote": "The policy questions — may a submitted plants notification the regulator has acted on still be amended or withdrawn, and does an amended arrival date re-run the timing test — are recorded as parked, not blockers; meanwhile the late flag freezes at the first submission.",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -16714,15 +16926,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-139",
-          "statement": "The register records that the policy paper covers only the ability to amend a notification before submitting and says nothing about amending after submission, cancelling one, or what happens if the consignment does not arrive, while animals offers a full per-status action set; it is settled by ruling d-062, which takes the animals set minus Copy as new.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/conflicts.json c-030 (fields empty; resolvedBy panel; decision d-062)",
-          "quote": "it 'says nothing about amending a notification after submission, cancelling one, what happens if the consignment does not arrive'",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p16-140",
           "statement": "The register records that the plants and wood timing wording differs inside the policy paper itself, the policy section saying no later than four days after arrival while the statute says before or no later than four days after, with only the statute explicitly allowing a pre-arrival notification; it is settled by ruling d-005, which takes the statute.",
           "kind": "rule",
@@ -16812,16 +17015,6 @@
           "ref": "src/server/app/sets/high-risk-plants/spec/conflicts.json c-040 (fields commodityLines; resolvedBy sam; decision d-035)",
           "quote": "the extractor could not tell whether that means one notification with many lines, many notifications at once, or both",
           "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p16-150",
-          "statement": "The set records its own increments outside the page backlog in a third ledger of 46 entries, each typed fix, chore, restore or end-to-end, each carrying the repo it lands in and an anchor saying where in the build order it goes; 17 are first-milestone hygiene, 10 are end-to-end specs for the tests repo, 3 land in the plants backend and 1 spans two repos on one branch name.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json:1-557",
-          "quote": "\"schema_version\": 1,\n  \"increments\": [",
-          "confidence": "verbatim",
-          "note": "Counted with jq: 46 increments; types fix 14, chore 17, restore 5, e2e 10; repos null 32, ins-tests 10, plants-backend 3, both 1.",
           "origin": "extract"
         },
         {
@@ -16961,24 +17154,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-166",
-          "statement": "The delete-notification increment records the page's own copy and behaviour verbatim: the title Delete this notification?, the body This cannot be undone., a warning button Yes, delete notification and a link No, return to dashboard, a soft delete of a draft, submitted or amending notification followed by a redirect to the dashboard with a notification-deleted banner, and a redirect straight to the dashboard for any other status.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, increment delete-notification-page (type chore, anchored before the start-section end-to-end spec)",
-          "quote": "buttons Yes, delete notification (POST, govuk-button--warning; Iawn, dileu'r hysbysiad) | No, return to dashboard (link; Na, dychwelyd i'r dangosfwrdd), back link dashboard.",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p16-167",
-          "statement": "The cancel-amend increment records the page's own copy and behaviour verbatim: the title Cancel this amendment?, the body saying changes since amending began will be discarded and the submitted version restored, the buttons Yes, cancel amendment and No, return to notification, a cancel that restores the submitted baseline and keeps the original submission timestamp, and a redirect to the notification view when the notification is already submitted or to the dashboard otherwise.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, increment cancel-amend-page (type chore, anchored before the review-section end-to-end spec)",
-          "quote": "POST calls engine cancelAmendJourney (backend restores the submitted baseline and keeps the original submittedAt; stub restores its snapshot) and redirects to notification-view?cancelled=1",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p16-168",
           "statement": "The ledger records the plants backend's own continuous-integration gaps as plants work: the backend lacks the three workspace-delegated workflows and the arm64 publish job the animals backend has, every call to its code-quality workflow is commented out, that workflow hardcodes a Java version rather than reading the repo's version file, and its publish workflow runs the build before the platform build action.",
           "kind": "constraint",
@@ -17112,16 +17287,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p16-184",
-          "statement": "The backlog-extras ledger records no increment for bringing the plants frontend to the Design Release 2.1 look and feel: all 46 are hygiene, documentation-exemplar, restore, end-to-end or owner-gated chores, and none changes content, wording, layout or a component to match a design release.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, all 46 increments",
-          "quote": "",
-          "confidence": "gap",
-          "note": "The ledger is silent on design-release alignment work, so a requirement for it cannot cite this file.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p16-185",
           "statement": "The conflicts register carries no status field and no entry for a disagreement still open: the only state it can record is settled, so a conflict raised and not yet ruled on has nowhere in this file to live.",
           "kind": "rule",
@@ -17129,6 +17294,16 @@
           "quote": "",
           "confidence": "gap",
           "note": "Every one of the 40 entries carries a resolution and a decision id; the schema has no status or openedAt field, unlike decisions.json which has status and decidedAt.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-186",
+          "statement": "Neither ledger records who may reopen a ruling or how: the decisions file gives supersedes and supersededBy fields and one ruling's text asks for it to be superseded to reverse it, but no entry says what evidence or authority a supersession needs.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-084 and the supersedes/supersededBy fields",
+          "quote": "the orchestrator applied it on 2026-09-06 and Sam has not yet confirmed — supersede this decision to reverse it.",
+          "confidence": "gap",
+          "note": "The quote is the closest the file comes to a reopening procedure; it names the mechanism for one ruling only and sets no general rule.",
           "origin": "extract"
         },
         {
@@ -17262,6 +17437,254 @@
           "origin": "extract"
         },
         {
+          "id": "repo-plantsfrontend-p17-207",
+          "statement": "The current ruling on post-submission actions (d-099, settling c-030) keeps the animals action set as first ruled with one change: the notification view header now offers Copy as new, beside Amend this notification on a submitted notification and beside Delete notification on a draft, so both journeys offer the same three header actions; the dashboard's actions are unchanged (View, Amend, Delete when submitted; Resume, Delete for a draft; Resume, Cancel amendment, Delete while amending) and carry no Copy as new, and the Notification copied banner stays out of scope.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1671 (d-099)",
+          "quote": "the notification view header now offers Copy as new too, on a submitted notification beside Amend this notification and on a draft beside Delete notification, so both journeys offer the same three header actions. The dashboard's action set is unchanged — View | Amend | Delete for SUBMITTED, Resume | Delete for DRAFT, Resume | Cancel amendment | Delete for AMEND — and carries no Copy as new. The Notification copied banner stays out of scope.",
+          "confidence": "verbatim",
+          "note": "Rationale cites the owner ruling of 25 November 2026 (ruling:ian-2026-11-25b, c-447) and says every other part of d-062 (dashboard actions, delete and cancel-amend pages, lateness handling) stands.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-208",
+          "statement": "The panel's first ruling on post-submission actions (d-062: the animals action set minus Copy as new, the delete and cancel-amend confirmation pages copied from animals, the late flag frozen at the first submission from draft, and the re-run-the-timing-test and first-submission-timestamp questions parked) has been superseded by d-099, which keeps all of it except that Copy as new is now offered on the notification view header.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1042 (d-062, status superseded, supersededBy d-099)",
+          "quote": "The animals post-submission action set is in scope minus Copy as new: dashboard SUBMITTED shows View | Amend | Delete; DRAFT shows Resume | Delete; AMEND shows Resume | Cancel amendment | Delete; the CYA read-only view offers Delete when SUBMITTED and the Cancel amendment link when AMEND; the confirmation page restores the animals 'How to view or amend this notification' block.",
+          "confidence": "verbatim",
+          "note": "Earlier extract claim repo-plantsfrontend-p16-073 stated d-062 as current; it no longer is.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-209",
+          "statement": "Reusing a previous consignment stays parked with no increment of its own (d-100): the prototype's templates pattern is not adopted and nothing beyond the notification view header's Copy as new action is built; Copy as new itself is no longer parked, but wiring it onto the view header is not the reuse journey the behaviour names.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1688 (d-100)",
+          "quote": "The wider reuse-a-previous-consignment journey stays parked with no increment of its own: the templates pattern (manageTemplates) is not adopted, and nothing beyond the notification view header's Copy as new action is built. Copy as new itself is no longer parked — see d-099 and d-101 — but that is wiring the action onto the view header, not the reuse journey this behaviour names.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-210",
+          "statement": "The panel's first ruling on reusing a previous consignment (d-038: parked, mapped onto the animals Copy as new action left out of the first pass, unparking later being one increment copying it, templates not adopted) has been superseded by d-100, whose rationale says that future step is now completed on the view header.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:634 (d-038, supersededBy d-100)",
+          "quote": "Not built as an increment of its own. NNS-UN-041 maps onto animals' Copy as new (POST copy on the reserved /copy slug, new DRAFT opened at the hub, ?copied=1 banner), which notification-actions-after-submission (c-030) ruled out of the first pass, so this stays parked with no increment; unparking later is one increment copying the animals copy action.",
+          "confidence": "verbatim",
+          "note": "Earlier extract claim repo-plantsfrontend-p16-049 stated d-038 as current; it no longer is.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-211",
+          "statement": "The cancel-amendment confirmation page's whole content is its question, Are you sure you want to cancel this amendment?, the button Yes, cancel amendment and a link-styled Go back; it shows no caption, no status tag, no reference and no back link above the heading.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1654 (d-098)",
+          "quote": "The cancel-amendment confirmation page's whole content is its question, 'Are you sure you want to cancel this amendment?', the button 'Yes, cancel amendment' and a link-styled 'Go back': it shows no caption, no status tag, no reference and no back link above the heading.",
+          "confidence": "verbatim",
+          "note": "d-098 (Sam, 2026-11-26) is superseded by d-101 only to carry the behaviour's pointer forward; d-101 says d-098's resolution stands unchanged. Rationale: owner ruling of 2026-10-09 afternoon — confirmations stay pages carrying the dialog's wording.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-212",
+          "statement": "On the cancel-amendment page, Go back returns to the notification's view and leaves the amendment and its changed answers in place; confirming restores the submitted version and lands on the notification's view, read only and showing it submitted, with no banner above the heading even though the address still carries ?cancelled=1.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1654 (d-098)",
+          "quote": "'Go back' returns to the notification's view, leaving the amendment and its changed answers in place. Confirming restores the submitted version and lands on the notification's view, read only and showing it submitted, with no banner above the heading though the address still carries ?cancelled=1.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-213",
+          "statement": "Opening or posting to the cancel-amendment address for a notification nobody is amending changes nothing and returns the trader, with no message, to the notification list.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1654 (d-098)",
+          "quote": "Opening the cancel-amendment address, or posting to it, for a notification nobody is amending changes nothing and returns the trader, with no message, to the notification list.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-214",
+          "statement": "Ruling d-101 exists only so the post-submission-actions behaviour's current entry points at one the 25 November ruling is recorded against: it restates d-098's cancel-amendment content and guard unchanged and adds that the notification view header offers Copy as new on a draft and on a submitted notification.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1705 (d-101, superseded by d-102)",
+          "quote": "Supersedes d-098. d-098's resolution, about the cancel-amendment confirmation page's content and guard, stands unchanged. This entry exists so the behaviour's current decision points at an entry the 25 November ruling is recorded against: the notification view header now offers Copy as new on a draft and on a submitted notification, alongside the actions d-098 and d-062 already settled.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-215",
+          "statement": "One amend confirmation page stands in front of both ways into an amendment, the dashboard card and the notification view header, asking Are you sure you want to change this notification? before anything changes; confirming starts the amendment and lands on the review.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1722 (d-102)",
+          "quote": "One amend confirmation page now stands in front of both ways into an amendment — the dashboard card and the notification view header alike — asking 'Are you sure you want to change this notification?' before anything changes. Confirming starts the amendment and lands on the review;",
+          "confidence": "verbatim",
+          "note": "d-102 (Ian, 2026-11-25) is superseded by d-103, which speaks only of the delete page and does not restate this content. Rationale cites ruling:sam-2026-10-09-pm (the pop-up's wording carried onto a page) and ruling:ian-2026-11-25b, c-438.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-216",
+          "statement": "A refused amend (an unknown reference, a deleted notification, a draft, or one already being amended) changes nothing and returns the trader to the notification list with no message.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1722 (d-102)",
+          "quote": "a refused amend (an unknown reference, a deleted notification, a draft, or one already being amended) changes nothing and returns the trader to the notification list with no message.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-217",
+          "statement": "The notification view header's Amend this notification is a link to the amend confirmation page, not a posting button, because the first click now changes nothing.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1722 (d-102)",
+          "quote": "The view header's Amend this notification is a link to that page, not a posting button, because the first click now changes nothing.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-218",
+          "statement": "The delete confirmation page identifies the notification with a GOV.UK summary list of its reference number, its commodity (the distinct categories its lines carry), its quantity and its country of origin, each row reading Not applicable where the notification carries no value.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1739 (d-103)",
+          "quote": "The delete confirmation page identifies the notification with a GOV.UK summary list of its reference number, its commodity (the distinct categories its lines carry), its quantity and its country of origin, each row reading 'Not applicable' where the notification carries no value;",
+          "confidence": "verbatim",
+          "note": "d-103 (Sam, 2026-11-28) is the behaviour notification-actions-after-submission's current entry. Rationale: the 9 October afternoon ruling settles the delete page's summary, wording and controls for Design Release 2.1, matching animals' own delete page.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-219",
+          "statement": "Below the summary the delete page asks Confirm that you want to delete this notification. and warns This action cannot be undone.; it offers a red warning button Yes, delete and, beside it, a plain link No, cancel.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1739 (d-103)",
+          "quote": "below the summary it asks the trader to confirm, 'Confirm that you want to delete this notification.', and warns 'This action cannot be undone.'; it offers a red warning button 'Yes, delete' and, beside it, a plain link 'No, cancel';",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-220",
+          "statement": "On the delete page the heading is the first thing on the page, with no status tag, reference number or Cancel amendment control above it, and both the No, cancel link and the page's Back link leave the notification unchanged and return the trader to its view, or to the commodity-type question where the notification carries no answer the trader has entered.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1739 (d-103)",
+          "quote": "the heading is the first thing on the page, with no status tag, reference number or Cancel amendment control above it; both the plain link and the page's Back link leave the notification unchanged and return the trader to its view, or to the commodity-type question where the notification carries no answer the trader has entered.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-221",
+          "statement": "The panel's adopted post-submission-actions behaviour (d-065, the animals action set minus Copy as new with the delete and cancel-amend pages copied from animals, and the late flag frozen at first submission) has been superseded by d-098, and that behaviour has since moved through d-101 and d-102 to d-103 as its current entry.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1093 (d-065, supersededBy d-098)",
+          "quote": "\"id\": \"notification-actions-after-submission\"",
+          "confidence": "verbatim",
+          "note": "Earlier extract claim repo-plantsfrontend-p16-076 stated d-065 as current; it no longer is.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-222",
+          "statement": "The ledger leaves the current rule for two action pages to be read from superseded entries: the behaviour's current entry d-103 speaks only of the delete page, while the cancel-amendment page's content and guard (d-098) and the amend confirmation page (d-102) survive only in entries marked superseded, d-101 saying d-098 stands unchanged but neither d-102 nor d-103 restating either.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1654-1756 (d-098 to d-103)",
+          "quote": "\"supersedes\": \"d-102\"",
+          "confidence": "inferred",
+          "note": "Inferred from the supersession chain: each successor replaces the pointer but d-102 and d-103 carry different page content, so whether d-098 and d-102 still bind is read between the lines. The code builds all three pages.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-225",
+          "statement": "The set records its own increments outside the page backlog in a third ledger of 44 entries, typed fix (14), chore (15), restore (5) or end-to-end (10), each carrying the repo it lands in and an anchor saying where in the build order it goes; 17 are first-milestone hygiene, 10 are end-to-end specs for the tests repo, 3 land in the plants backend and 1 spans two repos on one branch name.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json:1-533",
+          "quote": "\"key\": \"dashboard-date-submitted-real-list\"",
+          "confidence": "verbatim",
+          "note": "Replaces repo-plantsfrontend-p16-150 (46 entries).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-226",
+          "statement": "The backlog-extras ledger no longer holds the delete-notification and cancel-amend confirmation-page increments that ruling d-062 and conflict c-030 say are copied from animals as chore extras; the three action pages (amend, cancel-amend, delete-notification) exist instead as feature folders in the journey.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json (no such key); journeys/linear/features/amend, cancel-amend, delete-notification",
+          "quote": "The delete-notification and cancel-amend confirmation pages are copied from animals as chore extras (they are action-slug controllers, not dispatch pages)",
+          "confidence": "inferred",
+          "note": "Inferred from the absence of the two keys in backlog-extras.json and the presence of the three feature folders with controller, template, copy and fit spec.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-227",
+          "statement": "Two end-to-end increments still describe the action pages as the first rulings had them, not as the owner rulings now set them: the start-section spec expects Delete this notification? with Yes landing on the dashboard and No returning to the dashboard, where d-103 has Yes, delete and No, cancel returning to the notification's view; and the review-section spec expects Amend on a submitted card to open the overview straight away and Cancel this amendment? to land on the read-only check-your-answers view with an amendment-cancelled banner, where d-102 puts a confirmation page first and lands on the review and d-098 lands on the notification's view with no banner.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json:249 (e2e-start-section), :441 (e2e-review-section); decisions.json d-098, d-102, d-103",
+          "quote": "Cancel amendment from the dashboard or CYA opens Cancel this amendment?, Yes restores the submitted answers and lands on CYA read-only with the amendment-cancelled banner and Status Submitted",
+          "confidence": "inferred",
+          "note": "Inferred by comparing the extras' detail text with the later rulings.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-228",
+          "statement": "The cancel-amendment page's copy in the code matches ruling d-098: the question Are you sure you want to cancel this amendment?, the button Yes, cancel amendment and the link Go back.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/copy/copy.en.js:2-4",
+          "quote": "title: 'Are you sure you want to cancel this amendment?',\n  confirmButton: 'Yes, cancel amendment',\n  goBackLink: 'Go back'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-229",
+          "statement": "The amend confirmation page's question in the code matches ruling d-102, Are you sure you want to change this notification?; the code also sets a title Amend notification, a button Yes, continue and a link No, go back, none of which the ruling names.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend/copy/copy.en.js:1-6",
+          "quote": "title: 'Amend notification',\n  question: 'Are you sure you want to change this notification?',\n  confirmButton: 'Yes, continue',\n  goBackLink: 'No, go back'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-230",
+          "statement": "The delete page's copy in the code matches ruling d-103's question, warning, Yes, delete button, No, cancel link and Not applicable rows; it labels its summary rows Reference number, Commodity, Number and Origin, where the ruling names the third and fourth as quantity and country of origin, and titles the page Delete this notification?, which the ruling does not name.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/copy/copy.en.js:1-12",
+          "quote": "title: 'Delete this notification?',\n  referenceNumberLabel: 'Reference number',\n  commodityLabel: 'Commodity',\n  numberLabel: 'Number',\n  originLabel: 'Origin',\n  notApplicable: 'Not applicable',\n  question: 'Confirm that you want to delete this notification.',\n  warning: 'This action cannot be undone.',\n  confirmButton: 'Yes, delete',\n  noLink: 'No, cancel'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-231",
+          "statement": "Copy as new on the notification view header, ruled in d-099, is in the code: the shared copy carries a Copy as new action and the view-header tests expect it beside Amend on a submitted notification and as the primary action, with no Amend, on a draft.",
+          "kind": "behaviour",
+          "ref": "src/server/app/shared/copy.en.js:51; src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/view-model/view-header.test.js:51, :108",
+          "quote": "it('Should offer Copy as new primary with no Amend beside it, and Delete notification', () => {",
+          "confidence": "inferred",
+          "note": "Inferred from the test titles and shared copy; the view-model itself was not read in this part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-232",
+          "statement": "The rulings made since 25 November cite owner rulings rather than the policy paper as their grounds: d-099 to d-101 cite the owner ruling ian-2026-11-25b on c-447, d-102 cites the 9 October afternoon ruling and ian-2026-11-25b on c-438, and d-103 cites the 9 October afternoon ruling for Design Release 2.1.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json:1671-1756, rationale fields of d-099 to d-103",
+          "quote": "Owner ruling of 25 November 2026 (ruling:ian-2026-11-25b, c-447): the high-risk plants notification view header gains a Copy as new action so both journeys offer the same three actions.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-234",
+          "statement": "The backlog-extras ledger records no increment for bringing the plants frontend to the Design Release 2.1 look and feel: all 44 are hygiene, documentation-exemplar, restore, end-to-end or owner-gated chores, and none changes content, wording, layout or a component to match a design release.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json:1-533",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Replaces repo-plantsfrontend-p16-184 (46 entries).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-235",
+          "statement": "The ledger records no date by which a parked question must be answered and no owner for most of them: 24 rulings park a question, and apart from the three owner-gated backlog increments none names who owes the answer or when.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json, ruling park on 24 decisions",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Replaces repo-plantsfrontend-p16-187 (23 parks).",
+          "origin": "extract"
+        },
+        {
           "id": "repo-plantsfrontend-p17-001",
           "statement": "The high-risk plants journey keeps a judges panel whose rulings settle the spec's conflicts and open questions, with one ledger entry per ruling stamped onto its subject.",
           "kind": "rule",
@@ -17275,7 +17698,7 @@
           "statement": "decisions.json is the only place a ruling lives; conflicts.json and the behaviours carry a pointer to it and never their own answer.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/spec/panel/README.md:5-6",
-          "quote": "It is the only place a ruling lives; conflicts.json and the behaviours carry a pointer to it, never their own answer.",
+          "quote": "It is the only place a ruling lives; conflicts.json and the\nbehaviours carry a pointer to it, never their own answer.",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -17615,7 +18038,7 @@
           "statement": "Ruling c-028 (D4, resolve, panel): the declaration page and its machinery stay exactly as animals has them — single checkbox, confirmation sentence in both languages, error copy, date line, Continue, flow-only key and submit gate — but all five animals statements are replaced wholesale by three short plants statements, flagged provisional for policy and content-design sign-off with no Welsh invented, and the third-party and agent-authority clauses are parked with agent-acting-on-behalf under standing ruling 2 as a sub-park decided by sam.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:563 (rulings[15], id c-028)",
-          "quote": "Keep the declaration page and its machinery exactly as animals have them — the single checkbox, its confirmation sentence in English and Welsh, the error copy, the date line, Continue, the flow-only key and submit gate. Replace the five animals statements wholesale: none survives.",
+          "quote": "Keep the declaration page and its machinery exactly as animals has them — the single checkbox, its confirmation sentence in English and Welsh, the error copy, the date line, Continue, the flow-only key and submit gate. Replace the five animals statements wholesale: none survives.",
           "confidence": "verbatim",
           "note": "Quote lightly re-joined across the resolution's first two sentences; the source reads 'exactly as animals has them'.",
           "origin": "extract"
@@ -18702,7 +19125,7 @@
           "statement": "The panel files cite standing rulings by number throughout — ruling 1 parks a policy answer nobody has or new platform capability, ruling 2 puts users, sign-in, agents, delegation and registration out of phase, ruling 3 puts bulk upload out, ruling 4 ranks the policy paper and SI above the Confluence, mural and prototype tiers, and ruling 5 keeps consistency with animals absent a plants-source reason — but neither file in this slice states rulings 1, 4 and 5 in their own words, so their wording has to be inferred from the rulings that apply them.",
           "kind": "rule",
           "ref": "src/server/app/sets/high-risk-plants/spec/panel/README.md:20-23 and the rulings' rationales throughout",
-          "quote": "Standing rulings for the first pass (2026-09-06): users, sign-in models, agents, delegation of authority, plant-operator registration and \"who notifies\" are out of phase; bulk upload is out of phase.",
+          "quote": "Standing rulings for the first pass (2026-09-06): users, sign-in models,\nagents, delegation of authority, plant-operator registration and \"who\nnotifies\" are out of phase; bulk upload is out of phase.",
           "confidence": "inferred",
           "note": "The README enumerates only the subjects of rulings 2 and 3; the content of rulings 1, 4 and 5 is read off their repeated use in the rationales ('standing ruling 1 parks a policy answer nobody has', 'standing ruling 4 puts phnns-policy above the Confluence tier', 'standing ruling 5' as the same-as-animals consistency anchor).",
           "origin": "extract"
@@ -18728,308 +19151,301 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-010-m1",
-          "statement": "Every one of the specification's seven sources records the same fetch time, 06 September 2026 at 10:49:52 UTC, so the specification was drawn from one snapshot of its sources.",
+          "id": "repo-plantsfrontend-p18-401",
+          "statement": "Of the panel's 83 rulings, 40 resolve a conflict, 20 adopt a behaviour and 23 park one; none is a reject.",
           "kind": "data",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:9, 16, 23, 30, 37, 44, 51",
-          "quote": "\"fetchedAt\": \"2026-09-06T10:49:52Z\",",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json (rulings[].ruling)",
+          "quote": "\"ruling\": \"park\"",
           "confidence": "verbatim",
-          "origin": "missed"
+          "note": "Tally taken with jq over rulings[].ruling: resolve 40, adopt 20, park 23. The quote is one of the 23 park values.",
+          "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-026-m1",
-          "statement": "The commodities list page is titled Commodities in the consignment.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:789 (page commodities title)",
-          "quote": "\"title\": \"Commodities in the consignment\"",
+          "id": "repo-plantsfrontend-p18-402",
+          "statement": "Eight of the 83 rulings are recorded as decided by Sam under a standing product-owner ruling — c-038, c-039, c-040, bulk-upload, agent-acting-on-behalf and plant-operator-registration in D8, and nfr-secure-internal-login and equal-access-defra-policy-sg-fc in D7 — and the other 75 are decided by the panel.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json (rulings[].decidedBy)",
+          "quote": "\"decidedBy\": \"sam\"",
           "confidence": "verbatim",
-          "note": "provisionalCopy: true on this page (:792).",
-          "origin": "missed"
+          "note": "Counted with jq over rulings[].decidedBy.",
+          "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p15-029-m1",
-          "statement": "The commodity details page is titled Commodity details, with the Welsh title Manylion y nwyddau copied from the animals consignment details page.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:810-813 and :825 (page commodity-details)",
-          "quote": "\"title\": \"Commodity details\",\n          \"gate\": null,\n          \"collects\": [],\n          \"titleCy\": \"Manylion y nwyddau\"",
+          "id": "repo-plantsfrontend-p18-403",
+          "statement": "No ruling is escalated: every one of the 83 rulings carries escalate false, so the panel left nothing waiting on a further decision before the spec could be built.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json (rulings[].escalate)",
+          "quote": "\"escalate\": false",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-033-m1",
-          "statement": "The arrival status heading and legend say Great Britain, not England, and the Welsh renders it as Prydain Fawr.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:879 (arrival-status notes, ruled d-001)",
-          "quote": "Great Britain, not England, in the heading and legend; the Welsh pair renders it as Prydain Fawr",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-047-m1",
-          "statement": "Check your answers shows Not provided for a missing value, gives party cards Change and Edit details links, and labels the arrival date and destination rows and the destination card by the consignment's state, so a potato notification never reads date of landing.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1045 (notification-view notes, ruled d-051)",
-          "quote": "Row labels for arrivalDate and placeOfDestination come from labelByState (potatoes | not-yet-arrived | already-arrived) and the destination card heading from headingByState, never the generic label, so a potato notification never reads date of landing (c-015).",
-          "confidence": "verbatim",
-          "note": "Not provided and the party card links are in the same notes: 'Not provided for missing values, party cards carry Change and Edit details links'.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-050-m1",
-          "statement": "While amending, check your answers keeps the status strip and shows a secondary Cancel amend button after Continue.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1042 (notification-view readOnly)",
-          "quote": "an amendment keeps the journey strip and a secondary Cancel amend button after Continue.",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-058-m1",
-          "statement": "The confirmation page's help block names the relevant plant health authority only, with no email, telephone or opening hours until the helpdesk is ruled, and it has no Welsh body copy.",
-          "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:1095 (confirmation notes, ruled d-067)",
-          "quote": "Getting help names the relevant plant health authority — APHA, the Forestry Commission or Scottish Government; no email, telephone or opening-hours lines until the Sam-gated extra chrome-placeholders-and-service-name rules the helpdesk",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-075-m1",
-          "statement": "The two plants journey cookies are httpOnly, SameSite Lax, base64 JSON with no expiry, keyed by notification id, and never replace the notification record itself.",
-          "kind": "non-functional",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:129 (behaviours session-cookies)",
-          "quote": "Two journey-scoped cookies, base64json, httpOnly, SameSite Lax, no ttl",
-          "confidence": "verbatim",
-          "note": "mechanism: cookie settings for the known-notifications list and the declaration answer.",
-          "origin": "missed"
+          "note": "Checked with jq: no ruling has escalate true. D3's docket summary still names 'confirming whether plants keeps the animals country block' as 'the one item left for Sam, and it blocks nothing', so that item is open for Sam without being escalated.",
+          "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p15-079-m1",
-          "statement": "Saving an address picker with nothing ticked keeps the copy already held, each picker shows the current copy with an Edit details link to a per-party edit page, and an address book outage when picking is an error.",
-          "kind": "behaviour",
+          "statement": "An address picker takes the organisation id only from the verified session, never from the submitted form.",
+          "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:148 (behaviours address-book-picker)",
-          "quote": "Saving with nothing ticked keeps a copy already held. Each picker shows the current copy with an Edit details link to a per-party edit page (INS address-book field rules and messages, country from the full reference-data list; changes apply to this notification only).",
+          "quote": "Organisation id comes only from the verified session, never the payload.",
           "confidence": "verbatim",
-          "note": "The same entry says 'An outage at pick time throws' and that the organisation comes only from the signed-in session.",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p15-080-m1",
-          "statement": "The specification has the notification list show success banners after a delete and after a copy, which conflicts with the rest of the specification saying plants has no Copy as new.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:154 (behaviours dashboard-listing) against :1042 (notification-view readOnly)",
-          "quote": "success banners after ?deleted=1 / ?copied=1",
-          "confidence": "inferred",
-          "note": "The deleted banner is consistent; the copied banner is carried over from animals while :1042 says 'there is no Copy as new'.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-084-m1",
-          "statement": "The specification and the code disagree on the Address book link: the specification's layout chrome says Address book points at '#', while the shared layout links it to the address-book URL the page is given.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:172 (behaviours layout-chrome) against src/server/app/shared/layout.njk:38-39",
-          "quote": "when authenticated, Dashboard | Address book (#) | Manage account (#) | Log out",
-          "confidence": "inferred",
-          "note": "layout.njk:39 reads 'href: addressBookUrl'; only Manage account still points at '#' (see p13-007).",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-096-m1",
-          "statement": "Green on the verification ladder means every command exits 0 with no failed tests and no lint errors, a suite that matches no files must be reported as such rather than as coverage, and the pre-commit hook runs the format check, lint and tests.",
-          "kind": "non-functional",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:234 (behaviours verification-ladder)",
-          "quote": "Green means every command exits 0 with no failed tests and no lint errors; while a suite matches no files, say so rather than reporting coverage. The husky pre-commit hook runs format:check, lint and test.",
+          "statement": "The specification says the notification list is empty when the session has no organisation, which conflicts with the list behaviour another part of the extract records (it still lists the session's notifications when there is no organisation).",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:154 (behaviours dashboard-listing)",
+          "quote": "scoped to the session organisation (no org -> empty list), excluding DELETED",
           "confidence": "verbatim",
+          "note": "Compare repo-plantsfrontend-p1-029, which says the list still shows notifications when the session carries no organisation. The reconciler should treat this as a disagreement between the specification and the code.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-075-m1",
+          "statement": "The two plants journey cookies are base64 JSON, httpOnly, SameSite Lax and have no expiry, keyed by journey id, and never replace the stored notification record.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:129 (behaviours session-cookies)",
+          "quote": "Two journey-scoped cookies, base64json, httpOnly, SameSite Lax, no ttl, named in journeys/linear/config.js and never shared with animals",
+          "confidence": "verbatim",
+          "note": "mechanism: cookie storage of known journey ids and the declaration answer.",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p15-118-m1",
-          "statement": "The specification names two different Ministry of Justice Frontend versions, 10.x in the layout chrome and 11.x in the toolbox rule, and the repo pins neither: package.json depends on version 12.0.1.",
+          "statement": "The specification disagrees with itself and with the code on the Ministry of Justice Frontend version: the layout chrome behaviour says 10.x, the toolbox behaviour says 11.x, and the repo's package.json pins 12.0.1.",
           "kind": "constraint",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:172 and :361 against package.json:75",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:172 (layout-chrome) and :361 (govuk-toolbox-only); package.json:75",
           "quote": "Stays inside the govuk-frontend 6.x / MoJ frontend 10.x toolbox",
           "confidence": "inferred",
-          "note": "journey-spec.json:361 reads '@ministryofjustice/frontend 11.x'; package.json:75 reads '\"@ministryofjustice/frontend\": \"12.0.1\"'.",
+          "note": "govuk-toolbox-only reads 'Nunjucks macros from govuk-frontend 6.x and @ministryofjustice/frontend 11.x'; package.json has \"@ministryofjustice/frontend\": \"12.0.1\".",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p15-207-m1",
-          "statement": "The specification and its ledger disagree on how the consignor is stored. The consignor obligation stores a copy of the record taken at pick time, as the place of destination does. Rulings d-014 and d-089 say it is stored as a reference, { addressId }, resolved on read.",
+          "id": "repo-plantsfrontend-p15-084-m1",
+          "statement": "Form pages put their content in the two-thirds column and display pages use the full width, and the layout carries the recoverable-error and stale-action banners and the journey strip above the content.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:172 (behaviours layout-chrome)",
+          "quote": "recoverableError and staleActionRejected banners; journey strip; content in govuk-grid-column-two-thirds for forms and full width for display pages",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-101-m1",
+          "statement": "A page that needs a client bundle loads it from a named webpack entry, and a missing entry fails silently: the page renders, the bundle address returns 404 and nothing is logged, so only the page's browser test proves the behaviour.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:264 (behaviours client-js-webpack-entries)",
+          "quote": "A missing webpack entry is silent: the page renders, the bundle URL 404s, nothing is logged — build config is load-bearing and the fit spec proves the behaviour.",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-102-m1",
+          "statement": "Each page joins the Lighthouse audit only with a stable report name and a seed shape that meets its prerequisites, because a page whose prerequisites are unmet redirects to the overview and the audit silently measures the overview instead; the two scripts that supply these are missing.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:270 (behaviours lighthouse-audit-per-page)",
+          "quote": "a page whose prerequisites are unmet redirects to the hub and silently audits the hub). Both scripts are missing",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-129-m1",
+          "statement": "The reference prefix must be settled before the first persistent deployed environment, because the reference number carries a unique index.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:421 (behaviours reference-number-prefix, ruling d-063)",
+          "quote": "must land before the first persistent deployed environment because referenceNumber carries a unique index",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-220-m1",
+          "statement": "The delete page soft-deletes a notification whether it is a draft, submitted or being amended.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:435 (behaviours notification-actions-after-submission, ruling d-065)",
+          "quote": "the delete page soft-deletes DRAFT, SUBMITTED or AMEND",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-100-m1",
+          "statement": "The sign-in failure view is hard-coded in English rather than drawn from copy files, recorded as a chore to fix.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:258 (behaviours stub-mode-and-sign-in)",
+          "quote": "auth/unauthorised.njk is the failure view (hardcoded English — a chore)",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-096-m1",
+          "statement": "A commit is refused unless the format check, the lint run and the test run pass, through the pre-commit hook.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:234 (behaviours verification-ladder)",
+          "quote": "The husky pre-commit hook runs format:check, lint and test.",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-226-m1",
+          "statement": "Changing the arrival date in an amendment does not re-run the potato two-day or plants and wood four-day timing test; whether it should is a parked policy question.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:2811 (obligations lateNotificationIndicator notes, ruled d-062)",
+          "quote": "Parked policy question: whether an amended arrival date should re-run the reg 24A two-day / reg 26 four-day test (today it does not — the flag records that the notification was made late or on time, annex:6/functional/item:2).",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-203-m1",
+          "statement": "The place-of-landing list is a closed list for a matter the law gives no list for, so before go-live someone must confirm it covers the road, ro-ro and rail entry points potatoes use; Eurotunnel is present as Folkestone.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:2195 (obligations proposedPlaceOfLanding notes, ruled d-053)",
+          "quote": "The ports list is a closed list against a statutory matter with no list in law, so before go-live confirm it covers the road, ro-ro and rail entry points potatoes actually use (Eurotunnel is present as Folkestone).",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p15-200-m1",
+          "statement": "The potato arrival time is stored as HH:MM text beside the date parts, and no source gives a time zone for it, so Europe/London is assumed as animals does.",
           "kind": "data",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:2305 (obligations consignor input.storage) against spec/decisions.json d-089",
-          "quote": "copy { pickedFromId, name, phone, email, address } taken at pick time, as placeOfDestination; edited for this notification only via Edit details (same copied-literal shape as animals consignor, EUDPA-660)",
-          "confidence": "inferred",
-          "note": "d-089 (sam, current) reads 'the variant-of-animals address-book picker with reference storage { addressId } resolved on read'. The obligation's storage line (EUDPA-660) is the later change, so the ruling's storage wording looks stale.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p15-204-m1",
-          "statement": "A chosen place of destination must be an address-book record that has not been deleted.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:2230 (obligations placeOfDestination validationRaw)",
-          "quote": "selected id must resolve to a non-deleted address-book record (copied from animals)",
+          "ref": "src/server/app/sets/high-risk-plants/spec/journey-spec.json:2141 (obligations arrivalTime notes)",
+          "quote": "Stored as HH:MM text beside the date parts; no timezone rule given (Europe/London assumed as animals does for its clock read).",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p16-071-m1",
-          "statement": "The ledger records that the frontend is agnostic about the reference-number format: no reference pattern exists anywhere in the frontend app and the journey strip and confirmation render the minted journey id, so a type-code prefix change is confined to the backend generator, its pattern and test, and the stub's reference-number module.",
+          "id": "repo-plantsfrontend-p16-024-m1",
+          "statement": "The contact is stored as an inline copy of the picked address-book record, so a record edited or deleted in the INS address book after the pick does not change the notification's contact, the same as animals.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-013 rationale (subject conflict c-025)",
+          "quote": "A record edited or deleted in the INS address book after the pick does not reach the inline copy — same as animals, declared in the storage note.",
+          "confidence": "verbatim",
+          "note": "d-013 is superseded by d-088, which keeps the inline copy { addressId, name, address }.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p16-025-m1",
+          "statement": "Picking the consignor from the INS address book means the consignor record must carry a telephone number and email address, which the statute does not ask for; the ledger records this as a friction animals already lives with, to weigh when the parked typed-consignor fallback is revisited.",
           "kind": "constraint",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-060 rationale",
-          "quote": "The frontend is prefix-agnostic — no reference pattern exists anywhere in src/server/app (the only GBN-AG hit is a sentence in docs/persistence.md) and kit.journeyStrip and the animals confirmation controller both render journey.journeyId — so the change is confined to the backend generator, REFERENCE_NUMBER_PATTERN, NotificationControllerTest and stub/reference-number.js.",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-014 rationale (subject conflict c-026)",
+          "quote": "the INS address book demands a phone and email that reg 26(2)(f) does not (AddressRequest.java) — a friction animals already lives with.",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p16-066-m1",
-          "statement": "A dedicated EU-27 country block is parked because reference data passes the block name straight through to MDM, whose fixture knows only the SPS origin block and OMR, so a new block is an MDM change nobody in this run can make; the EU-27 list is instead held as set-owned data.",
+          "id": "repo-plantsfrontend-p16-064-m1",
+          "statement": "The ports list used for the proposed place of landing carries a go-live check, not a blocker: because the landing place is a statutory matter, the closed list must let every in-scope notifier name their true landing place.",
           "kind": "constraint",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-055 rationale",
-          "quote": "reference-data passes 'blocks' straight through to MDM and filters on the block name (CountriesController.java:26-27; MdmService.getCountries / isIncludedInRequestedBlock) and its MDM fixture knows only GBNAG_SPS_EX and OMR (verified), so a new EU block is an MDM change nobody in this run can make — parked under standing ruling 1.",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p16-073-m1",
-          "statement": "Deleting a notification is a soft delete: the backend marks the record deleted and keeps it, so the regulator's evidence survives, which is part of why Delete of a submitted notification is in scope.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-062 rationale",
-          "quote": "Delete is a soft delete — the backend marks the record DELETED and keeps it — so the regulator's evidence for NNS-UN-014/020/024 survives",
+          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-053 rationale (subject conflict c-020)",
+          "quote": "The legal point survives as a go-live check, not a blocker: a closed list against a statutory matter must let every in-scope notifier name their true landing place.",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p16-120-m1",
-          "statement": "The register contradicts itself on c-011's fields. Its resolution says contactNumber and contactEmail were taken off this conflict's field list because, under c-025, those obligations no longer exist. Its fields array still lists both. c-025's fields array also still names them. The field list was never updated to match the specChange it records.",
-          "kind": "constraint",
-          "ref": "src/server/app/sets/high-risk-plants/spec/conflicts.json c-011 (resolution and fields) and c-025 (fields)",
+          "statement": "The conflicts ledger is inconsistent on c-011: its fields list still names contactNumber and contactEmail, although its own resolution records a spec change from c-025 that removes both from the field list because the obligations no longer exist.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/spec/conflicts.json c-011 (fields and resolution)",
           "quote": "Fields (specChange from c-025): contactNumber and contactEmail are removed from this conflict's field list — the obligations no longer exist.",
           "confidence": "inferred",
-          "note": "Read from jq over conflicts.json: c-011 fields = [commodityCode, quantity, potatoVariety, potatoIntendedUse, eppoCode, sizeOfTree, phytosanitaryTreatments, use, supplierIdentificationNumber, producerIdentificationNumber, cropIdentificationNumber, consignmentNumber, contactNumber, contactEmail, arrivalTime, species, proposedPlaceOfLanding]. A reconciler that keys on the fields array would still tie these two removed obligations to c-011.",
+          "note": "The fields array of c-011 still holds \"contactNumber\" and \"contactEmail\" beside this sentence, so the ledger has not applied its own spec change. Inferred by comparing the two parts of the same entry.",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p16-164-m1",
-          "statement": "The destination end-to-end increment records that the address picker paginates at 5, but the code now pages the address-book picker at eight addresses, so that recorded assertion no longer matches the code.",
+          "id": "repo-plantsfrontend-p16-189-m1",
+          "statement": "The restored entry guard departs from the ledger's recorded admission rule: the ledger says to admit a trader when the session has started the opening run for that notification or the notification has committed answers. The code admits only on committed user-entered answers, and nothing in src outside the ledger refers to an opening run.",
           "kind": "behaviour",
-          "ref": "spec/backlog-extras.json increment e2e-destination-section against journeys/linear/features/address-book-picker/pagination.js:6",
-          "quote": "search the org address book, paginate at 5, select and see the Selected address inset",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/flow/entry-guard.js entryGuardTarget against spec/backlog-extras.json increment restore-entry-guard",
+          "quote": "if (hasCommittedNotificationAnswers(answers)) {\n    return null\n  }",
           "confidence": "inferred",
-          "note": "Code: `export const ADDRESSES_A_PAGE = 8`. Read at 2f2b07f.",
+          "note": "The ledger detail reads 'admit when openingRunStarted for that journey in this session OR hasCommittedNotificationAnswers'. A grep -rl for openingRun under src finds only spec/backlog-extras.json.",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p16-164-m2",
-          "statement": "The arrival end-to-end increment records the arrival rules to prove: potatoes skip arrival-status and give expected date, time and place of landing; plants ask Has the consignment arrived and switch the date label by the answer; switching Yes to No keeps the date because the date is always in scope; a past date is accepted.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, increment e2e-arrival-section",
-          "quote": "switching Yes to No keeps the date (no wipe — the date is always in scope); a real-date error; a past date is accepted",
-          "confidence": "verbatim",
+          "id": "repo-plantsfrontend-p16-194-m1",
+          "statement": "The concurrency-group and SonarCloud increments are also done in publish-hotfix.yml: its concurrency group is an evaluated expression on the head ref or ref name, and its SonarCloud scan step runs uncommented.",
+          "kind": "behaviour",
+          "ref": ".github/workflows/publish-hotfix.yml:7 and :46-48 against spec/backlog-extras.json increments ci-publish-concurrency-group and ci-sonarcloud",
+          "quote": "group: ${{ github.head_ref || github.ref_name }}",
+          "confidence": "inferred",
+          "note": "Line 48: uses: SonarSource/sonarqube-scan-action@master. The extract's p16-194 and p16-197 notes say publish-hotfix.yml was not checked.",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p16-164-m3",
-          "statement": "The parties end-to-end increment records the scope rules to prove: potatoes never see consignor-select (the run skips it, the hub hides the row, check your answers has no Consignor card); potatoes show producer and crop numbers, plants for planting the supplier number, and wood only the optional consignment number.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, increment e2e-parties-section",
-          "quote": "potatoes never see consignor-select (the run skips it, the hub hides the row, Check your answers has no Consignor card); potatoes show producer and crop numbers, plants for planting show the supplier number, wood shows only the optional consignment number (row Optional)",
-          "confidence": "verbatim",
+          "id": "repo-plantsfrontend-p16-155-m1",
+          "statement": "The unauthorised-view increment is done but the ledger still records it as open: the unauthorised strings now live in the shared copy under an unauthorised namespace (title, heading, the 'Please' prefix and the 'try again' sign-in link text), and the CDP template compose.yml has been removed from the repo root.",
+          "kind": "behaviour",
+          "ref": "src/server/app/shared/copy.en.js:25-30 and the repo root (no compose.yml) against spec/backlog-extras.json increment unauthorised-view-copy-and-stack-check",
+          "quote": "unauthorised: {\n    title: 'Sorry, we are unable to sign you in',\n    heading: 'Sorry, we are unable to sign you in.',\n    bodyPrefix: 'Please',\n    signInLinkText: 'try again'\n  },",
+          "confidence": "inferred",
+          "note": "Whether the npm script chaining check-workspace-stack.js ahead of fit:start was added was not checked.",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p16-164-m4",
-          "statement": "The contact end-to-end increment records that saving the contact pick with nothing selected returns to the overview with the row In progress, picking a record completes the row, and the check-your-answers Contact card shows the record's name, address, telephone number and email address.",
+          "id": "repo-plantsfrontend-p17-223-m1",
+          "statement": "The conflicts register's entry for post-submission actions (c-030) still points at ruling d-062, which the ledger marks superseded by d-099; it is the only conflict whose decision pointer names a superseded ruling, so the subject was not re-stamped as the panel README requires.",
           "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, increment e2e-contact-section",
-          "quote": "save with nothing selected returns to the hub with the row In progress; picking a record completes the row; Check your answers Contact card shows the record's name, address, telephone number and email address",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p16-154-m1",
-          "statement": "The chrome increment records the first-pass ruling on c-032: the animals chrome stays verbatim, and the confirmation help block names the three authorities with no contact details.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, increment chrome-placeholders-and-service-name",
-          "quote": "First-pass ruling (c-032): chrome stays verbatim; confirmation help block names the three authorities with no contact details.",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p16-158-m1",
-          "statement": "The whitelists increment records a rule: every commodity allow-list (genus, species, commodity code, potato variety and intended use, EPPO code, size of tree, phytosanitary treatments and the values by commodity type) must come from the set-owned commodities service, checked by a test so a hand-typed list cannot drift.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/backlog-extras.json, increment restore-whitelists-test",
-          "quote": "Every allow-list must come from sets/high-risk-plants/services/commodities and whitelists.test.js must check each against it so a hand-typed list cannot drift",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p16-183-m1",
-          "statement": "The decisions ledger holds no ruling on the Design Release 2.1 look and feel: only d-085 names Design Release 2.1 (for the opening run ending on check your answers), and d-086 to d-097 cite owner rulings of 2026-11-06 and 2026-11-09 on journey order, Back, save controls, the Change round trip, the contact and consignor sections, arrival status and commodity lines; none rules on content, wording, layout or components from the prototype.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/decisions.json d-085 to d-097",
-          "quote": "",
-          "confidence": "gap",
-          "note": "Restates p16-183's gap with the correct count of owner-ruling citations.",
+          "ref": "src/server/app/sets/high-risk-plants/spec/conflicts.json:324-325 (c-030); decisions.json:1042 (d-062 superseded by d-099); spec/panel/README.md:32-33",
+          "quote": "\"resolvedBy\": \"panel\",\n      \"decision\": \"d-062\"",
+          "confidence": "inferred",
+          "note": "Found by joining every conflict's decision against the ledger's status: only c-030 points at a non-current entry.",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p17-015-m1",
-          "statement": "Ruling c-001 records that the arrival-status heading and legend say Great Britain, not England, and that the Welsh pair renders it as Prydain Fawr: a translated proper noun, not an identical-allowlist entry.",
+          "statement": "Ruling c-001 has the arrival-status heading and legend say Great Britain, not England, and the Welsh copy render it as Prydain Fawr, a translated proper noun rather than a word kept identical in both languages.",
           "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:62 (c-001 specChanges on arrival-status)",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:48 (c-001 specChanges, arrival-status)",
           "quote": "Ruled at D1 (c-001): Great Britain, not England, in the heading and legend; the Welsh pair renders it as Prydain Fawr (a translated proper noun, not an IDENTICAL_ALLOWLIST entry).",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p17-022-m1",
-          "statement": "Ruling c-031 sets the commodity-type option hints, in the order potatoes, plants for planting, wood and cut trees: 'You must notify at least 2 days before the expected date of arrival.', then 'You must notify before arrival, or no later than 4 days after the date of arrival.' for each of the other two. The day counts come from POTATO_DAYS_BEFORE_ARRIVAL and PLANTS_WOOD_DAYS_AFTER_ARRIVAL through a copy-function argument. The copy is provisional and needs a machine-drafted Welsh pair.",
+          "id": "repo-plantsfrontend-p17-019-m1",
+          "statement": "Ruling c-006 gives the place-of-destination hint for potatoes and for a consignment that has not yet arrived as 'Where the goods will be kept after arrival. This is where a plant health inspector may carry out a spot check.', and has the page's description follow the same per-state wording while its heading stays as it is.",
           "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:184 (c-031 specChanges on commodityType)",
-          "quote": "'You must notify at least 2 days before the expected date of arrival. | You must notify before arrival, or no later than 4 days after the date of arrival. | You must notify before arrival, or no later than 4 days after the date of arrival.'), with the day counts supplied from the constants POTATO_DAYS_BEFORE_ARRIVAL and PLANTS_WOOD_DAYS_AFTER_ARRIVAL",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:99 (c-006 specChanges, placeOfDestination and place-of-destination)",
+          "quote": "add input.hintByState = { potatoes: 'Where the goods will be kept after arrival. This is where a plant health inspector may carry out a spot check.', not-yet-arrived: 'Where the goods will be kept after arrival. This is where a plant health inspector may carry out a spot check.',",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p17-034-m1",
-          "statement": "Ruling c-025 says the contact page (consignment-contact-select) allows a blank save at page level and leaves the hub row In progress. It is the only page of the contact task row. A record edited or deleted in the INS address book after the pick does not reach the inline copy, the same as animals.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:388 (c-025 specChanges on consignment-contact-select); :383 (storage note)",
-          "quote": "copied from animals contact: flat radios over every address-book record (name + address hint), inline copy on save, blank allowed at page level with the hub row left In progress. Same id and slug as animals. Only page of the contact task row (c-025)",
-          "confidence": "verbatim",
+          "note": "Provisional copy by the ruling's own words, with a Welsh pair required.",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p17-036-m1",
-          "statement": "Ruling c-026 says that for potatoes identification-numbers is the first and only parties page, the dashboard's Consignor cell shows nothing, and Check your answers has no Consignor card.",
+          "statement": "Ruling c-026 means a potato notification shows no consignor anywhere: the dashboard card's Consignor cell is empty, the read-only Check your answers view renders no Consignor card, and the hub hides the consignor row as not applicable.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:476, :496, :501 (c-026 specChanges)",
-          "quote": "The Consignor cell shows nothing for potato notifications (consignor out of scope — c-026).",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:481, :496, :501 (c-026 specChanges on hub-task-list-and-row-status, dashboard-listing, notification-view)",
+          "quote": "detail: append 'The Consignor cell shows nothing for potato notifications (consignor out of scope — c-026).'",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p17-035-m1",
+          "statement": "Ruling c-025 records the contact section as a single page and says a typed per-notification contact page is revisited only if user research shows traders need a contact who is not in the organisation address book; it is not built in the first pass.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:393 (c-025 specChanges, contact section notes)",
+          "quote": "Single-page section (c-025). If user research shows traders need a per-notification contact who is not in the organisation address book, revisit with a typed contact page — not built in the first pass.",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p17-048-m1",
-          "statement": "Ruling c-013 says how the commodity-type POST drops lines. It keys lines by category|genus|potatoVariety and keeps those whose category is in the new type's set, which is none whenever the type really changes. It redirects to commodities?removed=<n> through kit.withChangeContext whichever exit control was pressed. When the value is unchanged or no lines exist, the page behaves like any single-question page.",
+          "statement": "Ruling c-013 specifies how the commodity-type POST drops lines: it keys each line on category, genus and potato variety, keeps the lines whose category is in the new type's set, and redirects to the commodities list with the removed count through the change context whatever exit button was pressed.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:714 (c-013 specChanges on commodity-type)",
-          "quote": "keyOf = category|genus|potatoVariety and kept = the lines whose category is in category.input.valuesByCommodityType[newType] (empty whenever the type really changes, because the nine categories partition by type), then redirects to commodities?removed=<n> through kit.withChangeContext whatever exit control was pressed",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:714 (c-013 specChanges on the commodity-type page)",
+          "quote": "the controller commits the type then calls state.reconcileEntriesAt(request, h, [\"commodityLines\"], keyOf, kept) where keyOf = category|genus|potatoVariety and kept = the lines whose category is in category.input.valuesByCommodityType[newType] ... then redirects to commodities?removed=<n> through kit.withChangeContext whatever exit control was pressed",
           "confidence": "verbatim",
-          "note": "mechanism: reconciles the commodityLines collection when commodityType changes",
+          "note": "mechanism: reconciles the commodityLines collection on a change of commodityType.",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p17-090-m1",
-          "statement": "Ruling c-023 makes every display place render the reference exactly as minted, with no frontend prefix, placeholder, reformatting or pattern assertion. FIT and E2E specs read the reference from the page and carry it as an opaque string, and a locator that needs a shape matches only the \\d{2}-[0-9A-HJ-KM-NP-TV-Z]{6}$ tail. The prefix extra must land before the first persistent deployed environment, because references are minted at record creation and carry a unique index.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:1564, :1569 (c-023 specChanges on backend-reference-prefix and referenceNumber)",
-          "quote": "every display place renders journey.journeyId exactly as minted — no frontend prefix, placeholder, reformatting or pattern assertion (only the backend REFERENCE_NUMBER_PATTERN validates it); label copy same-as-animals (Your reference number / Eich cyfeirnod). FIT and E2E specs read the reference from the page and carry it as an opaque string",
+          "id": "repo-plantsfrontend-p17-077-m1",
+          "statement": "Ruling c-011 flags the commodity-details and arrival-details pages as provisional copy, because their per-field hints and examples (commodity code, EPPO code, potato variety, intended use, size of tree, treatments, arrival time label and hint, place-of-landing hint) are invented and only their titles come from animals.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:1231, :1236 (c-011 specChanges)",
+          "quote": "add provisionalCopy: true (the per-field hints and examples for commodityCode, eppoCode, potatoVariety, potatoIntendedUse, sizeOfTree and phytosanitaryTreatments are invented; only the title and titleCy are copied from animals)",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
           "id": "repo-plantsfrontend-p17-082-m1",
-          "statement": "Ruling c-020 records a go-live check on the place of landing. The ports list is a closed list against a statutory matter that has no list in law, so before go-live it must be confirmed to cover the road, ro-ro and rail entry points potatoes actually use. Eurotunnel is present as Folkestone.",
+          "statement": "Ruling c-020 records a go-live check on the place of landing: the ports list is a closed list against a statutory matter with no list in law, so before go-live it must be confirmed to cover the road, ro-ro and rail entry points potatoes actually use (Eurotunnel appears as Folkestone).",
           "kind": "constraint",
           "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:1363 (c-020 specChanges on proposedPlaceOfLanding notes)",
           "quote": "The ports list is a closed list against a statutory matter with no list in law, so before go-live confirm it covers the road, ro-ro and rail entry points potatoes actually use (Eurotunnel is present as Folkestone).",
@@ -19037,21 +19453,31 @@
           "origin": "missed"
         },
         {
+          "id": "repo-plantsfrontend-p17-090-m1",
+          "statement": "Ruling c-023 makes every display of the reference number render it exactly as minted, with no frontend prefix, placeholder, reformatting or pattern check, keeps the animals label 'Your reference number' / 'Eich cyfeirnod', and requires tests to treat the reference as an opaque string, matching only its trailing two digits and six characters where a locator needs a shape.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:1569 (c-023 specChanges on referenceNumber)",
+          "quote": "RULED (c-023): every display place renders journey.journeyId exactly as minted — no frontend prefix, placeholder, reformatting or pattern assertion (only the backend REFERENCE_NUMBER_PATTERN validates it); label copy same-as-animals (Your reference number / Eich cyfeirnod).",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
           "id": "repo-plantsfrontend-p17-092-m1",
-          "statement": "Ruling c-030 sets the confirmation page's view block to the animals copy verbatim: 'How to view or amend this notification: You can view or amend this notification from your dashboard and resubmit it. Return to your dashboard'. It replaces the view-only 'How to view this notification' line.",
+          "statement": "Ruling c-030 rewrites the confirmation page's view block to the animals copy verbatim: 'How to view or amend this notification: You can view or amend this notification from your dashboard and resubmit it. Return to your dashboard', replacing 'How to view this notification: Return to your dashboard'.",
           "kind": "copy",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:1625 (c-030 specChanges on the confirmation page)",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json (rulings c-030, specChanges target confirmation)",
           "quote": "body: replace 'How to view this notification: Return to your dashboard' with 'How to view or amend this notification: You can view or amend this notification from your dashboard and resubmit it. Return to your dashboard' (animals confirmation viewOrAmend copy verbatim, ruled c-030)",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p17-133-m1",
-          "statement": "Chair item 12 removed the 'behaviour:' prefix from the ids of the ten D7 rulings (nfr-gdpr, nfr-secure-internal-login, nfr-english-and-welsh, nfr-sustainable, equal-access-defra-policy-sg-fc, nfr-accessible-wcag-2-2-aa, nfr-gds-standards, nfr-available-24x7-and-load, mi-metrics-eight, nfr-minimise-trader-effort), so they now match the other dockets' bare ids. For nfr-gds-standards and nfr-available-24x7-and-load it made no other change, because the first makes no same-as-animals claim and the second's 'computed once at submission' wording already matches the D5 model.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json:2869-2970 (reconciliation entries for the D7 behaviours), :2710/:2715",
-          "quote": "Chair item 12; no other change — the critic listed it under the countryOfOrigin tag item but it makes no same-as-animals claim. | Chair item 12; its 'computed once at submission' wording already matches the D5 model, so no lateness edit.",
+          "id": "repo-plantsfrontend-p17-101-m1",
+          "statement": "Ruling c-034 flags the hub provisional because its Welsh group 2 name 'Cyrraedd a chyrchfan' is machine-draft Welsh, and records the English group names 'Arrival and destination' and 'Consignment parties' as new hub strings rather than animals copy.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/high-risk-plants/spec/panel/rulings.json (rulings c-034, specChanges target hub)",
+          "quote": "add provisionalCopy: true (groupsCy item 2 'Cyrraedd a chyrchfan' is machine-draft Welsh, not an animals string; the English group names 'Arrival and destination' and 'Consignment parties' are new hub strings)",
           "confidence": "verbatim",
+          "note": "The built hub's group 3 reads 'Addresses' (claim p18-197), so 'Consignment parties' in this ruling may be superseded; the reconciler should check the ledger.",
           "origin": "missed"
         }
       ]

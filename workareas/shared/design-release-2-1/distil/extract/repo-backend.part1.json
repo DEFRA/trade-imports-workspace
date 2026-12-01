@@ -1,6 +1,6 @@
 {
   "source": "repo:backend",
-  "structure": "Part 1, the notification record and its validation, read on main. Read in full: README.md (145 lines), AGENTS.md (21), docs/design-notes.md (144) and the workspace's docs/repos/trade-imports-animals-backend.md (63); the 26 record and wire-type files under src/main/java/uk/gov/defra/trade/imports/animals/notification/ (Notification, NotificationBase, NotificationDto, SaveNotificationDto, NotificationAggregate, NotificationStatus, NotificationView, NotificationViewData, NotificationFulfilmentsView, NotificationContentMapper, NotificationPageResponse, ReferenceNumberPageResponse, NotificationReferenceOnly, ReplayResponse, ActorRequest, AuditContext, Origin, Commodity, Species, AnimalIdentifier, AdditionalDetails, ConsignmentParty, Address, Transport, Transporter, MeansOfTransport); configuration/StrictLocalDateModule.java and configuration/LocalDateStringConverters.java; and all 8 files in exceptions/. The record is a NotificationAggregate document in the Mongo collection `notification`: identity and metadata (reference number, organisation, concurrency token, status, created, updated, submittedAt, expireAt, the pre-amend snapshots and answersDifferFromSubmitted) around a `notification` content sub-object and an opaque `fulfilments` list. The content sub-object shares NotificationBase with the inbound NotificationDto: origin, commodities (species, animal identifiers), reasonForImport, additionalDetails, five ConsignmentParty parties with an Address each, cphNumber, transport (transporter, means of transport), purposeInInternalMarket, destinationCountry, portOfExit and exitDate. Claims cover every field and its type, the four statuses, the date rules (strict YYYY-MM-DD binding, string storage, ISO instants), the response shapes (list view, page responses, fulfilments view, replay response), and every error response GlobalExceptionHandler and ProblemDetailsFactory produce with title and detail verbatim. The only bean-validation constraint on the record is @NotNull @Valid on the save body's notification member: no content field carries a constraint. The design notes' lifecycle, document, outbox and GBN-AG sections belong to parts 2 to 4; this part claims only what they say a record field means. AGENTS.md holds code-quality rules and no ruling on the record. Gaps: no germinal products details, no notification category and no trade-line typeCodes anywhere in the notification package, and no rulings ledger in the repo.",
+  "structure": "Part 1, the notification record and its validation, read on main at a7ff86f. Read in full: README.md (145 lines: port 8085, replica-set MongoDB for the notification-and-outbox transaction, local running, tests); AGENTS.md (21 lines: checks and code-quality rules, no record rulings); docs/design-notes.md (148 lines: dates and timestamps, request validation, notification lifecycle, automatic expiry outside prod, documents, metrics, build, test profile, AWS, proxy, outbox and GBN-AG mapping); the workspace page docs/repos/trade-imports-animals-backend.md (63 lines: auth, integrations). Java read in full: the record model in notification/ (NotificationAggregate with its Mongo collection, indexes and server-only fields; NotificationBase, the shared content field list behind Notification and NotificationDto; SaveNotificationDto; NotificationStatus; Origin, Commodity, Species, AnimalIdentifier, AdditionalDetails, ConsignmentParty, Address, Transport, Transporter, MeansOfTransport), the response shapes (NotificationView and NotificationViewData, NotificationFulfilmentsView, NotificationPageResponse, ReferenceNumberPageResponse, NotificationReferenceOnly, ReplayResponse), ActorRequest and AuditContext; configuration/StrictLocalDateModule and LocalDateStringConverters; all 8 files in exceptions/. Covered: every content and record-level field and its type; that no content field carries a validation annotation (the only ones are @Valid @NotNull on the save request's notification, checked with grep across notification/); the strict calendar-date rule, date storage and wire formats; the four statuses; every view and page response shape; every error response with its status, type, title and detail verbatim, and how refusals are logged; the record-level design decisions on amend snapshots, answers-differ, submission and expiry; auth and admin-route constraints from the workspace page. Design-notes sections on documents, metrics, build, AWS, proxy, outbox writes and GBN-AG mapping belong to parts 3 and 4 or are out of scope, except the record's stored purpose keys. Gaps: no germinal products details, no notification category and no trade-line typeCode on the record (grep for germinal, category and typeCode across notification/ and docs/ finds none), and no rulings ledger in the repo. The earlier claim on deep-copying an empty commodities list cited NotificationContentMapper, which is part 2's, so it is not kept.",
   "claims": [
     {
       "id": "repo-backend-p1-001",
@@ -580,15 +580,6 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-backend-p1-072",
-      "statement": "When the notification content is deep-copied, a missing or empty commodities list comes out as an empty list.",
-      "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationContentMapper.java:14-23",
-      "quote": "if (source == null || source.isEmpty()) {\n            return new ArrayList<>();\n        }",
-      "confidence": "verbatim",
-      "note": "mechanism: deep-clones the notification content sub-object (used for the pre-amend snapshot and the answers-differ comparison) and normalises a null commodities list."
-    },
-    {
       "id": "repo-backend-p1-073",
       "statement": "Every error response is an RFC 7807 problem detail sent as application/problem+json, carrying the request's traceId when there is one.",
       "kind": "integration",
@@ -759,6 +750,194 @@
       "ref": "README.md; AGENTS.md; docs/design-notes.md",
       "quote": "",
       "confidence": "gap"
+    },
+    {
+      "id": "repo-backend-p1-094",
+      "statement": "The stored notification content and the inbound notification on a save request have the same set of content fields, because both are built on one shared field list.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationBase.java:11; Notification.java:14; NotificationDto.java:22",
+      "quote": "Shared content fields extended by {@link Notification} (content sub-object) and {@link NotificationDto} (wire type).",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-095",
+      "statement": "A species line's list of animal identifier units has no default, so it can be absent, unlike a notification's commodities and a commodity's species lines, which default to empty lists.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/Species.java:23; Commodity.java:24-25; NotificationBase.java:19-20",
+      "quote": "private List<AnimalIdentifier> animalIdentifiers;",
+      "confidence": "inferred",
+      "note": "Inferred from the field having no @Builder.Default, where commodities and species do."
+    },
+    {
+      "id": "repo-backend-p1-096",
+      "statement": "A transporter's type and approval number are free text: the record holds no fixed list of transporter types.",
+      "kind": "data",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/Transporter.java:16-17",
+      "quote": "private String approvalNumber;\n    private String type;",
+      "confidence": "inferred",
+      "note": "Inferred from both being String fields with no enum. design-notes.md:144 records that the event passes the transporter type through unchanged and the operator_activity_type mapping is unconfirmed."
+    },
+    {
+      "id": "repo-backend-p1-097",
+      "statement": "Stored notifications keep the frontend's own keys for the purpose, the internal market purpose and what the goods are certified for, not the schema codes; the codes are only applied when an event is built.",
+      "kind": "data",
+      "ref": "docs/design-notes.md:137",
+      "quote": "The frontend stores its own keys, so `Clause` translates them when the event is built and stored notifications keep the keys.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-098",
+      "statement": "Starting an amendment stores deep copies of the notification content and of the fulfilments as the pre-amend snapshot, so cancelling the amendment restores exactly what was submitted.",
+      "kind": "rule",
+      "ref": "docs/design-notes.md:26",
+      "quote": "`amendNotification` stores deep copies of the notification and its fulfilments as the pre-amend snapshot, so `cancelAmendNotification` restores exactly what was submitted.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-099",
+      "statement": "The two pre-amend snapshots are independent, the content snapshot keeps the inline party details as they stood when the amendment started, and submitting or cancelling the amendment clears both.",
+      "kind": "rule",
+      "ref": "docs/design-notes.md:27",
+      "quote": "The two snapshots are independent, and the notification snapshot keeps inline party details as they stood when the amendment started. Submitting or cancelling the amendment clears both.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-100",
+      "statement": "Each submission, first or from an amendment, records the SUBMITTED status and the submitted date, and the record stores nothing about what is still owed.",
+      "kind": "rule",
+      "ref": "docs/design-notes.md:28",
+      "quote": "Each submission, first or from an amendment, records SUBMITTED and the submitted date. Nothing is stored about what is still owed.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-101",
+      "statement": "The answersDifferFromSubmitted flag is recalculated on every content save while the status is AMEND, and cleared when the amendment is resubmitted or cancelled.",
+      "kind": "rule",
+      "ref": "docs/design-notes.md:32",
+      "quote": "It is false on a new notification, recalculated on every content save while the status is AMEND, and cleared when the amendment is resubmitted or cancelled.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-102",
+      "statement": "Expired notifications are only removed when the TTL expiry flag is set to true, and the service refuses to create the expiry indexes in prod.",
+      "kind": "rule",
+      "ref": "docs/design-notes.md:41",
+      "quote": "Removal: `NotificationExpiryIndex` creates the Mongo TTL indexes on `expireAt` only when `NOTIFICATION_TTL_EXPIRY_ENABLED=true`, with no `matchIfMissing`, and refuses in prod.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-103",
+      "statement": "Both expiry settings, stamping and removal, are off by default, and an environment opts in by setting them.",
+      "kind": "constraint",
+      "ref": "docs/design-notes.md:43",
+      "quote": "Both default to off in `application.yml`, the values prod relies on; an environment opts in by setting them.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-104",
+      "statement": "The service logs once at start-up whether expiry stamping is on and, if it is off, which condition turned it off.",
+      "kind": "non-functional",
+      "ref": "docs/design-notes.md:40",
+      "quote": "The service logs once at startup whether stamping is on and, if it is off, which of the two conditions turned it off.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-105",
+      "statement": "Once the expiry indexes exist, an expired record is usually removed within about a minute of its expireAt, with no exact time guaranteed and no guarantee that a notification goes in the same pass as its documents.",
+      "kind": "behaviour",
+      "ref": "docs/design-notes.md:45",
+      "quote": "Once the TTL indexes exist, Mongo's TTL monitor runs every 60 seconds and removes records whose `expireAt` has passed, so a record usually goes soon after that moment. No exact time is guaranteed, and nor is a notification going in the same pass as its documents.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-106",
+      "statement": "Removing an expired notification writes no audit record and no outbox event, because it is not a user action.",
+      "kind": "rule",
+      "ref": "docs/design-notes.md:45",
+      "quote": "Removal writes no audit record and no outbox event, because it is not a user action.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-107",
+      "statement": "A notification created while expiry stamping was off has no expireAt and is never removed automatically.",
+      "kind": "rule",
+      "ref": "docs/design-notes.md:47-49",
+      "quote": "Mongo never removes a record with no `expireAt`:\n\n- A notification created while stamping was off, or before stamping existed, has none, and neither does a document of that notification.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-108",
+      "statement": "Turning the expiry flag back off does not drop the expiry indexes, so records carrying an expireAt can still be removed if an earlier run created them.",
+      "kind": "behaviour",
+      "ref": "docs/design-notes.md:45, 56",
+      "quote": "Switching the flag back off does not drop the TTL indexes.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-109",
+      "statement": "A refused stale save gets problem type stale-concurrency-token, and both 500 answers (outbox write failure and any other unexpected failure) get problem type internal-error.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:253, 280, 305",
+      "quote": "problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/stale-concurrency-token\"));",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-110",
+      "statement": "Every 4xx refusal is logged at warn with the request's trace id, and a not-found refusal also logs the organisation id.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:60, 92, 120, 152, 159, 190, 197, 206, 217, 222-229, 247",
+      "quote": "\"{}: {} (trace: {}, organisationId: {})\"",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-111",
+      "statement": "An outbox write failure is logged at error with the trace id, the notification's aggregate id, the version it tried to write and the correlation id.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:272-274; OutboxWriteException.java:8-10",
+      "quote": "\"Outbox write failed (trace: {}): aggregateId={} attemptedVersion={} correlationId={} cause={}\"",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-112",
+      "statement": "Any unexpected runtime failure is logged at error with the trace id and the exception.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:298",
+      "quote": "log.error(\"Unexpected error (trace: {}): {}\", traceId, ex.getMessage(), ex);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-113",
+      "statement": "Deleting notifications and replaying their outbox events are admin routes guarded by a shared secret header, not by the organisation header.",
+      "kind": "constraint",
+      "ref": "workspace docs/repos/trade-imports-animals-backend.md:15",
+      "quote": "`AdminSecretFilter` guards `DELETE /notifications*` and `POST /notifications/{ref}/replay` with the shared-secret header `Trade-Imports-Animals-Admin-Secret`",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-backend-p1-114",
+      "statement": "Listing reference numbers and reading a notification's outbox events need no organisation header and are not behind the admin secret.",
+      "kind": "constraint",
+      "ref": "workspace docs/repos/trade-imports-animals-backend.md:15",
+      "quote": "`GET /notifications/reference-numbers` and `GET /notifications/{ref}/outbox-events` need no organisation header and are not behind the secret.",
+      "confidence": "verbatim",
+      "note": "Security area: access control on these admin-facing reads. Stated in general terms only."
+    },
+    {
+      "id": "repo-backend-p1-115",
+      "statement": "The service does not verify who the caller is: it trusts the organisation the caller names for tenant scoping.",
+      "kind": "constraint",
+      "ref": "workspace docs/repos/trade-imports-animals-backend.md:15",
+      "quote": "there is no JWT code in `src/main` (jjwt and nimbus are in `pom.xml` only). Trader notification routes trust the caller's `Trade-Imports-Organisation-Id` header for tenant scoping",
+      "confidence": "verbatim",
+      "note": "Security area: caller authentication. Stated in general terms only."
+    },
+    {
+      "id": "repo-backend-p1-116",
+      "statement": "The backend is called by the animals frontend for notification create, read, update, lifecycle and documents, and by the animals admin service for reference numbers, outbox events, delete and replay.",
+      "kind": "integration",
+      "ref": "workspace docs/repos/trade-imports-animals-backend.md:38-39",
+      "quote": "| Inbound | trade-imports-animals-frontend | REST, port 8085, `/notifications` (trader routes require `Trade-Imports-Organisation-Id`) and the document upload routes | Notification CRUD, lifecycle and accompanying documents |",
+      "confidence": "verbatim"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "source": "repo:plantsfrontend",
-  "structure": "Part 11, the high-risk plants journey's endings, read in full: the four feature folders under src/server/app/sets/high-risk-plants/journeys/linear/features/ named declaration (page.js, controller.js, controller.test.js, template.njk, declaration.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js), confirmation (the same eight files), delete-notification (the same eight files) and cancel-amend (the same eight files, its page.js carrying id but no slug), plus src/server/app/shared/kit.js for context only (part 13 claims it; read at lines 78-110, 256-281 and 330-363 to resolve the slugs, the status strip, the caption and the stale-change guard the slice's controllers use) and src/server/app/shared/copy.en.js's notificationActions.delete block (lines 55-59) for the delete success banner the slice's fit spec asserts. review/lateness.js is named for context only and part 10 claims it; the slice records only how the declaration calls it. It covers four served pages: the declaration at /notifications/{journeyId}/declaration (GET and POST), the confirmation at /notifications/{journeyId}/confirmation (GET only), the delete confirmation at /notifications/{journeyId}/delete (GET and POST) and the cancel-amendment confirmation at /notifications/{journeyId}/cancel-amend (GET and POST); every copy key of the four features in English and in machine-draft Welsh; each page's heading, body, components, buttons, links, back link, status strip, hidden form fields and where each outcome leads; the declaration's single required checkbox with its error message, the lateness flag written at first submission and the submission and refusal outcomes; the confirmation's panel, dated receipt, conditional late banner and two exit links; the delete page's deletable states, soft delete and dashboard success banner; the cancel-amendment page's restore of the submitted snapshot; and all 26 fit tests (8 declaration, 2 confirmation, 4 delete-notification, 12 cancel-amend) with what each proves, the no-JavaScript cancel-amend path and the axe checks among them. It stops at check your answers (notification-view), the review foot controls' own feature, the dashboard feature and the shared kit, which other parts claim; where a fit spec in this slice reaches those pages the claim records only what the slice's test asserts.",
+  "structure": "Part 11, Declaration and confirmation: the end of the high-risk plants submit journey, in src/server/app/sets/high-risk-plants/journeys/linear/features/. Read in full: declaration/ (page.js, controller.js, controller.test.js, template.njk, declaration.fit.spec.js with its 8 tests, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js) and confirmation/ (page.js, controller.js, controller.test.js, template.njk, confirmation.fit.spec.js with its 2 tests, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js). Read for context only: review/lateness.js (part 10's) and the base, recoverableSave, redirectOnStaleAction and pageRoutes helpers of shared/kit.js (part 14's). Two pages are covered. The declaration page (slug 'declaration', GET and POST): no caption, H1 'Declaration', three bulleted statements, one small checkbox under a visually hidden legend, a 'Date of declaration:' line, a single 'Continue' button; required-tick validation; on a confirmed tick it stamps the system-owned late-or-on-time indicator on a draft, submits, and opens the confirmation; refusals (review outstanding, submission rejected) go back to the notification view; recoverable failures re-render at 500; submitted notifications are redirected to the confirmation. The confirmation page (slug 'confirmation', GET only): a panel 'Notification submitted' with the reference, one body sentence, a conditional 'Date of notification:' line, a conditional 'Important' late banner quoting the commodity's timing rule, and links 'View your notification' and 'Return to dashboard'; non-submitted notifications are sent to the declaration and the refusal is logged. Every English and Welsh copy key of both features is claimed. The delete-notification and cancel-amend pages an earlier partition put in this part now belong to another part and are not claimed here.",
   "claims": [
     {
       "id": "repo-plantsfrontend-p11-001",
@@ -291,16 +291,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js:132 and src/server/app/shared/kit.js:330-361",
       "quote": "export const routes = kit.pageRoutes(page, { get, post })\n…\nconst redirectOnStaleAction = (post) => async (request, h) => {\n…\n      query.set('staleAction', '1')\n      return h.redirect(`${request.path}?${query.toString()}`)",
       "confidence": "inferred",
-      "note": "The declaration builds its routes with kit.pageRoutes, which wraps every POST in the stale-token redirect. The delete and cancel-amend pages in this slice build their routes by hand and so do not get it."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-115",
-      "statement": "A notifier reaches the declaration page by pressing Continue on the notification view, and pressing the declaration's Continue with the checkbox ticked opens the confirmation page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:40-48",
-      "quote": "  const reference = await completePotatoNotification(page)\n  await page.getByRole('button', { name: copy.continue, exact: true }).click()\n  await page\n    .getByRole('checkbox', { name: declarationCopy.declarationLabel })\n    .check()\n  await page\n    .getByRole('button', { name: declarationCopy.continueButton, exact: true })\n    .click()\n  await expect(page).toHaveURL(/\\/confirmation$/)",
-      "confidence": "verbatim",
-      "note": "The declaration fit specs reach the page through the openDeclaration helper in fit/high-risk-plants-journey.js, outside this part's read; this claim rests on the cancel-amend spec's set-up, which drives the same path inline."
+      "note": "The declaration builds its routes with kit.pageRoutes, which wraps every POST in the stale-token redirect. The redirect logs once at info as 'Save refused: the notification changed since the page was shown' with the journey id and the posted concurrency token (kit.js:335-341, part 14's)."
     },
     {
       "id": "repo-plantsfrontend-p11-038",
@@ -531,7 +522,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/copy/copy.cy.js:1-18 and copy/copy.test.js:7",
       "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator.\nexport const copy = {\n  title: 'Hysbysiad wedi’i gyflwyno',\n…\n  itHoldsCopyAtEveryLeaf(en, cy)",
       "confidence": "verbatim",
-      "note": "The Welsh leaves are title 'Hysbysiad wedi’i gyflwyno', reference 'Cyfeirnod eich hysbysiad', body, dateOfNotification 'Dyddiad yr hysbysiad:', late.title 'Pwysig', late.heading, late.accepted, both late rule sentences, viewNotification 'Gweld eich hysbysiad' and returnToDashboard 'Dychwelyd i’r dangosfwrdd'. Unlike the English file its header omits the Welsh Language Standards sign-off warning the other three features carry."
+      "note": "The Welsh leaves are title 'Hysbysiad wedi’i gyflwyno', reference 'Cyfeirnod eich hysbysiad', body, dateOfNotification 'Dyddiad yr hysbysiad:', late.title 'Pwysig', late.heading, late.accepted, both late rule sentences, viewNotification 'Gweld eich hysbysiad' and returnToDashboard 'Dychwelyd i’r dangosfwrdd'. Unlike the declaration's Welsh file, its header omits the Welsh Language Standards sign-off warning."
     },
     {
       "id": "repo-plantsfrontend-p11-118",
@@ -540,7 +531,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/copy/copy.cy.js:3-17",
       "quote": "  title: 'Hysbysiad wedi’i gyflwyno',\n  reference: 'Cyfeirnod eich hysbysiad',\n  body: 'Mae eich hysbysiad wedi’i gyflwyno. Cadwch y cyfeirnod ar gyfer eich cofnodion.',\n  dateOfNotification: 'Dyddiad yr hysbysiad:',\n  late: {\n    title: 'Pwysig',\n    heading: 'Gwnaed eich hysbysiad y tu allan i’r amser gofynnol',\n    accepted: 'Mae wedi cael ei dderbyn a’i gofnodi o hyd.',\n    potatoes: (days) =>\n      `Rhaid gwneud hysbysiadau am datws o leiaf ${days} diwrnod cyn y dyddiad cyrraedd disgwyliedig.`,\n    plantsAndWood: (days) =>\n      `Rhaid gwneud hysbysiadau am blanhigion i’w plannu a phren heb fod yn hwyrach na ${days} diwrnod ar ôl y dyddiad cyrraedd.`\n  },\n  viewNotification: 'Gweld eich hysbysiad',\n  returnToDashboard: 'Dychwelyd i’r dangosfwrdd'",
       "confidence": "verbatim",
-      "note": "Machine-draft Welsh, unreviewed by a translator. Unlike the other three features' Welsh files, this one's header omits the 'Do not ship user-facing without Welsh Language Standards sign-off' warning."
+      "note": "Machine-draft Welsh, unreviewed by a translator. Unlike the declaration's Welsh file, this one's header omits the 'Do not ship user-facing without Welsh Language Standards sign-off' warning."
     },
     {
       "id": "repo-plantsfrontend-p11-065",
@@ -552,412 +543,55 @@
       "note": "Looked in the confirmation template (every block of it) and in both its copy files; the only content is the panel, the one body sentence, the conditional date line, the conditional late banner and the two exit links."
     },
     {
-      "id": "repo-plantsfrontend-p11-066",
-      "statement": "The delete confirmation page is served at /notifications/{journeyId}/delete and answers both GET and POST.",
+      "id": "repo-plantsfrontend-p11-119",
+      "statement": "Neither ending page is a pop-up or dialog: the declaration and the confirmation are each a full page with its own address under the notification.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/page.js:1-5 and controller.js:78-91",
-      "quote": "export const deleteNotificationPage = {\n  id: 'delete-notification',\n  slug: 'delete',\n  maturity: 'exploring'\n}",
-      "confidence": "verbatim",
-      "note": "The feature's id is delete-notification but the served slug is the shorter 'delete'."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-067",
-      "statement": "The delete confirmation page's maturity level is 'exploring', so its behaviour is not signed off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/page.js:4",
-      "quote": "maturity: 'exploring'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-068",
-      "statement": "A notifier reaches the delete confirmation page from the Delete action on the notification's card in the notification list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:17-29 and src/server/app/shared/copy.en.js:55-59",
-      "quote": "  await cardLink(\n    page,\n    sharedCopy.notificationActions.delete.text,\n    reference\n  ).click()\n…\n    delete: {\n      text: 'Delete',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-069",
-      "statement": "The delete confirmation page's H1 asks 'Delete this notification?'",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/template.njk:5, copy/copy.en.js:2 and controller.test.js:41",
-      "quote": "<h1 class=\"govuk-heading-l\">{{ heading }}</h1>\n…\n  title: 'Delete this notification?',\n…\n      heading: 'Delete this notification?',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-070",
-      "statement": "The delete confirmation page warns 'This cannot be undone.' in a plain paragraph, with no GOV.UK warning-text or inset component.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/template.njk:6 and copy/copy.en.js:3",
-      "quote": "<p class=\"govuk-body\">{{ copy.body }}</p>\n…\n  body: 'This cannot be undone.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-071",
-      "statement": "The delete confirmation page offers two controls in one button group: a warning-styled 'Yes, delete notification' that posts, and a secondary 'No, return to dashboard' that links to the notification list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/template.njk:11-21, copy/copy.en.js:4-5 and delete-notification.fit.spec.js:45-50",
-      "quote": "<div class=\"govuk-button-group\">\n      {{ govukButton({\n        text: copy.confirmButton,\n        classes: \"govuk-button--warning\"\n      }) }}\n      {{ govukButton({\n        text: copy.noLink,\n        href: noHref,\n        classes: \"govuk-button--secondary\"\n      }) }}\n…\n  confirmButton: 'Yes, delete notification',\n  noLink: 'No, return to dashboard'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-072",
-      "statement": "The delete confirmation page's Back link also goes to the notification list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js:34 and delete-notification.fit.spec.js:51-53",
-      "quote": "      backLink: dashboardPath(),\n…\n    await expect(\n      page.getByRole('link', { name: sharedCopy.layout.back, exact: true })\n    ).toHaveAttribute('href', BASE)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-073",
-      "statement": "The delete confirmation page's form posts back to the delete page itself and carries a hidden crumb field and a hidden concurrencyToken field.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/template.njk:8-10, controller.js:40 and controller.test.js:42",
-      "quote": "<form method=\"post\" action=\"{{ deleteAction }}\" novalidate>\n    <input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />\n…\n      deleteAction: pagePath(journey.journeyId, 'delete'),",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-074",
-      "statement": "The delete confirmation page shows the journey status strip, so the notification's reference and its status tag identify what is about to be deleted.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js:31-42 and src/server/app/shared/kit.js:259-281",
-      "quote": "const render = (h, journey, { recoverableError = false } = {}) =>\n  h.view(view, {\n    ...kit.base(copy.title, {\n      backLink: dashboardPath(),\n      journey,\n      recoverableError\n    }),",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js:132 and confirmation/controller.js:47-54",
+      "quote": "export const routes = kit.pageRoutes(page, { get, post })\n…\n    method: 'GET',\n    path: pageRoutePath(page.slug),",
       "confidence": "inferred",
-      "note": "The render passes the journey and leaves the shared chrome's showJourneyStrip at its default of true, so the strip renders with the reference and the status tag. Neither the unit tests nor the fit spec asserts it, so the page's own heading and body name no reference."
+      "note": "Both features declare server routes and extend shared/layout.njk, and the fit specs reach each by a full page load. Narrows earlier claim p11-112, which also spoke for the delete and cancel-amend pages that are no longer in this part."
     },
     {
-      "id": "repo-plantsfrontend-p11-075",
-      "statement": "The delete confirmation page is shown only for a notification that is a draft, submitted or being amended; for any other state, an already-deleted one included, the notifier is sent to the notification list on both opening the page and confirming.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js:23-26, 49 and 57-59, controller.test.js:62-72",
-      "quote": "const deletable = (journey) =>\n  journey.status === state.DRAFT ||\n  journey.status === state.SUBMITTED ||\n  journey.status === state.AMEND\n…\n  it('Should handle an already-deleted journey without another transition', async () => {",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-076",
-      "statement": "A notification the session does not hold is neither shown on the delete page nor deleted: both opening the page and confirming send the requester to the notification list and the record keeps its status.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js:28-29, 45-47 and 53-55, controller.test.js:74-84",
-      "quote": "const journeyBelongsToSession = (request) =>\n  isKnownJourney(request, request.params.journeyId)\n…\n  it('Should refuse to disclose or delete a journey the session does not hold', async () => {\n…\n    expect(getResponse).toEqual({ redirect: SET_BASE })\n    expect(postResponse).toEqual({ redirect: SET_BASE })",
-      "confidence": "verbatim",
-      "note": "Guards the notification-scoped delete surface against a request for someone else's reference."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-077",
-      "statement": "Confirming the deletion soft-deletes the notification and returns the notifier to the notification list carrying a deleted marker in the address, and the notification no longer appears in the list.",
+      "id": "repo-plantsfrontend-p11-120",
+      "statement": "The notifier reaches the declaration from the notification view, the page before it in the review section; the declaration's Back link returns there.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js:61-75, controller.test.js:48-60 and delete-notification.fit.spec.js:69-86",
-      "quote": "  return deleted\n    ? h.redirect(`${dashboardPath()}?deleted=1`)\n    : h.redirect(dashboardPath())\n…\n    expect(response).toEqual({ redirect: `${SET_BASE}?deleted=1` })\n    expect((await records.load({ journeyId: journey.journeyId })).status).toBe(\n      DELETED\n    )\n    expect(\n      (await records.list({ journeyIds: [journey.journeyId] })).rows\n    ).toEqual([])",
-      "confidence": "verbatim",
-      "note": "The record is kept and marked deleted rather than removed, and the list filters it out."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-078",
-      "statement": "After a confirmed deletion the notification list shows the success message 'Notification deleted' with the body 'The notification has been deleted.' and the deleted notification's reference is gone from the list.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:76-86 and src/server/app/shared/copy.en.js:55-59",
-      "quote": "    await expect(\n      page.getByText(sharedCopy.notificationActions.delete.successTitle)\n    ).toBeVisible()\n…\n      successTitle: 'Notification deleted',\n      successBody: 'The notification has been deleted.'",
-      "confidence": "verbatim",
-      "note": "The shared notification-actions copy is part 13's; this claim records what the delete fit spec proves the list shows after a deletion."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-079",
-      "statement": "Pressing 'No, return to dashboard' leaves the notification in place: the notifier returns to the notification list and the notification is still there under its reference.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:56-67",
-      "quote": "test('No returns to the dashboard and keeps the notification', async ({\n…\n    await expect(page).toHaveURL(BASE)\n    await expect(\n      page.getByRole('heading', { name: reference, exact: true })\n    ).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-080",
-      "statement": "A recoverable backend failure while deleting shows the delete confirmation page again at 500 with the recoverable-failure banner rather than claiming the notification was deleted.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js:61-71 and controller.test.js:86-100",
-      "quote": "    expect(response.statusCode).toBe(500)\n    expect(response.context.recoverableError).toBe(true)\n    expect(response.view).toBe(view)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-081",
-      "statement": "The delete confirmation page, and the notification list shown after confirming a deletion, each pass an axe check with no serious or critical accessibility violations.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/delete-notification.fit.spec.js:88-105",
-      "quote": "    await expectNoSeriousOrCriticalViolations(\n      page,\n      'Delete notification confirmation'\n    )\n…\n    await expectNoSeriousOrCriticalViolations(\n      page,\n      'Dashboard after confirming a deletion'\n    )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-082",
-      "statement": "The delete confirmation page's four strings are pinned verbatim by its own test, so changing any of them breaks the build.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/copy/copy.test.js:14-21",
-      "quote": "  it('Should carry the four spec strings verbatim', () => {\n    expect(copy).toEqual({\n      title: 'Delete this notification?',\n      body: 'This cannot be undone.',\n      confirmButton: 'Yes, delete notification',\n      noLink: 'No, return to dashboard'\n    })\n  })",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-083",
-      "statement": "The delete page's Welsh strings are the animals service's machine draft, pinned verbatim by its own test and marked as needing Welsh Language Standards sign-off.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/copy/copy.cy.js:1-7 and copy/copy.test.js:23-30",
-      "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.\nexport const copy = {\n  title: \"Dileu'r hysbysiad hwn?\",\n  body: 'Ni ellir dadwneud hyn.',\n  confirmButton: \"Iawn, dileu'r hysbysiad\",\n  noLink: \"Na, dychwelyd i'r dangosfwrdd\"\n}\n…\n  it('Should carry the animals machine-draft Welsh for the same four leaves', () => {",
-      "confidence": "verbatim",
-      "note": "The test's own title names the animals service as where this Welsh came from."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-084",
-      "statement": "The cancel-amendment confirmation page is served at /notifications/{journeyId}/cancel-amend and answers both GET and POST.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:19 and 85-98, src/server/app/shared/kit.js:80",
-      "quote": "const { CANCEL_AMEND_SLUG } = kit\n…\n    path: pageRoutePath(CANCEL_AMEND_SLUG),\n…\nexport const CANCEL_AMEND_SLUG = 'cancel-amend'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-085",
-      "statement": "The cancel-amendment page's maturity level is 'exploring', so its behaviour is not signed off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/page.js:1",
-      "quote": "export const cancelAmendPage = { id: 'cancel-amend', maturity: 'exploring' }",
-      "confidence": "verbatim",
-      "note": "mechanism: unlike the other three features in this slice, the cancel-amendment page descriptor holds no slug of its own and the route reads the shared kit's CANCEL_AMEND_SLUG instead."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-086",
-      "statement": "The cancel-amendment page's H1 asks 'Cancel this amendment?'",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/template.njk:5, copy/copy.en.js:2 and controller.test.js:68",
-      "quote": "<h1 class=\"govuk-heading-l\">{{ heading }}</h1>\n…\n  title: 'Cancel this amendment?',\n…\n      heading: 'Cancel this amendment?',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-087",
-      "statement": "The cancel-amendment page says what cancelling discards: 'Your changes since you started amending will be discarded and the submitted version restored.'",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/template.njk:6, copy/copy.en.js:3 and controller.test.js:72",
-      "quote": "<p class=\"govuk-body\">{{ copy.body }}</p>\n…\n  body: 'Your changes since you started amending will be discarded and the submitted version restored.',\n…\n    expect(response.context.copy.body).toContain('submitted version restored')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-088",
-      "statement": "The cancel-amendment page offers two controls in one button group: a default-styled 'Yes, cancel amendment' that posts, and a secondary 'No, return to notification' that links to the notification view.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/template.njk:11-18, copy/copy.en.js:4-5, controller.js:46 and cancel-amend.fit.spec.js:80-85",
-      "quote": "<div class=\"govuk-button-group\">\n      {{ govukButton({ text: copy.confirmButton }) }}\n      {{ govukButton({\n        text: copy.noLink,\n        href: noHref,\n        classes: \"govuk-button--secondary\"\n      }) }}\n…\n  confirmButton: 'Yes, cancel amendment',\n  noLink: 'No, return to notification'",
-      "confidence": "verbatim",
-      "note": "Unlike the delete page's warning-styled Yes, the cancel-amendment Yes takes no warning class."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-089",
-      "statement": "The cancel-amendment page's Back link also goes to the notification view.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:38 and cancel-amend.fit.spec.js:86-88",
-      "quote": "      backLink: cyaPath(journey.journeyId),\n…\n  await expect(\n    page.getByRole('link', { name: sharedCopy.layout.back, exact: true })\n  ).toHaveAttribute('href', cyaHref)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-090",
-      "statement": "The cancel-amendment page's form posts back to the cancel-amendment page itself and carries a hidden crumb field and a hidden concurrencyToken field.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/template.njk:8-10, controller.js:45 and controller.test.js:69",
-      "quote": "<form method=\"post\" action=\"{{ cancelAction }}\" novalidate>\n    <input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />\n…\n      cancelAction: pagePath(journeyId, 'cancel-amend'),",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-091",
-      "statement": "The cancel-amendment page shows the Amend status tag in its strip but offers no Cancel amend control there, so the strip above the heading is the only thing before the H1.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:41, controller.test.js:49-56 and cancel-amend.fit.spec.js:89-94",
-      "quote": "      offerCancelAmend: false\n…\n    expect(response.context.journeyStrip.status.text).toBe('Amend')\n    expect(response.context.journeyStrip.cancelAmend).toBeUndefined()\n…\n  await expect(beforeTitle).toHaveCount(1)\n  await expect(beforeTitle).toContainText(sharedCopy.journeyStrip.amend)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-092",
-      "statement": "The cancel-amendment page is shown only for a notification being amended; a submitted one is sent to its notification view and any other state, a draft or a reference no record exists for, to the notification list, on both opening the page and confirming.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:27-30, 54-56 and 64-66, controller.test.js:91-108 and 126-135",
-      "quote": "const nonAmendTarget = (journey) =>\n  journey.status === state.SUBMITTED\n    ? cyaPath(journey.journeyId)\n    : dashboardPath()\n…\n  it('Should redirect non-AMEND journeys without attempting the transition', async () => {\n…\n  it('Should redirect a journeyId no record exists for', async () => {",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-093",
-      "statement": "An amendment the session does not hold is neither shown on the cancel-amendment page nor cancelled: both opening the page and confirming send the requester to the notification list, and the notification keeps its amending status and its amended content.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:32-33, 50-52 and 60-62, controller.test.js:110-124",
-      "quote": "  it('Should refuse to disclose or cancel an amendment the session does not hold', async () => {\n…\n    expect(after.status).toBe(AMEND)\n    expect(projectAnswers(after.fulfilment).producerIdentificationNumber).toBe(\n      'AmendedRef'\n    )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-094",
-      "statement": "Confirming the cancellation puts the notification back to submitted, restores the answers as they were at submission, keeps the original submission instant and opens the notification view with a cancelled marker in the address.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:68-83 and controller.test.js:75-89",
-      "quote": "  return restored\n    ? h.redirect(`${cyaPath(restored.journeyId)}?cancelled=1`)\n    : h.redirect(dashboardPath())\n…\n    expect(restored.status).toBe(SUBMITTED)\n    expect(restored.submittedAt).toBe(submittedAt)\n    expect(\n      projectAnswers(restored.fulfilment).producerIdentificationNumber\n    ).toBe('SubmittedRef')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-095",
-      "statement": "After a cancelled amendment the notification view shows the Submitted tag, the answer as it was at submission and no sign of the discarded change, offers no Change links, and keeps all of that after a reload.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:299-316",
-      "quote": "  await expect(\n    viewHeaderTag(page, sharedCopy.journeyStrip.submitted)\n  ).toBeVisible()\n  await expect(page.getByText('DiscardMe99', { exact: true })).toHaveCount(0)\n  await expect(page.getByText('P123', { exact: true })).toBeVisible()\n  await expect(page.getByRole('link', { name: /^Change/ })).toHaveCount(0)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-096",
-      "statement": "The restored submitted notification view passes an axe check with no serious or critical accessibility violations, as does the cancel-amendment page itself.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:94 and 310-313",
-      "quote": "  await expectNoSeriousOrCriticalViolations(page, 'Cancel amendment page')\n…\n  await expectNoSeriousOrCriticalViolations(\n    page,\n    'Submitted notification after a cancelled amendment'\n  )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-097",
-      "statement": "Pressing 'No, return to notification' keeps the amendment: the notifier returns to the notification view, which still shows the Amend tag, the amended answer and the Cancel amend control, and still does after a reload.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:97-107 and 127-135",
-      "quote": "test('No preserves the amendment and its changes after reload', async ({\n…\n  await page.reload()\n  await expect(\n    journeyStripStatus(page, sharedCopy.journeyStrip.amend)\n  ).toBeVisible()\n  await expect(page.getByText('DiscardMe99', { exact: true })).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-098",
-      "statement": "While a notification is being amended, Cancel amend is offered in the status strip of its question pages and of its overview, and both open the cancel-amendment confirmation page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:109-143 and 249-259",
-      "quote": "test('Cancel amend in the strip of a question page opens the confirmation page and No keeps the amendment', async ({\n…\ntest('Overview offers Cancel amend in its status strip while amending', async ({\n…\ntest('Cancel amend on the Overview opens the confirmation page', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-099",
-      "statement": "The question-page status strip while amending also shows the notification's reference alongside the Amend tag.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:114-117",
-      "quote": "  await expect(\n    journeyStripStatus(page, sharedCopy.journeyStrip.amend)\n  ).toBeVisible()\n  await expect(journeyStrip(page)).toContainText(reference)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-100",
-      "statement": "An amendment's notification view ends with exactly three controls in one group, in the order Continue, Cancel amend and Save and return to overview, and offers no Delete notification.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:145-175",
-      "quote": "  await expect(reviewFootControls(page)).toHaveText([\n    copy.continue,\n    sharedCopy.journeyStrip.cancelAmend,\n    sharedCopy.saveActions.saveAndReturnToHub\n  ])\n…\n  await expect(\n    page.getByRole('button', { name: copy.delete, exact: true })\n  ).toHaveCount(0)",
-      "confidence": "verbatim",
-      "note": "The notification view's foot controls are part 10's; this records what the cancel-amendment fit spec proves about them while amending."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-101",
-      "statement": "Cancel amend appears exactly once on an amendment's notification view, as a secondary button whose address is the cancel-amendment page, and it opens that page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:159-175",
-      "quote": "  await expect(cancelAmendButton).toHaveAttribute('href', CANCEL_AMEND_URL)\n  await expect(\n    page\n      .getByRole('button', { name: sharedCopy.journeyStrip.cancelAmend })\n      .or(page.getByRole('link', { name: sharedCopy.journeyStrip.cancelAmend }))\n  ).toHaveCount(1)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-102",
-      "statement": "Pressing Continue on an incomplete amendment refuses it on the notification view with the shared 'There is a problem' summary naming the outstanding task, and the Amend tag stays in the strip.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:177-201",
-      "quote": "  const summary = errorSummary(page)\n  await expect(\n    summary.getByRole('heading', { name: sharedCopy.errorSummary.title })\n  ).toBeVisible()\n  await expect(\n    summary.getByRole('link', {\n      name: copy.errors.cards.commodities,\n      exact: true\n    })\n  ).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-103",
-      "statement": "While amending, the commodities list page ends the same way it does on a draft: Save and continue only, with no Save and return to overview, and Save and continue opens the origin page.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:203-220",
-      "quote": "  await expect(saveAndContinue(page)).toBeVisible()\n  await expect(\n    page.getByRole('button', {\n      name: sharedCopy.saveActions.saveAndReturnToHub\n    })\n  ).toHaveCount(0)\n…\n  await expect(page).toHaveURL(\n    pageUrlWithTrail(`/notifications/${reference}/origin`, ['commodities'])\n  )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-104",
-      "statement": "Cancel and return to overview on a question page while amending opens the overview without saving the typed answer, and the strip there keeps the Amend tag and the Cancel amend control.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:222-247",
-      "quote": "test('Cancel and return to overview while amending opens Overview without saving, and the strip keeps Amend and Cancel amend', async ({\n…\n  await expect(\n    page.getByLabel(idsCopy.fields.producerIdentificationNumber.label, {\n      exact: true\n    })\n  ).not.toHaveValue('NotSaved1')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-105",
-      "statement": "Cancelling an amendment works with JavaScript turned off: the strip's Cancel amend reaches the confirmation page and Yes restores the notification to Submitted.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:261-281",
-      "quote": "test.describe('without JavaScript', () => {\n  test('the strip Cancel amend reaches the confirmation and Yes restores Submitted', async ({\n…\n      await expect(noJs).toHaveURL(/\\/notification-view\\?cancelled=1$/)\n      await expect(\n        viewHeaderTag(noJs, sharedCopy.journeyStrip.submitted)\n      ).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-106",
-      "statement": "Back from the restored submitted notification view opens the notification list, headed by the list's notifications heading.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:283-297",
-      "quote": "test('Back from the restored submitted view opens the notification list', async ({\n…\n  await expect(page).toHaveURL(BASE)\n  await expect(\n    page.getByRole('heading', { name: dashboardCopy.notificationsHeading })\n  ).toBeVisible()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-107",
-      "statement": "A notifier reaches the cancel-amendment page from the Cancel amend action on the notification's card in the notification list, as well as from the status strip and the notification view.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:63-70",
-      "quote": "  await page\n    .getByRole('link', {\n      name: `${dashboardCopy.actions.cancelAmend} (${reference})`,\n      exact: true\n    })\n    .click()\n  await expect(page).toHaveURL(CANCEL_AMEND_URL)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p11-108",
-      "statement": "An amendment is started from the Amend notification button on the notification's card in the notification list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js:49-55",
-      "quote": "  await page.goto(BASE)\n  await page\n    .getByRole('button', {\n      name: `Amend notification ${reference}`,\n      exact: true\n    })\n    .click()",
-      "confidence": "verbatim",
-      "note": "The list's own row actions are another part's; this records the route the cancel-amendment fit spec drives to reach an amendment."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-116",
-      "statement": "A recoverable backend failure while cancelling an amendment shows the cancel-amendment page again at 500 with the recoverable-failure banner, and the save fallback is logged once with the journey id.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:68-78 and controller.test.js:137-158",
-      "quote": "    expect(response.statusCode).toBe(500)\n    expect(response.context.recoverableError).toBe(true)\n…\n    expectOneSaveFallbackLogged(request.logger, { journeyId })",
-      "confidence": "verbatim",
-      "note": "Replaces the earlier claim that the log also carries the error: the test now asserts only the journey id. The log level and fields come from kit.recoverableSave, which part 13 claims."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-110",
-      "statement": "Every cancel-amendment string has a Welsh counterpart, marked a machine draft that no translator has reviewed and not to be shipped without Welsh Language Standards sign-off.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/copy/copy.cy.js:1-8",
-      "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.\nexport const copy = {\n  title: 'Canslo’r diwygiad hwn?',\n  body: 'Bydd eich newidiadau ers i chi ddechrau diwygio yn cael eu dileu a bydd y fersiwn a gyflwynwyd yn cael ei hadfer.',\n  confirmButton: 'Iawn, canslo’r diwygiad',\n  noLink: 'Na, dychwelyd i’r hysbysiad'\n}",
-      "confidence": "verbatim",
-      "note": "Its own copy test checks only that the English values are non-empty strings and never reads the Welsh file, so neither the Welsh wording nor the two locales agreeing on keys is pinned down inside this feature, unlike the other three features in this slice."
-    },
-    {
-      "id": "repo-plantsfrontend-p11-111",
-      "statement": "A delete or cancel-amendment confirmation posted against a notification that changed since the page was shown has no stale-change guard of its own, unlike the declaration, because the delete and cancel-amendment features declare their routes directly instead of through the shared page-route helper.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/controller.js:85-98 and delete-notification/controller.js:78-91",
-      "quote": "export const routes = [\n  {\n    method: 'GET',\n    path: pageRoutePath(CANCEL_AMEND_SLUG),\n    options: kit.pageRouteOptions(cancelAmendPage),\n    handler: get\n  },\n  {\n    method: 'POST',\n    path: pageRoutePath(CANCEL_AMEND_SLUG),\n    options: kit.pageRouteOptions(cancelAmendPage),\n    handler: post\n  }\n]",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/controller.test.js:34-37 and declaration/declaration.fit.spec.js:22 and 36-41",
+      "quote": "    ).toEqual(['notification-view', 'declaration', 'confirmation'])\n…\n  const reference = await openDeclaration(page)",
       "confidence": "inferred",
-      "note": "The earlier wording of this claim began 'A declaration or cancel-amendment page', a slip its own 'unlike the declaration' contradicts; the fact is unchanged. Inferred from the route declarations: kit.pageRoutes wraps POST in redirectOnStaleAction (kit.js:350-361) and these two features do not use it."
+      "note": "The fit specs open the declaration through the openDeclaration helper in fit/high-risk-plants-journey.js, outside this part's read; the order is pinned by the confirmation's unit test and the Back link by the declaration spec."
     },
     {
-      "id": "repo-plantsfrontend-p11-112",
-      "statement": "None of the four ending pages is a pop-up or dialog: the declaration, the confirmation, the delete confirmation and the cancel-amendment confirmation are each a page of their own with their own address.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js:132, confirmation/controller.js:47-54, delete-notification/controller.js:78-91 and cancel-amend/controller.js:85-98",
-      "quote": "export const routes = kit.pageRoutes(page, { get, post })",
-      "confidence": "inferred",
-      "note": "Each feature declares server routes and extends shared/layout.njk, and every confirmation is reached by a full page load in the fit specs."
+      "id": "repo-plantsfrontend-p11-121",
+      "statement": "A notification flagged late can still be confirmed and submitted: lateness never blocks the declaration, and the notifier reaches the confirmation page.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/declaration.fit.spec.js:107-119",
+      "quote": "test('accepts a late notification and shows the stored late banner on the read-only view', async ({\n…\n  await submitDeclarationFromCheckAnswers(page, reference)\n  await expect(\n    page.getByRole('heading', { name: confirmationCopy.title, level: 1 })\n  ).toBeVisible()",
+      "confidence": "verbatim"
     },
     {
-      "id": "repo-plantsfrontend-p11-113",
-      "statement": "Neither the delete confirmation nor the cancel-amendment confirmation asks the notifier to type anything or tick anything: each is a two-button Yes or No page with no field and so no validation and no error message.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/template.njk:4-23 and cancel-amend/template.njk:4-20",
-      "quote": "{% block journeyContent %}\n  <h1 class=\"govuk-heading-l\">{{ heading }}</h1>\n  <p class=\"govuk-body\">{{ copy.body }}</p>\n\n  <form method=\"post\" action=\"{{ cancelAction }}\" novalidate>",
+      "id": "repo-plantsfrontend-p11-122",
+      "statement": "The confirmation page's browser title is 'Notification submitted', the same words as its panel heading.",
+      "kind": "copy",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/controller.js:36 and controller.test.js:49",
+      "quote": "    ...kit.base(copy.title, { journey, page }),\n…\n        pageTitle: copy.title,",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p11-123",
+      "statement": "The confirmation page shows its late banner, with its timing rule, for a plants-for-planting or wood consignment as well as for potatoes, picking the rule that matches the commodity type.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/controller.js:41 and controller.test.js:134-147",
+      "quote": "    lateRule: lateRuleText(answers.commodityType, copy.late),\n…\n  it('Should quote the plants and wood window for a plants consignment', async () => {",
       "confidence": "verbatim",
-      "note": "Neither template includes the shared error summary and neither copy file holds an errors key, unlike the declaration's."
+      "note": "mechanism: lateRuleText in review/late-rule.js (outside this part's read) chooses the sentence by commodity type; what it does for a commodity type that has no timing window is not shown in this slice."
     },
     {
-      "id": "repo-plantsfrontend-p11-114",
-      "statement": "Neither the delete confirmation nor the cancel-amendment confirmation shows a section caption, so each heading stands alone under the status strip.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js:31-42, cancel-amend/controller.js:35-47 and src/server/app/shared/kit.js:275",
-      "quote": "    caption: journeySectionCaption(page?.id),",
-      "confidence": "inferred",
-      "note": "mechanism: both renders call the shared chrome without a page descriptor, so the caption is worked out from an undefined page id and nothing is shown. The cancel-amendment fit spec confirms it by asserting exactly one element, the status strip, precedes the H1."
+      "id": "repo-plantsfrontend-p11-124",
+      "statement": "The confirmation page shows the date of notification in plain text, while the declaration page shows its date in bold.",
+      "kind": "copy",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/confirmation/template.njk:12 and declaration/template.njk:40",
+      "quote": "<p class=\"govuk-body\">{{ copy.dateOfNotification }} {{ notificationDate }}</p>\n…\n<p class=\"govuk-body\">{{ copy.dateOfDeclaration }} <strong>{{ submissionDate }}</strong></p>",
+      "confidence": "verbatim"
     }
   ]
 }

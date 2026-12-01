@@ -162,6 +162,21 @@ describe('partClaimProblems', () => {
     ])
   })
 
+  test('refuses a new id another part keeps, naming the next free id', () => {
+    expect(
+      partClaimProblems({
+        label: PART_LABEL,
+        entry: ENTRY,
+        value: {
+          claims: [claim('repo-tests-p2-001'), claim('repo-tests-p2-002')]
+        },
+        keptByOtherParts: ['repo-tests-p2-001', 'repo-tests-p2-040']
+      })
+    ).toEqual([
+      `${PART_LABEL} has new claim ids that another part keeps from the earlier extract: repo-tests-p2-001. Number new claims from repo-tests-p2-041 on.`
+    ])
+  })
+
   test('refuses a part with no claims', () => {
     expect(
       partClaimProblems({

@@ -134,19 +134,17 @@
         "repo-addressbook-p4-094",
         "repo-insfrontend-p7-002",
         "repo-insfrontend-p7-038",
-        "repo-insfrontend-p7-038-m1",
         "repo-insfrontend-p7-043",
         "repo-tests-p15-012",
         "repo-tests-p15-020",
         "repo-tests-p15-028",
-        "repo-tests-p15-034",
         "repo-tests-p15-038",
         "repo-tests-p15-048",
         "repo-tests-p15-051"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-addressbook-p4-023, -029 and -030 require the type and refuse any other value, repo-addressbook-p4-031 to -033 hold the approval number rules, repo-insfrontend-p7-038 and -038-m1 never ask or save one for a private transporter, and repo-tests-p15-028 and -038 store the type with the approval number only for a commercial one. repo-addressbook-p4-094 shows no approval status on the record today, which req-2263 adds.",
+      "deltaNote": "repo-addressbook-p4-023, -029 and -030 require the type and refuse any other value, repo-addressbook-p4-031 to -033 hold the approval number rules, repo-insfrontend-p7-038 never asks a private transporter for one, and repo-tests-p15-028 and -038 store the type with the approval number only for a commercial one. repo-addressbook-p4-094 shows no approval status on the record today, which req-2263 adds.",
       "conflicts": [
         "c-285"
       ]
@@ -389,7 +387,6 @@
         "repo-addressbook-p4-070",
         "repo-addressbook-p4-071",
         "repo-addressbook-p4-072",
-        "repo-addressbook-p4-072-m1",
         "repo-addressbook-p4-073",
         "repo-addressbook-p4-074",
         "repo-addressbook-p4-075",
@@ -437,7 +434,6 @@
         "repo-addressbook-p4-006",
         "repo-addressbook-p4-051",
         "repo-addressbook-p4-052",
-        "repo-addressbook-p4-052-m1",
         "repo-addressbook-p4-053",
         "repo-addressbook-p4-054",
         "ruling-ian-2026-11-06-p1-023"
@@ -449,7 +445,7 @@
     },
     {
       "id": "req-2661",
-      "statement": "Deleting a transporter soft-deletes it and answers 204 with no body: its status becomes deleted, its modified time moves on and its approval number stays; deleting it again answers 204 and changes nothing, and deleting an unknown id answers a 404 not-found problem.",
+      "statement": "Deleting a transporter soft-deletes it and answers 204 with no body: its status becomes deleted, its modified time moves on and its approval number stays; deleting it again answers 204 and changes nothing, and deleting an unknown id answers a 404 not-found problem. The service never removes a transporter document itself.",
       "why": "The address book's soft-delete rule holds for transporters exactly as for addresses, so a submitted notification's transporter stays readable.",
       "claims": [
         "repo-addressbook-p4-055",
@@ -457,11 +453,12 @@
         "repo-addressbook-p4-058",
         "repo-addressbook-p4-059",
         "repo-addressbook-p4-060",
+        "repo-addressbook-p4-096",
         "ruling-ian-2026-11-06-p1-023"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-addressbook-p4-055 to -060 are proven by the transporter delete tests.",
+      "deltaNote": "repo-addressbook-p4-055 to -060 are proven by the transporter delete tests, and repo-addressbook-p4-096 shows the repository offers no delete, so every delete is a soft delete.",
       "conflicts": []
     },
     {
@@ -472,12 +469,13 @@
         "repo-addressbook-p4-080",
         "repo-addressbook-p4-081",
         "repo-addressbook-p4-082",
+        "repo-addressbook-p4-097",
         "repo-tests-p15-030",
         "ruling-ian-2026-11-06-p1-023"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-addressbook-p4-080 to -082 are proven by the scoping tests, and repo-tests-p15-030 shows another organisation's address book holding none of them.",
+      "deltaNote": "repo-addressbook-p4-080 to -082 are proven by the scoping tests, repo-addressbook-p4-097 looks every transporter up by its id and the caller's organisation together, and repo-tests-p15-030 shows another organisation's address book holding none of them.",
       "conflicts": []
     },
     {
@@ -520,25 +518,25 @@
     },
     {
       "id": "req-2666",
-      "statement": "The address book's OpenAPI contract documents the five transporter operations under a transporters tag, 'An organisation's transporters, scoped to its address book', with name, address line 1, town or city, postcode, country code, phone, email and type as the request's required fields.",
+      "statement": "The address book's OpenAPI contract documents the five transporter operations under a transporters tag, 'An organisation's transporters, scoped to its address book', with name, address line 1, town or city, postcode, country code, phone, email and type as the request's required fields, and its README gives a worked example of creating a commercial transporter.",
       "why": "Callers of the system of record build against its published contract.",
       "claims": [
         "repo-addressbook-p4-091",
-        "repo-addressbook-p4-093"
+        "repo-addressbook-p4-093",
+        "repo-addressbook-p4-098"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-addressbook-p4-091 and -093 are in the locked contract.",
+      "deltaNote": "repo-addressbook-p4-091 and -093 are in the locked contract, and repo-addressbook-p4-098 is the README's example request. The example's values are illustration only and decide no data.",
       "conflicts": []
     },
     {
       "id": "req-2667",
-      "statement": "Out of scope: minor inconsistencies in the address book's transporter validation and contract that no trader sees, namely the generated contract giving required string fields a minimum length of 0, a request with no type and an approval number also being refused as private, and a blank commercial country getting two messages on one field.",
-      "why": "None of them reaches a trader through the front door's forms, which validate first, and none changes what is stored; they go to the report rather than into an increment.",
+      "statement": "Out of scope: minor inconsistencies in the address book's transporter validation and contract that no trader sees, namely the generated contract giving required string fields a minimum length of 0, and a request with no type and an approval number also being refused on the approval number as private.",
+      "why": "Neither reaches a trader through the front door's forms, which always send a type and validate first, and neither changes what is stored; they go to the report rather than into an increment.",
       "claims": [
         "repo-addressbook-p4-092",
-        "repo-addressbook-p4-033-m1",
-        "repo-addressbook-p4-034-m1"
+        "repo-addressbook-p4-095"
       ],
       "status": "out-of-scope",
       "delta": "exists",
@@ -580,12 +578,11 @@
         "repo-tests-p15-003",
         "repo-tests-p15-004",
         "repo-tests-p15-005",
-        "repo-tests-p15-006",
-        "repo-tests-p15-007"
+        "repo-tests-p15-006"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p7-007 to -014 hold the copy and repo-tests-p15-002 to -007 prove it end to end.",
+      "deltaNote": "repo-insfrontend-p7-007 to -014 hold the copy and repo-tests-p15-002 to -006 prove it end to end.",
       "conflicts": []
     },
     {
@@ -678,11 +675,11 @@
         "repo-tests-p15-016",
         "repo-tests-p15-017",
         "repo-tests-p15-018",
-        "repo-tests-p15-034"
+        "repo-tests-p2-179"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p7-025 to -035 and -039 hold the fields, their order, the phone hint, the limits and the trimming; repo-tests-p15-017 and -018 prove the fields end to end. Today the name reads 'Name or organisation', the approval number 'Approval number' and the fields sit under 'Address' and 'Contact details' (repo-insfrontend-p7-024, repo-tests-p15-016), which the label and heading requirements change.",
+      "deltaNote": "repo-insfrontend-p7-025 to -035 and -039 hold the fields, their order, the phone hint, the limits and the trimming; repo-tests-p15-017 and -018 prove the fields end to end, with canned private and commercial details that fill address line 2 and county (repo-tests-p2-179). Today the name reads 'Name or organisation', the approval number 'Approval number' and the fields sit under 'Address' and 'Contact details' (repo-insfrontend-p7-024, repo-tests-p15-016), which the label and heading requirements change.",
       "conflicts": [
         "c-347"
       ]
@@ -821,17 +818,18 @@
     },
     {
       "id": "req-2683",
-      "statement": "On the address book's commercial transporter form the country is fixed: a disabled 'Country' select shows 'Northern Ireland' and cannot be changed, and a hidden field posts it.",
+      "statement": "On the address book's commercial transporter form the country is fixed: a disabled 'Country' select shows 'Northern Ireland' and cannot be changed, a hidden field posts it, and a refusal of the posted country is shown against the disabled 'Country' select.",
       "why": "The 6 November ruling makes a commercial transporter's country a fixed value, not a choice, posted in a hidden field with no reference-data lookup.",
       "claims": [
         "repo-insfrontend-p7-040",
+        "repo-insfrontend-p7-041-m1",
         "repo-insfrontend-p7-116",
         "repo-tests-p15-035",
         "ruling-ian-2026-11-06-p1-039"
       ],
       "status": "adopted",
       "delta": "exists",
-      "deltaNote": "repo-insfrontend-p7-040 holds the disabled select and hidden field, proven by repo-insfrontend-p7-116 and repo-tests-p15-035.",
+      "deltaNote": "repo-insfrontend-p7-040 holds the disabled select and hidden field, proven by repo-insfrontend-p7-116 and repo-tests-p15-035, and repo-insfrontend-p7-041-m1 shows the fixed-country error on the disabled select while the hidden field carries the value.",
       "conflicts": []
     },
     {
@@ -968,13 +966,14 @@
       "statement": "After saving an edit or confirming a delete, the trader lands on the return destination the transporter's page was opened with, unless it is one of that transporter's own pages, and otherwise on the address book filtered to transporters.",
       "why": "The 6 November ruling uses the address book hand-off already built for addresses rather than a second pattern, and the address pages already land on their return destination after a delete (req-1167); the transporter's page already carries the destination onto Edit and Delete, so dropping it after the save strands a trader who came from a journey.",
       "claims": [
-        "repo-insfrontend-p7-073-m1",
+        "repo-insfrontend-p7-073",
+        "repo-insfrontend-p7-081",
         "repo-insfrontend-p7-061",
         "ruling-ian-2026-11-06-p1-013"
       ],
       "status": "adopted",
       "delta": "change",
-      "deltaNote": "Today a saved edit and a confirmed delete always land on the Transporter tab, whatever return destination the pages carried (repo-insfrontend-p7-073-m1).",
+      "deltaNote": "Today a saved edit (repo-insfrontend-p7-073) and a confirmed delete (repo-insfrontend-p7-081) always return to the address book filtered to transporters, whatever return destination the transporter's page carried onto its Edit and Delete links (repo-insfrontend-p7-061).",
       "conflicts": []
     },
     {
@@ -1098,6 +1097,32 @@
       "status": "out-of-scope",
       "delta": "exists",
       "deltaNote": "",
+      "conflicts": []
+    },
+    {
+      "id": "req-transporter-records-001",
+      "statement": "A private transporter may be in any country its form offers, Northern Ireland included, and the address book checks a private transporter's country only for presence; only a commercial transporter is tied to Northern Ireland.",
+      "why": "The 6 November ruling leaves a private transporter its real choice of country and ties only the commercial one to Northern Ireland.",
+      "claims": [
+        "repo-insfrontend-p7-090",
+        "repo-addressbook-p4-036",
+        "ruling-ian-2026-11-06-p1-048"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "repo-insfrontend-p7-090 places no country limit on a private transporter in the form or the stub, and repo-addressbook-p4-036 checks its country only for presence.",
+      "conflicts": []
+    },
+    {
+      "id": "req-transporter-records-002",
+      "statement": "Creating a transporter from the address book logs it at info with the organisation id and the new transporter's id.",
+      "why": "Operators can trace a new record to its organisation by ids alone.",
+      "claims": [
+        "repo-insfrontend-p7-134"
+      ],
+      "status": "adopted",
+      "delta": "exists",
+      "deltaNote": "repo-insfrontend-p7-134 logs 'A transporter is created from the address book' with the organisation id and the transporter id.",
       "conflicts": []
     }
   ],

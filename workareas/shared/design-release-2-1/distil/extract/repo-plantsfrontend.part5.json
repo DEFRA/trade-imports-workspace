@@ -1,15 +1,15 @@
 {
   "source": "repo:plantsfrontend",
-  "structure": "Part 5, Origin and arrival status. Read in full, at repo HEAD 2f2b07f: every file of journeys/linear/features/origin/ (evaluation.js, page.js, controller.js, template.njk, controller.test.js, origin.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js) and every file of journeys/linear/features/arrival-status/ (evaluation.js, page.js, controller.js, template.njk, statuses.js, controller.test.js, arrival-status.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js), plus obligations/sections/origin.js, obligations/sections/arrival.js and shared/kit.js for context only (parts 12 and 13 claim them). Since the earlier extract (a88175f) only the two controller tests' backend-failure helper and kit.js's stale-concurrency and save-fallback logging changed; no page, copy or rule in this slice moved. Covered: the origin page (route, heading, caption, the one country type-ahead over a native select and its configuration, select text, placeholder, no-results text, required and membership rule, the three per-category narrowing rules and their messages, territory-to-parent-country matching, the ware-potato guidance inset, the stale saved country state, save controls, Back link, redirects, save failures); the arrival-status page (route, legend as h1, caption, the two statuses with labels and hints, the 4-day window in the post-arrival hint, the required rule, Save and return refusals, redirects, save failures); the scope rule that skips arrival status for potatoes and what a potato notifier sees instead; every English and Welsh copy key in both features; all 19 tests of origin.fit.spec.js and all 18 of arrival-status.fit.spec.js; both evaluation.js bindings as mechanism claims.",
+  "structure": "Part 5, origin and arrival status. Read in full every file of journeys/linear/features/origin/ (evaluation.js, page.js, controller.js, template.njk, controller.test.js, origin.fit.spec.js with its 19 tests, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js) and of journeys/linear/features/arrival-status/ (evaluation.js, page.js, controller.js, template.njk, statuses.js, controller.test.js, arrival-status.fit.spec.js with its 18 tests, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js), plus obligations/sections/origin.js and arrival.js and shared/kit.js for context only. Covers two pages. The origin page (slug 'origin', caption 'About the consignment'): one required country-of-origin type-ahead over a native select, membership then per-commodity-line narrowing (ware potatoes, conifer wood without bark, EU member states) with verbatim errors, a ware-potato guidance inset, the stale-saved-country state, the three save controls, save failures and where it leads (arrival status, or arrival details for potatoes). The arrival-status page (slug 'arrival-status', caption 'Arrival'): one required radio question with two options and hints quoting the 4-day post-arrival window, its required error, its controls and where it leads, and the scope rule that never asks a potato notification. Every English and Welsh copy key, both evaluation bindings as mechanisms, and every fit test. Stops at the arrival details page, which part 6 claims.",
   "claims": [
     {
       "id": "repo-plantsfrontend-p5-001",
       "statement": "The origin page is served at /notifications/{journeyId}/origin under the high-risk plants set, for both GET and POST.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.js:165, with shared/paths.js:5 pageRoutePath",
+      "ref": "journeys/linear/features/origin/controller.js:166, with shared/paths.js:5 pageRoutePath",
       "quote": "export const routes = kit.pageRoutes(page, { get, post })",
       "confidence": "verbatim",
-      "note": "pageRoutePath(slug) is `/notifications/{journeyId}/${slug}` and page.slug is 'origin'; shared/paths.js and kit.js are part 13's."
+      "note": "pageRoutePath(slug) is `/notifications/{journeyId}/${slug}` and page.slug is 'origin'; shared/paths.js and kit.js are outside this part (kit.js is part 14's)."
     },
     {
       "id": "repo-plantsfrontend-p5-002",
@@ -47,7 +47,7 @@
       "id": "repo-plantsfrontend-p5-006",
       "statement": "The origin page collects one answer, the country of origin, and nothing else.",
       "kind": "data",
-      "ref": "journeys/linear/features/origin/controller.js:22, pinned at controller.test.js:60-67",
+      "ref": "journeys/linear/features/origin/controller.js:23, pinned at controller.test.js:60-67",
       "quote": "export const meta = { ...page, collects: ['countryOfOrigin'] }",
       "confidence": "verbatim"
     },
@@ -96,7 +96,7 @@
       "id": "repo-plantsfrontend-p5-012",
       "statement": "The country list opens with an empty-valued 'Select a country' entry ahead of every country.",
       "kind": "copy",
-      "ref": "journeys/linear/features/origin/controller.js:33-36 and copy/copy.en.js:9",
+      "ref": "journeys/linear/features/origin/controller.js:34-37 and copy/copy.en.js:9",
       "quote": "const countryItems = async () => [\n  { value: '', text: copy.country.selectText },",
       "confidence": "verbatim"
     },
@@ -124,7 +124,7 @@
       "ref": "journeys/linear/features/origin/template.njk:35 and origin.fit.spec.js:119-123, with the labels at shared/copy.en.js:62-64",
       "quote": "{{ saveActions({ hubHref: hubHref, copy: sharedCopy.saveActions }) }}",
       "confidence": "verbatim",
-      "note": "The three labels are 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'; shared/copy.en.js is part 13's."
+      "note": "The three labels are 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'; shared/copy.en.js and the save-actions macro are outside this part."
     },
     {
       "id": "repo-plantsfrontend-p5-016",
@@ -138,7 +138,7 @@
       "id": "repo-plantsfrontend-p5-017",
       "statement": "Save and return to overview on the origin page saves the chosen country and reaches the overview.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.test.js:422-429, proven at origin.fit.spec.js:152-164",
+      "ref": "journeys/linear/features/origin/controller.test.js:427-434, proven at origin.fit.spec.js:152-164",
       "quote": "expect(result.response).toEqual({ redirect: hubPath(result.journeyId) })\n    expect(result.after).toEqual({ countryOfOrigin: FRANCE })",
       "confidence": "verbatim"
     },
@@ -154,7 +154,7 @@
       "id": "repo-plantsfrontend-p5-019",
       "statement": "The origin page's Back link returns to wherever the notifier came from, and to the overview when the page was opened from the overview task row.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.js:119, proven at origin.fit.spec.js:125-136 and controller.test.js:117-120",
+      "ref": "journeys/linear/features/origin/controller.js:120 and 133, proven at origin.fit.spec.js:125-136 and controller.test.js:117-120",
       "quote": "backLink: kit.trailBackLink(request),",
       "confidence": "verbatim"
     },
@@ -178,7 +178,7 @@
       "id": "repo-plantsfrontend-p5-022",
       "statement": "A refused origin answer is answered with HTTP 400 and the page shown again, with nothing committed.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.js:135-139 with controller.test.js:199-203",
+      "ref": "journeys/linear/features/origin/controller.js:136-140 with controller.test.js:199-203",
       "quote": "expect(result.response.statusCode).toBe(400)",
       "confidence": "verbatim"
     },
@@ -196,6 +196,22 @@
       "kind": "behaviour",
       "ref": "journeys/linear/features/origin/controller.test.js:218-229",
       "quote": "expect(result.view.context.errorSummary.errorList).toEqual([\n      { text: copy.errors.countryRequired, href: '#countryOfOrigin' }\n    ])",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p5-128",
+      "statement": "Save and return to overview with no country chosen is refused with 'Select the country where the consignment originates from' and saves nothing, rather than letting the notifier leave the origin blank.",
+      "kind": "rule",
+      "ref": "journeys/linear/features/origin/controller.test.js:231-242",
+      "quote": "it('Should refuse no country on Save and return to overview, showing the required message and saving nothing', async () => {",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p5-129",
+      "statement": "Save and return to overview with a country the consignment's narrowing rules do not allow is refused with the narrowing message and saves nothing.",
+      "kind": "rule",
+      "ref": "journeys/linear/features/origin/controller.test.js:244-255",
+      "quote": "it('Should refuse a country the consignment may not name on Save and return to overview', async () => {",
       "confidence": "verbatim"
     },
     {
@@ -226,7 +242,7 @@
       "id": "repo-plantsfrontend-p5-028",
       "statement": "The country a notifier may name is narrowed by the categories of the commodity lines already on the consignment, not by the commodity type alone.",
       "kind": "rule",
-      "ref": "journeys/linear/features/origin/controller.js:38-48",
+      "ref": "journeys/linear/features/origin/controller.js:44-49",
       "quote": "const constraintsOn = (categories) =>\n  commodities\n    .originConstraints()\n    .filter((constraint) =>\n      constraint.categories.some((category) => categories.includes(category))\n    )",
       "confidence": "verbatim",
       "note": "mechanism: reads the category of every commodity line in the collection view and matches it against the set-owned origin constraints; the constraint vocabulary itself lives in services/commodities, outside this part."
@@ -256,6 +272,22 @@
       "confidence": "verbatim"
     },
     {
+      "id": "repo-plantsfrontend-p5-126",
+      "statement": "A consignment holding a ware-potato line may name Spain: the origin is accepted and the notifier carries on to the arrival details.",
+      "kind": "behaviour",
+      "ref": "journeys/linear/features/origin/origin.fit.spec.js:313-327, with controller.test.js:336-343",
+      "quote": "test('accepts one of the four ware-potato countries', async ({ page }) => {",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p5-127",
+      "statement": "A wood consignment holding a cut-coniferous-trees line is shown no ware-potato guidance, and naming Norway is refused with the EU member state message.",
+      "kind": "rule",
+      "ref": "journeys/linear/features/origin/origin.fit.spec.js:329-353",
+      "quote": "test('refuses a country outside the EU for a wood consignment', async ({",
+      "confidence": "verbatim"
+    },
+    {
       "id": "repo-plantsfrontend-p5-032",
       "statement": "A consignment of seed potatoes alone is narrowed by nothing and may name any country the service primes.",
       "kind": "rule",
@@ -267,7 +299,7 @@
       "id": "repo-plantsfrontend-p5-033",
       "statement": "A consignment with no commodity line yet is narrowed by nothing and any primed country is accepted.",
       "kind": "rule",
-      "ref": "journeys/linear/features/origin/controller.test.js:375-382",
+      "ref": "journeys/linear/features/origin/controller.test.js:380-387",
       "quote": "it('Should narrow nothing while the consignment holds no line', async () => {",
       "confidence": "verbatim"
     },
@@ -275,23 +307,33 @@
       "id": "repo-plantsfrontend-p5-034",
       "statement": "A territory is held to the constraints of the country it belongs to, so the Canary Islands are accepted wherever Spain is allowed.",
       "kind": "rule",
-      "ref": "journeys/linear/features/origin/controller.js:64-70 with controller.test.js:345-352",
+      "ref": "journeys/linear/features/origin/controller.js:65-71 with controller.test.js:345-352",
       "quote": "!constraint.countries.includes(countries.parentCountryCode(country))",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-plantsfrontend-p5-035",
-      "statement": "A territory whose parent country a constraint leaves out is refused, so Martinique is refused for a ware-potato consignment.",
+      "id": "repo-plantsfrontend-p5-124",
+      "statement": "The origin check would refuse a territory whose parent country a narrowing constraint leaves out, because it judges every chosen code by its parent country's code. Inferred: the only test of this is skipped, so nothing proves it today.",
       "kind": "rule",
-      "ref": "journeys/linear/features/origin/controller.test.js:354-364",
-      "quote": "it('Should refuse a territory whose country a constraint leaves out', async () => {",
-      "confidence": "verbatim"
+      "ref": "journeys/linear/features/origin/controller.js:65-71, with the skipped test at controller.test.js:354-369",
+      "quote": "!constraint.countries.includes(countries.parentCountryCode(country))",
+      "confidence": "inferred",
+      "note": "Replaces the earlier claim that Martinique is refused for a ware-potato consignment: that test is now skipped."
+    },
+    {
+      "id": "repo-plantsfrontend-p5-125",
+      "statement": "No territory the origin list offers today can be refused by a narrowing rule: the reference data no longer serves France's territories, and every territory it serves belongs to Portugal or Spain, which every origin constraint allows.",
+      "kind": "data",
+      "ref": "journeys/linear/features/origin/controller.test.js:357-359",
+      "quote": "skip(\n      'MDM no longer serves France’s territories, and every territory it serves belongs to Portugal or Spain, which every origin constraint allows, so none can be refused'\n    )",
+      "confidence": "verbatim",
+      "note": "The test 'Should refuse a territory whose country a constraint leaves out' (Martinique, ware potatoes) is skipped for this reason."
     },
     {
       "id": "repo-plantsfrontend-p5-036",
       "statement": "A consignment whose country breaks two narrowing constraints at once is refused with the narrowest one's message alone, never two messages.",
       "kind": "rule",
-      "ref": "journeys/linear/features/origin/controller.js:64-70 with controller.test.js:320-334",
+      "ref": "journeys/linear/features/origin/controller.js:65-71 with controller.test.js:320-334",
       "quote": "const failing = constraints.find(\n    (constraint) =>\n      !constraint.countries.includes(countries.parentCountryCode(country))\n  )",
       "confidence": "verbatim",
       "note": "mechanism: takes the first failing origin constraint in the order services/commodities lists them and shows only its sentence; the test names that first one 'the narrowest failing constraint'."
@@ -300,7 +342,7 @@
       "id": "repo-plantsfrontend-p5-037",
       "statement": "The membership check runs before the narrowing check, so a country that is not in the list at all gets the required message rather than a narrowing message.",
       "kind": "rule",
-      "ref": "journeys/linear/features/origin/controller.js:72-79",
+      "ref": "journeys/linear/features/origin/controller.js:73-80",
       "quote": "const { errors, value } = validate(await membershipRule(), payload)\n  if (errors) {\n    return errors\n  }",
       "confidence": "verbatim"
     },
@@ -324,7 +366,7 @@
       "id": "repo-plantsfrontend-p5-040",
       "statement": "The origin guidance inset stays on the page when the answer is refused.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.test.js:366-373",
+      "ref": "journeys/linear/features/origin/controller.test.js:371-378",
       "quote": "it('Should keep the guidance on the page it refuses', async () => {",
       "confidence": "verbatim"
     },
@@ -366,7 +408,7 @@
       "id": "repo-plantsfrontend-p5-045",
       "statement": "Opening the origin page on a notification whose saved country the service no longer offers shows the field unanswered rather than showing a country the notifier can no longer pick.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.js:102-125 with controller.test.js:126-132",
+      "ref": "journeys/linear/features/origin/controller.js:103-126 with controller.test.js:126-132",
       "quote": "expect(result.view.context.values).toEqual({ countryOfOrigin: '' })",
       "confidence": "verbatim"
     },
@@ -398,7 +440,7 @@
       "id": "repo-plantsfrontend-p5-049",
       "statement": "An accepted origin answer saves exactly the chosen country code and nothing else.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.test.js:388-394",
+      "ref": "journeys/linear/features/origin/controller.test.js:393-399",
       "quote": "expect(result.after).toEqual({ countryOfOrigin: FRANCE })",
       "confidence": "verbatim"
     },
@@ -406,7 +448,7 @@
       "id": "repo-plantsfrontend-p5-050",
       "statement": "The saved country code has surrounding spaces removed before it is stored.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.js:146",
+      "ref": "journeys/linear/features/origin/controller.js:147",
       "quote": "[COUNTRY_FIELD]: values[COUNTRY_FIELD].trim()",
       "confidence": "verbatim",
       "note": "mechanism: trims the posted country code on the way into the answer tree."
@@ -415,7 +457,7 @@
       "id": "repo-plantsfrontend-p5-051",
       "statement": "Saving the origin of a plants-for-planting notification takes the notifier on to the arrival-status question.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.test.js:396-407",
+      "ref": "journeys/linear/features/origin/controller.test.js:401-412",
       "quote": "it('Should redirect to the arrival status, the next page that applies', async () => {",
       "confidence": "verbatim"
     },
@@ -423,7 +465,7 @@
       "id": "repo-plantsfrontend-p5-052",
       "statement": "Saving the origin of a potato notification skips the arrival-status question and takes the notifier straight to the arrival details.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.test.js:409-420, proven at arrival-status.fit.spec.js:303-312",
+      "ref": "journeys/linear/features/origin/controller.test.js:414-425, proven at arrival-status.fit.spec.js:303-312",
       "quote": "it('Should redirect a potato notification past the arrival status to the arrival details', async () => {",
       "confidence": "verbatim"
     },
@@ -447,7 +489,7 @@
       "id": "repo-plantsfrontend-p5-055",
       "statement": "When saving the origin fails on a recoverable backend error, such as the backend refusing or being unavailable, the page is shown again at HTTP 500 with a recoverable-error banner and the country the notifier chose still in the box.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.js:141-160 with controller.test.js:435-446",
+      "ref": "journeys/linear/features/origin/controller.js:142-161 with controller.test.js:440-451",
       "quote": "expect(result.response.statusCode).toBe(500)\n    expect(result.view.context.recoverableError).toBe(true)",
       "confidence": "verbatim"
     },
@@ -455,7 +497,7 @@
       "id": "repo-plantsfrontend-p5-056",
       "statement": "A programming failure while saving the origin is not dressed up as a recoverable error; it escapes to the service-wide error handler.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.test.js:448-455",
+      "ref": "journeys/linear/features/origin/controller.test.js:453-460",
       "quote": "it('Should let a programming error escape to the promoted catch-all', async () => {",
       "confidence": "verbatim"
     },
@@ -472,7 +514,7 @@
       "id": "repo-plantsfrontend-p5-058",
       "statement": "The origin page's country check is exposed so another page can re-check a saved origin answer against the consignment as it stands.",
       "kind": "integration",
-      "ref": "journeys/linear/features/origin/controller.js:81-82",
+      "ref": "journeys/linear/features/origin/controller.js:82-83",
       "quote": "export const originErrors = async (current) =>\n  errorsFor(current.answers, constraintsOn(categoriesOf(current)))",
       "confidence": "verbatim",
       "note": "mechanism: re-runs the membership and narrowing checks over the stored answers and the consignment's commodity-line categories; the callers are outside this part."
@@ -492,7 +534,7 @@
       "ref": "journeys/linear/features/origin/evaluation.js:7-9",
       "quote": "export const evaluationBindings = feature('origin', [\n  scalar({ field: 'countryOfOrigin', obligation: countryOfOrigin })\n])",
       "confidence": "verbatim",
-      "note": "mechanism: binds the countryOfOrigin answer to its obligation so the engine can judge whether the origin matter is met; the obligation itself is part 12's."
+      "note": "mechanism: binds the countryOfOrigin answer to its obligation so the engine can judge whether the origin matter is met; the obligation itself is part 13's."
     },
     {
       "id": "repo-plantsfrontend-p5-061",
@@ -799,13 +841,13 @@
       "ref": "journeys/linear/features/arrival-status/controller.test.js:190-197, with the gate at obligations/sections/arrival.js:15-18",
       "quote": "it('Should accept the question on a wood notification too', async () => {",
       "confidence": "verbatim",
-      "note": "The gate listing the pair of commodity types lives in obligations/sections/arrival.js, which part 12 claims."
+      "note": "The gate listing the pair of commodity types lives in obligations/sections/arrival.js, which part 13 claims."
     },
     {
       "id": "repo-plantsfrontend-p5-099",
       "statement": "A potato notification is never asked whether the consignment has arrived: the notifier goes from origin straight to the arrival details.",
       "kind": "rule",
-      "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:298-312, with origin/controller.test.js:409-420",
+      "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:298-312, with origin/controller.test.js:414-425",
       "quote": "test('sends a potato notification from origin past the question to the details', async ({",
       "confidence": "verbatim"
     },
@@ -815,6 +857,14 @@
       "kind": "behaviour",
       "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:314-344",
       "quote": "test('opens the arrival row on the overview at the details page for a potato notification', async ({",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p5-130",
+      "statement": "The overview's arrival task row opens the arrival-status page for a wood notification, with the overview marked as where the notifier came from.",
+      "kind": "behaviour",
+      "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:41-43 and 173-180",
+      "quote": "test('is reachable from the overview arrival task row', async ({ page }) => {",
       "confidence": "verbatim"
     },
     {
@@ -829,10 +879,10 @@
       "id": "repo-plantsfrontend-p5-102",
       "statement": "The arrival status is a whole-notification answer, so a change of commodity type that takes the question out of scope removes the answer already given.",
       "kind": "rule",
-      "ref": "obligations/sections/arrival.js:36-39 (read for context; part 12 claims the obligation)",
+      "ref": "obligations/sections/arrival.js:37-39 (read for context; part 13 claims the obligation)",
       "quote": "A top-level scalar gate on a top-level scalar answer, so the whole\n * notification is either asked the question or not — the engine purges the\n * answer when a change of commodity type takes it out of scope.",
       "confidence": "verbatim",
-      "note": "Quoted here because this part covers the scope rule that skips arrival status for a potato notification; the obligation file itself is part 12's."
+      "note": "Quoted here because this part covers the scope rule that skips arrival status for a potato notification; the obligation file itself is part 13's."
     },
     {
       "id": "repo-plantsfrontend-p5-103",
@@ -898,7 +948,7 @@
       "ref": "journeys/linear/features/arrival-status/evaluation.js:7-9",
       "quote": "export const evaluationBindings = feature('arrival-status', [\n  scalar({ field: 'arrivalStatus', obligation: arrivalStatus })\n])",
       "confidence": "verbatim",
-      "note": "mechanism: binds the arrivalStatus answer to its obligation so the engine can judge whether the arrival-status matter is met and purge it when the question goes out of scope; the obligation itself is part 12's."
+      "note": "mechanism: binds the arrivalStatus answer to its obligation so the engine can judge whether the arrival-status matter is met and purge it when the question goes out of scope; the obligation itself is part 13's."
     },
     {
       "id": "repo-plantsfrontend-p5-111",
@@ -969,7 +1019,7 @@
       "id": "repo-plantsfrontend-p5-119",
       "statement": "Two of the three origin narrowing rules are never stated to the notifier before they answer: only the ware-potato rule has an inset, so a notifier of conifer wood without bark, or of plants and wood generally, learns the rule only by being refused. Inferred because the guidance block holds one key and the page builds its insets only from constraints that have one.",
       "kind": "copy",
-      "ref": "journeys/linear/features/origin/copy/copy.en.js:13-16 (guidance holds one key) with controller.js:50-54",
+      "ref": "journeys/linear/features/origin/copy/copy.en.js:13-16 (guidance holds one key) with controller.js:51-55",
       "quote": "guidance: {\n    'ware-potatoes':\n      'Notify ware potatoes grown, or suspected to have been grown, in Poland, Portugal, Romania or Spain. Spain does not include the Balearic Islands.'\n  },",
       "confidence": "inferred",
       "note": "The guidance list is built only from constraints that have a guidance string, so the other two constraints contribute nothing to the page."
@@ -987,7 +1037,7 @@
       "id": "repo-plantsfrontend-p5-121",
       "statement": "A saved country the service no longer offers is listed in the error summary as well as on the field when the origin page opens, because the page builds its error summary from the same errors it shows on the field.",
       "kind": "behaviour",
-      "ref": "journeys/linear/features/origin/controller.js:84-99 and 121-123",
+      "ref": "journeys/linear/features/origin/controller.js:85-100 and 122-124",
       "quote": "errorSummary: kit.errorSummary(errors),",
       "confidence": "inferred",
       "note": "No test asserts the summary in the stale-country state; controller.test.js:143-151 asserts only the field error."
@@ -996,7 +1046,7 @@
       "id": "repo-plantsfrontend-p5-122",
       "statement": "The narrowing of origin countries by commodity line is checked on the origin page itself, not by the obligation's scope rules, because a line's category sits below the notification-level answer an obligation gate reads.",
       "kind": "rule",
-      "ref": "obligations/sections/origin.js:5-9 (read for context; part 12 claims the obligation)",
+      "ref": "obligations/sections/origin.js:5-9 (read for context; part 13 claims the obligation)",
       "quote": "so the narrowing is validated on the page\n// against the set-owned commodities service instead.",
       "confidence": "verbatim",
       "note": "Quoted here because this part covers the narrowing rules the origin page enforces."

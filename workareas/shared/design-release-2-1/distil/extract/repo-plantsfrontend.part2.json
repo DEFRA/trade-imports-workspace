@@ -1,6 +1,6 @@
 {
   "source": "repo:plantsfrontend",
-  "structure": "Part 2 read, in full on main at 2f2b07f: the hub feature folder (page.js, controller.js, template.njk, hub.fit.spec.js with its 10 tests, controller.test.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js); flow/flow.js and flow.test.js; flow/task-rows.js and task-rows.test.js; flow/entry-guard.js and entry-guard.test.js; flow/navigation.test.js; flow/save-and-continue.test.js; flow/section-captions/ (index.js, section-captions.test.js and its copy pair and copy test); flow/fixtures/happy-path.json (five cases); journeys/linear/config.js; journeys/linear/test-support.js; and, for context only, shared/save-actions.njk and shared/section-caption.njk. It covers the Overview hub at /high-risk-plants/notifications/{journeyId} (H1, task-list heading, four numbered groups, the seven task rows plus the review row built from the review section, every status and the rule behind it, Back and Return to dashboard), the five flow sections and their pages with the readyForCheckYourAnswers gate, FLOW_ONLY_KEYS (declaration only), the entry guard (what it guards and exempts, the started test, the redirect to commodity type, its log line and its new journey.entry.redirect metric), the five section captions and the bare pages, Save and continue order and fallbacks for plants or wood and for potatoes, the Back and Cancel rules test-support pins, and the happy-path fixture. Since the last extract only entry-guard.js and its test changed (a redirect metric, shifting their line numbers); every other file is unchanged. Kept ids 001-134 hold the same claims with entry-guard refs renumbered; 135-140 are new.",
+  "structure": "Part 2 read, in full, at main 1b15779: the hub feature folder (page.js, controller.js 161 lines, template.njk, hub.fit.spec.js with its 10 tests, controller.test.js 472 lines, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js); the flow folder's flow.js, flow.test.js, task-rows.js, task-rows.test.js, entry-guard.js, entry-guard.test.js, navigation.test.js, save-and-continue.test.js, section-captions/ (index.js, section-captions.test.js and its copy pair and test) and fixtures/happy-path.json (five use cases); journeys/linear/config.js and test-support.js; and, for context only, shared/save-actions.njk and shared/section-caption.njk, which part 14 claims. Since the last extract (2f2b07f) only three files in this slice moved: entry-guard.test.js now names the review page by the shared CYA slug (same notification-view path, line numbers shifted), notification-action-slugs.js (part 1's) takes the amend slug from the new amend page, and test-support.js gains a Copy as new button expectation. Every kept claim was re-checked against the current files; refs were moved where line numbers shifted and notes corrected to the current part numbers. Covered: the Overview hub at /notifications/{journeyId} (H1, task-list heading, four numbered groups, Return to dashboard, Back, journey strip, no caption or intro); the seven task rows and the review row with titles, hrefs, every status and the rule behind each; the five flow sections, their pages, the readyForCheckYourAnswers gate and FLOW_ONLY_KEYS; the entry guard's guarded and exempt paths, its started test, redirect, log and metric; section captions in English and Welsh and the bare pages; what the navigation and save-and-continue tests prove about Save and continue and Back; the journey's in-scope answer lists and seed notifications; and the happy-path fixture as mechanism claims.",
   "claims": [
     {
       "id": "repo-plantsfrontend-p2-001",
@@ -492,7 +492,7 @@
       "id": "repo-plantsfrontend-p2-060",
       "statement": "The consignor row is conditional: it is hidden from a potato notification's hub altogether and shown for plants for planting and wood and cut trees.",
       "kind": "rule",
-      "ref": "flow/task-rows.js:35, flow/task-rows.test.js:246-257, hub.fit.spec.js:177-203",
+      "ref": "flow/task-rows.js:35, flow/task-rows.test.js:246-257, features/hub/controller.test.js:390-399, hub.fit.spec.js:177-203",
       "quote": "{ id: 'consignor', pages: [consignorPage], conditional: true },",
       "confidence": "verbatim",
       "note": "hub.fit.spec.js checks the row count is 0 for potatoes and that it reads Cannot start yet for the other two types."
@@ -664,7 +664,7 @@
       "id": "repo-plantsfrontend-p2-081",
       "statement": "The declaration is the journey's only flow-only answer: it is not a notification answer, so it never counts as something the trader has committed.",
       "kind": "rule",
-      "ref": "flow/flow.js:18, flow/entry-guard.test.js:93-97",
+      "ref": "flow/flow.js:18, flow/entry-guard.test.js:91-95",
       "quote": "export const FLOW_ONLY_KEYS = ['declaration']",
       "confidence": "verbatim"
     },
@@ -680,7 +680,7 @@
       "id": "repo-plantsfrontend-p2-083",
       "statement": "Every page of the journey renders inside one shared layout.",
       "kind": "constraint",
-      "ref": "journeys/linear/config.js:1-2, test-support.js:110-119",
+      "ref": "journeys/linear/config.js:1-2, test-support.js:114-129",
       "quote": "export const TEMPLATES = 'high-risk-plants/journeys/linear'\nexport const LAYOUT = 'shared/layout.njk'",
       "confidence": "verbatim"
     },
@@ -764,13 +764,13 @@
       "ref": "flow/save-and-continue.test.js (whole file), flow/navigation.test.js (whole file), shared/save-actions.njk:22-35",
       "quote": "",
       "confidence": "gap",
-      "note": "Looked in both flow tests, which only exercise nextTarget and nextStepLanding. The control itself is shared/save-actions.njk, which part 13 claims: a secondary button named exit with value hub."
+      "note": "Looked in both flow tests, which only exercise nextTarget and nextStepLanding. The control itself is shared/save-actions.njk, which part 14 claims: a secondary button named exit with value hub."
     },
     {
       "id": "repo-plantsfrontend-p2-094",
       "statement": "The entry guard covers every path under the set's notifications prefix that names a journey.",
       "kind": "behaviour",
-      "ref": "flow/entry-guard.js:19-36, entry-guard.test.js:67-72",
+      "ref": "flow/entry-guard.js:22-36, entry-guard.test.js:67-70",
       "quote": "return Boolean(journeyId) && !isEntrySurface",
       "confidence": "verbatim"
     },
@@ -794,15 +794,16 @@
       "id": "repo-plantsfrontend-p2-097",
       "statement": "The entry guard lets each notification action through: amend, cancel-amend, copy and delete.",
       "kind": "behaviour",
-      "ref": "flow/entry-guard.js:20 and :29-31, entry-guard.test.js:61-65 and :163-172",
+      "ref": "flow/entry-guard.js:20 and :29-31, flow/notification-action-slugs.js, entry-guard.test.js:61-65 and :158-167",
       "quote": "for (const slug of ['amend', 'cancel-amend', 'copy', 'delete']) {",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "The exempt slugs are the values of notificationActionSlugs, which part 1 claims; the amend slug now comes from the amend page's own slug, and the tests still pin it as 'amend'."
     },
     {
       "id": "repo-plantsfrontend-p2-098",
       "statement": "The entry guard covers the Overview hub and every journey page beyond the commodity type page, the review page, the declaration and the confirmation page included.",
       "kind": "behaviour",
-      "ref": "flow/entry-guard.test.js:67-72 and :141-161",
+      "ref": "flow/entry-guard.test.js:67-70 and :139-156",
       "quote": "'Should send %s of a notification with no entered answer to the entry page',",
       "confidence": "verbatim"
     },
@@ -810,7 +811,7 @@
       "id": "repo-plantsfrontend-p2-099",
       "statement": "A notification counts as started only when the trader has entered an answer themselves: a system-populated value or a flow-only answer such as the declaration does not count, and neither does an empty value.",
       "kind": "rule",
-      "ref": "flow/entry-guard.js:38-46, entry-guard.test.js:75-98",
+      "ref": "flow/entry-guard.js:38-46, entry-guard.test.js:73-96 and :212-216",
       "quote": "export const hasCommittedNotificationAnswers = (answers) =>\n  Object.entries(answers ?? {}).some(\n    ([key, value]) => userEntered(key) && isAnswered(value)\n  )",
       "confidence": "verbatim"
     },
@@ -818,7 +819,7 @@
       "id": "repo-plantsfrontend-p2-100",
       "statement": "Opening a guarded page of a notification with no entered answer sends the trader to the commodity type page instead, whether they asked for the hub or deep-linked to a later page.",
       "kind": "behaviour",
-      "ref": "flow/entry-guard.js:56-70, entry-guard.test.js:125-139 and :217-221",
+      "ref": "flow/entry-guard.js:56-70, entry-guard.test.js:123-137",
       "quote": "return pagePath(request.params.journeyId, commodityTypePage.slug)",
       "confidence": "verbatim"
     },
@@ -826,7 +827,7 @@
       "id": "repo-plantsfrontend-p2-101",
       "statement": "That redirect is logged once at info as \"No answer entered, sent to the first page\", with the journey reference and the path asked for.",
       "kind": "behaviour",
-      "ref": "flow/entry-guard.js:64-67, entry-guard.test.js:174-187",
+      "ref": "flow/entry-guard.js:64-67, entry-guard.test.js:169-182",
       "quote": "'No answer entered, sent to the first page'",
       "confidence": "verbatim"
     },
@@ -834,7 +835,7 @@
       "id": "repo-plantsfrontend-p2-102",
       "statement": "A guarded path naming a notification that does not exist is refused as not found.",
       "kind": "behaviour",
-      "ref": "flow/entry-guard.test.js:117-123",
+      "ref": "flow/entry-guard.test.js:115-121",
       "quote": ").rejects.toMatchObject({ isBoom: true, output: { statusCode: 404 } })",
       "confidence": "verbatim"
     },
@@ -842,7 +843,7 @@
       "id": "repo-plantsfrontend-p2-103",
       "statement": "A notification that holds an answer the trader entered is let through to the page asked for, and an exempt path is let through without the notification being read at all.",
       "kind": "behaviour",
-      "ref": "flow/entry-guard.js:57-63, entry-guard.test.js:108-115 and :189-193",
+      "ref": "flow/entry-guard.js:57-63, entry-guard.test.js:106-113 and :184-188",
       "quote": "it('Should never consult the journey for an exempt path', async () => {",
       "confidence": "verbatim"
     },
@@ -850,7 +851,7 @@
       "id": "repo-plantsfrontend-p2-104",
       "statement": "A journey page's way out leads to the Overview hub once the trader has entered a notification answer, and to the dashboard while nothing is entered.",
       "kind": "rule",
-      "ref": "flow/entry-guard.js:48-51, entry-guard.test.js:224-236",
+      "ref": "flow/entry-guard.js:48-51, entry-guard.test.js:219-231",
       "quote": "export const leaveJourneyLink = (journey, answers) =>\n  hasCommittedNotificationAnswers(answers)\n    ? hubPath(journey.journeyId)\n    : dashboardPath()",
       "confidence": "verbatim"
     },
@@ -858,7 +859,7 @@
       "id": "repo-plantsfrontend-p2-105",
       "statement": "The journey sends a trader who wants to change what they are importing back to the Import Notification Service's own notification-type question, at the same URL for every notification.",
       "kind": "integration",
-      "ref": "flow/entry-guard.js:53-54, entry-guard.test.js:238-246",
+      "ref": "flow/entry-guard.js:53-54, entry-guard.test.js:233-241",
       "quote": "export const insTypeQuestionUrl = () =>\n  buildInsFrontendUrl('/notification-type')",
       "confidence": "verbatim"
     },
@@ -948,7 +949,7 @@
       "id": "repo-plantsfrontend-p2-116",
       "statement": "A plants or wood notification is asked nine things: the commodity type, the commodity lines, the country of origin, the arrival status, the arrival date, the place of destination, the consignor, the consignment number and the contact address.",
       "kind": "data",
-      "ref": "journeys/linear/test-support.js:245-255",
+      "ref": "journeys/linear/test-support.js:254-264",
       "quote": "export const PLANTS_OR_WOOD_IN_SCOPE = [\n  'commodityType',\n  'commodityLines',\n  'countryOfOrigin',\n  'arrivalStatus',\n  'arrivalDate',\n  'placeOfDestination',\n  'consignor',\n  'consignmentNumber',\n  'contactAddress'\n]",
       "confidence": "verbatim"
     },
@@ -956,7 +957,7 @@
       "id": "repo-plantsfrontend-p2-117",
       "statement": "A potato notification is asked for the arrival time and the proposed place of landing, which plants and wood are not, and is not asked for an arrival status or a consignor.",
       "kind": "data",
-      "ref": "journeys/linear/test-support.js:257-267",
+      "ref": "journeys/linear/test-support.js:266-276",
       "quote": "export const POTATO_IN_SCOPE = [\n  'commodityType',\n  'commodityLines',\n  'countryOfOrigin',\n  'arrivalDate',\n  'arrivalTime',\n  'proposedPlaceOfLanding',\n  'placeOfDestination',\n  'consignmentNumber',\n  'contactAddress'\n]",
       "confidence": "verbatim"
     },
@@ -991,7 +992,7 @@
       "id": "repo-plantsfrontend-p2-121",
       "statement": "Back on a journey page goes where the trader came from: the page Save and continue was pressed on, Overview when they came from Overview, the dashboard when they came from a dashboard card, and the review page when they followed a Change link, amending or not.",
       "kind": "rule",
-      "ref": "journeys/linear/test-support.js:132-192",
+      "ref": "journeys/linear/test-support.js:141-201",
       "quote": "'the review when opened from a Change link while amending',",
       "confidence": "verbatim"
     },
@@ -999,7 +1000,7 @@
       "id": "repo-plantsfrontend-p2-122",
       "statement": "Back falls back to Overview when nothing says where the trader came from, or when the trail names a place the journey does not have.",
       "kind": "rule",
-      "ref": "journeys/linear/test-support.js:163-172",
+      "ref": "journeys/linear/test-support.js:172-181",
       "quote": "'Overview when nothing says where the trader came from',",
       "confidence": "verbatim"
     },
@@ -1007,7 +1008,7 @@
       "id": "repo-plantsfrontend-p2-123",
       "statement": "Back and the Cancel and return to overview link both go to the dashboard while nothing is committed, and to Overview once the commodity type is answered.",
       "kind": "rule",
-      "ref": "journeys/linear/test-support.js:216-243",
+      "ref": "journeys/linear/test-support.js:225-252",
       "quote": "it(`Should send ${linkName} to the overview once the commodity type is answered`, async () => {",
       "confidence": "verbatim"
     },
@@ -1015,7 +1016,7 @@
       "id": "repo-plantsfrontend-p2-124",
       "statement": "A complete potato notification holds the commodity type, one commodity line, the country of origin, the arrival date, time and proposed place of landing, the place of destination, the producer and crop identification numbers and the contact address.",
       "kind": "data",
-      "ref": "journeys/linear/test-support.js:65-87",
+      "ref": "journeys/linear/test-support.js:74-96",
       "quote": "export const COMPLETE_NOTIFICATION = Object.freeze({\n  ...COMPLETE_POTATO_CONSIGNMENT,\n  contactAddress: TECH_IMPORTS_COPY,\n  producerIdentificationNumber: 'P123',\n  cropIdentificationNumber: 'C123',",
       "confidence": "verbatim",
       "note": "mechanism: the seed the journey's tests use for a notification with every question in scope answered."
@@ -1024,7 +1025,7 @@
       "id": "repo-plantsfrontend-p2-125",
       "statement": "A complete plants for planting notification holds the commodity type, one line with its genus and quantity, the country of origin, the arrival status and date, the place of destination, the consignor, a supplier identification number, a consignment number and the contact address.",
       "kind": "data",
-      "ref": "journeys/linear/test-support.js:89-103",
+      "ref": "journeys/linear/test-support.js:98-112",
       "quote": "/** A plants-for-planting notification with every question in scope answered. */\nexport const COMPLETE_PLANTS_NOTIFICATION = Object.freeze({",
       "confidence": "verbatim",
       "note": "mechanism: the seed the journey's tests use for a complete plants notification."
@@ -1033,7 +1034,7 @@
       "id": "repo-plantsfrontend-p2-126",
       "statement": "A complete potato commodity line answers its category, quantity, potato variety and intended use.",
       "kind": "data",
-      "ref": "journeys/linear/test-support.js:65-75",
+      "ref": "journeys/linear/test-support.js:74-84",
       "quote": "commodityLines: [\n    {\n      category: 'seed-potatoes',\n      quantity: '250',\n      potatoVariety: 'Maris Piper',\n      potatoIntendedUse: 'Planting'\n    }\n  ]",
       "confidence": "verbatim"
     },
@@ -1105,16 +1106,16 @@
       "ref": "features/hub/controller.test.js:81-91, hub.fit.spec.js:81-96, features/hub/copy/copy.en.js:1-28",
       "quote": "",
       "confidence": "gap",
-      "note": "Looked in the hub controller, its unit tests, its fit spec and both copy files. The submitted and amending states are reached through the action slugs part 1 claims and the pages parts 3 to 11 claim."
+      "note": "Looked in the hub controller, its unit tests, its fit spec and both copy files. The submitted and amending states are reached through the action slugs part 1 claims and the pages parts 3 to 12 claim."
     },
     {
       "id": "repo-plantsfrontend-p2-135",
       "statement": "Each time the entry guard sends a trader to the commodity type page it counts one journey.entry.redirect event in the service's metrics, and it counts none when it lets the notification through.",
       "kind": "non-functional",
-      "ref": "flow/entry-guard.js:68, entry-guard.test.js:195-215",
+      "ref": "flow/entry-guard.js:68, entry-guard.test.js:190-210",
       "quote": "countEventInBackground('journey.entry.redirect')",
       "confidence": "verbatim",
-      "note": "New since the last extract. The test asserts the metric's recorded values are [1] for a notification with no entered answer and [] for one holding commodityType 'potatoes'."
+      "note": "The test asserts the metric's recorded values are [1] for a notification with no entered answer and [] for one holding commodityType 'potatoes'."
     },
     {
       "id": "repo-plantsfrontend-p2-136",
@@ -1149,7 +1150,7 @@
       "ref": "features/hub/controller.test.js:50-64",
       "quote": "contentColumnClass: SURFACES.form",
       "confidence": "verbatim",
-      "note": "SURFACES lives in shared/kit.js, which part 13 claims; this records only that the hub uses the form surface."
+      "note": "SURFACES lives in shared/kit.js, which part 14 claims; this records only that the hub uses the form surface."
     },
     {
       "id": "repo-plantsfrontend-p2-140",
@@ -1158,7 +1159,111 @@
       "ref": "features/hub/controller.test.js:81-86",
       "quote": "expect(view.context.sharedCopy.layout.serviceName).toBe(\n      'Import notification service'\n    )",
       "confidence": "verbatim",
-      "note": "The string lives in the shared copy, which part 13 claims; the hub test pins it on this page."
+      "note": "The string lives in the shared copy, which part 14 claims; the hub test pins it on this page."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-141",
+      "statement": "A notification offers a \"Copy as new\" button that posts to the notification's copy action, styled as a secondary button when it sits beside the amend button and as a primary button otherwise.",
+      "kind": "copy",
+      "ref": "journeys/linear/test-support.js:60-67",
+      "quote": "export const copyNotificationButton = (\n  journeyId,\n  { besideAmend = false } = {}\n) => ({\n  text: 'Copy as new',\n  postAction: `${SET_BASE}/notifications/${journeyId}/copy`,\n  classes: besideAmend ? 'govuk-button--secondary' : ''\n})",
+      "confidence": "verbatim",
+      "note": "New since the last extract. The pages that show the button are part 12's; this part sees only the shared expectation the journey's tests hold them to."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-142",
+      "statement": "When Save and continue on origin finds the commodity type missing on a plants or wood notification, the page it could not open is the arrival status question and the missing answer it names is the commodity type.",
+      "kind": "behaviour",
+      "ref": "flow/navigation.test.js:96-106, flow/save-and-continue.test.js:22-50",
+      "quote": "pageId: arrivalStatusPage.id,\n      missingAnswerIds: ['commodityType']",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p2-143",
+      "statement": "Save and continue on the commodities list goes to origin even when only the commodity type and country of origin are in scope, and when the commodity type is saved but the country of origin is not.",
+      "kind": "behaviour",
+      "ref": "flow/navigation.test.js:72-76 and :108-115",
+      "quote": "it('Should go from the commodities list to origin when the commodity type is saved and the country of origin is not', () => {",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p2-144",
+      "statement": "Once the commodity type is saved, Overview shows all four group regions, the Check and submit group included, even though its single row cannot start yet.",
+      "kind": "behaviour",
+      "ref": "features/hub/hub.fit.spec.js:113-123, controller.js:135-139",
+      "quote": "await expect(taskListRegion(page).getByRole('region')).toHaveCount(\n      RENDERED_GROUP_IDS.length\n    )",
+      "confidence": "verbatim",
+      "note": "RENDERED_GROUP_IDS holds the four group ids; the review group is always built with one item, so the group filter never drops it."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-145",
+      "statement": "Each hub group's rows render as a GOV.UK task list whose ids are prefixed with the group's id.",
+      "kind": "constraint",
+      "ref": "features/hub/template.njk:12-19",
+      "quote": "{{ govukTaskList({\n          idPrefix: group.id,\n          items: group.items,\n          classes: \"govuk-!-margin-bottom-8\"\n        }) }}",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p2-146",
+      "statement": "The hub's H1 is extra-large, the task-list heading is a large second-level heading and each group caption is a medium third-level heading.",
+      "kind": "constraint",
+      "ref": "features/hub/template.njk:6, :9 and :13",
+      "quote": "<h1 class=\"govuk-heading-xl\">{{ heading }}</h1>",
+      "confidence": "verbatim",
+      "note": "The second- and third-level headings carry govuk-heading-l and govuk-heading-m."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-147",
+      "statement": "Every English copy string of the hub and of the section captions has a Welsh counterpart, enforced by a copy test on each.",
+      "kind": "constraint",
+      "ref": "features/hub/copy/copy.test.js:10, flow/section-captions/copy/copy.test.js:8",
+      "quote": "itHoldsCopyAtEveryLeaf(copy, cy)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p2-148",
+      "statement": "When a save is refused and the page is shown again, the response is a 400 and Back goes to the page Save and continue was pressed on.",
+      "kind": "rule",
+      "ref": "journeys/linear/test-support.js:203-223",
+      "quote": "expect(result.response.statusCode).toBe(HTTP_STATUS_BAD_REQUEST)\n    expectBackLinkIsPath(\n      result,\n      withTrail(pagePath(result.journeyId, savedPage), [TRAIL_START.overview])\n    )",
+      "confidence": "verbatim",
+      "note": "A shared test helper the journey's page tests register; the pages themselves are other parts'."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-149",
+      "statement": "The set plugs its journey into the shared engine by registering its sections, task rows, row status, flow-only keys, entry guard, section captions, the Import Notification Service type question URL and its layout.",
+      "kind": "integration",
+      "ref": "journeys/linear/test-support.js:114-134",
+      "quote": "configureJourneyFlow(SET_ID, {\n    sections,\n    taskRows,\n    rowStatus,\n    insTypeQuestionUrl,\n    flowOnlyKeys: FLOW_ONLY_KEYS,\n    entryGuardTarget,\n    sectionCaption: sectionCaptionOf,\n    layout: LAYOUT\n  })",
+      "confidence": "inferred",
+      "note": "mechanism: this is the test install; the production wiring is in the route registration part 13 claims. Inferred that it mirrors production because the tests use it to drive the real handlers."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-150",
+      "statement": "Nothing in this part says which answers make a notification ready for check your answers, the condition that opens the review section and the Check and submit row.",
+      "kind": "rule",
+      "ref": "flow/flow.js:45, test-support.js:14-15 and :116",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in flow.js, the hub controller and its tests, and test-support.js, which wires readyForCheckYourAnswers from flow/section-status.js, a generic engine file outside this source's scope. No hub test opens the review row."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-151",
+      "statement": "Every happy-path case adds its commodity line by opening the commodity details page twice, first with only the category and then with the full line at index 0, before saving the commodities list with no fields.",
+      "kind": "data",
+      "ref": "flow/fixtures/happy-path.json:13-32",
+      "quote": "\"slug\": \"commodities/details\",\n        \"fields\": {\n          \"category\": \"ware-potatoes\"\n        }",
+      "confidence": "verbatim",
+      "note": "mechanism: the fixture drives the pages' forms in order; the details page behaviour is part 4's."
+    },
+    {
+      "id": "repo-plantsfrontend-p2-152",
+      "statement": "In every happy-path case the place of destination and the contact address are picked as the tech-imports-ltd record, and the plants and wood cases pick northgate-trading-ag as the consignor.",
+      "kind": "data",
+      "ref": "flow/fixtures/happy-path.json:49-67 and :265-270",
+      "quote": "\"consignor\": \"northgate-trading-ag\"",
+      "confidence": "verbatim",
+      "note": "mechanism: the pickers take an address-book record id as their answer."
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "source": "repo:insfrontend",
-  "structure": "Part 3, notification type and journey hand-shake. Read in full: the notification-type feature (page.js, controller.js, destinations.js, template.njk, copy.en.js, copy.cy.js, fit/notification-type.js and notification-type.fit.spec.js, with its imported hand-overs.test-support.js), common/constants/journey-set-bases.js, and the address-book hand-shake modules (handshake-context.js, journey-registry.js, return-to.js, success-message.js, record-id-params.js, fit/return-query.js) plus common/test-helpers/journey-handshake.js. Also read, for context only, common/helpers/set-base-url.js (how a set base URL is joined), shared/paths.js (the notification-type path and the dashboard section) and a few lines of address-book/add/add.controller.js where the hand-shake's cancel and landing values are used. Covered: the /notification-type page (route, maturity, heading, caption, four radio options and their order, the validation error, the Continue button, the back link, the hand-over to the animals and plants start entries, and the returning-notification path back to a live animals notification's origin page), the three journey set bases and the frontend each points at, the hand-shake context (the four query or payload fields, refusal when incomplete or unlisted, session storage), the journey registry (two journey types, five party fulfilment ids and the role each maps to, the return URL shape and its landing values), the return query rules (which returns are honoured and which refused), the success message carried in the session, the record id validation, and all nine tests of the notification-type fit spec. The address book pages themselves are other parts.",
+  "structure": "Part 3 of repos/trade-imports-ins-frontend at 65ee37c (main, tag 0.81.0): the choose-a-notification-type page and the hand-shake by which a journey on the animals frontend borrows the address book. Read in full: notification-type page.js, controller.js, destinations.js, template.njk, copy.en.js and copy.cy.js, fit/notification-type.js and notification-type.fit.spec.js (9 tests); common/constants/journey-set-bases.js; address-book handshake-context.js, journey-registry.js, return-to.js, success-message.js, record-id-params.js and fit/return-query.js; and common/test-helpers/journey-handshake.js. Covered: the /notification-type route, maturity, heading, caption, the four radio options (no hints), the one error message, the Continue button, the back link, each option's hand-over (live animals to the animals frontend, the three plants options to one plants start entry), the returning-notification path (only live animals returns, to its origin page), all three journey set bases and their frontends, the Welsh copy and its machine-draft warning, every fit test; then the hand-shake's four values, its refusals (400 incomplete, 404 unlisted), session keeping, the two registered journeys (gbn-ag, gbn-ag-germinal-products) and five party fulfilment ids, the role rules, the address-return URL with its landing values, the return query's honoured and refused returns, the one-time success message (address book list only), the record id rule, and the test hand-shake data. Shared paths.js, set-base-url.js, hand-overs.test-support.js and add.controller.js lines are cited for context only; the address book pages themselves are other parts'. Every earlier claim in this slice still holds at this commit and keeps its id; four new claims add the trimming of values, the unknown-journey guard, the landing-on-list check and the test hand-shakes per party.",
   "claims": [
     {
       "id": "repo-insfrontend-p3-001",
@@ -702,6 +702,42 @@
       "quote": "notificationId = 'GBN-AG-26-4F7K2P'",
       "confidence": "verbatim",
       "note": "Test data, not a production rule; shows the GBN-AG reference shape the journey passes."
+    },
+    {
+      "id": "repo-insfrontend-p3-086",
+      "statement": "The hand-shake values and the returning notification's notification-id and current-notification-type are read with surrounding whitespace trimmed, so a blank value counts as missing.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/handshake-context.js:52-58,70-76; src/server/app/features/notification-type/controller.js:34-38",
+      "quote": "const reference = trimmedField(source, 'notification-id')",
+      "confidence": "inferred",
+      "note": "mechanism: trims query and form values; inferred from the helper's name trimmedField, which is outside this slice."
+    },
+    {
+      "id": "repo-insfrontend-p3-087",
+      "statement": "Building a return URL for a journey type that is not registered, or for a hand-shake missing its notification id or fulfilment id, fails as a server error rather than redirecting.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/journey-registry.js:91-105",
+      "quote": "throw new Error(`Unknown journey type \"${context.journeyType}\"`)",
+      "confidence": "inferred",
+      "note": "mechanism: a guard on the hand-shake context; the hand-shake reader already refuses such contexts, so a trader should not reach it. That it surfaces as a 500 is inferred."
+    },
+    {
+      "id": "repo-insfrontend-p3-088",
+      "statement": "The address book can tell whether a leaving destination is the address book list itself, by its path alone, ignoring any query.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/return-to.js:137-138",
+      "quote": "export const landsOnAddressBook = (destination) =>\n  pathnameOf(destination) === addressBookPath()",
+      "confidence": "verbatim",
+      "note": "mechanism: compares a destination's path with the address book list path; the caller decides what follows, in another part."
+    },
+    {
+      "id": "repo-insfrontend-p3-089",
+      "statement": "The tests hold a hand-shake for every one of the five parties in both registered journeys, and an unregistered journey type 'not-a-journey' for refusal tests.",
+      "kind": "data",
+      "ref": "src/server/common/test-helpers/journey-handshake.js:18-52,122",
+      "quote": "export const UNREGISTERED_JOURNEY_TYPE = 'not-a-journey'",
+      "confidence": "verbatim",
+      "note": "Test data, not a production rule."
     }
   ]
 }

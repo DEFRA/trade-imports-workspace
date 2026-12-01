@@ -1,5 +1,6 @@
 import { findCycle } from './graph.js'
 import {
+  isClosedPointer,
   movedBackOf,
   movedBackProblems,
   movedOutOf,
@@ -308,14 +309,13 @@ const themedBacklogProblems = (backlog, repoKeys) => {
   const themesById = new Map(themes.map((theme) => [theme.id, theme]))
   const themeIds = new Set(themesById.keys())
   const splitOffIds = splitOffThemeIds(backlog)
-  const splitOff = splitOffOf(backlog).map((pointer) => ({
-    id: pointer.theme,
-    touches: pointer.touches
-  }))
+  const openSplitOff = splitOffOf(backlog)
+    .filter((pointer) => !isClosedPointer(pointer))
+    .map((pointer) => ({ id: pointer.theme, touches: pointer.touches }))
   return [
     ...themeListProblems(themes, splitOffIds),
     ...touchRepoProblems(themes, repoKeys),
-    ...overlapProblems(themes, splitOff),
+    ...overlapProblems(themes, openSplitOff),
     ...emptyThemeProblems(themes, rows),
     ...rowThemeProblems(rows, themeIds, splitOffIds),
     ...splitOffProblems(backlog, themeIds),
@@ -386,7 +386,8 @@ const unthemedBacklogProblems = (backlog) => [
  * blocked row names a theme, and builds only in repos its theme touches; and
  * a row that depends on a row in another theme has its theme depend on that
  * theme, directly or through another. A theme split off early (`splitOff`)
- * may be depended on, keeps its code to itself, and has no row left here. In
+ * may be depended on, keeps its code to itself until it is closed, and has
+ * no row left here. In
  * a split backlog (with `theme`): it has its `branch` and `parent`, no
  * `themes` or `splitOff`, no row of another theme, and no row reusing the id
  * of one it moved out (`movedOut`). Only a split backlog has `movedOut`.
@@ -494,16 +495,27 @@ const builtStatusOf = (readWorkareaBacklog, workarea, id) => {
 }
 
 /**
- * Whether every row a row depends on in another workarea is `done` where it
- * is built: in that workarea's backlog, or, for a row of a themed parent
- * whose theme has been split, in that theme's split.
+ * The statuses that satisfy a dependency, because the work is on the branch.
+ * `done` is the row that built it. `merged-into` is a row whose work was
+ * combined into another in its own backlog and built there, so waiting for
+ * this one to turn `done` waits for a row that no longer exists as a unit of
+ * work. Every other withheld status means the work is not there.
+ */
+export const BUILT_STATUSES = new Set(['done', 'merged-into'])
+
+/**
+ * Whether every row a row depends on in another workarea has been built where
+ * it is built: in that workarea's backlog, or, for a row of a themed parent
+ * whose theme has been split, in that theme's split. Built means `done`, or
+ * `merged-into` — a row combined into another in its own backlog, which built
+ * the work, so waiting for this one to turn `done` waits for a row that no
+ * longer exists as a unit of work.
  *
  * @param {object} row
  * @param {(workarea: string) => object|null} readWorkareaBacklog
  * @returns {boolean}
  */
 export const externalDependenciesDone = (row, readWorkareaBacklog) =>
-  externalDependenciesOf(row).every(
-    ({ workarea, id }) =>
-      builtStatusOf(readWorkareaBacklog, workarea, id) === 'done'
+  externalDependenciesOf(row).every(({ workarea, id }) =>
+    BUILT_STATUSES.has(builtStatusOf(readWorkareaBacklog, workarea, id))
   )

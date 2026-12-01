@@ -1,8 +1,8 @@
 {
   "source": "repo:insbackend",
-  "structure": "repos/trade-imports-ins-backend (on main) is a small Java / Spring Boot service, about 7,700 lines of Java in all. It consumes notification events from SQS and holds a cross-journey read model in one MongoDB collection, `notifications` (AggregatedNotification: aggregateId, aggregateVersion, referenceNumber, organisationId, status, originCountry, originCountrySubdivisionCode, commodity, arrivalDate, lastUpdated), with a compound index on organisationId, status, arrivalDate and lastUpdated. It serves one read-only endpoint, GET /notifications, paginated by `page`, sorted by `sort` (arrivalDate or lastUpdated, asc or desc, default arrivalDate,desc), filtered by an exact `referenceNumber`, and scoped to the organisation in the Trade-Imports-Organisation-Id header. Layout: src/main/java/.../notification (11 files, about 560 lines: ingest, upsert, event types, document, index maintenance, query, sort, controller, page response), filter/ (trader organisation header, tracing, health), exceptions/ and support/ (problem details), configuration/ (Mongo, SQS, AWS, metrics, TLS, proxy, REST client), addresslookup/ (11 files, an address lookup proxy), and matching tests under src/test/java (unit and Testcontainers integration tests, about 3,800 lines), plus README.md, AGENTS.md, docs/architecture.md, src/main/resources/application.yml and the workspace page docs/repos/trade-imports-ins-backend.md. There is no rulings ledger. The scope, the notification read model behind the dashboard (fields, statuses, filters, sort and search it serves), takes in the notification package, the organisation header filter, the error handling the endpoint returns, the Mongo and SQS config that shapes the model, and their tests and docs. It leaves out the address lookup package and its tests (the INS address lookup, adopted but blocked elsewhere), TLS, proxy, AWS client, metrics, logging and tracing plumbing, CI workflows and build files. Cut into 2 parts along the model's own seam: how the read model is written (events in, document stored) and how it is read (the query API).\n\nExtracted in 2 parts:\nPart 1, Read model ingest and storage: Part 1, read model ingest and storage, read on the main branch of repos/trade-imports-ins-backend. In refs, `main/` stands for src/main/java/uk/gov/defra/trade/imports/ins/backend/ and `test/` for src/test/java/uk/gov/defra/trade/imports/ins/backend/. Read in full: the notification package's ingest side (NotificationSqsListener, NotificationUpsertService, OutboxEventType, NotificationErrorHandler, SqsRetryableException, SqsNonRetryableException, AggregatedNotification, AggregatedNotificationIndexMaintenance); configuration MongoConfig, NotificationSqsConfig and LocalDateStringConverters; src/main/resources/application.yml; ten test files (NotificationSqsListenerTest, NotificationUpsertServiceTest, OutboxEventTypeTest, NotificationErrorHandlerTest, AggregatedNotificationIndexMaintenanceTest, NotificationSqsListenerIT, AggregatedNotificationIndexMaintenanceIT, MongoConfigIT, NotificationSqsConfigTest, LocalDateStringConvertersTest) plus the NotificationEventEnvelope test helper; docs/architecture.md (only its notification sections are in scope; the address lookup, proxy, TLS and error-response sections are out of scope), README.md, AGENTS.md, compose/mongo/10-init.js (a template placeholder with no seed data), and the workspace page docs/repos/trade-imports-ins-backend.md. Covered: the SQS listener's message checks and its eight recognised event types (all handled by the same upsert, none special-cased); how each of the 10 document fields is taken from the GBN-AG event body; the version-guarded single upsert, partial-field and clearing rules; the retryable versus non-retryable classification and what happens to the message; the notifications collection, its compound index organisation_status_sort_fields and the referenceNumber index; start-up index maintenance and the deletion of documents with no organisationId; date storage; SQS and Mongo config values; and one claim per test in the ten test files. Status is stored as the event's notificationStatusCode verbatim and never derived; the slice names only DRAFT and SUBMITTED in tests, and DELETED in the workspace page. The query API (GET /notifications) is part 2.\nPart 2, Notification query API: Part 2, the notification query API, read on main in repos/trade-imports-ins-backend. Read in full: the controller (GET /notifications), the query service, the sort parser, the repository, the page response record, the trader organisation header filter, the global exception handler with its NotFound and Conflict exceptions, the problem details factory, and nine test files (controller unit test, query service unit test, sort unit test, the Testcontainers controller integration test and its IntegrationBase, the header filter test, the exception handler test, the problem details factory test and the OpenAPI date format test). Also looked at, for the response shape and page size only: AggregatedNotification.java (the serialised document, part 1's file) and the notification.list.page-size key in application.yml. Covered: one read-only endpoint, GET /notifications, with page (1-based, minimum 1, default 1), sort (arrivalDate or lastUpdated, asc or desc, default arrivalDate,desc, anything else falls back), referenceNumber (exact, trimmed, organisation-scoped, single-result page) and the Trade-Imports-Organisation-Id header (required by a filter on GET /notifications only, 400 problem+json when missing or blank); DELETED notifications are excluded from both list and search; a fixed server-side page size of 25; the page response fields and each notification field it returns with the date formats; the problem detail responses the handler can return (validation, not found, conflict, internal error), with trace id; and gaps for the dashboard filters the API does not offer (status, origin, commodity, date range), sort tie-breaks, partial reference search and a client page size.",
+  "structure": "repos/trade-imports-ins-backend (on main, at fae2b14, after the EUDPA-818 observability merge) is a small Java / Spring Boot service. It consumes GBN-AG notification events from SQS and holds a cross-journey read model in one MongoDB collection, `notifications` (AggregatedNotification), which it serves through one read-only endpoint, GET /notifications, paginated, sorted, filtered by an exact reference number and scoped to the organisation in the Trade-Imports-Organisation-Id header. Layout under src/main/java/uk/gov/defra/trade/imports/ins/backend/: notification/ (15 files, about 700 lines: SQS listener, upsert service, event types, error handler, retry exceptions, document, index maintenance, query service, sort, repository, controller, page response, message metrics), filter/ (trader organisation header, request tracing, health check), exceptions/ and support/ (problem details), configuration/ (Mongo, SQS, date converters, AWS, metrics, TLS, proxy, REST client, logging), addresslookup/ (13 files, an address lookup proxy), metrics/, logging/ and interceptor/ (observability plumbing). Tests mirror this under src/test/java: unit tests and Testcontainers integration tests, about 2,650 lines for the notification read model alone. Docs: README.md (115 lines), AGENTS.md, docs/architecture.md (93 lines), src/main/resources/application.yml (170 lines), compose/mongo/10-init.js (a template placeholder), and the workspace page docs/repos/trade-imports-ins-backend.md (75 lines). There is no rulings ledger. The scope, the notification read model behind the dashboard (fields, statuses, filters, sort and search it serves), takes in the notification package except its message metrics, the trader organisation header filter, the exceptions and problem details the endpoint returns, the Mongo, SQS and date config that shapes the model, their tests and the docs. It leaves out the address lookup package and its tests (the INS address lookup, adopted but blocked elsewhere), the metrics, logging, tracing, health, TLS, proxy, AWS and REST client plumbing (NotificationMessageMetrics included), CI workflows, compose and floci scripts and build files. Cut into 2 parts along the model's own seam: how the read model is written (events in, document stored) and how it is read (the query API).\n\nExtracted in 2 parts:\nPart 1, Read model ingest and storage: Part 1, read model ingest and storage, read at repos/trade-imports-ins-backend on main at fae2b14. Read in full: the notification package's ingest files (NotificationSqsListener, NotificationUpsertService, OutboxEventType, NotificationErrorHandler, SqsRetryableException, SqsNonRetryableException), the stored document AggregatedNotification and its start-up AggregatedNotificationIndexMaintenance; the config classes MongoConfig, NotificationSqsConfig and LocalDateStringConverters; application.yml (the spring.data.mongodb and aws.sqs.notification keys; notification.list.page-size is left to part 2); the 10 test files listed (listener, upsert, event type, error handler and index maintenance unit tests; listener, index maintenance and Mongo config integration tests; SQS config and date converter tests) and the NotificationEventEnvelope test helper; docs/architecture.md's notification sections (Notification dates, Notification upserts, Aggregated notification upsert, and the notification.ins.sqs.messages bullet of Metrics and dependency call logging), README.md, AGENTS.md, compose/mongo/10-init.js and the workspace page docs/repos/trade-imports-ins-backend.md. NotificationMessageMetrics was opened only to name the counters the listener and error handler call; its plumbing is outside the scope. Layout of the slice: an SQS FIFO listener checks each message (group id, body, JSON, event type), passes the body to one version-guarded Mongo upsert into the notifications collection, and an error handler classifies failures as retryable (left on the queue) or not (deleted). Since the earlier extract the repo moved on: a stale or duplicate event is now caught as a duplicate key and counted as skipped rather than discarded as an error, the message counters moved to one notification.ins.sqs.messages counter with outcomes processed, skipped, retried and discarded, the listener runs under a trace id taken from the message's correlationId, and the tests were regrouped. Covered: the 8 event types and how each is handled, every message check, the 10 document fields and where each comes from, status stored verbatim, the upsert's partial-field and clearing rules, stale and duplicate events, retry classification, the collection, its two indexes and start-up maintenance, date storage, the Mongo and SQS config, one claim per test, and what the docs say the service owns, does not own and integrates with.\nPart 2, Notification query API: Part 2, the notification query API, read at main fae2b14. Read in full: AggregatedNotificationController (GET /notifications, its three parameters page, sort and referenceNumber, the organisation header, OpenAPI text and timer), AggregatedNotificationQueryService (1-based to zero-based paging, fixed page size, reference trim and single-result page, DELETED exclusion, debug logs, service timer), AggregatedNotificationSort (arrivalDate and lastUpdated, asc or desc, default arrivalDate desc, fallbacks), AggregatedNotificationRepository (two derived queries, both organisation-scoped and excluding a status), AggregatedNotificationPageResponse (six fields) and AggregatedNotification for the returned fields only; TraderOrganisationHeaderFilter (GET /notifications only, 400 problem+json); GlobalExceptionHandler, NotFoundException, ConflictException and ProblemDetailsFactory (validation, constraint, not found, conflict, internal error, trace id); application.yml notification.list.page-size. Tests read in full: AggregatedNotificationControllerTest (7), AggregatedNotificationQueryServiceTest (7), AggregatedNotificationSortTest (9), AggregatedNotificationControllerIT (11, real MongoDB), IntegrationBase (set-up only), TraderOrganisationHeaderFilterTest (6), GlobalExceptionHandlerTest (11), ProblemDetailsFactoryTest (2) and OpenApiDateFormatTest (1). Covered: every parameter with default, limit and invalid-value outcome; every sort field and direction with fallbacks and the missing tie-break; exact, trimmed, organisation-scoped reference search and its single-result page; DELETED exclusion; page size and response shape with date formats; the header rule and its 400; every problem detail response; the filters and partial search the API does not offer, recorded as gaps; and each test, folded into the claim it proves. Since the earlier extract the query service lost its javadoc naming the dashboard, gained a timer, and changed its reference-search debug message; refs follow the current line numbers.",
   "scopeHash": "2abaf340f0d332bdacc0db05a16313532b9950ed03d4745a62207f428a62e56c",
-  "repoHead": "16456f51930c6d186acbe08afbf1614b1759c780",
+  "repoHead": "fae2b14a30fd1f593c7067f260634b2d0179ddf1",
   "claims": [
     {
       "id": "repo-insbackend-p1-001",
@@ -24,7 +24,7 @@
       "id": "repo-insbackend-p1-003",
       "statement": "The document's id is aggregateId, a string, taken from the event body's aggregateId and set only when the document is first inserted.",
       "kind": "data",
-      "ref": "main/notification/AggregatedNotification.java:25-27; main/notification/NotificationUpsertService.java:28,79",
+      "ref": "main/notification/AggregatedNotification.java:25-27; main/notification/NotificationUpsertService.java:33,84",
       "quote": "@Id\n    private String aggregateId; ... .setOnInsert(\"_id\", aggregateId)",
       "confidence": "verbatim"
     },
@@ -32,7 +32,7 @@
       "id": "repo-insbackend-p1-004",
       "statement": "aggregateVersion is a whole number (long) taken from the event body's aggregateVersion and set on every applied event.",
       "kind": "data",
-      "ref": "main/notification/AggregatedNotification.java:29; main/notification/NotificationUpsertService.java:29,80",
+      "ref": "main/notification/AggregatedNotification.java:29; main/notification/NotificationUpsertService.java:34,85",
       "quote": "private long aggregateVersion; ... .set(AGGREGATE_VERSION, incomingVersion)",
       "confidence": "verbatim"
     },
@@ -40,7 +40,7 @@
       "id": "repo-insbackend-p1-005",
       "statement": "referenceNumber is a string taken from data.exchangedDocument.identifier in the event, such as GBN-AG-26-001.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:48,84; main/notification/AggregatedNotification.java:31-32",
+      "ref": "main/notification/NotificationUpsertService.java:53,89; main/notification/AggregatedNotification.java:31-32",
       "quote": "String referenceNumber = text(exchangedDocument.path(\"identifier\"));",
       "confidence": "verbatim"
     },
@@ -48,7 +48,7 @@
       "id": "repo-insbackend-p1-006",
       "statement": "organisationId is a string taken from the top-level organisationId of the event body, and it is set on every applied event.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:38,83; main/notification/AggregatedNotification.java:34",
+      "ref": "main/notification/NotificationUpsertService.java:43,88; main/notification/AggregatedNotification.java:34",
       "quote": "String organisationId = text(body.path(ORGANISATION_ID)); ... update.set(ORGANISATION_ID, organisationId);",
       "confidence": "verbatim"
     },
@@ -56,7 +56,7 @@
       "id": "repo-insbackend-p1-007",
       "statement": "status is a free string copied as-is from data.exchangedDocument.notificationStatusCode. The read model does not derive, map or validate the status value.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:49,85; main/notification/AggregatedNotification.java:35",
+      "ref": "main/notification/NotificationUpsertService.java:54,90; main/notification/AggregatedNotification.java:35",
       "quote": "String status = text(exchangedDocument.path(\"notificationStatusCode\"));",
       "confidence": "verbatim",
       "note": "The type is String, not an enum, so any value the publisher sends is stored."
@@ -65,7 +65,7 @@
       "id": "repo-insbackend-p1-008",
       "statement": "The status values the slice shows are DRAFT and SUBMITTED, which the tests send as notificationStatusCode and read back from the stored document.",
       "kind": "data",
-      "ref": "test/integration/NotificationSqsListenerIT.java:44,168,217",
+      "ref": "test/integration/NotificationSqsListenerIT.java:44,198",
       "quote": "assertThat(doc.get().getStatus()).isEqualTo(\"DRAFT\"); ... .hasValue(\"SUBMITTED\"));",
       "confidence": "verbatim"
     },
@@ -91,7 +91,7 @@
       "id": "repo-insbackend-p1-011",
       "statement": "originCountry is a string code taken from data.specifiedConsignment.originCountry.code.value, such as GB or ES.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:52-53,86",
+      "ref": "main/notification/NotificationUpsertService.java:57-58,91",
       "quote": "String originCountry = text(originCountryNode.path(\"code\").path(\"value\"));",
       "confidence": "verbatim"
     },
@@ -99,7 +99,7 @@
       "id": "repo-insbackend-p1-012",
       "statement": "originCountrySubdivisionCode is the identifier of the origin country's sub-division whose functionTypeCode content is 106, the UNCL3227 'Region of origin' function, such as ES-CN.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:24,55-56,125-132; docs/architecture.md (Notification upserts)",
+      "ref": "main/notification/NotificationUpsertService.java:26,60-61,144-151; docs/architecture.md (Notification upserts)",
       "quote": "private static final String LOCATION_FUNCTION_SUBDIVISION_OF_ORIGIN = \"106\";",
       "confidence": "verbatim"
     },
@@ -107,7 +107,7 @@
       "id": "repo-insbackend-p1-013",
       "statement": "The subdivision is picked by its function code 106, not by its position in the sub-division list, so a country carrying other sub-divisions first still stores the function-106 one.",
       "kind": "rule",
-      "ref": "docs/architecture.md (Notification upserts); main/notification/NotificationUpsertService.java:125-132",
+      "ref": "docs/architecture.md (Notification upserts); main/notification/NotificationUpsertService.java:144-151",
       "quote": "A country can carry other sub-divisions too, so the code is picked by its function, not its position.",
       "confidence": "verbatim"
     },
@@ -123,7 +123,7 @@
       "id": "repo-insbackend-p1-015",
       "statement": "An event that carries an origin country but no function-106 subdivision clears any stored originCountrySubdivisionCode.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:116-123; docs/architecture.md (Notification upserts)",
+      "ref": "main/notification/NotificationUpsertService.java:135-142; docs/architecture.md (Notification upserts)",
       "quote": "An event that carries an origin with no subdivision, such as an amendment from the Canary Islands to mainland France, clears it.",
       "confidence": "verbatim"
     },
@@ -131,7 +131,7 @@
       "id": "repo-insbackend-p1-016",
       "statement": "An event with no origin country, such as a lifecycle event, leaves the stored originCountrySubdivisionCode alone.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:116-123; docs/architecture.md (Notification upserts)",
+      "ref": "main/notification/NotificationUpsertService.java:135-142; docs/architecture.md (Notification upserts)",
       "quote": "An event with no origin at all, such as a lifecycle event, leaves it alone.",
       "confidence": "verbatim"
     },
@@ -139,7 +139,7 @@
       "id": "repo-insbackend-p1-017",
       "statement": "commodity is a string taken from the first trade line of the first consignment item: its first description entry.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:64-67,100-104",
+      "ref": "main/notification/NotificationUpsertService.java:69-72,119-124",
       "quote": "String commodity = text(firstTradeLine.path(\"description\").path(0));",
       "confidence": "verbatim"
     },
@@ -147,7 +147,7 @@
       "id": "repo-insbackend-p1-018",
       "statement": "When the first trade line has no description, commodity falls back to that trade line's commonName, and the service logs the aggregate id and version when it does.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:106-113; docs/architecture.md (Aggregated notification upsert)",
+      "ref": "main/notification/NotificationUpsertService.java:125-132; docs/architecture.md (Aggregated notification upsert)",
       "quote": "The dashboard `commodity` field is the first trade line's `description`, or `commonName` when description is absent. A log line records aggregate id and version when the commonName fallback is used.",
       "confidence": "verbatim"
     },
@@ -155,7 +155,7 @@
       "id": "repo-insbackend-p1-019",
       "statement": "Only the first trade line is read for commodity, so a notification with several commodity lines shows one commodity in the read model.",
       "kind": "constraint",
-      "ref": "main/notification/NotificationUpsertService.java:64-66",
+      "ref": "main/notification/NotificationUpsertService.java:69-71",
       "quote": ".path(\"includedConsignmentItem\").path(0)\n            .path(\"includedTradeLineItem\").path(0);",
       "confidence": "inferred",
       "note": "mechanism: reduces the event's trade lines to one commodity string. Inferred from index 0 being the only element read."
@@ -164,7 +164,7 @@
       "id": "repo-insbackend-p1-020",
       "statement": "arrivalDate is a calendar date taken from the first transport movement's first arrival event's scheduledOccurrenceDateTime, an instant, reduced to its calendar day in UTC.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:58-62,73-76",
+      "ref": "main/notification/NotificationUpsertService.java:63-67,78-81",
       "quote": ".atZone(ZoneOffset.UTC).toLocalDate()",
       "confidence": "verbatim"
     },
@@ -180,7 +180,7 @@
       "id": "repo-insbackend-p1-022",
       "statement": "arrivalDate is stored in Mongo as a YYYY-MM-DD string, not a BSON date, and read back as a calendar date.",
       "kind": "data",
-      "ref": "main/configuration/LocalDateStringConverters.java:13-29; main/configuration/MongoConfig.java:65-70; docs/architecture.md (Notification dates)",
+      "ref": "main/configuration/LocalDateStringConverters.java:13-29; main/configuration/MongoConfig.java:71-76; docs/architecture.md (Notification dates)",
       "quote": "`arrivalDate` is a calendar date: a `LocalDate` on the document and in the API, `YYYY-MM-DD` on the wire, and a string in Mongo.",
       "confidence": "verbatim"
     },
@@ -196,7 +196,7 @@
       "id": "repo-insbackend-p1-024",
       "statement": "lastUpdated is a moment in time taken from data.exchangedDocument.issueDateTime and stored as a BSON date.",
       "kind": "data",
-      "ref": "main/notification/NotificationUpsertService.java:50,69-71,81; docs/architecture.md (Notification dates)",
+      "ref": "main/notification/NotificationUpsertService.java:55,74-76,86; docs/architecture.md (Notification dates)",
       "quote": "`lastUpdated` is a moment: an `Instant`, RFC 3339 with a `Z` on the wire, and a BSON date in Mongo.",
       "confidence": "verbatim"
     },
@@ -204,7 +204,7 @@
       "id": "repo-insbackend-p1-025",
       "statement": "When an event has no issueDateTime, lastUpdated is set to the time the service processes the event.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:69-71",
+      "ref": "main/notification/NotificationUpsertService.java:74-76",
       "quote": "Instant lastUpdated = lastUpdatedStr != null\n            ? parseInstant(lastUpdatedStr, \"issueDateTime\", aggregateId)\n            : Instant.now();",
       "confidence": "verbatim",
       "note": "mechanism: lastUpdated falls back to processing time."
@@ -222,7 +222,7 @@
       "id": "repo-insbackend-p1-027",
       "statement": "A field the event does not carry, or carries blank or not as text, is left as it is stored rather than cleared; only aggregateVersion, lastUpdated and organisationId are written on every applied event.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:78-89,143-145",
+      "ref": "main/notification/NotificationUpsertService.java:83-94,162-164",
       "quote": "if (referenceNumber != null) update.set(\"referenceNumber\", referenceNumber);\n        if (status != null) update.set(\"status\", status);",
       "confidence": "verbatim",
       "note": "mechanism: partial update of the stored summary. originCountrySubdivisionCode is the exception, cleared when an origin arrives without one."
@@ -231,7 +231,7 @@
       "id": "repo-insbackend-p1-028",
       "statement": "Each event is applied in one atomic Mongo upsert whose query matches the document's id and a stored aggregateVersion lower than the incoming one, so concurrent and out-of-order events converge on the highest version with no read-then-write race.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:91-95; docs/architecture.md (Notification upserts)",
+      "ref": "main/notification/NotificationUpsertService.java:96-101; docs/architecture.md (Notification upserts)",
       "quote": "`NotificationUpsertService` writes each event in one Mongo upsert whose query matches only a stored `aggregateVersion` lower than the incoming one. Concurrent events for the same notification and out-of-order redelivery both converge on the highest version, with no read-then-write race.",
       "confidence": "verbatim"
     },
@@ -239,32 +239,40 @@
       "id": "repo-insbackend-p1-029",
       "statement": "An event for a notification not yet stored inserts a new document.",
       "kind": "behaviour",
-      "ref": "main/notification/NotificationUpsertService.java:78-95",
+      "ref": "main/notification/NotificationUpsertService.java:83-101",
       "quote": "mongoTemplate.upsert(query, update, AggregatedNotification.class);",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-030",
-      "statement": "An event whose aggregateVersion is equal to or lower than the stored one changes nothing: the service does not skip it itself but leaves it to the version filter.",
+      "id": "repo-insbackend-p1-149",
+      "statement": "An event whose aggregateVersion is equal to or lower than the stored one changes nothing: the version filter misses, the upsert's insert collides with the stored id, and the service treats that duplicate-key failure as a stale event and skips it.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:91-93; test/notification/NotificationUpsertServiceTest.java:148",
-      "quote": "upsert_shouldLeaveStaleEventsToTheVersionFilter_ratherThanSkippingThemItself",
+      "ref": "main/notification/NotificationUpsertService.java:96-106",
+      "quote": "} catch (DuplicateKeyException _) {\n            log.info(\"Skipped stale event: aggregateId={}, aggregateVersion={}, storedAggregateVersion={}\",\n                aggregateId, incomingVersion, storedVersion(aggregateId));\n            return Outcome.SKIPPED_STALE;",
+      "confidence": "verbatim",
+      "note": "mechanism: Mongo upsert semantics on a fixed _id. Any duplicate key raised by this upsert is read as stale; the service does not compare versions itself."
+    },
+    {
+      "id": "repo-insbackend-p1-150",
+      "statement": "A stale or duplicate event is logged once at info as a skipped stale event, with the aggregate id, the incoming version and the stored version, counted as skipped, and deleted from the queue as handled rather than treated as an error.",
+      "kind": "behaviour",
+      "ref": "main/notification/NotificationUpsertService.java:102-105,112-117; main/notification/NotificationSqsListener.java:70-73; docs/architecture.md (Metrics and dependency call logging)",
+      "quote": "`skipped` (deleted unstored because the stored notification already holds that version or a later one, as after a redelivery or an out-of-order event; logged once at INFO as `Skipped stale event` with the aggregate id, the incoming version and the stored one)",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-031",
-      "statement": "A stale or duplicate event for an existing document misses the version filter, so the upsert tries to insert a second document with the same id; that failure is unclassified, so the message is treated as non-retryable and deleted.",
-      "kind": "behaviour",
-      "ref": "main/notification/NotificationUpsertService.java:79,91-95; main/notification/NotificationErrorHandler.java:42-44,47-55",
-      "quote": "Criteria.where(\"_id\").is(aggregateId)\n                .and(AGGREGATE_VERSION).lt(incomingVersion));",
-      "confidence": "inferred",
-      "note": "mechanism: Mongo upsert semantics. Inferred from an upsert whose query misses while _id is fixed by setOnInsert; the duplicate-key error is caught by the error handler as unclassified. The tests prove only the outcome (document unchanged, queue drained), and each such message is counted as discarded and logged at error."
+      "id": "repo-insbackend-p1-151",
+      "statement": "Each stored event is logged at info with its aggregate id and version.",
+      "kind": "non-functional",
+      "ref": "main/notification/NotificationUpsertService.java:108",
+      "quote": "log.info(\"Upserted aggregatedNotification: aggregateId={}, aggregateVersion={}\", aggregateId, incomingVersion);",
+      "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-032",
       "statement": "An event body with a missing or blank aggregateId is rejected as non-retryable.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:31-33",
+      "ref": "main/notification/NotificationUpsertService.java:36-38",
       "quote": "throw new SqsNonRetryableException(\"Missing aggregateId in event body\");",
       "confidence": "verbatim"
     },
@@ -272,7 +280,7 @@
       "id": "repo-insbackend-p1-033",
       "statement": "An event body with a missing or negative aggregateVersion is rejected as non-retryable.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:34-36",
+      "ref": "main/notification/NotificationUpsertService.java:39-41",
       "quote": "throw new SqsNonRetryableException(\"Missing or negative aggregateVersion in event body for aggregateId=\" + aggregateId);",
       "confidence": "verbatim"
     },
@@ -280,7 +288,7 @@
       "id": "repo-insbackend-p1-034",
       "statement": "An event body with a missing or blank organisationId is rejected as non-retryable, so every stored notification belongs to an organisation.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:38-42",
+      "ref": "main/notification/NotificationUpsertService.java:43-47",
       "quote": "throw new SqsNonRetryableException(\n                \"Missing \" + ORGANISATION_ID + \" in event body for aggregateId=\" + aggregateId);",
       "confidence": "verbatim"
     },
@@ -288,7 +296,7 @@
       "id": "repo-insbackend-p1-035",
       "statement": "An issueDateTime that is not an ISO instant is rejected as non-retryable.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:134-141",
+      "ref": "main/notification/NotificationUpsertService.java:153-160",
       "quote": "throw new SqsNonRetryableException(\n                \"Invalid \" + fieldName + \" for aggregateId=\" + aggregateId, e);",
       "confidence": "verbatim"
     },
@@ -296,7 +304,7 @@
       "id": "repo-insbackend-p1-036",
       "statement": "A scheduledOccurrenceDateTime that is not a full instant, such as a bare date 2026-07-21, is rejected as non-retryable.",
       "kind": "rule",
-      "ref": "main/notification/NotificationUpsertService.java:73-76,134-141; test/notification/NotificationUpsertServiceTest.java:138",
+      "ref": "main/notification/NotificationUpsertService.java:78-81,153-160; test/notification/NotificationUpsertServiceTest.java:141",
       "quote": "upsert_shouldRejectAsNonRetryable_whenScheduledOccurrenceDateTimeHasNoTime",
       "confidence": "verbatim"
     },
@@ -304,7 +312,7 @@
       "id": "repo-insbackend-p1-037",
       "statement": "A lifecycle event with no data payload still updates aggregateVersion, lastUpdated and organisationId, and leaves every other stored field as it was.",
       "kind": "behaviour",
-      "ref": "main/notification/NotificationUpsertService.java:78-89; test/notification/NotificationUpsertServiceTest.java:160",
+      "ref": "main/notification/NotificationUpsertService.java:83-94; test/notification/NotificationUpsertServiceTest.java:179",
       "quote": "upsert_shouldSetVersionLastUpdatedAndOrganisation_whenLifecycleEventHasNoData",
       "confidence": "verbatim"
     },
@@ -312,7 +320,7 @@
       "id": "repo-insbackend-p1-038",
       "statement": "The service reads notification events from an SQS FIFO queue whose URL is set by NOTIFICATION_SQS_QUEUE_URL.",
       "kind": "integration",
-      "ref": "main/notification/NotificationSqsListener.java:34; src/main/resources/application.yml:69",
+      "ref": "main/notification/NotificationSqsListener.java:28; src/main/resources/application.yml:69",
       "quote": "@SqsListener(\"${aws.sqs.notification.queue-url}\")",
       "confidence": "verbatim"
     },
@@ -337,15 +345,24 @@
       "id": "repo-insbackend-p1-041",
       "statement": "The event body is a GBN-AG structure with exchangedDocument and specifiedConsignment under data; its schema is not defined in this repo.",
       "kind": "integration",
-      "ref": "docs/repos/trade-imports-ins-backend.md (Integrations); main/notification/NotificationUpsertService.java:44-46",
+      "ref": "docs/repos/trade-imports-ins-backend.md (Integrations); main/notification/NotificationUpsertService.java:49-51",
       "quote": "The message body uses an `exchangedDocument` / `specifiedConsignment` structure (fields such as `notificationStatusCode`, `issueDateTime`, `originCountry`); the schema itself is not defined in this repo.",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-178",
+      "statement": "The event envelope the tests build carries aggregateId, aggregateVersion, organisationId and eventType at the top level, with the GBN-AG payload under data; a lifecycle event can carry the header fields with no data.",
+      "kind": "data",
+      "ref": "test/testsupport/NotificationEventEnvelope.java:17-60",
+      "quote": "\"aggregateId\": \"%s\",\n              \"aggregateVersion\": %d,\n              \"organisationId\": \"%s\",\n              \"eventType\": \"%s\",\n              \"data\": %s",
+      "confidence": "verbatim",
+      "note": "This is the test helper's view of the publisher's envelope; the envelope is not defined elsewhere in this repo."
     },
     {
       "id": "repo-insbackend-p1-042",
       "statement": "A message with a missing or blank FIFO message group id is rejected as non-retryable; the message group id is the notification's aggregate id.",
       "kind": "rule",
-      "ref": "main/notification/NotificationSqsListener.java:37,44-46",
+      "ref": "main/notification/NotificationSqsListener.java:32,50-52",
       "quote": "throw new SqsNonRetryableException(\"Missing or blank MESSAGE_GROUP_ID: \" + aggregateId);",
       "confidence": "verbatim"
     },
@@ -353,7 +370,7 @@
       "id": "repo-insbackend-p1-043",
       "statement": "The listener does not check that the message group id matches the aggregateId in the body: the stored document's id comes from the body.",
       "kind": "behaviour",
-      "ref": "main/notification/NotificationSqsListener.java:44-69; main/notification/NotificationUpsertService.java:28",
+      "ref": "main/notification/NotificationSqsListener.java:46-73; main/notification/NotificationUpsertService.java:33",
       "quote": "String aggregateId = body.path(\"aggregateId\").asText(null);",
       "confidence": "inferred",
       "note": "Inferred from the listener passing only the parsed body to the upsert."
@@ -362,7 +379,7 @@
       "id": "repo-insbackend-p1-044",
       "statement": "A message with an empty or missing body is rejected as non-retryable.",
       "kind": "rule",
-      "ref": "main/notification/NotificationSqsListener.java:48-50",
+      "ref": "main/notification/NotificationSqsListener.java:54-56",
       "quote": "throw new SqsNonRetryableException(\"Empty message body for aggregateId=\" + aggregateId);",
       "confidence": "verbatim"
     },
@@ -370,7 +387,7 @@
       "id": "repo-insbackend-p1-045",
       "statement": "A message body that is not valid JSON is rejected as non-retryable.",
       "kind": "rule",
-      "ref": "main/notification/NotificationSqsListener.java:52-57",
+      "ref": "main/notification/NotificationSqsListener.java:58-63",
       "quote": "throw new SqsNonRetryableException(\"Message body is not valid JSON for aggregateId=\" + aggregateId, e);",
       "confidence": "verbatim"
     },
@@ -378,9 +395,10 @@
       "id": "repo-insbackend-p1-046",
       "statement": "A message whose eventType is not one of the recognised event types is logged at error and rejected as non-retryable rather than silently acknowledged.",
       "kind": "rule",
-      "ref": "main/notification/NotificationSqsListener.java:59-66",
-      "quote": "log.error(\"Unrecognised eventType={} aggregateId={} — dead-lettering\", eventType, aggregateId);",
-      "confidence": "verbatim"
+      "ref": "main/notification/NotificationSqsListener.java:65-67; main/notification/NotificationErrorHandler.java:44-46",
+      "quote": "new SqsNonRetryableException(\"Unrecognised eventType=\" + eventType + \" for aggregateId=\" + aggregateId));",
+      "confidence": "verbatim",
+      "note": "The error-level log is the error handler's non-retryable line, which carries the exception naming the event type."
     },
     {
       "id": "repo-insbackend-p1-047",
@@ -394,16 +412,16 @@
       "id": "repo-insbackend-p1-048",
       "statement": "Every recognised event type does the same thing to the read model: the whole body goes through the one upsert. No event type is special-cased.",
       "kind": "behaviour",
-      "ref": "main/notification/NotificationSqsListener.java:68-70",
-      "quote": "log.debug(\"Processing eventType={} aggregateId={}\", resolved, aggregateId);\n        upsertService.upsert(parsedBody);",
+      "ref": "main/notification/NotificationSqsListener.java:69-73",
+      "quote": "log.debug(\"Processing eventType={} aggregateId={}\", resolved, aggregateId);\n        switch (upsertService.upsert(parsedBody)) {",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-049",
       "statement": "NotificationDeleted and NotificationSubmissionDeleted events do not remove the document from the read model; the document stays and takes whatever status and fields the event carries.",
       "kind": "behaviour",
-      "ref": "main/notification/NotificationSqsListener.java:69; main/notification/NotificationUpsertService.java:78-95",
-      "quote": "upsertService.upsert(parsedBody);",
+      "ref": "main/notification/NotificationSqsListener.java:70; main/notification/NotificationUpsertService.java:83-101",
+      "quote": "switch (upsertService.upsert(parsedBody)) {",
       "confidence": "inferred",
       "note": "Inferred from the absence of any remove for these event types; the only remove is the start-up clean-up of documents without organisationId."
     },
@@ -411,59 +429,99 @@
       "id": "repo-insbackend-p1-050",
       "statement": "Each processed and upserted message increments the metric notification.ins.sqs.messages with outcome processed.",
       "kind": "non-functional",
-      "ref": "main/notification/NotificationSqsListener.java:28-31,70",
-      "quote": "Counter.builder(\"notification.ins.sqs.messages\")\n            .tag(\"outcome\", \"processed\")",
+      "ref": "main/notification/NotificationSqsListener.java:70-71; main/notification/NotificationMessageMetrics.java:16,39-43",
+      "quote": "case STORED -> messageMetrics.recordProcessed();",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-051",
       "statement": "Every received message is logged at info with its aggregate id, receive count and body length, not its body.",
       "kind": "non-functional",
-      "ref": "main/notification/NotificationSqsListener.java:41-42",
+      "ref": "main/notification/NotificationSqsListener.java:47-48",
       "quote": "log.info(\"Received notification event: aggregateId={}, receiveCount={}, bodyLength={}\",",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-052",
-      "statement": "An error classified as retryable leaves the message on the queue for SQS to redeliver, increments notification.ins.sqs.errors with action retry and logs at warn with the aggregate id and message id.",
-      "kind": "behaviour",
-      "ref": "main/notification/NotificationErrorHandler.java:20-23,35-40",
-      "quote": "log.warn(\"Retryable error, message left for retry: aggregateId={}, messageId={}\",",
+      "id": "repo-insbackend-p1-157",
+      "statement": "The listener handles each message, and the error handler logs its outcome, under a trace id taken from the message's correlationId attribute, or the SQS message id when there is none.",
+      "kind": "non-functional",
+      "ref": "main/notification/NotificationSqsListener.java:35-44; main/notification/NotificationErrorHandler.java:24-29",
+      "quote": "return correlationId != null && !correlationId.isBlank() ? correlationId : messageId.toString();",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-053",
-      "statement": "An error classified as non-retryable deletes the message, increments notification.ins.sqs.errors with action discarded and logs at error with the aggregate id, message id and the error.",
+      "id": "repo-insbackend-p1-158",
+      "statement": "The animals backend sets a queue message's correlationId to the trace id of the request that raised the event, so one search finds both services' log lines for it.",
+      "kind": "integration",
+      "ref": "docs/architecture.md (Metrics and dependency call logging)",
+      "quote": "A queue message's `trace.id` is its `correlationId` message attribute, which the animals backend sets to the `trace.id` of the request that raised the event, so one search finds both services' lines. A message with no `correlationId` uses its SQS message id.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-159",
+      "statement": "The time taken to handle each message and each upsert is recorded as the timers listener.notification.time and service.upsertNotification.time.",
+      "kind": "non-functional",
+      "ref": "main/notification/NotificationSqsListener.java:29; main/notification/NotificationUpsertService.java:31",
+      "quote": "@Timed(\"listener.notification.time\") ... @Timed(\"service.upsertNotification.time\")",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-152",
+      "statement": "An error classified as retryable leaves the message on the queue for SQS to redeliver, increments notification.ins.sqs.messages with outcome retried and logs at warn with the aggregate id, the message id and the error.",
       "kind": "behaviour",
-      "ref": "main/notification/NotificationErrorHandler.java:24-27,42-44",
-      "quote": "log.error(\"Non-retryable error, message will be deleted: aggregateId={}, messageId={}\",",
+      "ref": "main/notification/NotificationErrorHandler.java:37-42; main/notification/NotificationMessageMetrics.java:19",
+      "quote": "messageMetrics.recordRetried();\n            log.warn(\"Retryable error, message left for retry: aggregateId={}, messageId={}\",\n                aggregateId, messageId, t);\n            throw retryable.get();",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-153",
+      "statement": "An error classified as non-retryable deletes the message, increments notification.ins.sqs.messages with outcome discarded and logs at error with the aggregate id, the message id and the error.",
+      "kind": "behaviour",
+      "ref": "main/notification/NotificationErrorHandler.java:44-46; main/notification/NotificationMessageMetrics.java:20",
+      "quote": "messageMetrics.recordDiscarded();\n        log.error(\"Non-retryable error, message will be deleted: aggregateId={}, messageId={}\",",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-054",
       "statement": "The error handler classifies an error by the first retryable or non-retryable error it finds down the cause chain, and treats any error with neither as non-retryable, so the message is deleted.",
       "kind": "rule",
-      "ref": "main/notification/NotificationErrorHandler.java:47-56",
-      "quote": "if (current instanceof SqsRetryableException || current instanceof SqsNonRetryableException) {\n                return current;",
+      "ref": "main/notification/NotificationErrorHandler.java:31-53",
+      "quote": ".filter(cause -> cause instanceof SqsRetryableException || cause instanceof SqsNonRetryableException)\n            .findFirst();",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-055",
       "statement": "Nothing on the ingest path raises a retryable error, so a transient failure such as Mongo being unavailable is treated as non-retryable and the event is deleted rather than retried.",
       "kind": "non-functional",
-      "ref": "main/notification/NotificationErrorHandler.java:42-44; main/notification/NotificationUpsertService.java; main/notification/NotificationSqsListener.java",
-      "quote": "discardedCounter.increment();\n        log.error(\"Non-retryable error, message will be deleted: aggregateId={}, messageId={}\",",
+      "ref": "main/notification/NotificationErrorHandler.java:44-46; main/notification/NotificationUpsertService.java; main/notification/NotificationSqsListener.java",
+      "quote": "messageMetrics.recordDiscarded();\n        log.error(\"Non-retryable error, message will be deleted: aggregateId={}, messageId={}\",",
       "confidence": "inferred",
       "note": "Inferred: SqsRetryableException is defined but no file in the slice throws it. A lost event leaves the read model behind its source until a later event for the same notification arrives."
     },
     {
-      "id": "repo-insbackend-p1-056",
-      "statement": "A rejected message is deleted, not moved to a dead-letter queue: no dead-letter queue is configured in this slice, although the log and the workspace page call it dead-lettering.",
+      "id": "repo-insbackend-p1-154",
+      "statement": "A non-retryable message is deleted, not dead-lettered. A message that keeps failing as retryable is moved by SQS to a dead-letter queue after the queue's maximum receive count, which the service itself cannot see.",
       "kind": "behaviour",
-      "ref": "main/notification/NotificationErrorHandler.java:42-44; main/notification/NotificationSqsListener.java:63; docs/repos/trade-imports-ins-backend.md (Responsibilities)",
-      "quote": "Retry versus dead-letter classification of bad messages (`SqsRetryableException`, `SqsNonRetryableException`).",
-      "confidence": "inferred",
-      "note": "The queue's own redrive policy, if any, would be in floci/setup-ins-backend-pipeline.sh or CDP config, neither in this slice."
+      "ref": "main/notification/NotificationErrorHandler.java:44-46; docs/architecture.md (Metrics and dependency call logging); docs/repos/trade-imports-ins-backend.md (Responsibilities)",
+      "quote": "The service cannot see a message move to the dead-letter queue. SQS moves it there after the queue's maximum receive count",
+      "confidence": "verbatim",
+      "note": "The queue's redrive policy is not in this slice (it would be in floci/setup-ins-backend-pipeline.sh or CDP config). The workspace page still calls the classification 'Retry versus dead-letter classification of bad messages'."
+    },
+    {
+      "id": "repo-insbackend-p1-155",
+      "statement": "notification.ins.sqs.messages counts each receive the listener handles, not each message, so a message that fails three times and then succeeds counts as 3 retried and 1 processed.",
+      "kind": "non-functional",
+      "ref": "docs/architecture.md (Metrics and dependency call logging)",
+      "quote": "`notification.ins.sqs.messages`, tagged `outcome`, counts each receive the listener handles, not each message ... A message that fails three times and then succeeds counts as 3 `retried` and 1 `processed`.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-156",
+      "statement": "Every receive of a message that ends dead-lettered, the last one included, counts as retried, so dead-lettering shows only in the queue's own AWS metrics.",
+      "kind": "non-functional",
+      "ref": "docs/architecture.md (Metrics and dependency call logging)",
+      "quote": "so every receive of a dead-lettered message, the last one included, counts as `retried`, and dead-lettering shows only in the queue's own AWS metrics.",
+      "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-057",
@@ -479,7 +537,8 @@
       "kind": "constraint",
       "ref": "src/main/resources/application.yml:71; main/configuration/NotificationSqsConfig.java:14",
       "quote": "@Min(1) @Max(10) int maxMessages) {",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "README describes it as 'Maximum concurrent SQS messages'."
     },
     {
       "id": "repo-insbackend-p1-059",
@@ -550,7 +609,7 @@
       "id": "repo-insbackend-p1-067",
       "statement": "MongoDB reads go to a secondary by default (MONGO_READ_PREFERENCE) and writes use majority write concern by default (MONGO_WRITE_CONCERN).",
       "kind": "non-functional",
-      "ref": "src/main/resources/application.yml:35-36; main/configuration/MongoConfig.java:44-53",
+      "ref": "src/main/resources/application.yml:35-36; main/configuration/MongoConfig.java:42-59",
       "quote": "read-preference: ${MONGO_READ_PREFERENCE:secondary}\n      write-concern: ${MONGO_WRITE_CONCERN:majority}",
       "confidence": "verbatim",
       "note": "Reading from a secondary means a notification just written may not appear in a list read straight after."
@@ -559,7 +618,7 @@
       "id": "repo-insbackend-p1-068",
       "statement": "The Mongo connection pool is 10 to 100 connections, waits up to 2000 ms for a connection and closes idle connections after 60000 ms, each overridable by environment variable.",
       "kind": "non-functional",
-      "ref": "src/main/resources/application.yml:37-41; main/configuration/MongoConfig.java:24-38",
+      "ref": "src/main/resources/application.yml:37-41; main/configuration/MongoConfig.java:26-40",
       "quote": "min-size: ${MONGO_POOL_MIN_SIZE:10}\n        max-size: ${MONGO_POOL_MAX_SIZE:100}\n        max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000}\n        max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}",
       "confidence": "verbatim"
     },
@@ -567,7 +626,7 @@
       "id": "repo-insbackend-p1-069",
       "statement": "The Mongo connection uses TLS by default, with the CDP trust store.",
       "kind": "non-functional",
-      "ref": "src/main/resources/application.yml:42-43; main/configuration/MongoConfig.java:55-59",
+      "ref": "src/main/resources/application.yml:42-43; main/configuration/MongoConfig.java:61-65",
       "quote": "ssl:\n        enabled: true",
       "confidence": "verbatim"
     },
@@ -578,15 +637,6 @@
       "ref": "src/main/resources/application.yml:32; README.md (MongoDB)",
       "quote": "uri: ${MONGO_URI:mongodb://localhost:27017/}",
       "confidence": "verbatim"
-    },
-    {
-      "id": "repo-insbackend-p1-071",
-      "statement": "A page of the notification list holds NOTIFICATION_LIST_PAGE_SIZE notifications, default 25.",
-      "kind": "constraint",
-      "ref": "src/main/resources/application.yml:150-153",
-      "quote": "page-size: ${NOTIFICATION_LIST_PAGE_SIZE:25}",
-      "confidence": "verbatim",
-      "note": "The value is in application.yml; how the query uses it is part 2."
     },
     {
       "id": "repo-insbackend-p1-072",
@@ -624,7 +674,7 @@
       "id": "repo-insbackend-p1-076",
       "statement": "No category, journey or notification-set field is stored or indexed, so the read model cannot tell live-animals from germinal-products notifications.",
       "kind": "data",
-      "ref": "main/notification/AggregatedNotification.java:20-41; main/notification/NotificationUpsertService.java:44-89",
+      "ref": "main/notification/AggregatedNotification.java:20-41; main/notification/NotificationUpsertService.java:49-94",
       "quote": "",
       "confidence": "gap",
       "note": "The programme splits GBN-AG into live-animals and germinal-products sets with their own lists. Looked in the document class, the upsert and every doc in the slice; none mentions a category or set."
@@ -633,97 +683,118 @@
       "id": "repo-insbackend-p1-077",
       "statement": "Test: a recognised NotificationEdited message is passed to the upsert and counted as processed.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:33",
-      "quote": "receive_delegatesToUpsertService_forKnownEventType",
+      "ref": "test/notification/NotificationSqsListenerTest.java:52,59",
+      "quote": "receive_storesTheNotification_forKnownEventType ... receive_countsTheMessageProcessed_whenTheNotificationIsStored",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-078",
       "statement": "Test: an unknown event type is rejected as non-retryable with 'Unrecognised eventType' and nothing is upserted.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:40",
-      "quote": "receive_throwsNonRetryable_forUnknownEventType",
+      "ref": "test/notification/NotificationSqsListenerTest.java:67,79",
+      "quote": "Arguments.of(\"unknown event type\", eventBody(\"UnknownEvent\"), DEFAULT_AGGREGATE_ID, \"Unrecognised eventType\"),",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-079",
       "statement": "Test: a blank message body is rejected as non-retryable and nothing is upserted.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:51",
-      "quote": "receive_throwsNonRetryable_forBlankBody",
+      "ref": "test/notification/NotificationSqsListenerTest.java:67,80",
+      "quote": "Arguments.of(\"blank body\", \"\", DEFAULT_AGGREGATE_ID, \"Empty message body\"),",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-080",
       "statement": "Test: a null message body is rejected as non-retryable and nothing is upserted.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:59",
-      "quote": "receive_throwsNonRetryable_forNullBody",
+      "ref": "test/notification/NotificationSqsListenerTest.java:67,81",
+      "quote": "Arguments.of(\"null body\", null, DEFAULT_AGGREGATE_ID, \"Empty message body\"),",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-081",
       "statement": "Test: a body that is not valid JSON is rejected as non-retryable and nothing is upserted.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:67",
-      "quote": "receive_throwsNonRetryable_forInvalidJson",
+      "ref": "test/notification/NotificationSqsListenerTest.java:67,82",
+      "quote": "Arguments.of(\"invalid JSON\", \"not json {{\", DEFAULT_AGGREGATE_ID, \"not valid JSON\"),",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-082",
       "statement": "Test: a blank message group id is rejected as non-retryable and nothing is upserted.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:75",
-      "quote": "receive_throwsNonRetryable_forBlankAggregateId",
+      "ref": "test/notification/NotificationSqsListenerTest.java:67,83",
+      "quote": "Arguments.of(\"blank aggregate id\", notificationEdited(), \"\", \"MESSAGE_GROUP_ID\"),",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-083",
       "statement": "Test: a missing message group id is rejected as non-retryable and nothing is upserted.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:83",
-      "quote": "receive_throwsNonRetryable_forNullAggregateId",
+      "ref": "test/notification/NotificationSqsListenerTest.java:67,84",
+      "quote": "Arguments.of(\"null aggregate id\", notificationEdited(), null, \"MESSAGE_GROUP_ID\"));",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-160",
+      "statement": "Test: every refused message (unknown event type, blank or null body, invalid JSON, blank or missing group id) leaves the processed count at zero.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationSqsListenerTest.java:67-75",
+      "quote": "receive_throwsNonRetryable_storesNothing_andLeavesTheProcessedCountAtZero_whenTheMessageIsRefused",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-161",
+      "statement": "Test: when the upsert meets a stale event, the message is counted as skipped and not as processed.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationSqsListenerTest.java:88",
+      "quote": "receive_countsTheMessageAsSkipped_notProcessed_whenTheUpsertSkipsAStaleEvent",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-084",
       "statement": "Test: a NotificationCreated message is passed to the upsert.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:91",
-      "quote": "receive_delegatesToUpsertService_forNotificationCreated",
-      "confidence": "verbatim"
+      "ref": "test/notification/NotificationSqsListenerTest.java:98-106",
+      "quote": "\"NotificationCreated\",",
+      "confidence": "verbatim",
+      "note": "One case of receive_storesTheNotification_forEachLifecycleEventType."
     },
     {
       "id": "repo-insbackend-p1-085",
       "statement": "Test: a NotificationAmendmentRequested message is passed to the upsert.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:97",
-      "quote": "receive_delegatesToUpsertService_forNotificationAmendmentRequested",
-      "confidence": "verbatim"
+      "ref": "test/notification/NotificationSqsListenerTest.java:98-106",
+      "quote": "\"NotificationAmendmentRequested\",",
+      "confidence": "verbatim",
+      "note": "One case of receive_storesTheNotification_forEachLifecycleEventType."
     },
     {
       "id": "repo-insbackend-p1-086",
       "statement": "Test: a NotificationAmendmentCancelled message is passed to the upsert.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:103",
-      "quote": "receive_delegatesToUpsertService_forNotificationAmendmentCancelled",
-      "confidence": "verbatim"
+      "ref": "test/notification/NotificationSqsListenerTest.java:98-106",
+      "quote": "\"NotificationAmendmentCancelled\",",
+      "confidence": "verbatim",
+      "note": "One case of receive_storesTheNotification_forEachLifecycleEventType."
     },
     {
       "id": "repo-insbackend-p1-087",
       "statement": "Test: a NotificationDeleted message is passed to the upsert, like any other event.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:109",
-      "quote": "receive_delegatesToUpsertService_forNotificationDeleted",
-      "confidence": "verbatim"
+      "ref": "test/notification/NotificationSqsListenerTest.java:98-106",
+      "quote": "\"NotificationDeleted\",",
+      "confidence": "verbatim",
+      "note": "One case of receive_storesTheNotification_forEachLifecycleEventType."
     },
     {
       "id": "repo-insbackend-p1-088",
       "statement": "Test: a NotificationSubmissionDeleted message is passed to the upsert, like any other event.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationSqsListenerTest.java:115",
-      "quote": "receive_delegatesToUpsertService_forNotificationSubmissionDeleted",
-      "confidence": "verbatim"
+      "ref": "test/notification/NotificationSqsListenerTest.java:98-106",
+      "quote": "\"NotificationSubmissionDeleted\"",
+      "confidence": "verbatim",
+      "note": "One case of receive_storesTheNotification_forEachLifecycleEventType."
     },
     {
       "id": "repo-insbackend-p1-089",
@@ -738,7 +809,7 @@
       "id": "repo-insbackend-p1-090",
       "statement": "Test: an event is upserted with a query matching its id and a stored version below the incoming one, inserting the id only on insert, and sets referenceNumber, status, originCountry and organisationId.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:50",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:53",
       "quote": "upsert_shouldUpsertTheSnapshot_onlyOverAnOlderStoredVersion",
       "confidence": "verbatim"
     },
@@ -746,7 +817,7 @@
       "id": "repo-insbackend-p1-091",
       "statement": "Test: an event with no aggregateId is rejected as non-retryable.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:74",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:77",
       "quote": "upsert_shouldRejectAsNonRetryable_whenAggregateIdIsMissing",
       "confidence": "verbatim"
     },
@@ -754,7 +825,7 @@
       "id": "repo-insbackend-p1-092",
       "statement": "Test: an event with no aggregateVersion is rejected as non-retryable.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:84",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:87",
       "quote": "upsert_shouldRejectAsNonRetryable_whenAggregateVersionIsMissing",
       "confidence": "verbatim"
     },
@@ -762,7 +833,7 @@
       "id": "repo-insbackend-p1-093",
       "statement": "Test: an event with no organisationId is rejected as non-retryable, naming organisationId and the aggregate id.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:94",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:97",
       "quote": "upsert_shouldRejectAsNonRetryable_whenOrganisationIdIsMissing",
       "confidence": "verbatim"
     },
@@ -770,7 +841,7 @@
       "id": "repo-insbackend-p1-094",
       "statement": "Test: an issueDateTime that is not a date is rejected as non-retryable, naming the field and the aggregate id.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:105",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:108",
       "quote": "upsert_shouldRejectAsNonRetryable_whenIssueDateTimeIsNotADate",
       "confidence": "verbatim"
     },
@@ -778,7 +849,7 @@
       "id": "repo-insbackend-p1-095",
       "statement": "Test: a scheduled arrival of 2026-07-21T00:00:00Z is stored as arrivalDate 2026-07-21 whether the server's zone is west or east of UTC.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:127",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:130",
       "quote": "upsert_shouldSetTheUtcCalendarDayOfTheScheduledArrival_whateverTheJvmDefaultZone",
       "confidence": "verbatim"
     },
@@ -786,23 +857,39 @@
       "id": "repo-insbackend-p1-096",
       "statement": "Test: a scheduledOccurrenceDateTime with no time part is rejected as non-retryable, naming the field and the aggregate id.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:138",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:141",
       "quote": "upsert_shouldRejectAsNonRetryable_whenScheduledOccurrenceDateTimeHasNoTime",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-097",
-      "statement": "Test: a version-1 event is still sent to Mongo with a version filter below 1, so staleness is decided by the filter rather than by the service.",
+      "id": "repo-insbackend-p1-162",
+      "statement": "Test: a version-1 event is sent to Mongo with a filter matching only a stored version below 1.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:148",
-      "quote": "upsert_shouldLeaveStaleEventsToTheVersionFilter_ratherThanSkippingThemItself",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:151",
+      "quote": "upsert_shouldPutAnAggregateVersionLessThanFilterOnTheUpsertQuery",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-163",
+      "statement": "Test: an upsert that succeeds reports the event as stored.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:163",
+      "quote": "upsert_shouldReturnStored_whenTheUpsertSucceeds",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-164",
+      "statement": "Test: an upsert that fails with a duplicate key reports the event as a skipped stale event.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:170",
+      "quote": "upsert_shouldReturnSkippedStale_whenUpsertThrowsDuplicateKeyException",
       "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-098",
       "statement": "Test: a lifecycle event with no data sets only aggregateVersion, lastUpdated and organisationId, and unsets nothing.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:160",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:179",
       "quote": "upsert_shouldSetVersionLastUpdatedAndOrganisation_whenLifecycleEventHasNoData",
       "confidence": "verbatim"
     },
@@ -810,7 +897,7 @@
       "id": "repo-insbackend-p1-099",
       "statement": "Test: an origin of ES whose function-106 subdivision ES-CN is listed after another sub-division stores ES-CN, and does not store the regionOfOriginCode ES-12345.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:172",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:191",
       "quote": "upsert_shouldStoreOriginCountrySubdivisionCode_whenFunctionIs106",
       "confidence": "verbatim"
     },
@@ -818,7 +905,7 @@
       "id": "repo-insbackend-p1-100",
       "statement": "Test: commodity is stored from the trade line's description ('Live bovine animals') even when a commonName is also present.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:184",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:203",
       "quote": "upsert_shouldStoreCommodityFromTradeLineDescription",
       "confidence": "verbatim"
     },
@@ -826,7 +913,7 @@
       "id": "repo-insbackend-p1-101",
       "statement": "Test: commodity is stored from commonName ('Domestic cattle') when the trade line has no description.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:209",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:228",
       "quote": "upsert_shouldStoreCommodityFromCommonName_whenDescriptionMissing",
       "confidence": "verbatim"
     },
@@ -834,7 +921,7 @@
       "id": "repo-insbackend-p1-102",
       "statement": "Test: an event whose origin is a whole country (GB) unsets any stored subdivision code.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationUpsertServiceTest.java:233",
+      "ref": "test/notification/NotificationUpsertServiceTest.java:252",
       "quote": "upsert_shouldClearSubdivisionCode_whenOriginIsAWholeCountry",
       "confidence": "verbatim"
     },
@@ -935,35 +1022,83 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-115",
-      "statement": "Test: a retryable error is rethrown, so the message is left for retry, and counted as retry, not discarded.",
+      "id": "repo-insbackend-p1-165",
+      "statement": "Test: the error handler logs its outcome with the message's correlationId as the trace id.",
+      "kind": "non-functional",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:41",
+      "quote": "handle_logsTheOutcomeWithTheCorrelationIdAsTheTraceId",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-166",
+      "statement": "Test: with no correlationId, the error handler logs its outcome with the message id as the trace id.",
+      "kind": "non-functional",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:53",
+      "quote": "handle_logsTheOutcomeWithTheMessageIdAsTheTraceId_whenThereIsNoCorrelationId",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-167",
+      "statement": "Test: a retryable error is rethrown, so the message is left for retry.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationErrorHandlerTest.java:57",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:66",
       "quote": "handle_rethrows_whenRetryable",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-116",
-      "statement": "Test: a non-retryable error is not rethrown, so the message is deleted, and counted as discarded, not retry.",
+      "id": "repo-insbackend-p1-168",
+      "statement": "Test: a retryable error is counted as retried and not as discarded.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationErrorHandlerTest.java:69",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:74",
+      "quote": "handle_countsRetriedAndNotDiscarded_whenRetryable",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-169",
+      "statement": "Test: a non-retryable error is not rethrown, so the message is deleted.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:84",
       "quote": "handle_returns_whenNonRetryable",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-117",
-      "statement": "Test: a retryable error wrapped two levels deep is still found and treated as retryable.",
+      "id": "repo-insbackend-p1-170",
+      "statement": "Test: a non-retryable error is counted as discarded and not as retried.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationErrorHandlerTest.java:80",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:91",
+      "quote": "handle_countsDiscardedAndNotRetried_whenNonRetryable",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-171",
+      "statement": "Test: a retryable error wrapped two levels deep is still found and rethrown as retryable.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:101",
       "quote": "handle_walksNestedCause_toFindClassifiedCause",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-118",
-      "statement": "Test: an unclassified error is treated as non-retryable and counted as discarded.",
+      "id": "repo-insbackend-p1-172",
+      "statement": "Test: a retryable error wrapped two levels deep is counted as retried.",
       "kind": "behaviour",
-      "ref": "test/notification/NotificationErrorHandlerTest.java:92",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:110",
+      "quote": "handle_countsRetried_whenClassifiedCauseIsNested",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-173",
+      "statement": "Test: an unclassified error is treated as non-retryable and not rethrown.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:120",
       "quote": "handle_treatsUnclassifiedAsNonRetryable",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-174",
+      "statement": "Test: an unclassified error is counted as discarded.",
+      "kind": "behaviour",
+      "ref": "test/notification/NotificationErrorHandlerTest.java:127",
+      "quote": "handle_countsDiscarded_whenUnclassified",
       "confidence": "verbatim"
     },
     {
@@ -1056,10 +1191,26 @@
       "confidence": "verbatim"
     },
     {
+      "id": "repo-insbackend-p1-175",
+      "statement": "Integration test: after version 5 is stored, a version 3 event is counted as skipped and not as discarded.",
+      "kind": "behaviour",
+      "ref": "test/integration/NotificationSqsListenerIT.java:158",
+      "quote": "lowerAggregateVersion_isCountedAsSkipped_notDiscarded",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p1-176",
+      "statement": "Integration test: the second delivery of the same event is counted as skipped and not as discarded.",
+      "kind": "behaviour",
+      "ref": "test/integration/NotificationSqsListenerIT.java:173",
+      "quote": "deliveringSameEventTwice_countsTheSecondDeliveryAsSkipped_notDiscarded",
+      "confidence": "verbatim"
+    },
+    {
       "id": "repo-insbackend-p1-130",
       "statement": "Integration test: a NotificationSubmitted event with no trade line moves the status from DRAFT to SUBMITTED and keeps the stored commodity Dog.",
       "kind": "behaviour",
-      "ref": "test/integration/NotificationSqsListenerIT.java:158",
+      "ref": "test/integration/NotificationSqsListenerIT.java:188",
       "quote": "notificationSubmitted_updatesStatus_andKeepsTheStoredCommodity",
       "confidence": "verbatim"
     },
@@ -1067,7 +1218,7 @@
       "id": "repo-insbackend-p1-131",
       "statement": "Integration test: an unknown event type is deleted from the queue and nothing is stored.",
       "kind": "behaviour",
-      "ref": "test/integration/NotificationSqsListenerIT.java:174",
+      "ref": "test/integration/NotificationSqsListenerIT.java:204",
       "quote": "unknownEventType_isDeletedWithoutBeingStored",
       "confidence": "verbatim"
     },
@@ -1075,7 +1226,7 @@
       "id": "repo-insbackend-p1-132",
       "statement": "Integration test: an invalid JSON message is deleted from the queue and nothing is stored.",
       "kind": "behaviour",
-      "ref": "test/integration/NotificationSqsListenerIT.java:185",
+      "ref": "test/integration/NotificationSqsListenerIT.java:215",
       "quote": "invalidJson_isDeletedWithoutBeingStored",
       "confidence": "verbatim"
     },
@@ -1083,7 +1234,7 @@
       "id": "repo-insbackend-p1-133",
       "statement": "Integration test: start-up drops a legacy status_sort_fields index that exists in Mongo.",
       "kind": "behaviour",
-      "ref": "test/integration/AggregatedNotificationIndexMaintenanceIT.java:34",
+      "ref": "test/integration/AggregatedNotificationIndexMaintenanceIT.java:30",
       "quote": "startup_shouldDropLegacyStatusSortIndex_whenItExists",
       "confidence": "verbatim"
     },
@@ -1091,7 +1242,7 @@
       "id": "repo-insbackend-p1-134",
       "statement": "Integration test: the declared indexes include organisation_status_sort_fields on organisationId, status, arrivalDate and lastUpdated, ascending, ascending, descending, descending.",
       "kind": "behaviour",
-      "ref": "test/integration/AggregatedNotificationIndexMaintenanceIT.java:51",
+      "ref": "test/integration/AggregatedNotificationIndexMaintenanceIT.java:47",
       "quote": "declaredIndexes_shouldIncludeOrganisationStatusSortIndexOnItsFourFields",
       "confidence": "verbatim"
     },
@@ -1099,7 +1250,7 @@
       "id": "repo-insbackend-p1-135",
       "statement": "Integration test: start-up deletes notifications with a missing or empty organisation id and keeps the one with an organisation id.",
       "kind": "behaviour",
-      "ref": "test/integration/AggregatedNotificationIndexMaintenanceIT.java:71",
+      "ref": "test/integration/AggregatedNotificationIndexMaintenanceIT.java:67",
       "quote": "startup_shouldDeleteNotificationsWithoutOrganisationId",
       "confidence": "verbatim"
     },
@@ -1120,19 +1271,18 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p1-138",
-      "statement": "Integration test: the Mongo client has a read preference, but the test does not prove it is secondary.",
+      "id": "repo-insbackend-p1-177",
+      "statement": "Integration test: the Mongo client reads from a secondary.",
       "kind": "behaviour",
-      "ref": "test/integration/MongoConfigIT.java:43",
-      "quote": "mongoClient_shouldHaveCorrectReadPreference",
-      "confidence": "verbatim",
-      "note": "Its only assertion is isNotNull."
+      "ref": "test/integration/MongoConfigIT.java:42",
+      "quote": "mongoClient_shouldReadFromSecondary",
+      "confidence": "verbatim"
     },
     {
       "id": "repo-insbackend-p1-139",
       "statement": "Integration test: the Mongo client writes with majority write concern.",
       "kind": "behaviour",
-      "ref": "test/integration/MongoConfigIT.java:51",
+      "ref": "test/integration/MongoConfigIT.java:48",
       "quote": "mongoClient_shouldHaveCorrectWriteConcern",
       "confidence": "verbatim"
     },
@@ -1140,7 +1290,7 @@
       "id": "repo-insbackend-p1-140",
       "statement": "Integration test: the configured Mongo template can insert and find a document.",
       "kind": "behaviour",
-      "ref": "test/integration/MongoConfigIT.java:59",
+      "ref": "test/integration/MongoConfigIT.java:55",
       "quote": "mongoTemplate_shouldPerformBasicOperations",
       "confidence": "verbatim"
     },
@@ -1228,15 +1378,16 @@
       "id": "repo-insbackend-p2-003",
       "statement": "Page numbers are 1-based: a page below 1 (0 or a negative number) is refused with HTTP 400 and the query is not run.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:49-61",
-      "quote": "@Min(1) int page ... findAll_shouldReturn400_whenPageIsZero ... findAll_shouldReturn400_whenPageIsNegative",
-      "confidence": "verbatim"
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:49-61; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:126-130",
+      "quote": "@Min(1) int page ... findAll_shouldReturn400_whenPageIsZero ... findAll_shouldReturn400_whenPageIsNegative ... findAll_shouldReturnBadRequest_whenPageIsZero",
+      "confidence": "verbatim",
+      "note": "The IT test proves the 400 for page 0 on the running service; the controller test also proves the query is never called for page 0."
     },
     {
       "id": "repo-insbackend-p2-004",
       "statement": "A page below 1 is answered with a Validation Error problem detail: status 400, type https://api.cdp.defra.cloud/problems/validation-error, detail \"Validation failed for one or more fields\", and an errors map keyed by the parameter name (page) holding the constraint message, such as \"must be greater than or equal to 1\".",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:60-84; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:92-115",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:60-84; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:92-116",
       "quote": "@ExceptionHandler(ConstraintViolationException.class) ... \"Validation failed for one or more fields\" ... problemDetail.setTitle(\"Validation Error\"); ... errors.put(lastPathSegment(violation), violation.getMessage()); ... assertThat(errors.get(\"page\")).isEqualTo(\"must be greater than or equal to 1\");",
       "confidence": "inferred",
       "note": "Inferred that the page check reaches this handler: the controller is @Validated with @Min(1), and the handler maps ConstraintViolationException; the controller tests only assert status 400, while the handler test builds the violation for findAll.page by hand."
@@ -1245,7 +1396,7 @@
       "id": "repo-insbackend-p2-005",
       "statement": "The page parameter has no upper limit: a page past the last one is accepted and, because the repository is asked for that page, returns an empty content list.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; AggregatedNotificationQueryService.java:33",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationController.java:46; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:34",
       "quote": "@Min(1) int page ... PageRequest.of(page - 1, listPageSize, AggregatedNotificationSort.toSort(sort))",
       "confidence": "inferred",
       "note": "Only a minimum is declared. No test requests a page beyond the total."
@@ -1263,7 +1414,7 @@
       "id": "repo-insbackend-p2-007",
       "statement": "The page size is fixed on the server, set by notification.list.page-size, which defaults to 25 and can be overridden by the NOTIFICATION_LIST_PAGE_SIZE environment variable.",
       "kind": "constraint",
-      "ref": "src/main/resources/application.yml:151-153; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:24-28",
+      "ref": "src/main/resources/application.yml:160-163; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:24-29",
       "quote": "notification:\n  list:\n    page-size: ${NOTIFICATION_LIST_PAGE_SIZE:25} ... @Value(\"${notification.list.page-size}\") int listPageSize",
       "confidence": "verbatim"
     },
@@ -1279,7 +1430,7 @@
       "id": "repo-insbackend-p2-009",
       "statement": "The 1-based page the caller asks for is read from the store as the zero-based page one lower (page 2 reads the store's page 1), at the configured page size.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:33; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:58-69",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:34; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:58-69",
       "quote": "PageRequest.of(page - 1, listPageSize, ...) ... findOrganisationPage_shouldUseZeroBasedRepositoryPage_whenSecondPageRequested ... assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(1);",
       "confidence": "verbatim",
       "note": "mechanism: converts the dashboard's 1-based page number to the store's zero-based page."
@@ -1369,7 +1520,7 @@
       "id": "repo-insbackend-p2-020",
       "statement": "Sorting by arrival date orders by the calendar date across month and year boundaries (31 December 2025 before 2 January 2026 before 30 September 2026 ascending, and the reverse descending), proven against a real database.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:64-81",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:59-76",
       "quote": "\"'arrivalDate,asc', GBN-AG-25-012, GBN-AG-26-001, GBN-AG-25-001\", \"'arrivalDate,desc', GBN-AG-25-001, GBN-AG-26-001, GBN-AG-25-012\" ... findAll_shouldOrderAcrossMonthAndYearBoundaries_whenSortedByArrivalDate",
       "confidence": "verbatim"
     },
@@ -1377,7 +1528,7 @@
       "id": "repo-insbackend-p2-021",
       "statement": "The sort uses only the one field chosen, with no tie-break, so notifications sharing an arrival date (or last updated time) come back in no defined order and may shift between pages.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationSort.java:32-41",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationSort.java:32-41; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:34",
       "quote": "",
       "confidence": "gap",
       "note": "Looked in AggregatedNotificationSort and the query service: Sort.by takes one field only, and no test covers equal dates. Also silent on where notifications with no arrival date sort."
@@ -1426,7 +1577,7 @@
       "id": "repo-insbackend-p2-027",
       "statement": "Spaces around the reference number are trimmed before it is looked up.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:35; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:115-125",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:36; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:115-125",
       "quote": "String trimmedReference = StringUtils.trimToNull(referenceNumber); ... findOrganisationPage_shouldTrimReferenceBeforeOrganisationLookup_whenReferenceHasPadding ... \"  GBN-AG-26-001  \"",
       "confidence": "verbatim"
     },
@@ -1434,7 +1585,7 @@
       "id": "repo-insbackend-p2-028",
       "statement": "A blank reference number (only spaces) is treated as no search: the normal organisation list is returned.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:35-36; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:127-136",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:36-37; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:127-136",
       "quote": "findOrganisationPage_shouldListOrganisation_whenReferenceNumberIsBlank ... service.findOrganisationPage(1, null, \"   \", ORGANISATION_ID); verify(repository).findAllByOrganisationIdAndStatusNot(...)",
       "confidence": "verbatim"
     },
@@ -1442,7 +1593,7 @@
       "id": "repo-insbackend-p2-029",
       "statement": "A reference number search returns only the notification with exactly that reference, proven against a real database.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:83-99",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:78-94",
       "quote": "findAll_shouldReturnOnlyMatchingReference_whenReferenceNumberGiven ... param(\"referenceNumber\", \"GBN-AG-26-002\")) ... .andExpect(jsonPath(\"$.content\", hasSize(1))) .andExpect(jsonPath(\"$.content[0].referenceNumber\").value(\"GBN-AG-26-002\")) ... .andExpect(jsonPath(\"$.totalElements\").value(1));",
       "confidence": "verbatim"
     },
@@ -1450,7 +1601,7 @@
       "id": "repo-insbackend-p2-030",
       "statement": "A reference number search returns at most one notification, as a single-item page.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationRepository.java:13-14; AggregatedNotificationQueryService.java:41-45,59-66",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationRepository.java:13-14; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:42-46,60-67",
       "quote": "Optional<AggregatedNotification> findByReferenceNumberAndOrganisationIdAndStatusNot( ... notification -> new PageImpl<>(List.of(notification), firstPage, 1)",
       "confidence": "verbatim"
     },
@@ -1458,7 +1609,7 @@
       "id": "repo-insbackend-p2-031",
       "statement": "A reference number search answers 200 with an empty content list and total 0 when no notification has that reference; it is not a 404.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:101-110; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:86-97",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:96-105; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:86-97",
       "quote": "findAll_shouldReturnEmptyContent_whenReferenceNotFound ... param(\"referenceNumber\", \"GBN-AG-26-999\")) .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0))) .andExpect(jsonPath(\"$.totalElements\").value(0));",
       "confidence": "verbatim"
     },
@@ -1484,7 +1635,7 @@
       "id": "repo-insbackend-p2-034",
       "statement": "A reference number search always reports page 1 with total pages 1 when it matches, whatever page was asked for.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:59-66; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:99-113",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:60-67; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:99-113",
       "quote": "findOrganisationPage_shouldReportFirstPage_whenReferenceMatchRegardlessOfRequestedPage ... service.findOrganisationPage(3, null, \"GBN-AG-26-001\", ORGANISATION_ID); ... assertThat(response.page()).isEqualTo(1); assertThat(response.totalPages()).isEqualTo(1);",
       "confidence": "verbatim"
     },
@@ -1492,7 +1643,7 @@
       "id": "repo-insbackend-p2-035",
       "statement": "A reference number search that finds nothing reports page 1, total 0 and total pages 0.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:61-65",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:62-66",
       "quote": ".orElseGet(() -> Page.empty(firstPage));",
       "confidence": "inferred",
       "note": "An empty Spring page over the first page reports number 0 (sent as 1) and zero total pages; the tests assert only empty content and total 0."
@@ -1501,7 +1652,7 @@
       "id": "repo-insbackend-p2-036",
       "statement": "When a reference number is given the search runs instead of the list: the list query is not run, and sort has no effect on the single result.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:36-46; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:71-84",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:37-47; src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryServiceTest.java:71-84",
       "quote": "findOrganisationPage_shouldReturnSingleMatchForOrganisation_whenReferenceNumberGiven ... verify(repository, never()).findAllByOrganisationIdAndStatusNot(any(), any(), any());",
       "confidence": "verbatim"
     },
@@ -1525,7 +1676,7 @@
       "id": "repo-insbackend-p2-039",
       "statement": "Notifications with status DELETED are left out of the list.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:19,54-55; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:34-62",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:19,55-56; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:29-57",
       "quote": "private static final String DELETED_STATUS = \"DELETED\"; ... repository.findAllByOrganisationIdAndStatusNot(organisationId, DELETED_STATUS, pageable); ... findAll_shouldExcludeDeletedAndOrderByArrivalDateDesc_whenDefaultSort ... .andExpect(jsonPath(\"$.content\", hasSize(3)))",
       "confidence": "verbatim"
     },
@@ -1533,7 +1684,7 @@
       "id": "repo-insbackend-p2-040",
       "statement": "A reference number search does not find a DELETED notification: it answers with empty content and total 0.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:41-43; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:112-121",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:42-44; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:107-116",
       "quote": "findAll_shouldExcludeDeleted_whenReferenceMatchesDeletedNotification ... \"GBN-AG-26-003\", \"DELETED\" ... .andExpect(jsonPath(\"$.content\", hasSize(0))) .andExpect(jsonPath(\"$.totalElements\").value(0));",
       "confidence": "verbatim"
     },
@@ -1541,7 +1692,7 @@
       "id": "repo-insbackend-p2-041",
       "statement": "Every status other than DELETED is returned (DRAFT and SUBMITTED are shown in the tests); the API has no status filter.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:34-62",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:29-57",
       "quote": ".andExpect(jsonPath(\"$.content[0].status\").value(\"DRAFT\")) ... .andExpect(jsonPath(\"$.content[1].status\").value(\"SUBMITTED\"))",
       "confidence": "verbatim"
     },
@@ -1549,7 +1700,7 @@
       "id": "repo-insbackend-p2-042",
       "statement": "The default list, proven against a real database, leaves out the deleted notification and orders the rest by arrival date newest first, returning reference, status, origin country, commodity, arrival date and last updated for each, at page 1.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:34-62",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:29-57",
       "quote": ".andExpect(jsonPath(\"$.content[0].referenceNumber\").value(\"GBN-AG-26-002\")) ... .andExpect(jsonPath(\"$.content[1].lastUpdated\").value(\"2026-08-19T10:00:00Z\")) .andExpect(jsonPath(\"$.content[2].referenceNumber\").value(\"GBN-AG-26-004\")) .andExpect(jsonPath(\"$.totalElements\").value(3)) .andExpect(jsonPath(\"$.page\").value(1));",
       "confidence": "verbatim"
     },
@@ -1557,7 +1708,7 @@
       "id": "repo-insbackend-p2-043",
       "statement": "When the organisation has no notifications the list answers 200 with empty content and total 0.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:123-129",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:118-124",
       "quote": "findAll_shouldReturnEmptyContent_whenStoreIsEmpty ... .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0))) .andExpect(jsonPath(\"$.totalElements\").value(0));",
       "confidence": "verbatim"
     },
@@ -1618,7 +1769,7 @@
       "id": "repo-insbackend-p2-050",
       "statement": "An organisation does not see another organisation's notifications in the list: it gets 200 with empty content and total 0.",
       "kind": "rule",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:143-152",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:138-147",
       "quote": "findAll_shouldReturnEmptyList_whenCallerOrgDoesNotOwnStoredNotification ... listNotificationsFor(OTHER_ORGANISATION_ID)) .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0)))",
       "confidence": "verbatim"
     },
@@ -1626,7 +1777,7 @@
       "id": "repo-insbackend-p2-051",
       "statement": "An organisation cannot find another organisation's notification by reference number: it gets 200 with empty content and total 0, not a 403 or 404.",
       "kind": "rule",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:154-163",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:149-158",
       "quote": "findAll_shouldReturnEmptyReferenceMatch_whenCallerOrgDoesNotOwnStoredNotification ... listNotificationsFor(OTHER_ORGANISATION_ID).param(\"referenceNumber\", \"GBN-AG-26-001\")) .andExpect(status().isOk()) .andExpect(jsonPath(\"$.content\", hasSize(0)))",
       "confidence": "verbatim"
     },
@@ -1676,7 +1827,7 @@
       "id": "repo-insbackend-p2-057",
       "statement": "Through the web layer, a missing organisation header is answered 400 with status 400 and title \"Bad Request\" in the body, and the query is never called; the integration test proves the 400 on the running service.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:85-94; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:137-141",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationControllerTest.java:85-94; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:132-136",
       "quote": "findAll_shouldReturnBadRequest_whenOrganisationHeaderIsMissing ... .andExpect(jsonPath(\"$.status\").value(400)) .andExpect(jsonPath(\"$.title\").value(\"Bad Request\")); verifyNoInteractions(queryService);",
       "confidence": "verbatim"
     },
@@ -1718,7 +1869,7 @@
       "id": "repo-insbackend-p2-062",
       "statement": "The origin country subdivision code (such as ES-CN for the Canary Islands, with origin country ES) is returned when one is stored.",
       "kind": "data",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:165-181",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:160-176",
       "quote": "findAll_shouldReturnOriginCountrySubdivisionCode_whenStoredOnNotification ... .andExpect(jsonPath(\"$.content[0].originCountry\").value(\"ES\")) .andExpect(jsonPath(\"$.content[0].originCountrySubdivisionCode\").value(\"ES-CN\"));",
       "confidence": "verbatim"
     },
@@ -1726,7 +1877,7 @@
       "id": "repo-insbackend-p2-063",
       "statement": "arrivalDate is returned as a calendar date with no time, in the form 2026-08-20.",
       "kind": "data",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:52; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:47; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
       "quote": ".andExpect(jsonPath(\"$.content[0].arrivalDate\").value(\"2026-08-20\")) ... \"arrivalDate, date\",",
       "confidence": "verbatim"
     },
@@ -1734,7 +1885,7 @@
       "id": "repo-insbackend-p2-064",
       "statement": "lastUpdated is returned as a UTC date and time, in the form 2026-08-19T10:00:00Z.",
       "kind": "data",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:58; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:53; src/test/java/uk/gov/defra/trade/imports/ins/backend/OpenApiDateFormatTest.java:17-41",
       "quote": ".andExpect(jsonPath(\"$.content[1].lastUpdated\").value(\"2026-08-19T10:00:00Z\")) ... \"lastUpdated, date-time\"",
       "confidence": "verbatim"
     },
@@ -1759,7 +1910,7 @@
       "id": "repo-insbackend-p2-067",
       "statement": "Every problem detail response carries the request's trace id as traceId when one is known, and leaves it out when not.",
       "kind": "non-functional",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactory.java:15-25; src/test/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactoryTest.java:19-43; GlobalExceptionHandlerTest.java:71-89",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactory.java:16-26; src/test/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactoryTest.java:20-44; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:72-90",
       "quote": "String traceId = MDC.get(MDC_TRACE_ID); if (traceId != null) { problemDetail.setProperty(PROPERTY_TRACE_ID, traceId); }",
       "confidence": "verbatim",
       "note": "Tests: problemDetail_shouldOmitTraceId_whenMdcEmpty, problemDetail_shouldIncludeTraceId_whenMdcHasTraceId, and each handler's shouldHandleNullTraceId test."
@@ -1768,7 +1919,7 @@
       "id": "repo-insbackend-p2-068",
       "statement": "An unexpected error is answered with HTTP 500, type https://api.cdp.defra.cloud/problems/internal-error, title \"Internal Server Error\" and detail \"An unexpected error occurred. Please try again later.\", without the error's own message.",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:142-164; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:212-256",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:142-164; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:213-275",
       "quote": "HttpStatus.INTERNAL_SERVER_ERROR, \"An unexpected error occurred. Please try again later.\" ); problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/internal-error\")); problemDetail.setTitle(\"Internal Server Error\");",
       "confidence": "verbatim",
       "note": "Tests cover RuntimeException, IllegalStateException and IllegalArgumentException. A database failure during the query would reach this handler."
@@ -1785,7 +1936,7 @@
       "id": "repo-insbackend-p2-070",
       "statement": "A body validation error would be answered with HTTP 400, type validation-error, title \"Validation Error\", detail \"Validation failed for one or more fields\" and an errors map of field to message; the query endpoint takes no body, so it does not use this.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:31-55; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:41-69",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:31-55; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:42-70",
       "quote": "@ExceptionHandler(MethodArgumentNotValidException.class) ... \"Validation failed for one or more fields\" ... errors.put(error.getField(), error.getDefaultMessage());",
       "confidence": "verbatim"
     },
@@ -1793,7 +1944,7 @@
       "id": "repo-insbackend-p2-071",
       "statement": "A not-found error is answered with HTTP 404, type https://api.cdp.defra.cloud/problems/not-found, title \"Resource Not Found\" and the error's own message as detail; nothing on the query endpoint raises it.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:96-114; NotFoundException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:136-172",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:96-114; src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/NotFoundException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:137-173",
       "quote": "HttpStatus.NOT_FOUND, ex.getMessage() ); problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/not-found\")); problemDetail.setTitle(\"Resource Not Found\");",
       "confidence": "verbatim"
     },
@@ -1801,7 +1952,7 @@
       "id": "repo-insbackend-p2-072",
       "statement": "A conflict error is answered with HTTP 409, type https://api.cdp.defra.cloud/problems/conflict, title \"Resource Conflict\" and the error's own message as detail; nothing on the query endpoint raises it.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:119-137; ConflictException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:174-210",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java:119-137; src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/ConflictException.java:7-12; src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java:175-211",
       "quote": "HttpStatus.CONFLICT, ex.getMessage() ); problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/conflict\")); problemDetail.setTitle(\"Resource Conflict\");",
       "confidence": "verbatim"
     },
@@ -1825,17 +1976,35 @@
       "id": "repo-insbackend-p2-075",
       "statement": "Each query is logged at debug with the page, page size, sort and organisation id, or with the reference and organisation id for a reference search.",
       "kind": "non-functional",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:37-53",
-      "quote": "\"Fetching notification by reference {} for dashboard organisationId={}\" ... \"Fetching notifications page {} (size {}) with sort {} organisationId={}\"",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:38-54",
+      "quote": "\"Fetching notification by reference {} organisationId={}\" ... \"Fetching notifications page {} (size {}) with sort {} organisationId={}\"",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-insbackend-p2-076",
-      "statement": "The query service is described as serving GET /notifications for the unified dashboard.",
-      "kind": "integration",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:14",
-      "quote": "/** Serves {@code GET /notifications} for the unified dashboard. */",
+      "id": "repo-insbackend-p2-077",
+      "statement": "The time taken by each query, list or reference search, is also recorded as the metric service.findOrganisationPage.time.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:31",
+      "quote": "@Timed(\"service.findOrganisationPage.time\")",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insbackend-p2-078",
+      "statement": "The query endpoint's integration tests run the whole service against a real MongoDB 7.0 database in a container, with each test seeding its own notifications into an emptied collection.",
+      "kind": "non-functional",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/IntegrationBase.java:40-83; src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/AggregatedNotificationControllerIT.java:24-27",
+      "quote": "static final DockerImageName MONGO_IMAGE = DockerImageName.parse(\"mongo:7.0\"); ... @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT) ... mongoTemplate.dropCollection(AggregatedNotification.class);",
+      "confidence": "verbatim",
+      "note": "The base also sends the organisation header 5900001 on every list request through listNotificationsFor; its SQS helpers belong to part 1."
+    },
+    {
+      "id": "repo-insbackend-p2-079",
+      "statement": "A reference search page reports the configured page size as its size, even though it holds at most one notification.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationQueryService.java:60-67; src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationPageResponse.java:18-26",
+      "quote": "Pageable firstPage = PageRequest.of(0, pageable.getPageSize(), pageable.getSort());",
+      "confidence": "inferred",
+      "note": "Read from the page built over the first page at the list page size; no test asserts size on a reference search."
     }
   ]
 }

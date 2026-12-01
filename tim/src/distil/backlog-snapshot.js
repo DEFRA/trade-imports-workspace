@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { TimError } from '../errors.js'
 import { readJsonFile, writeJsonAtomic } from '../backlog/io.js'
-import { splitOffOf } from '../backlog/split-off.js'
+import { isClosedPointer, splitOffOf } from '../backlog/split-off.js'
 import {
   backlogSnapshotPathOf,
   canonicalJsonOf,
@@ -23,7 +23,12 @@ const rowsOf = (backlog, path) => {
 
 const frozenRowsOf = (rows) => rows.filter((row) => !isEditableRow(row))
 
-const fixedPartOf = ({ pickUp, ...pointer }) => pointer
+const fixedPartOf = (pointer) => {
+  const { pickUp, ...fixed } = pointer
+  return isClosedPointer(pointer) && asList(pickUp).length
+    ? { ...fixed, pickUp }
+    : fixed
+}
 
 const movedRowIdsOf = (pointers) =>
   new Set(pointers.flatMap((pointer) => asList(pointer.increments)))
@@ -100,6 +105,7 @@ const splitOffSummaryOf = (pointer) => ({
   theme: pointer.theme,
   branch: pointer.branch,
   workarea: pointer.workarea,
+  closed: isClosedPointer(pointer) ? pointer.closed : null,
   touches: asList(pointer.touches),
   requirements: asList(pointer.requirements),
   pickUp: asList(pointer.pickUp)
@@ -111,7 +117,8 @@ const splitOffSummaryOf = (pointer) => ({
  * or blocked) and the pointers to the themes split off it early.
  * `compareTo` reports, since the snapshot with that tag: every row removed,
  * every built or set-aside row changed, every pointer gone or changed in any
- * field but `pickUp`, every row added, and every row that was still to build
+ * field but an open pointer's `pickUp` (a closed pointer changes in none),
+ * every row added, and every row that was still to build
  * and is now `merged-into`. A merged-away row's `into` is the one other row
  * still to build that its notes name, and null when its notes name none or
  * more than one. A snapshot saved without the rows-to-build

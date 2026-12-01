@@ -175,7 +175,7 @@
       "c-477"
     ]
   },
-  "total": 2453,
+  "total": 2502,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -16860,6 +16860,24 @@
           "origin": "extract"
         },
         {
+          "id": "repo-backend-p3-074",
+          "statement": "GET /document-uploads/{uploadId} returns one accompanying document with 200, and is refused with 403 for another organisation's notification and 404 when the upload is not found, with 'No accompanying document found with uploadId: <uploadId>' when the session exists but no document does.",
+          "kind": "behaviour",
+          "ref": "P/accompanyingdocument/DocumentController.java:213-233; P/accompanyingdocument/DocumentService.java:139-144",
+          "quote": "@GetMapping(\"/document-uploads/{uploadId}\") ... new NotFoundException(\"No accompanying document found with uploadId: \" + uploadId));",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p3-075",
+          "statement": "DELETE /document-uploads/{uploadId} removes a document from its notification and answers 204 No Content; it is refused with 403 for another organisation's notification and 404 when the upload is not found.",
+          "kind": "behaviour",
+          "ref": "P/accompanyingdocument/DocumentController.java:242-260",
+          "quote": "@DeleteMapping(\"/document-uploads/{uploadId}\") ... @ApiResponse(responseCode = \"204\", description = \"Document deleted\" ... @ApiResponse(responseCode = \"404\", description = \"Upload not found\" ... @ApiResponse(responseCode = \"403\", description = \"Notification belongs to another organisation\"",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-backend-p3-076",
           "statement": "Deleting a document also deletes its upload session, so a scan result arriving afterwards cannot bring the document back.",
           "kind": "rule",
@@ -16967,7 +16985,7 @@
           "id": "repo-backend-p3-087",
           "statement": "When notifications are deleted, all their accompanying documents and upload sessions are deleted with them.",
           "kind": "behaviour",
-          "ref": "P/accompanyingdocument/DocumentService.java:128-137; P/notification/NotificationService.java:427-430",
+          "ref": "P/accompanyingdocument/DocumentService.java:128-137; P/notification/NotificationService.java:428,432-435",
           "quote": "notificationRepository.deleteAllByReferenceNumberIn(referenceNumbers);\n        documentService.deleteForNotificationReferenceNumbers(referenceNumbers);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16986,7 +17004,7 @@
           "id": "repo-backend-p3-089",
           "statement": "Only claimed documents whose scan is COMPLETE are passed on with a notification's published event, oldest first; unclaimed, pending and rejected documents are left out.",
           "kind": "rule",
-          "ref": "P/accompanyingdocument/DocumentService.java:120-126; P/accompanyingdocument/AccompanyingDocumentRepository.java:14-16; P/outbox/OutboxService.java:83",
+          "ref": "P/accompanyingdocument/DocumentService.java:120-126; P/accompanyingdocument/AccompanyingDocumentRepository.java:14-16; P/outbox/OutboxService.java:84",
           "quote": ".findAllByNotificationReferenceNumberAndScanStatusAndClaimedIsTrueOrderByCreatedAsc(\n            notificationReferenceNumber, ScanStatus.COMPLETE);",
           "confidence": "verbatim",
           "note": "How the documents are mapped into the event is part 4's.",
@@ -17013,32 +17031,82 @@
           "origin": "extract"
         },
         {
-          "id": "repo-backend-p3-039-m1",
-          "statement": "On every document endpoint, a notification that belongs to another organisation answers 404 'Cannot find notification with reference number: <ref>', not the 403 the OpenAPI annotations document: the organisation check looks the notification up by reference and organisation together and treats a miss as not found.",
+          "id": "repo-backend-p3-092",
+          "statement": "Deleting an upload whose session exists but whose document has not arrived yet (no claim and no scan result) is refused as not found with 'No accompanying document found with uploadId: <uploadId>', and the session is left in place.",
           "kind": "behaviour",
-          "ref": "P/accompanyingdocument/DocumentController.java:82,98,120,135,155,168,189,198,219,229,248,256,299,308; P/notification/NotificationService.java:438-448",
-          "quote": "notificationRepository.findByReferenceNumberAndOrganisationId(referenceNumber, organisationId);\n        if (scoped.isPresent()) {\n            return scoped.get();\n        }\n        throw new NotFoundException(CANNOT_FIND_NOTIFICATION_WITH_REFERENCE_NUMBER + referenceNumber);",
+          "ref": "P/accompanyingdocument/DocumentService.java:104-108,139-144",
+          "quote": "AccompanyingDocument document = findByUploadId(uploadId);\n    accompanyingDocumentRepository.delete(document);\n    uploadSessionRepository.findByUploadId(uploadId).ifPresent(uploadSessionRepository::delete);",
           "confidence": "verbatim",
-          "note": "The annotations say '@ApiResponse(responseCode = \"403\", description = \"Notification belongs to another organisation\"' on all six trader endpoints; the code never raises ForbiddenException here. The OpenAPI contract and behaviour disagree; reconcile should pick one.",
-          "origin": "missed"
+          "note": "The session is deleted only after the document is found, so a NotFoundException from findByUploadId stops before the session delete.",
+          "origin": "extract"
         },
         {
-          "id": "repo-backend-p3-034-m1",
-          "statement": "The Location header a registration returns points at GET /document-uploads/<uploadId>, which answers 404 until a claim or scan result has written the document, since registering writes only a session.",
-          "kind": "behaviour",
-          "ref": "P/accompanyingdocument/DocumentController.java:100,213,321-327; P/accompanyingdocument/DocumentService.java:39-49,139-144",
-          "quote": "return URI.create(baseUrl + \"/document-uploads/\" + uploadId); ... new NotFoundException(\"No accompanying document found with uploadId: \" + uploadId)",
-          "confidence": "inferred",
-          "note": "Inferred from registerUpload saving only an UploadSession and findByUploadId reading the accompanying_documents collection.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p3-074-m1",
-          "statement": "The get, delete and download endpoints take the uploadId path value with no pattern check, unlike claim, which requires 1 to 100 letters, digits, full stops, underscores or hyphens.",
+          "id": "repo-backend-p3-093",
+          "statement": "Only the claim endpoint checks the uploadId path value against the 1 to 100 letters, digits, full stops, underscores or hyphens pattern; get, delete and download take any uploadId and answer 404 when no session matches.",
           "kind": "rule",
           "ref": "P/accompanyingdocument/DocumentController.java:160-161,224,252,303",
-          "quote": "@PathVariable\n      @Pattern(regexp = UPLOAD_SESSION_IDENTIFIER_PATTERN) String uploadId, ... @PathVariable String uploadId,",
+          "quote": "@PathVariable\n      @Pattern(regexp = UPLOAD_SESSION_IDENTIFIER_PATTERN) String uploadId, ... public ResponseEntity<AccompanyingDocumentDto> get(\n      @PathVariable String uploadId,",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p3-094",
+          "statement": "The scan callback's documented response is 204 only: its refusals (400 for a missing correlationId, 404 for an unknown one) are not listed in its API description.",
+          "kind": "integration",
+          "ref": "P/accompanyingdocument/DocumentController.java:269-273; P/accompanyingdocument/DocumentService.java:85-87,214-221",
+          "quote": "@ApiResponse(responseCode = \"204\", description = \"Scan result processed\", content = @Content)",
+          "confidence": "inferred",
+          "note": "Inferred from the single @ApiResponse beside the BadRequestException and NotFoundException the service throws; which status each exception maps to is the exceptions package's (part 2).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p3-096",
+          "statement": "A scan result records every file entry in its form section on the document, keyed internally by multipart field name, so a document can hold more than one file even though downloads serve only the first.",
+          "kind": "data",
+          "ref": "P/cdp/uploader/CdpScanResultForm.java:23,40-42; P/accompanyingdocument/DocumentService.java:223-231",
+          "quote": "for (CdpScanResultFile entry : payload.form().getFiles().values()) {\n        files.add(UploadedFile.from(entry));\n      }",
+          "confidence": "verbatim",
+          "note": "mechanism: maps cdp-uploader form entries to a document's files list.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p3-097",
+          "statement": "Nothing in the document code reads or writes the uploaded file's detectedContentType, checksum or size beyond recording them: a file whose detected content type differs from the declared one is not refused by the backend.",
+          "kind": "constraint",
+          "ref": "P/accompanyingdocument/file/UploadedFile.java:39-43; P/accompanyingdocument/DocumentService.java:223-231",
+          "quote": "@Schema(description = \"Content type detected by the virus/content scanner, may differ from contentType\")\n    String detectedContentType,",
+          "confidence": "inferred",
+          "note": "Inferred from mapUploadedFiles copying the fields with no check; the download serves the declared contentType, not the detected one.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p3-035-m1",
+          "statement": "Every document endpoint that checks the organisation (register, get session, claim, list, get, delete, download) answers 404 'Cannot find notification with reference number: <ref>' when the notification belongs to another organisation, the same as when it does not exist. The 403 in each endpoint's OpenAPI annotations is never returned by these routes.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:443-454; src/main/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/DocumentController.java:82,98,120,135,155,168,189,198,219,229,248,256,299,308",
+          "quote": "public void requireTraderAccess(String referenceNumber, String organisationId) {\n        requireTraderNotification(referenceNumber, organisationId);\n    } ... notificationRepository.findByReferenceNumberAndOrganisationId(referenceNumber, organisationId);\n        if (scoped.isPresent()) {\n            return scoped.get();\n        }\n        throw new NotFoundException(CANNOT_FIND_NOTIFICATION_WITH_REFERENCE_NUMBER + referenceNumber);",
+          "confidence": "verbatim",
+          "note": "The OpenAPI documentation and the behaviour disagree; the reconciler decides which is intended. Only the fulfilments view raises ForbiddenException (NotificationService.java:166-169).",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-backend-p3-058-m1",
+          "statement": "A scan result with no form section, or whose form holds no value carrying a fileId, records no files, and if it reports zero rejected files the document still ends COMPLETE with no files.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/DocumentService.java:223-238; docs/design-notes.md:75",
+          "quote": "if (payload.form() != null) { ... } return files; ... return rejectedCount != null && rejectedCount == 0\n        ? ScanStatus.COMPLETE\n        : ScanStatus.REJECTED; ... a document saved with no files can still finish as `COMPLETE`",
+          "confidence": "verbatim",
+          "note": "A download of such a document answers 404 'No file found for uploadId: <uploadId>' (DocumentService.java:157-161).",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-backend-p3-095-m1",
+          "statement": "A download whose S3 read fails inside the AWS SDK (an SdkException, such as a missing object or an S3 service error) is recorded as an S3 failure and the SDK's own exception is rethrown unchanged; only an I/O failure while reading the object is reported as 'Could not read document <s3Key> from S3'.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/s3/S3DocumentService.java:64-69",
+          "quote": "} catch (SdkException e) {\n      externalCallRecorder.recordFailure(S3_GET_OBJECT, s3TimeWithWaitSince(s3Time, waitStartedAt), e);\n      throw e;\n    } catch (IOException e) {",
+          "confidence": "verbatim",
+          "note": "mechanism: error handling for the S3 read behind a download. The response body is already streaming, so the client sees a broken download either way.",
           "origin": "missed"
         }
       ]
@@ -17092,7 +17160,7 @@
           "id": "repo-frontend-p17-005",
           "statement": "A trader reaches the page from the Overview by following a task row titled \"Upload documents\", under the section heading \"4. Documents\".",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:23,62-63 and features/documents/fit/entry.fit.spec.js:16-22",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/hub/copy/copy.en.js:23,58-59 and features/documents/fit/entry.fit.spec.js:16-22",
           "quote": "documents: '4. Documents'\n…\n    documents: {\n      title: 'Upload documents'",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18081,7 +18149,7 @@
           "id": "repo-frontend-p17-116",
           "statement": "The Welsh copy file carries the same key tree as the English one, with its own wording for every string, including each of the thirteen document types.",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:1-161",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:1-160",
           "quote": "title: 'Uwchlwytho dogfennau',",
           "confidence": "verbatim",
           "note": "Checked key by key against copy.en.js: title, guidance (intro, otherDocumentsLead, otherDocuments, additional with summary/caption/consignment/documentsNeeded/rows/linkText/linkHref), fileUploadHeading, reference, documentType, dateOfIssue, file, addAnother, table, types, remove, removeHidden, viewFile, viewFileHidden, refreshStatus, stillChecking, notProvided, scanTags, scanStatusHidden, announce and errors all match. The guidance link href is the same GOV.UK English page in both locales.",
@@ -18597,12 +18665,97 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p18-001",
-          "statement": "A document the service has uploaded is in exactly one of three scan states: complete, pending or rejected.",
-          "kind": "data",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/scan-poll.js:1-5",
-          "quote": "export const SCAN_STATUS = {\n  COMPLETE: 'COMPLETE',\n  PENDING: 'PENDING',\n  REJECTED: 'REJECTED'\n}",
+          "id": "repo-frontend-p17-146",
+          "statement": "A returned upload whose document the notification already lists is not saved a second time; the trader is routed on as if it had just been added.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:158-170,198-201",
+          "quote": "if (claimed.entry && !isAlreadySaved(pageState, claimed.entry.uploadId)) {",
           "confidence": "verbatim",
+          "note": "mechanism: guards the documents collection against a repeated return from the upload service carrying the same upload id",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-147",
+          "statement": "A submitted add form counts as a started document when it has a reference, any document type, any date of issue text or a chosen file; only a started document is checked against the add rules.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/form/payload.js:53-65 and controller.js:400-402",
+          "quote": "answered(form.accompanyingDocumentReference) ||\n  answered(form.accompanyingDocumentType) ||\n  answered(form.accompanyingDocumentDateOfIssue) ||\n  Boolean(form.file?.filename)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-148",
+          "statement": "Leaving by Save and return to overview skips the check for an uploaded document the notification does not list, as well as the rejected-document refusal: the trader goes straight to the Overview.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:320-341",
+          "quote": "if (saveChoice.hubExit) {\n    return continueToNextPage(request, h, pageState, saveChoice)\n  }",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-149",
+          "statement": "The page's error summary lists rejected-document errors first, then page-level errors such as the document limit, then the add form's field errors, then the upload-unavailable error.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/render.js:41-55",
+          "quote": "...rejectedErrors(documents),\n    ...summaryErrors,\n    ...(kit.errorSummary(errors)?.errorList ?? []),\n    ...(uploadFormUnavailable ? uploadUnavailableError() : [])",
+          "confidence": "verbatim",
+          "note": "mechanism: builds the error summary list from the documents' scan state, the refusal and the field errors",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-150",
+          "statement": "The page's error summary is headed with the service-wide title \"There is a problem\".",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/render.js:52-54 and shared/copy.en.js:31-33",
+          "quote": "title: 'There is a problem'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-151",
+          "statement": "A file the trader downloads is sent as an attachment when the upload service gives no content disposition of its own.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/download-content-type.js:4,23-24 and handlers/reads/download.js:11",
+          "quote": "const DEFAULT_CONTENT_DISPOSITION = 'attachment'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-152",
+          "statement": "A file the upload service returns when the notification already holds 15 documents is refused with the limit message in the error summary rather than taken on, and the typed details are shown back.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/handlers/claim-upload.js:113-120 and controller.js:103-110,155-157",
+          "quote": "return { values, summaryErrors: capacityExceededError() }",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-153",
+          "statement": "When a service cannot be reached while a returned upload is taken on, the page is shown again with the typed details kept, an internal-server-error status and the shared message \"Sorry, there is a problem with the service. Your answers on this page have been saved. Try again in a few minutes.\" under \"There is a problem\".",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:86-101,147-154, handlers/claim-upload.js:31-41,58-60 and shared/layout.njk:74-77, shared/copy.en.js:34-37",
+          "quote": "body: 'Sorry, there is a problem with the service. Your answers on this page have been saved. Try again in a few minutes.'",
+          "confidence": "inferred",
+          "note": "Inferred from the layout: the page sets recoverableError with no document-specific body on this path, so the layout falls back to the shared body.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-154",
+          "statement": "Each refusal to continue, for a rejected document or for an uploaded document the notification does not list, is logged with its reason and the ids support searches by.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:307-335",
+          "quote": "reason: 'document-taken-on-but-not-listed',",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-155",
+          "statement": "The page does not limit the date of issue to the past or to any range: any real date is accepted.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/form/payload.js:20-38 and form/errors.js:22-29",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked in form/payload.js, form/errors.js, validate.js and copy.en.js: the only date rules are required and a real date.",
           "origin": "extract"
         },
         {
@@ -18795,16 +18948,6 @@
           "quote": "const filePath = (uploadId) => `${pagePath()}/${uploadId}/file`\n...\nconst viewFileLink = (actionsCell, uploadId) =>\n  createEl('a', {\n    className: 'govuk-link',\n    text: actionsCell.dataset.viewFileText,",
           "confidence": "verbatim",
           "note": "copy.viewFile is 'View file' and copy.viewFileHidden is `for document ${documentNumber}`; the words come from the row's own data attributes rather than from the script.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-frontend-p18-041",
-          "statement": "A row whose actions the page cannot find, or that has no Remove button, is left untouched rather than emptied.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/client/scan-status/status-cell.js:32-39",
-          "quote": "  if (!actionsCell || !removeButton) {\n    return\n  }",
-          "confidence": "verbatim",
-          "note": "mechanism: guards the in-place rebuild of the actions cell.",
           "origin": "extract"
         },
         {
@@ -19188,6 +19331,16 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p18-088",
+          "statement": "No fit spec proves the page reopens itself when the browser restores it from its back or forward store.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/client/restored-page.js, fit/scan-status.fit.spec.js, fit/drop-zone.fit.spec.js",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked in both fit specs this part reads: neither uses the browser's Back button on the documents page. The scan-status spec leaves and returns by the overview instead.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p18-089",
           "statement": "The browser asks the scan-status route for JSON.",
           "kind": "integration",
@@ -19374,50 +19527,259 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p17-021-m1",
-          "statement": "The Document reference, Document type and Attachment labels are each styled as a small bold label (govuk-label--s) rather than as a page heading.",
+          "id": "repo-frontend-p18-108",
+          "statement": "A document whose scan has completed shows the status \"Check completed\" in a green tag.",
           "kind": "copy",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/template.njk:80, :89 and :110",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:11-15, copy/copy.en.js:98",
+          "quote": "COMPLETE: {\n    text: copy.scanTags.complete,\n    classes: 'govuk-tag--green',\n    announcement: copy.announce.safe\n  }",
+          "confidence": "verbatim",
+          "note": "copy.scanTags.complete is 'Check completed'. The tag table lives in view-model/fragments, outside this part's read list; read because the part's covers ask for each state's tag colour.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-109",
+          "statement": "A document still being scanned shows the status \"Scanning for virus\" in a blue tag.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:36, copy/copy.en.js:103",
+          "quote": "PENDING: { text: copy.scanTags.scanning, classes: 'govuk-tag--blue' }",
+          "confidence": "verbatim",
+          "note": "copy.scanTags.scanning is 'Scanning for virus'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-110",
+          "statement": "A document the upload service rejected for a reason the page has no wording for shows the status \"Rejected\" in a red tag.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:8,16-20, copy/copy.en.js:99",
+          "quote": "const REFUSED_TAG_CLASSES = 'govuk-tag--red'",
+          "confidence": "verbatim",
+          "note": "copy.scanTags.rejected is 'Rejected'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-111",
+          "statement": "A document rejected because the file contains a virus shows the status \"Virus found\" in a red tag.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:21-25, copy/copy.en.js:100",
+          "quote": "REJECTED_FILE_VIRUS: {\n    text: copy.scanTags.virusFound,\n    classes: REFUSED_TAG_CLASSES,",
+          "confidence": "verbatim",
+          "note": "copy.scanTags.virusFound is 'Virus found'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-112",
+          "statement": "A document rejected because the file could not be uploaded shows the status \"Upload failed\" in a red tag.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:26-30, copy/copy.en.js:101",
+          "quote": "REJECTED_FILE_UPLOAD_FAILED: {\n    text: copy.scanTags.uploadFailed,\n    classes: REFUSED_TAG_CLASSES,",
+          "confidence": "verbatim",
+          "note": "copy.scanTags.uploadFailed is 'Upload failed'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-113",
+          "statement": "A document rejected because the file could not be downloaded shows the status \"Download failed\" in a red tag.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:31-35, copy/copy.en.js:102",
+          "quote": "REJECTED_FILE_DOWNLOAD_FAILED: {\n    text: copy.scanTags.downloadFailed,\n    classes: REFUSED_TAG_CLASSES,",
+          "confidence": "verbatim",
+          "note": "copy.scanTags.downloadFailed is 'Download failed'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-114",
+          "statement": "A document whose scan state the page has no tag for shows the status \"Unknown\" in a grey tag.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:51-54,64, copy/copy.en.js:104",
+          "quote": "export const UNKNOWN_TAG = {\n  text: copy.scanTags.unknown,\n  classes: 'govuk-tag--grey'\n}",
+          "confidence": "verbatim",
+          "note": "copy.scanTags.unknown is 'Unknown'.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-115",
+          "statement": "Which status a rejected document shows is chosen by the reason the upload service gave, falling back to the plain \"Rejected\" wording when the page has no wording for that reason.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:46-49",
+          "quote": "const perReason = `${scanStatus}_${rejectionReason}`\n  return SCAN_STATUS_TAGS[perReason] ? perReason : scanStatus",
+          "confidence": "verbatim",
+          "note": "mechanism: maps a backend scan status and rejection reason to a status-tag key.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-116",
+          "statement": "Every status tag is preceded by a visually hidden label reading \"Virus check status for\" and the document's reference, kept outside the tag so it survives an in-place status change.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:61-69, copy/copy.en.js:106",
+          "quote": "scanStatusHidden: (reference) => `Virus check status for ${reference}`",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-117",
+          "statement": "The documents page has a scan-status route at its own path with \"/status\" on the end, and the browser asks that route for the statuses.",
+          "kind": "integration",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:421-423, client/scan-status/page.js:1-2",
+          "quote": "export const STATUS_ENDPOINT = `${pagePath()}/status`",
+          "confidence": "verbatim",
+          "note": "The route is registered in controller.js (`path: pageRoutePath(`${page.slug}/status`)`), outside this part's read list; read to answer the covers item on the scan-status route.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-118",
+          "statement": "The scan-status route answers with a list of the notification's documents that hold an uploaded file, each as its upload identifier, its scan status and the status-tag key it should show; a document with no uploaded file is left out.",
+          "kind": "data",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:173-179, scan/status.js:38-45",
+          "quote": "export const scanned = (documents) =>\n  documents\n    .filter(({ entry }) => entry.uploadId)\n    .map((item) => ({\n      uploadId: item.entry.uploadId,\n      scanStatus: item.scanStatus,\n      tagKey: tagKeyFor(item)\n    }))",
+          "confidence": "verbatim",
+          "note": "mechanism: shapes each document's scan result for the browser poll.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-119",
+          "statement": "Each scan-status request asks the upload service afresh for every document's status rather than using one it already holds.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:175-178",
+          "quote": "{ refresh: true, request }",
+          "confidence": "inferred",
+          "note": "Inferred from the refresh flag passed to the upload service client; what the client does with it is outside this part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-120",
+          "statement": "When the service cannot read a document's scan status it logs a warning, with the journey and upload identifiers, saying it is treating the status as pending.",
+          "kind": "non-functional",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/scan/status.js:16-26",
+          "quote": "'Could not read the document scan status, treating it as pending'",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-121",
+          "statement": "The browser takes each state's status wording, tag colour and announcement from data the page carries on its announcer region, so a status that changes without a reload reads the same as a server-rendered one.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/client/scan-status/announce.js:1-7, view-model/fragments/status.js:56-59",
+          "quote": "const raw = announcer()?.dataset.scanCopy\n  return raw ? JSON.parse(raw) : {}",
+          "confidence": "verbatim",
+          "note": "mechanism: hands the server's tag table (including Unknown) to the browser as JSON.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-122",
+          "statement": "Status announcements are written into one region on the page, the element with id js-scan-status-announcer, replacing its text each time.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/client/scan-status/announce.js:1-14, fit/scan-status.fit.spec.js:140-142",
+          "quote": "document.getElementById('js-scan-status-announcer')",
+          "confidence": "verbatim",
+          "note": "Whether the region is a polite live region is set in the template, outside this part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-123",
+          "statement": "A row moving into the scanning state announces nothing, because the scanning state carries no announcement.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/fragments/status.js:36, client/scan-status/announce.js:9-14",
+          "quote": "if (region && message) {\n    region.textContent = message\n  }",
+          "confidence": "inferred",
+          "note": "Inferred: PENDING has no announcement field and announce() writes nothing for an empty message.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-124",
+          "statement": "The error summary the browser builds for an oversize file takes its heading from the page rather than from the script.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/client/oversize-validation/error-summary.js:66-70",
+          "quote": "container.dataset.errorSummaryTitle,",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-125",
+          "statement": "When an oversize error clears, the file control's earlier screen-reader description is put back as it was.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/client/oversize-validation/submit.js:12-22, client/oversize-validation/field-error.js:24-36",
+          "quote": "const previous = control.dataset.clientErrorPrevDescribedby ?? ''\n  if (previous) {\n    control.setAttribute(ARIA_DESCRIBEDBY, previous)\n  } else {\n    control.removeAttribute(ARIA_DESCRIBEDBY)\n  }",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-126",
+          "statement": "A download's content type is read from the upload service's answer with any parameters dropped and in lower case before it is checked against the accepted types.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/download-content-type.js:13-21",
+          "quote": ".split(';')[0]\n    .trim()\n    .toLowerCase()",
+          "confidence": "verbatim",
+          "note": "mechanism: normalises the upload service's content-type header for a document download.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-127",
+          "statement": "When the upload service says how a downloaded document should be presented, that instruction is passed to the browser as given.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/download-content-type.js:23-24",
+          "quote": "headers.get('content-disposition') ?? DEFAULT_CONTENT_DISPOSITION",
+          "confidence": "verbatim",
+          "note": "mechanism: passes through the upload service's content-disposition header.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p18-128",
+          "statement": "The Welsh scan status words are \"Gwiriad wedi’i gwblhau\", \"Gwrthodwyd\", \"Firws wedi’i ganfod\", \"Methodd yr uwchlwytho\", \"Methodd y llwytho i lawr\", \"Yn sganio am firws\" and \"Anhysbys\".",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:102-110",
+          "quote": "complete: 'Gwiriad wedi’i gwblhau',\n    rejected: 'Gwrthodwyd',\n    virusFound: 'Firws wedi’i ganfod',\n    uploadFailed: 'Methodd yr uwchlwytho',\n    downloadFailed: 'Methodd y llwytho i lawr',\n    scanning: 'Yn sganio am firws',\n    unknown: 'Anhysbys'",
+          "confidence": "verbatim",
+          "note": "Machine-drafted Welsh (copy.cy.js:3).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p17-021-m1",
+          "statement": "The Document reference, Document type and Attachment labels on the add-a-document form are each shown as a small bold label rather than a page heading.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/template.njk:80,89,110",
           "quote": "label: { text: copy.reference.label, classes: \"govuk-label--s\" },",
           "confidence": "verbatim",
-          "note": "The date-of-issue label's styling comes from kit.dateField in view-model/render.js, not from this template.",
+          "note": "The same govuk-label--s class is on the document type (:89) and attachment (:110) labels; the date of issue label goes through kit.dateField, which this part did not read.",
           "origin": "missed"
         },
         {
           "id": "repo-frontend-p17-089-m1",
-          "statement": "Continuing through the journey while any document stands rejected keeps the trader on the documents page with a bad-request status, and the error summary lists each rejected document as \"<filename> cannot be used. Remove it and try again with a different file.\", linked to the added-documents table.",
+          "statement": "Save and continue while any document stands rejected keeps the trader on the documents page with a bad-request status, and the error summary there names each rejected file with \"<filename> cannot be used. Remove it and try again with a different file.\", linked to the added-documents table; the general \"One or more of your documents were rejected\" wording is only written to the log.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:307-327, view-model/render.js:41-55 and scan/summary-errors.js:9-15",
-          "quote": "if (hasRejectedDocuments(pageState.documents)) {\n    return renderRejectedDocumentRefusal(request, h, pageState)\n  }",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:307-327, view-model/render.js:41-55 and scan/summary-errors.js",
+          "quote": "kit.logRefusal(request, {\n    fieldErrors: { documents: copy.errors.someRejected },\n    reason: 'scan-rejected',\n    rejectedScans: rejectedScans(pageState.documents)\n  })\n  return (\n    await render(request, h, pageState, EMPTY_FORM, {\n      extra: await addFormSessionFields(request, pageState.journey.journeyId)\n    })\n  ).code(HTTP_STATUS_BAD_REQUEST)",
           "confidence": "verbatim",
-          "note": "This replaces refuted p17-089: the someRejected wording is only logged here and is shown on check-answers.",
+          "note": "Replaces the refuted p17-089's claim about what the documents page says. The someRejected wording is shown on Check your answers (check-answers/refusal.js:95), outside this part.",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p17-057-m1",
-          "statement": "When the add form is closed both because the notification is at its 15-document limit and because no upload session could be opened, the message beside the add button is the document-limit message.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/render.js:24-32",
-          "quote": "addFormClosedReason: atCapacity\n      ? copy.errors.maxDocuments(MAX_DOCUMENTS)\n      : copy.errors.uploadUnavailable",
+          "id": "repo-frontend-p18-100-m1",
+          "statement": "The Welsh later-step messages read \"Mae un neu fwy o’ch dogfennau’n dal i gael eu sganio. Arhoswch am eiliad a rhowch gynnig arall arni.\" for a document still scanning and \"Gwrthodwyd un neu fwy o’ch dogfennau. Dychwelwch i Ddogfennau i’w tynnu ac uwchlwytho eto.\" for a rejected one.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:155-158",
+          "quote": "    someStillScanning:\n      'Mae un neu fwy o’ch dogfennau’n dal i gael eu sganio. Arhoswch am eiliad a rhowch gynnig arall arni.',\n    someRejected:\n      'Gwrthodwyd un neu fwy o’ch dogfennau. Dychwelwch i Ddogfennau i’w tynnu ac uwchlwytho eto.'",
           "confidence": "verbatim",
+          "note": "Machine-drafted Welsh.",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p17-098-m1",
-          "statement": "A returning upload whose document the notification already lists is not added a second time: the page skips the save and routes on as the save choice says, so replaying the return adds nothing twice.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:158-170,198-201",
-          "quote": "if (claimed.entry && !isAlreadySaved(pageState, claimed.entry.uploadId)) {",
+          "id": "repo-frontend-p18-128-m1",
+          "statement": "The Welsh status announcements are \"Sgan y ddogfen wedi’i gwblhau: mae’r ffeil yn ddiogel i’w defnyddio\" for a completed scan, and \"Methodd gwiriad y ddogfen: ...\" followed by the reason and \"Tynnwch hi a rhowch gynnig arall arni.\" for a rejection, a virus, a failed upload and a failed download.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:112-121",
+          "quote": "    safe: 'Sgan y ddogfen wedi’i gwblhau: mae’r ffeil yn ddiogel i’w defnyddio',\n    rejected:\n      'Methodd gwiriad y ddogfen: ni allwch ddefnyddio’r ffeil. Tynnwch hi a rhowch gynnig arall arni.',\n    virusFound:\n      'Methodd gwiriad y ddogfen: mae’r ffeil yn cynnwys firws. Tynnwch hi a rhowch gynnig arall arni.',\n    uploadFailed:\n      'Methodd gwiriad y ddogfen: nid oedd modd uwchlwytho’r ffeil. Tynnwch hi a rhowch gynnig arall arni.',\n    downloadFailed:\n      'Methodd gwiriad y ddogfen: nid oedd modd llwytho’r ffeil i lawr. Tynnwch hi a rhowch gynnig arall arni.'",
           "confidence": "verbatim",
+          "note": "Machine-drafted Welsh.",
           "origin": "missed"
         },
         {
-          "id": "repo-frontend-p17-108-m1",
-          "statement": "When the upload service cannot be reached while a returning upload is taken on, the page comes back as a service failure with the details the trader typed still in the form.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.js:147-154 and handlers/claim-upload.js:31-41,58-60",
-          "quote": "if (claimed.takeOnFailed) {\n    return renderAfterServiceFailure(\n      request,\n      h,\n      pageState,\n      claimed.values ?? EMPTY_FORM\n    )\n  }",
+          "id": "repo-frontend-p18-128-m2",
+          "statement": "In Welsh the view link reads \"Gweld y ffeil\" with hidden suffix \"ar gyfer dogfen\" and the document number, the hidden status label reads \"Statws gwirio firws ar gyfer\" and the reference, and the still-checking hint reads \"Yn dal i wirio rhai dogfennau. Adnewyddwch eto mewn eiliad.\"",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.cy.js:97-100,111",
+          "quote": "  viewFile: 'Gweld y ffeil',\n  viewFileHidden: (documentNumber) => `ar gyfer dogfen ${documentNumber}`,\n  refreshStatus: 'Adnewyddu statws y sgan firws',\n  stillChecking: 'Yn dal i wirio rhai dogfennau. Adnewyddwch eto mewn eiliad.',\n...\n  scanStatusHidden: (reference) => `Statws gwirio firws ar gyfer ${reference}`,",
           "confidence": "verbatim",
+          "note": "Machine-drafted Welsh.",
           "origin": "missed"
         }
       ]
@@ -19452,7 +19814,7 @@
           "id": "repo-tests-p5-003",
           "statement": "The documents page's address is /live-animals/notifications/<reference number>/accompanying-documents.",
           "kind": "behaviour",
-          "ref": "page-objects/animals/accompanying-documents-page.ts:13-15, page-objects/shared/base-page.ts:333-336, page-objects/shared/sets.ts:2",
+          "ref": "page-objects/animals/accompanying-documents-page.ts:13-15, page-objects/shared/base-page.ts:341-344, page-objects/shared/sets.ts:2",
           "quote": "super(page, 'accompanying-documents');\n…\n  expectedUrl(referenceNumber: string): string {\n    const suffix = this.slug ? `/${this.slug}` : '';\n    return `${this.setBase}/notifications/${referenceNumber}${suffix}`;\n…\n  liveAnimals: '/live-animals',",
           "confidence": "inferred",
           "note": "The slug, the set base and the URL template are each stated; the full address follows from the three together.",
@@ -19536,7 +19898,7 @@
           "id": "repo-tests-p5-012",
           "statement": "The documents page ends with three save controls: \"Save and add another\", \"Save and continue\" and \"Save and return to overview\".",
           "kind": "copy",
-          "ref": "tests/animals/e2e/features/documents-save-buttons.spec.ts:11-15, page-objects/animals/accompanying-documents-page.ts:45-47, page-objects/shared/base-page.ts:285-287 and 321-323",
+          "ref": "tests/animals/e2e/features/documents-save-buttons.spec.ts:11-15, page-objects/animals/accompanying-documents-page.ts:45-47, page-objects/shared/base-page.ts:293-295 and 329-331",
           "quote": "const saveButtons = [\n  ['Save and add another', (animalsPages: AnimalsPages) => animalsPages.accompanyingDocuments.saveAndAddAnother],\n  ['Save and continue', (animalsPages: AnimalsPages) => animalsPages.accompanyingDocuments.saveAndContinue],\n  ['Save and return to overview', (animalsPages: AnimalsPages) => animalsPages.accompanyingDocuments.saveAndReturnToOverview],\n] as const;",
           "confidence": "verbatim",
           "origin": "extract"
@@ -19802,7 +20164,7 @@
           "id": "repo-tests-p5-041",
           "statement": "On the notification review, a rejected document's \"Document 1\" summary card reads \"One or more of your documents were rejected. Return to Documents to remove and re-upload.\"",
           "kind": "copy",
-          "ref": "tests/animals/e2e/features/documents-scan-lifecycle.spec.ts:41-53, page-objects/animals/notification-view-page.ts:110-112",
+          "ref": "tests/animals/e2e/features/documents-scan-lifecycle.spec.ts:41-53, page-objects/animals/notification-view-page.ts:97-99",
           "quote": "const rejectedMessage = 'One or more of your documents were rejected. Return to Documents to remove and re-upload.';\n    const documentCard = animalsPages.notificationView.documentCard(1);\n    await expect(documentCard).toContainText(rejectedMessage);\n…\n  documentCard(position: number): Locator {\n    return this.summaryCard(`Document ${position}`);\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20082,17 +20444,8 @@
           "id": "repo-tests-p5-071",
           "statement": "Amending a submitted notification from the dashboard opens a page headed \"Review your notification\" whose status tag reads \"Amend\".",
           "kind": "behaviour",
-          "ref": "tests/animals/e2e/features/promoted-lifecycle.spec.ts:62-64, page-objects/animals/notification-view-page.ts:18",
+          "ref": "tests/animals/e2e/features/promoted-lifecycle.spec.ts:62-64, page-objects/animals/notification-view-page.ts:17",
           "quote": "await animalsNotificationActions.amendNotification(journeyContext.referenceNumber);\n    await expect(animalsPages.notificationView.heading).toHaveText(reviewHeadingText);\n    await expect(animalsPages.notificationView.statusTag).toHaveText('Amend');\n…\nexport const reviewHeadingText = 'Review your notification';",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p5-072",
-          "statement": "Amend is reached from the notification list: the trader opens the dashboard, searches for the reference and follows the Amend action on that notification.",
-          "kind": "behaviour",
-          "ref": "flows/animals/notification-actions.ts:41-46",
-          "quote": "async amendNotification(referenceNumber: string): Promise<void> {\n    await this.animalsPages.dashboard.open();\n    await this.animalsPages.dashboard.searchForReference(referenceNumber);\n    await this.animalsPages.dashboard.amend(referenceNumber).click();\n    await this.animalsPages.notificationView.heading.waitFor(pageLoadWait);\n  }",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -20118,7 +20471,7 @@
           "id": "repo-tests-p5-075",
           "statement": "The back link on a notification view is a link named exactly \"Back\", not a button.",
           "kind": "copy",
-          "ref": "page-objects/shared/base-page.ts:138-140",
+          "ref": "page-objects/shared/base-page.ts:146-148",
           "quote": "get linkBack(): Locator {\n    return this.page.getByRole('link', { name: 'Back', exact: true });\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20196,39 +20549,20 @@
           "id": "repo-tests-p5-085",
           "statement": "The hint text under the document type question and under the file input is not proven anywhere in this slice.",
           "kind": "copy",
-          "ref": "page-objects/animals/accompanying-documents-page.ts:25-35, page-objects/shared/base-page.ts:277-279",
+          "ref": "page-objects/animals/accompanying-documents-page.ts:25-35, page-objects/shared/base-page.ts:285-287",
           "quote": "",
           "confidence": "gap",
           "note": "The page object exposes a fieldHint(fieldId) helper and the specs never call it for this page; no spec in this part asserts a hint, an accessible description or any wording about which file types or sizes are allowed before an upload is tried.",
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p5-086",
-          "statement": "The documents page also carries a plain \"Continue\" button, which the shared journey flows click to leave the page, but no test in this slice says when it is shown instead of the three save controls.",
-          "kind": "behaviour",
-          "ref": "page-objects/animals/accompanying-documents-page.ts:49-51, flows/animals/journey.ts:830-831 and 848-850",
-          "quote": "get continueButton(): Locator {\n    return this.page.getByRole('button', { name: 'Continue' });\n  }\n…\n    await pages.accompanyingDocuments.heading.waitFor(pageLoadWait);\n    await pages.accompanyingDocuments.continueButton.click();",
-          "confidence": "inferred",
-          "note": "Clicked only by the straight-through journey walks, which belong to another part; the specs in this part only ever use Save and add another, Save and continue or Save and return to overview.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-tests-p5-087",
           "statement": "No confirmation banner is proven after a document is added or removed: nothing in this slice asserts a success or important notification banner on the documents page.",
           "kind": "copy",
-          "ref": "page-objects/shared/base-page.ts:77-83, page-objects/shared/govuk-banners.ts:3-5",
+          "ref": "page-objects/shared/base-page.ts:77-91, page-objects/shared/govuk-banners.ts:3-5",
           "quote": "",
           "confidence": "gap",
-          "note": "The shared page object offers successBanner and importantBanner locators; no spec in this part uses either. The only feedback these specs assert after a save is the row in the added-documents table.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p5-088",
-          "statement": "Every refusal on the documents page is shown as a GOV.UK error summary headed \"There is a problem\", with a link per error.",
-          "kind": "copy",
-          "ref": "page-objects/shared/govuk-banners.ts:7-9, page-objects/shared/base-page.ts:85-95",
-          "quote": "export function errorSummaryOn(page: Page): Locator {\n  return page.locator('.govuk-error-summary').filter({ has: page.getByRole('heading', { name: 'There is a problem' }) });\n}\n…\n  get errorSummaryLinks(): Locator {\n    return this.errorSummary.getByRole('link');\n  }",
-          "confidence": "verbatim",
+          "note": "The shared page object offers successBanner, importantBanner, staleActionBanner and notificationBanners locators; no spec in this part uses any of them. The only feedback these specs assert after a save is the row in the added-documents table.",
           "origin": "extract"
         },
         {
@@ -20311,7 +20645,7 @@
           "id": "repo-tests-p5-097",
           "statement": "Every spec in this part runs as a signed-in trader of one organisation: the suite hands each test its pages and journey already authenticated, signing in through the sign-in page when the session is cold.",
           "kind": "constraint",
-          "ref": "fixtures/ui.ts:90-143, page-objects/shared/base-page.ts:179-204",
+          "ref": "fixtures/ui.ts:90-143, page-objects/shared/base-page.ts:187-212",
           "quote": "export const test = base.extend<PageFixtures, AuthWorkerFixtures>({\n  authStateFor: [\n    async ({ browser }, use, workerInfo) => {\n      await use(sessionReuseEnabled() ? createWorkerAuthStates(browser, workerInfo) : undefined);\n…\n  async completeSignInIfRequested(options?: SignInIdentity): Promise<void> {\n    await this.signInWhenRequested(true, options);\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -20357,22 +20691,140 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p5-102",
+          "statement": "Amend is reached from the notification list and passes through a confirmation page first: the trader opens the dashboard, searches for the reference, follows the Amend action on that notification, lands on a page headed \"Amend notification\", and presses \"Yes, continue\" to reach the review.",
+          "kind": "behaviour",
+          "ref": "flows/animals/notification-actions.ts:42-49, page-objects/animals/notification-amend-page.ts:5-16, page-objects/shared/amend-notification.ts:3-5",
+          "quote": "async amendNotification(referenceNumber: string): Promise<void> {\n    await this.animalsPages.dashboard.open();\n    await this.animalsPages.dashboard.searchForReference(referenceNumber);\n    await this.animalsPages.dashboard.amend(referenceNumber).click();\n    await this.animalsPages.notificationAmend.heading.waitFor(pageLoadWait);\n    await this.animalsPages.notificationAmend.confirmAmend.click();\n    await this.animalsPages.notificationView.heading.waitFor(pageLoadWait);\n  }\n…\nexport const amendNotificationHeading = (page: Page): Locator => page.getByRole('heading', { level: 1, name: 'Amend notification' });\n\nexport const amendNotificationConfirm = (page: Page): Locator => page.getByRole('button', { name: 'Yes, continue', exact: true });",
+          "confidence": "verbatim",
+          "note": "Replaces the earlier claim that Amend went straight from the list to the review: the flow now waits for the \"Amend notification\" confirmation page and presses \"Yes, continue\". Both promoted-lifecycle amend tests drive this route. The confirmation page's own wording beyond its heading and button belongs to the amend specs in part 6.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-103",
+          "statement": "The Amend confirmation page lives at /live-animals/notifications/<reference number>/amend.",
+          "kind": "behaviour",
+          "ref": "page-objects/animals/notification-amend-page.ts:6-8, page-objects/shared/base-page.ts:341-344",
+          "quote": "constructor(page: Page) {\n    super(page, 'amend');\n  }\n…\n  expectedUrl(referenceNumber: string): string {\n    const suffix = this.slug ? `/${this.slug}` : '';\n    return `${this.setBase}/notifications/${referenceNumber}${suffix}`;",
+          "confidence": "inferred",
+          "note": "The slug and the shared URL template are each stated; no spec in this part opens the page by its address.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-104",
+          "statement": "The Overview page's level-1 heading is \"Overview\", and every save that returns there is proven by that heading showing.",
+          "kind": "copy",
+          "ref": "page-objects/animals/overview-page.ts:9-11, asserted at tests/animals/e2e/features/documents-save-buttons.spec.ts:81 and 91",
+          "quote": "get heading(): Locator {\n    return this.page.getByRole('heading', { level: 1, name: 'Overview' });\n  }",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-105",
+          "statement": "An Overview task is a link whose name is exactly the task's title, so \"Upload documents\" is a link on the Overview task list.",
+          "kind": "behaviour",
+          "ref": "page-objects/animals/overview-page.ts:41-43 and 49-51",
+          "quote": "task(name: string): Locator {\n    return this.page.getByRole('link', { name, exact: true });\n  }\n…\n  get taskNames(): Locator {\n    return this.page.locator('.govuk-task-list__link');\n  }",
+          "confidence": "verbatim",
+          "note": "The task list is the GOV.UK task list component (.govuk-task-list__link, .govuk-task-list__status). No spec in this part asserts the Upload documents task's status.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-106",
+          "statement": "On a submitted notification's view the status tag sits straight after the reference heading, while on the amendment review the \"Amend\" tag is the one shown in the journey strip above the page.",
+          "kind": "data",
+          "ref": "page-objects/shared/view-header.ts:14-16, page-objects/shared/base-page.ts:150-156, tests/animals/e2e/features/promoted-lifecycle.spec.ts:60 and 64",
+          "quote": "get statusTag(): Locator {\n    return this.page.locator('main h1 + .govuk-tag');\n  }\n…\n  get journeyStrip(): Locator {\n    return this.page.locator('.app-journey-strip');\n  }\n\n  get statusTag(): Locator {\n    return this.journeyStrip.locator('.govuk-tag');\n  }",
+          "confidence": "inferred",
+          "note": "The submitted test reads viewHeader.statusTag (\"Submitted\"); the amend test reads notificationView.statusTag, which the view page inherits from the base page's journey strip (\"Amend\"). The two locators differ, so the two tags are drawn in different places.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-107",
+          "statement": "The amendment review is one of three level-1 headings a notification's view can carry: the notification reference, \"Review your notification\" or \"Review before re-submitting\".",
+          "kind": "copy",
+          "ref": "page-objects/animals/notification-view-page.ts:17-30",
+          "quote": "export const reviewHeadingText = 'Review your notification';\nexport const resubmitHeadingText = 'Review before re-submitting';\n…\n    const reviewHeadings = [NOTIFICATION_REFERENCE_PATTERN, reviewHeadingText, resubmitHeadingText].join('|');",
+          "confidence": "verbatim",
+          "note": "This part's specs assert only the reference heading (submitted view) and \"Review your notification\" (amend); \"Review before re-submitting\" is not asserted here.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-108",
+          "statement": "A notification view's header offers action buttons named \"Amend this notification\", \"Copy as new\" and \"Delete\" or \"Delete notification\", but no spec in this part asserts which of them a submitted notification shows.",
+          "kind": "behaviour",
+          "ref": "page-objects/shared/view-header.ts:26-40",
+          "quote": "get btnAmend(): Locator {\n    return this.page.getByRole('button', { name: 'Amend this notification', exact: true });\n  }\n\n  get btnCopy(): Locator {\n    return this.page.getByRole('button', { name: 'Copy as new', exact: true });\n  }\n\n  get btnDelete(): Locator {\n    return this.page.getByRole('button', { name: /^Delete( notification)?$/ });\n  }",
+          "confidence": "inferred",
+          "note": "The page object declares the buttons for specs in other parts; promoted-lifecycle.spec.ts reaches Amend from the dashboard, not from the header.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-109",
+          "statement": "A notification view's header also shows a \"Date created:\" or \"Date submitted:\" line and an \"Import reference numbers\" region, none of which this part's specs assert.",
+          "kind": "data",
+          "ref": "page-objects/shared/view-header.ts:6 and 18-24 and 42-44",
+          "quote": "/** The header of a notification's view, in every status that has one: reference, statusTag, dateCreated or dateSubmitted, actions and import reference numbers. */\n…\n    return this.page.getByText(/^Date created: /);\n…\n    return this.page.getByText(/^Date submitted: /);\n…\n    return this.page.getByRole('region', { name: 'Import reference numbers', exact: true });",
+          "confidence": "inferred",
+          "note": "Declared for specs in other parts; the read-only test here checks only the reference, the status tag and the absence of Change links.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-110",
+          "statement": "Copying a notification that has changed since the page was drawn is refused: from the notification view the trader lands back on the view with staleAction=1 in its address, and from a listed card back on the live animals list with staleAction=1, under a banner titled \"The notification has been updated\".",
+          "kind": "rule",
+          "ref": "flows/animals/notification-actions.ts:82-92, page-objects/shared/base-page.ts:85-87",
+          "quote": "async copyRefusedFromOpenNotificationView(): Promise<void> {\n    await this.animalsPages.notificationView.viewHeader.btnCopy.click();\n    await this.pages.page.waitForURL(/\\/notification-view\\?staleAction=1$/, { timeout: timeouts.medium });\n  }\n…\n    await this.pages.page.waitForURL(new RegExp(`${SET_BASES.liveAnimals}\\\\?staleAction=1$`), {\n…\n  get staleActionBanner(): Locator {\n    return notificationBannerTitled(this.page, 'The notification has been updated');\n  }",
+          "confidence": "inferred",
+          "note": "The flow helpers and the banner locator are in this part's read; the specs that drive them are in another part, so this part proves neither. The banner is joined to the refusal by name only.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-111",
+          "statement": "A successful Copy as new, from a dashboard card or from the notification's own view header, lands on the copy's Overview, whose address carries the copy's new reference number.",
+          "kind": "behaviour",
+          "ref": "flows/animals/notification-actions.ts:62-80",
+          "quote": "private async recordCopiedOverview(): Promise<void> {\n    await this.animalsPages.overview.heading.waitFor(pageLoadWait);\n    this.context.recordReferenceNumber(this.animalsPages.overview.referenceNumberFromUrl());\n  }\n\n  /** Copies a notification from its dashboard card, landing on the copy's overview. */\n…\n  /** Copies a notification from its own view header, landing on the copy's overview. */",
+          "confidence": "inferred",
+          "note": "Flow helpers in this part's read, driven by specs in another part. In this part the copy is proven only through the API (repo-tests-p5-067).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-112",
+          "statement": "Cancelling an amendment in the UI starts from the view's \"Cancel amend\" button, confirms on a cancel-amend page, and lands back on the notification view with cancelled=1 in its address.",
+          "kind": "behaviour",
+          "ref": "flows/animals/notification-actions.ts:94-100, page-objects/shared/base-page.ts:305-307",
+          "quote": "async cancelAmend(referenceNumber: string): Promise<void> {\n    await this.toNotificationView(referenceNumber);\n    await this.animalsPages.notificationView.btnCancelAmend.click();\n    await this.animalsPages.notificationCancelAmend.heading.waitFor(pageLoadWait);\n    await this.animalsPages.notificationCancelAmend.confirm.click();\n    await this.pages.page.waitForURL(/\\/notification-view\\?cancelled=1$/, { timeout: timeouts.medium });\n  }",
+          "confidence": "inferred",
+          "note": "Flow helper in this part's read, driven by the amend specs in part 6. In this part cancelling is proven only through the API (repo-tests-p5-066).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p5-113",
+          "statement": "Deleting a notification in the UI starts from its dashboard card's Delete action, confirms on a delete page, and lands back on the dashboard under a deleted banner.",
+          "kind": "behaviour",
+          "ref": "flows/animals/notification-actions.ts:102-109",
+          "quote": "async deleteNotification(referenceNumber: string): Promise<void> {\n    await this.animalsPages.dashboard.open();\n    await this.animalsPages.dashboard.searchFor(referenceNumber);\n    await this.animalsPages.dashboard.delete(referenceNumber).click();\n    await this.animalsPages.deleteNotification.heading.waitFor(pageLoadWait);\n    await this.animalsPages.deleteNotification.confirmDelete.click();\n    await this.animalsPages.dashboard.deletedBanner.waitFor(pageLoadWait);\n  }",
+          "confidence": "inferred",
+          "note": "Flow helper in this part's read, driven by the delete specs in part 6. In this part deletion is proven only through the API (repo-tests-p5-068).",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p5-077-m1",
-          "statement": "Five of the nine documents specs carry the @duplicated-in-frontend tag, meaning the frontend's own suite also proves them: entry, limits, reject, scan lifecycle and the no-JavaScript refresh. Save buttons, two tabs, back button and large uploads are untagged, so only the end-to-end suite proves them.",
+          "statement": "Five of the documents specs are marked as behaviour the frontend's own suite also proves: entry, limits, rejection, the scan lifecycle and the no-JavaScript refresh. The save buttons, two tabs, back button and large uploads specs are untagged, so only the end-to-end suite proves them.",
           "kind": "constraint",
-          "ref": "tests/animals/e2e/features/documents-entry.spec.ts:4, documents-limits.spec.ts:11, documents-reject.spec.ts:6, documents-scan-lifecycle.spec.ts:8, documents-refresh-no-js.spec.ts:8",
-          "quote": "test.describe('Documents entry flow', { tag: '@duplicated-in-frontend' }, () => {",
+          "ref": "tests/animals/e2e/features/documents-entry.spec.ts:4, documents-limits.spec.ts:11, documents-reject.spec.ts:6, documents-scan-lifecycle.spec.ts:8, documents-refresh-no-js.spec.ts:8, README.md:391",
+          "quote": "test.describe('Documents entry flow', { tag: '@duplicated-in-frontend' }, () => {\n…\n`@duplicated-in-frontend` marks an end-to-end spec whose behaviour the frontend's own FIT suite also proves, so a reader knows the check exists in both places.",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
-          "id": "repo-tests-p5-059-m1",
-          "statement": "Unlike the promoted-* specs, none of the nine documents specs carries @compose, so the default deployed-environment run proves the 50MB upload, the infected-file refusal, the two-tab and back-button cases and the no-JavaScript refresh against the real scanner.",
-          "kind": "constraint",
-          "ref": "tests/animals/e2e/features/documents-large-uploads.spec.ts:7, documents-two-tabs.spec.ts:22-26, README.md line 83",
-          "quote": "test.describe('Documents at the full file size', () => {\n…\n    // Two real virus scans at roughly 30s each on CDP, so the tripled budget is\n    // still needed even though the files are now small.",
-          "confidence": "inferred",
-          "note": "Inferred from the absence of @compose on the documents-* describes and README.md:83, which says npm test (CDP) excludes only @compose, @a11y, @active and @dynamics.",
+          "id": "repo-tests-p5-078-m1",
+          "statement": "The test that adds fifteen documents one after another is allowed 120 seconds in all.",
+          "kind": "non-functional",
+          "ref": "tests/animals/e2e/features/documents-limits.spec.ts:12-13",
+          "quote": "test('accepts a fifteenth document and then shuts the add control, naming the cap', async ({ animalsPages, animalsJourney }) => {\n    setTestTimeout(120_000);",
+          "confidence": "verbatim",
           "origin": "missed"
         }
       ]
@@ -20600,42 +21052,72 @@
           "origin": "extract"
         },
         {
-          "id": "repo-perftests-p3-050-m1",
-          "statement": "The walker polls the scan status only when the upload landed back on the accompanying-documents page, and times the scan from the moment that landing response arrived.",
+          "id": "repo-perftests-p3-091",
+          "statement": "Each uploaded document's file kind is drawn at random from the journey model's documentTypes, and its size from the journey model's documentKilobytes range.",
           "kind": "behaviour",
-          "ref": "src/k6/documents.js:62-82,100-104",
+          "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:45-56",
+          "quote": "const { documentTypes, documentKilobytes } = context.journeyModel\n  const kind = valueAtRandom(documentTypes, context.random())\n  const size = documentSizeBytes(documentKilobytes, context.random())",
+          "confidence": "verbatim",
+          "note": "mechanism: chooses the test file's kind and size for each upload; the journey model's values sit outside this part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-perftests-p3-092",
+          "statement": "The walker polls the scan status only after an upload counts as done, timing the scan from the moment the upload response landed.",
+          "kind": "behaviour",
+          "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:62-82,100-104",
           "quote": "(uploaded) => {\n      if (isUploaded(context, uploaded)) {\n        awaitScan(context, uploaded)\n      }\n    }",
           "confidence": "verbatim",
-          "note": "mechanism: the perf walker's scan timing, measured from landed.receivedAt.",
-          "origin": "missed"
+          "note": "mechanism: the scan duration is Date.now() - landed.receivedAt.",
+          "origin": "extract"
         },
         {
-          "id": "repo-perftests-p3-052-m1",
-          "statement": "The run checks that each uploaded document's scan settled ('document scan settled'): a scan still pending when polling stops fails the check.",
+          "id": "repo-perftests-p3-093",
+          "statement": "The run checks each upload with a check named 'document uploaded' and each scan with a check named 'document scan settled'.",
           "kind": "rule",
-          "ref": "src/k6/documents.js:83-85",
+          "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:83-86,107-109",
           "quote": "'document scan settled': isScanned,",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-perftests-p3-094",
+          "statement": "A generated document is never shorter than its file kind's header and trailer: a JPEG asked for at 1 byte comes out at 22 bytes.",
+          "kind": "behaviour",
+          "ref": "repos/trade-imports-performance-tests/src/lib/documents.js:56-65; src/lib/documents.test.js:'raises a size smaller than the header and trailer to hold both'",
+          "quote": "const length = Math.max(size, header.length + trailer.length)",
+          "confidence": "verbatim",
+          "note": "mechanism: sizes the test file's bytes.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-perftests-p3-055-m1",
+          "statement": "The documents_uploaded counter goes up only for an upload that counts as done (a 200 landing on the accompanying-documents page), not for every upload sent.",
+          "kind": "non-functional",
+          "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:111-113",
+          "quote": "if (isUploaded(context, landed)) {\n    documentsUploaded.add(1)\n  }",
+          "confidence": "verbatim",
+          "note": "mechanism: the run's upload counter.",
           "origin": "missed"
         },
         {
-          "id": "repo-perftests-p3-056-m1",
-          "statement": "The performance tests draw each high-risk plants notification's country of origin from a list per commodity type: any EU member state for plants for planting, Poland, Portugal, Romania or Spain for potatoes, and Italy, France, Portugal or Spain for wood and cut trees, the EU list being the narrowest origin constraint any category of the type can impose.",
+          "id": "repo-perftests-p3-055-m2",
+          "statement": "A scan's duration is recorded in document_scan_duration whether or not the scan settled, so a scan that timed out still adds about 120 seconds to the trend.",
+          "kind": "non-functional",
+          "ref": "repos/trade-imports-performance-tests/src/k6/documents.js:79-86",
+          "quote": "const documents = pollUntilScanned(context, landed)\n\n  scanDuration.add(Date.now() - landed.receivedAt)",
+          "confidence": "verbatim",
+          "note": "mechanism: the scan-duration metric.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-perftests-p3-046-m1",
+          "statement": "A document's size runs from the range's minimum up to under its maximum, in whole bytes.",
           "kind": "data",
-          "ref": "repos/trade-imports-performance-tests/src/config/test-data.js:8-43",
-          "quote": "// The narrowest origin constraint any category of the type can impose: plants-frontend services/commodities ORIGIN_CONSTRAINTS.\n...\nexport const PLANT_ORIGINS_BY_COMMODITY_TYPE = Object.freeze({\n  'plants-for-planting': EU_MEMBER_STATES,\n  potatoes: Object.freeze(['PL', 'PT', 'RO', 'ES']),\n  'wood-and-cut-trees': Object.freeze(['IT', 'FR', 'PT', 'ES'])\n})",
+          "ref": "repos/trade-imports-performance-tests/src/lib/documents.js:39-44; src/lib/documents.test.js:36-46",
+          "quote": "@returns {number} Whole bytes, from the range's minimum up to under its maximum.",
           "confidence": "verbatim",
-          "note": "Plants test data held in test-data.js, which part 3 read in full; no claim in the extract records it. Outside the live-animals pages but inside the source's scope of notification journey pages.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-perftests-p3-056-m2",
-          "statement": "A potatoes notification's arrival time is entered as '14:30', and must be a 24-hour hh:mm time matching plants-frontend's pattern ^([01]\\d|2[0-3]):[0-5]\\d$.",
-          "kind": "rule",
-          "ref": "repos/trade-imports-performance-tests/src/config/test-data.js:45-46",
-          "quote": "// Arrival time for potatoes: must match plants-frontend's ^([01]\\d|2[0-3]):[0-5]\\d$.\nexport const POTATO_ARRIVAL_TIME = '14:30'",
-          "confidence": "verbatim",
-          "note": "Plants test data in test-data.js that no claim records.",
+          "note": "mechanism: sizes the test file; the range itself is the journey model's documentKilobytes, outside this part.",
           "origin": "missed"
         }
       ]

@@ -118,18 +118,21 @@
     },
     {
       "id": "REQ-PLANTS-CYA-006",
-      "name": "A draft notification invites submission and offers a red Delete notification in its header",
+      "name": "A draft notification invites submission and offers Copy as new and a red Delete notification in its header",
       "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-PLANTS-CYA-006-A",
-          "name": "The draft view invites submission, and its header offers Delete notification",
-          "coverage": "partial",
+          "name": "The draft view invites submission, and its header offers Copy as new and Delete notification",
+          "coverage": "full",
           "tests": [
             { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "a draft check answers ends with Continue and Save and return in one button group, with its warning Delete notification button in the header", "strength": "partial", "notes": "not probed red" },
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/controller.test.js", "test": "Should follow Continue on a draft with no buttons, its Delete sitting in the header", "strength": "partial", "notes": "not probed red" },
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/shared/save-actions.test.js", "test": "Should put the buttons it is given straight after the primary, inside the group, before Save and return to overview", "strength": "partial", "notes": "not probed red" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "keeps its Change links and ends with Continue and Save and return to overview", "strength": "partial", "notes": "not probed red" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "keeps its Change links and ends with Continue and Save and return to overview", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/view-model/view-header.test.js", "test": "Should offer Copy as new primary with no Amend beside it, and Delete notification", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "offers Copy as new then Delete notification in its header, with no Amend this notification", "strength": "full", "notes": "red probe: dropping the copy action from viewHeader fails it" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "offers Copy as new then a warning Delete notification in its header, with no Amend this notification", "strength": "partial", "notes": "not probed red" }
           ]
         },
         {
@@ -162,30 +165,30 @@
     },
     {
       "id": "REQ-PLANTS-CYA-008",
-      "name": "A submitted notification is read-only and offers Amend this notification and Delete notification in its header",
-      "coverage": "partial",
+      "name": "A submitted notification is read-only and offers Amend this notification, Copy as new and Delete notification in its header",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-PLANTS-CYA-008-A",
-          "name": "The submitted view is read-only and offers Amend this notification and Delete notification",
+          "name": "The submitted view is read-only and offers Amend this notification, Copy as new and Delete notification",
           "coverage": "full",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "declaration is required and submission produces a read-only notification and Submitted dashboard card", "strength": "partial", "notes": "assertReadOnly — Submitted header tag, zero Change, zero Continue; Edit details absence not asserted" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "offers Amend this notification and a warning Delete notification in its header, and no Delete notification at the foot", "strength": "partial", "notes": "not probed red" },
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "offers Amend this notification and Delete notification in its header, and Delete notification nowhere else", "strength": "partial", "notes": "not probed red" },
-            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/view-model/view-header.test.js", "test": "Should point Amend at the amend action and Delete notification at the delete page", "strength": "full", "notes": "red probe: pointing the Amend form action at the copy path fails it" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "offers Amend this notification, Copy as new and a warning Delete notification in its header, and no Delete notification at the foot", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "offers Amend this notification, Copy as new and Delete notification in its header, and Delete notification nowhere else", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/view-model/view-header.test.js", "test": "Should point Amend at the amend action, Copy as new at the copy action beside it, and Delete notification at the delete page", "strength": "full", "notes": "red probe: pointing the Amend form action at the copy path fails it" },
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/controller.test.js", "test": "Should render a submitted notification read-only and refuse a forged Continue", "strength": "full", "notes": "readOnly true; no card/row actions, so neither Change nor Edit details" },
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/controller.test.js", "test": "Should offer the delete path in the header when the notification is submitted", "strength": "partial", "notes": "the submitted header's Delete notification button is to the delete path; not probed red" },
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "posts Amend this notification from a form holding only the crumb, with Delete notification a link outside it", "strength": "partial", "notes": "not probed red" }
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "offers Amend this notification as a control to the amend address, Copy as new from a form holding only the crumb and the concurrency token, with Delete notification a link outside both", "strength": "partial", "notes": "not probed red" }
           ]
         },
         {
           "id": "SCN-PLANTS-CYA-008-C",
-          "name": "Amend this notification starts an amendment",
-          "coverage": "partial",
+          "name": "Amend this notification opens the amend confirmation page, and confirming there starts an amendment",
+          "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amendment review", "strength": "partial", "notes": "not probed red" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "Amend this notification starts the amendment", "strength": "partial", "notes": "not probed red" }
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amend confirmation page, and confirming there opens the amendment review", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "Amend this notification opens the amend confirmation page with the notification still Submitted, and confirming there shows it being amended", "strength": "full", "notes": "probed: inverting the production line this test proves made it fail; restoring made it pass again" }
           ]
         },
         {
@@ -199,10 +202,11 @@
         {
           "id": "SCN-PLANTS-CYA-008-D",
           "name": "The header actions work without JavaScript",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amendment when JavaScript is off", "strength": "partial", "notes": "not probed red" },
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Delete notification opens the delete page when JavaScript is off", "strength": "partial", "notes": "not probed red" }
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Amend this notification opens the amend confirmation page, and confirming there opens the amendment, when JavaScript is off", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Delete notification opens the delete page when JavaScript is off", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Copy as new opens a new draft overview when JavaScript is off", "strength": "full", "notes": "red probe: dropping the copy button's form attribute in the template fails it" }
           ]
         }
       ]
@@ -210,7 +214,7 @@
     {
       "id": "REQ-PLANTS-CYA-009",
       "name": "An amending notification offers cancel-amendment instead of delete",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-PLANTS-CYA-009-A",
@@ -225,10 +229,10 @@
         {
           "id": "SCN-PLANTS-CYA-009-B",
           "name": "Cancelling an amendment from check-your-answers restores the submitted answers",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "cancel amendment from CYA restores submitted answers and read-only CYA", "strength": "full", "notes": "success alert; P123 restored; DiscardMe99 gone; read-only after cancel — outcome also owned by lifecycle" },
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "confirmation restores the submitted snapshot and an accessible success view", "strength": "full", "notes": "lands on notification-view?cancelled=1; Submitted; P123; no Change links" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "cancel amendment from CYA restores submitted answers and read-only CYA", "strength": "partial", "notes": "no banner above the reference; P123 restored; DiscardMe99 gone; read-only after cancel — outcome also owned by lifecycle. Probed: the plants check-answers view has no successBanner slot to render, unlike the animals twin, so adding one and dropping it again left this test green throughout; the no-banner-above-heading claim stays unprobed" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "confirmation opens the notification view showing it Submitted with its submitted answer restored, no banner above the reference, and no accessibility violations", "strength": "partial", "notes": "lands on notification-view?cancelled=1; Submitted; P123; no Change links. Probed: the plants check-answers view has no successBanner slot to render, unlike the animals twin, so adding one and dropping it again left this test green throughout; the no-banner-above-heading claim stays unprobed" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "cancel amendment from dashboard restores submitted answers and read-only CYA", "strength": "partial", "notes": "same restore outcome started from dashboard Cancel amendment link rather than CYA" }
           ]
         }
@@ -551,12 +555,12 @@
         },
         {
           "id": "SCN-PLANTS-CYA-019-C",
-          "name": "The header offers only Delete notification",
-          "coverage": "partial",
+          "name": "The header offers Copy as new and Delete notification",
+          "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/view-model/view-header.test.js", "test": "Should offer Delete notification and no Amend", "strength": "partial", "notes": "not probed red" },
-            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "offers only Delete notification in its header, with no Copy as new and no Amend this notification", "strength": "partial", "notes": "not probed red" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "offers only a warning Delete notification in its header, with no Copy as new and no Amend this notification", "strength": "partial", "notes": "not probed red" }
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/view-model/view-header.test.js", "test": "Should offer Copy as new primary with no Amend beside it, and Delete notification", "strength": "partial", "notes": "not probed red" },
+            { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "offers Copy as new then Delete notification in its header, with no Amend this notification", "strength": "full", "notes": "red probe: dropping the copy action from viewHeader fails it" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "offers Copy as new then a warning Delete notification in its header, with no Amend this notification", "strength": "partial", "notes": "not probed red" }
           ]
         },
         {
@@ -567,6 +571,21 @@
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/controller.test.js", "test": "Should show a draft review as editable, headed by its reference with the Draft tag and no Amend", "strength": "partial", "notes": "not probed red" },
             { "type": "fit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "keeps its Change links on the cards and ends with Continue", "strength": "partial", "notes": "not probed red" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/plants/e2e/features/review.spec.ts", "test": "keeps its Change links and ends with Continue and Save and return to overview", "strength": "partial", "notes": "not probed red" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-PLANTS-CYA-020",
+      "name": "Copying a notification as new is refused if it has changed since check answers was shown",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-PLANTS-CYA-020-A",
+          "name": "A change made in another tab after check answers was shown sends a copy pressed there back to the page, copying nothing",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/notification-actions/controller.test.js", "test": "Should redirect to the source notification view with ?staleAction=1 on 409 STALE_CONCURRENCY_TOKEN from copy, registering no new notification", "strength": "partial", "notes": "asserts the ?staleAction=1 redirect and that nothing was registered; no plants test renders the updated-notification banner" }
           ]
         }
       ]

@@ -2,17 +2,17 @@
   "area": "layout-and-sign-in",
   "rows": [
     {
-      "title": "The performance suite's readiness probe follows the INS home's heading when the overall home lands",
-      "detail": "The performance suite's 'INS signed-in page' readiness probe matches the INS home's main heading exactly. It must change in the same increment that changes the home's heading to 'Import notification service', or every performance run's readiness fails after 300 seconds. That heading change belongs to the overall INS home, which waits until the front door dashboard's requirements firm up, so the probe waits with it.",
+      "title": "The performance suite's readiness probes follow the INS home's new heading",
+      "detail": "The performance suite checks the stack is ready by requesting the INS home as a signed-in trader and matching its main heading exactly. When the INS home's heading becomes 'Import notification service', the probe must change in the same increment, or every performance run fails readiness after 300 seconds. The address book probe keeps matching 'Address book', and the stack is ready only when one pass succeeds for all six probes.",
       "acceptanceCriteria": [
         "The 'INS signed-in page' readiness probe passes when the home answers 200 to a signed-in trader with the main heading 'Import notification service' (repo:perftests repo-perftests-p2-040; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-075, p3-076)",
-        "The 'address book read' readiness probe still passes when the front door's address book answers 200 with the heading 'Address book' (repo:perftests repo-perftests-p2-041)",
-        "The stack counts as functionally ready only when one pass succeeds for all six readiness probes, and readiness otherwise fails after 300 seconds naming the probes that failed (repo:perftests repo-perftests-p2-042)"
+        "The 'address book read' readiness probe still passes when the front door's address book answers 200 with the heading 'Address book' (repo:perftests repo-perftests-p2-041; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-075)",
+        "The stack counts as functionally ready only when one pass succeeds for all six readiness probes, and readiness otherwise fails after 300 seconds naming the probes that failed (repo:perftests repo-perftests-p2-042; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-076)"
       ],
       "requirements": ["req-1905"],
       "sources": [
-        { "source": "repo:perftests", "ref": "repo-perftests-p2-040, p2-041, p2-042 (src/k6/readiness.js)" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-075, p3-076" }
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-075, p3-076" },
+        { "source": "repo:perftests", "ref": "src/k6/readiness.js:94, :103 (repo-perftests-p2-040, p2-041, p2-042)" }
       ],
       "repos": ["insfrontend", "tests", "perftests"],
       "kind": "feat",
@@ -21,53 +21,10 @@
       "openQuestions": [
         "Blocked: the probe matches the INS home's heading exactly (c-146), so it changes only in the increment that changes that heading, and that increment is blocked until the front door dashboard's requirements firm up and are agreed (ruling:sam-2026-10-09-pm claim 52). Who: whoever owns the front door dashboard's requirements must firm them up and agree them with Sam."
       ],
-      "notes": "existingRow inc-128: req-1905 already sits in the overall INS home row, blocked, with req-1848's other performance-suite checks of the same heading. Its three readiness criteria are already in inc-128 word for word, so the combiner should merge this draft into inc-128 and keep one copy, not a second row. The probe lives in perftests src/k6/readiness.js, which no split-off theme touches, so this is not a splitOff entry; the heading it follows lives in the INS dashboard feature folder that the split-off type-question-and-templates theme owns, which is why that folder is shared, not touched, as inc-128's notes already say.",
+      "notes": "Already sits in inc-128, the overall INS home, with req-1848's other performance-suite checks of the same heading; keep it there so the probe and the heading land together and the performance suite is never broken on main. This draft adds nothing to that row's three readiness criteria: the combiner should merge it in, not keep a second row. The probe lives in perftests src/k6/readiness.js, which no split-off theme touches; the heading it follows lives in the INS dashboard feature folder, which the split-off type-question-and-templates theme owns, but that change belongs to inc-128's other requirements, which were in the row before the split.",
       "touches": ["perftests:src/k6/readiness.js"],
-      "shared": [
-        "insfrontend:src/server/app/features/dashboard/template.njk",
-        "insfrontend:src/server/app/features/dashboard/copy"
-      ],
+      "shared": ["insfrontend:src/server/app/features/dashboard/template.njk", "insfrontend:src/server/app/features/dashboard/copy"],
       "existingRow": "inc-128"
-    },
-    {
-      "title": "Germinal products pages carry the shared service chrome, scoped to the germinal set",
-      "detail": "Germinal products is its own set beside live animals, mounted at its own prefix in the animals frontend. Every germinal page carries the same chrome as a live animals page, and the set-scoped parts (the home link, the current navigation item and the error page chrome) resolve inside the germinal set. The set's root shows its own notification list, copied from the live animals list as it is today. The shared layout already resolves these per set by mount prefix, so this is the germinal set supplying its configuration, not a layout change.",
-      "acceptanceCriteria": [
-        "Every germinal products page shows the 'Import notification service' service navigation with the same items, in the same order, as a live animals page (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-009; repo:frontend repo-frontend-p2-009)",
-        "Every germinal products page shows the Alpha phase banner with its feedback link, and the footer, as live animals pages do (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006)",
-        "Every germinal products page's browser title reads '<page title> - Import notification service - GOV.UK', with 'Error: ' in front when the page shows validation errors (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006)",
-        "Germinal products journey pages show the same section captions, back links, error summary and banners as the live animals page each one is copied from (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-009, -p1-011)",
-        "On every germinal products page the service name and the Dashboard navigation item link to the germinal products set's own root at /germinal-products, and following either one shows the germinal products notification list (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-008; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-103, -p3-104; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-021, -p1-022; repo:frontend repo-frontend-p2-013, repo-frontend-p2-128)",
-        "Dashboard is the current navigation item at the germinal products set's root and on every page inside a germinal products notification (repo:frontend repo-frontend-p2-009; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-011)",
-        "Opening an address under /germinal-products that does not exist shows 'Page not found' in the germinal set's chrome, with the service name linking to /germinal-products (repo:frontend repo-frontend-p2-131, repo-frontend-p2-132; repo:plantsfrontend repo-plantsfrontend-p13-058)",
-        "Opening an address that falls under no set shows 'Page not found' with the service name linking to the service root (repo:frontend repo-frontend-p2-156; repo:plantsfrontend repo-plantsfrontend-p13-058)"
-      ],
-      "requirements": ["req-1907"],
-      "sources": [
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-006 to -p1-011" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-103, -p3-104" },
-        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-021, -p1-022, -p1-027" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p2-009, -p2-013, -p2-128, -p2-131, -p2-132, -p2-133, -p2-156" },
-        { "source": "repo:plantsfrontend", "ref": "repo-plantsfrontend-p13-058" }
-      ],
-      "repos": ["frontend", "tests"],
-      "kind": "feat",
-      "status": "todo",
-      "gate": null,
-      "openQuestions": [],
-      "notes": "existingRow inc-176: req-1907 already sits in the germinal set's first row, which combines five areas' drafts; these eight criteria are already in inc-176 as they stand, so the combiner should merge this draft into inc-176 and keep its id, theme germinal-products, repos, gate, dependsOn and externalDependsOn. c-314 overrules the morning ruling's redirect of a set root to another service's list (ruling-sam-2026-10-09-p1-034), so the root shows the germinal list itself, copied from the live animals list on main today (ruling:sam-2026-11-27 p1-021, p1-022); no criterion names the overruled claim. The shared layout under frontend src/server/app/shared already resolves chrome per set and is read, not changed; that folder is the split-off journey-foundation theme's, so if the plan finds it must change, that change belongs on that branch and this row consumes it. The germinal set's own folder and the tests repo's germinal specs fall in no split-off theme's touches, so req-1907 is not a splitOff entry.",
-      "touches": [
-        "frontend:src/server/app/sets/germinal-products",
-        "frontend:src/server/app/routes-germinal-products.js",
-        "tests:tests/animals/e2e/germinal-products",
-        "tests:page-objects/germinal-products"
-      ],
-      "shared": [
-        "frontend:src/server/app/shared",
-        "frontend:src/server/app/routes.js",
-        "frontend:src/server/router.js"
-      ],
-      "existingRow": "inc-176"
     }
   ],
   "unobservable": [],

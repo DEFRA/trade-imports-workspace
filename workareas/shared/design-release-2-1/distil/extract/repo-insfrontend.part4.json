@@ -1,6 +1,6 @@
 {
   "source": "repo:insfrontend",
-  "structure": "Part 4, Address book list. Read in full: features/address-book/list/page.js (1 line, maturity), list.controller.js (395 lines: the GET handler, tab and type-filter selection, page loading and clamping, table heads and rows for addresses and transporters, the failed-load view), list.njk (101 lines: success banner, h1, intro, Add a new address button, the Filter addresses details holding the search box, search button and Type select, the MOJ sub-navigation tabs, panel h2, results line, Clear search link, table and pagination), view-model/list.js (134 lines: query strings, name lines, results label, role and transporter-type label search, row mapping for both tables), address-book-tabs.js (43 lines: three tabs and their type filters), copy/copy.en.js and copy/copy.cy.js (only the list keys and notApplicable are claimed here; the rest belongs to other parts), services/address-book client.js, index.js, stub.js, address-types.js, typed-seed.js and services/address-book-request.js (what the list sends to and gets from the address-book API, the stub's seeds and matching), and the fit helpers address-book-list.js, address-book-list-text.js, seed-address.js and every test in list.fit.spec.js (45 tests in 13 describe blocks, counting each parameterised case once per loop). To read cells and paging exactly, shared/list-page.js, shared/paths.js, address-book/fields.js and address-book/address-countries.js were also read, and are cited only where a list claim rests on them. Covered: the list route and heading, intro, add button, success banner slot, filter disclosure, search box with label and hint, Type filter and its options per tab, Clear search, the three tabs and their headings, both tables' columns and how each cell reads, results line and empty state, page size, pagination and page clamping, the load-failure behaviour, the address types and roles and how they group, the list request the client sends, the stub's list behaviour and seeds, the Welsh twins of the list keys, and every fit test. Not covered here: the add, view, edit and delete pages and the transporter tab's own pages, and the shared recoverable-error copy (shared layout part).",
+  "structure": "Part 4, Address book list, read in full at 65ee37c (unchanged since 59fa027 in every file of this part): list/page.js (maturity), list/list.controller.js (the GET /address-book route: tab selection, Type filter, search term, country and role search mapping, paging with clamp, address and transporter table rows, load-failure view), list/list.njk (success banner, h1, intro, Add a new address button, Filter addresses disclosure with Search input, icon button and Type select, MOJ sub-navigation tabs, panel h2, results line, Clear search, table, pagination), view-model/list.js (query string, name lines, role and type labels, country labels, transporter rows), address-book-tabs.js (three tabs, role and type filters), copy/copy.en.js and copy/copy.cy.js (only the list keys, notApplicable, successBanner.title and the commercial fixed country claimed), services/address-book/client.js, index.js, stub.js, address-types.js, typed-seed.js, services/address-book-request.js, and the fit helpers address-book-list.js, address-book-list-text.js, seed-address.js with every one of the 51 tests in list.fit.spec.js. Covered: route, heading, intro, add button, tabs and what each lists, Type options per tab, search field, label, hint and button, Clear search, results line and empty line, 8-a-page pagination and page clamping, every column and cell, View links, load failure, the address types and roles, the list request's parameters and response, the stub's seeds, search and role rules, the Welsh twins, and each fit test. No sort control and no empty-state message exist; both are recorded as gaps. Earlier claims p4-001 to p4-134 are kept as they still say the same thing; p4-135 to p4-144 are new.",
   "claims": [
     {
       "id": "repo-insfrontend-p4-001",
@@ -1102,7 +1102,94 @@
       "ref": "src/server/app/features/address-book/fit/list.fit.spec.js",
       "quote": "",
       "confidence": "gap",
-      "note": "Walked all 45 tests in list.fit.spec.js; these behaviours in the controller and template have no list fit test. Other parts' fit specs may cover the success banner and View links."
+      "note": "Walked all 51 tests in list.fit.spec.js; these behaviours in the controller and template have no list fit test. Other parts fit specs may cover the success banner and View links."
+    },
+    {
+      "id": "repo-insfrontend-p4-135",
+      "statement": "When a page past the last is clamped, the log records the length of the search term rather than the term itself.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/list/list.controller.js:157-166",
+      "quote": "searchTermLength: searchTerm?.length ?? 0,",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p4-136",
+      "statement": "The address-book API's base URL comes from the tradeImportsAddressBookApi.baseUrl setting.",
+      "kind": "integration",
+      "ref": "src/server/app/services/address-book-request.js:10",
+      "quote": "const addressBookUrl = config.get('tradeImportsAddressBookApi.baseUrl')",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p4-137",
+      "statement": "In the stub, fetching one address by id finds it even when it has been deleted, and an unknown id is not found.",
+      "kind": "behaviour",
+      "ref": "src/server/app/services/address-book/stub.js:145-153",
+      "quote": "const address = addressesOf(organisationId).find(\n    (storedAddress) => storedAddress.id === addressId\n  )\n  if (!address) {\n    throw notFound()\n  }",
+      "confidence": "verbatim",
+      "note": "mechanism: the stub's single-address read over stored addresses; the view page that uses it is another part."
+    },
+    {
+      "id": "repo-insfrontend-p4-138",
+      "statement": "In the stub, updating an address that is unknown or deleted is refused as not found, and an update is checked against the same role rules as an add.",
+      "kind": "behaviour",
+      "ref": "src/server/app/services/address-book/stub.js:155-166",
+      "quote": "(storedAddress) => storedAddress.id === addressId && isLive(storedAddress)",
+      "confidence": "verbatim",
+      "note": "mechanism: the stub's update over stored addresses; the edit page is another part."
+    },
+    {
+      "id": "repo-insfrontend-p4-139",
+      "statement": "In the stub, deleting an address marks it deleted rather than removing it, and deleting an unknown id is refused as not found.",
+      "kind": "behaviour",
+      "ref": "src/server/app/services/address-book/stub.js:168-175",
+      "quote": "addresses[index] = { ...addresses[index], deleted: true }",
+      "confidence": "verbatim",
+      "note": "mechanism: the stub's soft delete; the delete page is another part."
+    },
+    {
+      "id": "repo-insfrontend-p4-140",
+      "statement": "Each stub seed address has the email stub-farm-{n}@example.com and the phone number 01234567890, with address line 2 and county blank.",
+      "kind": "data",
+      "ref": "src/server/app/services/address-book/stub.js:15-29",
+      "quote": "email: `stub-farm-${index}@example.com`,\n  phone: '01234567890',",
+      "confidence": "verbatim",
+      "note": "mechanism: stub test data."
+    },
+    {
+      "id": "repo-insfrontend-p4-141",
+      "statement": "The -roles-paged stub seed holds 10 'Stub Hill Pasture' addresses and 1 'Stub Brook Pasture' holding Place of origin only, and 2 'Stub Hill Yard' and 9 'Stub Brook Yard' addresses holding Place of origin and Consignor, in that order.",
+      "kind": "data",
+      "ref": "src/server/app/services/address-book/stub.js:37-47",
+      "quote": "{ namePrefix: 'Stub Hill Pasture', count: 10, details: originOnly },\n    { namePrefix: 'Stub Hill Yard', count: 2 },\n    { namePrefix: 'Stub Brook Yard', count: 9 },\n    { namePrefix: 'Stub Brook Pasture', count: 1, details: originOnly }",
+      "confidence": "verbatim",
+      "note": "mechanism: stub test data keyed on an organisation id suffix."
+    },
+    {
+      "id": "repo-insfrontend-p4-142",
+      "statement": "The list page is laid out in the wide 'display' content column rather than the narrower form column.",
+      "kind": "constraint",
+      "ref": "src/server/app/features/address-book/list/list.controller.js:134",
+      "quote": "contentColumnClass: kit.surfaceClass('display'),",
+      "confidence": "inferred",
+      "note": "Inferred from the surface name; shared/kit.js, which maps it to a column class, was not read."
+    },
+    {
+      "id": "repo-insfrontend-p4-143",
+      "statement": "The Name cell of a one-word name shows that word on a single line, and a blank name shows nothing.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/view-model/list.js:40-45",
+      "quote": "[firstWord].filter(Boolean)",
+      "confidence": "verbatim",
+      "note": "mechanism: splits a stored name into display lines."
+    },
+    {
+      "id": "repo-insfrontend-p4-144",
+      "statement": "Transporter tab rows use the same name split, View link and visually hidden name as the address rows, under the Transporter table's own column order.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/list/list.controller.js:90-101",
+      "quote": "{ html: linesHtml(transporter.nameLines) },\n    { html: linesHtml(transporter.postalLines, { lineEnding: ',' }) },\n    { text: transporter.approvalNumberText },\n    { text: transporter.typeLabel },",
+      "confidence": "verbatim"
     }
   ]
 }

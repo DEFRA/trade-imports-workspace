@@ -536,7 +536,9 @@ for any split theme ([`BUILD.md`](BUILD.md#building-one-theme)): `workarea` is `
 **Later rulings.** Re-distil the main workarea as usual. `tim distil coverage` counts every requirement a pointer
 holds as covered by the split backlog. `tim distil areas` leaves them out of every drafter's work, and the combiner
 carries `splitOff` over unchanged: the workflow compares every pointer before and after it. A new requirement whose
-code falls in the theme's touches gets no row in the main backlog; the combiner adds it to the pointer's `pickUp`.
+code falls in the theme's touches gets no row in the main backlog while the theme is open; the combiner adds it to the
+pointer's `pickUp`. Once the theme's branch has merged, close the pointer (below), and such a requirement gets a row in
+the main backlog instead.
 `tim distil coverage` names every requirement the theme holds that is still to build and has changed since the split,
 by fingerprint, and every one no longer to build. It names one now already in place, usually because the branch built
 and merged it, as `nowInPlace`; the report lists that with every other `exists` requirement, not as work for the
@@ -551,6 +553,26 @@ take that id out of the pointer's `requirements` and `fingerprints`; do the same
 like. Change nothing else in it. Never reset reconcile while the backlog has a pointer
 ([Reconciling again from nothing](#reconciling-again-from-nothing)): `tim distil reset` refuses, because a fresh backlog
 would lose the pointer and draft the theme's rows again.
+
+**When the branch has merged.** A merged theme takes no new work. As soon as the theme's branch merges, close its
+pointer, a dry run first:
+
+```bash
+tim backlog split <workarea> --close <theme id> --json           # what it lets go of
+tim backlog split <workarea> --close <theme id> --write --json   # close it
+```
+
+`--close` can be given more than once. It refuses a theme whose own backlog still has a `todo` row: build, defer or
+drop it first. It needs the workarea's `distil/requirements.json`. It sets `closed` on the pointer to the day's date,
+takes out `pickUp`, and takes out of `requirements` and `fingerprints` every requirement changed since the split or no
+longer to build. It lists each one it lets go of, and which are still to build.
+
+From then on, a new or changed requirement whose code falls in the closed theme's touches gets a row in the main
+backlog, in a theme in `themes` by the `sources.json` themes rule, never in the closed theme. That theme may touch the
+closed theme's code. So does each released requirement still to build, and each one the theme still holds whose
+fingerprint changes at a later re-distil: `tim distil coverage` lists it as `released`, and `tim distil areas` puts it
+back in `toBuild`. The combiner carries a closed pointer over exactly as it is, and the report never lists it under
+"For the split branches".
 
 ## 9. Moving rows out of a split theme to a second machine
 

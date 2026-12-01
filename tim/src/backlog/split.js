@@ -1,6 +1,6 @@
 import { posix } from 'node:path'
 import { TimError } from '../errors.js'
-import { pointerOf, splitOffOf } from './split-off.js'
+import { pointerOf, pointersAfterSplit, splitOffOf } from './split-off.js'
 import {
   THEMES_FOLDER,
   UNBUILT_STATUSES,
@@ -607,7 +607,7 @@ export const planSplitOff = ({
   const remaining = {
     ...envelope,
     themes: backlog.themes.filter((theme) => !moving.has(theme.id)),
-    splitOff: [...splitOffOf(backlog), ...pointers],
+    splitOff: pointersAfterSplit(splitOffOf(backlog), pointers),
     increments: left.map((row) => rewiredRowOf({ row, isMoved, targetOf }))
   }
   const plannedSplits = new Map(

@@ -1,6 +1,6 @@
 {
   "source": "repo:referencedata",
-  "structure": "Part 1, countries and ports of entry. Read in full: CountriesController, Country, SubDivision (countries package); PortsOfEntryController, PortOfEntry, PortType, PortListOrder (portsofentry package); MdmService and MdmClient (claimed only for getCountries, getPortsOfEntry, the /mdm/geo/countries and /mdm/trade/bcp/poes calls and the shared body and trace-id handling those two use); the MDM models MdmCountry, MdmSubDivision, MdmBlock, MdmCodedValue, MdmPortOfEntry, MdmPortsResponse; CacheConfig; the unit tests CountriesControllerTest, CountryTest, PortsOfEntryControllerTest, PortOfEntryTest, PortTypeTest and the countries and ports tests of MdmServiceTest; the integration tests CountriesControllerIT, CountriesControllerCacheExpiryIT, PortsOfEntryControllerIT; and the MDM fixtures mdm-countries-response.json and mdm-poe-response.json. Covered: GET /countries (optional blocks parameter, code, name and subDivisions fields, GB removed, block filtering, A to Z by name, empty list when MDM has none), GET /ports-of-entry (no parameters, code, name and type fields, the three port types from MDM traffic, airports then seaports then rail then unknown, each A to Z ignoring case and spacing, then by code), the MDM_COUNTRIES_CACHE and MDM_POE_CACHE caches (60-minute default expiry, 20 entries, empty results not cached, countries cached per blocks value), the two MDM calls with the GBNAG system and subscription-key header, the MDM-unavailable failures for a missing body or result, and every test in the nine test files that proves countries or ports behaviour. Gaps recorded for what the slice is silent on: a single country or port by code, filtering ports by type or by what a port is designated for, and subdivision order.",
+  "structure": "Part 1 of 3, countries and ports of entry, in repos/trade-imports-reference-data at 3eb80a0. Read in full: the countries package (CountriesController, Country, SubDivision), the portsofentry package (PortsOfEntryController, PortOfEntry, PortType, PortListOrder), the shared client classes MdmService and MdmClient (claiming only the countries and ports calls and the shared body, connection-failure and trace-id handling they use), the MDM models MdmCountry, MdmSubDivision, MdmBlock, MdmCodedValue, MdmPortOfEntry and MdmPortsResponse, and CacheConfig. Tests read in full: CountriesControllerTest (5 tests), CountryTest (1), PortsOfEntryControllerTest (1), PortOfEntryTest (2), PortTypeTest (3), the countries and ports tests of MdmServiceTest (10 of its 27; the 17 product, commodity and species tests are part 2's), CacheConfigTest (4), CountriesControllerIT (6), CountriesControllerCacheExpiryIT (1) and PortsOfEntryControllerIT (7), with the fixtures mdm-countries-response.json (4 MDM countries) and mdm-poe-response.json (14 MDM ports). Covered: GET /countries (blocks parameter, code/name/subDivisions, GB left out, block filter, A to Z by name, empty list), GET /ports-of-entry (no parameters, code/name/type, port type from MDM traffic, airports then seaports then rail then unknown, each A to Z ignoring case and spacing, then by code), the two MDM calls (/mdm/geo/countries, /mdm/trade/bcp/poes) with system GBNAG and the subscription key header, MDM-unavailable failures for a missing body or result, the two caches (names, 60-minute default expiry, 20 entries, empty results not cached, countries per blocks value), what the fixtures show of MDM data, and three gaps: no single-item lookup, no port filter by type or designation, no subdivision order. All 73 earlier claims were checked against the code today and kept unchanged; claims 074 to 078 are new.",
   "claims": [
     {
       "id": "repo-referencedata-p1-001",
@@ -603,6 +603,51 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked in Country.mapSubDivisions and the controller sort: only countries are sorted. No test fixes a subdivision order."
+    },
+    {
+      "id": "repo-referencedata-p1-074",
+      "statement": "Proven (CacheConfigTest): the service registers the MDM_COUNTRIES_CACHE and MDM_POE_CACHE caches beside its identity token cache, and counts each cache's hits and misses tagged with the cache's name.",
+      "kind": "non-functional",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/configuration/CacheConfigTest.java:38-67",
+      "quote": "void cacheManager_shouldCountHitsAndMissesTaggedWithTheCacheName_whenAnMdmCacheIsRead(String name)",
+      "confidence": "verbatim",
+      "note": "Cache metrics are outside the source's scope; recorded because the test sits in this slice. CacheConfigTest also proves the identity token cache holds 5 entries for 30 minutes, which is auth plumbing, not a reference list."
+    },
+    {
+      "id": "repo-referencedata-p1-075",
+      "statement": "The ports of entry are held in the cache as one list with no key, because the ports call takes no arguments, so every caller shares the one cached list until it expires.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/client/MdmService.java:28-29",
+      "quote": "@Cacheable(value = CacheConfig.MDM_POE_CACHE, unless = \"#result == null || #result.isEmpty()\")\n  public List<MdmPortOfEntry> getPortsOfEntry() {",
+      "confidence": "inferred",
+      "note": "mechanism: inferred from Spring's default key for a method with no parameters. The cache holds MDM's ports before mapping and ordering, which run on every request."
+    },
+    {
+      "id": "repo-referencedata-p1-076",
+      "statement": "The countries fixture shows MDM listing overseas territories as subdivisions of their country: France carries Martinique (FR-MQ) and Guadeloupe (FR-GP), Spain carries the Canary Islands (ES-CN), and the United Kingdom carries Northern Ireland (GB-NIR).",
+      "kind": "data",
+      "ref": "src/test/resources/integration/mdm-countries-response.json:11-20,48-53,67-72",
+      "quote": "\"code\": { \"value\": \"FR-MQ\" },\n        \"name\": \"Martinique\"",
+      "confidence": "verbatim",
+      "note": "Fixture data, written for the tests: evidence of the shape MDM is expected to send, not of MDM's real content. Every fixture country has system gbnag and one block, GBNAG_SPS_EX with includeCountry true."
+    },
+    {
+      "id": "repo-referencedata-p1-077",
+      "statement": "The ports fixture shows MDM port codes as GB followed by a three-letter code, usually with a space (\"GB TIL\") and sometimes without (\"GBSHS\"), and port names in mixed case, some in capitals (\"TILBURY\").",
+      "kind": "data",
+      "ref": "src/test/resources/integration/mdm-poe-response.json:3-16",
+      "quote": "{ \"id\": \"1\", \"code\": \"GB TIL\", \"name\": \"TILBURY\", \"traffic\": \"Port\" },",
+      "confidence": "verbatim",
+      "note": "Fixture data, written for the tests: evidence of the shape the service is built to handle, not of MDM's real content."
+    },
+    {
+      "id": "repo-referencedata-p1-078",
+      "statement": "No test proves that the ports cache expires: cache expiry is proven for the countries cache only.",
+      "kind": "non-functional",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/integration/CountriesControllerCacheExpiryIT.java; src/test/java/uk/gov/defra/trade/imports/integration/PortsOfEntryControllerIT.java",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in both integration tests: CountriesControllerCacheExpiryIT clears and checks MDM_COUNTRIES_CACHE only, and PortsOfEntryControllerIT runs with the default 60-minute expiry. Both caches share the same expiry setting in CacheConfig."
     }
   ]
 }

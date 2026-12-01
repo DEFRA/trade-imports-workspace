@@ -1,6 +1,6 @@
 {
   "source": "repo:addressbook",
-  "structure": "Part 2 read, in full: address/AddressController.java (410 lines: list, create, get, update and delete handlers with their springdoc annotations; only create, get, update and delete are claimed here) and address/AddressService.java (197 lines: list, create with expiry stamping, get, update, soft delete; list left to part 3); the problem+json layer in exceptions/ (Problem, ValidationProblem, BadRequestException, NotFoundException, GlobalExceptionHandler, 277 lines together); the tests AddressServiceTest (616 lines, its create, get, update and delete tests claimed, its list tests left to part 3), GlobalExceptionHandlerTest (312 lines), IntegrationBase (459 lines, the shared IT helpers, including the bad-request matcher), AddressCrudIT (286 lines), AddressGetIT (64), AddressUpdateIT (232), AddressDeleteIT (142) and AddressTimingIT (61); docs/openapi/addresses.yml for POST /organisation/{orgId}/addresses and GET, PUT and DELETE /organisation/{orgId}/addresses/{address-id} with the ValidationProblem, Problem, AddressRequest and AddressResponse components; and README.md sections 'API overview', 'Soft delete (tombstones)' and 'Design notes'. It covers the four single-address operations (method, path, body, status and response), soft delete and tombstones, what a 404 means, the 409 conflict and optimistic locking, every problem+json shape (validation-error, bad-request, not-found, conflict, internal-error) with type, title and detail strings, the traceId extension and the absence of instance, validation logging by field name only, createdAt and modifiedAt on create, update and delete, the non-prod expiry stamp on create, and the change counters and per-operation timers. Field-level rules and messages of AddressRequest (part 1), the list endpoint, paging, search and organisation scoping (part 3) and transporters (part 4) are left to other parts; where a create or replace test proves a field rule, only its API outcome (400 validation problem, nothing saved or stored row untouched) is claimed here.",
+  "structure": "Part 2, the four single-address operations and the error shapes, read on main at e8a4bbc. Read in full: address/AddressController.java (410 lines; the create, get, update and delete handlers and their springdoc @ApiResponse annotations, the list handler left to part 3), address/AddressService.java (197 lines; create with its expiry stamp, get, update and soft delete, the list path left to part 3), the exceptions package's Problem, ValidationProblem, BadRequestException, NotFoundException and GlobalExceptionHandler (the six problem+json handlers: validation-error, malformed parameter, malformed body, conflict, bad request, not found, internal error), and the tests AddressServiceTest (create, get, update and delete tests; its list tests are part 3's), GlobalExceptionHandlerTest (15 tests), IntegrationBase (the shared IT helpers, incl. badRequestProblemWithNoErrors), AddressCrudIT (18 tests), AddressGetIT (3), AddressUpdateIT (10), AddressDeleteIT (7) and AddressTimingIT (1). From docs/openapi/addresses.yml: post on /organisation/{orgId}/addresses (lines 558-615), get, put and delete on /organisation/{orgId}/addresses/{address-id} (164-313), the ValidationProblem, Problem, AddressRequest, AddressRole and AddressResponse components (763-950) and the security scheme (1019-1024). From README.md: 'API overview' (route table and wire conventions), 'Soft delete (tombstones)' and 'Design notes'. Covered: each operation's method, path, body, success status and body; the Location header; ownership stamping; soft delete, tombstones and idempotent repeat delete; what a 404 means; replace semantics, version-checked saves and the 409; expiry stamping on create; every problem shape with its type, title and detail verbatim; trace ids; logging of refusals and of each operation; change counters and timers. AddressTimingIT proves only timers, not timestamps, so that expectation is a gap. AddressCrudIT and AddressUpdateIT also drive field and role rules that part 1 owns; their API outcomes are claimed here with the rules left to part 1.",
   "claims": [
     {
       "id": "repo-addressbook-p2-001",
@@ -22,7 +22,7 @@
       "id": "repo-addressbook-p2-003",
       "statement": "A successful create carries a Location header holding the absolute URI of the new address: the request URI with the new address id appended.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressController.java:241-246; docs/openapi/addresses.yml:583-588",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressController.java:241-246; docs/openapi/addresses.yml:583-588; src/test/.../integration/AddressCrudIT.java:32-36",
       "quote": "ServletUriComponentsBuilder.fromCurrentRequest() .path(\"/{address-id}\") .buildAndExpand(created.getId()) ... Location: description: Absolute URI of the created address",
       "confidence": "verbatim"
     },
@@ -46,7 +46,7 @@
       "id": "repo-addressbook-p2-006",
       "statement": "A new address is saved with status ACTIVE, so the create response shows deleted: false.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:114; src/test/.../address/AddressServiceTest.java:80-98 create_setsTheGivenOrganisationIdAndActiveStatus; src/test/.../integration/AddressCrudIT.java:45",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:114; src/test/.../address/AddressServiceTest.java:80-98 create_setsTheGivenOrganisationIdAndActiveStatus; src/test/.../integration/AddressCrudIT.java:45,54",
       "quote": "address.setStatus(AddressStatus.ACTIVE);",
       "confidence": "verbatim"
     },
@@ -64,7 +64,8 @@
       "kind": "rule",
       "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:214-236 post_shouldIgnoreEchoedReadOnlyAndUnknownFields",
       "quote": ".with(\"id\", \"echoed-read-only-id\") .with(\"createdAt\", \"2020-01-01T00:00:00Z\") .with(\"deleted\", true) .with(\"somethingUnknown\", \"ignored\"); ... .andExpect(jsonPath(\"$.id\").value(not(\"echoed-read-only-id\"))) .andExpect(jsonPath(\"$.deleted\").value(false))",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "Unknown fields in general are ignored, but a field named type or role is refused (see repo-addressbook-p2-078)."
     },
     {
       "id": "repo-addressbook-p2-009",
@@ -88,7 +89,7 @@
       "id": "repo-addressbook-p2-011",
       "statement": "A create sets no expiry when no TTL is configured, and never in prod even when a TTL is configured.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:124-127; src/test/.../address/AddressServiceTest.java:157-176",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:124-127; src/test/.../address/AddressServiceTest.java:157-176 create_withNoTtlDaysConfiguredLeavesExpireAtUnset, create_inProdNeverSetsExpireAtEvenWithTtlDaysConfigured",
       "quote": "if (days == null || ttlConfig.isProd()) { return; }",
       "confidence": "verbatim"
     },
@@ -137,7 +138,7 @@
       "id": "repo-addressbook-p2-017",
       "statement": "One address is fetched with GET /organisation/{orgId}/addresses/{address-id}, which answers 200 with the address as an AddressResponse.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressController.java:261-297; docs/openapi/addresses.yml:164-192",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressController.java:261-297; docs/openapi/addresses.yml:164-192; src/test/.../address/AddressServiceTest.java:178-187 get_returnsTheAddressForTheOwningOrganisation",
       "quote": "operationId: get-address summary: Fetch one address, including tombstones ... '200': description: The address (deleted false or true)",
       "confidence": "verbatim"
     },
@@ -169,7 +170,7 @@
       "id": "repo-addressbook-p2-021",
       "statement": "A soft-deleted address (a tombstone) is still returned by GET with 200 and deleted: true.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressController.java:250-254; src/test/.../integration/AddressGetIT.java:44-52 get_shouldReturn200WithDeletedTrue_whenAddressIsTombstoned; AddressServiceTest.java:199-209",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressController.java:250-254; src/test/.../integration/AddressGetIT.java:44-52 get_shouldReturn200WithDeletedTrue_whenAddressIsTombstoned; AddressServiceTest.java:199-209 get_ofADeletedAddressReturnsItWithStatusDeleted",
       "quote": "A DELETED address is returned with 200 and {@code deleted: true} so the caller can detect a deletion",
       "confidence": "verbatim"
     },
@@ -265,7 +266,7 @@
       "id": "repo-addressbook-p2-033",
       "statement": "A replace of a soft-deleted address (a tombstone) answers 404 with the not-found problem and no errors map, and changes nothing.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:158-162; AddressController.java:301-303; src/test/.../integration/AddressUpdateIT.java:178-188 put_shouldReturn404_whenTargetIsTombstone; AddressServiceTest.java:296-306",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:158-162; AddressController.java:301-303; src/test/.../integration/AddressUpdateIT.java:178-188 put_shouldReturn404_whenTargetIsTombstone; AddressServiceTest.java:296-306 update_ofADeletedAddressThrowsNotFound",
       "quote": "An unknown id, an id outside the caller's organisation, or a soft-deleted tombstone all yield a 404 — tombstones are outside the caller's live set and existence is never leaked.",
       "confidence": "verbatim"
     },
@@ -323,7 +324,7 @@
       "id": "repo-addressbook-p2-040",
       "statement": "A delete keeps the address: its status flips to DELETED, modifiedAt moves later and createdAt is unchanged.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:172-196; src/test/.../integration/AddressDeleteIT.java:26-43 delete_shouldReturn204AndTombstoneRow_whenAddressIsLive; AddressServiceTest.java:366-379",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:172-196; src/test/.../integration/AddressDeleteIT.java:26-43 delete_shouldReturn204AndTombstoneRow_whenAddressIsLive; AddressServiceTest.java:366-379 delete_flipsAnActiveAddressToADeletedTombstone",
       "quote": "The document is not removed: {@code status} flips to {@code DELETED} and {@code modifiedAt} is bumped, and the tombstone stays fetchable by id so a deletion is detectable.",
       "confidence": "verbatim"
     },
@@ -339,7 +340,7 @@
       "id": "repo-addressbook-p2-042",
       "statement": "Deleting an already-deleted address is idempotent: it answers 204 and changes nothing, not even modifiedAt.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:187-190; src/test/.../integration/AddressDeleteIT.java:64-86 delete_shouldBeIdempotent204WithNoSecondSave_whenAlreadyDeleted; AddressServiceTest.java:381-392",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressService.java:187-190; src/test/.../integration/AddressDeleteIT.java:64-86 delete_shouldBeIdempotent204WithNoSecondSave_whenAlreadyDeleted; AddressServiceTest.java:381-392 delete_isIdempotentForAnAlreadyDeletedTombstone",
       "quote": "Idempotent — deleting an already-DELETED address is a 204 with no state change.",
       "confidence": "verbatim"
     },
@@ -347,7 +348,7 @@
       "id": "repo-addressbook-p2-043",
       "statement": "A delete of an unknown address id answers 404 with the not-found problem.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressDeleteIT.java:88-95 delete_shouldReturn404NotFoundProblem_whenIdIsUnknown",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressDeleteIT.java:88-95 delete_shouldReturn404NotFoundProblem_whenIdIsUnknown; AddressServiceTest.java:415-423 delete_ofAnUnknownOrAnotherOrganisationsIdThrowsNotFound",
       "quote": ".andExpect(status().isNotFound()) .andExpect(header().string(\"Content-Type\", MediaType.APPLICATION_PROBLEM_JSON_VALUE)) .andExpect(jsonPath(\"$.type\").value(\"https://api.cdp.defra.cloud/problems/not-found\")) .andExpect(jsonPath(\"$.status\").value(404));",
       "confidence": "verbatim"
     },
@@ -422,7 +423,7 @@
       "id": "repo-addressbook-p2-052",
       "statement": "Every error response is RFC 9457 problem details with Content-Type application/problem+json.",
       "kind": "data",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:20-23,155-160; GlobalExceptionHandlerTest.java:54-55",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:20-22,157-161; GlobalExceptionHandlerTest.java:54-55",
       "quote": "Global exception handler producing RFC 9457 {@code application/problem+json} responses, CDP problem-family type URIs and a camelCase {@code traceId} extension.",
       "confidence": "verbatim"
     },
@@ -454,7 +455,7 @@
       "id": "repo-addressbook-p2-056",
       "statement": "A problem body carries the request's trace id as traceId when one is set, and leaves traceId out when none is.",
       "kind": "data",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:36,42; GlobalExceptionHandlerTest.java:63,101,140,204-211 handleNotFoundException_shouldOmitTraceIdWhenAbsentFromMdc",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:35,42; GlobalExceptionHandlerTest.java:63,101,140,169,186,204-211 handleNotFoundException_shouldOmitTraceIdWhenAbsentFromMdc",
       "quote": "private static final String MDC_TRACE_ID = \"trace.id\"; ... assertThat(response.getBody().traceId()).isNull();",
       "confidence": "verbatim"
     },
@@ -462,7 +463,7 @@
       "id": "repo-addressbook-p2-057",
       "statement": "A field-validation failure answers 400 with type https://api.cdp.defra.cloud/problems/validation-error, title \"Validation Error\" and detail \"Validation failed for one or more fields\".",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:38-61; GlobalExceptionHandlerTest.java:43-69; AddressCrudIT.java:169-184",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:38-60; GlobalExceptionHandlerTest.java:43-69 handleValidationException_shouldReturn400WithAnErrorsMapKeyedByFieldAndTraceId; AddressCrudIT.java:169-184",
       "quote": "PROBLEM_BASE + \"validation-error\", \"Validation Error\", HttpStatus.BAD_REQUEST.value(), \"Validation failed for one or more fields\",",
       "confidence": "verbatim"
     },
@@ -470,7 +471,7 @@
       "id": "repo-addressbook-p2-058",
       "statement": "The validation problem's errors map is keyed by the rejected field's camelCase name, such as addressLine1, never a snake_case name such as address_line_1.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:24-26; AddressCrudIT.java:179-181",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:24-26; AddressCrudIT.java:169-184 post_shouldReturn400ValidationProblemKeyedByCamelCaseFieldNames",
       "quote": ".andExpect(jsonPath(\"$.errors.addressLine1\").exists()) .andExpect(jsonPath(\"$.errors.email\").exists()) .andExpect(jsonPath(\"$.errors.address_line_1\").doesNotExist());",
       "confidence": "verbatim"
     },
@@ -486,7 +487,7 @@
       "id": "repo-addressbook-p2-060",
       "statement": "Every 400 other than a field-validation failure is the bad-request problem: type https://api.cdp.defra.cloud/problems/bad-request, title \"Bad Request\", status 400, and no errors key.",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:24-26,63-112; IntegrationBase.java:381-389; GlobalExceptionHandlerTest.java:83-122",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:24-26,62-122; IntegrationBase.java:381-389 badRequestProblemWithNoErrors; GlobalExceptionHandlerTest.java:83-122",
       "quote": "A field-validation failure ({@link MethodArgumentNotValidException}) carries an {@code errors} map keyed by the rejected field's Java name, such as {@code addressLine1}. Every other 400 carries no {@code errors} key.",
       "confidence": "verbatim"
     },
@@ -494,7 +495,7 @@
       "id": "repo-addressbook-p2-061",
       "statement": "A malformed JSON body on create, or an empty body on replace, answers 400 with the bad-request problem, detail \"Malformed JSON request body\", and saves nothing.",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:80-93; AddressCrudIT.java:186-198 post_shouldReturn400BadRequestProblem_whenJsonBodyIsMalformed, put_shouldReturn400BadRequestProblem_whenJsonBodyIsEmpty; GlobalExceptionHandlerTest.java:172-187",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:81-95; AddressCrudIT.java:186-198 post_shouldReturn400BadRequestProblem_whenJsonBodyIsMalformed, put_shouldReturn400BadRequestProblem_whenJsonBodyIsEmpty; GlobalExceptionHandlerTest.java:172-187 handleMessageNotReadable_shouldReturn400BadRequestProblem",
       "quote": "\"Malformed JSON request body\",",
       "confidence": "verbatim"
     },
@@ -502,7 +503,7 @@
       "id": "repo-addressbook-p2-062",
       "statement": "A query or path parameter that cannot be read as its type answers 400 with the bad-request problem and detail \"Invalid value for parameter '<name>'\" naming the parameter.",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:63-78; GlobalExceptionHandlerTest.java:157-170",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:62-79; GlobalExceptionHandlerTest.java:157-170 handleTypeMismatch_shouldReturn400BadRequestProblemNamingTheParameter",
       "quote": "\"Invalid value for parameter '\" + ex.getName() + \"'\",",
       "confidence": "verbatim"
     },
@@ -510,7 +511,7 @@
       "id": "repo-addressbook-p2-063",
       "statement": "A service-level bad request answers 400 with the bad-request problem whose detail is the refusal's own message.",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:111-119; BadRequestException.java:3; GlobalExceptionHandlerTest.java:83-102",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:113-122; BadRequestException.java:3; GlobalExceptionHandlerTest.java:83-102 handleBadRequestException_shouldReturnDistinct400ShapeWithNoErrorsMap",
       "quote": "problem(HttpStatus.BAD_REQUEST, \"bad-request\", \"Bad Request\", ex.getMessage(), traceId));",
       "confidence": "verbatim"
     },
@@ -534,7 +535,7 @@
       "id": "repo-addressbook-p2-066",
       "statement": "A not-found answers 404 with type https://api.cdp.defra.cloud/problems/not-found, title \"Resource Not Found\" and, for an address, detail \"Address not found\".",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:121-130; NotFoundException.java:25-29; GlobalExceptionHandlerTest.java:124-141",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:124-134; NotFoundException.java:24-28; GlobalExceptionHandlerTest.java:124-141 handleNotFoundException_shouldReturn404ProblemJsonWithTraceId",
       "quote": "problem( HttpStatus.NOT_FOUND, \"not-found\", \"Resource Not Found\", ex.detail(), traceId)); ... return new NotFoundException( \"Address not found\",",
       "confidence": "verbatim"
     },
@@ -550,7 +551,7 @@
       "id": "repo-addressbook-p2-068",
       "statement": "The caller sees only the not-found detail; the log names the case and its ids: an unknown address is logged with the address id and organisation id, and an organisation mismatch with both organisation ids, at warn.",
       "kind": "non-functional",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/NotFoundException.java:3-7,54-60; GlobalExceptionHandler.java:125; GlobalExceptionHandlerTest.java:213-245",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/NotFoundException.java:3-7,51-59; GlobalExceptionHandler.java:128; GlobalExceptionHandlerTest.java:213-245",
       "quote": "The caller sees only {@link #detail()}; the message names the case and its ids. ... \"Organisation mismatch: path orgId \" + orgId + \" is not the caller's organisation \" + organisationId",
       "confidence": "verbatim"
     },
@@ -558,7 +559,7 @@
       "id": "repo-addressbook-p2-069",
       "statement": "A concurrent update conflict answers 409 with type https://api.cdp.defra.cloud/problems/conflict, title \"Conflict\" and detail \"The resource was modified by another request\".",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:95-109; GlobalExceptionHandlerTest.java:189-202; AddressUpdateIT.java:206-218",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:97-111; GlobalExceptionHandlerTest.java:189-202 handleOptimisticLocking_shouldReturn409ConflictProblem; AddressUpdateIT.java:206-218",
       "quote": "HttpStatus.CONFLICT, \"conflict\", \"Conflict\", \"The resource was modified by another request\",",
       "confidence": "verbatim"
     },
@@ -566,7 +567,7 @@
       "id": "repo-addressbook-p2-070",
       "statement": "An unexpected error answers 500 with type https://api.cdp.defra.cloud/problems/internal-error, title \"Internal Server Error\" and detail \"An unexpected error occurred. Please try again later.\", and is logged at error with the exception.",
       "kind": "copy",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:132-146; GlobalExceptionHandlerTest.java:143-155",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:136-150; GlobalExceptionHandlerTest.java:143-155 handleException_shouldReturn500InternalErrorProblem",
       "quote": "\"internal-error\", \"Internal Server Error\", \"An unexpected error occurred. Please try again later.\",",
       "confidence": "verbatim"
     },
@@ -582,7 +583,7 @@
       "id": "repo-addressbook-p2-072",
       "statement": "Every other refusal (malformed parameter, malformed body, bad request, not found, conflict) is logged at warn with the trace id, the reason and the exception.",
       "kind": "non-functional",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:68,84,99,115,125",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java:69,85,101,117,128",
       "quote": "log.warn(\"Malformed parameter (trace: {}): {}\", traceId, ex.getMessage(), ex); ... log.warn(\"Optimistic locking failure (trace: {}): {}\", traceId, ex.getMessage(), ex);",
       "confidence": "verbatim"
     },
@@ -627,6 +628,84 @@
       "quote": "",
       "confidence": "gap",
       "note": "AddressServiceTest proves the service keeps id, organisationId, status and createdAt on replace from a request that cannot carry them; no IT sends them in a PUT body."
+    },
+    {
+      "id": "repo-addressbook-p2-078",
+      "statement": "A create body carrying a field named type or a field named role is refused with 400 and the validation-error problem, with an error under each of those field names, and nothing is saved; this differs from other unknown fields, which are ignored.",
+      "kind": "rule",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:200-212 post_shouldRejectStrayTypeOrRoleFieldsWithPerFieldErrors",
+      "quote": "RequestBody body = addressBody().with(\"type\", \"IMPORTER\").with(\"role\", \"consignor\"); ... .andExpect(jsonPath(\"$.errors.type\").exists()) .andExpect(jsonPath(\"$.errors.role\").exists());",
+      "confidence": "verbatim",
+      "note": "The messages for these two fields are part 1's to claim. Recorded beside repo-addressbook-p2-008 so the reconciler sees both: unknown fields are ignored except type and role."
+    },
+    {
+      "id": "repo-addressbook-p2-079",
+      "statement": "A create stores and reads back the roles in the order sent, with a repeated role collapsed to its first occurrence, and the response carries no addressType.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:70-95 post_shouldStoreAndReadBackTheRolesInOrderWithRepeatsCollapsed",
+      "quote": ".with(\"roles\", List.of(\"IMPORTER\", \"PLACE_OF_DESTINATION\", \"IMPORTER\", \"CONSIGNEE\")); ... .andExpect( jsonPath(\"$.roles\", contains(\"IMPORTER\", \"PLACE_OF_DESTINATION\", \"CONSIGNEE\"))) .andExpect(jsonPath(\"$.addressType\").doesNotExist());",
+      "confidence": "verbatim",
+      "note": "The collapse rule is part 1's; this claim is what the create and a later GET return end to end."
+    },
+    {
+      "id": "repo-addressbook-p2-080",
+      "statement": "A create whose roles are missing, empty, hold an unknown role or mix two groups answers 400 with the validation-error problem keyed by roles, and nothing is saved.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:112-147 post_shouldReturn400KeyedByRolesAndSaveNothing_whenRolesAreMissing, _whenRolesAreEmpty, _whenARoleIsUnknown, _whenTheRolesComeFromTwoGroups",
+      "quote": "\"Select what this address can be used for\" ... \"Select valid roles\" ... \"An address can only have roles from one group\" ... .andExpect(jsonPath(\"$.errors.roles\", contains(message))); assertThat(activeAddressesFor(ORGANISATION_ID)).isEmpty();",
+      "confidence": "verbatim",
+      "note": "The role rules and messages are part 1's; this claim is the create endpoint's outcome."
+    },
+    {
+      "id": "repo-addressbook-p2-081",
+      "statement": "A replace whose roles are missing, hold an unknown role or mix two groups answers 400 with the validation-error problem keyed by roles, and the stored roles, optional lines and country stay as they were.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressUpdateIT.java:90-129 put_shouldReturn400KeyedByRolesAndKeepStoredValues_whenBodyOmitsRoles, _whenARoleIsUnknown, _whenTheRolesComeFromTwoGroups",
+      "quote": "jsonPath(\"$.errors.roles[0]\").value(\"Select what this address can be used for\")); assertStoredValuesAreStillTheSeededOnes(saved);",
+      "confidence": "verbatim",
+      "note": "The role rules and messages are part 1's; this claim is the replace endpoint's outcome."
+    },
+    {
+      "id": "repo-addressbook-p2-082",
+      "statement": "An address outside the UK is saved whatever its roles: a create in FR succeeds with every set of roles one address can hold together, and a replace into IE succeeds with each single role.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:149-167 post_shouldSaveAnAddressOutsideTheUk_whateverItsRoles; AddressUpdateIT.java:131-148 put_shouldSaveAnAddressOutsideTheUk_whateverItsRole",
+      "quote": "postAddress(addressBody().with(\"countryCode\", \"FR\").with(\"roles\", roles)) .andExpect(status().isCreated()) ... RequestBody body = addressBody().with(\"countryCode\", \"IE\").with(\"roles\", List.of(role.name())); putAddress(saved.getId(), body) .andExpect(status().isOk())",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-addressbook-p2-083",
+      "statement": "A create accepts a non-UK country code as given and a free-text phone such as 'ring the office', and returns both as sent.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:238-258 post_shouldAcceptCountryCodeAsGivenAndFreeStringPhone",
+      "quote": ".with(\"phone\", \"ring the office\") ... .andExpect(jsonPath(\"$.countryCode\").value(\"FR\")) .andExpect(jsonPath(\"$.phone\").value(\"ring the office\"));",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-addressbook-p2-084",
+      "statement": "A create with a blank countryCode answers 400 problem+json with an error under countryCode, and nothing is saved.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:260-268 post_shouldReturn400_whenCountryCodeIsBlank",
+      "quote": "postAddress(addressBody().blank(\"countryCode\")) .andExpect(status().isBadRequest()) ... .andExpect(jsonPath(\"$.errors.countryCode\").exists());",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-addressbook-p2-085",
+      "statement": "A create with blank name, postcode, countryCode and phone answers 400 with each field's own message in the errors map: 'Enter a name or organisation', 'Enter a postcode or Zip code', 'Select a country' and 'Enter a phone number', and nothing is saved.",
+      "kind": "copy",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java:270-285 post_shouldReturn400WithTheFieldMessages_whenNamePostcodeCountryAndPhoneAreBlank",
+      "quote": ".andExpect(jsonPath(\"$.errors.name\", hasItem(\"Enter a name or organisation\"))) .andExpect(jsonPath(\"$.errors.postcode\", hasItem(\"Enter a postcode or Zip code\"))) .andExpect(jsonPath(\"$.errors.countryCode\", hasItem(\"Select a country\"))) .andExpect(jsonPath(\"$.errors.phone\", hasItem(\"Enter a phone number\")));",
+      "confidence": "verbatim",
+      "note": "The messages are declared on the request, which part 1 claims; this is the end-to-end proof that a create returns them."
+    },
+    {
+      "id": "repo-addressbook-p2-086",
+      "statement": "The API declares one security scheme for every operation: an API key in the Trade-Imports-Organisation-Id header carrying the caller's organisation id from the trusted forwarded header, which must match the path orgId.",
+      "kind": "integration",
+      "ref": "docs/openapi/addresses.yml:6-7,205-206,268-269,312-313,614-615,1019-1024",
+      "quote": "Trade-Imports-Organisation-Id: type: apiKey description: Caller organisation id from the trusted forwarded header; must match path orgId name: Trade-Imports-Organisation-Id in: header",
+      "confidence": "verbatim",
+      "note": "The header's enforcement is part 3's; this claim is what the contract declares."
     }
   ]
 }

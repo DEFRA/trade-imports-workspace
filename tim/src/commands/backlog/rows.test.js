@@ -569,7 +569,7 @@ describe('tim backlog set', () => {
     writeBacklog([row()])
     const run = await runTim(['set', WORKAREA, 'inc-001'])
     expect(envelopeOf(run).errors[0].message).toBe(
-      'Give at least one of --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --attempt or --rigour.'
+      'Give at least one of --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
     )
   })
 
@@ -698,6 +698,81 @@ describe('tim backlog set', () => {
     expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
       2,
       "inc-001 can't depend on itself."
+    ])
+  })
+
+  test('replaces the rows an increment waits for in other backlogs', async () => {
+    writeBacklogRows(held.root, 'shared/other', [
+      row({ id: 'inc-304' }),
+      row({ id: 'inc-305' })
+    ])
+    writeBacklog([
+      row({ externalDependsOn: [{ workarea: 'shared/old', id: 'inc-009' }] })
+    ])
+
+    const run = await runTim([
+      'set',
+      WORKAREA,
+      'inc-001',
+      '--external-depends-on',
+      'shared/other:inc-304, shared/other:inc-305,shared/other:inc-304'
+    ])
+
+    expect([run.exitCode, readRows()[0].externalDependsOn]).toEqual([
+      0,
+      [
+        { workarea: 'shared/other', id: 'inc-304' },
+        { workarea: 'shared/other', id: 'inc-305' }
+      ]
+    ])
+  })
+
+  test('clears the rows an increment waits for in other backlogs when given none', async () => {
+    writeBacklog([
+      row({ externalDependsOn: [{ workarea: 'shared/other', id: 'inc-304' }] })
+    ])
+
+    await runTim(['set', WORKAREA, 'inc-001', '--external-depends-on', ''])
+
+    expect(readRows()[0].externalDependsOn).toEqual([])
+  })
+
+  test('refuses, writing nothing, a wait on a row its backlog does not have', async () => {
+    writeBacklogRows(held.root, 'shared/other', [row({ id: 'inc-304' })])
+    writeBacklog([row()])
+    const before = readFileSync(backlogPath(), 'utf8')
+
+    const run = await runTim([
+      'set',
+      WORKAREA,
+      'inc-001',
+      '--external-depends-on',
+      'shared/other:inc-399'
+    ])
+
+    expect([run.exitCode, readFileSync(backlogPath(), 'utf8')]).toEqual([
+      1,
+      before
+    ])
+    expect(envelopeOf(run).errors[0].message).toMatch(
+      /^That change would put the backlog out of shape:\ninc-001 .*inc-399/
+    )
+  })
+
+  test('refuses a wait on another backlog that is not a workarea:row pair', async () => {
+    writeBacklog([row()])
+
+    const run = await runTim([
+      'set',
+      WORKAREA,
+      'inc-001',
+      '--external-depends-on',
+      'inc-304'
+    ])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      '--external-depends-on must be workarea:row pairs separated by commas, such as shared/my-programme/themes/other:inc-304. "inc-304" is not one.'
     ])
   })
 

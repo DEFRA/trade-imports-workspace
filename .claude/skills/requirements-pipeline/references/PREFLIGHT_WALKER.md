@@ -39,6 +39,13 @@ A `noLongerToBuild` requirement is not walked. It needs the row dropped or
 rewritten, which is a row edit rather than a yes/no, so it is listed under the
 final report for the user to act on.
 
+A closed theme (its pointer has `closed`) has no pre-flight. Its branch has
+merged and it takes no new work: its `pickUp`, `changed` and
+`noLongerToBuild` are always empty, and a later requirement in its code is a
+row in the main backlog. The session closes the pointer with
+`tim backlog split <parent workarea> --close <theme id> --write` as soon as the
+theme's branch merges, after which this walker has nothing to triage for it.
+
 ---
 
 ## Step 1: Load the work list

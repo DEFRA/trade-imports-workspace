@@ -1,20 +1,20 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 3 read the repo-root fit suite in full: fit/live-animals-journey.js (1895 lines, the shared driver every live-animals fit spec imports: sign-in re-export, accessibility, overflow, GOV.UK style and layout helpers, error summary and Back link helpers, the date picker and search box helpers, URL and journey id helpers, the journey form and declaration post, notification view helpers, the happy-path fixture and arrival date, one answer helper per journey page, the LANDINGS table of the ten pages Save and continue lands on, the task-row walk completeAnswerSections, review, submit, amend, cancel-amend, delete and no-JavaScript helpers, and the three save-control shape checks), fit/journey-smoke.fit.spec.js (355 lines, ten tests on the journey glue: Save and continue through the entry guard, one pass to the draft view, Back then Save and continue, three Back-target tests, the incomplete review, the stranger session, Back in reverse to Overview, and collection changes on the review trail), fit/sign-in.js (stub sign-in), playwright.config.js (journeys and features projects, timeouts, stub-mode web server), and the three cross-page feature specs section-caption.fit.spec.js (five tests), page-title.fit.spec.js (two tests) and service-navigation.fit.spec.js (seven tests). It covers the happy path's pages, fields, values and buttons in order, sign-in, what the smoke spec asserts and where it stops (the draft notification view), the caption, title and navigation rules with their exemption and their untested pages, and the suite's own set-up. Since the earlier extract the contact address page has gone from the driver and the smoke spec: consignment addresses now leads straight to the notification view, and the accessibility check gained a second false-positive filter for the GOV.UK file upload button. Each page's own copy belongs to the feature parts.",
+  "structure": "Part 3 read seven files in full at main b5d2c9d7: fit/live-animals-journey.js (1952 lines, the shared driver every fit spec imports: sign-in, URL helpers, accessibility and layout checks, the happy-path fixture, one answer helper per journey page, the overview walk, review, submit, amend, delete, copy-as-new and second-tab helpers, and the save-control assertions), fit/journey-smoke.fit.spec.js (355 lines, 10 tests in one describe that drive Save and continue and Back through the journey and stop at the draft notification view), fit/sign-in.js (9 lines, the stub sign-in), playwright.config.js (76 lines, the suite's two projects and its stub-mode web server), and the three cross-page fit specs under features/: section-caption.fit.spec.js (5 tests), page-title.fit.spec.js (2 tests) and service-navigation.fit.spec.js (7 tests). Since the last extract at e09a93aa only the driver changed: the list's amend control is now a link that opens an amend confirmation page, and the driver gained a dashboard list heading check, a task-row locator, a Copy as new helper and a second-tab change helper; the other six files are unchanged, so earlier claims keep their ids with line references moved to today's file. Claims cover the happy path page by page with every field, option, button and value it uses, sign-in, the suite set-up and what it seeds (nothing but stub data), what the smoke spec asserts and where it stops, the caption, title and navigation rules with the pages each exempts or leaves unproven, and the cross-page checks the driver holds every page to (accessibility, overflow, save controls, error summary, Back link, date picker, search box).",
   "claims": [
     {
       "id": "repo-frontend-p3-001",
       "statement": "The live-animals journey is mounted under the path /live-animals, and every notification page sits under /live-animals/notifications/<notification id>.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:50,358-359 with src/server/app/sets/live-animals/set.js:6",
-      "quote": "export const journeyUrl = (page, slug = '') =>\n  `${BASE}/notifications/${journeyIdFromPage(page)}${slug ? `/${slug}` : ''}`",
+      "ref": "fit/live-animals-journey.js:52,361-365 with src/server/app/sets/live-animals/set.js:6",
+      "quote": "const notificationUrl = (reference, slug = '') =>\n  `${BASE}/notifications/${reference}${slug ? `/${slug}` : ''}`\n\nexport const journeyUrl = (page, slug = '') =>\n  notificationUrl(journeyIdFromPage(page), slug)",
       "confidence": "verbatim"
     },
     {
       "id": "repo-frontend-p3-002",
       "statement": "A journey page's URL may carry a from= query holding the trail of pages the trader came through, and the page is the same page with or without it.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:335-342",
+      "ref": "fit/live-animals-journey.js:338-345",
       "quote": "export const urlUnderBase = (pathPattern) =>\n  new RegExp(`^https?://[^/]+${BASE}${pathPattern}(?:[?&]from=[^#]*)?$`)",
       "confidence": "verbatim"
     },
@@ -31,7 +31,7 @@
       "id": "repo-frontend-p3-004",
       "statement": "A test that needs a transporter store no other test shares signs in as a fresh organisation whose id is fit- followed by a random UUID, so the transporter it adds is the newest in that organisation's own store.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1869-1876",
+      "ref": "fit/live-animals-journey.js:1926-1933",
       "quote": "export const signInWithOwnTransporterStore = (page) =>\n  signIn(page, { organisationId: `fit-${randomUUID()}` })",
       "confidence": "verbatim",
       "note": "mechanism: isolates a test's transporter list by organisation id; it works on the transporter store the service keeps per organisation."
@@ -80,7 +80,7 @@
       "id": "repo-frontend-p3-010",
       "statement": "The suite seeds no notification data before a journey: each test signs in and then creates its own notification from the set dashboard, so the only data it starts from is the stub reference data and stub address book the service serves in stub mode.",
       "kind": "behaviour",
-      "ref": "playwright.config.js:57-75 with fit/live-animals-journey.js:666-678",
+      "ref": "playwright.config.js:57-75 with fit/live-animals-journey.js:672-684",
       "quote": "export const startNotificationAtOrigin = async (page) => {\n  await page.goto(BASE)\n  await page.getByRole('button', { name: 'Start a new notification' }).click()",
       "confidence": "inferred",
       "note": "It follows because the config declares no globalSetup and no seeding step, and every driver entry point begins at the dashboard's start button."
@@ -89,7 +89,7 @@
       "id": "repo-frontend-p3-011",
       "statement": "The set dashboard at /live-animals offers a Start a new notification button, and pressing it creates a notification and opens its origin page at /live-animals/notifications/<id>/origin.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:671-678",
+      "ref": "fit/live-animals-journey.js:677-684",
       "quote": "await page.getByRole('button', { name: 'Start a new notification' }).click()\n  await expect(page).toHaveURL(urlUnderBase('/notifications/[^/]+/origin'))",
       "confidence": "verbatim"
     },
@@ -97,7 +97,7 @@
       "id": "repo-frontend-p3-012",
       "statement": "A country, port or transit country is chosen through one field that is an enhanced search box when JavaScript runs and a native select when it does not: with JavaScript the trader types a query and picks the named option, without it the option is selected in the select.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:680-706",
+      "ref": "fit/live-animals-journey.js:686-712",
       "quote": "if ((await field.evaluate((el) => el.tagName)) === 'SELECT') {\n    await field.selectOption({ label: optionName })\n    return\n  }\n  await field.click()\n  await field.fill(query)\n  await page.getByRole('option', { name: optionName, exact: true }).click()",
       "confidence": "verbatim"
     },
@@ -105,7 +105,7 @@
       "id": "repo-frontend-p3-013",
       "statement": "The origin page asks for the country of origin, then a Yes or No answer on whether a region of origin code is needed; answering No and saving opens the commodities search page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:718-722",
+      "ref": "fit/live-animals-journey.js:724-728",
       "quote": "export const answerOriginEntry = async (page) => {\n  await chooseCountryOfOrigin(page)\n  await page.getByRole('radio', { name: 'No' }).check()\n  await saveAndExpectLanding(page, LANDINGS.commodities)\n}",
       "confidence": "verbatim"
     },
@@ -113,7 +113,7 @@
       "id": "repo-frontend-p3-014",
       "statement": "Answering Yes on the origin page reveals a region of origin code box labelled \"Enter the region of origin code\", and the page also takes an optional box labelled \"Your internal reference for this consignment (optional)\".",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1079-1097",
+      "ref": "fit/live-animals-journey.js:1095-1113",
       "quote": "await page.getByRole('radio', { name: 'Yes' }).check()\n  await page\n    .getByLabel('Enter the region of origin code', { exact: true })\n    .fill(regionCode)\n  await page\n    .getByLabel('Your internal reference for this consignment (optional)')\n    .fill(internalReference)",
       "confidence": "verbatim"
     },
@@ -121,7 +121,7 @@
       "id": "repo-frontend-p3-015",
       "statement": "The happy path's origin answers are the country France, region of origin code 75 (the part of FR-75 after the country prefix) and internal reference Imports456GB.",
       "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/flow/fixtures/happy-path.json:4-7 read by fit/live-animals-journey.js:633-641,1083-1086",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/flow/fixtures/happy-path.json:4-7 read by fit/live-animals-journey.js:639-647,1099-1102",
       "quote": "\"countryOfOrigin\": \"FR\",\n    \"regionOfOriginCodeRequirement\": \"yes\",\n    \"regionOfOriginCode\": \"FR-75\",\n    \"internalReferenceNumber\": \"Imports456GB\",",
       "confidence": "verbatim",
       "note": "The fixture is the repo's own happy-path test data, not a field specification: V4 settles what the origin page captures."
@@ -130,7 +130,7 @@
       "id": "repo-frontend-p3-016",
       "statement": "The origin country field is a select with the id countryOfOrigin-select, so a country the reference list does not offer can only reach the page by adding an option to that select.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:766-781",
+      "ref": "fit/live-animals-journey.js:782-797",
       "quote": "export const chooseOutOfListCountry = (page, code = 'XX') =>\n  page\n    .locator('select#countryOfOrigin-select')",
       "confidence": "verbatim",
       "note": "mechanism: appends an option to the origin country select so a test can post a code the list does not hold; it works on the country reference list the page renders."
@@ -139,7 +139,7 @@
       "id": "repo-frontend-p3-017",
       "statement": "On the commodities search page a species is found by typing its Latin name into the search box and pressing a Search button, then ticking that species' checkbox inside the group named by its commodity code.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:849-868",
+      "ref": "fit/live-animals-journey.js:865-884",
       "quote": "export const searchCommodities = async (page, query) => {\n  await commoditySearchBox(page).fill(query)\n  await page.getByRole('button', { name: 'Search', exact: true }).click()\n}",
       "confidence": "verbatim"
     },
@@ -147,7 +147,7 @@
       "id": "repo-frontend-p3-018",
       "statement": "The chosen species are listed in a selection summary that groups them under their commodity label, each with a Remove control, and the summary offers a Clear all control.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:916-951",
+      "ref": "fit/live-animals-journey.js:932-967",
       "quote": "export const pressClearAll = (page) =>\n  page\n    .getByRole('button', { name: commoditiesCopy.search.selected.clearAll })\n    .click()",
       "confidence": "verbatim"
     },
@@ -155,7 +155,7 @@
       "id": "repo-frontend-p3-019",
       "statement": "Saving the commodities search page opens the main import reason page, and the happy path chooses the species Bos taurus under the cattle commodity code.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1104-1110 with src/server/app/sets/live-animals/journeys/linear/features/commodities/search/test-support.js:31-35",
+      "ref": "fit/live-animals-journey.js:1120-1126 with src/server/app/sets/live-animals/journeys/linear/features/commodities/search/test-support.js:31-35",
       "quote": "export const answerWhatYouAreImporting = async (\n  page,\n  chosen = BOS_TAURUS_ROW\n) => {\n  await selectSpecies(page, [chosen])\n  await saveAndExpectLanding(page, LANDINGS.importReason)\n}",
       "confidence": "verbatim"
     },
@@ -163,7 +163,7 @@
       "id": "repo-frontend-p3-020",
       "statement": "The main import reason page asks for a reason as radios, and choosing Internal market reveals a second group, Purpose in the internal market, whose Breeding option the happy path chooses; saving then opens the commodity details page.",
       "kind": "behaviour",
-      "ref": "fit/journey-smoke.fit.spec.js:85-95 with fit/live-animals-journey.js:1230-1232",
+      "ref": "fit/journey-smoke.fit.spec.js:85-95 with fit/live-animals-journey.js:1246-1248",
       "quote": "await page.getByRole('radio', { name: 'Internal market' }).check()\n    await expect(\n      page.getByRole('group', { name: 'Purpose in the internal market' })\n    ).toBeVisible()",
       "confidence": "verbatim"
     },
@@ -171,7 +171,7 @@
       "id": "repo-frontend-p3-129",
       "statement": "The main import reason page can be opened by its own address once origin is answered, with the commodities still unanswered.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:803-814",
+      "ref": "fit/live-animals-journey.js:819-830",
       "quote": "Starts a notification, answers origin and opens the import reason page by address, leaving commodities unanswered.",
       "confidence": "verbatim"
     },
@@ -179,7 +179,7 @@
       "id": "repo-frontend-p3-021",
       "statement": "The commodity details page, at the slug consignment-details, asks for Number of animals and Number of packages (when required); saving opens the animal identification page at commodities/identification.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1118-1128",
+      "ref": "fit/live-animals-journey.js:1134-1144",
       "quote": "await page.getByLabel('Number of animals').fill(line.numberOfAnimalsQuantity)\n  await page\n    .getByLabel('Number of packages (when required)')\n    .fill(line.numberOfPackages)\n  await saveAndExpectLanding(page, LANDINGS.animalIdentification)",
       "confidence": "verbatim",
       "note": "The happy path fills 1 animal and 5 packages (happy-path.json commodityLines[0])."
@@ -188,7 +188,7 @@
       "id": "repo-frontend-p3-022",
       "statement": "When several species are chosen, the commodity details page shows one level 3 heading per species with that species' own Number of animals box beneath it, in the order the headings appear.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:875-892",
+      "ref": "fit/live-animals-journey.js:891-908",
       "quote": "return page\n    .getByRole('textbox', { name: 'Number of animals', exact: true })\n    .nth(position)",
       "confidence": "verbatim",
       "note": "mechanism: finds a species' own count box by the position of its level 3 heading; it works on the per-species panels the page renders."
@@ -197,7 +197,7 @@
       "id": "repo-frontend-p3-023",
       "statement": "The animal identification page takes an Ear tag for a cattle animal, and the happy path enters UK123456789012; saving opens the additional details page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1130-1142",
+      "ref": "fit/live-animals-journey.js:1146-1158",
       "quote": "await page\n    .getByLabel('Ear tag', { exact: true })\n    .fill(unit.animalIdentifierEarTag)\n  await saveAndExpectLanding(page, LANDINGS.additionalDetails)",
       "confidence": "verbatim"
     },
@@ -205,7 +205,7 @@
       "id": "repo-frontend-p3-024",
       "statement": "The animal identification page saves one animal at a time: Save and add another keeps the page open for the next animal and Save and finish ends the collection, so animals the line still declares stay outstanding while Save and add another is used.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1144-1167",
+      "ref": "fit/live-animals-journey.js:1160-1183",
       "quote": "name:\n          index === microchips.length - 1 && !leavesAnimalsOutstanding\n            ? 'Save and finish'\n            : 'Save and add another'",
       "confidence": "verbatim"
     },
@@ -213,7 +213,7 @@
       "id": "repo-frontend-p3-025",
       "statement": "Each saved animal shows as a row in its species' table with a Remove control that takes the animal off the card.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1190-1220",
+      "ref": "fit/live-animals-journey.js:1206-1236",
       "quote": "await row\n    .getByRole('button', { name: commoditiesCopy.identification.removeRow })\n    .click()",
       "confidence": "verbatim"
     },
@@ -229,7 +229,7 @@
       "id": "repo-frontend-p3-027",
       "statement": "The additional details page asks what the animals are certified for, the happy path choosing Slaughter, and asks \"Does the consignment contain any unweaned animals?\" as its own group, answered No; saving opens the arrival details page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1235-1263",
+      "ref": "fit/live-animals-journey.js:1251-1279",
       "quote": "await page\n      .getByRole('group', {\n        name: 'Does the consignment contain any unweaned animals?'\n      })\n      .getByRole('radio', { name: 'No' })\n      .check()",
       "confidence": "verbatim"
     },
@@ -237,7 +237,7 @@
       "id": "repo-frontend-p3-028",
       "statement": "Leaving the certified-for or unweaned question unanswered and leaving the additional details page by Save and return to overview takes the trader to the overview rather than refusing the page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1258-1261",
+      "ref": "fit/live-animals-journey.js:1274-1277",
       "quote": "if (leavesCertifiedFor || leavesUnweaned) {\n    await saveAndExpectOverview(page)\n    return\n  }",
       "confidence": "verbatim"
     },
@@ -245,7 +245,7 @@
       "id": "repo-frontend-p3-029",
       "statement": "The arrival details page, at the slug port-of-entry and headed \"Arrival details\", asks for the arrival date at the port of entry, the port of entry, the means of transport, a transport identification and a transport document reference.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1373-1385",
+      "ref": "fit/live-animals-journey.js:1389-1401",
       "quote": "await page\n    .getByLabel('Arrival date at port of entry')\n    .fill(ARRIVAL_DATE_IN_WINDOW)\n  await choosePortOfEntry(page)\n  await chooseMeansOfTransport(page, values.meansOfTransport)",
       "confidence": "verbatim"
     },
@@ -253,7 +253,7 @@
       "id": "repo-frontend-p3-030",
       "statement": "The arrival date the happy path enters is one month after today, so the date always falls inside the window the page accepts.",
       "kind": "data",
-      "ref": "fit/live-animals-journey.js:643-644",
+      "ref": "fit/live-animals-journey.js:649-650",
       "quote": "const arrivalDate = addUtcMonths(new Date(), 1)\nexport const ARRIVAL_DATE_IN_WINDOW = formatDateText(arrivalDate)",
       "confidence": "verbatim",
       "note": "mechanism: computes a date inside the arrival window rather than using the fixture's fixed 12/12/2026; it works on the arrival date the page validates."
@@ -262,7 +262,7 @@
       "id": "repo-frontend-p3-127",
       "statement": "An arrival date is shown back to the trader as the day, the three-letter month and the year, such as \"3 Mar 2026\", while it is typed into the arrival details page in the date text format the calendar helper writes.",
       "kind": "copy",
-      "ref": "fit/live-animals-journey.js:643-664",
+      "ref": "fit/live-animals-journey.js:649-670",
       "quote": "return `${date.getUTCDate()} ${shortMonths[date.getUTCMonth()]} ${date.getUTCFullYear()}`",
       "confidence": "inferred",
       "note": "The driver exports ARRIVAL_DATE_IN_WINDOW_DISPLAY for specs that read the date back; where it is shown is the feature parts' claim."
@@ -271,7 +271,7 @@
       "id": "repo-frontend-p3-031",
       "statement": "A port of entry is offered as its name and code joined by a hyphen, such as \"Aberdeen Harbour - GB ABD\", which is the port the happy path chooses.",
       "kind": "copy",
-      "ref": "fit/live-animals-journey.js:829-837 with src/server/app/services/_capture/fixtures/ports-of-entry.json:92-96",
+      "ref": "fit/live-animals-journey.js:845-853 with src/server/app/services/_capture/fixtures/ports-of-entry.json:92-96",
       "quote": "const chosenOption = option ?? `${fixturePort.name} - ${fixturePort.code}`",
       "confidence": "verbatim"
     },
@@ -279,7 +279,7 @@
       "id": "repo-frontend-p3-032",
       "statement": "The means of transport is a plain select with the id meansOfTransport, and the happy path chooses the option ROAD_VEHICLE.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1368-1371 with the happy-path fixture's meansOfTransport",
+      "ref": "fit/live-animals-journey.js:1384-1387 with the happy-path fixture's meansOfTransport",
       "quote": "export const MEANS_OF_TRANSPORT_SELECT = 'select#meansOfTransport'",
       "confidence": "verbatim"
     },
@@ -287,7 +287,7 @@
       "id": "repo-frontend-p3-033",
       "statement": "Saving the arrival details by road opens the transit countries page, while saving it by air (AIRPLANE) skips transit countries and opens the transporter details page.",
       "kind": "rule",
-      "ref": "fit/live-animals-journey.js:1387-1390,1448-1454",
+      "ref": "fit/live-animals-journey.js:1403-1406,1464-1470",
       "quote": "export const saveArrivalByAir = (page) =>\n  saveArrivalWithMeans(page, 'AIRPLANE', { landing: LANDINGS.transporters })",
       "confidence": "verbatim"
     },
@@ -295,7 +295,7 @@
       "id": "repo-frontend-p3-034",
       "statement": "On the transit countries page a country is chosen and then added with an \"Add country\" button, which puts the country in a table of the countries added; the happy path adds France and then Belgium.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1392-1406",
+      "ref": "fit/live-animals-journey.js:1408-1422",
       "quote": "await page.getByRole('button', { name: 'Add country', exact: true }).click()\n  await expect(page.getByRole('cell', { name, exact: true })).toBeVisible()",
       "confidence": "verbatim"
     },
@@ -303,7 +303,7 @@
       "id": "repo-frontend-p3-035",
       "statement": "Saving the transit countries page opens the transporter details page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1402-1406",
+      "ref": "fit/live-animals-journey.js:1418-1422",
       "quote": "await saveAndExpectLanding(page, LANDINGS.transporters)",
       "confidence": "verbatim"
     },
@@ -311,7 +311,7 @@
       "id": "repo-frontend-p3-036",
       "statement": "The transporter details page lists the organisation's transporters as radios, one of which is chosen; the happy path chooses the commercial transporter García Livestock Transport SL and saving opens the accompanying documents page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1582-1587",
+      "ref": "fit/live-animals-journey.js:1598-1603",
       "quote": "export const answerTransporter = async (page) => {\n  await page\n    .getByRole('radio', { name: values.commercialTransporter.name })\n    .check()\n  await saveAndExpectLanding(page, LANDINGS.documents)\n}",
       "confidence": "verbatim"
     },
@@ -319,7 +319,7 @@
       "id": "repo-frontend-p3-037",
       "statement": "A transporter chosen on the list and saved stays chosen: reopening the transporters page shows that transporter's radio checked.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1497-1510",
+      "ref": "fit/live-animals-journey.js:1513-1526",
       "quote": "await expect(\n    page.getByRole('radio', { name: transporter.name })\n  ).toBeChecked()",
       "confidence": "verbatim"
     },
@@ -327,7 +327,7 @@
       "id": "repo-frontend-p3-038",
       "statement": "The transporter list has an Add a transporter button that opens a type question, \"Choose a transporter type\", whose Commercial and Private options each lead, through the question's own Continue button, to that type's own add page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1526-1580",
+      "ref": "fit/live-animals-journey.js:1542-1596",
       "quote": "await continueTransporterType(page).click()\n  await expect(\n    page.getByRole('heading', {\n      name: destinationTitle[transporterType]\n    })\n  ).toBeVisible()",
       "confidence": "verbatim"
     },
@@ -335,7 +335,7 @@
       "id": "repo-frontend-p3-039",
       "statement": "After a transporter is added the transporter list is shown again under a success banner naming the transporter that was added.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1878-1895",
+      "ref": "fit/live-animals-journey.js:1935-1952",
       "quote": "await expect(\n    page.getByText(transportCopy.transporters.addedBanner.text(name))\n  ).toBeVisible()",
       "confidence": "verbatim"
     },
@@ -343,7 +343,7 @@
       "id": "repo-frontend-p3-040",
       "statement": "The accompanying documents page takes a Document reference, a Document type chosen from a select, a Date of issue entered as day/month/year in one box, and a file; Save and add another saves the entry and keeps the page open.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:997-1010",
+      "ref": "fit/live-animals-journey.js:1013-1026",
       "quote": "await page\n    .getByLabel('Date of issue')\n    .fill(`${issued.day}/${issued.month}/${issued.year}`)\n  await setUploadFile(page, entry.filename)\n  await page.getByRole('button', { name: 'Save and add another' }).click()",
       "confidence": "verbatim"
     },
@@ -351,7 +351,7 @@
       "id": "repo-frontend-p3-041",
       "statement": "An uploaded document is listed in a table row that shows the document's scan state, reading \"Check completed\" once the file has been scanned clean.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1655-1665 with features/documents/copy/copy.en.js scanTags.complete",
+      "ref": "fit/live-animals-journey.js:1708-1718 with features/documents/copy/copy.en.js scanTags.complete",
       "quote": "await expect(\n    documentRowFor(page, itahc.accompanyingDocumentReference)\n  ).toContainText(documentsCopy.scanTags.complete)",
       "confidence": "verbatim"
     },
@@ -359,7 +359,7 @@
       "id": "repo-frontend-p3-128",
       "statement": "The overview's documents row is a link reading \"Upload documents\", which opens the accompanying documents page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:988-995 with fit/journey-smoke.fit.spec.js:307 and features/hub/copy/copy.en.js:59",
+      "ref": "fit/live-animals-journey.js:1004-1011 with fit/journey-smoke.fit.spec.js:307 and features/hub/copy/copy.en.js:59",
       "quote": "await page.getByRole('link', { name: 'Upload documents' }).click()\n  await expect(\n    page.getByRole('heading', { name: documentsCopy.title })\n  ).toBeVisible()",
       "confidence": "verbatim"
     },
@@ -367,7 +367,7 @@
       "id": "repo-frontend-p3-042",
       "statement": "The consignment addresses page offers one add link per party: Add a consignor, Add a place of origin, Add a consignee, Add an importer and Add a place of destination; each opens a picker where an address of the organisation's book is chosen by radio, and saving returns to the addresses page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1268-1290",
+      "ref": "fit/live-animals-journey.js:1284-1306",
       "quote": "const parties = [\n    ['Add a consignor', partyPickerName(values.consignor)],\n    ['Add a place of origin', partyPickerName(values.placeOfOrigin)],\n    ['Add a consignee', partyPickerName(values.consignee)],\n    ['Add an importer', partyPickerName(values.importer)]\n  ]",
       "confidence": "verbatim"
     },
@@ -375,7 +375,7 @@
       "id": "repo-frontend-p3-043",
       "statement": "The consignment addresses page also offers an \"Add a CPH number\" link, opening a page headed \"Add the county parish holding number (CPH)\" with separate County, Parish and Holding number boxes; saving returns to the addresses page, headed \"Consignment addresses\".",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1296-1321",
+      "ref": "fit/live-animals-journey.js:1312-1337",
       "quote": "await page.getByLabel('County', { exact: true }).fill(county)\n  await page.getByLabel('Parish', { exact: true }).fill(parish)\n  await page.getByLabel('Holding number', { exact: true }).fill(holding)",
       "confidence": "verbatim",
       "note": "The happy path's CPH is 12/345/6789, split on the slashes into the three boxes."
@@ -384,7 +384,7 @@
       "id": "repo-frontend-p3-044",
       "statement": "The consignment addresses page offers an \"Add a permanent address\" link, and a permanent address card is answered either by choosing \"Same as the place of destination (POD)\" or by choosing \"Enter a new address\" and filling the address in by hand.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1323-1349",
+      "ref": "fit/live-animals-journey.js:1339-1365",
       "quote": "await card\n      .getByRole('radio', { name: 'Same as the place of destination (POD)' })\n      .check()",
       "confidence": "verbatim"
     },
@@ -392,7 +392,7 @@
       "id": "repo-frontend-p3-045",
       "statement": "A hand-entered permanent address takes Name or organisation name, Address line 1, Address line 2 (optional), Town or city, County (optional), Postcode or Zip code, Email address and Phone number, in that order.",
       "kind": "data",
-      "ref": "fit/live-animals-journey.js:1349-1365",
+      "ref": "fit/live-animals-journey.js:1365-1381",
       "quote": "const PERMANENT_ADDRESS_FIELD_LABELS = {\n    nameOrOrganisationName: 'Name or organisation name',\n    addressLine1: 'Address line 1',\n    addressLine2: 'Address line 2 (optional)',\n    townOrCity: 'Town or city',\n    county: 'County (optional)',\n    postcode: 'Postcode or Zip code',\n    email: 'Email address',\n    phone: 'Phone number'\n  }",
       "confidence": "verbatim"
     },
@@ -400,7 +400,7 @@
       "id": "repo-frontend-p3-046",
       "statement": "A permanent address card is a region named by its heading, which reads the species and the animal's number, such as \"Felis catus 1\", so one card is shown for each animal that needs a permanent address.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1329-1342",
+      "ref": "fit/live-animals-journey.js:1345-1358",
       "quote": "@param {string} cardHeading - the card's title, such as \"Felis catus 1\".",
       "confidence": "verbatim"
     },
@@ -408,7 +408,7 @@
       "id": "repo-frontend-p3-119",
       "statement": "Once every party and the CPH number are added, Save and continue on the consignment addresses page opens the notification view, which shows the notification as a draft; no contact address page comes between them.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1278-1294",
+      "ref": "fit/live-animals-journey.js:1294-1310",
       "quote": "await addPlaceOfDestination(page)\n  await answerCphNumberFromAddLink(page)\n  await save(page)\n  await expectDraftReview(page)",
       "confidence": "verbatim",
       "note": "The driver holds no contact address step anywhere: no landing, no helper and no task row for one."
@@ -417,7 +417,7 @@
       "id": "repo-frontend-p3-048",
       "statement": "An address in a party picker is shown by the name on the record, and a party answered from the address book shows the name that book record carries.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:344-348",
+      "ref": "fit/live-animals-journey.js:347-351",
       "quote": "export const partyPickerName = (party) =>\n  party?.name ?? stubNameById.get(party?.addressId)",
       "confidence": "verbatim",
       "note": "mechanism: resolves a fixture party to the name its picker row shows, by the record's own name or by looking its address id up in the stub book."
@@ -426,7 +426,7 @@
       "id": "repo-frontend-p3-049",
       "statement": "The notification overview is the notification's root page, headed \"Overview\", and each part of the notification is opened from it by a link reading that task row's title.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:729-747,1067-1070",
+      "ref": "fit/live-animals-journey.js:735-763,1083-1086",
       "quote": "export const openFromOverviewRow = async (page, rowTitle) => {\n  await openOverview(page)\n  await page.getByRole('link', { name: rowTitle }).click()\n}",
       "confidence": "verbatim"
     },
@@ -434,7 +434,7 @@
       "id": "repo-frontend-p3-120",
       "statement": "The whole notification can be answered one overview task row at a time, in the order: Where is this consignment coming from?, What are you importing?, Commodity details, Identification details, Main import reason, Additional details, Consignment addresses, Arrival details, Transit countries, Transport details; Transport details is the last row the walk answers.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1589-1646 with features/hub/copy/copy.en.js:28-59",
+      "ref": "fit/live-animals-journey.js:1605-1662 with features/hub/copy/copy.en.js:28-59",
       "quote": "await task('Arrival details')\n  await answerArrivalDetails(page)\n  await openOverview(page)\n  if (!skipTransitCountries) {\n    await task('Transit countries')\n    await answerTransitCountries(page)\n    await openOverview(page)\n  }\n  await task('Transport details')\n  await answerTransporter(page)\n  await openOverview(page)\n}",
       "confidence": "verbatim",
       "note": "This order is the driver's own walk of the task rows, and it differs from the Save and continue order, where the main import reason comes before the commodity details. The walk leaves the Upload documents row unanswered; a document is added only when a test asks for one."
@@ -443,7 +443,7 @@
       "id": "repo-frontend-p3-051",
       "statement": "A notification is opened for review by a \"Review and submit\" button on the overview, which opens the notification view at the slug notification-view.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1648-1653",
+      "ref": "fit/live-animals-journey.js:1664-1669",
       "quote": "await page.getByRole('button', { name: 'Review and submit' }).click()\n  await expect(page).toHaveURL(\n    urlUnderBase('/notifications/[^/]+/notification-view')\n  )",
       "confidence": "verbatim"
     },
@@ -451,7 +451,7 @@
       "id": "repo-frontend-p3-052",
       "statement": "A draft notification's view is headed by the notification's own reference, shows the status Draft and ends with one control only, the review's submit button.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:491-529",
+      "ref": "fit/live-animals-journey.js:497-535",
       "quote": "export const expectDraftReview = async (page) => {\n  await expect(notificationReferenceHeading(page)).toBeVisible()\n  await expect(\n    viewHeaderTag(page, sharedAppCopy.journeyStrip.draft)\n  ).toBeVisible()\n  await expectDraftReviewEndsWithContinue(page)\n}",
       "confidence": "verbatim"
     },
@@ -459,23 +459,33 @@
       "id": "repo-frontend-p3-053",
       "statement": "A complete notification is submitted from the notification view by pressing Continue, ticking a declaration checkbox that begins \"I confirm that I have reviewed\", then pressing Continue again, and the notification keeps the same reference through the submission.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1667-1691",
+      "ref": "fit/live-animals-journey.js:1720-1744",
       "quote": "await page.getByRole('button', { name: 'Continue' }).click()\n  await page\n    .getByRole('checkbox', { name: /I confirm that I have reviewed/ })\n    .check()\n  await page.getByRole('button', { name: 'Continue' }).click()\n  return journeyIdFromPage(page)",
       "confidence": "verbatim"
     },
     {
-      "id": "repo-frontend-p3-054",
-      "statement": "A submitted notification is amended from the set dashboard's list, by a button reading \"Amend notification\" and the notification's reference.",
+      "id": "repo-frontend-p3-134",
+      "statement": "A submitted notification is amended from the set dashboard's list, by a link (not a button) reading \"Amend notification\" and the notification's reference.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1693-1698",
-      "quote": "await page\n    .getByRole('button', { name: `Amend notification ${reference}` })\n    .click()",
-      "confidence": "verbatim"
+      "ref": "fit/live-animals-journey.js:1746-1750",
+      "quote": "await page\n    .getByRole('link', { name: `Amend notification ${reference}` })\n    .click()",
+      "confidence": "verbatim",
+      "note": "Replaces repo-frontend-p3-054, which said the list's amend control was a button."
+    },
+    {
+      "id": "repo-frontend-p3-135",
+      "statement": "Following the list's Amend notification link opens an amend confirmation page whose level 1 heading reads \"Amend notification\", and the amendment starts only when its \"Yes, continue\" button is pressed.",
+      "kind": "behaviour",
+      "ref": "fit/live-animals-journey.js:1751-1754 with src/server/app/sets/live-animals/journeys/linear/features/amend/copy/copy.en.js:2,4",
+      "quote": "await expect(\n    page.getByRole('heading', { name: amendCopy.title, level: 1 })\n  ).toBeVisible()\n  await page.getByRole('button', { name: amendCopy.confirmButton }).click()",
+      "confidence": "verbatim",
+      "note": "amendCopy.title is 'Amend notification' and amendCopy.confirmButton is 'Yes, continue'. The page's own copy (question, 'No, go back' link) belongs to the amend feature's part."
     },
     {
       "id": "repo-frontend-p3-055",
       "statement": "While a notification is being amended a journey strip offers a Cancel amend link, and following it after a change abandons that change.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1747-1758",
+      "ref": "fit/live-animals-journey.js:1804-1815",
       "quote": "export const cancelAmendLink = (page) =>\n  page.locator('.app-journey-strip').getByRole('link', {\n    name: sharedAppCopy.journeyStrip.cancelAmend,\n    exact: true\n  })",
       "confidence": "verbatim"
     },
@@ -483,7 +493,7 @@
       "id": "repo-frontend-p3-056",
       "statement": "An amendment changes an answer through a Change link on the notification view, such as \"Change origin of import\", which opens the question page; saving it carries on to the next journey page.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1734-1745",
+      "ref": "fit/live-animals-journey.js:1791-1802",
       "quote": "await page.getByRole('link', { name: 'Change origin of import' }).click()",
       "confidence": "verbatim"
     },
@@ -491,7 +501,7 @@
       "id": "repo-frontend-p3-057",
       "statement": "A notification is deleted from its view by a Delete control among the notification actions, which opens a confirmation page with its own level 1 heading rather than a pop-up.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1722-1732",
+      "ref": "fit/live-animals-journey.js:1779-1789",
       "quote": "export const deleteFromReview = async (page, confirmationTitle) => {\n  await page\n    .getByRole('button', {\n      name: sharedAppCopy.notificationActions.delete.text,\n      exact: true\n    })\n    .click()",
       "confidence": "verbatim"
     },
@@ -499,7 +509,7 @@
       "id": "repo-frontend-p3-058",
       "statement": "Each journey page's answers are posted by one form whose method is post, and the page's save controls sit inside it.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:423-432",
+      "ref": "fit/live-animals-journey.js:429-438",
       "quote": "export const JOURNEY_FORM_SELECTOR = 'form[method=\"post\"]'",
       "confidence": "verbatim"
     },
@@ -507,7 +517,7 @@
       "id": "repo-frontend-p3-059",
       "statement": "A journey page's form carries a concurrency token alongside its answers, which is posted back as the page rendered it.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:434-467",
+      "ref": "fit/live-animals-journey.js:440-473",
       "quote": "Every other field the form\n * holds, the concurrency token included, is sent as the page rendered it.",
       "confidence": "verbatim",
       "note": "mechanism: reposts a page's own form to another path with chosen fields replaced; it works on the hidden fields the journey form renders."
@@ -516,7 +526,7 @@
       "id": "repo-frontend-p3-125",
       "statement": "A notification's declaration is posted to /live-animals/notifications/<id>/declaration from the journey form, carrying the form's own fields as the page rendered them.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:434-467",
+      "ref": "fit/live-animals-journey.js:440-473",
       "quote": "const declarationPath = new URL(journeyUrl(page, 'declaration'), page.url())\n    .pathname",
       "confidence": "inferred",
       "note": "mechanism: a driver helper that reposts a page's form to the declaration path; the route's existence is read from the path the helper targets."
@@ -525,7 +535,7 @@
       "id": "repo-frontend-p3-060",
       "statement": "A journey page offering all three save controls shows them in the order Save and continue, Save and return to overview, Cancel and return to overview, with Save and return to overview as the form's last button.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1789-1819 with src/server/app/shared/copy.en.js saveActions",
+      "ref": "fit/live-animals-journey.js:1846-1876 with src/server/app/shared/copy.en.js saveActions",
       "quote": "await expect(saveControls).toHaveText([\n    sharedAppCopy.saveActions.saveAndContinue,\n    saveAndReturnToHubLabel,\n    cancelAndReturnToHubLabel\n  ])\n  await expect(form.getByRole('button').last()).toHaveText(\n    saveAndReturnToHubLabel\n  )",
       "confidence": "verbatim",
       "note": "The shared copy reads 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'. Which pages show all three is each feature part's claim; this is the shape the driver holds a page to."
@@ -534,7 +544,7 @@
       "id": "repo-frontend-p3-061",
       "statement": "A journey page outside the task-row journey ends with its primary button alone, as the form's last control and inside the form's last visible block, and offers no Save and return to overview.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1821-1843",
+      "ref": "fit/live-animals-journey.js:1878-1900",
       "quote": "await expect(lastControl).toHaveText(primaryName)\n  await expect(saveAndReturnToHub(page)).toHaveCount(0)",
       "confidence": "verbatim"
     },
@@ -542,7 +552,7 @@
       "id": "repo-frontend-p3-062",
       "statement": "A page reached from outside a notification ends with its primary button and a cancel button that returns to the dashboard, and offers neither of the overview return controls.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1845-1867",
+      "ref": "fit/live-animals-journey.js:1902-1924",
       "quote": "await expect(buttons).toHaveText([primaryName, cancelName])\n  await expect(saveAndReturnToHub(page)).toHaveCount(0)\n  await expect(cancelAndReturnToHub(page)).toHaveCount(0)",
       "confidence": "verbatim"
     },
@@ -550,7 +560,7 @@
       "id": "repo-frontend-p3-063",
       "statement": "A page's errors are shown in an error summary the browser announces as an alert, and following a summary link puts the focus in the field the message is about.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:247,278-293",
+      "ref": "fit/live-animals-journey.js:250,281-296",
       "quote": "export const errorSummary = (page) => page.getByRole('alert')",
       "confidence": "verbatim"
     },
@@ -558,7 +568,7 @@
       "id": "repo-frontend-p3-064",
       "statement": "Every journey page offers a Back link reading \"Back\".",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:260-267",
+      "ref": "fit/live-animals-journey.js:263-270",
       "quote": "export const backLink = (page) =>\n  page.getByRole('link', { name: 'Back', exact: true })",
       "confidence": "verbatim"
     },
@@ -566,7 +576,7 @@
       "id": "repo-frontend-p3-065",
       "statement": "A date field with a calendar uses the Ministry of Justice date picker: a \"Choose date\" button beside the box opens a dialog, and the calendar must end above the next question on the page rather than overlapping it.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:361-373,604-631",
+      "ref": "fit/live-animals-journey.js:367-379,610-637",
       "quote": "const dateToggleOf = (page, label) =>\n  datePickerOf(page, label).getByRole('button', { name: 'Choose date' })",
       "confidence": "verbatim"
     },
@@ -574,7 +584,7 @@
       "id": "repo-frontend-p3-126",
       "statement": "Each day in a date picker's calendar is a button named by the full date, such as \"Monday 3 March 2025\".",
       "kind": "copy",
-      "ref": "fit/live-animals-journey.js:375-380",
+      "ref": "fit/live-animals-journey.js:381-386",
       "quote": "/** The accessible name of a date's calendar button, such as \"Monday 3 March 2025\", for the date's UTC day. */",
       "confidence": "verbatim"
     },
@@ -582,7 +592,7 @@
       "id": "repo-frontend-p3-066",
       "statement": "A search box is joined flush to its one search button, which is the only button in the box's wrapper, and the box's hint is its accessible description; the pair must come to a set width.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:555-587",
+      "ref": "fit/live-animals-journey.js:561-593",
       "quote": "await expect(box).toHaveAccessibleDescription(search.hint)\n  await expect(wrapper.getByRole('button')).toHaveCount(1)",
       "confidence": "verbatim"
     },
@@ -590,7 +600,7 @@
       "id": "repo-frontend-p3-067",
       "statement": "With JavaScript off, pressing Enter in a search box searches on the server, which keeps the term the trader typed in the box and refuses nothing.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:589-602",
+      "ref": "fit/live-animals-journey.js:595-608",
       "quote": "await Promise.all([page.waitForEvent('load'), box.press('Enter')])\n  await expect(box).toHaveValue(term)\n  await expect(errorSummary(page)).toHaveCount(0)",
       "confidence": "verbatim"
     },
@@ -598,7 +608,7 @@
       "id": "repo-frontend-p3-068",
       "statement": "A page must not overflow sideways, and the suite checks pages at a 360 by 740 phone viewport and a 1280 by 720 desktop viewport.",
       "kind": "non-functional",
-      "ref": "fit/live-animals-journey.js:101-131,295-296",
+      "ref": "fit/live-animals-journey.js:104-134,298-299",
       "quote": "export const PHONE_VIEWPORT = { width: 360, height: 740 }\nexport const DESKTOP_VIEWPORT = { width: 1280, height: 720 }",
       "confidence": "verbatim"
     },
@@ -606,7 +616,7 @@
       "id": "repo-frontend-p3-069",
       "statement": "A page must have no serious or critical accessibility violation against WCAG 2.0 A and AA, WCAG 2.1 A and AA and WCAG 2.2 AA.",
       "kind": "non-functional",
-      "ref": "fit/live-animals-journey.js:79-99",
+      "ref": "fit/live-animals-journey.js:82-102",
       "quote": ".withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])",
       "confidence": "verbatim"
     },
@@ -614,7 +624,7 @@
       "id": "repo-frontend-p3-070",
       "statement": "The accessibility check ignores, as a false positive, an aria-allowed-attr violation reported only against GOV.UK radio or checkbox inputs, which is how the GOV.UK conditional reveal is built.",
       "kind": "constraint",
-      "ref": "fit/live-animals-journey.js:67-71,92",
+      "ref": "fit/live-animals-journey.js:70-74,95",
       "quote": "const isGovukConditionalRevealFalsePositive = (violation) =>\n  violation.id === 'aria-allowed-attr' &&\n  violation.nodes.every((node) =>\n    /govuk-(radios|checkboxes)__input/.test(node.html)\n  )",
       "confidence": "verbatim"
     },
@@ -622,7 +632,7 @@
       "id": "repo-frontend-p3-124",
       "statement": "The accessibility check also ignores, as a false positive, a label-content-name-mismatch violation reported only against the GOV.UK file upload button.",
       "kind": "constraint",
-      "ref": "fit/live-animals-journey.js:73-77,93",
+      "ref": "fit/live-animals-journey.js:76-80,96",
       "quote": "const isGovukFileUploadFalsePositive = (violation) =>\n  violation.id === 'label-content-name-mismatch' &&\n  violation.nodes.every((node) =>\n    /class=\"govuk-file-upload-button[ \"]/.test(node.html)\n  )",
       "confidence": "verbatim"
     },
@@ -654,7 +664,7 @@
       "id": "repo-frontend-p3-121",
       "statement": "Save and continue carries a new notification from the origin page to the notification view in one pass, through the commodities search, main import reason, commodity details, animal identification, additional details, arrival details, transit countries, transporter details, accompanying documents and consignment addresses pages, and the view shows the notification as a draft.",
       "kind": "behaviour",
-      "ref": "fit/journey-smoke.fit.spec.js:126-150 with fit/live-animals-journey.js:1278-1294",
+      "ref": "fit/journey-smoke.fit.spec.js:126-150 with fit/live-animals-journey.js:1294-1310",
       "quote": "test('Save and continue carries a new notification through to the review page in one pass', async ({",
       "confidence": "verbatim"
     },
@@ -759,7 +769,7 @@
       "id": "repo-frontend-p3-086",
       "statement": "A consignment question page shows a caption naming the section it belongs to, in the page's main content immediately above the page's level 1 heading.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/section-caption.fit.spec.js:26-35 with fit/live-animals-journey.js:217-239",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/section-caption.fit.spec.js:26-35 with fit/live-animals-journey.js:220-242",
       "quote": "test('names the section immediately above the heading of a consignment question', async ({",
       "confidence": "verbatim"
     },
@@ -898,7 +908,7 @@
       "id": "repo-frontend-p3-102",
       "statement": "A page can be opened again with JavaScript switched off in the same signed-in session, so the same page and URL must work without JavaScript.",
       "kind": "non-functional",
-      "ref": "fit/live-animals-journey.js:1700-1720",
+      "ref": "fit/live-animals-journey.js:1757-1777",
       "quote": "const context = await browser.newContext({\n    javaScriptEnabled: false,\n    storageState: await page.context().storageState()\n  })",
       "confidence": "verbatim"
     },
@@ -906,7 +916,7 @@
       "id": "repo-frontend-p3-103",
       "statement": "The notification view shows each part of the notification as a region named by its own heading, and a part that is incomplete shows a validation message that is both a link in the page's error summary and visible at the part it names.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:469-489",
+      "ref": "fit/live-animals-journey.js:475-495",
       "quote": "await expect(page.getByRole('link', { name: message })).toHaveAttribute(\n      'href',\n      anchor\n    )\n    await expect(page.locator(anchor).getByText(message)).toBeVisible()",
       "confidence": "verbatim"
     },
@@ -914,7 +924,7 @@
       "id": "repo-frontend-p3-133",
       "statement": "On the notification view, the outstanding-card messages for the main import reason and the additional details each link to their own card, at #main-import-reason and #additional-details.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:472-489",
+      "ref": "fit/live-animals-journey.js:478-495",
       "quote": "message: checkAnswersCopy.errors.cards.mainImportReason,\n      anchor: '#main-import-reason'",
       "confidence": "verbatim"
     },
@@ -922,7 +932,7 @@
       "id": "repo-frontend-p3-104",
       "statement": "A notification's status is shown in a journey strip, whose statuses are Draft, Submitted, Amend and Deleted.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:518-521 with src/server/app/shared/copy.en.js journeyStrip",
+      "ref": "fit/live-animals-journey.js:524-527 with src/server/app/shared/copy.en.js journeyStrip",
       "quote": "export const journeyStrip = (page) => page.locator('.app-journey-strip')",
       "confidence": "verbatim"
     },
@@ -930,7 +940,7 @@
       "id": "repo-frontend-p3-105",
       "statement": "Each posting control in the notification view's header belongs to its own form, which a control names by the form's id rather than sitting inside it.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:509-516",
+      "ref": "fit/live-animals-journey.js:515-522",
       "quote": "const formId = await button.getAttribute('form')\n  const page = button.page()\n  return {\n    form: page.locator(`form[id=\"${formId}\"]`),\n    submitButtons: page.locator(`button[form=\"${formId}\"]`)\n  }",
       "confidence": "verbatim",
       "note": "mechanism: resolves the form a header button posts and the buttons that post it; it works on the forms the notification view's header renders."
@@ -939,7 +949,7 @@
       "id": "repo-frontend-p3-123",
       "statement": "The ten pages the journey's Save and continue lands on, each checked by its URL slug and its heading, are the commodities search, the main import reason, the commodity details at consignment-details, the animal identification at commodities/identification, the additional details, the arrival details at port-of-entry, the transit countries, the transporters, the accompanying documents and the consignment addresses.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1016-1055",
+      "ref": "fit/live-animals-journey.js:1032-1071",
       "quote": "documents: { slug: 'accompanying-documents', title: documentsCopy.title },\n  addresses: { slug: 'addresses', title: addressesCopy.hub.title }\n}",
       "confidence": "verbatim",
       "note": "Each landing is checked by both its URL slug and its level 1 heading, so a landing is wrong if either differs."
@@ -948,15 +958,50 @@
       "id": "repo-frontend-p3-108",
       "statement": "A journey page is left for the overview by a Save and return to overview button and the overview is reached again by the notification's root address, both of which show the Overview heading.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1062-1070",
+      "ref": "fit/live-animals-journey.js:1078-1086",
       "quote": "export const saveAndExpectOverview = async (page) => {\n  await saveAndReturnToHub(page).click()\n  await expectOverview(page)\n}",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p3-136",
+      "statement": "The set dashboard shows its list of notifications under a heading reading \"Your notifications\".",
+      "kind": "copy",
+      "ref": "fit/live-animals-journey.js:743-746 with src/server/app/sets/live-animals/journeys/linear/features/dashboard/copy/copy.en.js:8",
+      "quote": "export const expectNotificationListOpen = (page) =>\n  expect(\n    page.getByRole('heading', { name: dashboardCopy.notificationsHeading })\n  ).toBeVisible()",
+      "confidence": "verbatim",
+      "note": "dashboardCopy.notificationsHeading is 'Your notifications'."
+    },
+    {
+      "id": "repo-frontend-p3-137",
+      "statement": "Each overview task row is a list item that holds the row's title as its exact text.",
+      "kind": "behaviour",
+      "ref": "fit/live-animals-journey.js:748-751",
+      "quote": "export const taskRow = (page, title) =>\n  page.getByRole('listitem').filter({\n    has: page.getByText(title, { exact: true })\n  })",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p3-138",
+      "statement": "A notification with every answer section answered but not submitted is listed on the set dashboard, where it offers a \"Copy as new\" button whose accessible name goes on to read \"notification\" and the notification's reference.",
+      "kind": "behaviour",
+      "ref": "fit/live-animals-journey.js:1671-1684 with src/server/app/shared/copy.en.js:51-54 and features/dashboard/copy/copy.en.js:55",
+      "quote": "name: `${sharedAppCopy.notificationActions.copy.text} ${dashboardCopy.actionHidden(sourceReference)}`",
+      "confidence": "verbatim",
+      "note": "notificationActions.copy.text is 'Copy as new' and actionHidden(reference) is `notification ${reference}`, so the full name reads 'Copy as new notification <reference>'. What Copy as new carries belongs to the notification-actions part."
+    },
+    {
+      "id": "repo-frontend-p3-139",
+      "statement": "Two pages of the same signed-in session can have one notification open at once: saving an answer in the second page, such as the origin page's internal reference, moves the notification's concurrency token past what the first page rendered.",
+      "kind": "behaviour",
+      "ref": "fit/live-animals-journey.js:1686-1706",
+      "quote": "Changes a saved answer of the named notification in a second page of the\n * same browser session, so its concurrency token moves past what an earlier\n * page rendered.",
+      "confidence": "verbatim",
+      "note": "mechanism: the helper saves the internal reference CHANGED-IN-ANOTHER-TAB on the origin page in a second tab and expects Save and continue to leave the origin page. What the first page then shows (the 'updated since you opened it' message) is proven by the specs that use it, in other parts."
     },
     {
       "id": "repo-frontend-p3-109",
       "statement": "Pressing Save and continue on the commodity details page with a species count entered unlocks the later sections of the overview, so the arrival, documents and addresses rows can then be opened.",
       "kind": "rule",
-      "ref": "fit/live-animals-journey.js:953-963",
+      "ref": "fit/live-animals-journey.js:969-979",
       "quote": "export const unlockSections = async (page, chosen = FELIS_CATUS_ROW) => {\n  await answerCountryOfOrigin(page)\n  await answerWhatYouAreImportingFromOverview(page, chosen)",
       "confidence": "inferred",
       "note": "It follows from the helper's name and from every later-page helper (openDocuments, openArrival, openAddresses) calling it before following the overview link for that page."
@@ -965,7 +1010,7 @@
       "id": "repo-frontend-p3-110",
       "statement": "A document is uploaded as a file chosen through a file input, and the suite allows up to 60 seconds for the file to be attached.",
       "kind": "non-functional",
-      "ref": "fit/live-animals-journey.js:965-980",
+      "ref": "fit/live-animals-journey.js:981-996",
       "quote": "const setFileTimeoutMs = 60_000\n  return page.locator('input[type=\"file\"]').setInputFiles(",
       "confidence": "verbatim"
     },
@@ -973,7 +1018,7 @@
       "id": "repo-frontend-p3-111",
       "statement": "The suite exercises two document files that never pass a clean scan, one holding a virus and one whose scan never finishes.",
       "kind": "data",
-      "ref": "fit/live-animals-journey.js:531-532",
+      "ref": "fit/live-animals-journey.js:537-538",
       "quote": "export const INFECTED_DOCUMENT_FILE_NAME = 'virus-invoice.pdf'\nexport const STILL_SCANNING_DOCUMENT_FILE_NAME = 'never-scans.pdf'",
       "confidence": "verbatim"
     },
@@ -981,7 +1026,7 @@
       "id": "repo-frontend-p3-112",
       "statement": "The happy path's document is an ITAHC, reference GBHC1234567890, issued 12 December 2025, in the file itahc-certificate.pdf; the driver's own ITAHC uses the reference GBHC0000000001.",
       "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/flow/fixtures/happy-path.json documents[0] with fit/live-animals-journey.js:1656",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/flow/fixtures/happy-path.json documents[0] with fit/live-animals-journey.js:1709",
       "quote": "const itahc = documentNamed('GBHC0000000001', 'itahc.pdf')",
       "confidence": "verbatim",
       "note": "Test data, not a field specification: V4 settles what a document entry captures."
@@ -990,7 +1035,7 @@
       "id": "repo-frontend-p3-132",
       "statement": "A second document added from the review trail in the smoke spec is a commercial invoice, type value COMMERCIAL_INVOICE, reference INV-2026-0042, issued 3 January 2026, in the file commercial-invoice.pdf; the driver's own ITAHC entries are issued 3 January 2026.",
       "kind": "data",
-      "ref": "fit/journey-smoke.fit.spec.js:334-339 with fit/live-animals-journey.js:542-547",
+      "ref": "fit/journey-smoke.fit.spec.js:334-339 with fit/live-animals-journey.js:548-553",
       "quote": "accompanyingDocumentReference: 'INV-2026-0042',\n      accompanyingDocumentType: 'COMMERCIAL_INVOICE',\n      accompanyingDocumentDateOfIssue: { day: '3', month: '1', year: '2026' },\n      filename: 'commercial-invoice.pdf'",
       "confidence": "verbatim",
       "note": "Test data, not a field specification."
@@ -999,7 +1044,7 @@
       "id": "repo-frontend-p3-113",
       "statement": "The suite's canned transporters are one private and one commercial record taken from the transporter service, so both types are offered on the transporter list.",
       "kind": "data",
-      "ref": "fit/live-animals-journey.js:1489-1495",
+      "ref": "fit/live-animals-journey.js:1505-1511",
       "quote": "export const cannedPrivateTransporter = parties().find(\n  (record) => record.type === PRIVATE\n)",
       "confidence": "verbatim"
     },
@@ -1007,7 +1052,7 @@
       "id": "repo-frontend-p3-114",
       "statement": "A notification's own reference is the identifier in its URL, and the same reference is the heading of its notification view, so the trader sees one reference throughout.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:350-356,499-504",
+      "ref": "fit/live-animals-journey.js:353-359,505-510",
       "quote": "export const notificationReferenceHeading = (page) =>\n  page.getByRole('heading', {\n    level: 1,\n    name: journeyIdFromPage(page),\n    exact: true\n  })",
       "confidence": "verbatim"
     },
@@ -1015,7 +1060,7 @@
       "id": "repo-frontend-p3-115",
       "statement": "The suite holds pages to a GOV.UK two-thirds or full-width grid column and reads the browser's own GOV.UK colour tokens, visually hidden style and primary button colour rather than fixing values in the test, so a page must stay inside the GOV.UK toolbox's own styles.",
       "kind": "non-functional",
-      "ref": "fit/live-animals-journey.js:133-215,398-421",
+      "ref": "fit/live-animals-journey.js:136-218,404-427",
       "quote": "export const govukColourOf = async (page, token) => {\n  const { color } = await measureReferenceElement(page, {\n    tagName: 'span',\n    cssText: `color: var(--govuk-${token}-colour)`,",
       "confidence": "verbatim",
       "note": "mechanism: measures a throwaway reference element to read what GOV.UK Frontend computes; it works on the service's compiled stylesheet."
@@ -1024,7 +1069,7 @@
       "id": "repo-frontend-p3-116",
       "statement": "Two elements the suite expects to wrap onto separate lines must end on the same right edge, within one pixel, once the layout has settled.",
       "kind": "non-functional",
-      "ref": "fit/live-animals-journey.js:307-333",
+      "ref": "fit/live-animals-journey.js:310-336",
       "quote": "const edgeTolerancePx = 1",
       "confidence": "verbatim"
     },
@@ -1032,7 +1077,7 @@
       "id": "repo-frontend-p3-117",
       "statement": "Nothing in this part says what a journey page does when the stub address book or the reference data service cannot be reached: every helper assumes the stub answers.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1-1895 and fit/journey-smoke.fit.spec.js:1-355",
+      "ref": "fit/live-animals-journey.js:1-1952 and fit/journey-smoke.fit.spec.js:1-355",
       "quote": "",
       "confidence": "gap",
       "note": "Looked through both files for a failure or unavailability path: the driver has no helper that makes a dependency fail, and the smoke spec has no such test."
@@ -1041,7 +1086,7 @@
       "id": "repo-frontend-p11-087",
       "statement": "Save and continue from transit countries opens the transporter list.",
       "kind": "behaviour",
-      "ref": "fit/live-animals-journey.js:1402-1406 with src/server/app/sets/live-animals/journeys/linear/flow/flow.js:59",
+      "ref": "fit/live-animals-journey.js:1418-1422 with src/server/app/sets/live-animals/journeys/linear/flow/flow.js:59",
       "quote": "export const answerTransitCountries = async (page) => {\n  await addTransitCountry(page, 'France')\n  await addTransitCountry(page, 'Belgium')\n  await saveAndExpectLanding(page, LANDINGS.transporters)\n} … pages: [portOfEntryPage, transitCountriesPage, transportersPage]",
       "confidence": "verbatim"
     }

@@ -1,6 +1,6 @@
 {
   "source": "repo:stub",
-  "structure": "Part 1, the address lookup simulator. Read in full: src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java (163 lines: one GET route, a bearer check, a switch over reserved search terms, a three-addresses fixture and a no-results fixture), its test AddressLookupSimulatorControllerTest.java (194 lines, 14 tests), application.yml (the address-lookup-simulator block, lines 103 to 104, read with the whole file), application-local.yml (30 lines, no address-lookup override) and README.md's Federated-credential simulators section (lines 67 to 74). Covered: the route, the postcode and find parameters and their 400, the eight reserved terms (SW1A 1AA, ZZ1 1ZZ, QQ1 1QQ, XX1 1XX, YY1 1YY, TT1 1TT, Buckingham Palace, Downing Street) and what each answers, every field of the 3 fixture addresses, the default no-results answer, the bearer signature, audience and expiry check with its 401 body, the expected-audience default, and every test. Left to other parts: the STS and Entra simulators that issue the tokens.",
+  "structure": "Part 1, Address lookup simulator. Read in full: AddressLookupSimulatorController.java (163 lines: one GET route, the bearer check, the reserved-term switch, the 401 body and the two fixtures), AddressLookupSimulatorControllerTest.java (194 lines, 14 tests), application.yml lines 103-104 (expected-audience default), application-local.yml (30 lines; no address-lookup-simulator block) and README.md lines 67-74 (Federated-credential simulators). Covered: the route, the postcode and find parameters and their identical handling, the 400 when neither is given, every reserved term (SW1A 1AA, ZZ1 1ZZ, QQ1 1QQ, XX1 1XX, YY1 1YY, TT1 1TT, Buckingham Palace, Downing Street) and the default no-results answer, all 3 fixture addresses field by field, the bearer checks (scheme, parse, signature, audience, expiry) with the 401 body and missing WWW-Authenticate header, the expected-audience default and README rule, and each of the 14 tests as what it proves. The code is unchanged since the last extract, so every kept claim still holds.",
   "claims": [
     {
       "id": "repo-stub-p1-001",
@@ -446,6 +446,15 @@
       "quote": "",
       "confidence": "gap",
       "note": "Walked all 14 tests; none uses TT1 1TT, Downing Street as a term, or both parameters."
+    },
+    {
+      "id": "repo-stub-p1-055",
+      "statement": "The bearer check looks only at the signature, audience and expiry: a token with any issuer or subject, or none, is accepted once those three pass.",
+      "kind": "rule",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java:92-128",
+      "quote": "if (claims.getAudience() == null || !claims.getAudience().contains(expectedAudience)) {",
+      "confidence": "inferred",
+      "note": "validateBearer reads no claim other than audience and expiration time; the tests build tokens with only audience, issue time and expiry."
     }
   ]
 }

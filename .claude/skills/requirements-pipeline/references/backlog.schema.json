@@ -28,7 +28,7 @@
       "items": { "$ref": "#/$defs/theme" }
     },
     "splitOff": {
-      "description": "The themes split off this backlog early by `tim backlog split <workarea> --theme <id> --write`, one pointer each. A theme split off is no longer in `themes`, and none of its rows is in `increments`: they live only in its own backlog, built on its own branch. A re-distil carries this list over unchanged, except that it may add to a pointer's `pickUp`, and never drafts a row for a requirement a pointer holds. `tim distil coverage` counts each such requirement as covered by the split backlog. The rules a schema cannot check are in SHAPE.md.",
+      "description": "The themes split off this backlog early by `tim backlog split <workarea> --theme <id> --write`, one pointer each. A theme split off is no longer in `themes`, and none of its rows is in `increments`: they live only in its own backlog, built on its own branch. A re-distil carries this list over unchanged, except that it may add to an open pointer's `pickUp`, and never drafts a row for a requirement a pointer holds. A pointer with `closed` (its branch has merged) takes no new work: a new or changed requirement in its code gets a row here. `tim distil coverage` counts each such requirement as covered by the split backlog. The rules a schema cannot check are in SHAPE.md.",
       "type": "array",
       "items": { "$ref": "#/$defs/splitOffTheme" }
     },
@@ -128,7 +128,7 @@
       }
     },
     "splitOffTheme": {
-      "description": "A pointer to a theme split off early, written by `tim backlog split --theme`. Everything but `pickUp` is fixed once written.",
+      "description": "A pointer to a theme split off early, written by `tim backlog split --theme`. Everything but `pickUp` is fixed once written, until `tim backlog split --close` closes it once its branch has merged. A closed pointer is fixed in every field, `pickUp` included.",
       "type": "object",
       "required": [
         "theme",
@@ -156,7 +156,7 @@
           "$ref": "#/$defs/text"
         },
         "touches": {
-          "description": "The code areas the theme owns, as they were in `themes`. No theme left in `themes` may touch them, and a re-distil hands a new requirement that changes them to this theme's `pickUp`.",
+          "description": "The code areas the theme owns, as they were in `themes`. While the theme is open, no theme left in `themes` may touch them, and a re-distil hands a new requirement that changes them to this theme's `pickUp`. Once it is `closed`, a theme in `themes` may touch them and carries that requirement's row.",
           "type": "array",
           "minItems": 1,
           "items": { "$ref": "#/$defs/touch" }
@@ -192,12 +192,17 @@
           "additionalProperties": { "$ref": "#/$defs/text" }
         },
         "pickUp": {
-          "description": "Requirement ids a later re-distil adopted that fall in this theme's `touches`. The consolidator writes them here instead of drafting a row, and the report hands them to the split branch, which adds rows for them in its own backlog. `tim distil coverage` counts each as covered by the split backlog.",
+          "description": "Requirement ids a later re-distil adopted that fall in this theme's `touches`, while the theme is open. The consolidator writes them here instead of drafting a row, and the report hands them to the split branch, which adds rows for them in its own backlog. `tim distil coverage` counts each as covered by the split backlog. Empty or left out once the theme is `closed`.",
           "$ref": "#/$defs/textList"
         },
         "at": {
           "description": "When the theme was split off, as an ISO 8601 time, such as \"2026-10-09T14:30:00.000Z\".",
           "$ref": "#/$defs/text"
+        },
+        "closed": {
+          "description": "The day the theme's branch merged and `tim backlog split <workarea> --close <theme id> --write` closed it, such as \"2026-11-30\". A closed theme takes no new work: its `pickUp` is empty, and closing took out of `requirements` and `fingerprints` every requirement changed since the split or no longer to build. A re-distil gives a new or changed requirement in its `touches` a row in the main backlog, in a theme in `themes`, which may now touch this code. `tim distil coverage` counts what it still holds as covered, except a requirement whose fingerprint has changed since, which it lists as released for a main-backlog row to cover. Left out while the theme is open. Fixed once written, with the rest of the pointer.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
         }
       }
     },
@@ -351,7 +356,7 @@
           "$ref": "#/$defs/text"
         },
         "status": {
-          "description": "`todo` is buildable. `done` is what a dependency waits for. `blocked`, `deferred`, `dropped`, `rejected` and `merged-into` are withheld: `tim backlog next` never picks them up. The full-lifecycle build loop sets `blocked` on a row it holds before the merge, because it changes a signed-off scenario or the check could not run, with an open question saying what a person rules on.",
+          "description": "`todo` is buildable. `blocked`, `deferred`, `dropped`, `rejected`, `done` and `merged-into` are withheld: `tim backlog next` never picks them up as work. A dependency is met by `done`, and by `merged-into` — a row whose work was combined into another in its own backlog and built there, so waiting for it to turn `done` would wait for a row that no longer exists as a unit of work. No other withheld status meets one: the work is not on the branch. The full-lifecycle build loop sets `blocked` on a row it holds before the merge, because it changes a signed-off scenario or the check could not run, with an open question saying what a person rules on.",
           "enum": [
             "todo",
             "blocked",

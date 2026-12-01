@@ -1,6 +1,124 @@
 {
   "area": "transporter-records",
-  "rows": [],
+  "rows": [
+    {
+      "title": "The address book's transporter pages refuse bad answers with the design's messages and offer the design's country select",
+      "detail": "The address book's transporter type question and its private and commercial transporter forms become the one route to adding a transporter, so they take the refusal wording, length messages and country select the journey's own transporter pages carry today. A trader who leaves something out, types too much or posts a country that is not offered is told what to do in the design's words, and the private transporter's country starts on United Kingdom.",
+      "acceptanceCriteria": [
+        "Continuing on 'Choose a transporter type' with no option chosen re-shows the page with status 400 and the error 'Select a transporter type', inline against the radios and in a 'There is a problem' summary, with and without JavaScript (repo:insfrontend repo-insfrontend-p7-016, -p7-107, -p7-109; repo:tests repo-tests-p15-010, -p12-190)",
+        "The 'Select a transporter type' link in the error summary moves focus to the 'Private transporter' option (repo:insfrontend repo-insfrontend-p7-107; repo:tests repo-tests-p15-011)",
+        "Saving the private or commercial transporter form with a blank name shows the error 'Enter a name or organisation name', inline and in the error summary (repo:insfrontend repo-insfrontend-p7-025, -p7-115; repo:tests repo-tests-p15-054)",
+        "A value longer than its field allows on the private or commercial transporter form is refused with '<field label> must be <n> characters or less', such as 'Name or organisation must be 255 characters or less' and 'Approval number must be 50 characters or less', and the form keeps the typed value (repo:insfrontend repo-insfrontend-p7-025 to -p7-032, -p7-039; repo:addressbook repo-addressbook-p4-008; repo:tests repo-tests-p15-055)",
+        "The private transporter add form's Country field is a plain select whose chosen option is 'United Kingdom' when the form opens, and whose first option is a country (repo:insfrontend repo-insfrontend-p7-036; repo:tests repo-tests-p15-019, -p15-056; ruling:sam-2026-10-09-pm p1-024)",
+        "Editing a private transporter whose saved country is on the offered list opens the Country select on that country, and its first option is a country (repo:insfrontend repo-insfrontend-p7-068-m1)",
+        "Posting a private transporter form with a country code that is not on the form's list is refused with 'Select a country from the list', and the Country select is re-shown on 'United Kingdom' (repo:insfrontend repo-insfrontend-p7-037)",
+        "Editing a private transporter whose saved country is no longer offered opens the form with the error 'The saved country is no longer available. Select a country from the list.' against the Country select (repo:insfrontend repo-insfrontend-p7-068-m1)"
+      ],
+      "requirements": ["req-2670", "req-2676", "req-2678", "req-2680", "req-2681", "req-2682"],
+      "sources": [
+        { "source": "repo:insfrontend", "ref": "repo-insfrontend-p7-016, -p7-025 to -p7-032, -p7-036, -p7-037, -p7-039, -p7-068-m1, -p7-107, -p7-109, -p7-115" },
+        { "source": "repo:addressbook", "ref": "repo-addressbook-p4-008" },
+        { "source": "repo:tests", "ref": "repo-tests-p15-010, -p15-011, -p15-019, -p15-054 to -p15-057, -p12-190" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p1-024" },
+        { "source": "ruling:ian-2026-11-06", "ref": "c-385 outcome: the pages that remain carry the design's validation" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Combines six slices on the same three address book pages (the type question and the private and commercial transporter forms, add and edit): the type question's refusal (req-2670), the blank-name message (req-2676), the length messages (req-2678), the plain country select (req-2680), the not-on-list refusal (req-2681) and the saved-country-gone message (req-2682). They share one copy bundle, one form-field rule set and one fit and e2e set-up, so building them apart would repeat the same set-up and review. Kept apart from the journey hand-off row because that row removes two signed-off journey pages and goes through the signed-off check, while every address book transporter page is at maturity 'exploring' (repo-insfrontend-p7-001), so this row trips nothing. The hand-off row should wait for this one (c-385: the pages that remain carry the design's validation before the journey's own forms go). The address book service already refuses an over-long name with 'or less' wording (repo-addressbook-p4-008), so no addressbook change. The not-on-list re-show on 'United Kingdom' follows req-2680's default selection; req-2681 says only that the select is cleared, so the builder treats 'cleared' as back to its no-country state, which is United Kingdom. The length-message builder and the country-select helper may be shared with the address forms: change the transporter forms' messages only, and leave the address forms as they are.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/transporter",
+        "insfrontend:src/server/app/features/address-book/transporter-fields.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-type.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-forms.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-edit.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-form.js",
+        "tests:tests/ins/e2e/features/transporters",
+        "tests:page-objects/ins/address-book/transporter-type-page.ts",
+        "tests:page-objects/ins/address-book/private-transporter-page.ts",
+        "tests:page-objects/ins/address-book/commercial-transporter-page.ts",
+        "tests:domain/ins/constants/transporter-types.ts"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/copy",
+        "insfrontend:src/server/app/features/address-book/field-rule.js",
+        "insfrontend:src/server/app/features/address-book/address-countries.js",
+        "tests:domain/ins/constants/address-form.ts",
+        "tests:page-objects/ins/address-book/shared-form-fields.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Adding a transporter mid journey opens the address book's transporter pages and returns to the transporter list",
+      "detail": "The address book is the system of record for transporters and its add pages are the one route to adding one. 'Add a transporter' on the journey's transporter list hands the trader to the address book's transporter type question in journey mode, through the hand-off the journey already uses to add an address, and brings them back to the transporter list on save or on cancel. The animals frontend stops serving its own transporter type question and details forms. A transporter's page opened from a journey also returns the trader to that journey after an edit is saved or a delete confirmed.",
+      "acceptanceCriteria": [
+        "Choosing 'Add a transporter' on the journey's transporter list opens the address book's 'Choose a transporter type' question in journey mode (ruling:ian-2026-11-06 p1-012, p1-013, p1-055; repo:tests repo-tests-p15-001)",
+        "Choosing 'Private transporter' or 'Commercial transporter' and continuing in journey mode opens the address book's private or commercial transporter form in journey mode (repo:tests repo-tests-p15-013, -p15-032; ruling:ian-2026-11-06 p1-057)",
+        "In journey mode the private and commercial transporter forms show the same save buttons and cancel link that the address book's add-address form shows in journey mode (ruling:ian-2026-11-06 p1-013; repo:insfrontend repo-insfrontend-p7-045, -p7-049)",
+        "Saving a valid transporter form in journey mode adds the transporter to the organisation's transporters in the address book and lands the trader on the journey's transporter list, where the new transporter is listed (ruling:ian-2026-11-06 p1-013; repo:insfrontend repo-insfrontend-p7-049; repo:tests repo-tests-p15-026)",
+        "Cancelling a transporter form in journey mode lands the trader on the journey's transporter list and adds no transporter to the address book (ruling:ian-2026-11-06 p1-013; repo:insfrontend repo-insfrontend-p7-045)",
+        "Adding a transporter started from the address book's own 'Choose an address type' question still saves to the address book and lands on the address book filtered to transporters under the banner '<name> added to your address book' (repo:insfrontend repo-insfrontend-p7-049; repo:tests repo-tests-p15-026)",
+        "The animals frontend's own transporter type question and private and commercial transporter details pages answer 404 (ruling:ian-2026-11-06 p1-055, p1-056; c-385 outcome)",
+        "Saving an edit to a transporter whose page was opened with a return destination that is not one of that transporter's own pages lands the trader on that destination (repo:insfrontend repo-insfrontend-p7-061, -p7-073; ruling:ian-2026-11-06 p1-013)",
+        "Confirming the delete of a transporter whose page was opened with a return destination that is not one of that transporter's own pages lands the trader on that destination (repo:insfrontend repo-insfrontend-p7-061, -p7-081; ruling:ian-2026-11-06 p1-013)",
+        "Saving an edit or confirming a delete of a transporter opened with no return destination, or with one that is that transporter's own page, lands the trader on the address book filtered to transporters (repo:insfrontend repo-insfrontend-p7-073, -p7-081)"
+      ],
+      "requirements": ["req-2264", "req-2691"],
+      "sources": [
+        { "source": "ruling:ian-2026-11-06", "ref": "ruling-ian-2026-11-06-p1-003, -p1-012, -p1-013, -p1-055, -p1-056, -p1-057 (c-285, c-385)" },
+        { "source": "repo:insfrontend", "ref": "repo-insfrontend-p7-001, -p7-045, -p7-049, -p7-061, -p7-073, -p7-081" },
+        { "source": "repo:tests", "ref": "repo-tests-p15-001, -p15-013, -p15-026, -p15-032" }
+      ],
+      "repos": ["insfrontend", "frontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Look at adding a transporter from the journey end to end, save and cancel, with and without JavaScript, and at the journey's transporter list afterwards: it is the first transporter hand-off and the germinal set's transporter list will copy it.",
+      "openQuestions": [],
+      "notes": "Combines the journey hand-off slice (req-2264) with the return-after-edit-or-delete slice (req-2691): both carry a journey's return destination through the address book's transporter pages, using the hand-off already built for addresses, so they share the hand-off context, journey registry and return handling and one end-to-end set-up. Should wait for the address book transporter validation row in this area (the row before this one in this draft), so the pages that remain carry the design's validation before the journey's own forms go (c-385). Removes the animals frontend's transporter-add, private-transporter-details and commercial-transporter-details feature folders with their routes, fit specs and copy keys; the journey's two details pages are signed off (maturity 'agreed', repo-frontend-p13-003), so this row goes through the signed-off check, and their spec scenarios come out with them. The address book's transporter pages are all at maturity 'exploring' (repo-insfrontend-p7-001), so changing them trips nothing. The transport fit test data for a Northern Ireland haulier and a French private transporter (repo-frontend-p13-116) goes with the add-page fit specs, unless the transporter list's specs still add one through the hand-off. The overruled claims repo-frontend-p13-001 and -p13-002 are not built on. Code lies in the closed transporters theme's touches; the brief's closed-theme rule puts the row here, in a theme in themes, not in splitOff.",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/transporter-navigation.js",
+        "insfrontend:src/server/app/features/address-book/transporter-save.js",
+        "insfrontend:src/server/app/features/address-book/transporter-in-progress.js",
+        "insfrontend:src/server/app/features/address-book/transporter/transporter-return.js",
+        "insfrontend:src/server/app/features/address-book/transporter/edit.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/delete.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/private-transporter.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/commercial-transporter.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/transporter-type.controller.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-view.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-delete.fit.spec.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-add",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-add-session.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+        "tests:page-objects/animals/transporter-add-page.ts",
+        "tests:page-objects/animals/private-transporter-page.ts",
+        "tests:page-objects/animals/commercial-transporter-page.ts",
+        "tests:tests/animals/e2e/pages/transporter-add.spec.ts",
+        "tests:tests/animals/e2e/pages/transporter.spec.ts",
+        "tests:tests/ins/e2e/features/transporters/transporter-record.spec.ts"
+      ],
+      "shared": [
+        "insfrontend:src/server/app/features/address-book/handshake-context.js",
+        "insfrontend:src/server/app/features/address-book/journey-registry.js",
+        "insfrontend:src/server/app/features/address-book/return-to.js",
+        "insfrontend:src/server/app/features/address-book/copy",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/ins-handshake.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/address-return",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/page.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/copy",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/test-support.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/flow"
+      ],
+      "existingRow": null
+    }
+  ],
   "unobservable": [],
   "splitOff": []
 }

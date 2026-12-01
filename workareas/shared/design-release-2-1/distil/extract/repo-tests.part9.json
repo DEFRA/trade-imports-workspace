@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 9, animals e2e/journeys: what is stored and what is published. Read in full at main c433e6b: the 4 persistence specs (persistence-notification 2 tests, persistence-multi-commodity 1, persistence-accompanying-document 1, api-seed-parity 4), the 3 dynamics specs (notification-data 4 tests in two describe groups, the second a compose-only check on the submission outbox event; notification-data-gaps 2; notification-events 3) and the backend security spec (1), 18 tests in all with none generated in a loop, 5 of them fixme. Also read in full the models they assert against: the stored notification, accompanying document and outbox event documents, the notification API, status and fulfilments shapes, the PIMS Dynamics importer notification row, and the INS aggregated notification and address documents; the commodity line, commodity line answer and document type constants; every file in adapters/http, adapters/db and adapters/queue; flows/animals/seeded-journey.ts and seed-form-steps.ts; fixtures/seed-context.ts; bin/seed-notification.ts; utils/dynamics/animals-polls.ts; config/dynamics.ts and config/dataverse.ts; and resources/outbox-events (the canned submission event and its path). flows/animals/outbox.ts, commodity-names.ts and journey-options.ts were read where the specs import them. Claims cover what a stored notification, its commodity lines, species and animal identifiers, parties and transport hold; the stored-keys rule that leaves no consignment contact; what an accompanying document stores; the API-seed parity rule and how the seed posts the journey; what reaches PIMS Dynamics, what is left empty and the fixme gaps; the submission outbox event's exchanged document fields; the outbox, Dynamics, INS read model and address shapes; credential handling and organisation scoping in general terms; and the model fields no test asserts. Since the 26 November extract the contact address left the stored notification, the seed steps, the Dynamics specs and the GBN-AG field-tracing comments, and a submission outbox test was added; claims about those were replaced with new ids.",
+  "structure": "Part 9, animals e2e/journeys: what is stored and what is published. repos/trade-imports-ins-tests at de87883 (30 November 2026). Read: the 4 persistence specs (persistence-notification: 2 tests, DRAFT up to declaration and SUBMITTED with every stored answer; persistence-multi-commodity: 1 test, cow and cat as two commodities entries; persistence-accompanying-document: 1 test, upload through the real uploader and scan, stored record and file; api-seed-parity: 4 tests, seeded against browser-entered notification content, status and fulfilments for mandatory, all-but-document, a renamed party and cow-and-cat), the 3 Dynamics specs (notification-data: published record fields for mandatory and full answers, the unweaned flag and the NotificationSubmitted outbox exchanged-document keys; notification-data-gaps: 2 expected-failure tests for fields PIMS leaves empty; notification-events: create, amend to version 2 and delete-deactivates, the latter two expected failures) and the backend security spec (create and submit through the ZAP proxy). With them the DB, API and Dynamics models (notification document, accompanying document, outbox event, notification API, status and fulfilments, importer notification, INS aggregated notification and address documents), the commodity-line, commodity-line-answer and document-type constants, the http, db and queue adapters, the seeded-journey and seed-form-steps flows, the seed context fixture, the seed-notification command, utils/dynamics, the Dynamics and Dataverse config, and the canned outbox event. Against the 27 November extract (c433e6b) only two files in this slice changed: the outbox event model now names seven notification event types under one prefix rather than the submission type alone, and the seeded journey gained a helper that re-posts the origin page with France, a region code and a new internal reference. Every spec and every other model in the slice is unchanged, so the earlier claims are kept with their line references moved where the seeded-journey and outbox files shifted. Gaps recorded: model fields no test in the slice asserts (destination country, port of exit, exit date, the rarer identifier fields, accompanying-document bookkeeping, the INS read model documents, the fulfilments' content, the outbox event's consignment, actor, status changes and metadata, and the six non-submission event types).",
   "claims": [
     {
       "id": "repo-tests-p9-001",
@@ -511,7 +511,7 @@
       "id": "repo-tests-p9-064",
       "statement": "A notification is created by posting to the live-animals set's notifications path, and the frontend answers with a redirect to the new notification's origin page carrying its reference number.",
       "kind": "behaviour",
-      "ref": "flows/animals/seeded-journey.ts:22-49",
+      "ref": "flows/animals/seeded-journey.ts:29-57",
       "quote": "export const CREATE_PATH = `${SET_BASES.liveAnimals}/notifications`;\nexport const CREATED_AT_ORIGIN = new RegExp(`^${CREATE_PATH}/(?<referenceNumber>[^/?]+)/origin${OPTIONAL_RETURN_AND_TRAIL_PATTERN}$`);",
       "confidence": "verbatim"
     },
@@ -527,7 +527,7 @@
       "id": "repo-tests-p9-066",
       "statement": "Declaring a notification takes two posts to the declaration page — one marked as the review step and one marked as the declaration, each carrying a concurrency token read from the page before it — and the second redirects to the confirmation page.",
       "kind": "behaviour",
-      "ref": "flows/animals/seeded-journey.ts:102-111, seed-form-steps.ts:201-206",
+      "ref": "flows/animals/seeded-journey.ts:104-118, seed-form-steps.ts:201-206",
       "quote": "export const declarationStep: { reviewSlug: string; slug: string; review: FormFields; declare: FormFields } = {\n  reviewSlug: 'notification-view',\n  slug: 'declaration',\n  review: { step: 'review' },\n  declare: { step: 'declare', declaration: 'confirmed' },\n};",
       "confidence": "verbatim"
     },
@@ -535,7 +535,7 @@
       "id": "repo-tests-p9-067",
       "statement": "Declaring a draft that is not finished is refused: the post redirects back to the notification view with a refused marker in the query string.",
       "kind": "behaviour",
-      "ref": "flows/animals/seeded-journey.ts:89-95",
+      "ref": "flows/animals/seeded-journey.ts:96-102",
       "quote": "{ redirectsTo: /\\/notification-view\\?refused=1$/ },",
       "confidence": "verbatim"
     },
@@ -543,7 +543,7 @@
       "id": "repo-tests-p9-068",
       "statement": "Amending, cancelling an amendment and deleting a notification are each a post to the notification's own path, redirecting respectively to the notification view, to the notification view with a cancelled marker, and to a page with a deleted marker.",
       "kind": "behaviour",
-      "ref": "flows/animals/seeded-journey.ts:119-133",
+      "ref": "flows/animals/seeded-journey.ts:126-140",
       "quote": "await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/cancel-amend`, {}, { redirectsTo: /\\/notification-view\\?cancelled=1$/ });\n  }\n\n  async softDelete(referenceNumber: string): Promise<void> {\n    await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/delete`, {}, { redirectsTo: /\\?deleted=1$/ });",
       "confidence": "verbatim"
     },
@@ -1167,10 +1167,10 @@
       "id": "repo-tests-p9-147",
       "statement": "A seeded journey picks each party by its address-book id, not by its name, resolving the name to an id through the address book first.",
       "kind": "integration",
-      "ref": "flows/animals/seed-form-steps.ts:137-145, flows/animals/seeded-journey.ts:179-191",
+      "ref": "flows/animals/seed-form-steps.ts:137-145, flows/animals/seeded-journey.ts:195-207",
       "quote": "    { slug: 'consignors/select', form: { party: parties.consignor } },\n    { slug: 'destinations/select', form: { party: parties.placeOfDestination } },\n    { slug: 'place-of-origin/select', form: { party: parties.placeOfOrigin } },\n    { slug: 'consignees/select', form: { party: parties.consignee } },\n    { slug: 'importers/select', form: { party: parties.importer } },",
       "confidence": "verbatim",
-      "note": "The five parties are resolved by name in one pass (seeded-journey.ts:179-183), and each resolved id is remembered for the rest of the run."
+      "note": "The five parties are resolved by name in one pass (seeded-journey.ts:195-199), and each resolved id is remembered for the rest of the run."
     },
     {
       "id": "repo-tests-p9-148",
@@ -1229,7 +1229,7 @@
       "id": "repo-tests-p9-156",
       "statement": "When a seeded draft is finished in the browser, Continue on the addresses page leads straight to the notification view, Continue there leads to the declaration page, and confirming the declaration leads to the confirmation page.",
       "kind": "behaviour",
-      "ref": "flows/animals/seeded-journey.ts:157-169",
+      "ref": "flows/animals/seeded-journey.ts:173-186",
       "quote": "    await animalsPages.addresses.continueButton.click();\n    await animalsPages.notificationView.viewHeader.reference.waitFor(pageLoadWait);\n    await animalsPages.notificationView.continueButton.click();\n    await animalsPages.declaration.heading.waitFor(pageLoadWait);\n    await animalsPages.declaration.confirmation.check();\n    await animalsPages.declaration.continueButton.click();\n    await animalsPages.confirmation.heading.waitFor(pageLoadWait);",
       "confidence": "verbatim"
     },
@@ -1254,8 +1254,8 @@
       "id": "repo-tests-p9-159",
       "statement": "Submitting a notification records exactly one submission event in the animals backend's outbox collection, found by the aggregate id Imports.Notification.GBN-AG.<reference number> and the event type uk.gov.defra.imports.notification.NotificationSubmitted.",
       "kind": "integration",
-      "ref": "tests/animals/e2e/journeys/dynamics/notification-data.spec.ts:158, flows/animals/outbox.ts:30-48, domain/animals/models/db/outbox-event-document.ts:155-157",
-      "quote": "export const NOTIFICATION_SUBMITTED = 'uk.gov.defra.imports.notification.NotificationSubmitted';\n\nexport const aggregateIdFor = (referenceNumber: string): string => `Imports.Notification.GBN-AG.${referenceNumber}`;",
+      "ref": "tests/animals/e2e/journeys/dynamics/notification-data.spec.ts:158, flows/animals/outbox.ts:30-48, domain/animals/models/db/outbox-event-document.ts:155-156, 164",
+      "quote": "export const EVENT_PREFIX = 'uk.gov.defra.imports.notification.';\nexport const NOTIFICATION_SUBMITTED = `${EVENT_PREFIX}NotificationSubmitted`;\n...\nexport const aggregateIdFor = (referenceNumber: string): string => `Imports.Notification.GBN-AG.${referenceNumber}`;",
       "confidence": "verbatim",
       "note": "flows/animals/outbox.ts, not named in this part's read, is read because the spec uses it: it polls the 'outbox' collection of 'trade-imports-animals-backend' until exactly one event matches, sorted by aggregate version."
     },
@@ -1336,6 +1336,33 @@
       "ref": "bin/seed-notification.ts:89-92",
       "quote": "      // Idempotent — matches Playwright's globalSetup so the party pickers can\n      // find the shared journey fixtures by name.\n      await ensureE2eAddressBook(addressBook);",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p9-169",
+      "statement": "The suite names seven notification event types the animals backend can record in its outbox, each under the prefix uk.gov.defra.imports.notification.: NotificationSubmitted, NotificationCreated, NotificationEdited, NotificationDeleted, NotificationSubmissionDeleted, NotificationAmendmentRequested and NotificationAmendmentCancelled.",
+      "kind": "integration",
+      "ref": "domain/animals/models/db/outbox-event-document.ts:155-162",
+      "quote": "export const EVENT_PREFIX = 'uk.gov.defra.imports.notification.';\nexport const NOTIFICATION_SUBMITTED = `${EVENT_PREFIX}NotificationSubmitted`;\nexport const NOTIFICATION_CREATED = `${EVENT_PREFIX}NotificationCreated`;\nexport const NOTIFICATION_EDITED = `${EVENT_PREFIX}NotificationEdited`;\nexport const NOTIFICATION_DELETED = `${EVENT_PREFIX}NotificationDeleted`;\nexport const NOTIFICATION_SUBMISSION_DELETED = `${EVENT_PREFIX}NotificationSubmissionDeleted`;\nexport const NOTIFICATION_AMENDMENT_REQUESTED = `${EVENT_PREFIX}NotificationAmendmentRequested`;\nexport const NOTIFICATION_AMENDMENT_CANCELLED = `${EVENT_PREFIX}NotificationAmendmentCancelled`;",
+      "confidence": "verbatim",
+      "note": "New since the 27 November extract. The specs in this part use only NotificationSubmitted; the other six are asserted only by tests/animals-admin specs, which are outside this source's scope."
+    },
+    {
+      "id": "repo-tests-p9-170",
+      "statement": "No test in this slice proves that creating, editing, deleting, deleting a submission of, requesting an amendment to or cancelling an amendment of a notification records its outbox event: the suite's model names those six event types, but this slice's specs assert only the submission event.",
+      "kind": "integration",
+      "ref": "domain/animals/models/db/outbox-event-document.ts:157-162, tests/animals/e2e/journeys/dynamics/notification-data.spec.ts:146-167",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in the 7 journey specs and the backend security spec of this part with grep for the event constants; only NOTIFICATION_SUBMITTED is used here. The other six are asserted in tests/animals-admin (outbox-event-created, -deleted, -withdrawal, -amendment, -amendment-cancelled and frontend-seed-transitions specs), outside this source's scope, so no tests/animals or tests/ins spec proves them."
+    },
+    {
+      "id": "repo-tests-p9-171",
+      "statement": "A seeded notification's origin can be changed after it is made by posting the origin page again with France as the country of origin, a region code required, the full answer set's region suffix and a new internal reference number.",
+      "kind": "behaviour",
+      "ref": "flows/animals/seeded-journey.ts:142-149",
+      "quote": "  async changeOriginToFranceWithInternalReference(referenceNumber: string, internalReference: string): Promise<void> {\n    await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/origin`, {\n      countryOfOrigin: countryCodes.eu.france.value,\n      regionOfOriginCodeRequirement: 'yes',\n      regionOfOriginCodeSuffix: ALL_ANSWERS.regionCode,\n      internalReferenceNumber: internalReference,\n    });",
+      "confidence": "verbatim",
+      "note": "mechanism: seeding helper that re-posts the origin form on an existing notification. New since the 27 November extract; no spec in this part calls it. It is used by the copy-as-new and declare-stale feature specs, which part 6 claims."
     }
   ]
 }

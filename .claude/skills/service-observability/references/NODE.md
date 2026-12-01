@@ -199,7 +199,9 @@ logger.info(
 A failure logs at warn, passing the cause as `err` when it has one. The
 service's logger options (`src/server/common/helpers/logging/logger-options.js`) write an `err` as
 `error: { type, message, code, stack_trace }`: `code` is the error's own
-code, else its cause's, and `stack_trace` carries the causes. A failure
+code, else its cause's, and `stack_trace` carries the causes. This line
+writes a thrown call's stack (`LOGGING.md` → "Other lines about a
+call"). A failure
 judged by its answer alone (a 5xx response) has no `err` and no `error`.
 Interface ids: see "Dependency layer" above. `trace.id` comes from the logger's `mixin`
 (`@defra/hapi-tracing`), not from this code. ECS pino also writes the

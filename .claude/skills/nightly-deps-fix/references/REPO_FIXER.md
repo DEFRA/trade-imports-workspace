@@ -29,7 +29,7 @@ repos/<repo>` and `npm --prefix repos/<repo>` rather than `cd`.
 - edit a test assertion, or change what the code does at runtime
 - use `--force`, `--legacy-peer-deps`, npm `overrides` or `--no-verify`
 - foreground `sleep`. A foreground Bash call stops after 10 minutes, so run
-  `gh pr checks --watch` with `run_in_background`, or wait with the Monitor
+  the deadline wait loops under "Waiting" in SKILL.md with `run_in_background`, or wait with the Monitor
   tool
 
 ## Steps
@@ -126,11 +126,9 @@ Check the time first (`date +%H:%M`). At or after the stop time, return
    request's `headRefOid` is the commit you pushed and its checks are
    listed, so you do not read the old commit's checks. Use the
    `headRefOid` wait loops under "Waiting" in
-   [`SKILL.md`](../SKILL.md#waiting), deadlines included. Then:
-
-   ```bash
-   gh pr checks <number> --repo DEFRA/<repo> --watch
-   ```
+   [`SKILL.md`](../SKILL.md#waiting), deadlines included, then its
+   "no check pending" loop. A check still pending at that loop's deadline,
+   or past 05:30, is `waiting`.
 
    Green is `fixed`. Red again starts another round from 2.1, with the new
    failing links from `gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link`.

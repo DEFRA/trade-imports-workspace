@@ -139,7 +139,7 @@ minutes. Every wait in this skill uses the Monitor tool, or a Bash call with
 it ends. Do other work in the meantime: merge in a repo that does not
 deploy, or act on a fixer that has returned.
 
-`gh pr checks --watch` and `gh run watch` can each take longer than 10
+`gh pr checks` and `gh run list` waits can each take longer than 10
 minutes, so run them in the background too.
 
 Give each loop a way to end even when its condition never holds: a
@@ -163,12 +163,15 @@ These are the waits this skill needs:
   ```
 
   If either ends at its deadline, the pull request is `waiting`: leave it
-  for the next night. Otherwise watch the checks to the end in the
-  background:
+  for the next night. Otherwise wait in the background, at most 60 minutes,
+  until no check is pending:
 
   ```bash
-  gh pr checks <number> --repo DEFRA/<repo> --watch
+  end=$(( $(date +%s) + 3600 )); until [ "$(gh pr checks <number> --repo DEFRA/<repo> --json bucket --jq '[.[] | select(.bucket == "pending")] | length' 2>/dev/null || echo 1)" -eq 0 ] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
   ```
+
+  If it ends at its deadline with a check still pending, the pull request
+  is `waiting`.
 
 - **The Publish run has finished**: the deadline counts from the pull
   request's `mergedAt`, read with `gh pr view` as step 6 says. The loop
@@ -321,7 +324,7 @@ gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link
 
 | State | Queue |
 |---|---|
-| Every check `pass` or `skipping` | Green: step 6 |
+| At least one check listed, every check `pass` or `skipping`, and "E2E Tests" among them in a repo that has it | Green: step 6 |
 | `mergeStateStatus` is `BEHIND`, checks green | Green, behind: step 6 updates it first |
 | A check `fail` or `cancel` | Red: step 5 |
 | Checks `pending` | Waiting: look again after each merge in step 6 |
@@ -421,7 +424,7 @@ cross-job check in "One merge at a time in a repo that deploys" too. Then:
    gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link
    ```
 
-   Merge only when every check has concluded green: each one `pass` or
+   Merge only when checks are listed and every one has concluded green: each one `pass` or
    `skipping`, "E2E Tests" included. A check still `pending` puts the pull
    request back in the waiting queue. A `fail` or `cancel` sends it to a
    fixer, as in 1. Then merge:

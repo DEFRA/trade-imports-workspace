@@ -284,8 +284,9 @@ reports it in the digest.
 One merge at a time holds across every job, not just within one. Before a
 merge in a repo that deploys, a job reads the latest Publish run on `main` in
 each repo that deploys, and the latest commit to each one's file under
-`environments/dev/`. While a Publish run is still running, or a deployment is
-less than 20 minutes old, it waits as if it had made that merge itself.
+`environments/dev/`. While a Publish run is still running, a deployment is
+less than 20 minutes old, or `main` has a commit from the last 10 minutes
+with no Publish run yet, it waits as if it had made that merge itself.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),

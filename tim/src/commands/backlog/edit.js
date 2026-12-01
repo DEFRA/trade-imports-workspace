@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
+import { addRepo } from '../../backlog/add-repo.js'
 import { addRow } from '../../backlog/add-row.js'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
@@ -144,6 +145,50 @@ export const parseUnmergeOpts = (opts) =>
   parseOptions(unmergeOptsSchema, {
     title: opts.title,
     note: opts.note,
+    write: opts.write
+  })
+
+const REPO_KEY = /^[a-z][a-z0-9]*$/
+const REPO_PATH = /^repos\/[A-Za-z0-9._-]+$/
+const GITHUB_REPO = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/
+
+const repoOptsSchema = z.object({
+  key: z
+    .string()
+    .regex(
+      REPO_KEY,
+      'The repo key must be lower-case letters and digits, such as referencedata.'
+    ),
+  path: z
+    .string({ message: 'Give --path: the repo under repos/.' })
+    .trim()
+    .regex(
+      REPO_PATH,
+      '--path must be a repo under repos/, such as repos/trade-imports-reference-data.'
+    ),
+  github: z
+    .string({ message: 'Give --github: the repo on GitHub.' })
+    .trim()
+    .regex(
+      GITHUB_REPO,
+      '--github must be owner/repo, such as DEFRA/trade-imports-reference-data.'
+    ),
+  write: z.boolean().optional().default(false)
+})
+
+/**
+ * Validate `tim backlog repo`'s key and options before the backlog is read.
+ *
+ * @param {string} key
+ * @param {object} opts
+ * @returns {{key: string, path: string, github: string, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseRepoOpts = (key, opts) =>
+  parseOptions(repoOptsSchema, {
+    key,
+    path: opts.path,
+    github: opts.github,
     write: opts.write
   })
 
@@ -383,6 +428,27 @@ const runUnmerge = ({ workspaceRoot, args }, opts) => {
   }
 }
 
+const renderRepo = (result) =>
+  result.added
+    ? [
+        `${result.key} is declared as ${result.repo.path} (${result.repo.github}).`,
+        writeLine(result)
+      ].join('\n')
+    : `${result.key} is already declared as ${result.repo.path}. Nothing written.`
+
+const runRepo = ({ workspaceRoot, args }, opts) => {
+  const path = backlogPathFor(workspaceRoot, args[0])
+  const { key, write, ...repo } = parseRepoOpts(args[1], opts)
+  const declared = addRepo({ backlog: readJsonFile(path), key, repo })
+  return {
+    path,
+    key,
+    repo,
+    added: declared.added,
+    written: writeIf(write && declared.added, path, declared.backlog)
+  }
+}
+
 const DRY_RUN = 'A dry run unless given --write'
 
 export const register = (backlog, { timVersion }) => {
@@ -512,6 +578,24 @@ export const register = (backlog, { timVersion }) => {
         renderText: renderUnmerge,
         timVersion
       })
+    )
+
+  backlog
+    .command('repo <workarea> <key>')
+    .description(
+      `Declare one repo in the backlog's envelope under a key, so a row can build it with tim backlog set --repos. A key already declared the same way is left alone; one declared as another repo is refused. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog repo shared/my-programme referencedata --path repos/trade-imports-reference-data --github DEFRA/trade-imports-reference-data --json\n' +
+        '  tim backlog repo shared/my-programme referencedata --path repos/trade-imports-reference-data --github DEFRA/trade-imports-reference-data --write --json'
+    )
+    .option('--path <path>', 'The repo under repos/')
+    .option('--github <repo>', 'The repo on GitHub, as owner/repo')
+    .option('--write', 'Write the envelope to backlog.json')
+    .action(
+      makeBacklogAction({ run: runRepo, renderText: renderRepo, timVersion })
     )
 
   backlog

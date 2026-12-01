@@ -333,9 +333,20 @@ layers, Redis and the test helpers at the same paths. What differed:
   per request.
 - Its HTTP choke point is `requestDependency(call, url, init)`
   (`src/server/app/services/http/request-dependency.js`), which every
-  client calls. Its `RefusedCallError` also carries the answer's parsed
-  problem `body`, because the address and transporter forms show the
-  address book's validation errors from it. Its dependencies:
+  client calls. Its `RefusedCallError` is constructed differently, and
+  this is the agreed difference between the twins:
+
+  | | animals-frontend | ins-frontend |
+  | --- | --- | --- |
+  | Constructor | `new RefusedCallError({ dependency, operation, action }, response)` | `new RefusedCallError({ dependency, operation }, response, body = {})` |
+  | Action in words | `action`, else the operation id read as words | always the operation id read as words, since no ins call needs another |
+  | Message | `<dependency> refused to <action>: <status> <status text>` | `<dependency> refused to <operation in words>: <status>[ <status text>]`, then ` - <reason>` when the problem body gives one (its `detail`, else `message`, else `title`) that is not the status text again, such as `address-book refused to get address: 404 - Address not found` |
+  | Problem body | not kept; a caller adds what it needs to the error itself (`Object.assign` of `url` in `reference-data/request.js`, `error.field` in `document-uploads/stub.js`) | kept as `error.body`, because the address and transporter forms show the address book's validation errors from it |
+
+  When animals next needs a refusal's body, it takes the same third
+  `body` parameter and reason in its message, and drops the properties
+  its callers attach, rather than ins-frontend gaining animals' shape.
+  Its dependencies:
 
   | Dependency       | Choke point                                                                                                            | Operations                                                                                                                                                                                         |
   | ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

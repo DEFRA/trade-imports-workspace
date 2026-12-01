@@ -1,0 +1,94 @@
+{
+  "capability": "germinal-products/notification-dashboard",
+  "areaCode": "GERMINAL-DASH",
+  "specFile": "openspec/specs/germinal-products/notification-dashboard/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-DASH-001",
+      "name": "The germinal products set root shows its own notification list",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DASH-001-A",
+          "name": "The list shows its parts and names germinal products in its introduction",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "shows the Dashboard caption, the heading, an introduction naming germinal products and the start button", "strength": "partial", "notes": "not probed" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js", "test": "Should head the list with the Dashboard caption and an introduction naming germinal products", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-B",
+          "name": "A notification card shows its facts, status and actions",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js", "test": "Should list a draft row with a Draft tag, its created date and Resume, Copy and Delete actions", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-C",
+          "name": "Results are counted, paged and sorted",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js", "test": "Should build result ranges and previous and next links while preserving sort", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-D",
+          "name": "A search with no match and an empty list say so",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js", "test": "Should say no notifications were found when a reference has no match", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-E",
+          "name": "The deletion banner follows a deletion",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js", "test": "Should show the delete success banner only after a delete redirect", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-DASH-002",
+      "name": "The start button starts a germinal products notification",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DASH-002-A",
+          "name": "The start button opens the germinal products origin page",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/notification-list.spec.ts", "test": "its start button opens germinal products origin", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-DASH-003",
+      "name": "Each list shows only its own category's notifications",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DASH-003-A",
+          "name": "A germinal products notification reaches only the germinal products list",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/notification-list.spec.ts", "test": "each list shows its own set notification and not the other set notification started in the same session", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findAll_shouldListEachCategoryOnItsOwn", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-003-B",
+          "name": "A notification with no category is on the live animals list only",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findAll_shouldListEachCategoryOnItsOwn", "strength": "full", "notes": "probed: live animals no longer matching a stored null category turns the live animals list assertion red; restored green" }
+          ]
+        }
+      ]
+    }
+  ]
+}

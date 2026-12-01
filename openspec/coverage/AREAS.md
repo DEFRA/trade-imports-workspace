@@ -9,6 +9,14 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | admin/dlq-management | ADMIN-DLQ |
 | admin/notification-management | ADMIN-NOTIF |
 | admin/outbox-events | ADMIN-OUTBOX |
+| germinal-products/journey-flow | GERMINAL-FLOW |
+| germinal-products/journey-pages/origin-of-import | GERMINAL-ORIGIN |
+| germinal-products/journey-pages/overview | GERMINAL-OVERVIEW |
+| germinal-products/notification-dashboard | GERMINAL-DASH |
+| germinal-products/notification-lifecycle | GERMINAL-LIFECYCLE |
+| germinal-products/notification-status-and-reference | GERMINAL-STATUS-REF |
+| germinal-products/page-titles | GERMINAL-PAGE-TITLE |
+| germinal-products/service-navigation | GERMINAL-NAV |
 | ins/address-book | INS-ADDR |
 | ins/authentication | INS-AUTH |
 | ins/notification-dashboard | INS-DASH |

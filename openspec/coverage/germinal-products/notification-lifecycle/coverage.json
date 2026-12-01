@@ -1,0 +1,103 @@
+{
+  "capability": "germinal-products/notification-lifecycle",
+  "areaCode": "GERMINAL-LIFECYCLE",
+  "specFile": "openspec/specs/germinal-products/notification-lifecycle/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-001",
+      "name": "A notification is stored with the category of the set that created it",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-001-A",
+          "name": "Each set's create stores its own category",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "post_shouldStoreTheCategoryAtTheRootOfTheRecord", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/real/real.requests.test.js", "test": "Should create in the germinal products category inside the germinal products set", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-001-B",
+          "name": "The read returns the category, live animals for a record that has none",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findFulfilments_shouldReturnTheCategoryAndCountARecordWithNoneAsLiveAnimals", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationCategoryTest.java", "test": "countedAs_shouldCountAMissingCategoryAsLiveAnimalsAndKeepAStoredOne", "strength": "partial", "notes": "not probed red" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-002",
+      "name": "No later write changes the stored category",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-002-A",
+          "name": "Saving, submitting, amending and cancelling an amendment leave the category",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "writes_shouldLeaveTheStoredCategoryAsItWasCreated", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-002-B",
+          "name": "A copy keeps the category of its source",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "copy_shouldKeepTheSourceCategory", "strength": "partial", "notes": "not probed red" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-003",
+      "name": "A notification is found only through the pages of its own set",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-003-A",
+          "name": "A live animals notification opened under a germinal products page is not found",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "a live notification opened under germinal origin, and a germinal notification opened under live origin, are both not found and keep their answers", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/real/real.requests.test.js", "test": "Should answer another set notification as not found and log one warn line with the stored category and the requesting set", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-003-B",
+          "name": "A germinal products notification opened under a live animals page is not found",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "a live notification opened under germinal origin, and a germinal notification opened under live origin, are both not found and keep their answers", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-003-C",
+          "name": "A record with no category is a live animals notification",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "save_shouldSaveAndSubmitARecordWithNoCategoryAsLiveAnimals", "strength": "partial", "notes": "not probed red" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/real/real.requests.test.js", "test": "Should treat a notification with no category as not found rather than assume a set", "strength": "partial", "notes": "covers the frontend refusing a reply that carries none; the backend counts a record with none as live animals" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-004",
+      "name": "The events published for a germinal products notification carry the same envelope",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-004-A",
+          "name": "A germinal products create event has the live animals envelope",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "post_shouldWriteTheSameCreatedEventEnvelopeForEachCategory", "strength": "partial", "notes": "not probed red" }
+          ]
+        }
+      ]
+    }
+  ]
+}

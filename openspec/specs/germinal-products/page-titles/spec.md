@@ -1,0 +1,23 @@
+# Germinal Products Page Titles Specification
+
+## Purpose
+
+What the browser tab and the screen reader announce for a germinal products page, and how that changes when the page is showing errors.
+
+## Requirements
+
+### Requirement: Every germinal products page title names the page, the service and GOV.UK
+**ID**: REQ-GERMINAL-PAGE-TITLE-001
+The system MUST title every germinal products page with the page's own name, then the service name, then GOV.UK, joined by hyphens, and MUST open the title with "Error: " when the page shows validation errors.
+
+#### Scenario: A page's title reads page name, service name, GOV.UK
+**ID**: SCN-GERMINAL-PAGE-TITLE-001-A
+- **GIVEN** the trader is on the germinal products origin of the import page
+- **WHEN** the page's title is read
+- **THEN** it reads "Origin of the import - Import notification service - GOV.UK"
+
+#### Scenario: The error prefix opens the title while errors are shown
+**ID**: SCN-GERMINAL-PAGE-TITLE-001-B
+- **GIVEN** the trader has saved the origin page with nothing answered
+- **WHEN** the page's title is read
+- **THEN** it reads "Error: Origin of the import - Import notification service - GOV.UK"

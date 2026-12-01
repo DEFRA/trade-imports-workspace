@@ -22,18 +22,30 @@ The system MUST reach a germinal products notification's pages at the notificati
 - **WHEN** the trader opens the county parish holding number page or the permanent address page
 - **THEN** "Page not found" is shown
 
-### Requirement: The consignment addresses page is offered after the origin page
+### Requirement: The commodity and import reason pages follow the origin page and the consignment addresses page follows them
 **ID**: REQ-GERMINAL-FLOW-002
-The system MUST offer the consignment addresses page after the origin of the import page, and MUST reach its party pickers and address-return page at the notification's own address under the germinal products set.
+The system MUST offer "What are you importing?" after the origin of the import page, the main import reason page after it and the consignment addresses page after that, and MUST reach the party pickers and address-return page of the consignment addresses page at the notification's own address under the germinal products set.
 
-#### Scenario: Saving the origin page opens the consignment addresses page
+#### Scenario: Saving the origin page opens What are you importing?
 **ID**: SCN-GERMINAL-FLOW-002-A
 - **GIVEN** the trader is on the origin of the import page of a germinal products notification with valid answers
 - **WHEN** they save and continue
-- **THEN** the consignment addresses page of that notification is shown
+- **THEN** the "What are you importing?" page of that notification is shown
 
 #### Scenario: The party pickers are reached under the germinal notification
 **ID**: SCN-GERMINAL-FLOW-002-B
 - **GIVEN** the consignment addresses page of a germinal products notification
 - **WHEN** the trader follows "Add a consignor"
 - **THEN** the consignor picker is shown at the notification's address under the germinal products set
+
+#### Scenario: Saving a commodity opens the main import reason page
+**ID**: SCN-GERMINAL-FLOW-002-C
+- **GIVEN** the trader has chosen a commodity on the "What are you importing?" page of a germinal products notification
+- **WHEN** they save and continue
+- **THEN** the main import reason page of that notification is shown
+
+#### Scenario: Saving the main import reason opens the consignment addresses page
+**ID**: SCN-GERMINAL-FLOW-002-D
+- **GIVEN** the trader has chosen a valid main import reason on a germinal products notification whose earlier pages are answered
+- **WHEN** they save and continue
+- **THEN** the consignment addresses page of that notification is shown

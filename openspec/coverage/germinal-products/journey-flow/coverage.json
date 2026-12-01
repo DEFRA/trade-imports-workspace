@@ -13,7 +13,14 @@
           "name": "Origin is offered first",
           "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "starting from the set list creates a draft with a GBN-AG reference and lands on Origin of the import", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "starting from the set list creates a draft with a GBN-AG reference and lands on Origin of the import",
+              "strength": "partial",
+              "notes": "not probed: the leased stack's backend predates the category"
+            }
           ]
         },
         {
@@ -21,23 +28,44 @@
           "name": "The county parish holding number and permanent address pages are not offered",
           "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "the county parish holding number and permanent address pages are not found under a germinal notification", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "the county parish holding number and permanent address pages are not found under a germinal notification",
+              "strength": "partial",
+              "notes": "not probed: the leased stack's backend predates the category"
+            }
           ]
         }
       ]
     },
     {
       "id": "REQ-GERMINAL-FLOW-002",
-      "name": "The consignment addresses page is offered after the origin page",
+      "name": "The commodity and import reason pages follow the origin page and the consignment addresses page follows them",
       "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-FLOW-002-A",
-          "name": "Saving the origin page opens the consignment addresses page",
+          "name": "Saving the origin page opens What are you importing?",
           "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "Should go on to the consignment addresses page carrying origin on the trail", "strength": "partial", "notes": "not probed" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "opens after the origin page with the caption, heading and intro", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js",
+              "test": "Should go on to the commodity page carrying origin on the trail",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "goes Back to the origin page",
+              "strength": "partial",
+              "notes": "not probed"
+            }
           ]
         },
         {
@@ -45,8 +73,68 @@
           "name": "The party pickers are reached under the germinal notification",
           "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js", "test": "Should carry the germinal set base on every add link", "strength": "partial", "notes": "not probed" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js", "test": "opens the party picker from each add link and returns the chosen address with a Change link", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js",
+              "test": "Should carry the germinal set base on every add link",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js",
+              "test": "opens the party picker from each add link and returns the chosen address with a Change link",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-C",
+          "name": "Saving a commodity opens the main import reason page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should go on to the main import reason page carrying the commodity page on the trail",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "opens Main import reason after the germinal cattle line is chosen and saved",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-D",
+          "name": "Saving the main import reason opens the consignment addresses page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should commit Internal market with its purpose alone and go on to the addresses page",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js",
+              "test": "opens after the main import reason page with the caption, heading and intro",
+              "strength": "partial",
+              "notes": "not probed"
+            }
           ]
         }
       ]

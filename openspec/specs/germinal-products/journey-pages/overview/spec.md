@@ -12,7 +12,7 @@ The germinal products notification's overview, listing the tasks the notificatio
 
 ### Requirement: The overview lists the origin task and links to it
 **ID**: REQ-GERMINAL-OVERVIEW-001
-The system MUST list one task, "Where is this consignment coming from?", under the numbered section "1. About the consignment", tagged "To do" until the origin answers are given and "Complete" after, linking to the origin of the import page, and MUST offer a button that returns to the dashboard.
+The system MUST list the task "Where is this consignment coming from?" first under the numbered section "1. About the consignment", tagged "To do" until the origin answers are given and "Complete" after, linking to the origin of the import page, and MUST offer a button that returns to the dashboard.
 
 #### Scenario: The overview offers the origin task and returns to the dashboard
 **ID**: SCN-GERMINAL-OVERVIEW-001-A
@@ -49,3 +49,20 @@ The system MUST show the section "5. Addresses" holding one task, "Consignment a
 - **GIVEN** the trader is on the overview of a germinal products notification
 - **WHEN** they open the task "Consignment addresses"
 - **THEN** the consignment addresses page is shown
+
+### Requirement: The overview lists the commodity and import reason tasks after the origin task
+**ID**: REQ-GERMINAL-OVERVIEW-003
+The system MUST list the tasks "What are you importing?" and "Main import reason", in that order after the origin task under the section "1. About the consignment", each tagged "To do" until its page is answered and "Complete" after, and each linking to its page.
+
+#### Scenario: The two tasks follow the origin task in order
+**ID**: SCN-GERMINAL-OVERVIEW-003-A
+- **GIVEN** a germinal products notification with only origin answered
+- **WHEN** the trader opens the overview
+- **THEN** the section "1. About the consignment" lists "Where is this consignment coming from?", "What are you importing?" and "Main import reason" in that order
+- **AND** the tasks "What are you importing?" and "Main import reason" are tagged "To do"
+
+#### Scenario: The tasks are tagged Complete once their pages are answered
+**ID**: SCN-GERMINAL-OVERVIEW-003-B
+- **GIVEN** a germinal products notification with a commodity and a main import reason saved
+- **WHEN** the trader opens the overview
+- **THEN** the tasks "What are you importing?" and "Main import reason" are tagged "Complete"

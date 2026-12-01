@@ -1,0 +1,105 @@
+{
+  "capability": "germinal-products/journey-obligations/import-reason",
+  "areaCode": "GERMINAL-OB-IMPORT-REASON",
+  "specFile": "openspec/specs/germinal-products/journey-obligations/import-reason/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-OB-IMPORT-REASON-001",
+      "name": "The reason decides which further questions apply",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-A",
+          "name": "Internal market applies the purpose alone",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should commit Internal market with its purpose alone and go on to the addresses page",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-B",
+          "name": "Transit applies the port of exit and the destination country",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should commit Transit with its port of exit and destination country alone and go on to the addresses page",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-C",
+          "name": "Changing the reason drops the answers of the reason left behind",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should drop the port of exit and destination country when the reason changes from Transit to Internal market",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-D",
+          "name": "No exit date question applies under either reason",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/import-reason.test.js",
+              "test": "Should put the purpose in play and no exit date question under Internal market",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/import-reason.test.js",
+              "test": "Should put the port of exit and destination country in play and no exit date question under Transit",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-E",
+          "name": "The main import reason is mandatory",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/import-reason.test.js",
+              "test": "Should hold the main import reason mandatory and unmet when none is saved",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
+              "test": "Should tag the import reason task To do until a reason and its purpose are answered, then Complete",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

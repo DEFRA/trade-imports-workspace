@@ -11,7 +11,10 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | admin/outbox-events | ADMIN-OUTBOX |
 | germinal-products/addresses | GERMINAL-ADDR |
 | germinal-products/journey-flow | GERMINAL-FLOW |
+| germinal-products/journey-obligations/import-reason | GERMINAL-OB-IMPORT-REASON |
+| germinal-products/journey-pages/commodity-selection | GERMINAL-COMMODITY-SELECT |
 | germinal-products/journey-pages/consignment-addresses | GERMINAL-CONSIGN-ADDR |
+| germinal-products/journey-pages/import-reason | GERMINAL-IMPORT-REASON |
 | germinal-products/journey-pages/origin-of-import | GERMINAL-ORIGIN |
 | germinal-products/journey-pages/overview | GERMINAL-OVERVIEW |
 | germinal-products/notification-dashboard | GERMINAL-DASH |

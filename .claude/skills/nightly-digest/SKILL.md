@@ -63,15 +63,17 @@ For each repo, Dependabot's open pull requests:
 gh pr list --repo DEFRA/<repo> --app dependabot --state open --json number,title,url,isDraft,updatedAt
 ```
 
-And the nightly jobs' own, whose branches all start `chore/EUDPA-802-`:
+And the nightly jobs' own, which carry the `nightly` label:
 
 ```bash
-gh pr list --repo DEFRA/<repo> --state open --search "head:chore/EUDPA-802" --json number,title,url,isDraft,updatedAt,author
+gh pr list --repo DEFRA/<repo> --state open --label nightly --json number,title,url,isDraft,updatedAt,body
 ```
 
-Keep a nightly-branch pull request only when its author is the nightly
-session's own GitHub user (`gh api user --jq .login`). One a person raised
-on such a branch is theirs, not the jobs'.
+Keep one only when the first line of its body is `Raised by the nightly
+<job> job.`, as "Marking a nightly pull request" in `nightly.md` says. One
+with the label and not that line, or that line and not the label, is a
+person's. Never go by the author: the nightly session signs in to GitHub as
+a person.
 
 For each pull request, read its checks:
 

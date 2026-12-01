@@ -7,21 +7,12 @@ the behaviour table on the Confluence page
 
 ## State of the suite
 
-- Branch `feat/EUDPA-855-idm-contract-tests` in `trade-imports-ins-frontend`, not committed.
-- `npm run test:contract` runs `contract/**/*.contract.test.js` with `vitest.contract.config.js`. `npm test` excludes `contract/**`.
-- `IDM_UNDER_TEST` chooses the IDM: `stub` (default) or `cdpdev`. Each has its own login step (`stub-login`, `government-gateway-login`) behind a shared browser session (`browser-session`) and page reader (`html-page`).
-- `cdpdev` reads `IDM_CLIENT_ID`, `IDM_CLIENT_SECRET`, `IDM_SERVICE_ID`, `IDM_GOVERNMENT_GATEWAY_USER_ID` and `IDM_GOVERNMENT_GATEWAY_PASSWORD`, asking with hidden prompts for any not set before Vitest starts (`contract/run-contract-tests.js`, which `npm run test:contract` runs). It needs the VPN.
-- Two tests: signing in redirects to the callback with a code and the state sent; the code exchanges for tokens whose id token names the user and the service. Both pass against the stub and against cdpdev (about 16 seconds for cdpdev).
+- On branch `feat/EUDPA-855-idm-contract-tests` in `trade-imports-ins-frontend`, draft pull request [#118](https://github.com/DEFRA/trade-imports-ins-frontend/pull/118).
+- `npm run test:contract` runs it; `IDM_UNDER_TEST` chooses `stub` (the default) or `cdpdev`. [`contract/README.md`](https://github.com/DEFRA/trade-imports-ins-frontend/blob/feat/EUDPA-855-idm-contract-tests/contract/README.md) explains how to run it in both modes, including starting the stub.
+- Each IDM has an organisation user (an `Employee` of an organisation) and a citizen, both holding the `Notifier` role. The stub's are written through its Admin API; cdpdev's are Government Gateway test accounts with no second factor.
+- Eight tests: sign-in and token exchange, and each user's relationship, roles and identity claims. All 8 pass against the stub and against cdpdev.
 - The suite sends PKCE (S256) to both IDMs, because the stub requires it. Real IDM accepts it, and also works without it (the probe sent none), though its discovery document does not advertise it.
-
-## Running the stub locally
-
-Clone `DEFRA/customer-identity-performance-stub` (`develop`) and run its compose file with an override, because the workspace stack holds ports 3000 and 27017:
-
-- `.env`: `PORT=3200`, `PUBLIC_URL=http://localhost:3200`, an `ADMIN_API_KEY`, `MONGO_URL=mongodb://mongoadmin:secret@db:27017/?authSource=admin`, and `OIDC_CLIENTS` registering `ins-frontend-contract` / `ins-frontend-contract-secret` with redirect `http://localhost:3002/auth/callback`.
-- Override: `db` uses `mongo:7.0` (the stub's `mongo:8` refuses Docker Desktop's kernel, SERVER-121912) and `ports: !reset []`.
-
-Not yet in the repo or the workspace stack.
+- The stub is not yet in the workspace stack, so running it is a manual set-up.
 
 ## Real IDM in cdpdev
 

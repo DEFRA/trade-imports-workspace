@@ -19,6 +19,7 @@ artifacts that downstream `tools/` scripts consume.
 | `npm-upgrade` | `references/MANUAL_UPGRADE_IMPLEMENTOR.md` | One manual package upgrade at a time (edit + test + commit + rollback) |
 | `govuk-upgrade` | `references/VERSION_PLANNER.md` | Per-version CHANGELOG analysis + per-repo plan |
 | `govuk-upgrade` | `references/PLAN_WALKER.md` | Batch triage of pending version plans before Phase 3 |
+| `nightly-deps-fix` | `references/REPO_FIXER.md` | One repo's red `ci-is-enough` Dependabot pull requests, fixed on Dependabot's branch with mechanical changes only, or one allowlisted advisory's fix taken once it clears the npm cooldown (one per repo, parallel); the main run raises pull requests, merges and holds |
 | `skill-creator` | `references/AUDITOR.md` | Per-skill 8-pattern audit (parallel fan-out across all skills) |
 | `skill-creator` | `references/INTERVIEWER.md` | Parent-loaded CREATE-mode interview (8 shape questions → `decisions.json`) |
 | `understanding-check` | `references/ANALYST.md` | Per-repo diff analyst — emits `analysis.{repo}.json` (one per repo, parallel) |

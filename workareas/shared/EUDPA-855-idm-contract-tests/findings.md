@@ -57,7 +57,8 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 | Login | GOV.UK One Login or Government Gateway, with a password and usually a second factor | a username (email or CRN) only, no password |
 | Journey before login | registration app JavaScript check, then B2C method choice | none |
 | Access token lifetime | 3600 seconds (`expires_in` 3600) | 1200 seconds by default (`ACCESS_TOKEN_TTL_SECONDS`) |
-| `aal` claim | string `"1"` | whatever the seed holds; the seed data holds number `1` |
+| `aal` claim | string `"1"`, where IDM's guide describes "a numeric value" | whatever the seed holds; the seed data holds number `1` |
+| User with several organisations | the picker; the token holds the relationships selected in the session, per IDM's guide (not yet tested) | no picker; every relationship holding a role for the service, or only the one named by `relationshipId` ([questions.md](questions.md) Q4) |
 | Token response fields | adds `not_before`, `expires_on`, `resource`, `id_token_expires_in`, `profile_info`, `refresh_token_expires_in` | not yet compared; oidc-provider's standard set |
 | Token response `scope` | `<clientId> offline_access openid` | `openid offline_access` (the stub's own test asserts this) |
 | ID token claims | adds `nbf`, `ver`, `at_hash` | not yet compared |

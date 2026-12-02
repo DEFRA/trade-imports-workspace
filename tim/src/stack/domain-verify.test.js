@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   compareOutcomes,
   outcomesOf,
+  stackArgsFor,
   suiteScriptFor,
   verifyDomain,
   verifyLines
@@ -258,6 +259,25 @@ describe('#verifyDomain', () => {
     })
 
     expect(result.services).toHaveLength(10)
+  })
+
+  test('Should start the stack from local source when asked to verify the working tree', () => {
+    expect(stackArgsFor({ domain: 'ins-administration', dev: true })).toEqual([
+      '--domain',
+      'ins-administration',
+      '--dev'
+    ])
+  })
+
+  test('Should start the stack from the published images when not asked for the working tree', () => {
+    expect(stackArgsFor({ domain: 'ins-administration' })).toEqual([
+      '--domain',
+      'ins-administration'
+    ])
+  })
+
+  test('Should start the whole stack, from local source, for the control phase', () => {
+    expect(stackArgsFor({ domain: null, dev: true })).toEqual(['--dev'])
   })
 
   test('Should refuse a domain it does not know', async () => {

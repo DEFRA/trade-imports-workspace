@@ -108,7 +108,7 @@ step starts, and turned on there.
 | # | Job | Merges? |
 |---|---|---|
 | 2.1 | Digest only: open bot PRs, red `main` builds, sets waiting on readiness, `npm outdated` drift. Run it for a few nights to prove the session and cron mechanics. **Written 25 Nov:** the `nightly-digest` skill, with `tim deps drift` for the drift and the cross-repo sets behind, turned on in `config/nightly-jobs.json` at 05:53. Waiting on `/nightly-start` on the always-on Mac. | No |
-| 2.2 | `ci-is-enough` Dependabot PRs: fix if red, hold back the one package that breaks a group (see below), merge if green. | Yes |
+| 2.2 | `ci-is-enough` Dependabot PRs: fix if red, hold back the one package that breaks a group (see below), merge if green. **Written 1 Dec:** the `nightly-deps-fix` skill, turned on in `config/nightly-jobs.json` at 01:13. Takes effect at the next `/nightly-start`. | Yes |
 | 2.3 | `changelog-driven`: govuk-frontend and every major, one version per night in semver order, with deprecations applied as minors arrive. Merges only when every evidence row is clean. | Sometimes |
 | 2.4 | Sets across repos: readiness check on peer ranges, one branch name, merge only when every repo is green. | Sometimes |
 | 2.5 | Docs: what merged since the last run. Raises one PR, or none if nothing material changed. | No, until the share merged unchanged earns it |

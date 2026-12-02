@@ -173,3 +173,78 @@ describe('tim npm audit gate', () => {
     expect(stderr).toContain('Usage: tim npm audit gate')
   }, 30_000)
 })
+
+describe('tim npm audit allow --until-installable', () => {
+  test('Should exit 2 when --expiry-days is given beside it', async () => {
+    const { exitCode, stderr } = await runTim({}, [
+      'npm',
+      'audit',
+      'allow',
+      '--run-id',
+      RUN_ID,
+      '--repo',
+      REPO,
+      '--ghsa',
+      GHSA.ws,
+      '--reason',
+      'Fix inside the npm cooldown',
+      '--owner',
+      'Sam Farrington',
+      '--expiry-days',
+      '7',
+      '--until-installable'
+    ])
+
+    expect(exitCode).toBe(2)
+    expect(stderr).toContain(
+      '--until-installable sets the expiry and what blocks the fix itself.'
+    )
+  }, 30_000)
+
+  test('Should show the option and an example in its help', async () => {
+    const { stdout } = await runTim({}, ['npm', 'audit', 'allow', '--help'])
+
+    expect(stdout).toContain('--until-installable')
+    expect(stdout).toContain('--owner "Sam Farrington" --until-installable')
+  }, 30_000)
+})
+
+describe('tim npm audit remove', () => {
+  const removeArgs = [
+    'npm',
+    'audit',
+    'remove',
+    '--run-id',
+    RUN_ID,
+    '--repo',
+    REPO,
+    '--ghsa',
+    GHSA.ws
+  ]
+  const auditConfig = {
+    high: true,
+    allowlist: [
+      { [GHSA.ws]: { active: true, notes: 'n', expiry: '2026-12-09' } }
+    ]
+  }
+
+  test('Should print what it removed and exit 0 once the audit no longer reports it', async () => {
+    const { stdout, exitCode } = await runTim(
+      { auditConfig, npmAuditReport: EMPTY_REPORT },
+      [...removeArgs, '--json']
+    )
+
+    expect(exitCode).toBe(0)
+    expect(JSON.parse(stdout).result).toMatchObject({
+      removed: [GHSA.ws],
+      not_allowlisted: []
+    })
+  }, 30_000)
+
+  test('Should exit 1 while the audit still reports it', async () => {
+    const { exitCode, stderr } = await runTim({ auditConfig }, removeArgs)
+
+    expect(exitCode).toBe(1)
+    expect(stderr).toContain(`still reports ${GHSA.ws}`)
+  }, 30_000)
+})

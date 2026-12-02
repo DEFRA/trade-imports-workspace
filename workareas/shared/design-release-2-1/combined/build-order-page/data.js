@@ -1,25 +1,25 @@
 window.DR21_BUILD_ORDER = {
-  "generatedAt": "2026-11-24",
+  "generatedAt": "2026-11-30",
   "totals": {
-    "themes": 24,
-    "levels": 6,
-    "rows": 275,
-    "live": 242,
-    "done": 166,
+    "themes": 25,
+    "levels": 7,
+    "rows": 283,
+    "live": 238,
+    "done": 171,
     "blocked": 18,
-    "deferred": 4,
-    "dropped": 22,
+    "deferred": 21,
+    "dropped": 25,
     "rejected": 0,
-    "merged": 11,
-    "excluded": 33,
+    "merged": 20,
+    "excluded": 45,
     "ticketed": 11,
-    "ready": 2,
+    "ready": 4,
     "staleBranches": 4,
     "retired": 0,
-    "edgesRecorded": 42,
-    "edgesDrawn": 25,
+    "edgesRecorded": 38,
+    "edgesDrawn": 21,
     "sharedIds": 21,
-    "percent": 69
+    "percent": 72
   },
   "levels": [
     1,
@@ -27,7 +27,8 @@ window.DR21_BUILD_ORDER = {
     3,
     4,
     5,
-    6
+    6,
+    7
   ],
   "themes": [
     {
@@ -186,6 +187,30 @@ window.DR21_BUILD_ORDER = {
       "ready": false
     },
     {
+      "id": "unassigned",
+      "rows": 2,
+      "done": 0,
+      "todo": 0,
+      "blocked": 0,
+      "deferred": 1,
+      "dropped": 0,
+      "rejected": 0,
+      "merged": 1,
+      "name": "Not yet in a theme",
+      "ticket": null,
+      "branch": null,
+      "staleBranch": false,
+      "excluded": 1,
+      "live": 1,
+      "tickets": [],
+      "level": 1,
+      "follows": [],
+      "followsAll": [],
+      "inherits": 0,
+      "state": "open",
+      "ready": true
+    },
+    {
       "id": "obligation-model",
       "rows": 1,
       "done": 0,
@@ -247,6 +272,30 @@ window.DR21_BUILD_ORDER = {
       "inherits": 0,
       "state": "done",
       "ready": false
+    },
+    {
+      "id": "recorded-decisions-plants",
+      "rows": 3,
+      "done": 0,
+      "todo": 2,
+      "blocked": 0,
+      "deferred": 0,
+      "dropped": 0,
+      "rejected": 0,
+      "merged": 1,
+      "name": "Recorded decisions, plants",
+      "ticket": null,
+      "branch": null,
+      "staleBranch": false,
+      "excluded": 1,
+      "live": 2,
+      "tickets": [],
+      "level": 1,
+      "follows": [],
+      "followsAll": [],
+      "inherits": 0,
+      "state": "open",
+      "ready": true
     },
     {
       "id": "reference-lists",
@@ -518,9 +567,9 @@ window.DR21_BUILD_ORDER = {
       "id": "type-question-and-templates",
       "rows": 17,
       "done": 0,
-      "todo": 12,
+      "todo": 0,
       "blocked": 0,
-      "deferred": 3,
+      "deferred": 15,
       "dropped": 2,
       "rejected": 0,
       "merged": 0,
@@ -582,9 +631,9 @@ window.DR21_BUILD_ORDER = {
       "id": "identification-and-permanent-address",
       "rows": 13,
       "done": 11,
-      "todo": 1,
+      "todo": 0,
       "blocked": 0,
-      "deferred": 0,
+      "deferred": 1,
       "dropped": 1,
       "rejected": 0,
       "merged": 0,
@@ -622,20 +671,35 @@ window.DR21_BUILD_ORDER = {
     {
       "id": "manage-notifications",
       "rows": 6,
-      "done": 0,
-      "todo": 6,
+      "done": 5,
+      "todo": 0,
       "blocked": 0,
       "deferred": 0,
-      "dropped": 0,
+      "dropped": 1,
       "rejected": 0,
       "merged": 0,
       "name": "Manage notifications",
       "ticket": null,
-      "branch": null,
+      "branch": "feat/EUDPA-845-design-release-2-1-manage-notifications",
       "staleBranch": false,
-      "excluded": 0,
-      "live": 6,
-      "tickets": [],
+      "excluded": 1,
+      "live": 5,
+      "tickets": [
+        {
+          "domain": "animals",
+          "key": "EUDPA-845",
+          "url": "https://eaflood.atlassian.net/browse/EUDPA-845",
+          "emoji": "🐄",
+          "label": "Live animals"
+        },
+        {
+          "domain": "plants",
+          "key": "EUDPA-857",
+          "url": "https://eaflood.atlassian.net/browse/EUDPA-857",
+          "emoji": "🌱",
+          "label": "High-risk plants"
+        }
+      ],
       "level": 3,
       "follows": [
         "overview-and-review"
@@ -644,7 +708,7 @@ window.DR21_BUILD_ORDER = {
         "overview-and-review"
       ],
       "inherits": 2,
-      "state": "open",
+      "state": "done",
       "ready": false
     },
     {
@@ -665,11 +729,18 @@ window.DR21_BUILD_ORDER = {
       "live": 13,
       "tickets": [
         {
-          "domain": "stub",
+          "domain": "animals",
           "key": "EUDPA-781",
           "url": "https://eaflood.atlassian.net/browse/EUDPA-781",
-          "emoji": "🎫",
-          "label": "Stub only, not yet split by domain"
+          "emoji": "🐄",
+          "label": "Live animals"
+        },
+        {
+          "domain": "ins",
+          "key": "EUDPA-785",
+          "url": "https://eaflood.atlassian.net/browse/EUDPA-785",
+          "emoji": "🚪",
+          "label": "Front door"
         }
       ],
       "level": 3,
@@ -684,39 +755,6 @@ window.DR21_BUILD_ORDER = {
       ],
       "inherits": 3,
       "state": "part",
-      "ready": false
-    },
-    {
-      "id": "animals-dashboard",
-      "rows": 15,
-      "done": 0,
-      "todo": 12,
-      "blocked": 3,
-      "deferred": 0,
-      "dropped": 0,
-      "rejected": 0,
-      "merged": 0,
-      "name": "Animals dashboard",
-      "ticket": null,
-      "branch": null,
-      "staleBranch": false,
-      "excluded": 0,
-      "live": 15,
-      "tickets": [],
-      "level": 4,
-      "follows": [
-        "manage-notifications",
-        "design-snagging",
-        "type-question-and-templates"
-      ],
-      "followsAll": [
-        "design-snagging",
-        "manage-notifications",
-        "overview-and-review",
-        "type-question-and-templates"
-      ],
-      "inherits": 6,
-      "state": "open",
       "ready": false
     },
     {
@@ -773,60 +811,68 @@ window.DR21_BUILD_ORDER = {
       "ready": false
     },
     {
-      "id": "identifiers-action-required",
-      "rows": 2,
+      "id": "waiting-on-design",
+      "rows": 12,
       "done": 0,
-      "todo": 2,
-      "blocked": 0,
-      "deferred": 0,
-      "dropped": 0,
+      "todo": 0,
+      "blocked": 1,
+      "deferred": 2,
+      "dropped": 8,
       "rejected": 0,
-      "merged": 0,
-      "name": "Identifiers that need action",
+      "merged": 1,
+      "name": "Waiting on design",
       "ticket": null,
       "branch": null,
       "staleBranch": false,
-      "excluded": 0,
-      "live": 2,
+      "excluded": 9,
+      "live": 3,
       "tickets": [],
       "level": 4,
       "follows": [
-        "overview-and-review",
-        "identification-and-permanent-address"
-      ],
-      "followsAll": [
-        "identification-and-permanent-address",
+        "transporters",
         "overview-and-review"
       ],
-      "inherits": 9,
+      "followsAll": [
+        "address-book",
+        "overview-and-review",
+        "transporters"
+      ],
+      "inherits": 6,
       "state": "open",
       "ready": false
     },
     {
       "id": "germinal-products",
-      "rows": 22,
+      "rows": 24,
       "done": 0,
-      "todo": 21,
+      "todo": 18,
       "blocked": 1,
-      "deferred": 0,
+      "deferred": 1,
       "dropped": 0,
       "rejected": 0,
-      "merged": 0,
+      "merged": 4,
       "name": "Germinal products",
       "ticket": null,
-      "branch": null,
+      "branch": "feat/EUDPA-854-design-release-2-1-germinal-products",
       "staleBranch": false,
-      "excluded": 0,
-      "live": 22,
-      "tickets": [],
+      "excluded": 4,
+      "live": 20,
+      "tickets": [
+        {
+          "domain": "stub",
+          "key": "EUDPA-854",
+          "url": "https://eaflood.atlassian.net/browse/EUDPA-854",
+          "emoji": "🎫",
+          "label": "Stub only, not yet split by domain"
+        }
+      ],
       "level": 5,
       "follows": [
-        "animals-dashboard",
         "documents",
-        "consignment-parties"
+        "consignment-parties",
+        "manage-notifications"
       ],
       "followsAll": [
-        "animals-dashboard",
         "arrival-and-transit",
         "commodities-and-reason",
         "consignment-parties",
@@ -836,6 +882,38 @@ window.DR21_BUILD_ORDER = {
         "manage-notifications",
         "overview-and-review",
         "type-question",
+        "type-question-and-templates"
+      ],
+      "inherits": 14,
+      "state": "open",
+      "ready": false
+    },
+    {
+      "id": "animals-dashboard",
+      "rows": 16,
+      "done": 0,
+      "todo": 8,
+      "blocked": 3,
+      "deferred": 1,
+      "dropped": 1,
+      "rejected": 0,
+      "merged": 3,
+      "name": "Animals dashboard",
+      "ticket": null,
+      "branch": null,
+      "staleBranch": false,
+      "excluded": 4,
+      "live": 12,
+      "tickets": [],
+      "level": 6,
+      "follows": [
+        "germinal-products"
+      ],
+      "followsAll": [
+        "design-snagging",
+        "germinal-products",
+        "manage-notifications",
+        "overview-and-review",
         "type-question-and-templates"
       ],
       "inherits": 15,
@@ -859,49 +937,16 @@ window.DR21_BUILD_ORDER = {
       "excluded": 0,
       "live": 8,
       "tickets": [],
-      "level": 6,
+      "level": 7,
       "follows": [
-        "germinal-products"
+        "animals-dashboard"
       ],
       "followsAll": [
         "animals-dashboard",
         "germinal-products",
-        "type-question",
-        "type-question-and-templates"
+        "type-question"
       ],
       "inherits": 16,
-      "state": "blocked",
-      "ready": false
-    },
-    {
-      "id": "waiting-on-design",
-      "rows": 10,
-      "done": 0,
-      "todo": 0,
-      "blocked": 1,
-      "deferred": 1,
-      "dropped": 7,
-      "rejected": 0,
-      "merged": 1,
-      "name": "Waiting on design",
-      "ticket": null,
-      "branch": null,
-      "staleBranch": false,
-      "excluded": 8,
-      "live": 2,
-      "tickets": [],
-      "level": 6,
-      "follows": [
-        "germinal-products",
-        "transporters"
-      ],
-      "followsAll": [
-        "address-book",
-        "commodities-and-reason",
-        "germinal-products",
-        "transporters"
-      ],
-      "inherits": 17,
       "state": "blocked",
       "ready": false
     }
@@ -910,70 +955,84 @@ window.DR21_BUILD_ORDER = {
     "nodeW": 150,
     "nodeH": 60,
     "canvasW": 900,
-    "viewBox": "-60 10 1040 927",
+    "viewBox": "-60 10 1040 1088",
     "boxes": {
       "arrival-and-transit": {
-        "x": -45,
+        "x": -62,
         "y": 44,
         "w": 150,
         "h": 97,
-        "cx": 30
+        "cx": 13
       },
       "design-snagging": {
-        "x": 60,
+        "x": 25,
         "y": 44,
         "w": 150,
         "h": 112,
-        "cx": 135
+        "cx": 100
       },
       "design-snagging-followups": {
-        "x": 165,
+        "x": 113,
         "y": 44,
         "w": 150,
         "h": 60,
-        "cx": 240
+        "cx": 188
       },
       "journey-foundation": {
-        "x": 270,
+        "x": 200,
         "y": 44,
         "w": 150,
         "h": 112,
-        "cx": 345
+        "cx": 275
       },
       "obligation-model": {
+        "x": 288,
+        "y": 44,
+        "w": 150,
+        "h": 60,
+        "cx": 363
+      },
+      "origin-page": {
         "x": 375,
         "y": 44,
         "w": 150,
-        "h": 60,
+        "h": 97,
         "cx": 450
       },
-      "origin-page": {
-        "x": 480,
-        "y": 44,
-        "w": 150,
-        "h": 97,
-        "cx": 555
-      },
-      "reference-lists": {
-        "x": 585,
-        "y": 44,
-        "w": 150,
-        "h": 112,
-        "cx": 660
-      },
-      "test-hygiene": {
-        "x": 690,
+      "recorded-decisions-plants": {
+        "x": 463,
         "y": 44,
         "w": 150,
         "h": 60,
-        "cx": 765
+        "cx": 538
       },
-      "type-question": {
-        "x": 795,
+      "reference-lists": {
+        "x": 550,
         "y": 44,
         "w": 150,
         "h": 112,
-        "cx": 870
+        "cx": 625
+      },
+      "test-hygiene": {
+        "x": 638,
+        "y": 44,
+        "w": 150,
+        "h": 60,
+        "cx": 713
+      },
+      "type-question": {
+        "x": 725,
+        "y": 44,
+        "w": 150,
+        "h": 112,
+        "cx": 800
+      },
+      "unassigned": {
+        "x": 813,
+        "y": 44,
+        "w": 150,
+        "h": 60,
+        "cx": 888
       },
       "overview-and-review": {
         "x": 0,
@@ -1021,7 +1080,7 @@ window.DR21_BUILD_ORDER = {
         "x": 113,
         "y": 381,
         "w": 150,
-        "h": 60,
+        "h": 97,
         "cx": 188
       },
       "identification-and-permanent-address": {
@@ -1035,50 +1094,43 @@ window.DR21_BUILD_ORDER = {
         "x": 638,
         "y": 381,
         "w": 150,
-        "h": 82,
+        "h": 97,
         "cx": 713
-      },
-      "animals-dashboard": {
-        "x": 113,
-        "y": 527,
-        "w": 150,
-        "h": 60,
-        "cx": 188
       },
       "consignment-parties": {
-        "x": 375,
-        "y": 527,
+        "x": 200,
+        "y": 542,
         "w": 150,
         "h": 112,
-        "cx": 450
+        "cx": 275
       },
-      "identifiers-action-required": {
-        "x": 638,
-        "y": 527,
+      "waiting-on-design": {
+        "x": 550,
+        "y": 542,
         "w": 150,
         "h": 60,
-        "cx": 713
+        "cx": 625
       },
       "germinal-products": {
         "x": 375,
-        "y": 703,
+        "y": 718,
+        "w": 150,
+        "h": 82,
+        "cx": 450
+      },
+      "animals-dashboard": {
+        "x": 375,
+        "y": 864,
         "w": 150,
         "h": 60,
         "cx": 450
       },
       "ins-dashboard": {
-        "x": 200,
-        "y": 827,
+        "x": 375,
+        "y": 988,
         "w": 150,
         "h": 60,
-        "cx": 275
-      },
-      "waiting-on-design": {
-        "x": 550,
-        "y": 827,
-        "w": 150,
-        "h": 60,
-        "cx": 625
+        "cx": 450
       }
     },
     "levelBands": {
@@ -1092,18 +1144,22 @@ window.DR21_BUILD_ORDER = {
       },
       "3": {
         "top": 381,
-        "height": 82
+        "height": 97
       },
       "4": {
-        "top": 527,
+        "top": 542,
         "height": 112
       },
       "5": {
-        "top": 703,
-        "height": 60
+        "top": 718,
+        "height": 82
       },
       "6": {
-        "top": 827,
+        "top": 864,
+        "height": 60
+      },
+      "7": {
+        "top": 988,
         "height": 60
       }
     },
@@ -1113,103 +1169,78 @@ window.DR21_BUILD_ORDER = {
     "paths": [
       {
         "parent": "germinal-products",
-        "child": "waiting-on-design",
-        "d": "M 505 763 V 779 H 570 V 827"
-      },
-      {
-        "parent": "overview-and-review",
-        "child": "manage-notifications",
-        "d": "M 20 317 V 333 H 188 V 381"
-      },
-      {
-        "parent": "manage-notifications",
         "child": "animals-dashboard",
-        "d": "M 188 441 V 527"
-      },
-      {
-        "parent": "design-snagging",
-        "child": "animals-dashboard",
-        "d": "M 80 156 V 172 H -17 V 479 H 133 V 527"
+        "d": "M 450 800 V 864"
       },
       {
         "parent": "animals-dashboard",
-        "child": "germinal-products",
-        "d": "M 188 587 V 655 H 395 V 703"
-      },
-      {
-        "parent": "germinal-products",
         "child": "ins-dashboard",
-        "d": "M 395 763 V 779 H 275 V 827"
-      },
-      {
-        "parent": "documents",
-        "child": "germinal-products",
-        "d": "M 525 302 V 333 H 545 V 655 H 505 V 703"
-      },
-      {
-        "parent": "consignment-parties",
-        "child": "germinal-products",
-        "d": "M 450 639 V 703"
+        "d": "M 450 924 V 988"
       },
       {
         "parent": "transporters",
         "child": "waiting-on-design",
-        "d": "M 713 463 V 479 H 620 V 779 H 680 V 827"
-      },
-      {
-        "parent": "type-question-and-templates",
-        "child": "animals-dashboard",
-        "d": "M 770 280 V 349 H 283 V 479 H 243 V 527"
+        "d": "M 713 478 V 494 H 680 V 542"
       },
       {
         "parent": "overview-and-review",
-        "child": "identifiers-action-required",
-        "d": "M 130 317 V 365 H 618 V 479 H 658 V 527"
-      },
-      {
-        "parent": "identification-and-permanent-address",
-        "child": "identifiers-action-required",
-        "d": "M 505 463 V 495 H 768 V 527"
+        "child": "waiting-on-design",
+        "d": "M 130 317 V 333 H 570 V 542"
       },
       {
         "parent": "reference-lists",
         "child": "address-book",
-        "d": "M 660 156 V 172 H 675 V 220"
+        "d": "M 625 156 V 172 H 675 V 220"
       },
       {
         "parent": "journey-foundation",
         "child": "commodities-and-reason",
-        "d": "M 290 156 V 172 H 375 V 220"
+        "d": "M 220 156 V 172 H 375 V 220"
       },
       {
         "parent": "address-book",
         "child": "consignment-parties",
-        "d": "M 620 317 V 349 H 545 V 479 H 505 V 527"
+        "d": "M 620 317 V 349 H 330 V 542"
       },
       {
         "parent": "identification-and-permanent-address",
         "child": "consignment-parties",
-        "d": "M 395 463 V 527"
+        "d": "M 450 463 V 494 H 220 V 542"
       },
       {
         "parent": "design-snagging",
         "child": "design-snagging-b",
-        "d": "M 135 156 V 172 H 225 V 220"
+        "d": "M 45 156 V 188 H 225 V 220"
       },
       {
         "parent": "journey-foundation",
         "child": "documents",
-        "d": "M 400 156 V 172 H 525 V 220"
+        "d": "M 330 156 V 188 H 525 V 220"
+      },
+      {
+        "parent": "documents",
+        "child": "germinal-products",
+        "d": "M 525 302 V 365 H 805 V 670 H 505 V 718"
+      },
+      {
+        "parent": "consignment-parties",
+        "child": "germinal-products",
+        "d": "M 275 654 V 670 H 450 V 718"
+      },
+      {
+        "parent": "manage-notifications",
+        "child": "germinal-products",
+        "d": "M 188 478 V 510 H 395 V 718"
       },
       {
         "parent": "commodities-and-reason",
         "child": "identification-and-permanent-address",
-        "d": "M 375 302 V 333 H 450 V 381"
+        "d": "M 375 302 V 365 H 450 V 381"
       },
       {
         "parent": "type-question-and-templates",
         "child": "identification-and-permanent-address",
-        "d": "M 880 280 V 349 H 505 V 381"
+        "d": "M 825 280 V 349 H 505 V 381"
       },
       {
         "parent": "design-snagging-b",
@@ -1217,24 +1248,29 @@ window.DR21_BUILD_ORDER = {
         "d": "M 225 280 V 349 H 395 V 381"
       },
       {
+        "parent": "overview-and-review",
+        "child": "manage-notifications",
+        "d": "M 20 317 V 349 H 188 V 381"
+      },
+      {
         "parent": "arrival-and-transit",
         "child": "overview-and-review",
-        "d": "M 30 141 V 172 H 75 V 220"
+        "d": "M 13 141 V 172 H 75 V 220"
       },
       {
         "parent": "design-snagging",
         "child": "transporters",
-        "d": "M 190 156 V 188 H 918 V 333 H 658 V 381"
+        "d": "M 155 156 V 204 H 918 V 333 H 658 V 381"
       },
       {
         "parent": "address-book",
         "child": "transporters",
-        "d": "M 730 317 V 365 H 768 V 381"
+        "d": "M 730 317 V 349 H 768 V 381"
       },
       {
         "parent": "type-question",
         "child": "type-question-and-templates",
-        "d": "M 870 156 V 172 H 825 V 220"
+        "d": "M 800 156 V 172 H 825 V 220"
       }
     ]
   },
@@ -1242,8 +1278,8 @@ window.DR21_BUILD_ORDER = {
     {
       "id": "inc-024",
       "backlogs": [
-        "backlog.json",
-        "themes/commodities-and-reason/backlog.json"
+        "themes/commodities-and-reason/backlog.json",
+        "themes/germinal-products/backlog.json"
       ]
     },
     {
@@ -1409,8 +1445,10 @@ window.DR21_BUILD_ORDER = {
     "themes/design-snagging-b/backlog.json",
     "themes/design-snagging-followups/backlog.json",
     "themes/documents/backlog.json",
+    "themes/germinal-products/backlog.json",
     "themes/identification-and-permanent-address/backlog.json",
     "themes/journey-foundation/backlog.json",
+    "themes/manage-notifications/backlog.json",
     "themes/origin-page/backlog.json",
     "themes/overview-and-review/backlog.json",
     "themes/reference-lists/backlog.json",

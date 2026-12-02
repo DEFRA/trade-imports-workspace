@@ -56,6 +56,7 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 | Policy names | `b2c_1a_cui_cpdev_signupsignin` and others | only `b2c_1a_signupsignin`, `b2c_1a_signupsigninalt`, `b2c_1a_signupsigninsfi`; others 404 at discovery |
 | Login | GOV.UK One Login or Government Gateway, with a password and usually a second factor | a username (email or CRN) only, no password |
 | Journey before login | registration app JavaScript check, then B2C method choice | none |
+| Access token format | a JWT: the id token's identity claims plus `azp` and `ver` | not a JWT: an opaque string, so ins-frontend's `/auth/callback`, which decodes it as a JWT, would fail against the stub |
 | Access token lifetime | 3600 seconds (`expires_in` 3600) | 1200 seconds by default (`ACCESS_TOKEN_TTL_SECONDS`) |
 | `aal` claim | string `"1"`, where IDM's guide describes "a numeric value" | whatever the seed holds; the seed data holds number `1` |
 | User with several organisations | the picker; the token holds the relationships selected in the session, per IDM's guide (not yet tested) | no picker; every relationship holding a role for the service, or only the one named by `relationshipId` ([questions.md](questions.md) Q4) |

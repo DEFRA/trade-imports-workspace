@@ -1,0 +1,74 @@
+# trade-imports-ins-administration
+
+**Repo:** DEFRA/trade-imports-ins-administration
+
+## Purpose
+
+Internal administration interface for the Import Notification Service. It lets internal users list and delete notifications, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each route carries the journey it acts on and no journey is the implicit default.
+
+It replaces [`trade-imports-animals-admin`](trade-imports-animals-admin.md), which goes on running until this service is live in CDP test.
+
+| Page | What it does |
+|------|--------------|
+| `/` | The dashboard: the areas an operator works in, by journey |
+| `/animals/notifications` | Lists animal notification reference numbers, and deletes the ones you choose |
+| `/animals/outbox-events` | Lists one animal notification's outbox events. `POST /animals/outbox-events/replay` replays them |
+| `/animals/dlq-events` | The "DLQ process" page: lists the messages on the gateway's dead-letter queue, and replays all or deletes all of them |
+| `/about` | About page |
+| `/auth/*` | Sign-in and sign-out through Defra ID (`DEFRA_ID_*` settings, switched on by `AUTH_ENABLED`) |
+
+Plant notification pages are not built yet. Outbox and DLQ pages for plants wait on the plants journey raising events.
+
+## Stack
+
+- **Runtime:** Node.js 24 (`engines` and `.nvmrc`)
+- **Web framework:** Hapi
+- **Templating:** Nunjucks
+- **Frontend build:** Vite (bundles JS and SCSS)
+- **UI:** GOV.UK Frontend design system
+- **Auth:** OIDC / JWT via Hapi Bell + Hapi JWT
+- **Session:** Redis (Catbox, with in-memory fallback)
+- **Logging:** Pino (ECS-formatted, Defra CDP observability)
+- **Unit tests:** Vitest
+- **Linting:** ESLint (neostandard, plus the house rules in `eslint-rules/`), Stylelint
+
+## Infrastructure dependencies
+
+| Dependency | Purpose |
+|-----------|---------|
+| Redis | Distributed session cache |
+| trade-imports-animals-backend (`TRADE_IMPORTS_ANIMALS_BACKEND_URL`, default `localhost:8085`) | Animal notification reference numbers, outbox events, replay and delete |
+| trade-imports-dynamics-gateway (`TRADE_IMPORTS_DYNAMICS_GATEWAY_URL`, default `localhost:8088`) | The dead-letter queue: `/dlq/notifications`, `/replay-all` and `/delete-all` |
+| Defra ID (OIDC) | Authentication |
+
+Every call that changes data (delete, replay, replay-all, delete-all) sends the shared admin secret in the `Trade-Imports-Animals-Admin-Secret` header (`TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`). The read calls do not.
+
+`SESSION_CACHE_NAME` and `AUTH_SESSION_COOKIE_NAME` are set per service. Cookies on localhost are scoped to the host, not the port, so without distinct names a sign-in here would overwrite a sign-in to another service on the same machine.
+
+## How to run
+
+```bash
+npm install
+npm run dev        # nodemon, port 3005
+```
+
+In the workspace stack it runs on port 3005. `tim start ins-administration` runs it from source on the same port.
+
+Docker:
+```bash
+# Development image
+docker build --target development -t trade-imports-ins-administration:dev .
+docker run -p 3005:3005 trade-imports-ins-administration:dev
+```
+
+### Client assets, and the one setting that governs them
+
+This is the first repo here on the vite CDP template; the other frontends are on the older webpack one. Vite is a dev dependency, so only a checkout that installed the dev dependencies can run a dev server. `VITE_DEV_SERVER` says whether to: `npm run dev` turns it on, and it is **off by default**, so an image given no configuration serves its built assets and reads the manifest for their hashed names. Nothing needs to set it in the stack or in CDP.
+
+Do not reach for `NODE_ENV` to govern this, in either direction. `NODE_ENV=production` also makes the Bell and session cookies `Secure`, which stops sign-in working over plain HTTP — how both the stack and a local container serve it. And the CDP production image runs `node src`, not `npm start`, so `NODE_ENV` is unset there anyway: the template's own `ENV NODE_ENV=production` sits in the `production_build` stage, which the final stage does not inherit.
+
+The template ties both asset decisions to `NODE_ENV`, taking "not production" to mean "a vite dev server with the dev dependencies installed". That is false in the stack and in CDP alike, so each decision has its own setting here.
+
+## Tests
+
+Its pages are covered end to end by the `ins-administration` domain in [`trade-imports-ins-tests`](trade-imports-ins-tests.md), and the dead-letter queue pages by the `animals-dlq` domain. Both run against this service.

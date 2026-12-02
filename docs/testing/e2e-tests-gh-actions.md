@@ -21,12 +21,18 @@ A new push to a workspace pull request cancels that pull request's run still in 
 
 ```json
 "trade-imports-animals-backend": {
-  "suites": ["tests/animals/", "tests/animals-admin/"],
+  "suites": ["tests/animals/", "tests/ins-administration/"],
   "tags": ["@animals-backend"]
 }
 ```
 
-This runs the animals and animals-admin suites, then any other spec tagged `@animals-backend`.
+This runs the animals and ins-administration suites, then any other spec tagged `@animals-backend`.
+
+`trade-imports-animals-admin`'s own entry runs the `ins-administration` suites,
+which now target the service replacing it, so a green run there says the admin
+pages still work rather than anything about that repo's change. Nothing proves
+an animals-admin change end to end any more; the entry is a holding position
+until it is decommissioned, because the scope file has no way to say "no suites".
 
 ### What an entry can do
 

@@ -115,6 +115,25 @@ describe('#runPushCheck', () => {
     })
   })
 
+  test('lets the push through, running no scanner, when SonarCloud has no such project', async () => {
+    mockPool('https://sonarcloud.io')
+      .get('/api/project_pull_requests/list')
+      .query(true)
+      .reply(404)
+
+    const recording = await runCase({ name: 'sonarcloud has no project' })
+
+    expect({
+      exitCode: recording.exitCode,
+      ranScanner: recording.calls.includes('sonar-scanner'),
+      firstLine: recording.stderr.split('\n')[0]
+    }).toEqual({
+      exitCode: 0,
+      ranScanner: false,
+      firstLine: `SonarCloud has no project ${PROJECT_KEY} — skipping local Sonar pre-push check.`
+    })
+  })
+
   test('blocks with the log tail when the build tool is not installed', async () => {
     const home = mkdtempSync(join(tmpdir(), 'tim-push-check-'))
     const repo = await createRepo(join(home, 'service'), { kind: 'java' })

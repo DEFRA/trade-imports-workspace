@@ -175,7 +175,9 @@ Logging fails here more often by silence than by noise. Support must be able to 
 | Request                 | `trace.id`, set on every line by the logger's mixin                                                    |
 | An upload               | `cdp-uploader.uploadId`, through `uploadFields`                                                        |
 | A dependency's status   | `http.response.status_code`, through `responseStatusFields`                                            |
-| Notification reference, organisation, the thing decided about | the message, through `messageNaming`, for example `organisationId`, `portCode`, `dataset` |
+| Notification reference  | the message, through `messageNaming`, for example `referenceNumber`                                    |
+| Organisation            | the message, through `messageNaming`, for example `organisationId`                                     |
+| The thing decided about | the message, through `messageNaming`, for example `portCode` or `dataset`                              |
 
 If the branch does not have the id in scope, pass it in. Do not log without it.
 
@@ -483,7 +485,7 @@ Always use `{ err }` as the property name — this is what `pino.stdSerializers.
 ## 12. Defra CDP conventions
 
 1. **ECS format in all deployed environments** — parse errors in the log aggregator break alerting
-2. **Suppress health check endpoints** — `ignoredPaths: ['/health', '/healthz']` in hapi-pino options
+2. **Suppress health check endpoints** — hapi-pino's `ignoreFunc` skips the health paths (section 9)
 3. **Include trace ID** — via `@defra/hapi-tracing`, propagate to all downstream calls
 4. **Production level: `info`** — never deploy with `debug` or `trace`
 5. **No `console.log`** — configure ESLint `no-console` rule
@@ -507,7 +509,7 @@ transport: {
 
 ```js
 // No transport option — writes JSON directly to stdout
-const logger = pino(ecsFormat())
+const logger = pino(ecsFormat({ serviceName: 'trade-imports-animals-frontend' }))
 ```
 
 **Multiple targets** (e.g. different levels to different destinations):
@@ -584,7 +586,7 @@ logger.error(
 // Wrong
 console.log('Server started on port', port)
 // Correct
-logger.info(`Server started on port ${port}`)
+logger.info(messageNaming('Server started', { port }))
 ```
 
 **4. Logging sensitive fields without redaction**

@@ -41,10 +41,11 @@ export const createServer = async () => {
 // src/index.js — start script (separate from server factory)
 import { createServer } from './server/server.js'
 import { logger } from './server/common/helpers/logging/logger.js'
+import { messageNaming } from './server/common/helpers/logging/message-naming.js'
 
 const server = await createServer()
 await server.start()
-logger.info({ port: server.info.port }, 'Server started')
+logger.info(messageNaming('Server started', { port: server.info.port }))
 
 // Graceful shutdown
 process.on('SIGTERM', async () => {
@@ -764,15 +765,15 @@ Usage inside handlers:
 ```js
 handler: async (request, h) => {
   // request.logger is pre-bound with requestId, method, url, traceId
-  request.logger.info({ referenceNumber }, 'Saving notification')
-  request.logger.error({ err, referenceNumber }, 'Save failed')
+  request.logger.info(messageNaming('Saving notification', { referenceNumber }))
+  request.logger.error({ err }, messageNaming('Save failed', { referenceNumber }))
 }
 ```
 
 Outside request context (plugin registration):
 
 ```js
-server.logger.info({ plugin: 'auth' }, 'Auth plugin registered')
+server.logger.info('Auth plugin registered')
 ```
 
 ---

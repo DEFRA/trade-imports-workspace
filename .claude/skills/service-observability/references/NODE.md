@@ -76,7 +76,7 @@ The line that logs a refusal carries `err` and the journey id as
 `event.reference`, and no other field. Every other line the service
 writes keeps to the same schema, with the journey id in
 `event.reference` through `journeyEventFields`
-(`src/server/common/helpers/logging/log-fields.js`) (`LOGGING.md` →
+(`src/server/common/helpers/logging/log-fields.js`; `LOGGING.md` →
 "Every other line").
 
 Rules that held:

@@ -51,7 +51,7 @@ proven on reference-data, below). For a Node service it is
 
 ### Every other line
 
-Every other line a deployed service writes follows the same list
+Every other line a deployed service writes follows the table below
 ([CDP's logging JSON schema](https://github.com/DEFRA/cdp-documentation/blob/main/how-to/logging-json-schema.md)
 allows no other top-level field, and drops one without an error): a
 line beside the external-call line, such as a refusal
@@ -107,8 +107,8 @@ off the schema, or a value of the wrong type for one:
 `recordEcsLogLines` and `recordingLogger` in
 `src/server/common/test-helpers/ecs-log-lines.js` check every line they
 record against the schema's fields. `ECS_PLATFORM_FIELDS` there lists
-the fields the ECS format adds to every line; `event.dataset` is among
-them, and is not on CDP's schema.
+the fields the ECS format adds to every line, and the check lets them
+through, though `event.dataset`, one of them, is not on CDP's schema.
 
 `[UNPROVEN]` that `event.reference` reaches dev OpenSearch. Check a
 refusal line there by its journey id before relying on it.

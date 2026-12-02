@@ -165,3 +165,35 @@ what IDM returns, and the stub may need to change to match.
 ### Answer
 
 None yet.
+
+## Q5. Why is the stub's access token not a JWT, when IDM's is?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 2 December 2026
+
+### What we found
+
+| | IDM in cdpdev | Stub (`develop`) |
+|---|---|---|
+| Access token | a JWT, carrying the id token's identity claims plus `azp` and `ver`, with `aud` set to our client ID | an opaque string, not a JWT |
+
+Our contract tests check that the access token is a JWT whose `aud`,
+`serviceId` and `sub` match the client, the service and the signed-in
+user. The test passes against IDM and fails against the stub, where we
+record it as a known difference.
+
+### Why it matters
+
+`trade-imports-ins-frontend` decodes the access token as a JWT when a user
+signs in, so its sign-in would fail against the stub where it works
+against IDM.
+
+### What we would like to know
+
+1. Can the stub issue a JWT access token, with the claims IDM puts in one?
+2. If not, should services treat IDM's access token as opaque, rather than reading claims from it?
+
+### Answer
+
+None yet.

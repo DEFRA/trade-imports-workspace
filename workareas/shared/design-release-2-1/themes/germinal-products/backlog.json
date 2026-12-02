@@ -191,7 +191,7 @@
       "detail": "The germinal set's copy of Commodity details asks, for each chosen species, a required quantity in units or pieces; for a species whose commodity is a semen, embryo or ova line on the data fields page's package-count list, an optional number of packages; and an optional total gross weight in kilograms. It always asks one optional temperature for the whole page. Germinal species are counted by quantity, never by head. A germinal commodity has one Selected commodities row listing all its chosen species, and its block is headed by the commodity's name and code. The animals backend holds the quantity, the number of packages and the gross weight on each species line, the weight as a decimal, and the one temperature answer on every commodity line, and shows them back. Each published trade line's quantity is its quantity in units or pieces; the weight and the temperature are not published, because the profile the service publishes against carries no field for either. While the commodity data still holds a combined embryos-and-ova line, each germinal trade line carries an interim type code taken from the line's product type, so a combined line records its ova as embryos.",
       "acceptanceCriteria": [
         "Each germinal species block on Commodity details asks 'Total gross weight', after 'Quantity (unit/pieces)' and any 'Number of packages', in a narrow text input with the suffix 'kg', on every germinal species block whatever its commodity; left blank it shows no error and saves. (prototype:dr2-1-specs prototype-dr2-1-specs-p2-037; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004; confluence:6497338582 confluence-6497338582-p5-004, -p5-007, -p5-008, -p5-010, -p5-012; c-022, c-231, c-232)",
-        "Each germinal species block on Commodity details asks 'Quantity (unit/pieces)' for that species alone, first in the block, in a text field with no hint, and a germinal species block asks for no number of animals. (prototype:dr2-1-source prototype-dr2-1-source-p3-024, -p3-085; trace:prototype-dr2-1 trace-prototype-dr2-1-p4-036; prototype:dr2-1-specs prototype-dr2-1-specs-p2-024; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004; confluence:6497338582 confluence-6497338582-p5-013, -p5-015, -p5-016, -p5-019, -p5-021; c-234)",
+        "Each germinal species block on Commodity details asks 'Quantity (unit/pieces)' for that species alone, first in the block, in a text field with no hint, and the trader enters the count; a germinal species block asks for no number of animals. (prototype:dr2-1-source prototype-dr2-1-source-p3-024, -p3-085; trace:prototype-dr2-1 trace-prototype-dr2-1-p4-036; prototype:dr2-1-specs prototype-dr2-1-specs-p2-024; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014; confluence:6497338582 confluence-6497338582-p5-013, -p5-015, -p5-016, -p5-019, -p5-021; c-234)",
         "A germinal species whose commodity the data fields page's package-count list names, its semen, embryo and ova lines, also asks 'Number of packages' after 'Quantity (unit/pieces)', labelled exactly so and with no hint; left blank it saves, and a value that is not a whole number of 1 or more, such as 'x' or 0, shows 'Number of packages must be a whole number greater than 0', in the error summary and above that species' field, linked to it. (prototype:dr2-1-source prototype-dr2-1-source-p3-088, -p3-089; trace:prototype-dr2-1 trace-prototype-dr2-1-p4-037, -p4-042; prototype:dr2-1-specs prototype-dr2-1-specs-p2-025, -p2-032; ruling:ian-2026-11-11 ruling-ian-2026-11-11-p1-008; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004; c-234, c-324, c-459)",
         "The germinal Commodity details page always asks one 'Temperature' radio question for the whole page, with the options Ambient, Chilled and Frozen in that order; left unanswered it shows no error and saves. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-021; confluence:6497338582 confluence-6497338582-p5-023 to -p5-030; c-228, c-232, c-233)",
         "A germinal commodity has one Selected commodities row listing all its chosen species, such as '05111000 | Cattle, Semen | Bos taurus'; its block is headed by the commodity's name followed by its code in brackets, such as 'Cattle, Semen (05111000)', and its species sections are separated by section breaks. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, -p1-110; ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002)",
@@ -343,7 +343,8 @@
         "Combiner, re-distil 27 November, after the reconciler's send-back: c-234 now settles a germinal line's counts as a required quantity beside an optional number of packages, so this row asks the quantity in place of a required number of packages, publishes the quantity, and gains the optional number of packages (req-2598) from inc-281, which is merged into inc-099. The checks on the quantity are in inc-177.",
         "Absorbed inc-191: both set the type code each germinal trade line carries in the published payload, in the same trade line mapper, and this row's open question on the interim EMBRYO code concerns the codes inc-191 sets, so no work waits on a decision it did not already share. The row holds 16 criteria, within about 15.",
         "Stands alone from inc-024, inc-052, inc-053, inc-099, inc-105, inc-141, inc-176, inc-177, inc-178, inc-179, inc-181, inc-182, inc-283, inc-183, inc-184 and inc-185: too much for one plan, the merged row would carry more than about 15 criteria.",
-        "Stands alone from inc-126 and inc-172: too much for one plan, this row already carries 17 criteria."
+        "Stands alone from inc-126 and inc-172: too much for one plan, this row already carries 17 criteria.",
+        "Pre-flight, 30 November: req-123 changed since the split. Its statement now adds that the trader enters the count and it cites ruling-sam-2026-10-09-p1-014 and the 26 November prototype's claims, so the quantity criterion is rewritten to it. req-2132 (the number of animals cap and the record holding it) also changes this row's backend files, but it goes to its own row, inc-356: this row already carries 17 criteria, and the germinal set asks no number of animals."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details",
@@ -793,8 +794,8 @@
         "With two germinal commodity lines holding quantities 12 and 8 and numbers of packages 3 and 1, the 'Units/pieces' card reads '20' and the 'Packages/boxes' card reads '4'. (prototype:dr2-1-specs prototype-dr2-1-specs-p6-056; prototype:dr2-1-source prototype-dr2-1-source-p12-116, prototype-dr2-1-source-p12-117)",
         "On a germinal products notification's overview, both cards read '0' before any commodity line has a quantity or a number of packages. (prototype:dr2-1-source prototype-dr2-1-source-p12-116, prototype-dr2-1-source-p12-117)",
         "The overview's 'Units/pieces' card adds up only the saved quantities that are positive numbers, and reads '0' when that total is not above zero. (prototype:dr2-1-source prototype-dr2-1-source-p12-116; prototype:dr2-1-specs prototype-dr2-1-specs-p6-056; ruling:ian-2026-11-11 ruling-ian-2026-11-11-p1-013, -p1-015)",
-        "On a germinal products notification's overview, the 'Units/pieces' card is a region named 'Quantity summary' and the 'Packages/boxes' card is a region named 'Packages summary'. (prototype:dr2-1-source prototype-dr2-1-source-p12-115, prototype-dr2-1-source-p12-117; repo:frontend repo-frontend-p5-008; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-044)",
-        "On a germinal products notification's overview, the 'Your commodities' block, the task list and each numbered task section are regions named by their own heading. (prototype:dr2-1-source prototype-dr2-1-source-p12-115; repo:frontend repo-frontend-p5-008)",
+        "On a germinal products notification's overview, the 'Units/pieces' card is a region named 'Quantity summary' and the 'Packages/boxes' card is a region named 'Packages summary', as the live animals overview names its packages card. (prototype:dr2-1-source prototype-dr2-1-source-p12-115, prototype-dr2-1-source-p12-117; repo:frontend repo-frontend-p5-085; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-044)",
+        "On a germinal products notification's overview, the 'Your commodities' block, the task list and each numbered task section are regions named by their own heading. (prototype:dr2-1-source prototype-dr2-1-source-p12-115; repo:frontend repo-frontend-p5-085; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-044)",
         "A live animals notification's overview shows exactly two cards: 'Animals' then 'Packages/boxes'. (trace:animals-fit trace-animals-fit-p4-008)"
       ],
       "requirements": [
@@ -840,7 +841,7 @@
         },
         {
           "source": "repo:frontend",
-          "ref": "repo-frontend-p5-001, -p5-008 (the live-animals hub feature folder)"
+          "ref": "repo-frontend-p5-001, -p5-085 (the live-animals hub feature folder)"
         },
         {
           "source": "trace:animals-fit",
@@ -896,7 +897,8 @@
         "The 'Units/pieces' total reads each germinal commodity line's quantity in units or pieces, which the germinal commodity details page collects; that field is the commodities area's to build in the same theme. The existing row also holds the commodities area's Commodity details completeness rule (req-1763); the combiner keeps that criterion beside these.",
         "The live animals criterion is a regression check on a page this row does not change. The page is copied from the live animals overview after the overview-and-review theme has changed it.",
         "Stands alone from inc-105, inc-141, inc-176, inc-177, inc-178, inc-179, inc-181, inc-182, inc-283, inc-183, inc-184 and inc-185: too much for one plan, this row already carries 15 criteria.",
-        "Stands alone from inc-126, inc-129 and inc-172: too much for one plan, this row already carries 15 criteria."
+        "Stands alone from inc-126, inc-129 and inc-172: too much for one plan, this row already carries 15 criteria.",
+        "Pre-flight, 30 November: req-1837 changed since the split. Its statement is the same; the live animals overview claim it rests on is now repo-frontend-p5-085, which names the packages card 'Packages summary'. The two region criteria and the sources cite it in place of repo-frontend-p5-008."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products",
@@ -1240,8 +1242,8 @@
         "A germinal products notification's journey pages are reached at /germinal-products/notifications/<journeyId>/<slug>, under the same slugs the live-animals set uses, and each page saves its answers against that notification. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-001, -p1-002, -p1-006, -p1-007, -p1-009, -p1-010; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-015)",
         "The germinal set's origin page asks for the country of origin, whether a region of origin code is required, the region of origin code and the internal reference number, with the same hints, options and error messages as the live-animals origin page, and saves all four against the germinal notification. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-014; confluence:6497338582 confluence-6497338582-p5-077, -p5-078; prototype:dr2-1-specs prototype-dr2-1-specs-p1-103, -p1-104)",
         "Opening the county parish holding number or permanent address slug under a germinal notification shows the page not found page; every other germinal page asks the answers its live-animals twin asks. (confluence:6497338582 confluence-6497338582-p5-001, -p5-072, -p5-076, -p5-077, -p5-078; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-017, -p1-018; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-015, -p3-022)",
-        "The germinal journey's end-to-end, accessibility and security specs run in the animals test project the live-animals journey already uses, under germinal products folders of the e2e, a11y and security test types, and no new test project is added. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-061, -p1-062, -p1-063; repo:tests repo-tests-p10-151, repo-tests-p11-038, repo-tests-p11-088)",
-        "The accessibility specs walk the germinal pages built so far and hold each to WCAG 2.2 AA on first load and with answers filled, under the accessibility suite's existing rules, and the security scan drives the germinal routes. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062, -p1-063)",
+        "The germinal journey's end-to-end, accessibility and security specs run in the animals test project the live-animals journey already uses, under germinal products folders of the e2e, a11y and security test types; no new test project is added, and the germinal work on the INS side is proven in the ins test project. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-061, -p1-062, -p1-063; repo:tests repo-tests-p10-151, repo-tests-p11-038, repo-tests-p11-088, repo-tests-p11-123)",
+        "The accessibility specs walk the germinal pages built so far and hold each to WCAG 2.2 AA on first load and with answers filled, under the accessibility suite's existing rules, and the security scan drives the germinal routes. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062, -p1-063; repo:tests repo-tests-p10-151, repo-tests-p11-123)",
         "The high-risk plants journey has no germinal pages and no germinal set: its pages and its journey are unchanged. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-056)",
         "A draft the germinal products set creates is stored with the category germinal products, and a draft the live-animals set creates is stored with the category live animals, held at the root of the record beside its status and reference. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-029, -p1-030, -p1-066, -p1-070; repo:backend repo-backend-p1-002, repo-backend-p1-091, repo-backend-p2-002, repo-backend-p2-020)",
         "Saving, submitting, amending, cancelling an amendment and copying a notification leave its stored category as it was created with, so a copy of a germinal products notification is a germinal products notification. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-023, -p1-030; repo:backend repo-backend-p2-124)",
@@ -1260,7 +1262,8 @@
         "On every germinal products page the service name and the Dashboard navigation item link to the germinal products set's own root at /germinal-products, and following either one shows the germinal products notification list (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-008; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-103, -p3-104; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-021, -p1-022; repo:frontend repo-frontend-p2-013, repo-frontend-p2-128)",
         "Dashboard is the current navigation item at the germinal products set's root and on every page inside a germinal products notification (repo:frontend repo-frontend-p2-009; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-011)",
         "Opening an address under /germinal-products that does not exist shows 'Page not found' in the germinal set's chrome, with the service name linking to /germinal-products (repo:frontend repo-frontend-p2-131, repo-frontend-p2-132; repo:plantsfrontend repo-plantsfrontend-p13-058)",
-        "Opening an address that falls under no set shows 'Page not found' with the service name linking to the service root (repo:frontend repo-frontend-p2-156; repo:plantsfrontend repo-plantsfrontend-p13-058)"
+        "Opening an address that falls under no set shows 'Page not found' with the service name linking to the service root (repo:frontend repo-frontend-p2-156; repo:plantsfrontend repo-plantsfrontend-p13-058)",
+        "In Welsh, the germinal set's origin page shows every string it shows in English in Welsh: the title, the country, region requirement, region code and internal reference questions and all six error messages, with no English string lacking its Welsh and no Welsh string without an English one. (repo:frontend repo-frontend-p8-060, -p8-061)"
       ],
       "requirements": [
         "req-1780",
@@ -1274,7 +1277,8 @@
         "req-1886",
         "req-1901",
         "req-2210",
-        "req-1907"
+        "req-1907",
+        "req-057"
       ],
       "sources": [
         {
@@ -1348,6 +1352,14 @@
         {
           "source": "repo:plantsfrontend",
           "ref": "repo-plantsfrontend-p13-058"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "repo-tests-p11-123"
+        },
+        {
+          "source": "repo:frontend",
+          "ref": "repo-frontend-p8-060, -p8-061 (the live-animals origin page's Welsh)"
         }
       ],
       "repos": [
@@ -1393,7 +1405,8 @@
         "The field's name and values are the animals backend's to choose. The create path runs through the controller and service that the split-off manage-notifications and overview-and-review themes own; germinal-products lands after both, and the touches below keep to the request body, the root class and the fulfilments view the germinal-products theme already owns.",
         "Two slices: the cross-set guard (req-1901) and the rule deciding which answers each set asks (req-2210). Both are this area's share of existing row inc-176, which already holds them; the combiner keeps inc-176's id, theme germinal-products, repos (backend, frontend, tests), gate and dependsOn, and merges these criteria with the other areas' there, taking out any criterion another area states the same way. The guard reads the category the backend stores and returns on the read, which the notification-record area's requirements in inc-176 build, so the guard is not observable apart from them. The cross-set check is built at the set mount, in the germinal set and the router the germinal-products theme already owns, so the live-animals flow folder the split-off journey-foundation theme owns is not edited; if the plan finds the live-animals entry guard itself must change, that change belongs on the journey-foundation branch and this row consumes it, as inc-176's notes already say. Re-distil 27 November: neither requirement changed in substance.",
         "Already sits in inc-176, the germinal products set's first row, which combines five areas' drafts; this draft restates its chrome criteria and adds the set-free error page criterion from req-1907's last sentence, so the combiner should merge it into inc-176 rather than keep a second row. c-314 overrules the morning ruling's redirect of a set root to another service's list, so the root shows the germinal list itself, copied from the live animals list on main today (ruling:sam-2026-11-27 p1-021, p1-022). The shared layout under frontend src/server/app/shared already resolves chrome per set and is read, not changed; that folder is the split-off journey-foundation theme's, so if the plan finds it must change, that change belongs on that branch and this row consumes it.",
-        "Stands alone from inc-177, inc-178, inc-179, inc-181, inc-182, inc-283, inc-183, inc-184 and inc-185: too much for one plan, this row already carries 27 criteria."
+        "Stands alone from inc-177, inc-178, inc-179, inc-181, inc-182, inc-283, inc-183, inc-184 and inc-185: too much for one plan, this row already carries 27 criteria.",
+        "Pre-flight, 30 November: req-1806 changed since the split. It now adds repo-tests-p10-151 and repo-tests-p11-123 (no accessibility or attack spec walks the germinal set today), and its statement says the INS-side germinal work is proven in the ins project, so the test-project criterion says so and both test criteria cite them. req-057 (every English string on the type and origin pages has its Welsh) was handed to this theme: the germinal origin page's half is a new criterion here, and the INS type question's half is in inc-264. The live animals origin page and the plants origin bundles already hold their Welsh on main, so no other theme's code is left. This row now carries 28 criteria."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/set.js",
@@ -1513,13 +1526,76 @@
         "Re-distil 27 November: req-1784 now adds 'abc', the error summary title, the 'Error:' prefix, the kept value and the trimmed figure, from the 26 November prototype's gross weight page; req-1786 now gives 12.5 as the accepted example. That page asks one weight for the consignment, but ruling:sam-2026-11-27 claim 1 keeps the weight per species, so each check here is on that species' field. The prototype's blank-weight message is overruled by c-232 and is not restated.",
         "c-234 (ruled, reworked by the reconciler on 27 November): the quantity in units or pieces is the required count, a whole number from 1 to 1,000; the number of packages is optional.",
         "Stands alone from inc-178, inc-179, inc-181, inc-182, inc-283, inc-184 and inc-185: too much for one plan, the merged row would carry more than about 15 criteria.",
-        "Stands alone from inc-183: a different code area, Commodity details checks against the identified rule, sharing only one spec."
+        "Stands alone from inc-183: a different code area, Commodity details checks against the identified rule, sharing only one spec.",
+        "Pre-flight, 30 November: req-1762, req-1787 and req-1788 changed since the split. Their statements are the same; each now also cites the 26 November prototype's claims (trace-prototype-dr2-1-p4-044; prototype-dr2-1-source-p3-086 and trace-prototype-dr2-1-p4-036; prototype-dr2-1-source-p3-087, prototype-dr2-1-specs-p2-031 and trace-prototype-dr2-1-p4-041, -p4-043), which the error-order, blank-quantity and whole-number criteria already cite. The criteria stand as written."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details",
         "tests:page-objects/germinal-products",
         "tests:tests/animals/e2e/germinal-products",
         "tests:tests/animals/e2e/germinal-products/commodity-details.spec.ts"
+      ]
+    },
+    {
+      "id": "inc-356",
+      "title": "A species line takes any number of animals up to 9,223,372,036,854,775,807, and the record holds a count that large",
+      "detail": "The data fields page caps the number of animals on a species line at 9,223,372,036,854,775,807, and it decides a field's limits. Today the service refuses anything above 2,147,483,647, because that is the largest whole number the record holds. The record widens the whole number it holds for the number of animals, so every count the data fields page allows is accepted, kept and published as entered, and the Commodity details page refuses only a count above the data fields page's cap, with a message naming that figure. The number of packages keeps its own cap.",
+      "acceptanceCriteria": [
+        "A number of animals of 9,223,372,036,854,775,807 on a live animals species line saves, and is shown again exactly as entered when Commodity details is reopened from the overview. (repo:frontend repo-frontend-p10-046, -p10-166; repo:tests repo-tests-p1-082; ruling:ian-2026-11-11 ruling-ian-2026-11-11-p1-008; c-376)",
+        "A number of animals above 9,223,372,036,854,775,807, such as 9,223,372,036,854,775,808, holds Commodity details with one error naming 9,223,372,036,854,775,807, in the error summary and on that species' Number of animals field, linked to it, with the digits typed kept in the field. (repo:frontend repo-frontend-p10-045, -p10-166; repo:tests repo-tests-p1-081; ruling:ian-2026-11-11 ruling-ian-2026-11-11-p1-008; ruling:sam-2026-10-07 ruling-sam-2026-10-07-p1-010; trace:prototype-dr2-1 trace-prototype-dr2-1-p4-032; trace:animals-fit trace-animals-fit-p9-053; c-376)",
+        "A notification whose species line holds 3,000,000,000 animals, a count above 2,147,483,647, saves, submits and reads back with that same number of animals on the line, and its published trade line carries that count. (repo:frontend repo-frontend-p10-046; ruling:ian-2026-11-11 ruling-ian-2026-11-11-p1-008; ruling:sam-2026-10-07 ruling-sam-2026-10-07-p1-010; c-376)"
+      ],
+      "requirements": [
+        "req-2132"
+      ],
+      "sources": [
+        {
+          "source": "repo:frontend",
+          "ref": "repo-frontend-p10-045, -p10-046, -p10-166 (today's 2,147,483,647 cap)"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "repo-tests-p1-081, -p1-082"
+        },
+        {
+          "source": "ruling:ian-2026-11-11",
+          "ref": "ruling-ian-2026-11-11-p1-008"
+        },
+        {
+          "source": "ruling:sam-2026-10-07",
+          "ref": "ruling-sam-2026-10-07-p1-010"
+        },
+        {
+          "source": "trace:prototype-dr2-1",
+          "ref": "trace-prototype-dr2-1-p4-032"
+        },
+        {
+          "source": "trace:animals-fit",
+          "ref": "trace-animals-fit-p9-053"
+        }
+      ],
+      "repos": [
+        "backend",
+        "frontend",
+        "tests"
+      ],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "dependsOn": [],
+      "externalDependsOn": [],
+      "theme": "germinal-products",
+      "notes": [
+        "Pre-flight, 30 November: req-2132 is a requirement the re-distil handed this theme (pickUp), because the record that holds the count (Species.java, Commodity.java and the GBN-AG trade line mapping) is in this theme's touches. c-376 is ruled by precedence: the data fields page's 9,223,372,036,854,775,807 wins and the message names that figure. Stands alone with a reason: a different code area with no shared set-up. The germinal set asks no number of animals, so no germinal row shares this change, and inc-017, the germinal Commodity details row that also changes the record, already carries 17 criteria.",
+        "Pre-flight, 30 November: the frontend half of this row is the live animals Commodity details page (frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details) and its tests (tests:tests/animals/e2e/pages/consignment-details.spec.ts), which are also in the open prototype-catch-up theme's touches (its inc-294 and inc-340 change that page). The germinal pointer's dependsOn is fixed and does not name prototype-catch-up, so this row carries no external dependency on them. The plan takes the page as it is on main when the row builds, and the change is a one-line cap and message, so a conflict with that branch stays small. The number of packages keeps its 2,147,483,647 cap while c-325 is open."
+      ],
+      "touches": [
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification/Species.java",
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification/Commodity.java",
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details",
+        "tests:tests/animals/e2e/pages/consignment-details.spec.ts"
       ]
     },
     {
@@ -1732,7 +1808,8 @@
         "On a germinal products notification's overview, the fifth section heading reads '5. Addresses' and that section holds one task, titled 'Consignment addresses'. (prototype:dr2-1-source prototype-dr2-1-source-p12-034; ruling:sam-2026-11-17 ruling-sam-2026-11-17-p1-009, -p1-010, -p1-012, -p1-015; repo:frontend repo-frontend-p5-016, repo-frontend-p5-031; c-405)",
         "The 'Consignment addresses' task on a germinal products notification's overview shows the hint 'Consignor or Exporter, Consignee, Importer and Place of Destination' under its link. (prototype:dr2-1-source prototype-dr2-1-source-p12-035; ruling:sam-2026-11-17 ruling-sam-2026-11-17-p1-016; trace:prototype-dr2-1 trace-prototype-dr2-1-p12-152; repo:frontend repo-frontend-p5-032)",
         "On a germinal products notification's overview, the 'Consignment addresses' task reads 'Complete' once all five consignment addresses are given, and 'To do' while any of them is missing. (prototype:dr2-1-source prototype-dr2-1-source-p12-034; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-017, -p1-018; repo:frontend repo-frontend-p5-053)",
-        "In Welsh, the germinal consignment addresses page and its five pickers show every section title, hint, link, button and picker label in Welsh, and both the page and the pickers have no serious or critical accessibility violations. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, -p1-058)"
+        "In Welsh, the germinal consignment addresses page and its five pickers show every section title, hint, link, button and picker label in Welsh, and both the page and the pickers have no serious or critical accessibility violations. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, -p1-058)",
+        "Pressing the add-a-new-address control on a germinal party picker opens the INS address book's add-address page by the same hand-off live animals uses, carrying the germinal products journey type, and the address it saves has the same record and rules as one added from live animals; saving or cancelling there returns through the germinal set's own address-return page under /germinal-products/notifications/<notification id> to that germinal products notification, and never to a live animals notification. (repo:frontend repo-frontend-p15-159; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-009, -p1-011, -p1-014, -p1-027, -p1-061; ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002, -p1-009; trace:e2e trace-e2e-p9-014, trace-e2e-p9-070; c-106)"
       ],
       "requirements": [
         "req-1840",
@@ -1741,7 +1818,8 @@
         "req-1832",
         "req-1833",
         "req-2720",
-        "req-2721"
+        "req-2721",
+        "req-1831"
       ],
       "sources": [
         {
@@ -1803,6 +1881,22 @@
         {
           "source": "repo:frontend",
           "ref": "repo-frontend-p5-053"
+        },
+        {
+          "source": "repo:frontend",
+          "ref": "repo-frontend-p15-159"
+        },
+        {
+          "source": "ruling:sam-2026-10-09",
+          "ref": "ruling-sam-2026-10-09-p1-027, -p1-061"
+        },
+        {
+          "source": "ruling:sam-2026-11-10",
+          "ref": "ruling-sam-2026-11-10-p1-002, -p1-009"
+        },
+        {
+          "source": "trace:e2e",
+          "ref": "trace-e2e-p9-014, -p9-070"
         }
       ],
       "repos": [
@@ -1832,14 +1926,16 @@
         "Draft of the notification-hub half of the existing row that builds the germinal consignment addresses page and its pickers; the combiner keeps it in that row, since the overview task reads the page that row builds.",
         "c-405 ruled by precedence: the owner's 17 November decision fixes the section and task wording as '5. Addresses' and 'Consignment addresses'. The task covers the consignment addresses only, because the germinal set has no county parish holding number or permanent address page.",
         "Stands alone from inc-182, inc-283, inc-183, inc-184 and inc-185: too much for one plan, the merged row would carry more than about 15 criteria.",
-        "Combiner, re-distil 27 November: req-2966 (each animals party picker refuses a save made after the notification changed and returns to the same picker) changes the live-animals party picker, which the consignment-parties branch owns, so it goes to that pointer's pickUp rather than to this row. The germinal pickers copy the live ones once that branch lands (req-1827), so the planner copies the stale-save refusal along with the rest of the picker."
+        "Combiner, re-distil 27 November: req-2966 (each animals party picker refuses a save made after the notification changed and returns to the same picker) changes the live-animals party picker, which the consignment-parties branch owns, so it goes to that pointer's pickUp rather than to this row. The germinal pickers copy the live ones once that branch lands (req-1827), so the planner copies the stale-save refusal along with the rest of the picker.",
+        "Pre-flight, 30 November: req-1831 (adding an address from a germinal party picker crosses to the INS address book by the live animals hand-off and returns to the germinal set's own address-return page) was handed to this theme and is a new criterion here, since it is the germinal pickers' add control. The INS address book already registers the germinal products journey type and its set base on main (journey-registry.js), so the INS side needs no change; if the plan finds it does, that INS folder is in the prototype-catch-up theme's touches. c-106 keeps today's hand-off. This row now carries 15 criteria."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/addresses",
         "tests:page-objects/germinal-products",
         "tests:tests/animals/e2e/germinal-products",
         "frontend:src/server/app/sets/germinal-products",
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/hub"
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/hub",
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/addresses/address-return"
       ]
     },
     {
@@ -2128,7 +2224,7 @@
         "tests"
       ],
       "kind": "feat",
-      "status": "blocked",
+      "status": "todo",
       "gate": null,
       "openQuestions": [
         "Blocked by ruling:sam-2026-11-25: the whole templates concept is deferred as a theme (after ruling:sam-2026-11-04 claim 1 and ruling:interaction-designer-2026-11-09 point 4), and this requirement is parked with it. Sam must plan templates again before the row builds."
@@ -2145,7 +2241,8 @@
       ],
       "theme": "germinal-products",
       "notes": [
-        "Re-distil: keeps inc-280's id. req-1740 now carries a blocker (ruling:sam-2026-11-25 parks it with templates), and a requirement with a blocker sits in a blocked row, so the row moves from todo to blocked and keeps its criteria, rewritten without conflict ids. One slice: the germinal set's own origin feature folder, which inc-176 copies, and its own notifications list, which inc-141 builds; keep dependsOn inc-141 and inc-176 and the externalDependsOn on the type-question workarea's inc-150 as they are. Not split off: the code is the germinal products set's own origin folder, which only the germinal-products theme touches."
+        "Re-distil: keeps inc-280's id. req-1740 now carries a blocker (ruling:sam-2026-11-25 parks it with templates), and a requirement with a blocker sits in a blocked row, so the row moves from todo to blocked and keeps its criteria, rewritten without conflict ids. One slice: the germinal set's own origin feature folder, which inc-176 copies, and its own notifications list, which inc-141 builds; keep dependsOn inc-141 and inc-176 and the externalDependsOn on the type-question workarea's inc-150 as they are. Not split off: the code is the germinal products set's own origin folder, which only the germinal-products theme touches.",
+        "30 November: unblocked. Neither req-1740 nor any criterion names a template, and the requirement carries no blocker: the template start was already dropped from its destinations, so the row builds now (Sam: \"the germinal row shouldn't be blocked on templates\")."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/origin",
@@ -2342,13 +2439,20 @@
         "Cancelling the amendment of a germinal notification on the germinal set's cancel-amendment page returns the trader to the notification's view page, with the notification submitted and showing the answers it was submitted with (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
         "'Yes, delete' on the germinal set's delete page lands the trader on the germinal set's own notification list, which no longer lists the deleted notification (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, ruling-sam-2026-10-09-p1-110)",
         "Amend, cancel amendment, copy as new or delete for a germinal notification that cannot take that action changes nothing and returns the trader to the germinal set's own notification list with no message (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-110)",
-        "'Copy as new' on a submitted germinal notification makes a germinal products draft with a new GBN-AG reference and takes the trader to its overview in the germinal set; the draft opens in the germinal set and not in the live animals set, and copying a live animals notification still makes a live animals draft (repo:backend repo-backend-p2-039; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-027, ruling-sam-2026-10-09-p1-029, ruling-sam-2026-10-09-p1-030, ruling-sam-2026-10-09-p1-031)",
-        "The end-to-end suite on the workspace stack amends, cancels the amendment of, copies and deletes a submitted germinal notification and asserts each landing above (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-106)"
+        "'Copy as new' on a submitted germinal notification makes a germinal products draft with a new GBN-AG reference and takes the trader to its overview in the germinal set; the copy keeps its source's category, so it opens in the germinal set and not in the live animals set, and copying a live animals notification still makes a live animals draft. (repo:backend repo-backend-p2-133, -p2-134, -p2-139; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-027, ruling-sam-2026-10-09-p1-029, ruling-sam-2026-10-09-p1-030, ruling-sam-2026-10-09-p1-031)",
+        "The end-to-end suite on the workspace stack amends, cancels the amendment of, copies and deletes a submitted germinal notification and asserts each landing above (ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-106)",
+        "On a submitted germinal products notification's view page, 'Amend this notification' is a link to the germinal set's amend confirmation page, and following it leaves the notification submitted until the trader confirms there; 'Copy as new' posts a form of its own; 'Delete' is a link to the germinal set's delete page; and no action sits inside another action's form, with JavaScript turned on or off. (ruling:sam-2026-11-19 ruling-sam-2026-11-19-p1-006, -p1-032, -p1-033, -p1-034; ruling:ian-2026-11-25b ruling-ian-2026-11-25b-p1-001 to -p1-007, -p1-011 to -p1-015; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; repo:tests repo-tests-p8-152; c-438)",
+        "While a germinal products notification is being amended, the status strip on its overview reads 'Amend' and shows a 'Cancel amend' control styled as a link, which opens the germinal set's cancel-amendment confirmation page. (prototype:dr2-1-source prototype-dr2-1-source-p12-009; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p1-078, -p1-082, -p2-064, -p2-065, -p2-066; ruling:interaction-designer-2026-11-09 ruling-interaction-designer-2026-11-09-p1-022; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-024; repo:frontend repo-frontend-p5-061; c-127)",
+        "A copy of a germinal products notification is certified for 'Germinal products', as its source is, and keeps its source's Temperature answer, shown selected when the copy's Commodity details is opened. (prototype:dr2-1-source prototype-dr2-1-source-p12-066; trace:prototype-dr2-1 trace-prototype-dr2-1-p16-087; trace:e2e trace-e2e-p3-075; repo:frontend repo-frontend-p5-099, -p5-105, -p5-114; repo:tests repo-tests-p6-147; c-196)"
       ],
       "requirements": [
         "req-1878",
         "req-1880",
-        "req-2863"
+        "req-2863",
+        "req-1429",
+        "req-782",
+        "req-2364",
+        "req-2365"
       ],
       "sources": [
         {
@@ -2369,7 +2473,43 @@
         },
         {
           "source": "repo:backend",
-          "ref": "repo-backend-p2-039"
+          "ref": "repo-backend-p2-133, -p2-134, -p2-139"
+        },
+        {
+          "source": "ruling:sam-2026-11-19",
+          "ref": "ruling-sam-2026-11-19-p1-006, -p1-032, -p1-033, -p1-034"
+        },
+        {
+          "source": "ruling:ian-2026-11-25b",
+          "ref": "ruling-ian-2026-11-25b-p1-001 to -p1-008, -p1-010 to -p1-015"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "repo-tests-p6-147, -p8-152"
+        },
+        {
+          "source": "prototype:dr2-1-source",
+          "ref": "prototype-dr2-1-source-p12-009, -p12-066"
+        },
+        {
+          "source": "ruling:sam-2026-10-09-pm",
+          "ref": "ruling-sam-2026-10-09-pm-p1-078, -p1-082, -p2-064 to -p2-066, -p3-060"
+        },
+        {
+          "source": "ruling:interaction-designer-2026-11-09",
+          "ref": "ruling-interaction-designer-2026-11-09-p1-022"
+        },
+        {
+          "source": "trace:prototype-dr2-1",
+          "ref": "trace-prototype-dr2-1-p16-087"
+        },
+        {
+          "source": "trace:e2e",
+          "ref": "trace-e2e-p3-075"
+        },
+        {
+          "source": "repo:frontend",
+          "ref": "repo-frontend-p5-061, -p5-099, -p5-105, -p5-114"
         }
       ],
       "repos": [
@@ -2410,7 +2550,8 @@
       "notes": [
         "Redraft of inc-185, the germinal row that already covers req-1878 and req-1880; it adds req-2863, the 27 November ruling that the germinal actions are copies of the live animals ones as the manage-notifications theme leaves them. The combiner keeps inc-185's id, its germinal-products theme, its dependsOn and its externalDependsOn on the manage-notifications rows it copies (inc-120, inc-121, inc-123, inc-124, inc-125). req-1878 now names the amend confirmation page as well as the delete page, so the Number criterion covers both. The amend page wording is c-512's outcome, which every set that amends shows. The ruling leaves open which design changes reach manage notifications (ruling-sam-2026-11-27-p1-026); they go to that theme's branch, and these copies follow it. req-1880 changes the backend copy, which the manage-notifications theme owns; it stays here because the category it must keep is the germinal theme's own (inc-176 stores it), and the backend on main has no category yet, so the copy file is listed under shared. The germinal list's deletion message is a question (req-2860), so the delete criterion names the landing, not the wording. The Latin-name capitalisation question (req-2859) has no criterion.",
         "Combiner, re-distil 27 November, after the reconciler's send-back: c-234 makes the Number row the notification's total quantity in units or pieces (req-1878).",
-        "Combiner, re-distil 27 November, applying ruling:sam-2026-11-27 points 9 and 10: amend, cancel amendment, copy as new and delete still build on what the manage notifications theme lands, so the external dependencies on its rows stay; they build on the germinal list as a copy of today's live animals list, so this row no longer waits on inc-126, the animals dashboard's deletion message row. Under c-511's default the germinal list's deletion message changes with the live animals one in inc-126, not here."
+        "Combiner, re-distil 27 November, applying ruling:sam-2026-11-27 points 9 and 10: amend, cancel amendment, copy as new and delete still build on what the manage notifications theme lands, so the external dependencies on its rows stay; they build on the germinal list as a copy of today's live animals list, so this row no longer waits on inc-126, the animals dashboard's deletion message row. Under c-511's default the germinal list's deletion message changes with the live animals one in inc-126, not here.",
+        "Pre-flight, 30 November: req-1880 changed since the split. Its statement is the same; the backend claims it rests on are now repo-backend-p2-133, -p2-134 and -p2-139 (a copy is a new record built from the answers payload alone, carrying none of the source's other fields), so the copy criterion and the sources cite them in place of repo-backend-p2-039. Four requirements were handed to this theme and are new criteria here, since each is the germinal copy of an action this row builds: req-2364 and req-2365 (the view header: Amend a link to the amend confirmation page, Copy as new its own form, Delete a link, no shared form; c-438), req-782 (the Cancel amend control on the status strip while amending; c-127) and req-1429 (a copy carries certified-for and the storage temperature; c-196). The live animals and plants halves of req-2365 and req-782 are already on main: both view headers link Amend to the confirmation page, and the shared strip offers Cancel amend. The germinal set has no additional details step and asks no unweaned question, so the copy criterion names certified-for and the Temperature answer only. This row now carries 11 criteria."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/amend",
@@ -2418,7 +2559,10 @@
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/delete-notification",
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/notification-actions",
         "tests:page-objects/germinal-products",
-        "tests:tests/animals/e2e/germinal-products"
+        "tests:tests/animals/e2e/germinal-products",
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/hub",
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/check-answers",
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/commodities/copy"
       ]
     },
     {
@@ -2669,10 +2813,12 @@
         "Following Back from a germinal products notification's 'Origin of the import' page opens the type question with Germinal products selected and every other option unselected. (repo:insfrontend repo-insfrontend-p3-026, repo-insfrontend-p3-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-048)",
         "Continuing with Germinal products from that question returns to the same notification's 'Origin of the import' page in the germinal products set, showing its reference and the answers already given, and the trader's germinal products notifications list holds the same number of drafts as before. (repo:insfrontend repo-insfrontend-p3-031; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-054)",
         "Choosing a different type from that question and continuing starts a new notification of that type with a new reference, and the germinal products notification is still listed with its reference, its Draft status and its answers. (repo:insfrontend repo-insfrontend-p3-034, repo-insfrontend-p3-036; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-056)",
-        "Choosing Germinal products from a live animals notification's Back link leaves that live animals notification with its reference, its Draft status and its answers. (review:type-question-theme Sam's ruling of 6 November 2026; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-056)"
+        "Choosing Germinal products from a live animals notification's Back link leaves that live animals notification with its reference, its Draft status and its answers. (review:type-question-theme Sam's ruling of 6 November 2026; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-056)",
+        "In Welsh, the INS type question shows every string it shows in English in Welsh, the Germinal products option included, with no English string lacking its Welsh and no Welsh string without an English one. (repo:insfrontend repo-insfrontend-p3-040, -p3-041)"
       ],
       "requirements": [
-        "req-2564"
+        "req-2564",
+        "req-057"
       ],
       "sources": [
         {
@@ -2686,6 +2832,10 @@
         {
           "source": "review:type-question-theme",
           "ref": "Sam's ruling of 6 November 2026: germinal products must not have a dead link; the type question offers it once the germinal products start page exists"
+        },
+        {
+          "source": "repo:insfrontend",
+          "ref": "repo-insfrontend-p3-040, -p3-041 (the type question's Welsh)"
         }
       ],
       "repos": [
@@ -2707,7 +2857,8 @@
       ],
       "theme": "germinal-products",
       "notes": [
-        "Re-distil: builds into inc-264, which restores the Germinal products option and its hand-over; req-2564 is the same option's return path, on the same controller, copy and spec, so building it apart would repeat the set-up. inc-264's three criteria are kept as the first, second and sixth here. Keep inc-264's dependsOn inc-176 and its externalDependsOn on the type-question workarea's inc-263. Not listed as split off to type-question-and-templates, although its code is insfrontend:src/server/app/features/notification-type: that branch removed the Germinal products option (inc-263) because the germinal start did not exist, Sam's 6 November ruling hands the option back to the germinal-products theme, which already touches that folder, and the return to a germinal origin page cannot be observed on a branch with no germinal products set. Logging of the hand-over and of a type that cannot be taken back is already built (req-2566, req-2565 exist)."
+        "Re-distil: builds into inc-264, which restores the Germinal products option and its hand-over; req-2564 is the same option's return path, on the same controller, copy and spec, so building it apart would repeat the set-up. inc-264's three criteria are kept as the first, second and sixth here. Keep inc-264's dependsOn inc-176 and its externalDependsOn on the type-question workarea's inc-263. Not listed as split off to type-question-and-templates, although its code is insfrontend:src/server/app/features/notification-type: that branch removed the Germinal products option (inc-263) because the germinal start did not exist, Sam's 6 November ruling hands the option back to the germinal-products theme, which already touches that folder, and the return to a germinal origin page cannot be observed on a branch with no germinal products set. Logging of the hand-over and of a type that cannot be taken back is already built (req-2566, req-2565 exist).",
+        "Pre-flight, 30 November: req-057 (every English string on the type and origin pages has its Welsh) was handed to this theme. The INS type question's half is a new criterion here, since this row restores the Germinal products option and its copy; the germinal origin page's half is in inc-176. The Welsh is a machine draft awaiting Welsh Language Standards sign-off (repo-insfrontend-p3-041)."
       ],
       "touches": [
         "insfrontend:src/server/app/features/notification-type",

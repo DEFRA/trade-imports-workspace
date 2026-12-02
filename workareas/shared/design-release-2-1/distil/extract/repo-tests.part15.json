@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 15 of repos/trade-imports-ins-tests: INS transporters, INS accessibility and INS security. This extract refreshes the earlier part 15 extract, written at commit c293b056. Re-read in full: the 4 transporter specs and their runner under tests/ins/e2e/features/transporters (transporter-type.spec.ts 3 tests, private-transporter.spec.ts 5, commercial-transporter.spec.ts 5, transporter-record.spec.ts 4: 17 literal test() declarations; run-transporters.ts declares no test, only the two shared expectations the private and commercial specs both call). Every other file in read was checked against that commit with git diff: the 9 specs under tests/ins/a11y plus its README (address-book-initial-state 2, address-book-filled-state 2, address-book-error-state 3, address-book-list-views 2, address-book-viewports 1 declaration generated twice by a viewport loop, dashboard-views 3, dashboard-viewports 1 generated twice, sign-in 2, a11y-scan-detects-violations 1 test plus 1 test.fail: 21 tests at run time from 19 literal declarations, several scanning many pages through test.step), the 2 specs under tests/ins/security/address-book (1 test each), the page objects, domain constants, fixtures, utils, config/zap.ts and flows/ins/journey.ts are unchanged. What changed since: the private transporter form's opening test is now tagged @cross-browser and @ios; docs/a11y.md's exclusion table now names the exported selectors and documents a new file upload button exclusion; utils/a11y-exclusions.ts adds that exclusion (used by no INS scan); utils/narrow-page-scan.ts now passes scan options through; docs/security.md says the attacking run is now scheduled on weekdays; and domain/ins/constants/address-book-types.ts drops the Branch address type, its tab and its role, which none of this part's claims relied on. Covered: the transporter type question and its two options; the private and commercial transporter forms, their fields, their country rule and what saving stores; the transporter's own page, its rows and its Edit/Delete/Back controls; the Transporter tab's column order and search; every INS page and state scanned for accessibility with its viewport, rule set and exclusion; what the two INS security specs put through the ZAP proxy and how the run is gated; and the gaps: no transporter validation message, no country list, no reference-data lookup, no transporter page scanned for accessibility or driven through ZAP, and no proven transporter edit or delete.",
+  "structure": "Part 15 of repos/trade-imports-ins-tests at de87883 (30 November 2026): INS transporters, INS accessibility and INS security. Re-read in full: the 4 transporter specs and their runner under tests/ins/e2e/features/transporters (transporter-type.spec.ts 3 tests, private-transporter.spec.ts 5, commercial-transporter.spec.ts 5, transporter-record.spec.ts 4: 17 literal test() declarations; run-transporters.ts declares no test, only the two shared expectations, opening a form with no type chosen and Cancel adding nothing, that the private and commercial specs both call); the 9 specs under tests/ins/a11y and its README (address-book-initial-state 2, address-book-filled-state 2, address-book-error-state 3, address-book-list-views 2, address-book-viewports 1 declaration generated twice by a viewport loop, dashboard-views 3, dashboard-viewports 1 generated twice, sign-in 2, a11y-scan-detects-violations 1 test plus 1 test.fail: 21 tests at run time from 19 literal declarations, several scanning many pages through test.step); and the 2 specs under tests/ins/security/address-book (1 test each, both tagged @active). The support files in read (the INS address book page objects, page-objects/ins/index.ts, page-objects/shared/base-page.ts, the transporter domain constants, fixtures/a11y.ts, fixtures/security.ts, fixtures/ui.ts, the a11y utils, config/zap.ts, docs/a11y.md and docs/security.md) were checked against the 27 November extract's commit c433e6b with git diff: tests/ins, the INS page objects, domain/ins, the fixtures and the a11y utils are unchanged. Three files moved: config/zap.ts adds an animals-dlq domain scope (outside this part), docs/security.md adds a line on the animals-dlq active-only script (outside this part), and base-page.ts adds two notification banner locators used by the animals specs. No INS claim's meaning changed; only line references in base-page.ts, config/zap.ts and docs/security.md shifted and are updated. Covered: the transporter type question, its caption, heading, warning, two options and hint, Continue, Back and its refusal; the private and commercial transporter forms, their sections and fields, their country rule (a chosen select on the private form, a fixed and disabled Northern Ireland on the commercial form, stored as GB-NIR) and what saving stores and shows; Cancel; the transporter's own page, its rows and its Edit, Delete and Back controls; the Transporter tab's column order and search; every INS page and state scanned for accessibility with its viewport, rule set and exclusion; what the two INS security specs put through the ZAP proxy and how the run is gated, in general terms; and the gaps: no transporter validation message, no field limit, no country list, no reference-data lookup, no transporter page scanned for accessibility or driven through ZAP, no INS notification type page scanned, and no proven transporter edit or delete.",
   "claims": [
     {
       "id": "repo-tests-p15-001",
@@ -790,7 +790,7 @@
       "id": "repo-tests-p15-099",
       "statement": "The INS security scan puts the address book's whole record lifecycle in scope: opening the list, adding an address, opening a tab and filtering it by a role, then viewing, editing and deleting that record by its own address.",
       "kind": "non-functional",
-      "ref": "tests/ins/security/address-book/address-book.spec.ts:8-36, docs/security.md:75",
+      "ref": "tests/ins/security/address-book/address-book.spec.ts:8-36, docs/security.md:76",
       "quote": "`address-book.spec.ts` adds one address through `/address-book/add`, and views, edits and deletes it through `/address-book/{addressId}`; the `addressId` dataDrivenNode has nothing to fold without them. It also opens a tab and filters it by a role, so the scan reaches the list's `addressType` and `role` parameters.",
       "confidence": "verbatim"
     },
@@ -806,7 +806,7 @@
       "id": "repo-tests-p15-101",
       "statement": "The INS security scan puts the add address page's cross-service handshake query parameters in scope, and the service answers a handshake it does not recognise with 'Page not found'.",
       "kind": "non-functional",
-      "ref": "tests/ins/security/address-book/address-book.spec.ts:40-41, docs/security.md:76",
+      "ref": "tests/ins/security/address-book/address-book.spec.ts:40-41, docs/security.md:77",
       "quote": "await insPages.addressBookAdd.open({ query: unregisteredJourneyHandshake });\n    await expect(pages.page.getByText('Page not found')).toBeVisible();",
       "confidence": "verbatim"
     },
@@ -814,7 +814,7 @@
       "id": "repo-tests-p15-102",
       "statement": "Only the refused side of the handshake guard is in scope for the security scan; a scan of an accepted handshake waits on being able to seed a real token.",
       "kind": "non-functional",
-      "ref": "docs/security.md:76",
+      "ref": "docs/security.md:77",
       "quote": "Only the rejected-guard path is provable here; extend it to a real accepted token if seeding one becomes possible.",
       "confidence": "verbatim"
     },
@@ -830,7 +830,7 @@
       "id": "repo-tests-p15-104",
       "statement": "That same spec holds the suite's only check that the INS frontend renders a sign-out link.",
       "kind": "non-functional",
-      "ref": "docs/security.md:74",
+      "ref": "docs/security.md:75",
       "quote": "It also holds the only check that INS renders a sign-out link: if the sign-out step fails, check that first before assuming the route moved.",
       "confidence": "verbatim"
     },
@@ -846,7 +846,7 @@
       "id": "repo-tests-p15-106",
       "statement": "The service's own sign-in and sign-in callback handlers are in scope for the scan even though the sign-in stub itself is only observed and never attacked, because the callback and its redirect parameter outlive the stub.",
       "kind": "non-functional",
-      "ref": "docs/security.md:68",
+      "ref": "docs/security.md:69",
       "quote": "A temporary sign-in stub we do not own. Observed passively, never attacked. Our own `/auth/sign-in` and `/auth/sign-in-oidc` handlers **are** in scope — the OIDC callback and its `redirect` parameter outlive the stub.",
       "confidence": "verbatim"
     },
@@ -854,7 +854,7 @@
       "id": "repo-tests-p15-107",
       "statement": "The INS side of the scan covers two declared areas, the INS frontend and the address book service.",
       "kind": "non-functional",
-      "ref": "config/zap.ts:38-43, docs/security.md:55-58",
+      "ref": "config/zap.ts:38-44, docs/security.md:52-59",
       "quote": "ins: ['ins', 'address-book'],",
       "confidence": "verbatim"
     },
@@ -862,7 +862,7 @@
       "id": "repo-tests-p15-108",
       "statement": "The address book service's own API is scanned as well as the frontend, because every API client in the suite is built from Playwright's request fixture and so inherits the project's proxy.",
       "kind": "non-functional",
-      "ref": "docs/security.md:60",
+      "ref": "docs/security.md:61",
       "quote": "The three APIs are scanned all the same: every API client here is built from Playwright's own `request` fixture, which inherits the project's proxy, so the specs' seeding and assertion calls reach ZAP as real traffic.",
       "confidence": "verbatim"
     },
@@ -870,7 +870,7 @@
       "id": "repo-tests-p15-109",
       "statement": "Diagnostic endpoints are left out of the scan rather than scanned: health and static assets on the web front ends, and the full actuator set on the Java services.",
       "kind": "non-functional",
-      "ref": "docs/security.md:62",
+      "ref": "docs/security.md:63",
       "quote": "Diagnostics are excluded rather than scanned: `/health` and static assets on the Node contexts, and the full actuator set (`/health`, `/info`, `/metrics`, `/cache`, `/env`) on the three Java services.",
       "confidence": "verbatim"
     },
@@ -878,7 +878,7 @@
       "id": "repo-tests-p15-110",
       "statement": "A security run fails on any of three conditions: an alert rated as a failure, a scan cut short at its sixty-minute ceiling, or a declared area that no traffic reached.",
       "kind": "non-functional",
-      "ref": "docs/security.md:80-84",
+      "ref": "docs/security.md:81-85",
       "quote": "- **A context with no traffic.** Declared but undriven means its activeScan job scanned nothing and reported clean. Active profile only.",
       "confidence": "verbatim"
     },
@@ -886,7 +886,7 @@
       "id": "repo-tests-p15-111",
       "statement": "A scan that finishes exactly at the time ceiling is treated as cut short, because an incomplete scan reporting nothing is a false clean.",
       "kind": "rule",
-      "ref": "docs/security.md:83",
+      "ref": "docs/security.md:84",
       "quote": "A scan that finishes at the ceiling was cut short, and an incomplete scan reporting no findings is a false clean.",
       "confidence": "verbatim"
     },
@@ -911,7 +911,7 @@
       "id": "repo-tests-p15-114",
       "statement": "A per-domain attacking run narrows the no-traffic gate to that domain's own declared areas and the report says the run was scoped; the full run leaves every declared area gated.",
       "kind": "rule",
-      "ref": "config/zap.ts:35-55, docs/security.md:36",
+      "ref": "config/zap.ts:35-56, docs/security.md:37",
       "quote": "Full `security:active` is the authoritative clean bill of health. Per-domain active sets `ZAP_SCOPE` so the no-traffic gate only covers that domain's contexts; the report callout marks the run as scoped.",
       "confidence": "verbatim"
     },
@@ -919,7 +919,7 @@
       "id": "repo-tests-p15-115",
       "statement": "A run with an unrecognised domain scope is refused outright, naming the domains it accepts.",
       "kind": "rule",
-      "ref": "config/zap.ts:50-52",
+      "ref": "config/zap.ts:51-53",
       "quote": "throw new Error(`Unknown ZAP_SCOPE '${domain}'. Expected one of: ${Object.keys(ZAP_SCOPE_CONTEXTS).join(', ')}`);",
       "confidence": "verbatim"
     },
@@ -988,7 +988,7 @@
       "id": "repo-tests-p15-124",
       "statement": "Signing in with more than one organisation prompts the trader to pick one, and a test that does not say which is refused.",
       "kind": "rule",
-      "ref": "page-objects/shared/base-page.ts:239-249",
+      "ref": "page-objects/shared/base-page.ts:247-257",
       "quote": "throw new Error('Signed-in identity has more than one organisation but no organisationSbi was provided to select one.');",
       "confidence": "verbatim"
     },
@@ -996,7 +996,7 @@
       "id": "repo-tests-p15-125",
       "statement": "A refused sign-in offers a 'try again' link, and the suite treats a sign-in that fails twice as a hard failure.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:191-202",
+      "ref": "page-objects/shared/base-page.ts:199-210",
       "quote": "throw new Error(`Sign-in failed twice: \"${new SignInErrorPage(this.page).headingName}\" was shown again after trying again.`);",
       "confidence": "verbatim"
     },
@@ -1021,7 +1021,7 @@
       "id": "repo-tests-p15-128",
       "statement": "The INS frontend is addressed by its own base URL, separate from the animals frontend, the admin and the plants frontend, and a run with it unset is refused.",
       "kind": "integration",
-      "ref": "page-objects/shared/base-page.ts:11-23, page-objects/shared/base-page.ts:164-167",
+      "ref": "page-objects/shared/base-page.ts:11-23, page-objects/shared/base-page.ts:172-175",
       "quote": "throw new Error(`${envVar} is not set. Ensure Playwright config applies project base URLs before running tests.`);",
       "confidence": "verbatim"
     },

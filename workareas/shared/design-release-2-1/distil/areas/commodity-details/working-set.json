@@ -67,7 +67,7 @@
       "c-462"
     ]
   },
-  "total": 1852,
+  "total": 1861,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -15598,22 +15598,52 @@
           "origin": "extract"
         },
         {
+          "id": "repo-frontend-p10-187",
+          "statement": "When totalling a notification's animal counts, a stored count that is not a number adds nothing to the total rather than failing.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:15-18",
+          "quote": "const countOf = (value) => {\n  const count = Number((value ?? '').toString().trim())\n  return Number.isFinite(count) ? count : 0\n}",
+          "confidence": "verbatim",
+          "note": "mechanism: reads a commodity line's stored numberOfAnimalsQuantity or numberOfPackages for the totals.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p10-188",
+          "statement": "A notification's package total is the sum of the package counts of the lines that carry one, and there is no total when no line carries a package count.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:40-55",
+          "quote": "export const totalPackageCount = (lines) => {\n  const countedLines = lines.filter(hasPackageCount)\n  return countedLines.length === 0\n    ? undefined\n    : countedLines.reduce((total, line) => total + packageCountOf(line), 0)\n}",
+          "confidence": "verbatim",
+          "note": "mechanism: totals the stored numberOfPackages across commodity lines. Neither detail page shows it; it is read by views outside this part.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p10-189",
+          "statement": "Every commodity line whose commodity code is one that is identified animal by animal must carry a number of animals before the identification work counts as ready.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:57-62",
+          "quote": "export const everyIdentifyingLineHasAnimalCount = (answers, evaluation) =>\n  linesOf(answers, evaluation)\n    .filter(({ entry }) =>\n      identifiedCommodityCodes().includes(entry.commodityCode)\n    )\n    .every(hasAnimalCount)",
+          "confidence": "inferred",
+          "note": "mechanism: checks the stored numberOfAnimalsQuantity of every identified commodity line. Inferred: what reads this check (the journey flow or an obligation) sits outside this part, so 'before the identification work counts as ready' is read from its name.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p10-190",
+          "statement": "A count-drop error is shown against that species' number of animals field as well as in the error summary.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/consignment-details.controller.js:163-179",
+          "quote": "const countDropErrors = Object.fromEntries(\n      issues.map((issue) => [issue.field, issue.text])\n    )",
+          "confidence": "verbatim",
+          "note": "The summary link goes to the identification card (p10-057); the inline message sits on the field (validation/count-drop.js:25, field: animalsField(index)).",
+          "origin": "extract"
+        },
+        {
           "id": "repo-frontend-p10-027-m1",
-          "statement": "A removal that names an entry the selection no longer holds, when the selection is now empty, takes the user to the commodity question rather than showing the commodity details page.",
+          "statement": "A removal that names an entry the selection no longer holds, when the selection now holds nothing at all, takes the user to the commodity question rather than re-showing the commodity details page.",
           "kind": "behaviour",
           "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/remove/post-remove.js:29-31",
           "quote": "return stored.length === 0\n    ? h.redirect(commodityQuestionPath(request))\n    : renderSurvivors()",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-frontend-p10-058-m1",
-          "statement": "A count-drop error is shown against that species' number of animals field as well as in the error summary. Only the summary link points to the identification card.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/consignment-details.controller.js:165-177",
-          "quote": "const countDropErrors = Object.fromEntries(\n      issues.map((issue) => [issue.field, issue.text])\n    )",
-          "confidence": "verbatim",
-          "note": "issue.field is animalsField(index) (count-drop.js:25), and groups.js:13 passes errors[animalsField(index)] to the input's errorMessage.",
           "origin": "missed"
         }
       ]
@@ -15630,7 +15660,7 @@
           "id": "repo-plantsfrontend-p4-001",
           "statement": "The commodities list page is served at /notifications/{journeyId}/commodities, for both GET and POST.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/page.js:1-5 with list/list.controller.js:135 and src/server/app/shared/paths.js:5",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/page.js:1-5 with list/list.controller.js:136 and src/server/app/shared/paths.js:5",
           "quote": "export const commoditiesPage = {\n  id: 'commodities',\n  slug: 'commodities',\n  maturity: 'exploring'\n}",
           "confidence": "verbatim",
           "note": "The route path comes from kit.pageRoutes(page, { get, post }) over pageRoutePath(slug) = `/notifications/{journeyId}/${slug}`.",
@@ -15640,7 +15670,7 @@
           "id": "repo-plantsfrontend-p4-002",
           "statement": "The commodity details page is a sub-page served at /notifications/{journeyId}/commodities/details, for both GET and POST.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/page.js:7-12 with details/details.controller.js:232",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/page.js:7-12 with details/details.controller.js:233",
           "quote": "export const commodityDetailsPage = {\n  id: 'commodity-details',\n  slug: 'commodities/details',\n  subPage: true,\n  maturity: 'exploring'\n}",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15659,7 +15689,7 @@
           "id": "repo-plantsfrontend-p4-004",
           "statement": "The list page is the page that owns the commodityLines collection; the details sub-page collects nothing of its own.",
           "kind": "data",
-          "ref": "list/list.controller.js:17 and details/details.controller.js:30, pinned by details.controller.test.js:51-59",
+          "ref": "list/list.controller.js:18 and details/details.controller.js:31, pinned by details.controller.test.js:51-59",
           "quote": "export const meta = { ...page, collects: [LINES] }",
           "confidence": "verbatim",
           "note": "details.controller.test.js: \"Should collect nothing — the list page owns the group\".",
@@ -15697,10 +15727,10 @@
           "id": "repo-plantsfrontend-p4-008",
           "statement": "The list page uses the full-width content column rather than the two-thirds column every question page uses.",
           "kind": "constraint",
-          "ref": "list/list.controller.js:57 with src/server/app/shared/kit.js:38-50",
+          "ref": "list/list.controller.js:58 with src/server/app/shared/kit.js:38-50",
           "quote": "contentColumnClass: kit.surfaceClass('display'),",
           "confidence": "verbatim",
-          "note": "kit's 'display' surface is govuk-grid-column-full; kit itself is part 13's.",
+          "note": "kit's 'display' surface is govuk-grid-column-full; kit itself is part 14's.",
           "origin": "extract"
         },
         {
@@ -15726,7 +15756,7 @@
           "id": "repo-plantsfrontend-p4-011",
           "statement": "Each table row shows the line's category label, its genus label or potato variety, and its quantity, as read back from the saved line.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:36-45 with list/table-rows.js:8-13, pinned by list.controller.test.js:73-100",
+          "ref": "list/list.controller.js:37-46 with list/table-rows.js:8-13, pinned by list.controller.test.js:73-100",
           "quote": "lines.map(({ index, entry }) => ({\n    index,\n    position: index + 1,\n    category: bundle.categoryLabels[entry[CATEGORY]] ?? '',\n    genusOrVariety: genusOrVariety(entry),\n    quantity: entry[QUANTITY] ?? '',",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15735,7 +15765,7 @@
           "id": "repo-plantsfrontend-p4-012",
           "statement": "The Genus or variety cell shows the genus's own label where the line has a genus, and the typed potato variety otherwise.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:31-34, pinned by list.controller.test.js:102-111",
+          "ref": "list/list.controller.js:32-35, pinned by list.controller.test.js:102-111",
           "quote": "const genusOrVariety = (entry) => {\n  const genus = entry[GENUS]\n  return genus ? bundle.genusLabels[genus] : (entry[POTATO_VARIETY] ?? '')\n}",
           "confidence": "verbatim",
           "note": "mechanism: picks one of two per-line answers (genus, potatoVariety) for one shared table column, and maps a genus code to its label.",
@@ -15745,7 +15775,7 @@
           "id": "repo-plantsfrontend-p4-013",
           "statement": "A line whose category asks for neither a genus nor a potato variety — conifer wood with bark, conifer wood without bark and cut coniferous trees — shows an empty Genus or variety cell.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:31-34 with services/commodities/index.js:174-193",
+          "ref": "list/list.controller.js:32-35 with services/commodities/index.js:174-193",
           "quote": "return genus ? bundle.genusLabels[genus] : (entry[POTATO_VARIETY] ?? '')",
           "confidence": "inferred",
           "note": "It follows because genus applies only to plants-for-planting, trees-for-planting, hardwood-round-surface and hardwood-chips, and potatoVariety only to the two potato categories, so the three remaining wood categories answer neither and the cell falls through to the empty string. No test covers the empty cell.",
@@ -15755,7 +15785,7 @@
           "id": "repo-plantsfrontend-p4-014",
           "statement": "Each row offers a 'Change' link to the details page for that line, with the visually hidden words 'commodity 1', 'commodity 2' and so on naming which.",
           "kind": "copy",
-          "ref": "copy/copy.en.js:55-56 with list/_cells.njk:5 and list/list.controller.js:43",
+          "ref": "copy/copy.en.js:55-56 with list/_cells.njk:5 and list/list.controller.js:44",
           "quote": "<a class=\"govuk-link\" href=\"{{ row.changeHref }}\">{{ copy.change }}<span class=\"govuk-visually-hidden\"> {{ copy.changeHidden(row.position) }}</span></a>",
           "confidence": "verbatim",
           "note": "change: 'Change', changeHidden: (position) => `commodity ${position}`; the href is the details page with ?index=<the line's index>.",
@@ -15765,7 +15795,7 @@
           "id": "repo-plantsfrontend-p4-015",
           "statement": "Each row offers a 'Remove' secondary button, with the visually hidden words 'commodity N' naming which, submitted as the form field action with the value remove:<index>.",
           "kind": "copy",
-          "ref": "copy/copy.en.js:57-58 with list/_cells.njk:6-12 and list/list.controller.js:44",
+          "ref": "copy/copy.en.js:57-58 with list/_cells.njk:6-12 and list/list.controller.js:45",
           "quote": "{{ govukButton({\n      html: removeHtml,\n      classes: \"govuk-button--secondary govuk-!-margin-bottom-0\",\n      name: \"action\",\n      value: row.removeAction\n    }) }}",
           "confidence": "verbatim",
           "note": "remove: 'Remove', removeHidden: (position) => `commodity ${position}`; removeAction is `remove:${index}`.",
@@ -15775,7 +15805,7 @@
           "id": "repo-plantsfrontend-p4-016",
           "statement": "Removing a commodity happens on the press of the Remove button, with no confirmation page or dialogue in between.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:96-118 with list/_cells.njk:7-12",
+          "ref": "list/list.controller.js:97-119 with list/_cells.njk:7-12",
           "quote": "const { failure } = await kit.recoverableSave(\n    request,\n    async () => state.removeEntryAt(request, h, [LINES], index),",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15784,7 +15814,7 @@
           "id": "repo-plantsfrontend-p4-017",
           "statement": "The list page offers an 'Add another commodity' secondary button, which is a link to the details page with no index and carries the id commodityLines.",
           "kind": "copy",
-          "ref": "copy/copy.en.js:47 with list/list.njk:41-46 and list/list.controller.js:63",
+          "ref": "copy/copy.en.js:47 with list/list.njk:41-46 and list/list.controller.js:64",
           "quote": "{{ govukButton({\n      text: copy.addAnother,\n      href: addAnotherHref,\n      classes: \"govuk-button--secondary\",\n      attributes: { id: \"commodityLines\" }\n    }) }}",
           "confidence": "verbatim",
           "note": "Because it is given an href it renders as a link styled as a button, so it navigates rather than posting the form. Its id is the anchor the collection-floor error summary links to.",
@@ -15817,7 +15847,7 @@
           "ref": "list/list.njk:48 with src/server/app/shared/save-actions.njk:13-35, proven by fit/list.fit.spec.js:193-203",
           "quote": "{{ saveActions({ hubHref: hubHref, copy: sharedCopy.saveActions, showReturnControls: false }) }}",
           "confidence": "verbatim",
-          "note": "The shared save-actions wording is 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'; part 13 claims the shared macro and its copy.",
+          "note": "The shared save-actions wording is 'Save and continue', 'Save and return to overview' and 'Cancel and return to overview'; part 14 claims the shared macro and its copy.",
           "origin": "extract"
         },
         {
@@ -15833,7 +15863,7 @@
           "id": "repo-plantsfrontend-p4-022",
           "statement": "The list page's Back link goes to the page the trader came from, carrying the rest of the trail — the commodity-type question on a straight walk through the journey.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:79 and :52, pinned by list.controller.test.js:137-153",
+          "ref": "list/list.controller.js:80 and :53, pinned by list.controller.test.js:137-153",
           "quote": "backLink: kit.trailBackLink(request),",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15842,7 +15872,7 @@
           "id": "repo-plantsfrontend-p4-023",
           "statement": "Opening the list page for a consignment that holds no commodity line sends the trader straight on to the details page instead of showing an empty list.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:88-94, pinned by list.controller.test.js:63-71",
+          "ref": "list/list.controller.js:89-95, pinned by list.controller.test.js:63-71",
           "quote": "if (current.removedCount === null && current.lines.length === 0) {\n    return h.redirect(detailsHref(request))\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15851,7 +15881,7 @@
           "id": "repo-plantsfrontend-p4-024",
           "statement": "When a change of commodity type has just removed lines, the list page stays put even with nothing left to show, and reports the removal in a notification banner titled 'Commodities removed'.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:64-71 and :90, with list/list.njk:11-16 and copy/copy.en.js:59-65",
+          "ref": "list/list.controller.js:65-72 and :91, with list/list.njk:11-16 and copy/copy.en.js:59-65",
           "quote": "{{ govukNotificationBanner({\n      titleText: copy.removed.title,\n      text: removedMessage\n    }) }}",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15870,7 +15900,7 @@
           "id": "repo-plantsfrontend-p4-026",
           "statement": "A removal count in the page's address that is not a whole number above zero is ignored, and no banner is shown.",
           "kind": "rule",
-          "ref": "list/list.controller.js:26-29, pinned by list.controller.test.js:125-135",
+          "ref": "list/list.controller.js:27-30, pinned by list.controller.test.js:125-135",
           "quote": "const removedCountOf = (raw) => {\n  const count = Number(raw)\n  return Number.isInteger(count) && count > 0 ? count : null\n}",
           "confidence": "verbatim",
           "note": "mechanism: filters the `removed` query parameter before it reaches the banner. The test refuses 'lots', '0', '-3', '1.5' and ''.",
@@ -15880,7 +15910,7 @@
           "id": "repo-plantsfrontend-p4-027",
           "statement": "Continuing from the list page once at least one commodity is saved goes on to the next page that applies — the origin page on a straight walk — and commits nothing of its own.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:132, pinned by list.controller.test.js:199-234",
+          "ref": "list/list.controller.js:133, pinned by list.controller.test.js:199-234",
           "quote": "return h.redirect(kit.nextTarget(request, page, current.scope))",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15889,7 +15919,7 @@
           "id": "repo-plantsfrontend-p4-028",
           "statement": "Continuing from the list page with no commodity saved is refused with the error 'Add at least one commodity', and the page is answered again at 400.",
           "kind": "rule",
-          "ref": "list/list.controller.js:126-131 with copy/copy.en.js:66-68, pinned by list.controller.test.js:212-225",
+          "ref": "list/list.controller.js:127-132 with copy/copy.en.js:66-68, pinned by list.controller.test.js:212-225",
           "quote": "if (current.lines.length === 0) {\n    const errors = { [LINES]: copy.errors.commodityLines }\n    return buildView(request, h, { ...current, errors }).code(\n      HTTP_STATUS_BAD_REQUEST\n    )\n  }",
           "confidence": "verbatim",
           "note": "errors: { commodityLines: 'Add at least one commodity' }.",
@@ -15908,7 +15938,7 @@
           "id": "repo-plantsfrontend-p4-030",
           "statement": "Pressing Remove on a row takes that line out of the collection and returns the trader to the list page.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:96-118, pinned by list.controller.test.js:159-167 and fit/list.fit.spec.js:154-167",
+          "ref": "list/list.controller.js:97-119, pinned by list.controller.test.js:159-167 and fit/list.fit.spec.js:154-167",
           "quote": "return failure ?? h.redirect(listHref(request))",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15917,7 +15947,7 @@
           "id": "repo-plantsfrontend-p4-031",
           "statement": "A Remove naming a line the collection does not hold is refused at 400 with nothing removed, and the refusal is logged once with the reason remove-index-out-of-range and the action that was posted.",
           "kind": "rule",
-          "ref": "list/list.controller.js:101-107, pinned by list.controller.test.js:169-183",
+          "ref": "list/list.controller.js:102-108, pinned by list.controller.test.js:169-183",
           "quote": "kit.logRefusal(request, {\n      reason: 'remove-index-out-of-range',\n      removeAction: action\n    })\n    return buildView(request, h, current).code(HTTP_STATUS_BAD_REQUEST)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15926,7 +15956,7 @@
           "id": "repo-plantsfrontend-p4-032",
           "statement": "A malformed Remove value such as remove:NaN is refused at 400 rather than removing the first line.",
           "kind": "rule",
-          "ref": "entry-index.js:22-28 with list/list.controller.js:97-107, pinned by list.controller.test.js:185-193",
+          "ref": "entry-index.js:22-28 with list/list.controller.js:98-108, pinned by list.controller.test.js:185-193",
           "quote": "A forged or stale index is refused rather than acted on: the engine's own\n * `isValidIndex` stops `splice(NaN, 1)` destroying the first entry, and this\n * keeps a bad index from reaching a render or a write in the first place.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15935,7 +15965,7 @@
           "id": "repo-plantsfrontend-p4-033",
           "statement": "Removing the last commodity leaves the collection empty, so the list page the trader lands on sends them straight back to the details page to add one.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:88-94 with fit/list.fit.spec.js:169-181",
+          "ref": "list/list.controller.js:89-95 with fit/list.fit.spec.js:169-181",
           "quote": "await expect(page).toHaveURL(DETAILS_URL)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15944,7 +15974,7 @@
           "id": "repo-plantsfrontend-p4-034",
           "statement": "A backend that cannot take the removal leaves the trader on the list page at 500 with the recoverable-error banner, and the failure is logged once naming the action remove-line and the line's index.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:108-116, pinned by list.controller.test.js:240-257",
+          "ref": "list/list.controller.js:109-117, pinned by list.controller.test.js:240-257",
           "quote": "{ action: 'remove-line', index }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15953,7 +15983,7 @@
           "id": "repo-plantsfrontend-p4-035",
           "statement": "A programming error during a removal is not caught by the page: it escapes to the service-wide catch-all.",
           "kind": "behaviour",
-          "ref": "list/list.controller.js:108-117, pinned by list.controller.test.js:259-267",
+          "ref": "list/list.controller.js:109-118, pinned by list.controller.test.js:259-267",
           "quote": ").rejects.toThrow(new TypeError('programming failure'))",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15999,7 +16029,7 @@
           "id": "repo-plantsfrontend-p4-040",
           "statement": "The category radios offer only the categories the notification's commodity type allows: two for potatoes, two for plants for planting and five for wood and cut trees.",
           "kind": "rule",
-          "ref": "details/details.controller.js:48-54 with services/commodities/index.js:119-126, pinned by details.controller.test.js:65-73 and fit/details.fit.spec.js:88-107",
+          "ref": "details/details.controller.js:49-55 with services/commodities/index.js:119-126, pinned by details.controller.test.js:65-73 and fit/details.fit.spec.js:88-107",
           "quote": "const categoryItems = (commodityType, selected) =>\n  commodities.categoriesFor(commodityType).map((value) => ({",
           "confidence": "verbatim",
           "note": "potatoes offers seed-potatoes and ware-potatoes; plants-for-planting offers plants-for-planting and trees-for-planting; wood-and-cut-trees offers conifer-wood-with-bark, conifer-wood-without-bark, cut-coniferous-trees, hardwood-round-surface and hardwood-chips. The vocabulary itself is part 3's.",
@@ -16027,7 +16057,7 @@
           "id": "repo-plantsfrontend-p4-043",
           "statement": "On a wood and cut trees notification the category question carries the hint 'Preservative-treated wood does not need to be notified, unless it is cut coniferous trees more than 3 metres high.'; no other commodity type shows a hint on the question.",
           "kind": "copy",
-          "ref": "copy/copy.en.js:80-83 with details/details.controller.js:94 and details/details.njk:30, pinned by details.controller.test.js:84-94",
+          "ref": "copy/copy.en.js:80-83 with details/details.controller.js:95 and details/details.njk:30, pinned by details.controller.test.js:84-94",
           "quote": "categoryHintByCommodityType: {\n      'wood-and-cut-trees':\n        'Preservative-treated wood does not need to be notified, unless it is cut coniferous trees more than 3 metres high.'\n    },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16064,7 +16094,7 @@
           "id": "repo-plantsfrontend-p4-047",
           "statement": "When the details page is editing a saved line it carries the line's index in a hidden form field, so the save writes back to that line.",
           "kind": "behaviour",
-          "ref": "details/details.njk:18-20 with details/details.controller.js:91-92",
+          "ref": "details/details.njk:18-20 with details/details.controller.js:92-93",
           "quote": "{% if hasIndex %}\n      <input type=\"hidden\" name=\"index\" value=\"{{ index }}\" />\n    {% endif %}",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16082,7 +16112,7 @@
           "id": "repo-plantsfrontend-p4-049",
           "statement": "A line is asked for its fields in one fixed order whichever category it is: genus, species, commodity code, variety, quantity, intended use, EPPO code, size of the trees, phytosanitary treatments.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:117 with services/commodities/index.js:174-195 and :289-290",
+          "ref": "details/details.controller.js:118 with services/commodities/index.js:174-195 and :289-290",
           "quote": "const fields = commodities.lineFieldsFor(fieldsFor)",
           "confidence": "verbatim",
           "note": "lineFieldsFor filters one frozen field list in its own order, so the page order is the service's key order. The service is part 3's.",
@@ -16101,7 +16131,7 @@
           "id": "repo-plantsfrontend-p4-051",
           "statement": "The genus question is a native select enhanced into a type-ahead, whose first option reads 'Select a genus' and which says 'No genera found' when a search matches nothing.",
           "kind": "behaviour",
-          "ref": "line-form.js:25-28, details/details.controller.js:56-63 and details/details.njk:36-49, with copy/copy.en.js:84-85",
+          "ref": "line-form.js:25-28, details/details.controller.js:57-64 and details/details.njk:36-49, with copy/copy.en.js:84-85",
           "quote": "{{ appAccessibleAutocomplete({\n          id: field.name,\n          name: field.name,\n          ...\n          autocomplete: {\n            showAllValues: true,\n            noResults: copy.genusNoResults\n          }\n        }) }}",
           "confidence": "verbatim",
           "note": "genusSelectText: 'Select a genus', genusNoResults: 'No genera found'. The quote elides the macro's middle arguments, shown in full at details/details.njk:37-49.",
@@ -16111,7 +16141,7 @@
           "id": "repo-plantsfrontend-p4-052",
           "statement": "The genus list is narrowed to the line's own category: plants for planting and trees for planting offer all fifteen genera, and the two hardwood categories offer only Castanea, Fraxinus and Platanus.",
           "kind": "rule",
-          "ref": "details/details.controller.js:56-63 with services/commodities/index.js:152-162, pinned by details.controller.test.js:138-156 and fit/details.fit.spec.js:208-224",
+          "ref": "details/details.controller.js:57-64 with services/commodities/index.js:152-162, pinned by details.controller.test.js:138-156 and fit/details.fit.spec.js:208-224",
           "quote": "const genusItems = (category, selected) => [\n  { value: '', text: copy.genusSelectText },\n  ...commodities.generaFor(category).map((value) => ({",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16206,14 +16236,14 @@
           "ref": "line-form.js:55-91 with obligations/sections/commodity.js:25-40 and :58-69",
           "quote": "export const ruleFor = (field, category, copy) => {\n  if (field === GENUS) {\n    return requiredOneOf(",
           "confidence": "verbatim",
-          "note": "Every rule the page composes is a required one, and every commodity obligation carries status: 'mandatory'. The obligation manifest is part 12's.",
+          "note": "Every rule the page composes is a required one, and every commodity obligation carries status: 'mandatory'. The obligation manifest is part 13's.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p4-063",
           "statement": "Leaving the category blank is refused with 'Select the category of goods', and so is a category that belongs to another commodity type.",
           "kind": "rule",
-          "ref": "copy/copy.en.js:127 with details/details.controller.js:39-44, pinned by details.controller.test.js:245-269",
+          "ref": "copy/copy.en.js:127 with details/details.controller.js:40-45, pinned by details.controller.test.js:245-269",
           "quote": "category: 'Select the category of goods',",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16330,19 +16360,10 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p4-076",
-          "statement": "A refused answer on either page is answered at 400 with the page shown again, carrying an error summary above the heading and the message beside each field, and nothing is logged as a refusal.",
-          "kind": "behaviour",
-          "ref": "details/details.controller.js:146-147 and :90, with details/details.njk:10, pinned by details.controller.test.js:245-255 and :342-362",
-          "quote": "const renderRejected = (request, h, model, errors) =>\n  buildView(request, h, { ...model, errors }).code(HTTP_STATUS_BAD_REQUEST)",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p4-077",
           "statement": "A refused save shows back exactly what the trader typed in every field of the line, not the last saved values.",
           "kind": "behaviour",
-          "ref": "line-form.js:93-104 with details/details.controller.js:179, pinned by details.controller.test.js:342-362",
+          "ref": "line-form.js:93-104 with details/details.controller.js:180, pinned by details.controller.test.js:342-362",
           "quote": "/**\n * The raw submitted value of every field a line of this category is asked\n * for, so an error render shows back exactly what was typed.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16351,7 +16372,7 @@
           "id": "repo-plantsfrontend-p4-078",
           "statement": "Saved values are trimmed of leading and trailing spaces before they are stored.",
           "kind": "rule",
-          "ref": "details/details.controller.js:187-194 with lib/validate/validators.js:78-90, pinned by details.controller.test.js:308-322",
+          "ref": "details/details.controller.js:188-195 with lib/validate/validators.js:78-90, pinned by details.controller.test.js:308-322",
           "quote": "potatoVariety: `  ${MARIS_PIPER}  `,",
           "confidence": "verbatim",
           "note": "The test posts a padded variety and expects the stored line to hold 'Maris Piper'.",
@@ -16361,7 +16382,7 @@
           "id": "repo-plantsfrontend-p4-079",
           "statement": "Choosing a category for a new commodity creates the line holding only that category and comes straight back to the details page for that line, now asking its fields.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:161-167 and :217-223, pinned by details.controller.test.js:233-243",
+          "ref": "details/details.controller.js:162-168 and :218-224, pinned by details.controller.test.js:233-243",
           "quote": "const index = await state.appendEntryAt(request, h, [LINES], {\n      [CATEGORY]: category\n    })\n    return index === null ? listHref(request) : detailsHref(request, { index })",
           "confidence": "verbatim",
           "note": "So adding one commodity takes two posts: the category, then its fields.",
@@ -16371,7 +16392,7 @@
           "id": "repo-plantsfrontend-p4-080",
           "statement": "Changing a saved line's category rewrites that line to the new category alone, dropping the answers the old category asked for, and asks the new category's fields.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:169-175 and :225-228, pinned by details.controller.test.js:437-447 and fit/details.fit.spec.js:294-306",
+          "ref": "details/details.controller.js:170-176 and :226-229, pinned by details.controller.test.js:437-447 and fit/details.fit.spec.js:294-306",
           "quote": "const recategoriseLine = (request, h, model, index, category) =>\n  commitAndRedirect(request, h, model, async () => {\n    await state.updateEntryAt(request, h, [LINES], index, {\n      [CATEGORY]: category\n    })",
           "confidence": "verbatim",
           "note": "Nothing warns the trader that the other answers on that line are about to be lost.",
@@ -16381,7 +16402,7 @@
           "id": "repo-plantsfrontend-p4-081",
           "statement": "Saving a line stores the category and only the fields that category asks for; the form's own helper fields (the crumb, the index and the action) never reach the saved notification.",
           "kind": "behaviour",
-          "ref": "line-form.js:106-119 with details/details.controller.js:187-194, pinned by details.controller.test.js:404-435",
+          "ref": "line-form.js:106-119 with details/details.controller.js:188-195, pinned by details.controller.test.js:404-435",
           "quote": "/**\n * The entry to store: the category plus the cleaned value of every field that\n * category asks for, and nothing else. Helper form fields never reach the\n * answers tree.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16390,7 +16411,7 @@
           "id": "repo-plantsfrontend-p4-082",
           "statement": "Save and continue on a line returns the trader to the commodities list; Save and add another returns them to an empty details page with no category chosen.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:195-198, pinned by details.controller.test.js:324-340 and fit/details.fit.spec.js:237-250",
+          "ref": "details/details.controller.js:196-199, pinned by details.controller.test.js:324-340 and fit/details.fit.spec.js:237-250",
           "quote": "return payload.action === ADD_ANOTHER\n      ? detailsHref(request)\n      : listHref(request)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16399,7 +16420,7 @@
           "id": "repo-plantsfrontend-p4-083",
           "statement": "A posted line index the collection no longer holds is treated as a new line and appended, rather than written over an existing line.",
           "kind": "rule",
-          "ref": "details/details.controller.js:207-223, pinned by details.controller.test.js:480-490",
+          "ref": "details/details.controller.js:208-224, pinned by details.controller.test.js:480-490",
           "quote": "expect(result.after.commodityLines).toEqual([\n      POTATO_LINE,\n      { category: WARE_POTATOES }\n    ])",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16408,7 +16429,7 @@
           "id": "repo-plantsfrontend-p4-084",
           "statement": "Opening the details page with an index the collection does not hold, or a malformed one, sends the trader to the commodities list rather than acting on it.",
           "kind": "rule",
-          "ref": "details/details.controller.js:137-141, pinned by details.controller.test.js:158-174",
+          "ref": "details/details.controller.js:138-142, pinned by details.controller.test.js:158-174",
           "quote": "if (hasEntryIndex(raw) && index === null) {\n    return h.redirect(listHref(request))\n  }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16417,7 +16438,7 @@
           "id": "repo-plantsfrontend-p4-085",
           "statement": "A notification whose commodity type offers no category at all — one where the type has not been answered — is sent back to the commodity-type question from the details page, on opening it and on posting to it.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:129-136 and :204-206, pinned by details.controller.test.js:208-227 and :285-295",
+          "ref": "details/details.controller.js:130-137 and :205-207, pinned by details.controller.test.js:208-227 and :285-295",
           "quote": "const offersNoCategory = (current) =>\n  commodities.categoriesFor(current.commodityType).length === 0",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16426,7 +16447,7 @@
           "id": "repo-plantsfrontend-p4-086",
           "statement": "The details page's Back link goes to the commodities list once the collection holds a line; before the first line it goes to the page the trader came from, and to the notification's overview when nothing says where that was.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:82 and :122, pinned by details.controller.test.js:176-206",
+          "ref": "details/details.controller.js:83 and :123, pinned by details.controller.test.js:176-206",
           "quote": "backLink: model.hasLines ? listHref(request) : kit.trailBackLink(request),",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16435,7 +16456,7 @@
           "id": "repo-plantsfrontend-p4-087",
           "statement": "A refused save keeps the fields and the genus list of the category the line is saved as, with the genus the trader chose still selected, rather than emptying them because the posted category was blank.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:213-215 with :114-127, pinned by details.controller.test.js:449-478",
+          "ref": "details/details.controller.js:214-216 with :115-128, pinned by details.controller.test.js:449-478",
           "quote": "const model = modelFor(current, index, payload, stored[CATEGORY])",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16444,7 +16465,7 @@
           "id": "repo-plantsfrontend-p4-088",
           "statement": "A posted category that names a property of the object prototype, such as 'constructor', is refused with 'Select the category of goods' rather than throwing.",
           "kind": "rule",
-          "ref": "details/details.controller.js:39-44 with services/commodities/index.js:239-242, pinned by details.controller.test.js:271-283",
+          "ref": "details/details.controller.js:40-45 with services/commodities/index.js:239-242, pinned by details.controller.test.js:271-283",
           "quote": "Object.hasOwn(CATEGORIES_BY_COMMODITY_TYPE, commodityType)",
           "confidence": "verbatim",
           "note": "Recorded as a hardening claim: the lookups are own-property checks, so a crafted category name cannot reach the allow-list. No detail of an exploit is given.",
@@ -16454,7 +16475,7 @@
           "id": "repo-plantsfrontend-p4-090",
           "statement": "A programming error while saving a line is not caught by the details page: it escapes to the service-wide catch-all.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:149-159, pinned by details.controller.test.js:523-531",
+          "ref": "details/details.controller.js:150-160, pinned by details.controller.test.js:523-531",
           "quote": ").rejects.toThrow(new TypeError('programming failure'))",
           "confidence": "verbatim",
           "origin": "extract"
@@ -16484,14 +16505,14 @@
           "ref": "obligations/sections/commodity.js:14-21",
           "quote": "export const commodityLine = {\n  id: 'a3d6c1f0-5b27-4e93-9a41-0c8b6e2d7f15',\n  name: 'commodityLines',\n  requires: {\n    minEntries: 1,\n    errorCode: 'obligation.commodityLines.atLeastOne'\n  }\n}",
           "confidence": "verbatim",
-          "note": "Context only — part 12 claims the obligation manifest. Recorded here because the list page's 'Add at least one commodity' error is the page's own wording for this floor.",
+          "note": "Context only — part 13 claims the obligation manifest. Recorded here because the list page's 'Add at least one commodity' error is the page's own wording for this floor.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p4-094",
           "statement": "There is no ceiling on the number of commodities a notification may hold: no page, rule or obligation caps the collection, and no message tells a trader they have added too many.",
           "kind": "rule",
-          "ref": "list/list.controller.js:120-133, copy/copy.en.js:66-68 and obligations/sections/commodity.js:14-21",
+          "ref": "list/list.controller.js:121-134, copy/copy.en.js:66-68 and obligations/sections/commodity.js:14-21",
           "quote": "",
           "confidence": "gap",
           "note": "Looked in the list controller's post handler (which only checks for an empty collection), the list and details copy bundles (whose only collection error is commodityLines: 'Add at least one commodity'), line-form.js and the commodity obligation section (whose requires block carries minEntries alone).",
@@ -16511,7 +16532,7 @@
           "id": "repo-plantsfrontend-p4-096",
           "statement": "The commodities table shows no visible numbering of the lines: a line's position reaches the trader only in the visually hidden words of its Change link and Remove button.",
           "kind": "behaviour",
-          "ref": "list/_cells.njk:5-6 with list/list.controller.js:39 and list/list.njk:29-34",
+          "ref": "list/_cells.njk:5-6 with list/list.controller.js:40 and list/list.njk:29-34",
           "quote": "position: index + 1,",
           "confidence": "inferred",
           "note": "It follows because position is used only inside the two visually hidden spans, and the table's four columns are category, genus or variety, quantity and the hidden actions column.",
@@ -16562,6 +16583,16 @@
           "quote": "fields: {\n      genus: {\n        label: 'Genws',\n        hint: 'Dechreuwch deipio i chwilio am genws.'\n      },\n      species: {\n        label: 'Rhywogaeth',\n        hint: 'Er enghraifft, Quercus robur. Rhowch enw’r rhywogaeth fel y mae’n ymddangos ar y pasbort planhigion.'\n      },",
           "confidence": "verbatim",
           "note": "The quote shows the first two of the nine; the rest sit at copy.cy.js:99-126 in the same shape.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p4-103",
+          "statement": "The Welsh error messages are 'Dewiswch gategori’r nwyddau' for the category, 'Dewiswch y genws' for the genus, 'Rhowch y nifer' and 'Rhowch rif cyfan sy’n fwy na 0' for the quantity, and a required and a length sentence for each of the other six fields.",
+          "kind": "copy",
+          "ref": "copy/copy.cy.js:130-167",
+          "quote": "errors: {\n      category: 'Dewiswch gategori’r nwyddau',\n      genus: 'Dewiswch y genws',\n      species: {\n        required: 'Rhowch y rhywogaeth',\n        maxLength: (max) => `Rhaid i’r rhywogaeth fod yn ${max} nod neu lai`\n      },",
+          "confidence": "verbatim",
+          "note": "The quote shows the first three of the ten error entries; the rest sit at copy.cy.js:137-166 in the same shape.",
           "origin": "extract"
         },
         {
@@ -16938,10 +16969,10 @@
           "id": "repo-plantsfrontend-p4-144",
           "statement": "Nothing on either commodity page offers a Welsh or English language switch, or says how a trader reaches the Welsh wording the bundles hold.",
           "kind": "behaviour",
-          "ref": "list/list.njk:1-50 and details/details.njk:1-92 with list/list.controller.js:21 and details/details.controller.js:34",
+          "ref": "list/list.njk:1-50 and details/details.njk:1-92 with list/list.controller.js:22 and details/details.controller.js:35",
           "quote": "",
           "confidence": "gap",
-          "note": "Looked in both templates, both controllers (which resolve a bundle through the shared copyFor by the request's language) and the feature's copy folder. The chrome that would carry such a control is in the shared layout, which part 13 claims.",
+          "note": "Looked in both templates, both controllers (which resolve a bundle through the shared copyFor by the request's language) and the feature's copy folder. The chrome that would carry such a control is in the shared layout, which part 14 claims.",
           "origin": "extract"
         },
         {
@@ -16958,17 +16989,17 @@
           "id": "repo-plantsfrontend-p4-146",
           "statement": "A backend that cannot take a line's save on the details page is logged once at warn as a save fallback with the journey id and route, but, unlike a removal on the list page, without naming an action or the line's index.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:149-159 with src/server/app/shared/kit.js:302-325 (context only)",
+          "ref": "details/details.controller.js:150-160 with src/server/app/shared/kit.js:302-325 (context only)",
           "quote": "const { failure, value } = await kit.recoverableSave(\n    request,\n    write,\n    async () =>\n      buildView(request, h, { ...model, recoverableError: true }).code(\n        HTTP_STATUS_INTERNAL_SERVER_ERROR\n      )\n  )",
           "confidence": "inferred",
-          "note": "It follows because the details page passes no ids argument to recoverableSave, while the list page passes { action: 'remove-line', index }. kit.js itself is part 13's. No test pins the details page's log line.",
+          "note": "It follows because the details page passes no ids argument to recoverableSave, while the list page passes { action: 'remove-line', index }. kit.js itself is part 14's. No test pins the details page's log line.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p4-147",
           "statement": "If the collection refuses to take a new line when a category is chosen, the trader is sent to the commodities list instead of the details page for the new line.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:161-167",
+          "ref": "details/details.controller.js:162-168",
           "quote": "return index === null ? listHref(request) : detailsHref(request, { index })",
           "confidence": "inferred",
           "note": "mechanism: reads the index the engine's append returns for a new commodity line. When the engine answers no index is the engine's, not this part's; no test covers the null branch.",
@@ -16978,7 +17009,7 @@
           "id": "repo-plantsfrontend-p4-148",
           "statement": "Opening the details page for a saved line shows that line's category already chosen among the category radios.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:48-54 and :93 with :114-127",
+          "ref": "details/details.controller.js:49-55 and :94 with :115-128",
           "quote": "checked: value === selected",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17005,7 +17036,7 @@
           "id": "repo-plantsfrontend-p4-151",
           "statement": "Changing a saved line's category and pressing Save and add another does not start a new line: the line is rewritten to its new category and the trader is brought back to the details page for that same line to answer its new fields.",
           "kind": "behaviour",
-          "ref": "details/details.controller.js:169-175 and :225-228",
+          "ref": "details/details.controller.js:170-176 and :226-229",
           "quote": "if (stored[CATEGORY] !== value[CATEGORY]) {\n    const model = modelFor(current, index, value)\n    return recategoriseLine(request, h, model, index, value[CATEGORY])\n  }",
           "confidence": "inferred",
           "note": "It follows because the category check runs before saveLine, the only place that reads action === 'add'. No test presses Save and add another with a changed category.",
@@ -17089,42 +17120,91 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p4-031-m1",
-          "statement": "A Remove that names a line the collection does not hold shows the list page again with no error message to the trader: the page is answered at 400 with the same table and no error summary, because the re-render passes no errors.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/list/list.controller.js:101-107 with :47-49",
-          "quote": "return buildView(request, h, current).code(HTTP_STATUS_BAD_REQUEST)",
-          "confidence": "inferred",
-          "note": "Inferred because buildView sets errors to model.errors ?? {} and removeLine passes current, which holds no errors, so the error summary is empty. No test asserts what the trader sees.",
-          "origin": "missed"
+          "id": "repo-plantsfrontend-p4-160",
+          "statement": "The commodities list page and the commodity details page read a notification's saved commodity lines through one shared view of the commodityLines collection, each line carrying its position index and its saved answers.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/lines.js:5-6 with list/list.controller.js:84 and details/details.controller.js:111",
+          "quote": "export const linesOf = (answers, evaluation) =>\n  state.collectionView(answers, [LINES], evaluation)",
+          "confidence": "verbatim",
+          "note": "mechanism: reads the commodityLines collection from the answers tree as { index, entry } pairs for both commodity pages. The engine's collectionView is another part's.",
+          "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p4-089-m1",
-          "statement": "When the backend cannot take a save, the details page re-renders at 500 with the recoverable-error banner, showing what the page was showing: choosing a category for a new line shows no field, while saving a line's fields keeps those fields revealed with what the trader typed.",
-          "kind": "behaviour",
-          "ref": "details/details.controller.js:149-159 with :179 and :217-223, pinned by details.controller.test.js:508-521",
-          "quote": "const model = modelFor(current, index, { ...payload, [CATEGORY]: category })",
-          "confidence": "inferred",
-          "note": "It follows because commitAndRedirect re-renders the model it is handed: addLine is handed modelFor(..., value, '') with no fields, and saveLine a model built from the payload and the line's category. Only the first case is tested.",
-          "origin": "missed"
+          "id": "repo-plantsfrontend-p4-161",
+          "statement": "A notification's total quantity is the sum of the quantities of every commodity line whose quantity is answered: lines of 250 and 80 give 330.",
+          "kind": "rule",
+          "ref": "lines.js:15-29, pinned by lines.test.js:11-15 'Should sum the quantities of every line carrying an answered quantity'",
+          "quote": "export const totalQuantity = (lines) => {\n  const answeredLines = lines.filter(hasQuantity)\n  return answeredLines.length === 0\n    ? undefined\n    : answeredLines.reduce((total, line) => total + quantityOf(line), 0)\n}",
+          "confidence": "verbatim",
+          "note": "mechanism: sums the quantity answer across commodity lines. Its only caller is the delete-notification summary (delete-notification/view-model/summary.js), which part 12 claims.",
+          "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p4-099-m1",
-          "statement": "All the English wording of both commodity pages is provisional and waiting for the copy pass. In the Welsh bundle, the details page title is borrowed from the live-animals service's Welsh for the same English title and the three commodity-type labels from the commodity-type page's Welsh; every other Welsh string is machine-drafted.",
-          "kind": "constraint",
-          "ref": "copy/copy.cy.js:2-7",
-          "quote": "// AWAITING THE COPY PASS — the English behind these strings is provisional\n// (journey-spec.json pages[commodities].provisionalCopy,\n// pages[commodity-details].provisionalCopy). `details.title` is the\n// live-animals string for the identical English page title; the type labels\n// are the commodity-type bundle's, for the identical English sentences. Every\n// other string is machine-draft.",
+          "id": "repo-plantsfrontend-p4-162",
+          "statement": "When no commodity line carries an answered quantity, a notification has no total quantity at all, rather than a total of zero.",
+          "kind": "rule",
+          "ref": "lines.js:24-29, pinned by lines.test.js:17-21 'Should give nothing when no line carries an answered quantity'",
+          "quote": "return answeredLines.length === 0\n    ? undefined",
+          "confidence": "verbatim",
+          "note": "mechanism: a blank or null quantity counts as unanswered (isBlank), so a set of such lines gives undefined.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p4-163",
+          "statement": "An answered quantity that is not a number, such as 'lots', adds nothing to a notification's total quantity, while the other lines still count.",
+          "kind": "rule",
+          "ref": "lines.js:10-13, pinned by lines.test.js:23-30 'Should read an answered quantity that is not a number as no contribution'",
+          "quote": "const quantity = Number((entry[QUANTITY] ?? '').toString().trim())\n  return Number.isFinite(quantity) ? quantity : 0",
+          "confidence": "verbatim",
+          "note": "mechanism: trims each line's quantity and reads it as a number, counting a non-number as 0.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p4-164",
+          "statement": "The categories a notification's commodity lines carry are listed once each, in the order each category's first line appears, and a notification with no line lists none.",
+          "kind": "rule",
+          "ref": "lines.js:31-39, pinned by lines.test.js:34-46 'Should give the lines distinct categories, in line order' and 'Should give an empty list for no lines'",
+          "quote": "export const distinctCategoriesOf = (lines) => [\n  ...new Set(lines.map(({ entry }) => entry[CATEGORY]))\n]",
+          "confidence": "verbatim",
+          "note": "mechanism: dedupes the category answer across commodity lines. Its only caller is the delete-notification summary, which part 12 claims.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p4-028-m1",
+          "statement": "When a change of commodity type has emptied the list and the trader presses Save and continue, the list page refuses at 400 with 'Add at least one commodity' while still showing the removal banner, and the refusal is not logged as a refusal.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/commodities/list/list.controller.test.js:212-225",
+          "quote": "  it('Should hold a consignment left empty by a type change at the collection floor, still reporting the removed lines', async () => {\n...\n    expect(result.response.statusCode).toBe(400)\n    expect(result.view.context.removedCount).toBe(2)\n    expect(result.view.context.errorSummary.errorList).toEqual([\n      { text: ADD_AT_LEAST_ONE, href: '#commodityLines' }\n    ])\n    expectNoRefusalLogged(result.logger)",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
-          "id": "repo-plantsfrontend-p4-066-m1",
-          "statement": "A quantity is stored as the trimmed text the trader typed, not as a number, so leading zeros such as '007' pass and are kept as typed.",
-          "kind": "rule",
-          "ref": "lib/validate/validators.js:190-199 and :229-243 with line-form.js:116-119, pinned by details.controller.test.js:404-435",
-          "quote": "  if (!/^-?\\d+$/.test(raw)) {\n    return helpers.error(NUMBER_ERROR_CODE)\n  }\n  const parsed = Number(raw)\n  if ((min != null && parsed < min) || (max != null && parsed > max)) {\n    return helpers.error(NUMBER_RANGE_ERROR_CODE)\n  }\n  return raw",
+          "id": "repo-plantsfrontend-p4-076-m1",
+          "statement": "A refused answer on the commodity details page is answered at 400 with the page shown again, an error summary above the caption and heading, and each message beside its field; none of these refusals is logged.",
+          "kind": "behaviour",
+          "ref": "details/details.controller.js:147-148, details/details.njk:10, pinned by details.controller.test.js:245-269 and :342-402",
+          "quote": "const renderRejected = (request, h, model, errors) =>\n  buildView(request, h, { ...model, errors }).code(HTTP_STATUS_BAD_REQUEST)",
+          "confidence": "verbatim",
+          "note": "Replaces the details-page half of p4-076. The list page's out-of-range Remove refusal is logged (p4-031).",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p4-089-m1",
+          "statement": "A backend that cannot take a save on the details page re-renders it at 500 with the recoverable-error banner: after choosing a category for a new line no field is shown, while a failed save of a line's fields re-renders the fields with what was typed.",
+          "kind": "behaviour",
+          "ref": "details/details.controller.js:150-160, :162-168 and :178-199, pinned by details.controller.test.js:508-521",
+          "quote": "buildView(request, h, { ...model, recoverableError: true }).code(\n        HTTP_STATUS_INTERNAL_SERVER_ERROR\n      )",
           "confidence": "inferred",
-          "note": "mechanism: the validator returns the raw trimmed string, and the test stores quantity '40' as a string. That '007' is kept as typed follows from the regex and the return of raw; no test posts one.",
+          "note": "Inferred for the field-save case: saveLine passes a model built from the payload with the category's fields, so the failure render reveals them. Only the category-choice case is pinned by a test.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-plantsfrontend-p4-099-m1",
+          "statement": "The English wording of both commodity pages is provisional, awaiting the copy pass. Of the Welsh, the details page title is reused from the live-animals service and the three type labels from the commodity-type page; every other Welsh string is machine-drafted.",
+          "kind": "constraint",
+          "ref": "copy/copy.cy.js:2-7",
+          "quote": "// AWAITING THE COPY PASS — the English behind these strings is provisional\n// (journey-spec.json pages[commodities].provisionalCopy,\n// pages[commodity-details].provisionalCopy). `details.title` is the\n// live-animals string for the identical English page title; the type labels\n// are the commodity-type bundle's, for the identical English sentences. Every\n// other string is machine-draft.",
+          "confidence": "verbatim",
           "origin": "missed"
         }
       ]
@@ -17237,6 +17317,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p1-084",
+          "statement": "The error summary lists every number of animals error before any number of packages error, and each link moves focus to the box it names.",
+          "kind": "rule",
+          "ref": "tests/animals/e2e/pages/consignment-details.spec.ts:71-85",
+          "quote": "await animalsPages.consignmentDetails.errorSummaryLinks.nth(2).click();\n    await expect(animalsPages.consignmentDetails.numberOfPackages.first()).toBeFocused();",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p1-085",
           "statement": "When one commodity code covers two chosen species, the Selected commodities table shows one row for the code with both species labels one per line, in alphabetical order.",
           "kind": "behaviour",
@@ -17284,13 +17373,13 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p1-084-m1",
-          "statement": "On the Commodity details page the error summary lists every number of animals error before any number of packages error, and the first number of packages link moves focus to the first number of packages box.",
-          "kind": "rule",
-          "ref": "tests/animals/e2e/pages/consignment-details.spec.ts:71-85",
-          "quote": "await animalsPages.consignmentDetails.errorSummaryLinks.nth(2).click();\n    await expect(animalsPages.consignmentDetails.numberOfPackages.first()).toBeFocused();",
-          "confidence": "verbatim",
-          "note": "Replaces repo-tests-p1-084, which claimed every link moves focus; only the third link is clicked.",
+          "id": "repo-tests-p1-086-m1",
+          "statement": "On the Commodity details page each chosen species' number boxes sit under a level-three heading of that species' label, in the same order as the boxes.",
+          "kind": "behaviour",
+          "ref": "page-objects/animals/consignment-details-page.ts:63-71",
+          "quote": "const speciesHeadings = await this.page.getByRole('heading', { level: 3 }).allTextContents();\n    const index = speciesHeadings.indexOf(label);",
+          "confidence": "inferred",
+          "note": "Inferred from the page object, which finds a species' boxes by the position of its level-three heading; the per-species tests at consignment-details.spec.ts:103-136 rely on it passing.",
           "origin": "missed"
         }
       ]

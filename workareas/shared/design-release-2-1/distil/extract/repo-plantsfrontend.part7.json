@@ -1,6 +1,6 @@
 {
   "source": "repo:plantsfrontend",
-  "structure": "Part 7 read, in full, three feature folders of the high-risk plants linear journey and its parties registry, at repo HEAD 2f2b07fd. consignor-select/ (page.js, fields.js, evaluation.js, controller.js, controller.test.js, consignor-select.fit.spec.js with 10 own tests, copy en/cy/test, view-model index and test) is a thin binding of the shared address-book picker shell at slug consignors/select, role CONSIGNOR, scoped by the consignor obligation. identification-numbers/ (page.js, fields.js, evaluation.js, controller.js, template.njk, controller.test.js, identification-numbers.fit.spec.js with 6 test declarations, three of them looped per commodity type, copy en/cy/test) is a hand-built form of four text inputs, each shown by its own obligation's scope, max 58 characters. consignment-contact-select/ (page.js, fields.js, evaluation.js, controller.js, controller.test.js, consignment-contact-select.fit.spec.js with 11 own tests, copy en/cy/test, view-model index and test) binds the same picker shell at consignment/contact/select with no role and its own return-control words. parties/ (index.js, picked-party.js, picked-party.test.js) registers the three copied-address answers and the copy-on-pick and display rules. Context only, claimed by parts 9 and 12: the picker shell's template.njk, render.js, picker-routes.js and save-selection.js, and obligations/sections/parties.js and contact.js. Since the earlier extract (repo head a88175f2) only the identification-numbers save-failure test changed, from an unavailable backend to a refused backend request; that claim is re-issued under a new id and every other kept claim still says the same thing.",
+  "structure": "Part 7 read, in full, every file of three feature folders under src/server/app/sets/high-risk-plants/journeys/linear/features/ and the parties registry: consignor-select/ (page.js, fields.js, evaluation.js, controller.js, controller.test.js, consignor-select.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js, view-model/index.js, view-model/view-model.test.js); identification-numbers/ (page.js, fields.js, evaluation.js, controller.js, template.njk, controller.test.js, identification-numbers.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js); consignment-contact-select/ (page.js, fields.js, evaluation.js, controller.js, controller.test.js, consignment-contact-select.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js, view-model/index.js, view-model/view-model.test.js); and journeys/linear/parties/ (index.js, picked-party.js, picked-party.test.js). For context only it read the picker shell's render.js and template.njk (part 9's) and obligations/sections/parties.js and contact.js (part 13's), and checked picker-routes.js and save-selection.js for the shared refusal, blank-save and out-of-scope rules.\n\nLayout: the consignor picker (slug consignors/select) and the consignment contact picker (slug consignment/contact/select) are thin bindings onto the shared address-book picker shell: each names its answer, its address-book role (CONSIGNOR for the consignor, none for the contact), its heading, description and not-in-book error copy, and, for the consignor only, a scope test; the contact picker alone overrides the return-control wording. The identification-numbers page (slug identification-numbers) is a full page of its own: four text inputs, of which the commodity type's scope shows a subset, with required, length and pattern rules. parties/ registers the three copied-address answers (consignor, place of destination, contact address) with their picker and edit slugs and holds the rules for copying a picked record onto the notification and showing it back.\n\nCovered: each page's route, maturity, heading, caption, description, fields, labels, hints, widths, validation rules and every error message verbatim in English and Welsh; buttons, back links and where Save and continue leads; what each page saves; the scope rules by commodity type and what a type change purges; the picked-party copy and display rules, blank save, out-of-book and wrong-role refusals and their logging; the 10 local tests of consignor-select.fit.spec.js, the 6 of identification-numbers.fit.spec.js and the 11 of consignment-contact-select.fit.spec.js; both view-model files as mechanism claims; and one gap: no handling of an address book that cannot be reached while listing.",
   "claims": [
     {
       "id": "repo-plantsfrontend-p7-001",
@@ -183,7 +183,7 @@
       "ref": "consignor-select/controller.js:22, controller.test.js:131-141 and consignor-select.fit.spec.js:240-252",
       "quote": "  inScope: ({ scope }) => scope.has(CONSIGNOR)",
       "confidence": "verbatim",
-      "note": "The obligation that puts the consignor in scope for plants for planting and wood and cut trees lives in obligations/sections/parties.js, which part 12 claims."
+      "note": "The obligation that puts the consignor in scope for plants for planting and wood and cut trees lives in obligations/sections/parties.js, which part 13 claims."
     },
     {
       "id": "repo-plantsfrontend-p7-023",
@@ -298,7 +298,7 @@
       "ref": "identification-numbers/controller.test.js:34-48 and identification-numbers.fit.spec.js:58-69",
       "quote": "  [\n    'plants-for-planting',\n    ['supplierIdentificationNumber', 'consignmentNumber']\n  ],",
       "confidence": "verbatim",
-      "note": "The obligation gate that does this is in obligations/sections/parties.js, which part 12 claims."
+      "note": "The obligation gate that does this is in obligations/sections/parties.js, which part 13 claims."
     },
     {
       "id": "repo-plantsfrontend-p7-037",
@@ -679,7 +679,7 @@
       "ref": "consignment-contact-select.fit.spec.js:278-300, and consignment-contact-select/controller.js has no scope gate",
       "quote": "  await expect(\n    errorSummaryLinks(page, checkAnswersCopy.errors.cards.contact, {\n      exact: true\n    })\n  ).toBeVisible()",
       "confidence": "verbatim",
-      "note": "The obligation itself (status mandatory, no applyTo gate) is in obligations/sections/contact.js, which part 12 claims; this claim is the behaviour the page and the review show."
+      "note": "The obligation itself (status mandatory, no applyTo gate) is in obligations/sections/contact.js, which part 13 claims; this claim is the behaviour the page and the review show."
     },
     {
       "id": "repo-plantsfrontend-p7-085",
@@ -842,7 +842,7 @@
       "ref": "consignor-select/evaluation.js:7-9",
       "quote": "export const evaluationBindings = feature('consignor-select', [\n  scalar({ field: 'consignor', obligation: consignor })\n])",
       "confidence": "verbatim",
-      "note": "mechanism: binds the page's one answer to its obligation so the overview row and the review can report its status; the obligation itself is part 12's."
+      "note": "mechanism: binds the page's one answer to its obligation so the overview row and the review can report its status; the obligation itself is part 13's."
     },
     {
       "id": "repo-plantsfrontend-p7-104",
@@ -851,7 +851,7 @@
       "ref": "identification-numbers/evaluation.js:11-25",
       "quote": "export const evaluationBindings = feature('identification-numbers', [\n  scalar({\n    field: 'supplierIdentificationNumber',\n    obligation: supplierIdentificationNumber\n  }),",
       "confidence": "verbatim",
-      "note": "mechanism: binds each of the page's four answers to its own obligation; the obligations are part 12's."
+      "note": "mechanism: binds each of the page's four answers to its own obligation; the obligations are part 13's."
     },
     {
       "id": "repo-plantsfrontend-p7-105",
@@ -860,7 +860,7 @@
       "ref": "consignment-contact-select/evaluation.js:7-9",
       "quote": "export const evaluationBindings = feature('consignment-contact-select', [\n  scalar({ field: 'contactAddress', obligation: contactAddress })\n])",
       "confidence": "verbatim",
-      "note": "mechanism: binds the page's one answer to its obligation; the obligation itself is part 12's."
+      "note": "mechanism: binds the page's one answer to its obligation; the obligation itself is part 13's."
     },
     {
       "id": "repo-plantsfrontend-p7-106",
@@ -920,6 +920,84 @@
       "quote": "  phone: chosen.address?.phone,\n  email: chosen.address?.email,",
       "confidence": "verbatim",
       "note": "mechanism: maps the address-book record's nested address contact fields onto the notification's party answer."
+    },
+    {
+      "id": "repo-plantsfrontend-p7-113",
+      "statement": "The consignment contact picker lists an address-book record that carries only the branch-address role, the national inspection authority record in the stub book.",
+      "kind": "data",
+      "ref": "consignment-contact-select/controller.test.js:69-79",
+      "quote": "    expect(result.view.context.picker.rows.map((row) => row.id)).toContain(\n      'national-inspection-authority'\n    )",
+      "confidence": "verbatim",
+      "note": "Against the stub address book the tests run on."
+    },
+    {
+      "id": "repo-plantsfrontend-p7-114",
+      "statement": "Opened from the check-your-answers change link, the consignor picker's 'Edit details' link carries the review as its origin, so the edit page can send the trader back there.",
+      "kind": "behaviour",
+      "ref": "consignor-select/controller.test.js:88-103",
+      "quote": "      query: reviewChangeLinkQuery()\n…\n      editHref: `${hubPath(result.journeyId)}/consignors/edit?return=consignors%2Fselect&from=notification-view`",
+      "confidence": "verbatim",
+      "note": "The contact picker's held-copy edit link, opened with no origin, carries only the return (consignment-contact-select/controller.test.js:135-145)."
+    },
+    {
+      "id": "repo-plantsfrontend-p7-115",
+      "statement": "Every English copy string on the consignor picker, the identification-numbers page and the contact picker has a Welsh counterpart at the same key.",
+      "kind": "constraint",
+      "ref": "consignor-select/copy/copy.test.js:8, identification-numbers/copy/copy.test.js:7-12, consignment-contact-select/copy/copy.test.js:13",
+      "quote": "  itHoldsCopyAtEveryLeaf(copy, cy)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p7-116",
+      "statement": "Opened from its overview task row, the identification-numbers page's address carries '?from=overview'.",
+      "kind": "behaviour",
+      "ref": "identification-numbers/identification-numbers.fit.spec.js:120-123",
+      "quote": "    await expect(page).toHaveURL(`${url}?from=overview`)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p7-117",
+      "statement": "On a wood-and-cut-trees notification with only its origin saved, Save and continue from the contact picker lands on a draft review whose error summary names the arrival details card as missing.",
+      "kind": "behaviour",
+      "ref": "consignment-contact-select/consignment-contact-select.fit.spec.js:226-239",
+      "quote": "    await expect(\n      errorSummaryLinks(page, checkAnswersCopy.errors.cards.arrivalDetails)\n    ).toBeVisible()",
+      "confidence": "verbatim",
+      "note": "The review page and its card error copy are another part's; this claim is the landing the contact picker leads to."
+    },
+    {
+      "id": "repo-plantsfrontend-p7-118",
+      "statement": "After a contact address is saved with Save and continue on a potatoes walk that is otherwise complete, the review page the trader lands on shows the error summary title together with the contact card's error.",
+      "kind": "behaviour",
+      "ref": "consignment-contact-select/consignment-contact-select.fit.spec.js:89-109",
+      "quote": "  landingAlerts: [\n    `${sharedCopy.errorSummary.title} ${checkAnswersCopy.errors.cards.contact}`\n  ],",
+      "confidence": "inferred",
+      "note": "The shared describeAddressPicker helper (part 9's) asserts the landing page's alerts; which of its tests show this alert is in that helper, not in this file."
+    },
+    {
+      "id": "repo-plantsfrontend-p7-119",
+      "statement": "Changing a wood-and-cut-trees notification's commodity type to plants for planting or potatoes, with a commodity line already added, takes the trader to the page that says the commodity lines were removed.",
+      "kind": "behaviour",
+      "ref": "identification-numbers/identification-numbers.fit.spec.js:70-79",
+      "quote": "    await changeCommodityType(page, reference, commodityType)\n    await expect(page).toHaveURL(COMMODITY_REMOVED_URL)",
+      "confidence": "inferred",
+      "note": "The test set-up adds a wood line before switching type; the commodity-removed page itself is another part's."
+    },
+    {
+      "id": "repo-plantsfrontend-p7-120",
+      "statement": "The consignment number is the only identification number with no required rule: it is checked only for length and characters, and the other three are checked as required text of at most 58 characters.",
+      "kind": "rule",
+      "ref": "identification-numbers/controller.js:29-43",
+      "quote": "      name === 'consignmentNumber'\n        ? [\n            maxText(\n              name,\n              MAX_IDENTIFICATION_LENGTH,\n              copy.errors[name].maxLength\n            ),\n            pattern(name, /^\\w*$/, copy.errors[name].pattern)\n          ]\n        : [requiredMaxText(name, MAX_IDENTIFICATION_LENGTH, copy.errors[name])]",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p7-121",
+      "statement": "Each picker's radio rows, ticked row, pages of results and selected-address inset are built by the shared picker view model and proven by its shared suites, run once for the consignor answer and once for the contact answer.",
+      "kind": "behaviour",
+      "ref": "consignor-select/view-model/view-model.test.js:1-14 and consignment-contact-select/view-model/view-model.test.js:1-14",
+      "quote": "describe.each(\n  pickerViewModelSuites({\n    fieldName: CONSIGNOR,\n    pickerViewModel\n  })\n)('$name', ({ cases }) => {",
+      "confidence": "inferred",
+      "note": "mechanism: binds the shared address-book record reshaping to each picker's answer name; what the suites prove is part 9's."
     }
   ]
 }

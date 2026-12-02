@@ -1,1029 +1,1046 @@
 {
-  "source": "repo:frontend",
-  "structure": "Part 13 read in full: private-transporter-details/ (controller.js 220 lines, .njk 103 lines), commercial-transporter-details/ (controller.js 208 lines, .njk 131 lines), transporter-details-save.js (118 lines), fit/commercial-transporter-details.fit.spec.js (365 lines, every test), fit/transporters.fit.spec.js (1508 lines, read in full; only its tests about the two details forms are claimed, the list, search and type-question tests are part 12's), and copy/copy.en.js and copy.cy.js (only the privateTransporterDetails and commercialTransporterDetails keys, plus the transporters.guidance keys the commercial form shows). The *.test.js unit tests were left out as the partition says. page.js, own-transporter-type.js, transporter-add-session.js, services/countries/index.js, services/transporters/commercial-country.js and shared/kit.js were opened for provenance only. It covers two pages: the private form at transporters/add/private (name, two address lines, town, county, postcode, a country select of the United Kingdom plus every reference-data country, email, phone) and the commercial form at transporters/add/commercial (authorisation number first, the same address and contact fields, a disabled country fixed to Northern Ireland, and an Important banner of authorisation guidance); every required and length rule with its message; the entry guard; what a save writes to the notification and the address book and where it lands; cancel; the recoverable-error path; remembering a refused attempt; Welsh parity; and what the two fit specs prove, accessibility included.",
-  "claims": [
-    {
-      "id": "repo-frontend-p13-118",
-      "statement": "The private transporter details form is reached by answering Private on the transporter type question, and is served at /notifications/<journeyId>/transporters/add/private, carrying the trail the trader arrived with.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1002-1007 with private-transporter-details/private-transporter-details.controller.js:220",
-      "quote": "await expect(page).toHaveURL(/\\/transporters\\/add\\/private\\?from=overview$/)",
-      "confidence": "verbatim",
-      "note": "The slug 'transporters/add/private' is set in page.js:31-35, outside this part's read list, opened for provenance; the controller registers its GET and POST through kit.pageRoutes(page, { get, post })."
-    },
-    {
-      "id": "repo-frontend-p13-119",
-      "statement": "The commercial transporter details form is reached by answering Commercial on the transporter type question, and is served at /notifications/<journeyId>/transporters/add/commercial, carrying the trail the trader arrived with.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:80-87 with commercial-transporter-details/commercial-transporter-details.controller.js:208",
-      "quote": "await expect(page).toHaveURL(\n      /\\/transporters\\/add\\/commercial\\?from=overview$/\n    )",
-      "confidence": "verbatim",
-      "note": "The slug 'transporters/add/commercial' is set in page.js:25-29, outside this part's read list, opened for provenance."
-    },
-    {
-      "id": "repo-frontend-p13-120",
-      "statement": "Both transporter details pages are marked as agreed behaviour, the maturity level that makes a page signed off.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/page.js:28 and :34",
-      "quote": "maturity: 'agreed'",
-      "confidence": "verbatim",
-      "note": "page.js is outside this part's read list and was opened for provenance only. A change to either page's behaviour trips the build loop's signed-off check."
-    },
-    {
-      "id": "repo-frontend-p13-004",
-      "statement": "A trader who opens the private details form without having chosen the Private transporter type is sent back to the transporter type question, with the trail carried.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:150-154 with own-transporter-type.js:10-37",
-      "quote": "const get = async (request, h) => {\n  const redirect = await redirectUnlessOwnTransporterType(request, h, PRIVATE)\n  if (redirect) {\n    return redirect\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-005",
-      "statement": "A trader who opens the commercial details form without having chosen the Commercial transporter type is sent back to the transporter type question.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:142-150",
-      "quote": "const get = async (request, h) => {\n  const redirect = await redirectUnlessOwnTransporterType(\n    request,\n    h,\n    COMMERCIAL\n  )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-008",
-      "statement": "A trader opening the private form before any type is chosen lands on the type question, as does one opening the commercial form with Private chosen.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:932-952",
-      "quote": "test('opening the private form before a type is chosen lands on the type question', async ({\n    page\n  }) => {",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-009",
-      "statement": "The private details page is headed \"Add a private transporter\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:214-215",
-      "quote": "privateTransporterDetails: {\n    title: 'Add a private transporter',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-010",
-      "statement": "The commercial details page is headed \"Add a commercial transporter\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:172-173",
-      "quote": "commercialTransporterDetails: {\n    title: 'Add a commercial transporter',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-011",
-      "statement": "Each details page renders its heading as a large level-1 heading with the journey section caption directly above it.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:10-11 and commercial-transporter-details/commercial-transporter-details.njk:11-12",
-      "quote": "{{ sectionCaption(caption) }}\n  <h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-012",
-      "statement": "The caption above both details pages' headings is the journey's new-transporter section caption.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:86-91 and fit/transporters.fit.spec.js:887-895",
-      "quote": "await expectCaptionAboveHeading(page, {\n      captionText: sectionCaptionsCopy.sections.newTransporter,\n      headingName: form.title\n    })",
-      "confidence": "verbatim",
-      "note": "The caption's words live in the flow's section-captions copy, which belongs to another part; this claim records only that these two pages show that caption."
-    },
-    {
-      "id": "repo-frontend-p13-013",
-      "statement": "The browser tab on each details page reads the page heading, then the service name, then the GOV.UK suffix.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:92-94 and fit/transporters.fit.spec.js:896-898",
-      "quote": "await expect(page).toHaveTitle(\n      `${copy.privateTransporterDetails.title} - Import notification service - GOV.UK`\n    )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-014",
-      "statement": "The back link on each details page goes to the transporter type question, carrying the trail the trader arrived with.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:107-111 and commercial-transporter-details/commercial-transporter-details.controller.js:115-119",
-      "quote": "backLink: kit.carryTrail(\n        request,\n        pagePath(journey.journeyId, transporterAddPage.slug)\n      ),",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-015",
-      "statement": "Clicking Back from the commercial form opens the type question.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:157-164",
-      "quote": "test('the form goes back to the type question', async ({ page }) => {\n    await answerTransporterType(page, COMMERCIAL)\n    await backLink(page).click()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-016",
-      "statement": "The private form asks for the name, the address and the contact details in the order name or organisation name, address line 1, address line 2, town or city, county, postcode, country, email address, phone number.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:34-44",
-      "quote": "const FIELD_ORDER = [\n  'nameOrOrganisationName',\n  'addressLine1',\n  'addressLine2',\n  'townOrCity',\n  'county',\n  'postcode',\n  'country',\n  'email',\n  'phone'\n]",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-017",
-      "statement": "The commercial form asks the transporter authorisation number first, before the name, and then takes the same address and contact fields in the same order as the private form.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:40-51",
-      "quote": "const FIELD_ORDER = [\n  'approvalNumber',\n  'nameOrOrganisationName',\n  'addressLine1',\n  'addressLine2',\n  'townOrCity',\n  'county',\n  'postcode',\n  'country',\n  'email',\n  'phone'\n]",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-018",
-      "statement": "The private form's first control is the name or organisation name field, in a form that sits directly after the heading.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1078-1090",
-      "quote": "await expect(page.locator('h1 + form')).toBeVisible()\n    await expect(\n      page.locator('h1 + form :is(input:not([type=\"hidden\"]), select)').first()\n    ).toHaveAttribute('id', 'nameOrOrganisationName')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-019",
-      "statement": "The name field on both details forms is labelled \"Name or organisation name\" and must be answered.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:219 and :180, with private-transporter-details.controller.js:54-57",
-      "quote": "nameOrOrganisationName: 'Name or organisation name',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-020",
-      "statement": "The first address line on both details forms is labelled \"Address line 1\" and must be answered.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:220 and :181, with private-transporter-details.controller.js:58-61",
-      "quote": "addressLine1: 'Address line 1',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-021",
-      "statement": "The second address line on both details forms is labelled \"Address line 2 (optional)\" and may be left blank.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:221 and :182, with private-transporter-details.controller.js:62",
-      "quote": "addressLine2: 'Address line 2 (optional)',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-022",
-      "statement": "The town field on both details forms is labelled \"Town or city\" and must be answered.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:222 and :183, with private-transporter-details.controller.js:63-66",
-      "quote": "townOrCity: 'Town or city',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-023",
-      "statement": "Both details forms carry a county field between the town and the postcode, labelled \"County (optional)\", which may be left blank.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:223 and :184, with private-transporter-details.controller.js:67",
-      "quote": "county: 'County (optional)',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-024",
-      "statement": "The postcode field on both details forms is labelled \"Postcode or Zip code\" and must be answered.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:224 and :185, with private-transporter-details.controller.js:68-71",
-      "quote": "postcode: 'Postcode or Zip code',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-025",
-      "statement": "The country field on both details forms is labelled \"Country\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:225 and :186",
-      "quote": "country: 'Country',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-026",
-      "statement": "The email field on both details forms is labelled \"Email address\" and must be answered.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:226 and :187, with private-transporter-details.controller.js:76-79",
-      "quote": "email: 'Email address',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-027",
-      "statement": "The telephone field on both details forms is labelled \"Phone number\" and must be answered.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:227 and :188, with private-transporter-details.controller.js:80-83",
-      "quote": "phone: 'Phone number'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-028",
-      "statement": "The commercial form's first field is labelled \"Transporter authorisation number\" and must be answered.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:179, with commercial-transporter-details.controller.js:73-76",
-      "quote": "approvalNumber: 'Transporter authorisation number',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-029",
-      "statement": "The phone field on both details forms is hinted \"For international numbers include the country code\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:229 and :190",
-      "quote": "telephoneHint: 'For international numbers include the country code',",
-      "confidence": "verbatim",
-      "note": "Proved as the phone field's accessible description in fit/transporters.fit.spec.js:1103-1111 and fit/commercial-transporter-details.fit.spec.js:138-140."
-    },
-    {
-      "id": "repo-frontend-p13-030",
-      "statement": "No field on either details form carries a hint apart from the phone number.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:17-94 and commercial-transporter-details/commercial-transporter-details.njk:33-122",
-      "quote": "hint: { text: copy.telephoneHint },",
-      "confidence": "inferred",
-      "note": "It follows because the phone input is the only govukInput or govukSelect call in either template given a hint parameter."
-    },
-    {
-      "id": "repo-frontend-p13-031",
-      "statement": "Both details forms group the contact questions under a medium level-2 heading reading \"Enter contact details\", placed after the country and before the email.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:216 and :176, with private-transporter-details.njk:74",
-      "quote": "contactHeading: 'Enter contact details',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-032",
-      "statement": "On the private form the order down the page is country, then the contact heading, then email, then phone.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1113-1129",
-      "quote": "expect(orderedIds).toEqual(['country', 'h2', 'email', 'phone'])",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-033",
-      "statement": "Both details forms set browser autofill hints: name on the name field, address-line1 and address-line2 on the address lines, address-level2 on the town, postal-code on the postcode, email on the email and tel on the phone.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:20,29,37,45,62,80,91",
-      "quote": "autocomplete: \"address-level2\",",
-      "confidence": "verbatim",
-      "note": "The county field is the one address field given no autocomplete hint on either form."
-    },
-    {
-      "id": "repo-frontend-p13-034",
-      "statement": "Both details forms narrow three inputs: the town and the county to two thirds of the width, the postcode to ten characters and the phone to twenty.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:44,53,61,90",
-      "quote": "classes: \"govuk-input--width-10\",",
-      "confidence": "verbatim",
-      "note": "The commercial form narrows its authorisation number to two thirds as well (commercial-transporter-details.njk:36)."
-    },
-    {
-      "id": "repo-frontend-p13-035",
-      "statement": "The email field is rendered as an email input and the phone field as a telephone input on both details forms.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:79,89",
-      "quote": "type: \"email\",",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-036",
-      "statement": "The private form offers the country as a plain select listing the United Kingdom and every country reference data serves, sorted by label.",
-      "kind": "integration",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:86-96 and private-transporter-details.njk:67-72, with services/countries/index.js:111-113",
-      "quote": "const countryItems = async (heldCountry) => {\n  const offered = await countries.addressCountries()",
-      "confidence": "verbatim",
-      "note": "services/countries/index.js is outside this part's read list, opened to say what addressCountries returns: `return [UNITED_KINGDOM, ...Object.values(labels)].sort(compareLabels)`."
-    },
-    {
-      "id": "repo-frontend-p13-037",
-      "statement": "The private form's country select opens on the United Kingdom when the trader has no country held, and on the held country when it is still offered.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:87-95",
-      "quote": "const openCountry = offered.includes(heldCountry)\n    ? heldCountry\n    : countries.UNITED_KINGDOM",
-      "confidence": "verbatim",
-      "note": "Proved in fit/transporters.fit.spec.js:1092-1101, which also asserts the whole option list in alphabetical order."
-    },
-    {
-      "id": "repo-frontend-p13-038",
-      "statement": "A trader who adds a private transporter after saving a private and a commercial one gets a blank form with the country back on the United Kingdom.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:844-869",
-      "quote": "test('adding a private transporter after saving private and commercial ones opens a blank form with country on the United Kingdom', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-039",
-      "statement": "When the country already saved on a private transporter is no longer one reference data offers, the form opens with the country blank and the message \"The saved country is no longer available. Select a country from the list.\"",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:134-167 with copy/copy.en.js:245-246",
-      "quote": "countryNoLongerAvailable:\n        'The saved country is no longer available. Select a country from the list.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-040",
-      "statement": "The private form refuses a blank country with \"Select a country\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:3 and :235",
-      "quote": "countryRequired: SELECT_A_COUNTRY,",
-      "confidence": "verbatim",
-      "note": "SELECT_A_COUNTRY is defined at copy.en.js:3 as 'Select a country' and shared with the transit-countries select."
-    },
-    {
-      "id": "repo-frontend-p13-041",
-      "statement": "The private form refuses a country that is not on the offered list with \"Select a country from the list\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:244 with private-transporter-details.controller.js:72-75",
-      "quote": "countryFromList: 'Select a country from the list',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-042",
-      "statement": "A country value tampered onto the private form's select, whether an unknown name or a blank, is refused, and the summary link focuses the select reopened on the United Kingdom while the other values stay as typed.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:173-195, :1216-1234",
-      "quote": "await expect(page.locator('#country')).toBeFocused()\n  await expect(page.locator('#country')).toHaveValue(UNITED_KINGDOM)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-043",
-      "statement": "The commercial form fixes the transporter's country to Northern Ireland and does not let the trader change it: the select is disabled, holds that one option, and a hidden field beside it posts the value.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.njk:93-100 with commercial-transporter-details.controller.js:38 and services/transporters/commercial-country.js:5",
-      "quote": "items: [{ value: country, text: copy.country, selected: true }],\n      disabled: true,\n      errorMessage: errors.country and { text: errors.country }\n    }) }}\n    <input type=\"hidden\" name=\"country\" value=\"{{ country }}\" />",
-      "confidence": "verbatim",
-      "note": "The value comes from COMMERCIAL_TRANSPORTER_COUNTRY_NAME = 'Northern Ireland' in services/transporters/commercial-country.js:5, outside this part's read list. The commercial copy repeats the word as `country: 'Northern Ireland'` (copy.en.js:191)."
-    },
-    {
-      "id": "repo-frontend-p13-044",
-      "statement": "The commercial form's country is proved disabled, holding one option reading Northern Ireland, with the hidden field carrying the same value.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:143-155",
-      "quote": "const country = page.locator('#country')\n    await expect(country).toBeDisabled()\n    await expect(country).toHaveValue(NORTHERN_IRELAND)\n    await expect(country.locator('option')).toHaveCount(1)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-045",
-      "statement": "A commercial transporter posted with any country other than Northern Ireland is refused with \"A commercial transporter you add must be in Northern Ireland\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:210-211 with commercial-transporter-details.controller.js:95",
-      "quote": "countryFixed:\n        'A commercial transporter you add must be in Northern Ireland'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-046",
-      "statement": "The commercial form opens with a notification banner titled \"Important\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:174 with commercial-transporter-details.njk:14",
-      "quote": "guidanceBannerTitle: 'Important',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-047",
-      "statement": "Inside the commercial form's banner a level-2 heading reads \"Help with transporter authorisation\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:175 with commercial-transporter-details.njk:15",
-      "quote": "guidanceTitle: 'Help with transporter authorisation',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-048",
-      "statement": "The commercial form's banner leads with \"Your transporter must hold a valid transporter authorisation, issued by DAERA or APHA in the UK if they are:\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:101-103 with commercial-transporter-details.njk:16",
-      "quote": "authorisationLead:\n        'Your transporter must hold a valid transporter authorisation, issued by DAERA or APHA in the UK if they are:',",
-      "confidence": "verbatim",
-      "note": "The guidance is read from the transporters key, not the commercial form's own, so the form and the transporter list show the same words (commercial-transporter-details.controller.js:36)."
-    },
-    {
-      "id": "repo-frontend-p13-049",
-      "statement": "The commercial form's banner lists three authorisation conditions as bullets: transporting any live vertebrate animals in, to, from or through Great Britain (GB); travelling on journeys of over 65 km; transporting as part of an economic (commercial) activity.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:104-107 with commercial-transporter-details.njk:17-21",
-      "quote": "authorisationConditions: [\n        'transporting any live vertebrate animals in, to, from or through Great Britain (GB)',\n        'travelling on journeys of over 65 km',\n        'transporting as part of an economic (commercial) activity'\n      ],",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-050",
-      "statement": "The commercial form's banner links to GOV.UK guidance on transporting animals in connection with an economic activity, reading \"Find out how to transport animals in connection with an economic activity (opens in a new tab)\" and opening in a new tab.",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:108-111 with commercial-transporter-details.njk:22-24",
-      "quote": "linkText:\n        'Find out how to transport animals in connection with an economic activity (opens in a new tab)',\n      linkHref:\n        'https://www.gov.uk/guidance/animal-welfare-in-transport#transporting-animals-in-connection-with-an-economic-activity',",
-      "confidence": "verbatim",
-      "note": "The template adds rel=\"noreferrer noopener\" target=\"_blank\" (commercial-transporter-details.njk:23)."
-    },
-    {
-      "id": "repo-frontend-p13-051",
-      "statement": "The commercial form's banner states \"Documents issued by DAERA are valid for use in GB.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:112 with commercial-transporter-details.njk:25",
-      "quote": "daeraValid: 'Documents issued by DAERA are valid for use in GB.',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-052",
-      "statement": "The commercial form's banner states \"Documents issued in any EU member state are not valid for use in GB.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:113-114 with commercial-transporter-details.njk:26",
-      "quote": "euNotValid:\n        'Documents issued in any EU member state are not valid for use in GB.'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-053",
-      "statement": "The commercial form's banner is proved to be a region named Important, holding the two level-2 headings in that order and all five pieces of guidance, with the link pointing at the guidance address.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:97-125",
-      "quote": "await expect(banner.getByRole('heading')).toHaveText([\n      form.guidanceBannerTitle,\n      form.guidanceTitle\n    ])",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-054",
-      "statement": "The private form does not show the journey status strip, while the commercial form does.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:114 against commercial-transporter-details/commercial-transporter-details.controller.js:114-122",
-      "quote": "showJourneyStrip: false",
-      "confidence": "inferred",
-      "note": "It follows because only the private controller passes showJourneyStrip, and shared/kit.js:295 defaults it to true. No test in either fit spec asserts either way, so the difference looks unintended rather than designed."
-    },
-    {
-      "id": "repo-frontend-p13-055",
-      "statement": "Both details forms end with the Save and continue button and a secondary \"Cancel and return to dashboard\" control, and offer no save-and-return-to-overview control.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:96-101 with copy/copy.en.js:217 and :177",
-      "quote": "{{ saveActions({\n      hubHref: hubHref,\n      copy: sharedCopy.saveActions,\n      showReturnControls: false,\n      secondary: { text: copy.cancelAndReturnToDashboard, name: \"action\", value: \"cancel\" }\n    }) }}",
-      "confidence": "verbatim",
-      "note": "Proved for both forms by expectPageEndsWithPrimaryAndCancel in fit/commercial-transporter-details.fit.spec.js:166-175 and fit/transporters.fit.spec.js:1147-1156."
-    },
-    {
-      "id": "repo-frontend-p13-056",
-      "statement": "The cancel control on both details forms is labelled \"Cancel and return to dashboard\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:217 and :177",
-      "quote": "cancelAndReturnToDashboard: 'Cancel and return to dashboard',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-057",
-      "statement": "Both details forms post to themselves with the browser's own validation turned off, carrying a cross-site request token and the journey's concurrency token as hidden fields.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:13-15",
-      "quote": "<form method=\"post\" novalidate>\n    <input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-058",
-      "statement": "Both details forms show an error summary above the heading when anything is refused.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:8 with private-transporter-details.controller.js:119",
-      "quote": "{% include \"shared/error-summary.njk\" %}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-059",
-      "statement": "Every value a trader types on either details form is trimmed of leading and trailing spaces before it is checked or saved.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:170-173 and commercial-transporter-details/commercial-transporter-details.controller.js:158-161",
-      "quote": "const trimmedValues = (payload) =>\n  Object.fromEntries(\n    FIELD_ORDER.map((field) => [field, (payload[field] ?? '').trim()])\n  )",
-      "confidence": "verbatim",
-      "note": "mechanism: reshapes the posted form values before validation. On the commercial form the trim covers the entered fields only, leaving the fixed country out (commercial-transporter-details.controller.js:55-57)."
-    },
-    {
-      "id": "repo-frontend-p13-060",
-      "statement": "A refused details form lists its messages in the order the page asks the questions, not the order the trader filled them.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:175-183",
-      "quote": "return Object.fromEntries(\n    FIELD_ORDER.filter((field) => errors?.[field]).map((field) => [\n      field,\n      errors[field]\n    ])\n  )",
-      "confidence": "verbatim",
-      "note": "mechanism: orders the error map by the page's field order."
-    },
-    {
-      "id": "repo-frontend-p13-061",
-      "statement": "A refused details form answers with HTTP 400 and keeps the trader on the page with what they typed still in the fields.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:77-83",
-      "quote": "return (\n        await render(request, h, journey, values, { errors: allErrors })\n      ).code(HTTP_STATUS_BAD_REQUEST)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-062",
-      "statement": "Saving a wholly blank private form lists six messages, for the name, address line 1, town or city, postcode, email address and phone number, in that order.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:206-213, :1131-1145",
-      "quote": "const BLANK_PRIVATE_FORM_ERRORS = [\n  'nameRequired',\n  'addressLine1Required',\n  'townOrCityRequired',\n  'postcodeRequired',\n  'emailRequired',\n  'telephoneRequired'\n]",
-      "confidence": "verbatim",
-      "note": "The country is absent from the list because the select always posts a country, defaulting to the United Kingdom."
-    },
-    {
-      "id": "repo-frontend-p13-063",
-      "statement": "Saving a wholly blank commercial form lists seven messages, the authorisation number first and then the same six as the private form.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:52-60, :274-286",
-      "quote": "const BLANK_COMMERCIAL_FORM_ERRORS = [\n  'approvalNumberRequired',\n  'nameRequired',\n  'addressLine1Required',\n  'townOrCityRequired',\n  'postcodeRequired',\n  'emailRequired',\n  'telephoneRequired'\n]",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-064",
-      "statement": "A blank name on either details form is refused with \"Enter a name or organisation name\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:231 and :194",
-      "quote": "nameRequired: 'Enter a name or organisation name',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-065",
-      "statement": "A blank first address line on either details form is refused with \"Enter address line 1\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:232 and :195",
-      "quote": "addressLine1Required: 'Enter address line 1',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-066",
-      "statement": "A blank town on either details form is refused with \"Enter a town or city\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:233 and :196",
-      "quote": "townOrCityRequired: 'Enter a town or city',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-067",
-      "statement": "A blank postcode on either details form is refused with \"Enter a postcode or Zip code\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:234 and :197",
-      "quote": "postcodeRequired: 'Enter a postcode or Zip code',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-068",
-      "statement": "A blank email on either details form is refused with \"Enter an email address\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:237 and :198",
-      "quote": "emailRequired: 'Enter an email address',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-069",
-      "statement": "A blank phone number on either details form is refused with \"Enter a phone number\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:236 and :199",
-      "quote": "telephoneRequired: 'Enter a phone number',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-070",
-      "statement": "A blank authorisation number on the commercial form is refused with \"Enter a transporter authorisation number\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:193",
-      "quote": "approvalNumberRequired: 'Enter a transporter authorisation number',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-071",
-      "statement": "A name over 255 characters on either details form is refused with \"Name or organisation name must be 255 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:238 and :202, with private-transporter-details.controller.js:46",
-      "quote": "nameMaxLength: 'Name or organisation name must be 255 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-072",
-      "statement": "A first address line over 255 characters on either details form is refused with \"Address line 1 must be 255 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:239 and :203",
-      "quote": "addressLine1MaxLength: 'Address line 1 must be 255 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-073",
-      "statement": "A second address line over 255 characters on either details form is refused with \"Address line 2 must be 255 characters or less\", even though the field itself may be left blank.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:240 and :204-206",
-      "quote": "addressLine2MaxLength: 'Address line 2 must be 255 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-074",
-      "statement": "A town over 100 characters on either details form is refused with \"Town or city must be 100 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:241 and :205, with private-transporter-details.controller.js:47",
-      "quote": "townOrCityMaxLength: 'Town or city must be 100 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-075",
-      "statement": "A county over 100 characters on either details form is refused with \"County must be 100 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:242 and :206",
-      "quote": "countyMaxLength: 'County must be 100 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-076",
-      "statement": "A postcode over 12 characters on either details form is refused with \"Postcode or Zip code must be 12 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:243 and :207, with private-transporter-details.controller.js:48",
-      "quote": "postcodeMaxLength: 'Postcode or Zip code must be 12 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-077",
-      "statement": "An email over 254 characters on either details form is refused with \"Email address must be 254 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:248 and :208, with private-transporter-details.controller.js:50",
-      "quote": "emailMaxLength: 'Email address must be 254 characters or less'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-078",
-      "statement": "A phone number over 20 characters on either details form is refused with \"Phone number must be 20 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:247 and :209, with private-transporter-details.controller.js:49",
-      "quote": "telephoneMaxLength: 'Phone number must be 20 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-079",
-      "statement": "An authorisation number over 50 characters on the commercial form is refused with \"Transporter authorisation number must be 50 characters or less\".",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:200-201 with commercial-transporter-details.controller.js:65",
-      "quote": "approvalNumberMaxLength:\n        'Transporter authorisation number must be 50 characters or less',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-080",
-      "statement": "Neither details form checks the shape of what is typed: an email need not look like an address and a phone number need not be digits, length being the only format check on any text field.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:52-84 and commercial-transporter-details/commercial-transporter-details.controller.js:72-104",
-      "quote": "",
-      "confidence": "gap",
-      "note": "Looked at every rule both controllers compose: requiredMaxText, maxText, requiredOneOf and oneOf only, with no pattern or format rule, and at both fit specs' format-validation tables, which test over-length values alone."
-    },
-    {
-      "id": "repo-frontend-p13-081",
-      "statement": "An error summary link on either details form takes the trader to the field it names and focuses it, with every other value they typed still in place.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1164-1183 and fit/commercial-transporter-details.fit.spec.js:294-311",
-      "quote": "await followErrorLinkToField(page, form.errors[error], field)\n      await expect(page.locator(`#${field}`)).toHaveValue('')",
-      "confidence": "verbatim",
-      "note": "Run as a table over each required field on each form, and again over each over-length value."
-    },
-    {
-      "id": "repo-frontend-p13-082",
-      "statement": "A refused details form remembers what the trader entered, so leaving the form and coming back shows the same values again, including the field they left blank.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:39-48, :79 with fit/transporters.fit.spec.js:1412-1435",
-      "quote": "const rememberWhatWasEntered = async (request, h, transporterType, values) => {\n  const { flowOnlyAnswers } = await state.get(request, h)\n  await storeEnteredTransporter(",
-      "confidence": "verbatim",
-      "note": "mechanism: holds the entered form values in the journey's flow-only answers, keyed by transporter type, so the private and commercial forms remember separately (transporter-add-session.js:15-37, outside this part's read list)."
-    },
-    {
-      "id": "repo-frontend-p13-083",
-      "statement": "Each details form opens on the values remembered from a refused attempt if there are any, and otherwise on the transporter already saved on the notification.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:156-158 and commercial-transporter-details/commercial-transporter-details.controller.js:152-154",
-      "quote": "const shownValues =\n    storedEnteredTransporter(flowOnlyAnswers, PRIVATE) ??\n    valuesOfSavedPrivateTransporter(answers.privateTransporter)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-084",
-      "statement": "Saving a private transporter records it on the notification as the private transporter, with the name and an address of the two address lines, town, county, postcode, country, phone and email.",
-      "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:185-202",
-      "quote": "const privateTransporter = async (values) => ({\n  name: values.nameOrOrganisationName,\n  address: {\n    addressLine1: values.addressLine1,\n    addressLine2: values.addressLine2,\n    townOrCity: values.townOrCity,\n    county: values.county,\n    postcode: values.postcode,\n    country: values.country,\n    countryCode: await countries.countryCodeOf(values.country),\n    phone: values.phone,\n    email: values.email\n  }\n})",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-085",
-      "statement": "A saved private transporter's address holds the country's code as well as its name, looked up from reference data.",
-      "kind": "integration",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:194",
-      "quote": "countryCode: await countries.countryCodeOf(values.country),",
-      "confidence": "verbatim",
-      "note": "mechanism: turns the chosen country name into a code for storage. The commercial record stores no countryCode at all (commercial-transporter-details.controller.js:176-185)."
-    },
-    {
-      "id": "repo-frontend-p13-086",
-      "statement": "Saving a commercial transporter records it on the notification as the commercial transporter, with the name, the authorisation number and an address whose country is Northern Ireland whatever was posted.",
-      "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:173-190",
-      "quote": "const commercialTransporterParty = (values) => ({\n  name: values.nameOrOrganisationName,\n  approvalNumber: values.approvalNumber,\n  address: {\n    addressLine1: values.addressLine1,\n    addressLine2: values.addressLine2,\n    townOrCity: values.townOrCity,\n    county: values.county,\n    postcode: values.postcode,\n    country: NORTHERN_IRELAND,\n    phone: values.phone,\n    email: values.email\n  }\n})",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-087",
-      "statement": "Saving either details form also records on the notification which type of transporter was chosen.",
-      "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:88-94",
-      "quote": "await state.commit(request, h, {\n          transporterType,\n          ...(await record(values)),",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-088",
-      "statement": "Saving either details form also creates the transporter as a record in the signed-in organisation's address book, so the next notification can pick it instead of asking again.",
-      "kind": "integration",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:204-209 and commercial-transporter-details/commercial-transporter-details.controller.js:192-197, with services/transporters/index.js:63-78",
-      "quote": "const saveTransporterToAddressBook = async (request, values) =>\n  saveTransporter(\n    organisationIdOf(request),\n    await privateTransporter(values),\n    WIRE_PRIVATE\n  )",
-      "confidence": "verbatim",
-      "note": "The commercial controller passes WIRE_COMMERCIAL instead, so the record carries its private-or-commercial type. services/transporters/index.js is outside this part's read list, opened for provenance."
-    },
-    {
-      "id": "repo-frontend-p13-089",
-      "statement": "A transporter the trader added on one notification is on the transporter list of the next one, ready to pick, with its address, type and status.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1026-1070",
-      "quote": "test('a transporter added on one notification is on the list of the next one, ready to pick', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-090",
-      "statement": "A successful save clears the values the form was remembering and the type chosen on this visit, so the next add starts from scratch.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:92",
-      "quote": "...clearedEnteredTransporterPatch(flowOnlyAnswers, transporterType),",
-      "confidence": "verbatim",
-      "note": "mechanism: clears the flow-only transporterAddInProgress entry for this type and the transporterTypeChosen value (transporter-add-session.js:39-48)."
-    },
-    {
-      "id": "repo-frontend-p13-091",
-      "statement": "A successful save records the name just added, so the transporter list can name it in a success banner once.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:93",
-      "quote": "...justAddedTransporterNamePatch(values.nameOrOrganisationName)",
-      "confidence": "verbatim",
-      "note": "mechanism: writes the name into a flow-only value the list takes and clears when it shows the banner (transporter-add-session.js:62-86)."
-    },
-    {
-      "id": "repo-frontend-p13-092",
-      "statement": "After a successful save the trader lands on the transporter list, carrying the trail they arrived with.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:112-117",
-      "quote": "return h.redirect(\n      kit.carryTrail(\n        request,\n        pagePath(request.params.journeyId, transportersPage.slug)\n      )\n    )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-093",
-      "statement": "On the list the trader lands on, the transporter they just added is the first row and is already checked, under a success banner naming it.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1304-1327 and fit/commercial-transporter-details.fit.spec.js:177-211",
-      "quote": "const firstRow = page\n      .getByRole('row')\n      .filter({ has: page.getByRole('radio') })\n      .first()",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-094",
-      "statement": "The success banner names the added transporter in sentence case, so a name typed in capitals is shown with only its first letter capital.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1312-1315 with transporter-add-session.js:66-67",
-      "quote": "await expectTransporterListShowsAddedBanner(\n      page,\n      sentenceCasedTransporterName(handTypedTransporter.nameOrOrganisationName)\n    )",
-      "confidence": "verbatim",
-      "note": "mechanism: lower-cases the rest of the name for the banner only, not for the record. The banner's own words are the transporter list's copy, which is part 12's."
-    },
-    {
-      "id": "repo-frontend-p13-095",
-      "statement": "Reloading the list after an add shows the same rows with no banner, and the added transporter still checked.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1329-1347",
-      "quote": "test('reloading the list afterwards shows the same rows with no banner', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-096",
-      "statement": "A save made from a transporter list that was opened from the notification view lands back on that list, whose Back link returns to the review.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1280-1302",
-      "quote": "await expect(backLink(page)).toHaveAttribute(\n      'href',\n      /\\/notifications\\/[^/]+\\/notification-view$/\n    )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-097",
-      "statement": "Cancelling either details form takes the trader to the notifications dashboard, saves nothing and shows no error.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:17-37, :60-64",
-      "quote": "export const CANCEL_ACTION = 'cancel'\n\nconst isCancelAction = (payload) => payload?.action === CANCEL_ACTION",
-      "confidence": "verbatim",
-      "note": "The redirect is to dashboardPath(), the set's own root (transporter-details-save.js:36)."
-    },
-    {
-      "id": "repo-frontend-p13-098",
-      "statement": "Cancelling is checked before the entry guard, so a trader whose stored type no longer matches the form can still cancel out of it rather than being bounced to the type question.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:62-73",
-      "quote": "if (isCancelAction(payload)) {\n      return cancelTransporterAdd(request, h, transporterType)\n    }\n\n    const redirect = await redirectUnlessOwnTransporterType(",
-      "confidence": "inferred",
-      "note": "It follows from the order of the two checks in the shared handler: the cancel branch returns before the guard runs."
-    },
-    {
-      "id": "repo-frontend-p13-099",
-      "statement": "Cancelling clears the values the form was remembering and the type chosen on this visit.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:24-26",
-      "quote": "const { journey, flowOnlyAnswers } = await state.get(request, h)\n  await clearEnteredTransporter(request, h, flowOnlyAnswers, transporterType)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-100",
-      "statement": "A cancelled add is logged once at info with the journey id, the route and the transporter type, reading \"Transporter add cancelled: the trader returned to the notifications list\".",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:21-35",
-      "quote": "export const CANCEL_LOG_MESSAGE =\n  'Transporter add cancelled: the trader returned to the notifications list'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-101",
-      "statement": "Cancelling an add leaves the transporter already chosen on the notification still checked on the list, adds no row for what was half typed, and leaves the transport task complete.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1350-1410 and fit/commercial-transporter-details.fit.spec.js:213-246",
-      "quote": "test('changing the type on the way in and cancelling leaves the previously chosen transporter selected and the transport task complete', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-102",
-      "statement": "When saving a transporter fails for a reason the trader can retry, the form comes back with a recoverable-error message at HTTP 500, the entered values still in place, and the just-added name cleared so no success banner follows.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:85-110",
-      "quote": "await state.commit(request, h, justAddedTransporterNamePatch(null))\n        const { journey } = await state.get(request, h)\n        await rememberWhatWasEntered(request, h, transporterType, values)\n        return (\n          await render(request, h, journey, values, {\n            recoverableError: true\n          })\n        ).code(HTTP_STATUS_INTERNAL_SERVER_ERROR)",
-      "confidence": "verbatim",
-      "note": "Neither fit spec exercises this path; the recoverable-error wording itself comes from shared/kit.js, another part's."
-    },
-    {
-      "id": "repo-frontend-p13-103",
-      "statement": "A complete private transporter is saved and persists: the country shows on the notification view and every value is back in the form when the trader reopens it.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1237-1277",
-      "quote": "test('saves and persists a complete private transporter record', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-104",
-      "statement": "A complete commercial transporter is saved and persists: every value, the fixed Northern Ireland country included, is back in the form when the trader reopens it after returning to the overview.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:206-211",
-      "quote": "for (const [field, value] of Object.entries(validCommercialTransporter)) {\n      await expect(page.locator(`#${field}`)).toHaveValue(value)\n    }\n    await expect(page.locator('#country')).toHaveValue(NORTHERN_IRELAND)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-105",
-      "statement": "A transporter picked on the list, rather than added, fills the matching details form when the trader opens it.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:428-442",
-      "quote": "await expect(\n      page.getByLabel(\n        copy.privateTransporterDetails.fields.nameOrOrganisationName\n      )\n    ).toHaveValue(cannedPrivateTransporter.name)",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-106",
-      "statement": "The private form saves and cancels with JavaScript switched off, a complete save landing on the transporter list under the success banner and cancel reaching the dashboard.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1437-1469",
-      "quote": "test.describe('saving and cancelling the private form without JavaScript', () => {\n  test.use({ javaScriptEnabled: false })",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-107",
-      "statement": "The commercial form has no serious or critical accessibility violations, either as it opens or in its error state.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:341-365",
-      "quote": "test('the form in its error state has no serious or critical axe violations', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-108",
-      "statement": "The private form has no serious or critical accessibility violations as it opens.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1499-1507",
-      "quote": "test('private transporter page has no serious or critical axe violations', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-109",
-      "statement": "Nothing proves the private form's error state is free of serious or critical accessibility violations, though the commercial form's is.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1471-1508 against fit/commercial-transporter-details.fit.spec.js:354-364",
-      "quote": "",
-      "confidence": "gap",
-      "note": "Looked through every accessibility test in both fit specs: transporters.fit.spec.js covers the list, the list with a refused pick, the type question and the private form as it opens, but not the private form showing errors."
-    },
-    {
-      "id": "repo-frontend-p13-110",
-      "statement": "Nothing proves the commercial form saves or cancels with JavaScript switched off, though the private form is proved both ways.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:1-366",
-      "quote": "",
-      "confidence": "gap",
-      "note": "Looked for a javaScriptEnabled: false block in commercial-transporter-details.fit.spec.js and found none; transporters.fit.spec.js:1437 has one for the private form only. The disabled select with a hidden field beside it is the part of the commercial form most dependent on how the browser posts, so the absence is worth recording."
-    },
-    {
-      "id": "repo-frontend-p13-111",
-      "statement": "Both details forms are offered in Welsh, with a Welsh value for every key the English file holds, including the fixed country, which reads \"Gogledd Iwerddon\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.cy.js:172-257",
-      "quote": "commercialTransporterDetails: {\n    title: 'Ychwanegu cludwr masnachol',",
-      "confidence": "verbatim",
-      "note": "Read for key parity rather than string by string, as the partition says. The one key whose Welsh and English differ in shape is countryRequired, which in both files points at that file's own SELECT_A_COUNTRY constant: 'Select a country' in English, 'Dewiswch wlad' in Welsh."
-    },
-    {
-      "id": "repo-frontend-p13-112",
-      "statement": "The Welsh copy for both details forms is machine-drafted and has not been reviewed by a translator, so it is not fit to ship to users as it stands.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.cy.js:5",
-      "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-113",
-      "statement": "The private form's fields are checked against reference data on every submission, so the list of countries it will accept is whatever reference data serves at that moment rather than what was offered when the page was drawn.",
-      "kind": "integration",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:52,72,175-176",
-      "quote": "requiredOneOf('country', await countries.addressCountries(), {",
-      "confidence": "inferred",
-      "note": "It follows because the private controller builds its rules inside an async fields() called per request, where the commercial controller composes its rules once at module scope; only the private form needs a live list."
-    },
-    {
-      "id": "repo-frontend-p13-114",
-      "statement": "The commercial form does not offer an alternative to the authorisation number: a commercial transporter cannot be added without one.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:73-76",
-      "quote": "requiredMaxText('approvalNumber', MAX_APPROVAL_NUMBER_LENGTH, {\n    required: copy.errors.approvalNumberRequired,",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-115",
-      "statement": "The private form asks for no authorisation number at all.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:34-44 with copy/copy.en.js:218-228",
-      "quote": "fields: {\n      nameOrOrganisationName: 'Name or organisation name',",
-      "confidence": "verbatim",
-      "note": "The private copy's fields key holds nine labels and no approvalNumber, and the controller's field order matches."
-    },
-    {
-      "id": "repo-frontend-p13-117",
-      "statement": "Adding a transporter does not take the trader on to the next journey page: the save always returns to the transporter list, where the transporter must still be saved onto the notification.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:112-117 with fit/transporters.fit.spec.js:1304-1327",
-      "quote": "pagePath(request.params.journeyId, transportersPage.slug)",
-      "confidence": "inferred",
-      "note": "It follows because the only successful exit from either form is the redirect to the transporters slug, and the fit tests then click the list's own save control to reach the overview."
-    },
-    {
-      "id": "repo-frontend-p13-121",
-      "statement": "Submitting either details form also runs the entry guard: a post made when the stored transporter type does not match the form is sent to the type question instead of being saved.",
-      "kind": "rule",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:66-73",
-      "quote": "const redirect = await redirectUnlessOwnTransporterType(\n      request,\n      h,\n      transporterType\n    )\n    if (redirect) {\n      return redirect\n    }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-122",
-      "statement": "The commercial form's authorisation number field carries no browser autofill hint.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.njk:33-39",
-      "quote": "id: \"approvalNumber\", name: \"approvalNumber\",\n      label: { text: copy.fields.approvalNumber },\n      classes: \"govuk-!-width-two-thirds\",",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-123",
-      "statement": "The single option in the commercial form's fixed country select reads \"Northern Ireland\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:191 with commercial-transporter-details/commercial-transporter-details.njk:96",
-      "quote": "country: 'Northern Ireland',",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-124",
-      "statement": "A commercial transporter the trader adds is on the list and checked, saving the list returns to the overview, and reopening the commercial form shows its authorisation number.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:248-272",
-      "quote": "test('a transporter the trader added is on the list, checked, and saving the list again leaves it alone', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-125",
-      "statement": "A private transporter the trader adds is on the list and checked, saving the list reaches the overview with no error, and reopening the private form shows the name entered.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:444-470",
-      "quote": "test('a transporter the trader added is on the list, checked, and saving the list again leaves it alone', async ({",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p13-126",
-      "statement": "A save writes the transporter onto the notification before it creates the address book record, so when the address book save fails the notification can already hold the new transporter while the form shows the recoverable error.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:85-107",
-      "quote": "await state.commit(request, h, {\n          transporterType,\n          ...(await record(values)),",
-      "confidence": "inferred",
-      "note": "mechanism: orders the notification commit and the address book write inside one recoverable save. It follows because state.commit runs before saveTransporterToAddressBook, and the failure branch only clears the just-added name; it does not undo the commit. No fit test exercises this."
-    },
-    {
-      "id": "repo-frontend-p13-127",
-      "statement": "Saving one type of transporter writes only that type's record and the type itself, leaving any record of the other type already on the notification in place.",
-      "kind": "data",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:200-202 and commercial-transporter-details/commercial-transporter-details.controller.js:188-190",
-      "quote": "const privateTransporterRecord = async (values) => ({\n  privateTransporter: await privateTransporter(values)\n})",
-      "confidence": "inferred",
-      "note": "mechanism: works on the privateTransporter and commercialTransporter answers. It follows because each form's record patch names only its own key; transporterType says which one applies."
-    },
-    {
-      "id": "repo-frontend-p13-128",
-      "statement": "The commercial form makes no check on opening that a saved country is still available, unlike the private form, because its country is always Northern Ireland.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:142-156",
-      "quote": "const values =\n    storedEnteredTransporter(flowOnlyAnswers, COMMERCIAL) ??\n    valuesOfSavedCommercialTransporter(answers.commercialTransporter)\n  return render(request, h, journey, values)",
-      "confidence": "inferred",
-      "note": "It follows because the commercial GET renders with no errors, and its copy holds no countryNoLongerAvailable message."
-    },
-    {
-      "id": "repo-frontend-p13-129",
-      "statement": "In Welsh the private form refuses a blank country with \"Dewiswch wlad\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.cy.js:3 with copy.cy.js countryRequired under privateTransporterDetails.errors",
-      "quote": "const SELECT_A_COUNTRY = 'Dewiswch wlad'",
-      "confidence": "verbatim"
-    }
-  ]
+ "source": "repo:frontend",
+ "structure": "Part 13 read in full: the private-transporter-details controller and template, the commercial-transporter-details controller and template (the *.test.js unit tests left out as the partition says), the shared transporter-details-save.js POST handler, fit/commercial-transporter-details.fit.spec.js in full, fit/transporters.fit.spec.js in full (claiming only the tests about the two details forms: rendering, required and format validations, tampered country, persistence, saving an added transporter, cancelling, the remembered refused form, the no-JavaScript block, the private-form axe test, the entry guard tests and the private/commercial branch routes), and the commercialTransporterDetails and privateTransporterDetails keys of copy/copy.en.js, plus the transporters.guidance keys the commercial banner reads. copy/copy.cy.js was read for key parity and its machine-draft warning. For provenance only, outside the read list: page.js (slugs, maturity), own-transporter-type.js and transporter-add-session.js (the entry guard and the remembered values), fit/test-support.js (the over-length tables), shared/kit.js (journey strip default), lib/validate/validators.js (trimming), services/transporters/commercial-country.js and services/countries/index.js. Covered: the two pages at transporters/add/private and transporters/add/commercial, their heading, caption, tab title, back link, every field with label, hint, autofill and width, the private country list and its stale-country check, the commercial fixed Northern Ireland country, the commercial guidance banner, every required and length message verbatim, what a save writes to the notification and to the address book, the redirect to the transporter list with its banner, cancel to the dashboard, the recoverable-error path, the Welsh copy, and what the fit specs prove and leave unproven.",
+ "claims": [
+  {
+   "id": "repo-frontend-p13-118",
+   "statement": "The private transporter details form is reached by answering Private on the transporter type question, and is served at /notifications/<journeyId>/transporters/add/private, carrying the trail the trader arrived with.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1002-1007 with private-transporter-details/private-transporter-details.controller.js:220",
+   "quote": "await expect(page).toHaveURL(/\\/transporters\\/add\\/private\\?from=overview$/)",
+   "confidence": "verbatim",
+   "note": "The slug 'transporters/add/private' is set in page.js:31-35, outside this part's read list, opened for provenance; the controller registers its GET and POST through kit.pageRoutes(page, { get, post })."
+  },
+  {
+   "id": "repo-frontend-p13-119",
+   "statement": "The commercial transporter details form is reached by answering Commercial on the transporter type question, and is served at /notifications/<journeyId>/transporters/add/commercial, carrying the trail the trader arrived with.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:80-87 with commercial-transporter-details/commercial-transporter-details.controller.js:208",
+   "quote": "await expect(page).toHaveURL(\n      /\\/transporters\\/add\\/commercial\\?from=overview$/\n    )",
+   "confidence": "verbatim",
+   "note": "The slug 'transporters/add/commercial' is set in page.js:25-29, outside this part's read list, opened for provenance."
+  },
+  {
+   "id": "repo-frontend-p13-120",
+   "statement": "Both transporter details pages are marked as agreed behaviour, the maturity level that makes a page signed off.",
+   "kind": "constraint",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/page.js:28 and :34",
+   "quote": "maturity: 'agreed'",
+   "confidence": "verbatim",
+   "note": "page.js is outside this part's read list and was opened for provenance only. A change to either page's behaviour trips the build loop's signed-off check."
+  },
+  {
+   "id": "repo-frontend-p13-004",
+   "statement": "A trader who opens the private details form without having chosen the Private transporter type is sent back to the transporter type question, with the trail carried.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:150-154 with own-transporter-type.js:10-37",
+   "quote": "const get = async (request, h) => {\n  const redirect = await redirectUnlessOwnTransporterType(request, h, PRIVATE)\n  if (redirect) {\n    return redirect\n  }",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-005",
+   "statement": "A trader who opens the commercial details form without having chosen the Commercial transporter type is sent back to the transporter type question.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:142-150",
+   "quote": "const get = async (request, h) => {\n  const redirect = await redirectUnlessOwnTransporterType(\n    request,\n    h,\n    COMMERCIAL\n  )",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-008",
+   "statement": "A trader opening the private form before any type is chosen lands on the type question, as does one opening the commercial form with Private chosen.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:932-952",
+   "quote": "test('opening the private form before a type is chosen lands on the type question', async ({\n    page\n  }) => {",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-009",
+   "statement": "The private details page is headed \"Add a private transporter\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:214-215",
+   "quote": "privateTransporterDetails: {\n    title: 'Add a private transporter',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-010",
+   "statement": "The commercial details page is headed \"Add a commercial transporter\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:172-173",
+   "quote": "commercialTransporterDetails: {\n    title: 'Add a commercial transporter',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-011",
+   "statement": "Each details page renders its heading as a large level-1 heading with the journey section caption directly above it.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:10-11 and commercial-transporter-details/commercial-transporter-details.njk:11-12",
+   "quote": "{{ sectionCaption(caption) }}\n  <h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-012",
+   "statement": "The caption above both details pages' headings is the journey's new-transporter section caption.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:86-91 and fit/transporters.fit.spec.js:887-895",
+   "quote": "await expectCaptionAboveHeading(page, {\n      captionText: sectionCaptionsCopy.sections.newTransporter,\n      headingName: form.title\n    })",
+   "confidence": "verbatim",
+   "note": "The caption's words live in the flow's section-captions copy, which belongs to another part; this claim records only that these two pages show that caption."
+  },
+  {
+   "id": "repo-frontend-p13-013",
+   "statement": "The browser tab on each details page reads the page heading, then the service name, then the GOV.UK suffix.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:92-94 and fit/transporters.fit.spec.js:896-898",
+   "quote": "await expect(page).toHaveTitle(\n      `${copy.privateTransporterDetails.title} - Import notification service - GOV.UK`\n    )",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-014",
+   "statement": "The back link on each details page goes to the transporter type question, carrying the trail the trader arrived with.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:107-111 and commercial-transporter-details/commercial-transporter-details.controller.js:115-119",
+   "quote": "backLink: kit.carryTrail(\n        request,\n        pagePath(journey.journeyId, transporterAddPage.slug)\n      ),",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-015",
+   "statement": "Clicking Back from the commercial form opens the type question.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:157-164",
+   "quote": "test('the form goes back to the type question', async ({ page }) => {\n    await answerTransporterType(page, COMMERCIAL)\n    await backLink(page).click()",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-016",
+   "statement": "The private form asks for the name, the address and the contact details in the order name or organisation name, address line 1, address line 2, town or city, county, postcode, country, email address, phone number.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:34-44",
+   "quote": "const FIELD_ORDER = [\n  'nameOrOrganisationName',\n  'addressLine1',\n  'addressLine2',\n  'townOrCity',\n  'county',\n  'postcode',\n  'country',\n  'email',\n  'phone'\n]",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-017",
+   "statement": "The commercial form asks the transporter authorisation number first, before the name, and then takes the same address and contact fields in the same order as the private form.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:40-51",
+   "quote": "const FIELD_ORDER = [\n  'approvalNumber',\n  'nameOrOrganisationName',\n  'addressLine1',\n  'addressLine2',\n  'townOrCity',\n  'county',\n  'postcode',\n  'country',\n  'email',\n  'phone'\n]",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-018",
+   "statement": "The private form's first control is the name or organisation name field, in a form that sits directly after the heading.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1078-1090",
+   "quote": "await expect(page.locator('h1 + form')).toBeVisible()\n    await expect(\n      page.locator('h1 + form :is(input:not([type=\"hidden\"]), select)').first()\n    ).toHaveAttribute('id', 'nameOrOrganisationName')",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-019",
+   "statement": "The name field on both details forms is labelled \"Name or organisation name\" and must be answered.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:219 and :180, with private-transporter-details.controller.js:54-57",
+   "quote": "nameOrOrganisationName: 'Name or organisation name',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-020",
+   "statement": "The first address line on both details forms is labelled \"Address line 1\" and must be answered.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:220 and :181, with private-transporter-details.controller.js:58-61",
+   "quote": "addressLine1: 'Address line 1',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-021",
+   "statement": "The second address line on both details forms is labelled \"Address line 2 (optional)\" and may be left blank.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:221 and :182, with private-transporter-details.controller.js:62",
+   "quote": "addressLine2: 'Address line 2 (optional)',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-022",
+   "statement": "The town field on both details forms is labelled \"Town or city\" and must be answered.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:222 and :183, with private-transporter-details.controller.js:63-66",
+   "quote": "townOrCity: 'Town or city',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-023",
+   "statement": "Both details forms carry a county field between the town and the postcode, labelled \"County (optional)\", which may be left blank.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:223 and :184, with private-transporter-details.controller.js:67",
+   "quote": "county: 'County (optional)',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-024",
+   "statement": "The postcode field on both details forms is labelled \"Postcode or Zip code\" and must be answered.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:224 and :185, with private-transporter-details.controller.js:68-71",
+   "quote": "postcode: 'Postcode or Zip code',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-025",
+   "statement": "The country field on both details forms is labelled \"Country\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:225 and :186",
+   "quote": "country: 'Country',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-026",
+   "statement": "The email field on both details forms is labelled \"Email address\" and must be answered.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:226 and :187, with private-transporter-details.controller.js:76-79",
+   "quote": "email: 'Email address',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-027",
+   "statement": "The telephone field on both details forms is labelled \"Phone number\" and must be answered.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:227 and :188, with private-transporter-details.controller.js:80-83",
+   "quote": "phone: 'Phone number'",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-028",
+   "statement": "The commercial form's first field is labelled \"Transporter authorisation number\" and must be answered.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:179, with commercial-transporter-details.controller.js:73-76",
+   "quote": "approvalNumber: 'Transporter authorisation number',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-029",
+   "statement": "The phone field on both details forms is hinted \"For international numbers include the country code\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:229 and :190",
+   "quote": "telephoneHint: 'For international numbers include the country code',",
+   "confidence": "verbatim",
+   "note": "Proved as the phone field's accessible description in fit/transporters.fit.spec.js:1103-1111 and fit/commercial-transporter-details.fit.spec.js:138-140."
+  },
+  {
+   "id": "repo-frontend-p13-030",
+   "statement": "No field on either details form carries a hint apart from the phone number.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:17-94 and commercial-transporter-details/commercial-transporter-details.njk:33-122",
+   "quote": "hint: { text: copy.telephoneHint },",
+   "confidence": "inferred",
+   "note": "It follows because the phone input is the only govukInput or govukSelect call in either template given a hint parameter."
+  },
+  {
+   "id": "repo-frontend-p13-031",
+   "statement": "Both details forms group the contact questions under a medium level-2 heading reading \"Enter contact details\", placed after the country and before the email.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:216 and :176, with private-transporter-details.njk:74",
+   "quote": "contactHeading: 'Enter contact details',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-032",
+   "statement": "On the private form the order down the page is country, then the contact heading, then email, then phone.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1113-1129",
+   "quote": "expect(orderedIds).toEqual(['country', 'h2', 'email', 'phone'])",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-033",
+   "statement": "Both details forms set browser autofill hints: name on the name field, address-line1 and address-line2 on the address lines, address-level2 on the town, postal-code on the postcode, email on the email and tel on the phone.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:20,29,37,45,62,80,91",
+   "quote": "autocomplete: \"address-level2\",",
+   "confidence": "verbatim",
+   "note": "The county field is the one address field given no autocomplete hint on either form."
+  },
+  {
+   "id": "repo-frontend-p13-034",
+   "statement": "Both details forms narrow three inputs: the town and the county to two thirds of the width, the postcode to ten characters and the phone to twenty.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:44,53,61,90",
+   "quote": "classes: \"govuk-input--width-10\",",
+   "confidence": "verbatim",
+   "note": "The commercial form narrows its authorisation number to two thirds as well (commercial-transporter-details.njk:36)."
+  },
+  {
+   "id": "repo-frontend-p13-035",
+   "statement": "The email field is rendered as an email input and the phone field as a telephone input on both details forms.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:79,89",
+   "quote": "type: \"email\",",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-036",
+   "statement": "The private form offers the country as a plain select listing the United Kingdom and every country reference data serves, sorted by label.",
+   "kind": "integration",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:86-96 and private-transporter-details.njk:67-72, with services/countries/index.js:111-113",
+   "quote": "const countryItems = async (heldCountry) => {\n  const offered = await countries.addressCountries()",
+   "confidence": "verbatim",
+   "note": "services/countries/index.js is outside this part's read list, opened to say what addressCountries returns: `return [UNITED_KINGDOM, ...Object.values(labels)].sort(compareLabels)`."
+  },
+  {
+   "id": "repo-frontend-p13-037",
+   "statement": "The private form's country select opens on the United Kingdom when the trader has no country held, and on the held country when it is still offered.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:87-95",
+   "quote": "const openCountry = offered.includes(heldCountry)\n    ? heldCountry\n    : countries.UNITED_KINGDOM",
+   "confidence": "verbatim",
+   "note": "Proved in fit/transporters.fit.spec.js:1092-1101, which also asserts the whole option list in alphabetical order."
+  },
+  {
+   "id": "repo-frontend-p13-038",
+   "statement": "A trader who adds a private transporter after saving a private and a commercial one gets a blank form with the country back on the United Kingdom.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:844-869",
+   "quote": "test('adding a private transporter after saving private and commercial ones opens a blank form with country on the United Kingdom', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-039",
+   "statement": "When the country already saved on a private transporter is no longer one reference data offers, the form opens with the country blank and the message \"The saved country is no longer available. Select a country from the list.\"",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:134-167 with copy/copy.en.js:245-246",
+   "quote": "countryNoLongerAvailable:\n        'The saved country is no longer available. Select a country from the list.',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-040",
+   "statement": "The private form refuses a blank country with \"Select a country\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:3 and :235",
+   "quote": "countryRequired: SELECT_A_COUNTRY,",
+   "confidence": "verbatim",
+   "note": "SELECT_A_COUNTRY is defined at copy.en.js:3 as 'Select a country' and shared with the transit-countries select."
+  },
+  {
+   "id": "repo-frontend-p13-041",
+   "statement": "The private form refuses a country that is not on the offered list with \"Select a country from the list\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:244 with private-transporter-details.controller.js:72-75",
+   "quote": "countryFromList: 'Select a country from the list',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-042",
+   "statement": "A country value tampered onto the private form's select, whether an unknown name or a blank, is refused, and the summary link focuses the select reopened on the United Kingdom while the other values stay as typed.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:173-195, :1216-1234",
+   "quote": "await expect(page.locator('#country')).toBeFocused()\n  await expect(page.locator('#country')).toHaveValue(UNITED_KINGDOM)",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-043",
+   "statement": "The commercial form fixes the transporter's country to Northern Ireland and does not let the trader change it: the select is disabled, holds that one option, and a hidden field beside it posts the value.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.njk:93-100 with commercial-transporter-details.controller.js:38 and services/transporters/commercial-country.js:5",
+   "quote": "items: [{ value: country, text: copy.country, selected: true }],\n      disabled: true,\n      errorMessage: errors.country and { text: errors.country }\n    }) }}\n    <input type=\"hidden\" name=\"country\" value=\"{{ country }}\" />",
+   "confidence": "verbatim",
+   "note": "The value comes from COMMERCIAL_TRANSPORTER_COUNTRY_NAME = 'Northern Ireland' in services/transporters/commercial-country.js:5, outside this part's read list. The commercial copy repeats the word as `country: 'Northern Ireland'` (copy.en.js:191)."
+  },
+  {
+   "id": "repo-frontend-p13-044",
+   "statement": "The commercial form's country is proved disabled, holding one option reading Northern Ireland, with the hidden field carrying the same value.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:143-155",
+   "quote": "const country = page.locator('#country')\n    await expect(country).toBeDisabled()\n    await expect(country).toHaveValue(NORTHERN_IRELAND)\n    await expect(country.locator('option')).toHaveCount(1)",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-045",
+   "statement": "A commercial transporter posted with any country other than Northern Ireland is refused with \"A commercial transporter you add must be in Northern Ireland\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:210-211 with commercial-transporter-details.controller.js:95",
+   "quote": "countryFixed:\n        'A commercial transporter you add must be in Northern Ireland'",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-046",
+   "statement": "The commercial form opens with a notification banner titled \"Important\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:174 with commercial-transporter-details.njk:14",
+   "quote": "guidanceBannerTitle: 'Important',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-047",
+   "statement": "Inside the commercial form's banner a level-2 heading reads \"Help with transporter authorisation\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:175 with commercial-transporter-details.njk:15",
+   "quote": "guidanceTitle: 'Help with transporter authorisation',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-048",
+   "statement": "The commercial form's banner leads with \"Your transporter must hold a valid transporter authorisation, issued by DAERA or APHA in the UK if they are:\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:101-103 with commercial-transporter-details.njk:16",
+   "quote": "authorisationLead:\n        'Your transporter must hold a valid transporter authorisation, issued by DAERA or APHA in the UK if they are:',",
+   "confidence": "verbatim",
+   "note": "The guidance is read from the transporters key, not the commercial form's own, so the form and the transporter list show the same words (commercial-transporter-details.controller.js:36)."
+  },
+  {
+   "id": "repo-frontend-p13-049",
+   "statement": "The commercial form's banner lists three authorisation conditions as bullets: transporting any live vertebrate animals in, to, from or through Great Britain (GB); travelling on journeys of over 65 km; transporting as part of an economic (commercial) activity.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:104-107 with commercial-transporter-details.njk:17-21",
+   "quote": "authorisationConditions: [\n        'transporting any live vertebrate animals in, to, from or through Great Britain (GB)',\n        'travelling on journeys of over 65 km',\n        'transporting as part of an economic (commercial) activity'\n      ],",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-050",
+   "statement": "The commercial form's banner links to GOV.UK guidance on transporting animals in connection with an economic activity, reading \"Find out how to transport animals in connection with an economic activity (opens in a new tab)\" and opening in a new tab.",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:108-111 with commercial-transporter-details.njk:22-24",
+   "quote": "linkText:\n        'Find out how to transport animals in connection with an economic activity (opens in a new tab)',\n      linkHref:\n        'https://www.gov.uk/guidance/animal-welfare-in-transport#transporting-animals-in-connection-with-an-economic-activity',",
+   "confidence": "verbatim",
+   "note": "The template adds rel=\"noreferrer noopener\" target=\"_blank\" (commercial-transporter-details.njk:23)."
+  },
+  {
+   "id": "repo-frontend-p13-051",
+   "statement": "The commercial form's banner states \"Documents issued by DAERA are valid for use in GB.\"",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:112 with commercial-transporter-details.njk:25",
+   "quote": "daeraValid: 'Documents issued by DAERA are valid for use in GB.',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-052",
+   "statement": "The commercial form's banner states \"Documents issued in any EU member state are not valid for use in GB.\"",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:113-114 with commercial-transporter-details.njk:26",
+   "quote": "euNotValid:\n        'Documents issued in any EU member state are not valid for use in GB.'",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-053",
+   "statement": "The commercial form's banner is proved to be a region named Important, holding the two level-2 headings in that order and all five pieces of guidance, with the link pointing at the guidance address.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:97-125",
+   "quote": "await expect(banner.getByRole('heading')).toHaveText([\n      form.guidanceBannerTitle,\n      form.guidanceTitle\n    ])",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-054",
+   "statement": "The private form does not show the journey status strip, while the commercial form does.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:114 against commercial-transporter-details/commercial-transporter-details.controller.js:114-122",
+   "quote": "showJourneyStrip: false",
+   "confidence": "inferred",
+   "note": "It follows because only the private controller passes showJourneyStrip, and shared/kit.js:302 defaults it to true. No test in either fit spec asserts either way, so the difference looks unintended rather than designed."
+  },
+  {
+   "id": "repo-frontend-p13-055",
+   "statement": "Both details forms end with the Save and continue button and a secondary \"Cancel and return to dashboard\" control, and offer no save-and-return-to-overview control.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:96-101 with copy/copy.en.js:217 and :177",
+   "quote": "{{ saveActions({\n      hubHref: hubHref,\n      copy: sharedCopy.saveActions,\n      showReturnControls: false,\n      secondary: { text: copy.cancelAndReturnToDashboard, name: \"action\", value: \"cancel\" }\n    }) }}",
+   "confidence": "verbatim",
+   "note": "Proved for both forms by expectPageEndsWithPrimaryAndCancel in fit/commercial-transporter-details.fit.spec.js:166-175 and fit/transporters.fit.spec.js:1147-1156."
+  },
+  {
+   "id": "repo-frontend-p13-056",
+   "statement": "The cancel control on both details forms is labelled \"Cancel and return to dashboard\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:217 and :177",
+   "quote": "cancelAndReturnToDashboard: 'Cancel and return to dashboard',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-057",
+   "statement": "Both details forms post to themselves with the browser's own validation turned off, carrying a cross-site request token and the journey's concurrency token as hidden fields.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:13-15",
+   "quote": "<form method=\"post\" novalidate>\n    <input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-058",
+   "statement": "Both details forms show an error summary above the heading when anything is refused.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:8 with private-transporter-details.controller.js:119",
+   "quote": "{% include \"shared/error-summary.njk\" %}",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-059",
+   "statement": "Every value a trader types on either details form is trimmed of leading and trailing spaces before it is checked or saved.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:170-173 and commercial-transporter-details/commercial-transporter-details.controller.js:158-161",
+   "quote": "const trimmedValues = (payload) =>\n  Object.fromEntries(\n    FIELD_ORDER.map((field) => [field, (payload[field] ?? '').trim()])\n  )",
+   "confidence": "verbatim",
+   "note": "mechanism: reshapes the posted form values before validation. On the commercial form the trim covers the entered fields only, leaving the fixed country out (commercial-transporter-details.controller.js:55-57)."
+  },
+  {
+   "id": "repo-frontend-p13-060",
+   "statement": "A refused details form lists its messages in the order the page asks the questions, not the order the trader filled them.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:175-183",
+   "quote": "return Object.fromEntries(\n    FIELD_ORDER.filter((field) => errors?.[field]).map((field) => [\n      field,\n      errors[field]\n    ])\n  )",
+   "confidence": "verbatim",
+   "note": "mechanism: orders the error map by the page's field order."
+  },
+  {
+   "id": "repo-frontend-p13-061",
+   "statement": "A refused details form answers with HTTP 400 and keeps the trader on the page with what they typed still in the fields.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:77-83",
+   "quote": "return (\n        await render(request, h, journey, values, { errors: allErrors })\n      ).code(HTTP_STATUS_BAD_REQUEST)",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-062",
+   "statement": "Saving a wholly blank private form lists six messages, for the name, address line 1, town or city, postcode, email address and phone number, in that order.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:206-213, :1131-1145",
+   "quote": "const BLANK_PRIVATE_FORM_ERRORS = [\n  'nameRequired',\n  'addressLine1Required',\n  'townOrCityRequired',\n  'postcodeRequired',\n  'emailRequired',\n  'telephoneRequired'\n]",
+   "confidence": "verbatim",
+   "note": "The country is absent from the list because the select always posts a country, defaulting to the United Kingdom."
+  },
+  {
+   "id": "repo-frontend-p13-063",
+   "statement": "Saving a wholly blank commercial form lists seven messages, the authorisation number first and then the same six as the private form.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:52-60, :274-286",
+   "quote": "const BLANK_COMMERCIAL_FORM_ERRORS = [\n  'approvalNumberRequired',\n  'nameRequired',\n  'addressLine1Required',\n  'townOrCityRequired',\n  'postcodeRequired',\n  'emailRequired',\n  'telephoneRequired'\n]",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-064",
+   "statement": "A blank name on either details form is refused with \"Enter a name or organisation name\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:231 and :194",
+   "quote": "nameRequired: 'Enter a name or organisation name',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-065",
+   "statement": "A blank first address line on either details form is refused with \"Enter address line 1\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:232 and :195",
+   "quote": "addressLine1Required: 'Enter address line 1',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-066",
+   "statement": "A blank town on either details form is refused with \"Enter a town or city\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:233 and :196",
+   "quote": "townOrCityRequired: 'Enter a town or city',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-067",
+   "statement": "A blank postcode on either details form is refused with \"Enter a postcode or Zip code\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:234 and :197",
+   "quote": "postcodeRequired: 'Enter a postcode or Zip code',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-068",
+   "statement": "A blank email on either details form is refused with \"Enter an email address\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:237 and :198",
+   "quote": "emailRequired: 'Enter an email address',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-069",
+   "statement": "A blank phone number on either details form is refused with \"Enter a phone number\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:236 and :199",
+   "quote": "telephoneRequired: 'Enter a phone number',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-070",
+   "statement": "A blank authorisation number on the commercial form is refused with \"Enter a transporter authorisation number\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:193",
+   "quote": "approvalNumberRequired: 'Enter a transporter authorisation number',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-071",
+   "statement": "A name over 255 characters on either details form is refused with \"Name or organisation name must be 255 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:238 and :202, with private-transporter-details.controller.js:46",
+   "quote": "nameMaxLength: 'Name or organisation name must be 255 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-072",
+   "statement": "A first address line over 255 characters on either details form is refused with \"Address line 1 must be 255 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:239 and :203",
+   "quote": "addressLine1MaxLength: 'Address line 1 must be 255 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-073",
+   "statement": "A second address line over 255 characters on either details form is refused with \"Address line 2 must be 255 characters or less\", even though the field itself may be left blank.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:240 and :204-206",
+   "quote": "addressLine2MaxLength: 'Address line 2 must be 255 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-074",
+   "statement": "A town over 100 characters on either details form is refused with \"Town or city must be 100 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:241 and :205, with private-transporter-details.controller.js:47",
+   "quote": "townOrCityMaxLength: 'Town or city must be 100 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-075",
+   "statement": "A county over 100 characters on either details form is refused with \"County must be 100 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:242 and :206",
+   "quote": "countyMaxLength: 'County must be 100 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-076",
+   "statement": "A postcode over 12 characters on either details form is refused with \"Postcode or Zip code must be 12 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:243 and :207, with private-transporter-details.controller.js:48",
+   "quote": "postcodeMaxLength: 'Postcode or Zip code must be 12 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-077",
+   "statement": "An email over 254 characters on either details form is refused with \"Email address must be 254 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:248 and :208, with private-transporter-details.controller.js:50",
+   "quote": "emailMaxLength: 'Email address must be 254 characters or less'",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-078",
+   "statement": "A phone number over 20 characters on either details form is refused with \"Phone number must be 20 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:247 and :209, with private-transporter-details.controller.js:49",
+   "quote": "telephoneMaxLength: 'Phone number must be 20 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-079",
+   "statement": "An authorisation number over 50 characters on the commercial form is refused with \"Transporter authorisation number must be 50 characters or less\".",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:200-201 with commercial-transporter-details.controller.js:65",
+   "quote": "approvalNumberMaxLength:\n        'Transporter authorisation number must be 50 characters or less',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-080",
+   "statement": "Neither details form checks the shape of what is typed: an email need not look like an address and a phone number need not be digits, length being the only format check on any text field.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:52-84 and commercial-transporter-details/commercial-transporter-details.controller.js:72-104",
+   "quote": "",
+   "confidence": "gap",
+   "note": "Looked at every rule both controllers compose: requiredMaxText, maxText, requiredOneOf and oneOf only, with no pattern or format rule, and at both fit specs' format-validation tables, which test over-length values alone."
+  },
+  {
+   "id": "repo-frontend-p13-081",
+   "statement": "An error summary link on either details form takes the trader to the field it names and focuses it, with every other value they typed still in place.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1164-1183 and fit/commercial-transporter-details.fit.spec.js:294-311",
+   "quote": "await followErrorLinkToField(page, form.errors[error], field)\n      await expect(page.locator(`#${field}`)).toHaveValue('')",
+   "confidence": "verbatim",
+   "note": "Run as a table over each required field on each form, and again over each over-length value."
+  },
+  {
+   "id": "repo-frontend-p13-082",
+   "statement": "A refused details form remembers what the trader entered, so leaving the form and coming back shows the same values again, including the field they left blank.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:39-48, :79 with fit/transporters.fit.spec.js:1412-1435",
+   "quote": "const rememberWhatWasEntered = async (request, h, transporterType, values) => {\n  const { flowOnlyAnswers } = await state.get(request, h)\n  await storeEnteredTransporter(",
+   "confidence": "verbatim",
+   "note": "mechanism: holds the entered form values in the journey's flow-only answers, keyed by transporter type, so the private and commercial forms remember separately (transporter-add-session.js:15-37, outside this part's read list)."
+  },
+  {
+   "id": "repo-frontend-p13-083",
+   "statement": "Each details form opens on the values remembered from a refused attempt if there are any, and otherwise on the transporter already saved on the notification.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:156-158 and commercial-transporter-details/commercial-transporter-details.controller.js:152-154",
+   "quote": "const shownValues =\n    storedEnteredTransporter(flowOnlyAnswers, PRIVATE) ??\n    valuesOfSavedPrivateTransporter(answers.privateTransporter)",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-084",
+   "statement": "Saving a private transporter records it on the notification as the private transporter, with the name and an address of the two address lines, town, county, postcode, country, phone and email.",
+   "kind": "data",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:185-202",
+   "quote": "const privateTransporter = async (values) => ({\n  name: values.nameOrOrganisationName,\n  address: {\n    addressLine1: values.addressLine1,\n    addressLine2: values.addressLine2,\n    townOrCity: values.townOrCity,\n    county: values.county,\n    postcode: values.postcode,\n    country: values.country,\n    countryCode: await countries.countryCodeOf(values.country),\n    phone: values.phone,\n    email: values.email\n  }\n})",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-085",
+   "statement": "A saved private transporter's address holds the country's code as well as its name, looked up from reference data.",
+   "kind": "integration",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:194",
+   "quote": "countryCode: await countries.countryCodeOf(values.country),",
+   "confidence": "verbatim",
+   "note": "mechanism: turns the chosen country name into a code for storage. The commercial record stores no countryCode at all (commercial-transporter-details.controller.js:176-185)."
+  },
+  {
+   "id": "repo-frontend-p13-086",
+   "statement": "Saving a commercial transporter records it on the notification as the commercial transporter, with the name, the authorisation number and an address whose country is Northern Ireland whatever was posted.",
+   "kind": "data",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:173-190",
+   "quote": "const commercialTransporterParty = (values) => ({\n  name: values.nameOrOrganisationName,\n  approvalNumber: values.approvalNumber,\n  address: {\n    addressLine1: values.addressLine1,\n    addressLine2: values.addressLine2,\n    townOrCity: values.townOrCity,\n    county: values.county,\n    postcode: values.postcode,\n    country: NORTHERN_IRELAND,\n    phone: values.phone,\n    email: values.email\n  }\n})",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-087",
+   "statement": "Saving either details form also records on the notification which type of transporter was chosen.",
+   "kind": "data",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:88-94",
+   "quote": "await state.commit(request, h, {\n          transporterType,\n          ...(await record(values)),",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-088",
+   "statement": "Saving either details form also creates the transporter as a record in the signed-in organisation's address book, so the next notification can pick it instead of asking again.",
+   "kind": "integration",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:204-209 and commercial-transporter-details/commercial-transporter-details.controller.js:192-197, with services/transporters/index.js:63-78",
+   "quote": "const saveTransporterToAddressBook = async (request, values) =>\n  saveTransporter(\n    organisationIdOf(request),\n    await privateTransporter(values),\n    WIRE_PRIVATE\n  )",
+   "confidence": "verbatim",
+   "note": "The commercial controller passes WIRE_COMMERCIAL instead, so the record carries its private-or-commercial type. services/transporters/index.js is outside this part's read list, opened for provenance."
+  },
+  {
+   "id": "repo-frontend-p13-089",
+   "statement": "A transporter the trader added on one notification is on the transporter list of the next one, ready to pick, with its address, type and status.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1026-1070",
+   "quote": "test('a transporter added on one notification is on the list of the next one, ready to pick', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-090",
+   "statement": "A successful save clears the values the form was remembering and the type chosen on this visit, so the next add starts from scratch.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:92",
+   "quote": "...clearedEnteredTransporterPatch(flowOnlyAnswers, transporterType),",
+   "confidence": "verbatim",
+   "note": "mechanism: clears the flow-only transporterAddInProgress entry for this type and the transporterTypeChosen value (transporter-add-session.js:39-48)."
+  },
+  {
+   "id": "repo-frontend-p13-091",
+   "statement": "A successful save records the name just added, so the transporter list can name it in a success banner once.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:93",
+   "quote": "...justAddedTransporterNamePatch(values.nameOrOrganisationName)",
+   "confidence": "verbatim",
+   "note": "mechanism: writes the name into a flow-only value the list takes and clears when it shows the banner (transporter-add-session.js:62-86)."
+  },
+  {
+   "id": "repo-frontend-p13-092",
+   "statement": "After a successful save the trader lands on the transporter list, carrying the trail they arrived with.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:112-117",
+   "quote": "return h.redirect(\n      kit.carryTrail(\n        request,\n        pagePath(request.params.journeyId, transportersPage.slug)\n      )\n    )",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-093",
+   "statement": "On the list the trader lands on, the transporter they just added is the first row and is already checked, under a success banner naming it.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1304-1327 and fit/commercial-transporter-details.fit.spec.js:177-211",
+   "quote": "const firstRow = page\n      .getByRole('row')\n      .filter({ has: page.getByRole('radio') })\n      .first()",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-094",
+   "statement": "The success banner names the added transporter in sentence case, so a name typed in capitals is shown with only its first letter capital.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1312-1315 with transporter-add-session.js:66-67",
+   "quote": "await expectTransporterListShowsAddedBanner(\n      page,\n      sentenceCasedTransporterName(handTypedTransporter.nameOrOrganisationName)\n    )",
+   "confidence": "verbatim",
+   "note": "mechanism: lower-cases the rest of the name for the banner only, not for the record. The banner's own words are the transporter list's copy, which is part 12's."
+  },
+  {
+   "id": "repo-frontend-p13-095",
+   "statement": "Reloading the list after an add shows the same rows with no banner, and the added transporter still checked.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1329-1347",
+   "quote": "test('reloading the list afterwards shows the same rows with no banner', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-096",
+   "statement": "A save made from a transporter list that was opened from the notification view lands back on that list, whose Back link returns to the review.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1280-1302",
+   "quote": "await expect(backLink(page)).toHaveAttribute(\n      'href',\n      /\\/notifications\\/[^/]+\\/notification-view$/\n    )",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-097",
+   "statement": "Cancelling either details form takes the trader to the notifications dashboard, saves nothing and shows no error.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:17-37, :60-64",
+   "quote": "export const CANCEL_ACTION = 'cancel'\n\nconst isCancelAction = (payload) => payload?.action === CANCEL_ACTION",
+   "confidence": "verbatim",
+   "note": "The redirect is to dashboardPath(), the set's own root (transporter-details-save.js:36)."
+  },
+  {
+   "id": "repo-frontend-p13-098",
+   "statement": "Cancelling is checked before the entry guard, so a trader whose stored type no longer matches the form can still cancel out of it rather than being bounced to the type question.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:62-73",
+   "quote": "if (isCancelAction(payload)) {\n      return cancelTransporterAdd(request, h, transporterType)\n    }\n\n    const redirect = await redirectUnlessOwnTransporterType(",
+   "confidence": "inferred",
+   "note": "It follows from the order of the two checks in the shared handler: the cancel branch returns before the guard runs."
+  },
+  {
+   "id": "repo-frontend-p13-099",
+   "statement": "Cancelling clears the values the form was remembering and the type chosen on this visit.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:24-26",
+   "quote": "const { journey, flowOnlyAnswers } = await state.get(request, h)\n  await clearEnteredTransporter(request, h, flowOnlyAnswers, transporterType)",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-100",
+   "statement": "A cancelled add is logged once at info with the journey id, the route and the transporter type, reading \"Transporter add cancelled: the trader returned to the notifications list\".",
+   "kind": "non-functional",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:21-35",
+   "quote": "export const CANCEL_LOG_MESSAGE =\n  'Transporter add cancelled: the trader returned to the notifications list'",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-101",
+   "statement": "Cancelling an add leaves the transporter already chosen on the notification still checked on the list, adds no row for what was half typed, and leaves the transport task complete.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1350-1410 and fit/commercial-transporter-details.fit.spec.js:213-246",
+   "quote": "test('changing the type on the way in and cancelling leaves the previously chosen transporter selected and the transport task complete', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-102",
+   "statement": "When saving a transporter fails for a reason the trader can retry, the form comes back with a recoverable-error message at HTTP 500, the entered values still in place, and the just-added name cleared so no success banner follows.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:85-110",
+   "quote": "await state.commit(request, h, justAddedTransporterNamePatch(null))\n        const { journey } = await state.get(request, h)\n        await rememberWhatWasEntered(request, h, transporterType, values)\n        return (\n          await render(request, h, journey, values, {\n            recoverableError: true\n          })\n        ).code(HTTP_STATUS_INTERNAL_SERVER_ERROR)",
+   "confidence": "verbatim",
+   "note": "Neither fit spec exercises this path; the recoverable-error wording itself comes from shared/kit.js, another part's."
+  },
+  {
+   "id": "repo-frontend-p13-103",
+   "statement": "A complete private transporter is saved and persists: the country shows on the notification view and every value is back in the form when the trader reopens it.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1237-1277",
+   "quote": "test('saves and persists a complete private transporter record', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-104",
+   "statement": "A complete commercial transporter is saved and persists: every value, the fixed Northern Ireland country included, is back in the form when the trader reopens it after returning to the overview.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:206-211",
+   "quote": "for (const [field, value] of Object.entries(validCommercialTransporter)) {\n      await expect(page.locator(`#${field}`)).toHaveValue(value)\n    }\n    await expect(page.locator('#country')).toHaveValue(NORTHERN_IRELAND)",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-105",
+   "statement": "A transporter picked on the list, rather than added, fills the matching details form when the trader opens it.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:428-442",
+   "quote": "await expect(\n      page.getByLabel(\n        copy.privateTransporterDetails.fields.nameOrOrganisationName\n      )\n    ).toHaveValue(cannedPrivateTransporter.name)",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-106",
+   "statement": "The private form saves and cancels with JavaScript switched off, a complete save landing on the transporter list under the success banner and cancel reaching the dashboard.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1437-1469",
+   "quote": "test.describe('saving and cancelling the private form without JavaScript', () => {\n  test.use({ javaScriptEnabled: false })",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-107",
+   "statement": "The commercial form has no serious or critical accessibility violations, either as it opens or in its error state.",
+   "kind": "non-functional",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:341-365",
+   "quote": "test('the form in its error state has no serious or critical axe violations', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-108",
+   "statement": "The private form has no serious or critical accessibility violations as it opens.",
+   "kind": "non-functional",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1499-1507",
+   "quote": "test('private transporter page has no serious or critical axe violations', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-109",
+   "statement": "Nothing proves the private form's error state is free of serious or critical accessibility violations, though the commercial form's is.",
+   "kind": "non-functional",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1471-1508 against fit/commercial-transporter-details.fit.spec.js:354-364",
+   "quote": "",
+   "confidence": "gap",
+   "note": "Looked through every accessibility test in both fit specs: transporters.fit.spec.js covers the list, the list with a refused pick, the type question and the private form as it opens, but not the private form showing errors."
+  },
+  {
+   "id": "repo-frontend-p13-110",
+   "statement": "Nothing proves the commercial form saves or cancels with JavaScript switched off, though the private form is proved both ways.",
+   "kind": "non-functional",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:1-366",
+   "quote": "",
+   "confidence": "gap",
+   "note": "Looked for a javaScriptEnabled: false block in commercial-transporter-details.fit.spec.js and found none; transporters.fit.spec.js:1437 has one for the private form only. The disabled select with a hidden field beside it is the part of the commercial form most dependent on how the browser posts, so the absence is worth recording."
+  },
+  {
+   "id": "repo-frontend-p13-111",
+   "statement": "Both details forms are offered in Welsh, with a Welsh value for every key the English file holds, including the fixed country, which reads \"Gogledd Iwerddon\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.cy.js:172-257",
+   "quote": "commercialTransporterDetails: {\n    title: 'Ychwanegu cludwr masnachol',",
+   "confidence": "verbatim",
+   "note": "Read for key parity rather than string by string, as the partition says. The one key whose Welsh and English differ in shape is countryRequired, which in both files points at that file's own SELECT_A_COUNTRY constant: 'Select a country' in English, 'Dewiswch wlad' in Welsh."
+  },
+  {
+   "id": "repo-frontend-p13-112",
+   "statement": "The Welsh copy for both details forms is machine-drafted and has not been reviewed by a translator, so it is not fit to ship to users as it stands.",
+   "kind": "constraint",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.cy.js:5",
+   "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-113",
+   "statement": "The private form's fields are checked against reference data on every submission, so the list of countries it will accept is whatever reference data serves at that moment rather than what was offered when the page was drawn.",
+   "kind": "integration",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:52,72,175-176",
+   "quote": "requiredOneOf('country', await countries.addressCountries(), {",
+   "confidence": "inferred",
+   "note": "It follows because the private controller builds its rules inside an async fields() called per request, where the commercial controller composes its rules once at module scope; only the private form needs a live list."
+  },
+  {
+   "id": "repo-frontend-p13-114",
+   "statement": "The commercial form does not offer an alternative to the authorisation number: a commercial transporter cannot be added without one.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:73-76",
+   "quote": "requiredMaxText('approvalNumber', MAX_APPROVAL_NUMBER_LENGTH, {\n    required: copy.errors.approvalNumberRequired,",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-115",
+   "statement": "The private form asks for no authorisation number at all.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:34-44 with copy/copy.en.js:218-228",
+   "quote": "fields: {\n      nameOrOrganisationName: 'Name or organisation name',",
+   "confidence": "verbatim",
+   "note": "The private copy's fields key holds nine labels and no approvalNumber, and the controller's field order matches."
+  },
+  {
+   "id": "repo-frontend-p13-117",
+   "statement": "Adding a transporter does not take the trader on to the next journey page: the save always returns to the transporter list, where the transporter must still be saved onto the notification.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:112-117 with fit/transporters.fit.spec.js:1304-1327",
+   "quote": "pagePath(request.params.journeyId, transportersPage.slug)",
+   "confidence": "inferred",
+   "note": "It follows because the only successful exit from either form is the redirect to the transporters slug, and the fit tests then click the list's own save control to reach the overview."
+  },
+  {
+   "id": "repo-frontend-p13-121",
+   "statement": "Submitting either details form also runs the entry guard: a post made when the stored transporter type does not match the form is sent to the type question instead of being saved.",
+   "kind": "rule",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:66-73",
+   "quote": "const redirect = await redirectUnlessOwnTransporterType(\n      request,\n      h,\n      transporterType\n    )\n    if (redirect) {\n      return redirect\n    }",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-122",
+   "statement": "The commercial form's authorisation number field carries no browser autofill hint.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.njk:33-39",
+   "quote": "id: \"approvalNumber\", name: \"approvalNumber\",\n      label: { text: copy.fields.approvalNumber },\n      classes: \"govuk-!-width-two-thirds\",",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-123",
+   "statement": "The single option in the commercial form's fixed country select reads \"Northern Ireland\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js:191 with commercial-transporter-details/commercial-transporter-details.njk:96",
+   "quote": "country: 'Northern Ireland',",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-124",
+   "statement": "A commercial transporter the trader adds is on the list and checked, saving the list returns to the overview, and reopening the commercial form shows its authorisation number.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js:248-272",
+   "quote": "test('a transporter the trader added is on the list, checked, and saving the list again leaves it alone', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-125",
+   "statement": "A private transporter the trader adds is on the list and checked, saving the list reaches the overview with no error, and reopening the private form shows the name entered.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:444-470",
+   "quote": "test('a transporter the trader added is on the list, checked, and saving the list again leaves it alone', async ({",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-126",
+   "statement": "A save writes the transporter onto the notification before it creates the address book record, so when the address book save fails the notification can already hold the new transporter while the form shows the recoverable error.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js:85-107",
+   "quote": "await state.commit(request, h, {\n          transporterType,\n          ...(await record(values)),",
+   "confidence": "inferred",
+   "note": "mechanism: orders the notification commit and the address book write inside one recoverable save. It follows because state.commit runs before saveTransporterToAddressBook, and the failure branch only clears the just-added name; it does not undo the commit. No fit test exercises this."
+  },
+  {
+   "id": "repo-frontend-p13-127",
+   "statement": "Saving one type of transporter writes only that type's record and the type itself, leaving any record of the other type already on the notification in place.",
+   "kind": "data",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.js:200-202 and commercial-transporter-details/commercial-transporter-details.controller.js:188-190",
+   "quote": "const privateTransporterRecord = async (values) => ({\n  privateTransporter: await privateTransporter(values)\n})",
+   "confidence": "inferred",
+   "note": "mechanism: works on the privateTransporter and commercialTransporter answers. It follows because each form's record patch names only its own key; transporterType says which one applies."
+  },
+  {
+   "id": "repo-frontend-p13-128",
+   "statement": "The commercial form makes no check on opening that a saved country is still available, unlike the private form, because its country is always Northern Ireland.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.js:142-156",
+   "quote": "const values =\n    storedEnteredTransporter(flowOnlyAnswers, COMMERCIAL) ??\n    valuesOfSavedCommercialTransporter(answers.commercialTransporter)\n  return render(request, h, journey, values)",
+   "confidence": "inferred",
+   "note": "It follows because the commercial GET renders with no errors, and its copy holds no countryNoLongerAvailable message."
+  },
+  {
+   "id": "repo-frontend-p13-129",
+   "statement": "In Welsh the private form refuses a blank country with \"Dewiswch wlad\".",
+   "kind": "copy",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.cy.js:3 with copy.cy.js countryRequired under privateTransporterDetails.errors",
+   "quote": "const SELECT_A_COUNTRY = 'Dewiswch wlad'",
+   "confidence": "verbatim"
+  },
+  {
+   "id": "repo-frontend-p13-130",
+   "statement": "The country select on both details forms carries no browser autofill hint.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.njk:67-72 and commercial-transporter-details/commercial-transporter-details.njk:93-99",
+   "quote": "{{ govukSelect({\n      id: \"country\", name: \"country\",\n      label: { text: copy.fields.country },\n      items: countryItems,\n      errorMessage: errors.country and { text: errors.country }\n    }) }}",
+   "confidence": "verbatim",
+   "note": "Neither govukSelect call passes an autocomplete parameter, where every address input but the county does."
+  },
+  {
+   "id": "repo-frontend-p13-131",
+   "statement": "Clicking Back from the private form opens the type question with Private still chosen.",
+   "kind": "behaviour",
+   "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js:1002-1014",
+   "quote": "await backLink(page).click()\n    await expect(\n      page.getByRole('radio', {\n        name: copy.transporterAdd.options.Private.text\n      })\n    ).toBeChecked()",
+   "confidence": "verbatim"
+  }
+ ]
 }

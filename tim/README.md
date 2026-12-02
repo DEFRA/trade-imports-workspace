@@ -616,6 +616,8 @@ tim npm context prebake --run-id EUDPA-500 --repo trade-imports-animals-frontend
 ```bash
 tim npm audit baseline --run-id EUDPA-500 --repo trade-imports-animals-admin --label before-upgrade
 tim npm audit allow --run-id EUDPA-500 --repo trade-imports-animals-frontend --ghsa GHSA-c475-qrg2-pj4r --reason "Dev only" --owner "Sam Farrington" --expiry-days 30
+tim npm audit allow --run-id EUDPA-802 --repo trade-imports-animals-frontend --ghsa GHSA-ghv9-86vm-4v8m --reason "cross-spawn ReDoS; fix inside the npm cooldown" --owner "Sam Farrington" --until-installable
+tim npm audit remove --run-id EUDPA-802 --repo trade-imports-animals-frontend --ghsa GHSA-ghv9-86vm-4v8m
 tim npm audit forget --run-id EUDPA-500 --repo trade-imports-animals-frontend --ghsa GHSA-c475-qrg2-pj4r
 tim npm audit gate --run-id EUDPA-500 --repo trade-imports-animals-frontend --package lodash --target 4.17.21
 tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
@@ -631,6 +633,26 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
   records it in `allowlist.<repo>.json`. An expiry is a UTC day; three
   months on from the 31st is the last day of that month, as BSD `date
 -v+3m` gives. A refusal exits 1, a usage error or no audit 2.
+- `allow --until-installable` is for an advisory whose fix is published
+  but still inside the npm cooldown (`defaults.cooldownDays` in
+  `config/dependency-sets.json`), so the repo cannot install it yet. It
+  takes the place of `--expiry-days` and `--blocked-by`. It reads publish
+  times from the npm registry (`npm_config_registry` when set, else the
+  public registry). For each vulnerable version the lockfile installs, the
+  fix is the earliest published stable release outside every vulnerable
+  range, in the fixed version's major and no lower than it. The entry
+  expires 3 days after the last of those fixes clears the cooldown,
+  rounded up to a whole UTC day, and its notes name the cooldown and when
+  the fix installs, after `Fix blocked upstream:`. It refuses a fix that
+  has cleared the cooldown (bump the package instead), an advisory with
+  no fixed release above every vulnerable version the lockfile installs,
+  an existing entry it would extend, and an expiry more than 3 months
+  away.
+- `remove` takes entries out of `audit-ci.jsonc` once you have taken the
+  fix, and drops them from `allowlist.<repo>.json`. It refuses (exit 1)
+  while the repo's `npm audit` still reports any of them. A GHSA with no
+  entry is listed under `not_allowlisted`, not refused. When none of them
+  has an entry, `audit-ci.jsonc` is left as it is.
 - `forget` drops entries from `allowlist.<repo>.json` and tells you on
   stderr.
 - `gate` prints `{status, reason, allowlisted}` and exits 0 green, 1 red,
@@ -1054,6 +1076,9 @@ tim backlog split shared/my-programme --theme origin-pages --json          # a d
 tim backlog split shared/my-programme --theme origin-pages --write --json  # its rows leave backlog.json, which keeps a splitOff pointer
 tim backlog move shared/my-programme inc-009 --before inc-004 --write --json   # reorder: the build takes the first buildable row in file order
 tim backlog add shared/my-programme --from inc-012.json --after inc-004 --write --json   # add a row; refused if it puts the backlog out of shape
+tim backlog merge shared/my-programme inc-004 --absorb inc-009,inc-012 --title "<new title>" --note "<why>" --write --json   # combine rows still to build: the host carries every criterion, the others become merged-into, and every wait on them, in any backlog of the programme, moves to the host
+tim backlog unmerge shared/my-programme inc-009 --title "<host's title>" --note "<why>" --write --json   # take a merged-into row back out of its host, so it builds on its own with its own criteria
+tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
 tim backlog notes shared/my-programme inc-004 --json                            # list a row's notes, numbered from 1
 tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --write --json
 ```

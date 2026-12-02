@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 7 read, in full and at the tests repo's main (c433e6b), the 9 specs under tests/animals/e2e/features/address-book: addresses-add-handshake (363 lines; three tests looped over the five party pickers, eight single tests and a compose-only country-list test looped over three pickers), addresses-picker (298 lines; six picker tests and a four-test country search block), addresses-edit (158 lines, 5 tests), addresses-copied (201 lines, 4 tests), addresses-same-as (152 lines, 3 tests), addresses-read-only (89 lines; four tests looped over the five pickers and a 404 test looped over two retired paths), addresses-submit-freeze (107 lines, 2 tests), address-book-navigation (161 lines, 6 tests) and transporter-added-via-address-book (66 lines, 2 tests). It also read every support file the partition named: page-objects/animals/{addresses-page, party-picker-page, party-edit-page, permanent-address-page, transporter-page, transporter-add-page}.ts, page-objects/shared/{party-edit-form, address-picker-results, base-page}.ts, page-objects/ins/address-book/{add-page, form-page, shared-form-fields, address-type-page, url-with-return, list-page}.ts, domain/shared/constants/{address-types, journey-party-names, test-record-names}.ts, domain/ins/constants/{address-book-journey, address-book-types, address-form, trader-address, address-details}.ts, flows/shared/address-book-seed.ts, flows/animals/journey.ts, fixtures/ui.ts, utils/{address-book-cleanup, roles-options-assertions}.ts and bin/reset-e2e-address-book.ts; and, for verbatim copy, domain/animals/constants/consignment-addresses-page.ts, domain/ins/constants/transporter-types.ts and the picker and edit page slugs in page-objects/animals/index.ts. The earlier extract's contact-address page and branch-address role are gone from the repo since it was written (the contact address page object, its hand-off tests and the BRANCH_ADDRESS role were removed, and the consignment/contact/select path is now proven to 404), so the claims that described them are not kept. Covered: the add hand-off from each of the five party pickers to the INS frontend's /address-book/add and back (Save and select, Save and return to address page, Cancel and return to hub, Back, the banner's lifetime, the page's title, heading, caption, strip, sections, labels and autocomplete, the country select, the Consignee picker's roles question, and validation); the Consignment addresses page's party sections and their Add, Change, Edit details and Same as controls; each picker's role filter, page size of eight, results sentence, Selected address restatement, row layout, View link, search by name, by part of an address and by a country's name, and its no-matches message; the edit form; copied-not-linked, soft delete and invalid-copy behaviour on drafts; submit-freeze and amendment; cross-service navigation and Back with a return; a transporter created in the address book reaching the journey; the support code's cleanup and reset rules; and gaps where the constants or page objects name things no test in the slice asserts.",
+  "structure": "Part 7 read the 9 specs under tests/animals/e2e/features/address-book in full (addresses-add-handshake 362 lines, addresses-picker 297, addresses-edit 157, addresses-copied 200, addresses-same-as 151, addresses-read-only 88, addresses-submit-freeze 106, address-book-navigation 160, transporter-added-via-address-book 65), with the page objects, constants, flows, fixtures and utils its read list names as context. Against the 27 November extract at c433e6b, git shows no change to any of the 9 specs or to the support files in read except page-objects/shared/base-page.ts, which gained a stale-action banner and a banner list used by other parts; so every earlier claim in this slice still says the same thing and keeps its id. Covered: the add hand-off to the INS address book from each of the five party pickers (Save and select, Save and return to address page, Cancel and return to hub, Back, the added banner, page title, heading, caption, Draft tag, reference, sections, labels, autocomplete, the country list and its default per role, the consignee roles question, required-field and blank-name errors); the party pickers (role filter, results heading and count, search by name, part of an address and country, no matches, the selected-address restatement, eight a page with pagination, row layout, the View link, saving with nothing ticked); copied-not-linked addresses (edits and deletes in the book leave the copy, the review read-back, a broken copy blocking continue and submit until corrected); same-as shortcuts; editing a copy on the notification only; read-only rules (no add control in stub mode, the add button outside it, role descriptions, the 404 for the journey's own create-address and consignment contact pages); submit freeze through amend and cancel amend; cross-service navigation with return URLs; and a transporter created in the address book reaching the journey's transporter list. Gaps recorded: no Remove action, the incomplete-card wording, roles questions for the other pickers, the country-required message, the add-a-transporter pages and the hand-off's return URL are not asserted in this slice.",
   "claims": [
     {
       "id": "repo-tests-p7-001",
@@ -1076,6 +1076,31 @@
       "quote": "Creates a missing record, rewrites one that differs and soft-deletes any extra with the name.",
       "confidence": "verbatim",
       "note": "mechanism: keeps the shared organisation's seeded address book records in step with the fixtures."
+    },
+    {
+      "id": "repo-tests-p7-151",
+      "statement": "A party picker opened before any search already shows the \"Select an address\" results heading with a results sentence of the form \"Showing <shown> out of <found> results\".",
+      "kind": "behaviour",
+      "ref": "tests/animals/e2e/features/address-book/addresses-picker.spec.ts:105-106; page-objects/shared/address-picker-results.ts:13",
+      "quote": "await expect(animalsPages.consignorSelection.resultsHeading).toBeVisible();\n    await expect(animalsPages.consignorSelection.resultsSummary).toHaveText(RESULTS_COUNT);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p7-152",
+      "statement": "A party picker's search is a text box labelled \"Search\" with a button named \"Search\".",
+      "kind": "copy",
+      "ref": "page-objects/shared/address-picker-results.ts:82-92",
+      "quote": "return page.getByLabel('Search', { exact: true });",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p7-153",
+      "statement": "The addresses picker tests (role filter, search, chosen address, paging, row layout and saving with nothing ticked) are tagged as duplicated in the frontend's own tests.",
+      "kind": "constraint",
+      "ref": "tests/animals/e2e/features/address-book/addresses-picker.spec.ts:14",
+      "quote": "test.describe('Addresses picker', { tag: ['@duplicated-in-frontend', '@address-book'] }, () => {",
+      "confidence": "verbatim",
+      "note": "The country search describe block carries only the @address-book tag."
     }
   ]
 }

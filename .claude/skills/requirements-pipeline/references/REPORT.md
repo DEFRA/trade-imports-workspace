@@ -33,7 +33,7 @@ About five bullet lines. Each one is a fact the reader acts on:
   challenge: say how many were challenged and how many precedence, a ruling or a blocker settled
 - any step that must happen before building
 - anything that waits on someone outside the build loop
-- any theme split off early that has work to pick up, naming its branch
+- any open theme split off early that has work to pick up, naming its branch (never a closed one)
 
 ### 2. `## Before you build: step 0`
 
@@ -112,13 +112,15 @@ One line first: each theme builds on its own branch and machine, and no two touc
 
 Ready and Blocked are the theme's row ids by status. Touches lists its code areas as written. Lands after lists the themes in its `dependsOn`, or "nothing: can start now". Never number waves. List any row in no theme under the table.
 
-A theme split off early (the backlog's `splitOff`) is in the table too. Its Ready cell says "split off to `<branch>`", because its rows live only in its own backlog.
+A theme split off early (the backlog's `splitOff`) is in the table too. Its Ready cell says "split off to `<branch>`", because its rows live only in its own backlog, or "merged from `<branch>`, closed" once its pointer has `closed`.
 
 Then **Cross-theme dependencies:** a bullet each for every row that depends on a row in another theme, or in no theme: the two ids, the two themes, and why the order is real. A row's `externalDependsOn` on a split-off theme's workarea counts. Say "None" when there are none.
 
 ### 10. `## For the split branches`
 
-Only when a theme split off early has something to pick up. The workflow passes the list in. Leave the section out otherwise.
+Only when an open theme split off early has something to pick up. The workflow passes the list in. Leave the section out otherwise.
+
+A closed theme (its pointer has `closed`: its branch has merged) is never in this section. It takes no new work. A new or changed requirement in its code, and every requirement it released (the pointer's `released` in the coverage result), has a row in the main backlog and is reported with the rest of the main backlog's work.
 
 A split-off theme's rows live only in its own backlog, on its own branch, so a re-distil never rewrites them. This section is how a later ruling reaches them. One line first: the people building each branch add or change rows in that branch's own backlog, citing the requirement ids below.
 

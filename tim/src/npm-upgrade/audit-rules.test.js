@@ -6,11 +6,14 @@ import {
   compareAsJq,
   isGhsaId,
   jqText,
+  lastInstallableFixOf,
   thresholdOf,
   utcDayAfterDays,
   utcDayAfterMonths,
+  utcDayRoundedUpOf,
   withAllowlistEntry,
-  withAllowlistRecord
+  withAllowlistRecord,
+  withoutAllowlistEntries
 } from './audit-rules.js'
 import { jqCases } from './__fixtures__/npm-audit-jq-cases.js'
 import { readAuditGolden } from './__fixtures__/npm-audit-workspace.js'
@@ -151,5 +154,93 @@ describe('#jqText', () => {
     expect(jqText({ notes: 'a\u007fb→' })).toBe(
       '{\n  "notes": "a\\u007fb→"\n}\n'
     )
+  })
+})
+
+describe('#utcDayRoundedUpOf', () => {
+  test('Should give the next UTC day for a time after midnight', () => {
+    expect(utcDayRoundedUpOf(new Date('2026-12-08T18:48:00Z'))).toBe(
+      '2026-12-09'
+    )
+  })
+
+  test('Should give its own day for midnight UTC', () => {
+    expect(utcDayRoundedUpOf(new Date('2026-12-08T00:00:00Z'))).toBe(
+      '2026-12-08'
+    )
+  })
+})
+
+describe('#lastInstallableFixOf', () => {
+  const ranges = ['>=7.0.0 <7.5.10', '>=8.0.0 <8.17.1']
+  const fixes = [
+    { installed: '7.5.9', fixed: '7.5.10' },
+    { installed: '8.16.0', fixed: '8.17.1' }
+  ]
+
+  test('Should give the fix that clears the cooldown last, timed from the earliest release in its major', () => {
+    const release = lastInstallableFixOf({
+      fixes,
+      ranges,
+      publishTimes: {
+        '7.5.10': '2026-11-28T18:48:00.000Z',
+        '7.6.0-beta.0': '2026-11-26T09:00:00.000Z',
+        '8.17.1': '2026-11-29T09:00:00.000Z',
+        '8.18.0': '2026-11-20T09:00:00.000Z'
+      },
+      cooldownDays: 7
+    })
+
+    expect(release).toEqual({
+      version: '7.5.10',
+      publishedAt: new Date('2026-11-28T18:48:00.000Z'),
+      installableAt: new Date('2026-12-05T18:48:00.000Z')
+    })
+  })
+
+  test('Should pass over a vulnerable release above the fix in its major', () => {
+    const release = lastInstallableFixOf({
+      fixes: [{ installed: '7.5.9', fixed: '7.5.10' }],
+      ranges: ['>=7.0.0 <7.5.10', '>=7.6.0 <7.6.1'],
+      publishTimes: {
+        '7.5.10': '2026-11-28T18:48:00.000Z',
+        '7.6.0': '2026-11-01T09:00:00.000Z',
+        '7.6.1': '2026-11-27T09:00:00.000Z'
+      },
+      cooldownDays: 7
+    })
+
+    expect(release).toEqual({
+      version: '7.6.1',
+      publishedAt: new Date('2026-11-27T09:00:00.000Z'),
+      installableAt: new Date('2026-12-04T09:00:00.000Z')
+    })
+  })
+})
+
+describe('#withoutAllowlistEntries', () => {
+  test('Should drop the entries for the GHSAs given and name those it found', () => {
+    const config = {
+      high: true,
+      allowlist: [
+        { 'GHSA-aaaa-aaaa-aaaa': { active: true } },
+        'GHSA-bbbb-bbbb-bbbb',
+        { 'GHSA-cccc-cccc-cccc': { active: true } }
+      ]
+    }
+
+    const result = withoutAllowlistEntries(config, [
+      'GHSA-bbbb-bbbb-bbbb',
+      'GHSA-cccc-cccc-cccc',
+      'GHSA-dddd-dddd-dddd'
+    ])
+
+    expect(result).toEqual({
+      config: {
+        high: true,
+        allowlist: [{ 'GHSA-aaaa-aaaa-aaaa': { active: true } }]
+      },
+      removed: ['GHSA-bbbb-bbbb-bbbb', 'GHSA-cccc-cccc-cccc']
+    })
   })
 })

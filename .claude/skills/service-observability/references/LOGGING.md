@@ -25,17 +25,18 @@ after the operation,
 
 This table is the one list of the line's fields, for both languages:
 
-| Field                       | Value                                                                                                                                         | Written by                        | Example                             |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ----------------------------------- |
-| `event.category`            | Always `external-call`                                                                                                                        | Every service                     | `external-call`                     |
-| `event.action`              | `<dependency>/<operation>`                                                                                                                    | Every service                     | `mdm/get-countries`                 |
-| `event.outcome`             | `success` or `failure`                                                                                                                        | Every service                     | `success`                           |
-| `event.duration`            | Nanoseconds                                                                                                                                   | Every service                     | `2882625`                           |
-| `http.response.status_code` | The HTTP status the dependency answered with, when it answered                                                                                | Node, on every answered HTTP call | `503`                               |
-| `error.type`                | A failure with a cause only: the cause's class name (Java) or its `name` (Node)                                                               | Every service                     | `com.mongodb.MongoCommandException` |
-| `error.message`             | A failure with a cause only: the cause's message                                                                                              | Every service                     | —                                   |
-| `error.code`                | A failure only: the error's own code, else its cause's `cause.code`; never the HTTP status                                            | Node                              | `ECONNREFUSED`                      |
-| `trace.id`                  | Set by the request filter or the logger's mixin, not by this code                                                                             | Every service                     | —                                   |
+| Field                       | Value                                                                                      | Written by                        | Example                             |
+| --------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------- |
+| `event.category`            | Always `external-call`                                                                     | Every service                     | `external-call`                     |
+| `event.action`              | `<dependency>/<operation>`                                                                 | Every service                     | `mdm/get-countries`                 |
+| `event.outcome`             | `success` or `failure`                                                                     | Every service                     | `success`                           |
+| `event.duration`            | Nanoseconds                                                                                | Every service                     | `2882625`                           |
+| `http.response.status_code` | The HTTP status the dependency answered with, when it answered                             | Node, on every answered HTTP call | `503`                               |
+| `error.type`                | A failure with a cause only: the cause's class name (Java) or its `name` (Node)            | Every service                     | `com.mongodb.MongoCommandException` |
+| `error.message`             | A failure with a cause only: the cause's message                                           | Every service                     | —                                   |
+| `error.code`                | A failure only: the error's own code, else its cause's `cause.code`; never the HTTP status | Node                              | `ECONNREFUSED`                      |
+| `error.stack_trace`         | A failure with a cause only: the cause's stack trace, with its causes                      | Node                              | —                                   |
+| `trace.id`                  | Set by the request filter or the logger's mixin, not by this code                          | Every service                     | —                                   |
 
 Only use fields on CDP's allowed ECS list (the CDP logging how-to). A
 field that is not on the list is dropped.
@@ -56,13 +57,13 @@ A line written beside the external-call line, such as a refusal
 ([CDP's logging JSON schema](https://github.com/DEFRA/cdp-documentation/blob/main/how-to/logging-json-schema.md)
 allows no other top-level field):
 
-| Value                                     | Where it goes                                                                                                                       |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| The error                                 | `err` (Node) or the throwable (Java), written as `error.type`, `error.message` and `error.code`. On a refusal line `error.code` holds the refusal's code from the answer's body, such as `STALE_CONCURRENCY_TOKEN`; never the status |
-| The dependency, the operation, the status | `error.message`: a refusal's message is `<dependency> refused to <action>: <status> <status text>` (`NODE.md` → "Dependency layer") |
-| The status, on a line whose error is not the refusal | `http.response.status_code`, as on the external-call line: the `Backend refusal code could not be read` line, whose error is the body's parse error |
-| The journey id                            | `event.reference`, a string of at most 256 characters                                                                               |
-| Anything else                             | The message, as the interface id is on the external-call line                                                                       |
+| Value                                                | Where it goes                                                                                                                                                                                                                        |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The error                                            | `err` (Node) or the throwable (Java), written as `error.type`, `error.message` and `error.code`. On a refusal line `error.code` holds the refusal's code from the answer's body, such as `STALE_CONCURRENCY_TOKEN`; never the status |
+| The dependency, the operation, the status            | `error.message`: a refusal's message is `<dependency> refused to <action>: <status> <status text>` (`NODE.md` → "Dependency layer")                                                                                                  |
+| The status, on a line whose error is not the refusal | `http.response.status_code`, as on the external-call line: the `Backend refusal code could not be read` line, whose error is the body's parse error                                                                                  |
+| The journey id                                       | `event.reference`, a string of at most 256 characters                                                                                                                                                                                |
+| Anything else                                        | The message, as the interface id is on the external-call line                                                                                                                                                                        |
 
 Never give these lines `event.category`, `event.action` or
 `event.outcome`. Those make a line an external-call line, and the
@@ -71,12 +72,12 @@ Never give these lines `event.category`, `event.action` or
 Never a field of its own such as `operation`, `status`, `journeyId` or
 `url`: CDP drops it.
 
-Each failure's stack is written once, by one line:
+Which lines write each failure's stack:
 
-| Failure                                  | The line that writes `err`                                                                                                                                                                                                                                                       |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A refusal: the dependency answered not ok | The refusal line where it is raised (`send.js` in both frontends), which marks the error as logged. The error page's `Request failed` line and the save fallback line leave `err` off a marked error, through `errFieldUnlessLogged` (`src/server/common/helpers/logging/logged-error.js`) |
-| A call that threw                        | The caller that handles the error, once, as `{ err }`. The external-call line writes only `error.type`, `error.message` and `error.code`, and no `err`                                                                                                                           |
+| Failure                                   | The line that writes `err`                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A refusal: the dependency answered not ok | animals- and plants-frontend: the refusal line where it is raised (`send.js`), which marks the error as logged. The error page's `Request failed` line and the save fallback line leave `err` off a marked error, through `errFieldUnlessLogged` (`src/server/common/helpers/logging/logged-error.js`). ins-frontend has no refusal line: `requestDependency` throws the `RefusedCallError` unlogged, and the caller that handles it logs it |
+| A call that threw                         | Java: the caller that handles the error, once; the external-call line writes only `error.type` and `error.message`. Node: the external-call line, which passes `err` and so writes `error.stack_trace` with its causes (`NODE.md` → "The log line"). The caller that handles the error writes it again today                                                                                                                                 |
 
 This list covers only the lines about a call. A service's other lines
 are not yet held to CDP's schema, and many of them write fields of
@@ -185,7 +186,7 @@ reaches OpenSearch flat.
 
 | Test                                                                                                                                                                                                         | Proves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Encoder unit test (animals-backend's `EcsEventEncoderTest`): log through a real logger, then `encoder.encode(event)` and parse the JSON                                                                       | The `event.*` key-value pairs nested in an `event` object with the prefix stripped, and an integral duration a JSON integer; a throwable's ECS `error.type`, `error.message` and `error.stack_trace` still written after the `event` object; `error.*` key-value pairs written as top-level fields with no stack trace, and `event.*` pairs not flattened beside them; a line with no `event.*` or `error.*` key-value pairs byte-for-byte the ECS encoder's; strings escaped; a null value as JSON `null`; a non-finite `Double` or `Float` as a string |
+| Encoder unit test (animals-backend's `EcsEventEncoderTest`): log through a real logger, then `encoder.encode(event)` and parse the JSON                                                                      | The `event.*` key-value pairs nested in an `event` object with the prefix stripped, and an integral duration a JSON integer; a throwable's ECS `error.type`, `error.message` and `error.stack_trace` still written after the `event` object; `error.*` key-value pairs written as top-level fields with no stack trace, and `event.*` pairs not flattened beside them; a line with no `event.*` or `error.*` key-value pairs byte-for-byte the ECS encoder's; strings escaped; a null value as JSON `null`; a non-finite `Double` or `Float` as a string |
 | Unit test with a capturing log appender, a successful call (address-book's `ExternalCallRecorderTest`)                                                                                                       | One INFO line per call, with the four `event.*` key-value pairs, the duration a `Long`, and no throwable                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Unit test with a capturing log appender, a failed call (address-book's `ExternalCallRecorderTest`)                                                                                                           | One WARN line per call, with `event.outcome` `failure`, `error.type` and `error.message` from the cause, and no throwable                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Integration test (address-book's `ExternalCallRecorderIT`) capturing stdout with `testsupport/CapturedConsole` around a real request or command, then parsing the console line with the given `event.action` | A successful insert, sent with `x-cdp-request-id`, writes a line with `trace.id` and the nested `event` object with an integral duration. A failed find writes a line with `event.outcome` `failure`, `error.type` and `error.message`, and no `error.stack_trace`                                                                                                                                                                                                                                                                                       |
@@ -204,6 +205,20 @@ reads an event's key-value pairs.
 CDP sends `x-cdp-request-id` on each request. A service copies it into
 `trace.id` on every log line, and must send it on to the services it
 calls.
+
+A queue listener needs the same, because the request filter runs only
+on HTTP threads. Without it, every dependency call line written while a
+message is handled has no `trace.id`, and on a service that mostly
+reads a queue that is most of its call lines. Put the trace id into the
+MDC at the start of the listener method and put back what was there
+before in a `finally` (ins-backend's `TraceContext.runWithTraceId`).
+Take it from a message attribute the producer sets to its own
+`trace.id` (ins-backend reads `correlationId`, which animals-backend
+sets), so one search finds both services' lines. When the message has
+none, use its SQS message id. Prove it with an integration test that
+sends a message with the attribute and one without, captures stdout
+with `CapturedConsole`, and finds the database call line carrying each
+trace id (ins-backend's `ExternalCallRecorderIT`).
 
 `[UNPROVEN]` The check, in dev OpenSearch: find a request in a calling
 service, filter on its `trace.id` alone, and confirm lines from both

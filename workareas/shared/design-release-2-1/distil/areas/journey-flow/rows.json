@@ -2,114 +2,273 @@
   "area": "journey-flow",
   "rows": [
     {
-      "title": "Each animals set opens only its own notifications, and asks the answers the data specification gives it",
-      "detail": "Germinal products and live animals are sibling sets in the animals frontend, and a notification belongs to the set that created it. Each set's entry guard reads the category stored on the notification and refuses a notification of the other category, so a trader can never view or change a germinal products notification through a live animals page, or the other way round. A notification stored before categories existed counts as live animals. Which answers each set asks comes from the notification data specification: an answer is asked in both sets unless the specification marks it for one, and where both ask it with different permitted values, each set offers its own list.",
+      "title": "A saved page returns to the overview or the review it was opened from",
+      "detail": "Today 'Save and continue' always walks on to the next page in journey order, whatever the page was opened from. A trader who opens one task from the overview, or one answer from the review, is then carried through pages they did not ask for. Once this lands, a page opened from its overview task returns to the overview, in live animals and in high-risk plants, and a page opened from a Change link on the review returns to the review, in live animals. The review context survives the page's own add, remove and upload round trips. A trader who finishes the addresses last, with every other task complete, lands on the overview. The service tells these contexts apart by its own record of where the trader came from, never by new query markers.",
       "acceptanceCriteria": [
-        "Opening a germinal products notification through a live animals page shows the page not found page and changes nothing on the notification. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-023, -p1-031; repo:frontend repo-frontend-p1-094)",
-        "Opening a live animals notification through a germinal products page shows the page not found page and changes nothing on the notification. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-023, -p1-031)",
-        "A notification whose record holds no category opens, saves and submits in the live animals set, and opening it through a germinal products page shows the page not found page. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-029, -p1-030, -p1-031; repo:frontend repo-frontend-p1-097)",
-        "Where the notification data specification marks an answer as applying to the animals journey alone, the germinal products page copied from that live animals page does not ask it; every other answer it asks is the one its live animals twin asks. (confluence:6497338582 confluence-6497338582-p1-003, -p1-004; repo:frontend repo-frontend-p1-007)",
-        "Where both sets ask an answer whose permitted values differ between them, each set's page offers that set's own list of values. (confluence:6497338582 confluence-6497338582-p1-005)"
+        "In live animals, a question page opened from its task on the overview goes back to the 'Overview' page when 'Save and continue' is pressed and the answers are accepted (prototype:dr2-1-source app/routes.js:1810-1824; ruling:sam-2026-10-09 claim 39; trace:e2e animals-e2e-journeys-promo-b0425 POST /origin)",
+        "In live animals, a question page reached by walking on from the page before it in the journey goes to the next page that applies when 'Save and continue' is pressed (repo:frontend src/server/app/flow/navigation.js:51-71; trace:e2e animals-e2e-journeys-promo-b0425 POST /origin)",
+        "In high-risk plants, a question page opened from its task on the overview goes back to the overview when 'Save and continue' is pressed and the answers are accepted (ruling:sam-2026-10-09-pm claim 49; prototype:dr2-1-source app/routes.js:1810-1824)",
+        "In live animals, a question page opened from a 'Change' link on 'Review your notification' goes back to 'Review your notification' when 'Save and continue' is pressed and the answers are accepted (prototype:dr2-1-source app/routes.js:1810-1824; repo:tests tests/animals/e2e/features/change-from-cya.spec.ts:20-22)",
+        "On 'Upload documents' opened from a 'Change' link on 'Review your notification', after a refused save, a 'Save and add another' and a 'Remove', the Back link still goes to 'Review your notification' and 'Save and continue' then goes to 'Review your notification' (repo:tests tests/animals/e2e/features/change-from-cya.spec.ts:116-147; prototype:dr2-1-source app/routes.js:1810-1824)",
+        "On a question page opened from a 'Change' link on 'Review your notification', 'Save and return to overview' goes to the 'Overview' page (prototype:dr2-1-source app/routes.js:1810-1824)",
+        "In live animals, when every task on the overview is complete, 'Save and continue' on 'Consignment addresses' reached in the opening run goes to the 'Overview' page (prototype:dr2-1-source app/routes.js:1767-1769)",
+        "In live animals, when any task on the overview is still incomplete, 'Save and continue' on 'Consignment addresses' reached in the opening run goes to the next page that applies, or to 'Review your notification' when none does (repo:frontend src/server/app/flow/navigation.js:51-71; repo:tests flows/animals/journey.ts:307-311)"
       ],
-      "requirements": ["req-1901", "req-2210"],
+      "requirements": ["req-1615", "req-1639", "req-1612"],
       "sources": [
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-023, -p1-029, -p1-030, -p1-031" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p1-007, -p1-094, -p1-097" },
-        { "source": "confluence:6497338582", "ref": "confluence-6497338582-p1-003, -p1-004, -p1-005" }
+        { "source": "prototype:dr2-1-source", "ref": "app/routes.js:1767-1769, 1810-1824" },
+        { "source": "ruling:sam-2026-10-09", "ref": "claims 39 (no from=hub marker; overview-opened pages return to the overview)" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "claim 49 (plants gets the return to the overview)" },
+        { "source": "ruling:sam-2026-10-07", "ref": "the prototype wins by default on look and feel" },
+        { "source": "repo:frontend", "ref": "src/server/app/flow/navigation.js:51-71" },
+        { "source": "repo:tests", "ref": "tests/animals/e2e/features/change-from-cya.spec.ts; flows/animals/journey.ts:307-311" },
+        { "source": "trace:e2e", "ref": "animals-e2e-journeys-promo-b0425 POST /origin" },
+        { "source": "trace:animals-fit", "ref": "journey-smoke captures of the overview and review contexts" }
       ],
-      "repos": ["backend", "frontend", "tests"],
+      "repos": ["frontend", "plantsfrontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Check where each saved page lands from the overview, from the review and in the opening run: every later page that copies a save destination follows this rule.",
+      "openQuestions": [],
+      "notes": [
+        "Combines three slices on the same save-destination code in both frontends: return to the overview (req-1615), return to the review (req-1639) and the addresses page landing on the overview when everything is complete (req-1612). Building them apart would repeat the same navigation set-up and the same tests-repo journey walks three times.",
+        "c-276: the service tells the contexts apart by its own trail (the 'from' trail it already writes, with its overview and review places), never by the prototype's from=hub, from=review or from=template-review markers. c-275: the buttons keep the service's own form fields. c-452 sets aside the tests repo's change-from-cya walk-on assertions (repo-tests-p4-116, p4-118): those specs are rewritten to the return-to-review end state.",
+        "The return to the review is built for live animals only. The 9 October afternoon ruling gives plants only the return to the overview and the lenient save from this journey work; plants' review return is left as it is.",
+        "The closed journey-foundation theme's done rows inc-001 and inc-002 built earlier versions of req-1612 and req-1615, but main's save destination (shared kit nextTarget and flow navigation) still walks on from an overview-opened page, so the requirements are built again here. The builder confirms against main first.",
+        "The template-review context belongs to the type-question-and-templates split theme, which keeps its own precedence over the overview."
+      ],
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/controller.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/trail.test.js",
+        "tests:tests/animals/e2e/features/change-from-cya.spec.ts",
+        "tests:tests/animals/e2e/features/task-page-exits.spec.ts",
+        "tests:tests/plants/e2e/features/save-and-continue.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/shared/kit.js",
+        "frontend:src/server/app/shared/trail.js",
+        "frontend:src/server/app/flow/navigation.js",
+        "plantsfrontend:src/server/app/shared/kit.js",
+        "plantsfrontend:src/server/app/shared/trail.js",
+        "tests:flows/animals",
+        "tests:flows/plants",
+        "tests:page-objects/shared/journey-checks.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Plants' opening run ends on check your answers even when incomplete, and its overview heads the task list visibly",
+      "detail": "Plants' check your answers is shut until the notification is ready, so its opening run cannot end on the review the way live animals' now does. Once this lands, 'Save and continue' on plants' last opening page goes to 'Check your answers' even when answers are missing. That page shows an unfinished notification and says what is outstanding. Only the declaration and the confirmation wait for a complete notification. Plants keeps its own step order, and its decisions ledger records the change. The plants overview heads its task list with the visible heading 'Notification task list'.",
+      "acceptanceCriteria": [
+        "In high-risk plants, 'Save and continue' on 'Contact address for consignment' in the opening run goes to 'Check your answers' when the notification is still incomplete (ruling:sam-2026-10-09-pm claim 45; repo:plantsfrontend flow/navigation.test.js:135-142)",
+        "'Check your answers' opens on an incomplete plants notification, shows the answers given so far and marks each required answer that is still missing (ruling:sam-2026-10-09-pm claim 45)",
+        "'Continue' on 'Check your answers' for an incomplete plants notification shows 'Check your answers' again with an error summary naming each answer still outstanding (ruling:sam-2026-10-09-pm claim 45; repo:plantsfrontend flow/navigation.test.js:160-164)",
+        "The plants declaration opens only for a complete notification: asking for it on an incomplete notification shows 'Check your answers' with what is outstanding (ruling:sam-2026-10-09-pm claim 45; repo:plantsfrontend flow/flow.js:43-47)",
+        "'Continue' on 'Check your answers' for a complete plants notification goes to the declaration, and submitting it goes to the confirmation page (repo:plantsfrontend flow/flow.js:43-47)",
+        "Plants' opening run asks its pages in this order: commodity type, commodities, commodity details, origin, arrival status, arrival details, place of destination, consignor, identification numbers, 'Contact address for consignment' (repo:plantsfrontend flow/flow.js; ruling:sam-2026-10-09-pm claim 45)",
+        "The plants decisions ledger holds a current entry recording that the opening run ends on 'Check your answers' even when the notification is incomplete, naming the 9 October afternoon decision and who made it, and the entry it supersedes reads superseded (ruling:sam-2026-10-09-pm claims 45 and 47; repo:plantsfrontend src/server/app/sets/high-risk-plants/spec/decisions.json)",
+        "The plants overview shows the visible second-level heading 'Notification task list' above its task list, naming the region that holds it (ruling:sam-2026-11-19 item 1; repo:tests tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts:26)"
+      ],
+      "requirements": ["req-1988", "req-2524"],
+      "sources": [
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "claims 45, 47 (inc-001 reaches plants)" },
+        { "source": "ruling:sam-2026-11-19", "ref": "item 1 (plants task list heading shown visibly, 'task list' as two words)" },
+        { "source": "repo:plantsfrontend", "ref": "src/server/app/sets/high-risk-plants/journeys/linear/flow/flow.js:43-47; flow/navigation.test.js:135-142, 160-164; spec/decisions.json" },
+        { "source": "repo:tests", "ref": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts:26; page-objects/shared/base-page.ts:30, 273-275" }
+      ],
+      "repos": ["plantsfrontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
-      "openQuestions": [],
-      "notes": "Two slices: the cross-set guard (req-1901) and the rule deciding which answers each set asks (req-2210). Both are this area's share of existing row inc-176, the germinal set's skeleton, which already holds them; the combiner keeps inc-176's id, theme germinal-products, repos, gate, dependsOn and externalDependsOn, and merges these criteria with the other areas' there, stating each once. The guard reads the category the backend stores and returns on the read, which the notification-record area's requirements in inc-176 build, so the guard is not observable apart from them. The cross-set check is built at the set mount, in the germinal set and the router the germinal-products theme already owns, so the live-animals flow folder the split-off journey-foundation theme owns is not edited; if the plan finds the live-animals entry guard itself must change, that change belongs on the journey-foundation branch and this row consumes it. Re-distil against the 26 November prototype: neither requirement changed in substance.",
+      "openQuestions": [
+        "What does asking for the plants declaration on an incomplete notification show? Default: 'Check your answers' with what is outstanding, the page the opening run now ends on."
+      ],
+      "notes": [
+        "Combines the plants opening-run end (req-1988) with the plants task list heading (req-2524): both are plants-only changes to the overview and review pages of one set, built on one plants ladder.",
+        "c-312 sets aside the readiness gate on plants' review section (repo-plantsfrontend-p2-080); the review page stays the journey's fallback (repo-plantsfrontend-p2-091).",
+        "req-2524 looks met on main already: plants' hub template renders an h2 'Notification task list' (features/hub/template.njk:9, copy/copy.en.js:3). The builder confirms, and adds a tests-repo check for the plants heading if none exists. If nothing is left to build, the requirement should be re-adopted as exists.",
+        "The ledger entry is added the ledger's own way (a new numbered entry superseding the old one); it overlaps the recorded-decisions-plants theme's ledger rows (inc-277), which the combiner may want to order after this row.",
+        "The closed journey-foundation theme's done inc-001 named req-1988, but main's plants flow still gates the review section on readiness, so it is built again here."
+      ],
       "touches": [
-        "frontend:src/server/app/sets/germinal-products",
-        "frontend:src/server/app/routes-germinal-products.js",
-        "frontend:src/server/app/routes.js",
-        "frontend:src/server/router.js",
-        "tests:tests/animals/e2e/germinal-products"
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/check-answers",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/declaration",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/hub",
+        "tests:tests/plants/e2e/features/review.spec.ts",
+        "tests:tests/plants/e2e/features/journey.spec.ts",
+        "tests:page-objects/plants/notification-view-page.ts",
+        "tests:page-objects/plants/overview-page.ts"
       ],
       "shared": [
-        "frontend:src/server/app/sets/live-animals/journeys/linear/flow",
-        "frontend:src/server/app/shared"
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/flow",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/spec/decisions.json",
+        "tests:flows/plants"
       ],
-      "existingRow": "inc-176"
+      "existingRow": null
     },
     {
-      "title": "The germinal journey follows the live animals journey without the additional details, county parish holding and permanent address steps",
-      "detail": "The germinal products set, mounted at /germinal-products, keeps the live animals set's step order, opening run, return rules, journey buttons and status strip, because its pages are copies of the live animals pages. Three steps never apply to germinal products: additional details, the county parish holding number and the permanent address. So the opening run goes from identification straight to arrival details, the consignment addresses page has only the party rows, and the overview has no additional details task. What the consignment is certified for has only one possible answer, so the draft is created holding it and nothing asks it.",
+      "title": "While amending, the party pickers, the CPH number page and the permanent address page end with 'Save and return' and 'Save and continue'",
+      "detail": "Pages reached from another page, rather than from an overview task, end with their primary button alone. While a notification is being amended the trader also needs a way straight back to the review. Once this lands, during an amendment those pages show a primary 'Save and return' button that saves and goes to the review, and a secondary 'Save and continue' button. They still carry no overview return control. Outside an amendment they are unchanged.",
       "acceptanceCriteria": [
-        "A germinal products notification's journey pages are reached at /germinal-products/notifications/<reference>/<slug>, under the same slugs the live animals set uses. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-007, -p1-009, -p1-010; repo:frontend repo-frontend-p1-007)",
-        "Opening the additional details, CPH number or permanent address page of a germinal products notification shows the page not found page. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-016, -p1-017, -p1-018; prototype:dr2-1-source prototype-dr2-1-source-p1-056)",
-        "A germinal products notification's overview shows the same tasks, in the same sections and the same order, as a live animals notification's overview, except that it holds no 'Additional details' task. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-016; prototype:dr2-1-specs prototype-dr2-1-specs-p10-143)",
-        "A germinal products notification's 'Consignment addresses' page shows the consignment party rows alone, with no CPH number row and no permanent address row. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-017, -p1-018; prototype:dr2-1-specs prototype-dr2-1-specs-p10-144)",
-        "When identification applies to a germinal products notification, the page after it in the opening run is arrival details. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-016, -p1-017, -p1-018; prototype:dr2-1-source prototype-dr2-1-source-p1-123; prototype:dr2-1-specs prototype-dr2-1-specs-p10-145)",
-        "Every germinal products journey page shows the status strip with the notification's status and a reference of the form GBN-AG-<two-digit year>-<six characters>. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-027, -p1-086)",
-        "Every germinal products journey page ends with the same journey buttons, in the same order and with the same labels, as the live animals page it is copied from. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-011, -p1-014; prototype:dr2-1-specs prototype-dr2-1-specs-p10-146)",
-        "A germinal products draft is created holding 'Germinal products' as what the consignment is certified for, no germinal page asks it, and the germinal review shows 'Certified for' reading 'Germinal products' with no Change link. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-019, -p1-020; prototype:dr2-1-specs prototype-dr2-1-specs-p10-147)",
-        "The high-risk plants frontend has no germinal set and no germinal page: its journey and its pages are unchanged. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-056)"
+        "While a notification is being amended, the CPH number page ends with exactly two buttons: a primary 'Save and return' button followed by a secondary 'Save and continue' button (prototype:dr2-1-source app/views/partials/design-release-2.1/journey-form-actions.html:7-10, 51-63; document:dr1-parity-notes lines 152-154)",
+        "While a notification is being amended, each party picker opened from 'Consignment addresses' ends with exactly two buttons: a primary 'Save and return' button followed by a secondary 'Save and continue' button (prototype:dr2-1-source app/views/partials/design-release-2.1/journey-form-actions.html:7-10, 51-63; document:dr1-parity-notes lines 154-155)",
+        "While a notification is being amended, the permanent address page ends with exactly two buttons: a primary 'Save and return' button followed by a secondary 'Save and continue' button (prototype:dr2-1-source app/views/partials/design-release-2.1/journey-form-actions.html:7-10, 51-63)",
+        "'Save and return' on any of these pages saves the answer and goes to 'Review before re-submitting' (prototype:dr2-1-source app/views/partials/design-release-2.1/journey-form-actions.html:51-63)",
+        "'Save and continue' on any of these pages during an amendment saves the answer and goes where the page's primary button goes when the notification is a draft (prototype:dr2-1-source app/views/partials/design-release-2.1/journey-form-actions.html:95-103; trace:animals-fit journey-smoke.fit-live-ani-1ca52 call@145, call@177)",
+        "A refused save on any of these pages during an amendment shows the page again with its errors and the same two buttons (prototype:dr2-1-source app/views/partials/design-release-2.1/journey-form-actions.html:7-10)"
       ],
-      "requirements": ["req-1898"],
+      "requirements": ["req-1624"],
       "sources": [
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-006 to -p1-011, -p1-013, -p1-014, -p1-016 to -p1-020, -p1-027, -p1-086" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p2-056" },
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p1-056, -p1-123" },
-        { "source": "prototype:dr2-1-specs", "ref": "prototype-dr2-1-specs-p10-134, -p10-143 to -p10-147" },
-        { "source": "repo:frontend", "ref": "repo-frontend-p1-007" }
+        { "source": "prototype:dr2-1-source", "ref": "app/views/partials/design-release-2.1/journey-form-actions.html:7-10, 51-63, 95-103" },
+        { "source": "document:dr1-parity-notes", "ref": "inc-161 design decision, lines 152-155" },
+        { "source": "ruling:sam-2026-10-09", "ref": "claim on the amend controls keeping the service's own fields" },
+        { "source": "trace:animals-fit", "ref": "journey-smoke.fit-live-ani-1ca52 call@145-169 (party pickers), call@177 (CPH number)" },
+        { "source": "repo:plantsfrontend", "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/amend-endings.test.js:25-37, 72-83" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": "One slice (req-1898), this area's share of existing row inc-182, which already holds it; the combiner keeps inc-182's id, theme germinal-products, repos, dependsOn and externalDependsOn and merges these criteria with the other areas' there, stating each once. c-274 (ruled by precedence): every set keeps the real path shape under its own base path, so no criterion states the prototype's flat paths. The opening-run criterion states only the step the set leaves out; where each other button goes is the live animals flow the copies are taken from, so no other criterion names a button destination. The germinal set's copies of the overview, check answers, declaration and confirmation come from the rows inc-182 already depends on. The certified-for value is set in the germinal set's own start, not in the shared stub create lifecycle the split-off manage-notifications theme owns. Re-distil against the 26 November prototype: the statement did not change in substance.",
+      "notes": [
+        "Stands alone: a different code area (the three non-task-row page families' save controls) with no set-up shared with the save-destination row, though both read the shared save-actions macro.",
+        "c-208 and c-210: DR1 rule (b) keeps the overview return control off these pages in every state; the amend-only 'Save and return' and 'Save and continue' follow the prototype. Outside an amendment the pages keep their primary button alone. c-275: the buttons submit the service's own form fields, never the prototype's action field.",
+        "Live animals only: the CPH number and permanent address pages exist only there, and c-210 is about these animals pages. Plants' amend endings (repo-plantsfrontend-p12-088) are left as they are.",
+        "Main has no 'Save and return' copy in the animals shared save actions today, so the copy is added here in English and Welsh."
+      ],
       "touches": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/start",
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/check-answers",
-        "frontend:src/server/app/sets/germinal-products",
-        "tests:tests/animals/e2e/germinal-products",
-        "tests:page-objects/germinal-products"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/cph-number",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/permanent-address",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/amend-endings.test.js",
+        "tests:tests/animals/e2e/features/amend-endings.spec.ts"
       ],
       "shared": [
-        "frontend:src/server/app/sets/live-animals/journeys/linear/flow",
-        "frontend:src/server/app/shared"
+        "frontend:src/server/app/shared/save-actions.njk",
+        "frontend:src/server/app/shared/copy.en.js",
+        "frontend:src/server/app/shared/copy.cy.js"
       ],
-      "existingRow": "inc-182"
+      "existingRow": null
     },
     {
-      "title": "End-to-end proof: a germinal products notification for bovine semen, from create to submitted",
-      "detail": "Every whole journey the tests walk today is a live animals one. This row walks a germinal products notification for bovine semen from create to submitted in the animals test project, and checks the review shows the answers given. It proves the germinal pages the other germinal rows build, so it lands after them.",
+      "title": "Arrival details stops a save only without a means of transport, and commodity details stops one without a required number of packages",
+      "detail": "The hard stops on two live animals pages change. On arrival details, the means of transport decides whether transit countries apply, so it becomes the only answer a save cannot go without; the arrival date, port of entry, transport identification and transport document reference can be left blank to carry on. On commodity details, a line that asks for a number of packages can no longer be saved without one, alongside the number of animals. Plants' arrival details keeps its own rules.",
       "acceptanceCriteria": [
-        "A spec in the test suite's existing animals project, under tests/animals/e2e/germinal-products, walks a germinal products notification for bovine semen from create to submitted: the Netherlands as the country of origin, a total gross weight, a quantity and a number of packages, Frozen, Internal market for Breeding, donor identification entered once for the species, Port of Dover by Road with transit through Belgium, and a consignee chosen on the 'Consignment addresses' page. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062, -p1-063, -p1-110)",
-        "Before declaring, the walk checks the germinal review page shows each answer it gave. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-110)",
-        "The walk runs in the animals test project, under the project's existing browser configuration, with no new test project added. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062; repo:tests repo-tests-p8-152)"
+        "On live animals' 'Arrival details', saving with no means of transport chosen is refused with \"Select a means of transport to the port of entry\" in the error summary and against the field, on 'Save and continue' and on 'Save and return to overview' (repo:tests tests/animals/e2e/features/save-and-return-to-overview.spec.ts:49-65; prototype:dr2-1-specs COVERAGE.md:191-193)",
+        "On live animals' 'Arrival details', with a means of transport chosen and the arrival date, port of entry, transport identification and transport document reference all left blank, 'Save and continue' saves and goes to the next page that applies (prototype:dr2-1-specs COVERAGE.md:191-193; repo:frontend src/server/app/sets/live-animals/obligations/sections/arrival.js:5-15)",
+        "On live animals' 'Arrival details', with a means of transport chosen and the other answers left blank, 'Save and return to overview' saves and goes to the 'Overview' page, and reopening the page shows the chosen means of transport (prototype:dr2-1-specs COVERAGE.md:191-193; repo:frontend src/server/app/sets/live-animals/obligations/sections/transport.js:69-73)",
+        "On live animals' 'Arrival details', an arrival date that names no real day, such as 31/2/2026, is refused with \"Enter a real arrival date\" in the error summary and against the field (repo:tests tests/animals/e2e/features/save-and-return-to-overview.spec.ts:31-47; prototype:dr2-1-specs e2e/support/journey.js:10-15)",
+        "On 'Commodity details', a line that asks for a number of packages and has none is refused with \"Enter the number of packages\" against that line's number of packages and in the error summary, on 'Save and continue' and on 'Save and return to overview' (repo:tests tests/animals/e2e/features/package-count-scope.spec.ts:10-18; repo:frontend src/server/app/sets/live-animals/obligations/sections/commodities/lines.js:47-55)",
+        "On 'Commodity details' for a cattle and ostrich notification, the cattle line shows a number of packages box and the ostrich line shows none, and saving with every number of animals and the cattle line's number of packages given goes to the next page (repo:tests tests/animals/e2e/features/package-count-scope.spec.ts:10-18)"
       ],
-      "requirements": ["req-1899"],
+      "requirements": ["req-1642", "req-1643"],
       "sources": [
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-062, -p1-063, -p1-110" },
-        { "source": "repo:tests", "ref": "tests/animals/e2e/journeys (repo-tests-p8-152, repo-tests-p8-006)" }
+        { "source": "prototype:dr2-1-specs", "ref": "COVERAGE.md:191-193 (hard stops); e2e/support/journey.js:10-15" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "claim 49 (arrival details' own rules are animals only)" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/obligations/sections/arrival.js:5-15; transport.js:69-73; commodities/lines.js:4-8, 47-55" },
+        { "source": "repo:tests", "ref": "tests/animals/e2e/features/save-and-return-to-overview.spec.ts:31-95; package-count-scope.spec.ts:10-18" }
       ],
-      "repos": ["tests"],
-      "kind": "test",
+      "repos": ["frontend", "tests"],
+      "kind": "feat",
       "status": "todo",
       "gate": null,
-      "openQuestions": [],
-      "notes": "One slice (req-1899), this area's share of existing row inc-184, which already holds it; the combiner keeps inc-184's id, theme germinal-products, repos, dependsOn and open question, and merges this draft with the whole-journeys area's, stating the review check and project placement once. Tests only: every behaviour the walk exercises is built by the germinal rows it depends on, so its acceptance is observable once it lands, locally and in CI. The walk asserts no button destination. Re-distil against the 26 November prototype: the statement did not change.",
-      "touches": [
-        "tests:tests/animals/e2e/germinal-products",
-        "tests:page-objects/germinal-products"
+      "openQuestions": [
+        "What error does a missing number of packages show? Default: \"Enter the number of packages\", worded like the number of animals' \"Enter the number of animals\".",
+        "Is an arrival date that names no real day still refused, now that a blank date is not? Default: yes, refused with \"Enter a real arrival date\", since a date that is not a day cannot be kept.",
+        "Do the arrival answers that can now be left blank still have to be given before submission? Default: yes, they stay required to submit, and the review lists any that are missing."
       ],
-      "shared": [],
-      "existingRow": "inc-184"
+      "notes": [
+        "Combines the two hard-stop changes (req-1642, req-1643): both change which answers the live animals obligations treat as a hard stop on a page save, with the same obligation model, save checks and save-and-return-to-overview specs.",
+        "req-1642 names the germinal products set too. That set lives only on the open germinal-products split branch, so this row builds and proves the live animals half; the germinal half is that branch's (see the decisions in the drafter's answer).",
+        "Plants' arrival details keeps its own rules, by the 9 October afternoon ruling."
+      ],
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/obligations/sections/arrival.js",
+        "frontend:src/server/app/sets/live-animals/obligations/sections/transport.js",
+        "frontend:src/server/app/sets/live-animals/obligations/sections/commodities/lines.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/port-of-entry",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details",
+        "tests:tests/animals/e2e/features/save-and-return-to-overview.spec.ts",
+        "tests:tests/animals/e2e/features/package-count-scope.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/copy"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "The status strip labels the reference with the notification type",
+      "detail": "The strip above each journey page's heading shows the status tag and the bare reference, so a trader working across sets cannot tell at a glance which kind of notification they are in. Once this lands, the reference is prefixed with the notification type's label and a hyphen, such as 'Live animals - GBN-AG-26-7K8M2P'.",
+      "acceptanceCriteria": [
+        "On every live animals page that shows the status strip (each question page, the 'Overview' page and 'Review your notification'), the strip shows the status tag followed by the reference as 'Live animals - <reference>', for example 'Live animals - GBN-AG-26-7K8M2P' (prototype:dr2-1-source app/views/partials/design-release-2.1/notification-reference.html:1-15, notification-status.html:7; repo:tests page-objects/shared/base-page.ts:150-160)",
+        "On the first page of a new live animals notification, before anything is saved, the strip shows the 'Draft' tag and 'Live animals - <reference>' (trace:e2e animals-e2e-features-refer-1d81b call@490-496; prototype:dr2-1-specs COVERAGE.md:182-183)",
+        "While a live animals notification is being amended, the strip shows its amend tag and 'Live animals - <reference>' (prototype:dr2-1-source app/views/partials/design-release-2.1/notification-status.html:7)"
+      ],
+      "requirements": ["req-2899"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "app/views/partials/design-release-2.1/notification-reference.html:1-15; notification-status.html:7" },
+        { "source": "prototype:dr2-1-specs", "ref": "COVERAGE.md:182-183" },
+        { "source": "repo:tests", "ref": "page-objects/shared/base-page.ts:150-160; tests/animals/e2e/features/reference-strip.spec.ts" },
+        { "source": "trace:e2e", "ref": "animals-e2e-features-refer-1d81b call@490-496" }
+      ],
+      "repos": ["frontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Check the strip's wording on a question page, the overview and the review: the germinal products set takes the same rule with its own label.",
+      "openQuestions": [],
+      "notes": [
+        "Stands alone: the strip is shared chrome owned by the frontend's shared kit and layout, a different code area from the other rows.",
+        "The strip's label rule takes the set's type label, with the reference alone when no type is known. In live animals the type is always known, so the reference-alone case has no route a trader can reach there; the builder keeps it as the rule's fallback in a unit test only.",
+        "The germinal products set, on its open split branch, shows 'Germinal products - <reference>' through the same rule once it supplies its label.",
+        "Plants is out of this row: the requirement's claims are all animals-side, and plants' own type labels ('Potatoes (seed or ware)', 'Wood and cut trees') differ from the prototype's ('Potatoes (seed and ware)', 'Wood products').",
+        "The tests repo's shared base page reads the reference from the strip; it reads the reference out of the labelled text."
+      ],
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/journey-strip.test.js",
+        "tests:tests/animals/e2e/features/reference-strip.spec.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/shared/kit.js",
+        "frontend:src/server/app/shared/copy.en.js",
+        "frontend:src/server/app/shared/copy.cy.js",
+        "tests:page-objects/shared/base-page.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "A poultry-by-rail notification is walked from create to submitted",
+      "detail": "The end-to-end suite walks a poultry-by-rail notification in transit as far as the review and stops, because the chicken commodity's species page is not served. Once the commodity catalogue comes from MDM, the walk carries on through the declaration to submission, proving the whole journey.",
+      "acceptanceCriteria": [
+        "A live animals notification for Chicken 01051111 Gallus gallus, Transit with an exit port and destination country, transit countries and a CPH number, with no identifier given, is walked from create through 'Review your notification' and the declaration to the confirmation page, which shows the notification's reference (ruling:sam-2026-10-09-pm claims on the poultry-by-rail journey; repo:tests flows/animals/journey.ts:816-819, 961-964)",
+        "'Continue' on 'Review your notification' for that notification goes to the declaration (repo:tests flows/animals/journey.ts:961-964)"
+      ],
+      "requirements": ["req-1656"],
+      "sources": [
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "poultry-by-rail journey waits with the MDM commodity catalogue" },
+        { "source": "repo:tests", "ref": "flows/animals/journey.ts:816-819, 961-964; tests/animals/e2e/journeys/poultry-rail-transit.spec.ts" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/services/commodities/client.js:6-12; stub-or-reference-data.js:4-17" }
+      ],
+      "repos": ["stub", "tests"],
+      "kind": "test",
+      "status": "blocked",
+      "gate": null,
+      "openQuestions": [
+        "Blocked on MDM: the chicken commodity's species page is only in the MDM commodity catalogue, which waits on MDM supplying commodities. Whoever owns the MDM integration must make that catalogue available (and the MDM stub serve the chicken species page) before this row can build."
+      ],
+      "notes": [
+        "Kept apart because it carries a blocker the other rows do not.",
+        "The suite already walks this notification to the review (repo-tests-p8-080, p8-081) and is refused at Continue (repo-tests-p8-086)."
+      ],
+      "touches": [
+        "tests:tests/animals/e2e/journeys/poultry-rail-transit.spec.ts"
+      ],
+      "shared": [
+        "stub:src/main/resources/responses",
+        "tests:flows/animals"
+      ],
+      "existingRow": null
     }
   ],
   "unobservable": [],
-  "splitOff": [
-    {
-      "requirement": "req-1624",
-      "theme": "consignment-parties",
-      "why": "It changes the endings of the party pickers and the CPH number page, which theme consignment-parties owns, and that branch's inc-097 already built these endings (the permanent address page's endings sit on main); it was in the consignment-parties rows when the theme split off."
-    }
-  ]
+  "splitOff": []
 }

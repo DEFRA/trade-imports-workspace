@@ -231,11 +231,41 @@ describe('snapshotBacklog', () => {
           theme: 'smoke-gate',
           branch: POINTER.branch,
           workarea: POINTER.workarea,
+          closed: null,
           touches: POINTER.touches,
           requirements: ['req-002'],
           pickUp: []
         }
       ])
+    })
+
+    test('says when a theme split off was closed', () => {
+      withSplitOff()
+      editPointer((pointer) => ({ ...pointer, closed: '2026-11-30' }))
+
+      expect(snapshot().splitOff[0].closed).toBe('2026-11-30')
+    })
+
+    test('names a closed pointer the consolidator added a requirement to pick up to', () => {
+      withSplitOff()
+      editPointer((pointer) => ({ ...pointer, closed: '2026-11-30' }))
+      snapshot({ save: 'before' })
+      editPointer((pointer) => ({ ...pointer, pickUp: ['req-006'] }))
+
+      expect(
+        snapshot({ compareTo: 'before' }).compared.splitOffChanged
+      ).toEqual(['smoke-gate'])
+    })
+
+    test('sees an empty pickUp on a closed pointer as no change', () => {
+      withSplitOff()
+      editPointer((pointer) => ({ ...pointer, closed: '2026-11-30' }))
+      snapshot({ save: 'before' })
+      editPointer((pointer) => ({ ...pointer, pickUp: [] }))
+
+      expect(
+        snapshot({ compareTo: 'before' }).compared.splitOffChanged
+      ).toEqual([])
     })
 
     test('lets the consolidator add a requirement for the split branch to pick up', () => {

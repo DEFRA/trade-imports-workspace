@@ -183,7 +183,7 @@
       "c-470"
     ]
   },
-  "total": 2207,
+  "total": 2218,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -17442,14 +17442,51 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p11-074-m1",
-          "statement": "Pressing Add country when 12 countries are already listed (possible only while an error keeps the search box on screen) is refused with \"Select up to 12 countries\", the list is left as it was, and the refusal is logged.",
+          "id": "repo-frontend-p11-113",
+          "statement": "Pressing Add country while 12 countries are already listed is refused with \"Select up to 12 countries\" and the country is not added.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries/transit-countries.controller.js:94-108,157-167 with validate.js:61-63",
-          "quote": "if (selected.length >= MAX_TRANSITED_COUNTRIES) {\n    return TRANSIT_REFUSAL.maxCountries\n  }",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries/transit-countries.controller.js:94-108 with transit-countries/validate.js:56-64 and copy/copy.en.js:88",
+          "quote": "if (selected.length >= MAX_TRANSITED_COUNTRIES) {\n    return TRANSIT_REFUSAL.maxCountries\n  } … maxCountries: (max) => `Select up to ${max} countries`",
           "confidence": "verbatim",
-          "note": "The Add path checks nothing-chosen, not-on-list and already-added before the limit, so this message shows only for a new, offered country. No fit test covers it.",
-          "origin": "missed"
+          "note": "Reachable only while a refusal keeps the search box on screen at the limit (see repo-frontend-p11-092); otherwise the Add button is not shown at 12.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p11-114",
+          "statement": "After a refused Add, the search box shows the chosen country again only when that country is on the offered list; a value not on the list leaves the search box empty.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries/transit-countries.controller.js:59-61,83-84 with transit-countries.njk:31,38",
+          "quote": "const chosenLabel = offered.has(chosen)\n    ? await countries.countryDisplayLabel(chosen)\n    : '' … defaultValue: chosenLabel",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p11-115",
+          "statement": "Any submit from the transit countries page, Save as well as Add or Remove, first checks the page still applies and that the earlier answers it needs are given, and redirects to the overview or the asking page before anything is checked or saved.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transit-countries/transit-countries.controller.js:229-245",
+          "quote": "const post = async (request, h) => {\n  const current = await state.get(request, h)\n  const unopenedRedirect = redirectUnlessPageOpens(request, h, current)\n  if (unopenedRedirect) {\n    return unopenedRedirect\n  }",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p11-116",
+          "statement": "Both pages show their H1 at the GOV.UK large heading size, under the section caption.",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/port-of-entry/port-of-entry.njk:12-13 and transit-countries/transit-countries.njk:11-12",
+          "quote": "{{ sectionCaption(caption) }}\n  <h1 class=\"govuk-heading-l\">{{ copy.title }}</h1>",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p11-117",
+          "statement": "The arrival date is saved as a date answer read from the typed d/m/yyyy text, and shown back as that text when the page is reopened.",
+          "kind": "data",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/port-of-entry/validate.js:77-87",
+          "quote": "arrivalDateAtPort: dateTextOf(answers.arrivalDateAtPort), … arrivalDateAtPort: readDateAnswer(values, 'arrivalDateAtPort')",
+          "confidence": "verbatim",
+          "note": "mechanism: converts the arrival date between the typed text and the stored date answer.",
+          "origin": "extract"
         }
       ]
     },
@@ -17740,14 +17777,14 @@
           "ref": "journeys/linear/features/arrival-status/controller.test.js:190-197, with the gate at obligations/sections/arrival.js:15-18",
           "quote": "it('Should accept the question on a wood notification too', async () => {",
           "confidence": "verbatim",
-          "note": "The gate listing the pair of commodity types lives in obligations/sections/arrival.js, which part 12 claims.",
+          "note": "The gate listing the pair of commodity types lives in obligations/sections/arrival.js, which part 13 claims.",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p5-099",
           "statement": "A potato notification is never asked whether the consignment has arrived: the notifier goes from origin straight to the arrival details.",
           "kind": "rule",
-          "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:298-312, with origin/controller.test.js:409-420",
+          "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:298-312, with origin/controller.test.js:414-425",
           "quote": "test('sends a potato notification from origin past the question to the details', async ({",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17758,6 +17795,15 @@
           "kind": "behaviour",
           "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:314-344",
           "quote": "test('opens the arrival row on the overview at the details page for a potato notification', async ({",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p5-130",
+          "statement": "The overview's arrival task row opens the arrival-status page for a wood notification, with the overview marked as where the notifier came from.",
+          "kind": "behaviour",
+          "ref": "journeys/linear/features/arrival-status/arrival-status.fit.spec.js:41-43 and 173-180",
+          "quote": "test('is reachable from the overview arrival task row', async ({ page }) => {",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -17774,10 +17820,10 @@
           "id": "repo-plantsfrontend-p5-102",
           "statement": "The arrival status is a whole-notification answer, so a change of commodity type that takes the question out of scope removes the answer already given.",
           "kind": "rule",
-          "ref": "obligations/sections/arrival.js:36-39 (read for context; part 12 claims the obligation)",
+          "ref": "obligations/sections/arrival.js:37-39 (read for context; part 13 claims the obligation)",
           "quote": "A top-level scalar gate on a top-level scalar answer, so the whole\n * notification is either asked the question or not — the engine purges the\n * answer when a change of commodity type takes it out of scope.",
           "confidence": "verbatim",
-          "note": "Quoted here because this part covers the scope rule that skips arrival status for a potato notification; the obligation file itself is part 12's.",
+          "note": "Quoted here because this part covers the scope rule that skips arrival status for a potato notification; the obligation file itself is part 13's.",
           "origin": "extract"
         },
         {
@@ -17842,7 +17888,7 @@
           "ref": "journeys/linear/features/arrival-status/evaluation.js:7-9",
           "quote": "export const evaluationBindings = feature('arrival-status', [\n  scalar({ field: 'arrivalStatus', obligation: arrivalStatus })\n])",
           "confidence": "verbatim",
-          "note": "mechanism: binds the arrivalStatus answer to its obligation so the engine can judge whether the arrival-status matter is met and purge it when the question goes out of scope; the obligation itself is part 12's.",
+          "note": "mechanism: binds the arrivalStatus answer to its obligation so the engine can judge whether the arrival-status matter is met and purge it when the question goes out of scope; the obligation itself is part 13's.",
           "origin": "extract"
         },
         {
@@ -18037,7 +18083,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/controller.js:81-85, controller.js:118-125, obligations/sections/arrival.js:66-70",
           "quote": "const fields = async (scope, bounds) =>\n  compose(\n    dateRule(bounds),\n    ...(asksForPotatoDetails(scope) ? await potatoRules() : [])\n  )",
           "confidence": "verbatim",
-          "note": "The arrival-date obligation is unconditional (status 'mandatory', no applyTo gate) while the time and place of landing are gated; the manifest file itself is part 12's claim.",
+          "note": "The arrival-date obligation is unconditional (status 'mandatory', no applyTo gate) while the time and place of landing are gated; the manifest file itself is part 13's claim.",
           "origin": "extract"
         },
         {
@@ -18047,7 +18093,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/template.njk:3, template.njk:18, src/server/app/shared/kit.js:407-434, controller.test.js:194",
           "quote": "{% from \"moj/components/date-picker/macro.njk\" import mojDatePicker %}\n...\n    {{ mojDatePicker(dateField) }}",
           "confidence": "verbatim",
-          "note": "kit.dateField gives the field classes 'govuk-input--width-10' and the form group the 'app-date-picker' class, and renders the value as `d/m/yyyy`; the kit itself is part 13's claim.",
+          "note": "kit.dateField gives the field classes 'govuk-input--width-10' and the form group the 'app-date-picker' class, and renders the value as `d/m/yyyy`; the kit itself is part 14's claim.",
           "origin": "extract"
         },
         {
@@ -18501,7 +18547,7 @@
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:66-70, journeys/linear/features/arrival-details/evaluation.js:11-18",
           "quote": "export const arrivalDate = {\n  id: '63e22d64-b9a0-40b4-aec6-0f5f48bdd556',\n  name: 'arrivalDate',\n  status: 'mandatory'\n}",
           "confidence": "verbatim",
-          "note": "Read from the obligation manifest as context; part 12 claims the manifest itself.",
+          "note": "Read from the obligation manifest as context; part 13 claims the manifest itself.",
           "origin": "extract"
         },
         {
@@ -18511,7 +18557,7 @@
           "ref": "src/server/app/sets/high-risk-plants/obligations/sections/arrival.js:87-131, journeys/linear/features/arrival-details/evaluation.js:11-18",
           "quote": "export const arrivalTime = {\n  id: '0d05c100-b887-4a12-8251-673bc1e1ac31',\n  name: 'arrivalTime',\n  status: 'mandatory',\n  applyTo: equalsGate(\n    commodityType,\n    POTATOES,",
           "confidence": "verbatim",
-          "note": "Read from the obligation manifest as context; part 12 claims the manifest itself.",
+          "note": "Read from the obligation manifest as context; part 13 claims the manifest itself.",
           "origin": "extract"
         },
         {
@@ -18541,7 +18587,7 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/template.njk:15-16, src/server/app/shared/kit.js:330-363",
           "quote": "<input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    <input type=\"hidden\" name=\"concurrencyToken\" value=\"{{ concurrencyToken }}\" />",
           "confidence": "verbatim",
-          "note": "The stale-action redirect comes from kit.pageRoutes wrapping the POST handler in redirectOnStaleAction; part 13 claims the kit.",
+          "note": "The stale-action redirect comes from kit.pageRoutes wrapping the POST handler in redirectOnStaleAction; part 14 claims the kit.",
           "origin": "extract"
         },
         {
@@ -18652,44 +18698,83 @@
           "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/controller.js:175-188, src/server/app/shared/kit.js:289-328",
           "quote": "Runs a save and answers a recoverable backend failure with the page's\n * fallback, logging the fallback taken once at warn, with the failure as `err`\n * unless its refusal was logged when it was raised.",
           "confidence": "verbatim",
-          "note": "The page reaches this through kit.recoverableSave; part 13 claims the kit itself. A stale-concurrency refusal is rethrown rather than given the banner.",
+          "note": "The page reaches this through kit.recoverableSave; part 14 claims the kit itself. A stale-concurrency refusal is rethrown rather than given the banner.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p6-080",
+          "statement": "After a refused submission, giving every answer and pressing Save and continue clears the errors and moves the notifier on to the place-of-destination page.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/arrival-details.fit.spec.js:479-487",
+          "quote": "test('recovers once every answer is given', async ({ page }) => {\n    await startAtPotatoDetails(page)\n    await saveAndContinue(page).click()\n    await expect(errorSummary(page)).toBeVisible()\n\n    await answerArrivalAndSave(page)\n\n    await expect(page).toHaveURL(POTATO_DESTINATION_URL)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p6-081",
+          "statement": "When the page was opened from the notification overview, Save and continue goes on to the place-of-destination page with the overview kept at the start of the trail, followed by arrival-details.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/controller.test.js:462-475",
+          "quote": "it('Should redirect to the place of destination, carrying Overview and arrival details, when opened from Overview', async () => {",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p6-082",
+          "statement": "A refused submission keeps the Back link pointing at the page the notifier came from (origin, for a potato notification), not at the arrival-details page itself.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/controller.test.js:203-207",
+          "quote": "itSendsBackToWhereTheTraderCameFromOnRefusal(post, {\n    seed: COMPLETE_NOTIFICATION,\n    payload: potatoPayload({ arrivalDate: '' }),\n    savedPage: 'origin'\n  })",
+          "confidence": "inferred",
+          "note": "Inferred from the shared test helper's name and arguments; the helper's assertions live in the journey's test-support, outside this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p6-083",
+          "statement": "Every English copy string on the page has a Welsh counterpart at the same key, held by a copy test.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/copy/copy.test.js:11",
+          "quote": "itHoldsCopyAtEveryLeaf(copy, cy)",
+          "confidence": "inferred",
+          "note": "Inferred from the shared helper's name; its body is in engine/test-support.js, outside this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p6-084",
+          "statement": "Both Welsh date labels for a plants or wood notification name Great Britain, by the stem of its Welsh name ('rydain Fawr'), so the mutated forms Prydain and Brydain both pass.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/copy/copy.test.js:35-38",
+          "quote": "it('Should name Great Britain in both Welsh date labels by the stem of its Welsh name', () => {\n    expect(cy.dateLabels['not-yet-arrived']).toContain('rydain Fawr')\n    expect(cy.dateLabels['already-arrived']).toContain('rydain Fawr')",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p6-085",
+          "statement": "The page owns three answers of the notification: the arrival date, the arrival time and the proposed place of landing, each bound to its own obligation for the task-row and completeness evaluation.",
+          "kind": "data",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/evaluation.js:11-18, controller.test.js:48-57",
+          "quote": "export const evaluationBindings = feature('arrival-details', [\n  scalar({ field: 'arrivalDate', obligation: arrivalDate }),\n  scalar({ field: 'arrivalTime', obligation: arrivalTime }),\n  scalar({\n    field: 'proposedPlaceOfLanding',\n    obligation: proposedPlaceOfLanding\n  })\n])",
+          "confidence": "verbatim",
+          "note": "mechanism: binds each form field to the obligation of the same name so the evaluation can tell which answers this page fulfils.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-plantsfrontend-p6-086",
+          "statement": "Text that is not a date at all, such as 'nonsense', is refused with \"Enter a real arrival date\" and shown back exactly as typed.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/controller.test.js:391-407",
+          "quote": "arrivalDate: 'nonsense',\n...\n      { text: copy.errors.arrivalDate.invalid, href: ARRIVAL_DATE_HREF },",
+          "confidence": "verbatim",
           "origin": "extract"
         },
         {
           "id": "repo-plantsfrontend-p5-107-m1",
-          "statement": "When an arrival-status answer is refused, the page shown again keeps its Back link pointing at the origin page, the page Save and continue was last pressed on, with the trail it arrived with.",
+          "statement": "When the arrival-status page is refused and shown again after Save and continue on the origin page, it answers HTTP 400 and its Back link still goes to the origin page, keeping the overview trail.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/arrival-status/controller.test.js:116-120, with the helper at journeys/linear/test-support.js:195-214",
-          "quote": "it(`Should go back to ${savedPage}, the page Save and continue was pressed on, from the page shown again after a refused save`, async () => {",
+          "ref": "journeys/linear/features/arrival-status/controller.test.js:116-120, with the helper at journeys/linear/test-support.js:207-223",
+          "quote": "itSendsBackToWhereTheTraderCameFromOnRefusal(post, {\n    seed: COMPLETE_PLANTS_NOTIFICATION,\n    payload: {},\n    savedPage: 'origin'\n  })",
           "confidence": "verbatim",
-          "note": "Replaces p5-107, which misread this test as where the notifier goes once the answer is accepted.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p6-067-m1",
-          "statement": "The arrival-details form posts with the browser's own validation turned off, so every refusal the notifier sees is the service's own wording.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/template.njk:14",
-          "quote": "<form method=\"post\" novalidate>",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p6-047-m1",
-          "statement": "After a refusal, giving every answer and pressing Save and continue clears the errors and carries a potato notification on to the place-of-destination page.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/arrival-details.fit.spec.js:479-487",
-          "quote": "test('recovers once every answer is given', async ({ page }) => {",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-plantsfrontend-p6-018-m1",
-          "statement": "Both Welsh date labels for plants and wood name Great Britain by the stem of its Welsh name ('rydain Fawr'), so the mutated forms 'Mhrydain Fawr' and 'Brydain Fawr' are both accepted.",
-          "kind": "rule",
-          "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/arrival-details/copy/copy.test.js:35-38",
-          "quote": "it('Should name Great Britain in both Welsh date labels by the stem of its Welsh name', () => {\n    expect(cy.dateLabels['not-yet-arrived']).toContain('rydain Fawr')",
-          "confidence": "verbatim",
+          "note": "Replaces the misread in p5-107.",
           "origin": "missed"
         }
       ]
@@ -18884,6 +18969,33 @@
           "quote": "",
           "confidence": "gap",
           "note": "The only required-answer error proven on this page is the means of transport, and the only date rule is the allowed window.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-216",
+          "statement": "The service's today, against which date windows such as the arrival date's are set, is the Europe/London civil date. Inferred because the suite computes every expected window bound in that zone.",
+          "kind": "constraint",
+          "ref": "utils/date-utils.ts:102-130",
+          "quote": "const SERVICE_TIME_ZONE = 'Europe/London';",
+          "confidence": "inferred",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-217",
+          "statement": "The ports of entry the suite answers from are Aberdeen (GB DYC), Aberdeen Harbour (GB ABD), Dover (GB DVR), East Midlands Airport (GB EMA), Edinburgh (GB EDI), Heathrow Airport (GB LHR) and Holyhead (GB HLY).",
+          "kind": "data",
+          "ref": "domain/animals/constants/point-of-entries.ts:3-11",
+          "quote": "aberdeen: portByCode('GB DYC'),\n  aberdeenHarbour: portByCode('GB ABD'),\n  doverPort: portByCode('GB DVR'),\n  eastMidlandsAirport: portByCode('GB EMA'),\n  edinburgh: portByCode('GB EDI'),\n  heathrowAirport: portByCode('GB LHR'),\n  holyheadPort: portByCode('GB HLY'),",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-218",
+          "statement": "The default arrival answers the suite gives are Aberdeen Harbour as the port of entry, Road as the means of transport, FR-892-LK as the transport identification, CMR-2026-884721 as the transport document reference and an arrival date one month from today.",
+          "kind": "data",
+          "ref": "domain/animals/constants/journey-options.ts:25 and :119-123",
+          "quote": "pointOfEntry: pointOfEntries.aberdeenHarbour,\n  meansOfTransport: meansOfTransport.roadVehicle,\n  transportIdentification: 'FR-892-LK',\n  transportDocumentReference: 'CMR-2026-884721',",
+          "confidence": "verbatim",
           "origin": "extract"
         },
         {
@@ -19097,22 +19209,13 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p1-109-m1",
-          "statement": "Save and continue on an untouched Arrival details page is refused with only one error, Select a means of transport to the port of entry: a blank port of entry, arrival date, transport identification and transport document reference raise none.",
-          "kind": "rule",
-          "ref": "tests/animals/e2e/pages/arrival-details.spec.ts:83-87",
-          "quote": "await animalsPages.arrivalDetails.saveAndContinue.click();\n\n    await expect(animalsPages.arrivalDetails.heading).toBeVisible();\n    await expect(animalsPages.arrivalDetails.errorSummaryLinks).toHaveText([MEANS_OF_TRANSPORT_REQUIRED_MESSAGE]);",
+          "id": "repo-tests-p1-092-m1",
+          "statement": "The Arrival details page labels its fields Means of transport to the port of entry, Transport identification and Transport document reference.",
+          "kind": "copy",
+          "ref": "page-objects/animals/arrival-details-page.ts:19-45 with tests/animals/e2e/pages/arrival-details.spec.ts:20-27",
+          "quote": "return this.page.getByLabel('Means of transport to the port of entry', { exact: true });",
           "confidence": "verbatim",
-          "note": "toHaveText with a one-item array asserts the whole error list, so the other four answers are not required for Save and continue.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p1-106-m1",
-          "statement": "An arrival date outside the allowed window shows its message against the arrival date field as well as in the error summary.",
-          "kind": "rule",
-          "ref": "tests/animals/e2e/pages/arrival-details.spec.ts:144 with page-objects/animals/arrival-details-page.ts:55-57",
-          "quote": "await expect(animalsPages.arrivalDetails.arrivalDateError).toContainText(OUT_OF_RANGE_MESSAGE);",
-          "confidence": "verbatim",
+          "note": "The other two labels are at arrival-details-page.ts:40 ('Transport identification') and :44 ('Transport document reference'); the spec finds each field by these labels.",
           "origin": "missed"
         }
       ]

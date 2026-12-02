@@ -2,33 +2,153 @@
   "area": "commodities",
   "rows": [
     {
-      "title": "Germinal Commodity details lists its errors by question",
-      "detail": "On the germinal set's Commodity details page the error summary lists its errors by question, in the order each species block asks them: every quantity error, species by species, then every number of packages error, then every total gross weight error. The temperature is optional, so an unanswered temperature, like a blank number of packages or a blank total gross weight, saves with no error.",
+      "title": "Commodity page inset names the health certificate, and a new commodity choice clears an unweaned answer it no longer needs",
+      "detail": "The commodity page's inset tells the trader to raise one notification per health certificate, in English and in Welsh. Saving a commodity choice whose species the unweaned animals question does not apply to clears any saved answer to that question, so the notification never keeps an answer to a question the trader can no longer see. Which species the question applies to is the service's own applicability rule, not a list of codes copied from a design.",
       "acceptanceCriteria": [
-        "Pressing Save and continue on germinal Commodity details with errors on several species lists every Quantity (unit/pieces) error, species by species, then every Number of packages error, then every Total gross weight error, each linking to its own field. (prototype:dr2-1-source prototype-dr2-1-source-p3-093; trace:prototype-dr2-1 trace-prototype-dr2-1-p4-044; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-021, -p1-057; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-004)",
-        "Germinal Commodity details with no temperature chosen, a blank total gross weight, a blank number of packages and a valid quantity for every chosen species saves and moves the trader on, with no error summary on the page. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-021, -p1-023; c-232, c-234, c-462)",
-        "The germinal Commodity details error summary lists only Quantity (unit/pieces), Number of packages and Total gross weight messages, however the temperature question is answered. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-021, -p1-023; c-232, c-462)"
+        "The commodity page shows inset text directly under the heading reading 'You must submit a separate notification for every single health certificate. You must also submit a notification for goods that do not need a health certificate.' (prototype:dr2-1-source app/views/design-release-2.1/what-are-you-importing.html:47-51; trace:prototype-dr2-1 commodity page inset; ruling:sam-2026-10-09-pm point 11)",
+        "With the language set to Welsh, the commodity page shows a Welsh inset under the heading that speaks of the health certificate ('tystysgrif iechyd') in both sentences, and every other Welsh string on the page reads as it did before (repo:frontend commodities/copy/copy.cy.js:1-39; document:dr1-parity-backlog inc-087 openQuestions[0])",
+        "The Welsh copy for the commodity page keeps the same keys as the English copy and stays headed as a machine draft awaiting translator review (repo:frontend commodities/copy/copy.cy.js:1)",
+        "A trader who answered the unweaned animals question for a cattle line, then goes back to the commodity page and saves a choice holding only species the question does not apply to, such as Felis catus under 01061900, has no unweaned animals answer on check your answers and is not asked the question (prototype:dr2-1-source app/routes.js:770-774; ruling:ian-2026-11-11 points 4 and 8)",
+        "A trader who answered the unweaned animals question for a cattle line, then saves a commodity choice that still holds a cattle species, keeps the answer they gave, shown on check your answers (prototype:dr2-1-source app/routes.js:770-774; ruling:ian-2026-11-11 point 8)"
       ],
-      "requirements": ["req-1762"],
+      "requirements": ["req-067", "req-128", "req-102"],
       "sources": [
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-021, -p1-023, -p1-057" },
-        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-004" },
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p3-093" },
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p4-044" }
+        { "source": "prototype:dr2-1-source", "ref": "app/views/design-release-2.1/what-are-you-importing.html:47-51" },
+        { "source": "prototype:dr2-1-source", "ref": "app/routes.js:770-774" },
+        { "source": "trace:prototype-dr2-1", "ref": "part 2, commodity page inset" },
+        { "source": "prototype:dr2-1-specs", "ref": "what-are-you-importing inset" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/copy/copy.en.js:8-9; copy.cy.js:1-39" },
+        { "source": "repo:tests", "ref": "page-objects/animals/commodity-selection-page.ts:16-21; tests/animals/e2e/pages/commodities.spec.ts:26" },
+        { "source": "document:dr1-parity-backlog", "ref": "inc-087 openQuestions[0]" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "point 11" },
+        { "source": "ruling:ian-2026-11-11", "ref": "points 4 and 8" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": "The commodities area's half of the existing germinal Commodity details checks row: the error summary ordered by question, and an unanswered temperature, a blank number of packages and a blank total gross weight saving. The germinal-products area drafts the quantity and weight rules on the same page; keep them in one row, since they share one page and one set of checks. Depends on the germinal Commodity details questions row (inc-017), which adds the quantity, number of packages and weight fields. c-232 and c-462 make the germinal total gross weight and temperature optional, so no blank-weight or blank-temperature message is built; c-234 makes the quantity the required count, so quantity errors come first. ruling:sam-2026-11-27 claim 4 keeps the weight per species, so its errors come last in each species block. The live-animals half of the ordering rule (req-114) belongs to the split-off design-snagging theme and is not drafted here.",
+      "notes": "Combines the inset copy slice (req-067), its Welsh counterpart (req-128) and the stale unweaned answer slice (req-102): all three change the commodity page and its save, so they share one plan, one page object and one ladder. Conflict c-456 sets the inset wording, with the design's 'an health certificate' written 'a health certificate'. Conflict c-378 sets the unweaned condition: the service's own applicability rule for the question, never the design's hard-coded 01061900 list. The frontend already has a handler test that clears the answer for a 01061900-only choice; the builder proves both criteria end to end against the applicability rule and changes code only where they fail. The Welsh inset wording is a machine draft, so the criterion names only the term a translator checks.",
       "touches": [
-        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details",
-        "tests:page-objects/germinal-products",
-        "tests:tests/animals/e2e/germinal-products/commodity-details.spec.ts"
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/copy",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/search",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/search.fit.spec.js",
+        "tests:tests/animals/e2e/pages/commodities.spec.ts"
+      ],
+      "shared": [
+        "tests:page-objects/animals/commodity-selection-page.ts",
+        "frontend:src/server/app/sets/live-animals/obligations/sections/commodities/aggregates.js",
+        "frontend:src/server/app/sets/live-animals/services/commodities/rules.js"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "Commodity names on the commodity page come from MDM",
+      "detail": "The commodity search groups its results under each commodity's name and code, and the selected panel groups the chosen species the same way. Today the name comes from a list the frontend keeps itself. The reference data service passes on the description MDM already gives each commodity, and the commodity page shows that description, so commodity names are MDM's content and never edited in code. Where MDM gives no description the page shows the bare code.",
+      "acceptanceCriteria": [
+        "The reference data service's commodity search response gives each result group the commodity's description as MDM returns it beside its code, such as 'Live bovine animals' for 0102 where MDM describes 0102 so (repo:referencedata src/main/java/uk/gov/defra/trade/imports/commodities/CommodityGroup.java:10-21; repo:referencedata src/test/resources/integration/mdm-product-search-0102-response.json; ruling:ian-2026-11-11 point 12)",
+        "Searching the commodity page for 'Bos taurus' shows the matching species grouped under a heading of the commodity's MDM description followed by its code in brackets, such as 'Live bovine animals (0102)' (repo:frontend commodities/commodity-label.js:3-6; confluence:6497338582 §Live Animal Data Elements, Commodity selection)",
+        "After the trader ticks a species, the selected panel groups it under the same '<description> (<code>)' label in bold followed by a colon (repo:frontend commodities/search/_results.njk:42-56; repo:frontend commodities/search/view-model/selected-summary.js:10-25)",
+        "Where MDM gives a commodity no description, its results group and its selected panel group are labelled with the bare commodity code (repo:frontend commodities/commodity-label.js:3-6; repo:tests page-objects/animals/commodity-selection-page.ts:62-65)",
+        "Each species chip's Remove control names the species and the commodity's '<description> (<code>)' label (repo:frontend commodities/copy/copy.en.js selected.remove; ruling:sam-2026-10-09 point 132)"
+      ],
+      "requirements": ["req-2573"],
+      "sources": [
+        { "source": "repo:referencedata", "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommodityGroup.java:10-21; src/main/java/uk/gov/defra/trade/imports/client/MdmCommodity.java:6; src/test/resources/integration/mdm-product-search-0102-response.json" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/commodity-label.js:3-6; search/_results.njk:42-56; search/view-model/selected-summary.js:10-25" },
+        { "source": "repo:tests", "ref": "page-objects/animals/commodity-selection-page.ts:62-65; domain/animals/constants/commodity-names.ts:6-10" },
+        { "source": "confluence:6497338582", "ref": "§Live Animal Data Elements, Commodity selection" },
+        { "source": "ruling:ian-2026-11-11", "ref": "point 12" },
+        { "source": "ruling:sam-2026-10-09", "ref": "point 132" }
+      ],
+      "repos": ["referencedata", "frontend", "tests"],
+      "kind": "feat",
+      "status": "todo",
+      "gate": "Check the commodity name has one owner: the label on the commodity page reads MDM's description through reference data, and say which other pages still show a name from the frontend's own list.",
+      "openQuestions": [
+        "Other pages also name a commodity from the frontend's own list: the Commodity details table, the delete notification summary and the stored notification's commodity reference. Default: this row changes only the commodity search and its selected panel, as the requirement names; the builder lists the other pages in the plan so a later row moves them onto the same source. The stored notification's mapper is in the germinal-products theme, which is still open, so this row does not change it."
+      ],
+      "notes": "Stands alone from the commodity page copy row: it carries an open question that row does not, and it adds a provider repo (reference data) that row has no part in. Conflict c-458 sets the source of the name: MDM's description through reference data, never the design's written friendly names (prototype-dr2-1-source-p2-184, overruled) and never a list kept in the frontend. Conflict c-278 and c-328: the name follows MDM without waiting, and whether MDM's descriptions read as friendly names such as 'Cattle' is MDM's content (req-095, out of scope). The workspace stub's MDM product search and commodities responses already carry a description for each commodity, so the local stack shows the description with no stub change. The tests repo's own name list (domain/animals/constants/commodity-names.ts) follows the reference data fixture rather than a hand-kept list.",
+      "touches": [
+        "referencedata:src/main/java/uk/gov/defra/trade/imports/commodities",
+        "referencedata:src/main/java/uk/gov/defra/trade/imports/client/MdmCommodity.java",
+        "referencedata:src/main/java/uk/gov/defra/trade/imports/client/MdmProductSearchResult.java",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/commodity-label.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/search/view-model",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model",
+        "tests:domain/animals/constants/commodity-names.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/sets/live-animals/services/commodities/index.js",
+        "tests:page-objects/animals/commodity-selection-page.ts",
+        "tests:tests/animals/e2e/pages/commodities.spec.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "The k6 live-animals walk visits the import reason page and searches a term the catalogue matches",
+      "detail": "The performance suite walks the live-animals journey page by page. It must walk the main import reason page between the commodity page and Commodity details, as the frontend now does, and its commodity search must use a term the catalogue matches, so the walk saves a commodity line. The suite on its main branch already does both; this row proves it and changes the suite only where it does not.",
+      "acceptanceCriteria": [
+        "A smoke run of the live-animals k6 walk against the stack completes every step, visiting the commodity page, then the import reason page, then Commodity details, in that order (prototype:dr2-1-source app/routes.js:12920-12924; repo:frontend commodities/fit/search.fit.spec.js:573; ruling:sam-2026-10-07 point 2)",
+        "The walk's commodity search uses a term the catalogue matches, such as 'Bos taurus' or 'Cattle', and returns at least one species under commodity code 0102, which the walk then saves (repo:referencedata src/test/resources/integration/mdm-product-search-cattle-response.json; repo:tests domain/animals/constants/commodity-lines.ts:11-20; ruling:sam-2026-10-07 point 2)"
+      ],
+      "requirements": ["req-1761", "req-1919"],
+      "sources": [
+        { "source": "prototype:dr2-1-source", "ref": "app/routes.js:12920-12924" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/search.fit.spec.js:573, :664" },
+        { "source": "repo:referencedata", "ref": "src/test/resources/integration/mdm-product-search-cattle-response.json" },
+        { "source": "repo:tests", "ref": "domain/animals/constants/commodity-lines.ts:11-20" },
+        { "source": "confluence:6497338582", "ref": "§Live Animal Data Elements, Commodity selection example" },
+        { "source": "ruling:sam-2026-10-07", "ref": "point 2" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "points 5 and 11" }
+      ],
+      "repos": ["perftests"],
+      "kind": "test",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Combines the walk order slice (req-1761) and the search term slice (req-1919): both change the same k6 commodities step. Stands alone from the commodity page rows because it changes only the performance suite, with no shared set-up. Conflict c-225 sends the suite's changes to the row whose change breaks a k6 script. Both requirements already hold on the suite's main branch: src/k6/live-animals.js walks import-reason between commodities and consignment-details (built by inc-015 in the closed commodities-and-reason theme), and src/config/test-data.js searches 'Bos taurus'. The two requirements are listed as changes only because the closed theme released them with changed fingerprints. If the reconciler re-reads them as exists, this row drops.",
+      "touches": [
+        "perftests:src/k6/live-animals.js",
+        "perftests:src/config/test-data.js"
       ],
       "shared": [],
-      "existingRow": "inc-177"
+      "existingRow": null
+    },
+    {
+      "title": "The commodity page offers each commodity's types from MDM and narrows the species to the chosen type",
+      "detail": "Where a type applies to a commodity, such as Game, the commodity page asks which type and narrows the species on offer to it, and the commodity line records the type. The types and which commodities carry them are MDM's to serve through the reference data service. MDM does not serve them yet, so this row waits.",
+      "acceptanceCriteria": [
+        "Where MDM gives a chosen commodity one or more types, the commodity page offers those types, such as Game, and lists only the species under the type the trader picks (confluence:6497338582 §Live Animal Data Elements, Type selection)",
+        "The commodity line records the type the trader picked, and check your answers shows it against that line (confluence:6497338582 §Live Animal Data Elements, Type selection)",
+        "Where MDM gives a commodity no type, the commodity page asks no type question for it and lists every species under it (confluence:6497338582 §Live Animal Data Elements, Type selection; repo:referencedata src/test/resources/integration/mdm-product-search-0102-response.json)"
+      ],
+      "requirements": ["req-2131"],
+      "sources": [
+        { "source": "confluence:6497338582", "ref": "§Live Animal Data Elements, Type selection" },
+        { "source": "repo:referencedata", "ref": "src/main/java/uk/gov/defra/trade/imports/client/MdmCommodity.java:6; src/test/resources/integration/mdm-product-search-0102-response.json" },
+        { "source": "repo:frontend", "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/search/_results.njk:11-20" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "point on MDM commodities" }
+      ],
+      "repos": ["referencedata", "frontend", "tests"],
+      "kind": "feat",
+      "status": "blocked",
+      "gate": null,
+      "openQuestions": [
+        "Waiting on the MDM team to serve commodity types and which commodities carry them. Today MDM's commodity rows carry empty subcategory lists and the reference data service reads no type. Once MDM serves them, the commodity area is re-distilled to settle which commodities offer the question and whether an answer is required where no type applies."
+      ],
+      "notes": "Blocked by req-2131's blockedBy: MDM must serve commodity types first (ruling 2026-10-09 afternoon, point on MDM commodities; conflict c-278 keeps only the types blocked). The earlier row for this work, inc-029 in the commodities-and-reason theme, was dropped and its theme has closed, so the requirement gets a new row here. The third criterion is the data fields page's silence read as the safe end state; the re-distil may change it.",
+      "touches": [
+        "referencedata:src/main/java/uk/gov/defra/trade/imports/commodities",
+        "referencedata:src/main/java/uk/gov/defra/trade/imports/client",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/search",
+        "tests:tests/animals/e2e/pages/commodities.spec.ts"
+      ],
+      "shared": [
+        "tests:page-objects/animals/commodity-selection-page.ts",
+        "frontend:src/server/app/sets/live-animals/services/commodities"
+      ],
+      "existingRow": null
     }
   ],
   "unobservable": [],

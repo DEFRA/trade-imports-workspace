@@ -41,7 +41,7 @@ No conditionals in a spec. If a spec needs a branch, it is two tests.
 
 ## Reaching the page under test
 
-A spec reaches its page through a `to*` method on its domain's journey flow, in `flows/<domain>/journey.ts`. The fixture is `animalsJourney` or `plantsJourney`. A domain with no journey flow yet gets one the first time two specs share a route to a page; `animals-admin` uses its `animalsAdminNavigation` flow.
+A spec reaches its page through a `to*` method on its domain's journey flow, in `flows/<domain>/journey.ts`. The fixture is `animalsJourney` or `plantsJourney`. A domain with no journey flow yet gets one the first time two specs share a route to a page; `ins-administration` uses its `insAdministrationNavigation` flow.
 
 ```typescript
 // Bad: the spec walks the journey itself

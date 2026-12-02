@@ -66,7 +66,7 @@ beforeEach(() => {
       'repos',
       'trade-imports-ins-tests',
       'tests',
-      'animals-admin'
+      'ins-administration'
     ),
     { recursive: true }
   )
@@ -153,7 +153,7 @@ describe('tim build stack-plan', () => {
         'repos',
         'trade-imports-ins-tests',
         'tests',
-        'animals-admin',
+        'ins-administration',
         'seed.spec.ts'
       ),
       "test('seeds through the animals frontend', { tag: '@animals-frontend' })",
@@ -178,7 +178,7 @@ describe('tim build stack-plan', () => {
       whole: JSON.parse(whole.stdout.split('\n').at(-1)).result.domains,
       targeted: JSON.parse(targeted.stdout.split('\n').at(-1)).result.domains
     }).toEqual({
-      whole: ['animals', 'animals-admin'],
+      whole: ['animals', 'ins-administration'],
       targeted: ['animals']
     })
   })

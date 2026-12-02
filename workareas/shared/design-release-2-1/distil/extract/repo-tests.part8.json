@@ -1,6 +1,6 @@
 {
   "source": "repo:tests",
-  "structure": "Part 8 of repo:tests, \"animals e2e: whole journeys and reference-list content\", read at c433e6b (27 November 2026). It read, in full, the 7 flat specs under tests/animals/e2e/journeys (README.md, save-and-continue.spec.ts, back.spec.ts, back-entry-points.spec.ts, pet-cats-air-permanent-address.spec.ts, horse-temporary-admission.spec.ts, poultry-rail-transit.spec.ts, promoted-notification.spec.ts) and the 5 specs under tests/animals/e2e/features/reference-lists (country-of-origin-list, destination-country-list, transit-country-list, port-of-entry-list, port-of-exit-list), with the support code they drive: page-objects/animals/{index,overview-page,origin-of-import-page,consignment-details-page,arrival-details-page,transited-countries-page}.ts, page-objects/shared/{journey-checks,type-ahead,base-page}.ts, domain/animals/constants/{country-codes,point-of-entries,journey-options,means-of-transport}.ts, flows/animals/{journey,seed-form-steps,seeded-journey}.ts, flows/shared/journey-context.ts, fixtures/{ui,seed-context}.ts, the whole resources/reference-data folder (reference-data.ts, paths.ts, countries.json with 249 countries, countries-origin.json with 31, ports-of-entry.json with 78 ports) and docs/animals-journey.md. For wording the specs assert it also read domain/animals/constants/{origin-page,import-reason-page,transit-countries-page,consignment-addresses-page,import-reasons,internal-market-purposes,certification-purposes,transporters}.ts as context.\n\nLayout of the slice: save-and-continue.spec.ts (3 describes, 8 tests) proves the page order Save and continue follows, what it skips and where an incomplete notification lands. back.spec.ts (2 describes, 6 tests) and back-entry-points.spec.ts (1 describe, 2 tests) prove where Back lands from each entry point: Continue from consignment addresses, the overview's Review and submit, the dashboard's View and Amend, a Change link (and after a refresh), the overview, Save and continue, a cancelled amendment and a direct URL in a fresh session. Four whole-journey specs each walk one consignment and check its review: cattle by air (inside save-and-continue), pet cats by air with permanent addresses, horse by sea under temporary admission, and poultry by rail in transit (which stops at the review); promoted-notification.spec.ts submits the mandatory answer set task by task from the overview, compose stack only. The five reference-list specs (9 tests at run time, compose stack only) prove each list's first option and full content against the captured reference-data fixtures, with JavaScript on and off for the country of origin and transit country lists.\n\nWhat moved since the 26 November extract: the contact address page left the journey. Consignment addresses is now the last question page and its Continue opens the review; the overview has ten task rows for air or sea and eleven overland; the mandatory answer set and the seeded steps carry no contact address; the incomplete-notification test now asserts four outstanding tasks exactly; and the first Back test now goes from the review to consignment addresses. Claims that said otherwise were given new ids; every other earlier claim was kept, with line refs moved where the files shifted. A few review assertions the earlier extract left unclaimed (country of origin on each review, the horse transporter, the poultry means of transport) are now claimed. docs/animals-journey.md still names addCphAndLeaveAddresses and PartyNames, which the code no longer has; that is recorded as a note. docs/animals-journey.md lists no journey page order of its own, so the journey-page gap check rests on the code's declared orders.",
+  "structure": "Part 8 read, in full: the journeys README and its 7 flat specs under tests/animals/e2e/journeys (save-and-continue 8 tests in three describes, back 6 tests, back-entry-points 2 tests, pet-cats-air-permanent-address 1, horse-temporary-admission 1, poultry-rail-transit 1, promoted-notification 1); the 5 reference-list specs under tests/animals/e2e/features/reference-lists (country of origin 3 tests: options with JavaScript on and off, and typing Port; destination country 4: transhipment and transit lists, territory and country answers; transit country 3; port of entry 1; port of exit 3: transit and temporary-admission lists and the transit answer); the page objects they drive (animals index, overview, origin of import, commodity details, arrival details, transit countries, shared journey-checks, type-ahead and base-page); the domain constants for country codes, ports, journey answers and means of transport; the animals journey flow (journey.ts), the seed form steps, the seeded journey and the journey context; the ui and seed-context fixtures; the reference-data fixtures (countries-origin.json 31 countries, countries.json 249 countries, ports-of-entry.json 78 ports) with their reader and paths; and docs/animals-journey.md. Constants the specs import from outside the read list (origin-page, transit-countries-page, import-reason-page, consignment-addresses-page, commodity lines, transporters, notification-actions) were opened only to resolve the values the specs assert.\n\nCovered: the four whole journeys as ordered pages with answers (cattle by air, pet cats by air with permanent addresses, horse by sea under temporary admission, poultry by rail in transit) plus the promoted-notification walk task by task from the overview; the Save and continue order, the pages it skips (transit countries for air, CPH when not given) and what each page saves as shown on the review; the Back rule from the review by entry point (Continue from addresses, Review and submit, dashboard View, Amend, after cancelled amend, after a Change link and a refresh, a fresh session on the overview trail) and through the journey pages; each reference list's source, entries, first option, order and the absence of label, hint and placeholder assertions; the seeding path's stages and posts; and gaps where no journey spec walks a page or proves a Back. Stops at journeys/dynamics and journeys/persistence, which part 9 owns.",
   "claims": [
     {
       "id": "repo-tests-p8-001",
@@ -30,7 +30,7 @@
       "id": "repo-tests-p8-004",
       "statement": "A live-animals notification's pages all sit under the live-animals set base at /notifications/<reference>/<page slug>, and the overview is that path with no slug.",
       "kind": "integration",
-      "ref": "page-objects/shared/base-page.ts:333-336, page-objects/animals/overview-page.ts:5-7",
+      "ref": "page-objects/shared/base-page.ts:341-344, page-objects/animals/overview-page.ts:5-7, page-objects/shared/sets.ts:2",
       "quote": "expectedUrl(referenceNumber: string): string {\n    const suffix = this.slug ? `/${this.slug}` : '';\n    return `${this.setBase}/notifications/${referenceNumber}${suffix}`;\n  }",
       "confidence": "verbatim"
     },
@@ -106,7 +106,7 @@
       "id": "repo-tests-p8-012",
       "statement": "Each Save and continue press carries the page just left onto the trail, so the next page's address lists every place already saved, newest last.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/journey-checks.ts:32-46 (expectSaveAndContinueWalk)",
+      "ref": "page-objects/shared/journey-checks.ts:28-46 (expectSaveAndContinueWalk)",
       "quote": "const trail = [...trailBeforeFirstStop];\n  for (const stop of stops) {\n    await expectOpenOnTrail(page, referenceNumber, stop, trail);\n    await continuePressedOn(stop).click();\n    trail.push(stop.slug);\n  }",
       "confidence": "verbatim"
     },
@@ -148,7 +148,7 @@
       "id": "repo-tests-p8-017",
       "statement": "Once a journey has been walked, every task row on the overview reads \"Complete\" and the overview lists no row beyond those the consignment's shape calls for.",
       "kind": "rule",
-      "ref": "page-objects/shared/journey-checks.ts:16-25 (openReviewFromCompleteOverview)",
+      "ref": "page-objects/shared/journey-checks.ts:13-26 (openReviewFromCompleteOverview)",
       "quote": "await overview.open(referenceNumber);\n  await expect(overview.taskNames).toHaveText(tasks);\n  await expect(overview.taskStatuses).toHaveText(tasks.map(() => 'Complete'));\n  await journey.openReviewFromOverview();",
       "confidence": "verbatim"
     },
@@ -156,18 +156,9 @@
       "id": "repo-tests-p8-018",
       "statement": "The overview page's heading is \"Overview\" and it carries a \"Review and submit\" button that opens the review.",
       "kind": "copy",
-      "ref": "page-objects/animals/overview-page.ts:9-27",
+      "ref": "page-objects/animals/overview-page.ts:9-35",
       "quote": "get heading(): Locator {\n    return this.page.getByRole('heading', { level: 1, name: 'Overview' });\n  }\n...\n  get reviewAndSubmitButton(): Locator {\n    return this.page.getByRole('button', { name: 'Review and submit' });\n  }",
       "confidence": "verbatim"
-    },
-    {
-      "id": "repo-tests-p8-019",
-      "statement": "The overview's task list is a region named \"Notification task list\", and the tasks are grouped under numbered second-level sections.",
-      "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:30, page-objects/animals/overview-page.ts:17-23",
-      "quote": "export const TASK_LIST_NAME = 'Notification task list';",
-      "confidence": "verbatim",
-      "note": "The numbered headings are matched as level-3 headings beginning \"<number>. \"; the addresses section is \"5. Addresses\" (domain/animals/constants/consignment-addresses-page.ts:4)."
     },
     {
       "id": "repo-tests-p8-020",
@@ -176,7 +167,7 @@
       "ref": "tests/animals/e2e/journeys/save-and-continue.spec.ts:27",
       "quote": "await expect(animalsPages.notificationView.regionOfOriginCode).toHaveText('FR-75');",
       "confidence": "verbatim",
-      "note": "The walk answers France with requiresRegionCode Yes and the default region code 75 (flows/animals/journey.ts:900-902, domain/animals/constants/origin-page.ts:3 with ALL_ANSWERS.regionCode = '75')."
+      "note": "The walk answers France with requiresRegionCode Yes and the default region code 75 (flows/animals/journey.ts:867-870, domain/animals/constants/origin-page.ts:3 with ALL_ANSWERS.regionCode = '75')."
     },
     {
       "id": "repo-tests-p8-021",
@@ -332,7 +323,7 @@
       "ref": "tests/animals/e2e/journeys/save-and-continue.spec.ts:65-66, flows/animals/journey.ts:1043-1062 (submitFromReview, continueFromReviewToDeclaration, submitFromDeclaration)",
       "quote": "await animalsJourney.submitFromReview();\n      await expect(pages.page.getByRole('heading', { name: 'Import notification submitted' })).toBeVisible();",
       "confidence": "verbatim",
-      "note": "submitFromReview presses Continue to the declaration, ticks declaration.confirmation and presses Continue to the confirmation page (flows/animals/journey.ts:1083-1092)."
+      "note": "submitFromReview presses Continue to the declaration, ticks declaration.confirmation and presses Continue to the confirmation page (flows/animals/journey.ts:1043-1062)."
     },
     {
       "id": "repo-tests-p8-038",
@@ -416,14 +407,6 @@
       "kind": "rule",
       "ref": "tests/animals/e2e/journeys/save-and-continue.spec.ts:160-170",
       "quote": "'transit countries saved with no country added goes to the transporter list, and reopening transit countries lists none'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-tests-p8-047",
-      "statement": "Reopening a transit countries page that was saved empty lists no country and shows its empty state: two paragraphs explaining that transit countries are those between the country of origin and the destination country and do not include the United Kingdom, with the buttons Add country, Save and continue and Save and return to overview.",
-      "kind": "copy",
-      "ref": "tests/animals/e2e/journeys/save-and-continue.spec.ts:172-174, domain/animals/constants/transit-countries-page.ts:4-10",
-      "quote": "export const EMPTY_TRANSIT_COUNTRIES_BODY_TEXT = [\n  'Countries the consignment will travel through are countries between the country of origin and the destination country.',\n  'This does not include the United Kingdom.',\n  'Cancel and return to overview',\n];\n\nexport const EMPTY_TRANSIT_COUNTRIES_BUTTONS = ['Add country', 'Save and continue', 'Save and return to overview'];",
       "confidence": "verbatim"
     },
     {
@@ -528,7 +511,7 @@
       "id": "repo-tests-p8-060",
       "statement": "Every Back link on these pages is a link labelled exactly \"Back\".",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:138-140",
+      "ref": "page-objects/shared/base-page.ts:146-148",
       "quote": "get linkBack(): Locator {\n    return this.page.getByRole('link', { name: 'Back', exact: true });\n  }",
       "confidence": "verbatim"
     },
@@ -536,10 +519,10 @@
       "id": "repo-tests-p8-061",
       "statement": "A journey page's save controls are a button group holding Save and continue then Save and return to overview, sitting entirely above the page's \"Cancel and return to overview\" link.",
       "kind": "rule",
-      "ref": "page-objects/shared/journey-checks.ts:71-82 (expectSaveControlsLayout)",
+      "ref": "page-objects/shared/journey-checks.ts:67-82 (expectSaveControlsLayout)",
       "quote": "await expect(saveButtons.getByRole('button')).toHaveText(['Save and continue', saveAndReturnLabel]);\n  await expectEntirelyAbove(saveButtons, cancelAndReturnLink);",
       "confidence": "verbatim",
-      "note": "Some pages use the hub wording instead: Save and return to hub, Cancel and return to hub (page-objects/shared/base-page.ts:325-331)."
+      "note": "Some pages use the hub wording instead: Save and return to hub, Cancel and return to hub (page-objects/shared/base-page.ts:333-339)."
     },
     {
       "id": "repo-tests-p8-062",
@@ -782,7 +765,7 @@
       "ref": "tests/animals/e2e/journeys/promoted-notification.spec.ts:5-10, flows/animals/journey.ts:783-792 (toDeclaration, submitNotification)",
       "quote": "'submits a promoted live-animals notification through the hub-owned spine',\n  { tag: '@compose' },",
       "confidence": "verbatim",
-      "note": "The title speaks of a promoted notification through the hub-owned spine, but submitNotification starts at the animals dashboard's Create new notification button (startNotification, createNotificationAtOrigin), not at the INS notification-type question."
+      "note": "The title speaks of a promoted notification through the hub-owned spine, but submitNotification starts at the animals dashboard's Create new notification button (startNotification, createNotificationAtOrigin), not at the INS notification-type question. The @compose tag keeps it out of the CDP run (README.md:83) and in the docker-compose run (README.md:88)."
     },
     {
       "id": "repo-tests-p8-088",
@@ -885,27 +868,11 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-tests-p8-100",
-      "statement": "With JavaScript on, typing \"Fra\" into the country of origin search lists France and every French territory, each ending \"(France)\".",
-      "kind": "behaviour",
-      "ref": "tests/animals/e2e/features/reference-lists/country-of-origin-list.spec.ts:30-37",
-      "quote": "'typing Fra lists France and the French territories, each ending (France)'",
-      "confidence": "verbatim"
-    },
-    {
       "id": "repo-tests-p8-101",
       "statement": "The transit country list offers \"Select a country\" first, then the same captured countries and territories as the origin list, each territory named with its country, whether JavaScript is on or off.",
       "kind": "data",
       "ref": "tests/animals/e2e/features/reference-lists/transit-country-list.spec.ts:15-25",
       "quote": "'the transit select opens on \"Select a country\" followed by the captured countries and territories, each territory named with its country'",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-tests-p8-102",
-      "statement": "With JavaScript on, typing \"Fra\" into the transit country search lists France and every French territory, each ending \"(France)\".",
-      "kind": "behaviour",
-      "ref": "tests/animals/e2e/features/reference-lists/transit-country-list.spec.ts:30-37",
-      "quote": "'typing Fra lists France and the French territories, each ending (France)'",
       "confidence": "verbatim"
     },
     {
@@ -1013,19 +980,10 @@
       "id": "repo-tests-p8-113",
       "statement": "The captured origin list holds 31 countries: Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Italy, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Netherlands (the), Norway, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden and Switzerland.",
       "kind": "data",
-      "ref": "resources/reference-data/countries-origin.json",
+      "ref": "resources/reference-data/countries-origin.json (31 entries; NL at lines 107-111)",
       "quote": "{\n    \"code\": \"NL\",\n    \"name\": \"Netherlands (the)\",\n    \"subDivisions\": []\n  },",
       "confidence": "verbatim",
       "note": "The Netherlands is served as \"Netherlands (the)\", so that is the wording the list shows."
-    },
-    {
-      "id": "repo-tests-p8-114",
-      "statement": "Only three origin countries have subdivisions: France with Martinique, Guadeloupe, Saint Martin (French part), Reunion, French Guiana and Mayotte; Portugal with Madeira and Azores; and Spain with the Canary Islands.",
-      "kind": "data",
-      "ref": "resources/reference-data/countries-origin.json (France, Portugal, Spain entries)",
-      "quote": "\"subDivisions\": [\n      {\n        \"code\": \"FR-MQ\",\n        \"name\": \"Martinique\"\n      },\n      {\n        \"code\": \"FR-GP\",\n        \"name\": \"Guadeloupe\"\n      },\n      {\n        \"code\": \"FR-MF\",\n        \"name\": \"Saint Martin (French part)\"\n      },\n      {\n        \"code\": \"FR-LRE\",\n        \"name\": \"Reunion\"\n      },\n      {\n        \"code\": \"FR-GF\",\n        \"name\": \"French Guiana\"\n      },\n      {\n        \"code\": \"FR-YT\",\n        \"name\": \"Mayotte\"\n      }\n    ]",
-      "confidence": "verbatim",
-      "note": "So the origin list shows 40 entries in all: 31 countries and 9 subdivisions."
     },
     {
       "id": "repo-tests-p8-115",
@@ -1039,26 +997,26 @@
       "id": "repo-tests-p8-116",
       "statement": "The captured port list holds 78 ports: 18 airports, 59 seaports and one rail port, Folkestone.",
       "kind": "data",
-      "ref": "resources/reference-data/ports-of-entry.json",
-      "quote": "{\"c\":\"GB FOL\",\"n\":\"Folkestone\",\"t\":\"rail\"}",
+      "ref": "resources/reference-data/ports-of-entry.json (18 entries of type airport, 59 of type seaport, 1 of type rail; GB FOL at lines 387-391)",
+      "quote": "\"code\": \"GB FOL\",\n    \"name\": \"Folkestone\",",
       "confidence": "verbatim",
-      "note": "Counted from the fixture: the quote is the single rail entry, rendered compactly."
+      "note": "Counted from the fixture by type; the quote is the single rail entry."
     },
     {
       "id": "repo-tests-p8-117",
       "statement": "The order reference data serves ports in is the airports first, then the seaports, then the rail port, each group alphabetical within itself rather than the whole list being alphabetical.",
       "kind": "data",
-      "ref": "resources/reference-data/ports-of-entry.json (first and last entries of each group)",
-      "quote": "{\"c\":\"GB DYC\",\"n\":\"Aberdeen Airport\",\"t\":\"airport\"} ... {\"c\":\"GB MME\",\"n\":\"Teesside International Airport\",\"t\":\"airport\"},{\"c\":\"GB ABD\",\"n\":\"Aberdeen Harbour\",\"t\":\"seaport\"}",
+      "ref": "resources/reference-data/ports-of-entry.json:2-91 (airports), 92-386 (seaports), 387-391 (rail)",
+      "quote": "\"code\": \"GB MME\",\n    \"name\": \"Teesside International Airport\",\n...\n    \"code\": \"GB ABD\",\n    \"name\": \"Aberdeen Harbour\",",
       "confidence": "inferred",
-      "note": "Follows from the fixture's order: Aberdeen Airport through Teesside International Airport, then Aberdeen Harbour onwards, then Folkestone last."
+      "note": "Follows from the fixture's order: Aberdeen Airport through Teesside International Airport, then Aberdeen Harbour onwards, then Folkestone last. Within each group the names run in alphabetical order ignoring case (HES Humber Bulk Terminal before Heysham Port, Teestort before TILBURY)."
     },
     {
       "id": "repo-tests-p8-118",
       "statement": "The served port list carries duplicate names and typographical oddities that reach the trader as they are: \"Pembroke Port\" twice under codes GB PED and GB PEM, \"Port of Sheerness\" twice under GB SHS and GBSHS, \"Teestort\", \"Portsmouth  Port\" with two spaces, and \"TILBURY\" in capitals.",
       "kind": "data",
-      "ref": "resources/reference-data/ports-of-entry.json",
-      "quote": "{\"c\":\"GB PED\",\"n\":\"Pembroke Port\",\"t\":\"seaport\"},{\"c\":\"GB PEM\",\"n\":\"Pembroke Port\",\"t\":\"seaport\"} ... {\"c\":\"GB SHS\",\"n\":\"Port of Sheerness\",\"t\":\"seaport\"},{\"c\":\"GBSHS\",\"n\":\"Port of Sheerness\",\"t\":\"seaport\"} ... {\"c\":\"GB TEE\",\"n\":\"Teestort\",\"t\":\"seaport\"},{\"c\":\"GB TIL\",\"n\":\"TILBURY\",\"t\":\"seaport\"}",
+      "ref": "resources/reference-data/ports-of-entry.json:233-239, 328-329, 338-339, 368-374",
+      "quote": "\"code\": \"GB PED\",\n    \"name\": \"Pembroke Port\",\n...\n    \"code\": \"GB PEM\",\n    \"name\": \"Pembroke Port\",\n...\n    \"code\": \"GBSHS\",\n    \"name\": \"Port of Sheerness\",\n...\n    \"code\": \"GB PME\",\n    \"name\": \"Portsmouth  Port\",\n...\n    \"code\": \"GB TEE\",\n    \"name\": \"Teestort\",\n...\n    \"code\": \"GB TIL\",\n    \"name\": \"TILBURY\",",
       "confidence": "verbatim",
       "note": "The suite asserts the list as served, so the content is reference data's to fix, not the frontend's."
     },
@@ -1116,7 +1074,7 @@
       "id": "repo-tests-p8-125",
       "statement": "The notification reference number and a status tag are shown in a journey strip at the top of every notification page.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:142-152",
+      "ref": "page-objects/shared/base-page.ts:150-160",
       "quote": "get journeyStrip(): Locator {\n    return this.page.locator('.app-journey-strip');\n  }\n\n  get statusTag(): Locator {\n    return this.journeyStrip.locator('.govuk-tag');\n  }\n\n  get notificationReference(): Locator {\n    return this.journeyStrip.locator('.govuk-body');\n  }",
       "confidence": "verbatim"
     },
@@ -1124,7 +1082,7 @@
       "id": "repo-tests-p8-126",
       "statement": "An amendment in progress can be cancelled from the journey strip or from the page body, both labelled \"Cancel amend\".",
       "kind": "copy",
-      "ref": "page-objects/shared/base-page.ts:281-299",
+      "ref": "page-objects/shared/base-page.ts:289-307",
       "quote": "get stripCancelAmend(): Locator {\n    return this.journeyStrip.getByRole('link', { name: 'Cancel amend', exact: true });\n  }\n...\n  get btnCancelAmend(): Locator {\n    return this.page.getByRole('main').getByRole('button', { name: 'Cancel amend', exact: true });\n  }",
       "confidence": "verbatim"
     },
@@ -1149,7 +1107,7 @@
       "id": "repo-tests-p8-129",
       "statement": "Declaring a notification is a two-step post to the declaration page, carrying a concurrency token taken from the review page, and ends in a redirect to the confirmation page.",
       "kind": "integration",
-      "ref": "flows/animals/seeded-journey.ts:102-111, flows/animals/seed-form-steps.ts:201-206",
+      "ref": "flows/animals/seeded-journey.ts:104-118, flows/animals/seed-form-steps.ts:201-206",
       "quote": "export const declarationStep: { reviewSlug: string; slug: string; review: FormFields; declare: FormFields } = {\n  reviewSlug: 'notification-view',\n  slug: 'declaration',\n  review: { step: 'review' },\n  declare: { step: 'declare', declaration: 'confirmed' },\n};",
       "confidence": "verbatim"
     },
@@ -1157,7 +1115,7 @@
       "id": "repo-tests-p8-130",
       "statement": "Declaring an unfinished draft is refused, and the trader is sent back to the review with refused=1 in the address.",
       "kind": "rule",
-      "ref": "flows/animals/seeded-journey.ts:89-95",
+      "ref": "flows/animals/seeded-journey.ts:96-102",
       "quote": "await this.forms.postForm(\n      `${CREATE_PATH}/${referenceNumber}/${declarationStep.slug}`,\n      { ...declarationStep.declare, concurrencyToken: await this.reviewConcurrencyToken(referenceNumber) },\n      { redirectsTo: /\\/notification-view\\?refused=1$/ },\n    );",
       "confidence": "verbatim"
     },
@@ -1165,7 +1123,7 @@
       "id": "repo-tests-p8-131",
       "statement": "Cancelling an amendment returns the trader to the review with cancelled=1 in the address, and deleting a notification returns with deleted=1.",
       "kind": "behaviour",
-      "ref": "flows/animals/seeded-journey.ts:127-133",
+      "ref": "flows/animals/seeded-journey.ts:134-140",
       "quote": "async cancelAmend(referenceNumber: string): Promise<void> {\n    await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/cancel-amend`, {}, { redirectsTo: /\\/notification-view\\?cancelled=1$/ });\n  }\n\n  async softDelete(referenceNumber: string): Promise<void> {\n    await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/delete`, {}, { redirectsTo: /\\?deleted=1$/ });\n  }",
       "confidence": "verbatim"
     },
@@ -1173,7 +1131,7 @@
       "id": "repo-tests-p8-132",
       "statement": "A notification created with no answers at all lands on its origin page, and that is what a POST to the notifications path redirects to.",
       "kind": "integration",
-      "ref": "flows/animals/seeded-journey.ts:22-23 and 43-50 (createEmptyNotification)",
+      "ref": "flows/animals/seeded-journey.ts:29-30 and 50-57 (createEmptyNotification)",
       "quote": "export const CREATE_PATH = `${SET_BASES.liveAnimals}/notifications`;\nexport const CREATED_AT_ORIGIN = new RegExp(`^${CREATE_PATH}/(?<referenceNumber>[^/?]+)/origin${OPTIONAL_RETURN_AND_TRAIL_PATTERN}$`);",
       "confidence": "verbatim"
     },
@@ -1205,7 +1163,7 @@
       "id": "repo-tests-p8-136",
       "statement": "A trader is signed in before any journey page is reached, and an identity with more than one organisation must pick one.",
       "kind": "behaviour",
-      "ref": "page-objects/shared/base-page.ts:239-249",
+      "ref": "page-objects/shared/base-page.ts:247-257",
       "quote": "if (await organisationPicker.heading.isVisible()) {\n        throw new Error('Signed-in identity has more than one organisation but no organisationSbi was provided to select one.');\n      }",
       "confidence": "verbatim"
     },
@@ -1213,7 +1171,7 @@
       "id": "repo-tests-p8-137",
       "statement": "The journey walks the whole way through only where the services the walk depends on are reachable: the suite starts the origin page from a sign-in and, for the promoted-notification walk, only against the compose stack.",
       "kind": "non-functional",
-      "ref": "tests/animals/e2e/journeys/promoted-notification.spec.ts:7, utils/playwright/environment.ts:74-93",
+      "ref": "tests/animals/e2e/journeys/promoted-notification.spec.ts:7, utils/playwright/environment.ts:74-93, README.md:83 and 88",
       "quote": "export function isComposeEnvironment(): boolean {\n  const baseUrl = currentBaseUrl();\n  return baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1') || baseUrl.includes('cdp-docker.test');\n}",
       "confidence": "verbatim"
     },
@@ -1293,7 +1251,7 @@
       "id": "repo-tests-p8-147",
       "statement": "A page the trader opens from the overview and leaves with \"Save and return to overview\" returns to the overview, so a task can be answered without walking the rest of the journey.",
       "kind": "behaviour",
-      "ref": "flows/animals/journey.ts:693-698 (saveArrivalDetailsOnOpenPage), page-objects/shared/base-page.ts:321-323",
+      "ref": "flows/animals/journey.ts:693-698 (saveArrivalDetailsOnOpenPage), page-objects/shared/base-page.ts:329-331",
       "quote": "await this.fillArrivalDetails(answer);\n    await this.animalsPages.arrivalDetails.saveAndReturnToOverview.click();\n    await this.animalsPages.overview.heading.waitFor(pageLoadWait);",
       "confidence": "verbatim"
     },
@@ -1322,15 +1280,6 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked in all four whole-journey specs and in walkFromTransporterToReview: each ticks a transporter already on the list."
-    },
-    {
-      "id": "repo-tests-p8-173",
-      "statement": "No whole-journey spec walks a party edit page, the delete notification page or the cancel-amend page, though the page objects for all of them exist.",
-      "kind": "behaviour",
-      "ref": "page-objects/animals/index.ts:45-62",
-      "quote": "",
-      "confidence": "gap",
-      "note": "Looked in the four journey specs, save-and-continue.spec.ts, back.spec.ts and back-entry-points.spec.ts: none opens consignorEdit, destinationEdit, placeOfOriginEdit, consigneeEdit, importerEdit, deleteNotification or notificationCancelAmend. back-entry-points cancels an amendment through the notification actions flow, not the cancel-amend page object."
     },
     {
       "id": "repo-tests-p8-152",
@@ -1376,6 +1325,255 @@
       "quote": "",
       "confidence": "gap",
       "note": "The journeys only pass through the dashboard; the dashboard's own content is another part's."
+    },
+    {
+      "id": "repo-tests-p8-182",
+      "statement": "The overview's task list is a region named \"Notification task list\", and its tasks are grouped into regions under numbered third-level section headings that begin \"<number>. \", such as \"5. Addresses\".",
+      "kind": "copy",
+      "ref": "page-objects/shared/base-page.ts:30 and 273-283, page-objects/animals/overview-page.ts:25-31, domain/animals/constants/consignment-addresses-page.ts:3-4",
+      "quote": "export const TASK_LIST_NAME = 'Notification task list';\n...\n  get numberedSectionHeadings(): Locator {\n    return this.page.getByRole('heading', { level: 3, name: /^\\d+\\. / });\n  }",
+      "confidence": "verbatim",
+      "note": "The task list's own heading is a second-level heading named \"Notification task list\" (base-page.ts:273-275)."
+    },
+    {
+      "id": "repo-tests-p8-183",
+      "statement": "Reopening a transit countries page that was saved empty lists no country, and its body shows exactly three texts: \"Countries the consignment will travel through are countries between the country of origin and the destination country.\", \"This does not include the United Kingdom.\" and the \"Cancel and return to overview\" link, with the form buttons Add country, Save and continue and Save and return to overview, in that order.",
+      "kind": "copy",
+      "ref": "tests/animals/e2e/journeys/save-and-continue.spec.ts:172-174, utils/transit-countries-assertions.ts:5-8, domain/animals/constants/transit-countries-page.ts:4-10",
+      "quote": "export const EMPTY_TRANSIT_COUNTRIES_BODY_TEXT = [\n  'Countries the consignment will travel through are countries between the country of origin and the destination country.',\n  'This does not include the United Kingdom.',\n  'Cancel and return to overview',\n];\n\nexport const EMPTY_TRANSIT_COUNTRIES_BUTTONS = ['Add country', 'Save and continue', 'Save and return to overview'];",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-184",
+      "statement": "With JavaScript on, typing \"Port\" into the country of origin search lists exactly Portugal and the Portuguese territories, each territory ending \"(Portugal)\": Azores (Portugal), Madeira (Portugal) and Portugal, sorted by name.",
+      "kind": "behaviour",
+      "ref": "tests/animals/e2e/features/reference-lists/country-of-origin-list.spec.ts:30-37, resources/reference-data/reference-data.ts:67-70",
+      "quote": "test('typing Port lists Portugal and the Portuguese territories, each ending (Portugal)', async ({ animalsJourney, animalsPages }) => {\n      await animalsJourney.toOriginFromOverview();\n      const { country } = animalsPages.originOfImport;\n\n      await country.search('Port');\n\n      await expect(country.suggestions).toHaveText(countryAndItsSubdivisionNames('Portugal'));",
+      "confidence": "verbatim",
+      "note": "The three names follow from countries-origin.json (Portugal with Madeira and Azores) and the sort by name; the spec reads them from the fixture rather than naming them."
+    },
+    {
+      "id": "repo-tests-p8-185",
+      "statement": "With JavaScript on, typing \"Port\" into the transit country search lists exactly Portugal and the Portuguese territories, each territory ending \"(Portugal)\".",
+      "kind": "behaviour",
+      "ref": "tests/animals/e2e/features/reference-lists/transit-country-list.spec.ts:30-37",
+      "quote": "test('typing Port lists Portugal and the Portuguese territories, each ending (Portugal)', async ({ animalsJourney, animalsPages }) => {\n      await animalsJourney.toTransitedCountries();\n      const { country } = animalsPages.transitedCountries;\n\n      await country.search('Port');",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-186",
+      "statement": "Only two captured origin countries have subdivisions: Portugal with Madeira (PT-30) and Azores (PT-20), and Spain with the Canary Islands (ES-CN). France has none, so the origin list shows 34 places in all: 31 countries and 3 territories.",
+      "kind": "data",
+      "ref": "resources/reference-data/countries-origin.json:47-51 (France), 122-135 (Portugal), 151-160 (Spain)",
+      "quote": "\"code\": \"PT\",\n    \"name\": \"Portugal\",\n    \"subDivisions\": [\n      {\n        \"code\": \"PT-30\",\n        \"name\": \"Madeira\"\n      },\n      {\n        \"code\": \"PT-20\",\n        \"name\": \"Azores\"\n      }\n    ]",
+      "confidence": "verbatim",
+      "note": "France's entry is \"code\": \"FR\", \"name\": \"France\", \"subDivisions\": []. The count of 34 is added up from the fixture."
+    },
+    {
+      "id": "repo-tests-p8-187",
+      "statement": "No whole-journey spec walks a party edit page or the delete notification page, and the amend and cancel-amend confirmation pages are passed only as set-up on the way to a Back assertion: nothing in this slice asserts their own content.",
+      "kind": "behaviour",
+      "ref": "page-objects/animals/index.ts:46-50 and 62-64, tests/animals/e2e/journeys/back.spec.ts:48-50, tests/animals/e2e/journeys/back-entry-points.spec.ts:12-13, flows/animals/notification-actions.ts:42-49 and 94-100",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in all seven journey specs: none opens consignorEdit, destinationEdit, placeOfOriginEdit, consigneeEdit, importerEdit or deleteNotification. back-entry-points cancels an amendment through the notification actions flow, which presses the review's Cancel amend button and confirms on the cancel-amend page."
+    },
+    {
+      "id": "repo-tests-p8-188",
+      "statement": "The overview shows three summary regions beside the task list, named \"Your commodities\", \"Animals summary\" and \"Packages summary\".",
+      "kind": "copy",
+      "ref": "page-objects/animals/overview-page.ts:13-23",
+      "quote": "get commodityTotalsRegion(): Locator {\n    return this.region('Your commodities');\n  }\n\n  get animalsTotalRegion(): Locator {\n    return this.region('Animals summary');\n  }\n\n  get packagesTotalRegion(): Locator {\n    return this.region('Packages summary');\n  }",
+      "confidence": "verbatim",
+      "note": "None of this slice's specs reads these regions; they are recorded from the page object this part reads."
+    },
+    {
+      "id": "repo-tests-p8-189",
+      "statement": "Amend on a submitted notification's dashboard entry opens an amend confirmation page, and confirming it opens the notification's review, headed \"Review your notification\".",
+      "kind": "behaviour",
+      "ref": "tests/animals/e2e/journeys/back.spec.ts:47-51, page-objects/animals/notification-view-page.ts:17",
+      "quote": "await animalsPages.dashboard.amend(reference).click();\n    await animalsPages.notificationAmend.heading.waitFor();\n    await animalsPages.notificationAmend.confirmAmend.click();\n    await expect(animalsPages.notificationView.heading).toHaveText(reviewHeadingText);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-190",
+      "statement": "Cancelling an amendment from the review is done by its \"Cancel amend\" button, which opens a cancel-amend confirmation page; confirming returns the trader to the review with cancelled=1 in the address.",
+      "kind": "behaviour",
+      "ref": "tests/animals/e2e/journeys/back-entry-points.spec.ts:12-13, flows/animals/notification-actions.ts:94-100",
+      "quote": "await this.animalsPages.notificationView.btnCancelAmend.click();\n    await this.animalsPages.notificationCancelAmend.heading.waitFor(pageLoadWait);\n    await this.animalsPages.notificationCancelAmend.confirm.click();\n    await this.pages.page.waitForURL(/\\/notification-view\\?cancelled=1$/, { timeout: timeouts.medium });",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-191",
+      "statement": "The promoted-notification walk creates a notification from the animals dashboard, saves the origin (France, no region of origin code) and opens the overview, then answers each task from its overview row in this order: Where is this consignment coming from?, What are you importing? with Commodity details (cattle, 1 animal), Identification details (ear tag UK123456789012), Main import reason (Internal market, Breeding), Additional details (Slaughter, unweaned No when asked), Consignment addresses (five parties, CPH 12/345/6789), Arrival details (arrival date one month ahead, Aberdeen Harbour, Road, FR-892-LK, CMR-2026-884721) and Transport details (García Livestock Transport SL), with no document; it then opens the review by Review and submit, continues to the declaration and submits.",
+      "kind": "behaviour",
+      "ref": "tests/animals/e2e/journeys/promoted-notification.spec.ts:10, flows/animals/journey.ts:170-178, 500-509, 783-792 and 1048-1062, domain/animals/constants/journey-options.ts:103-125, domain/animals/constants/journey-commodity-line-answers.ts:33-37",
+      "quote": "async completeAnswerSections(answers: NotificationAnswers = MANDATORY_ANSWERS): Promise<void> {\n    assertConsistentAnswers(answers);\n    await this.answerOrigin(answers);\n    await this.answerCommodity(answers);\n    await this.answerAnimalIdentification(answers);\n    await this.answerReasonAndAdditionalDetails(answers);\n    await this.answerAddresses(answers);\n    await this.answerTransport(answers);\n    await this.answerAccompanyingDocument(answers);\n  }",
+      "confidence": "verbatim",
+      "note": "Each task is left by Save and return to overview, except What are you importing? (Save and return to overview, then Commodity details opened from the overview) and the origin, which goes on to What are you importing? before the walk reopens the overview. Road with no transit countries given: the walk never opens Transit countries."
+    },
+    {
+      "id": "repo-tests-p8-192",
+      "statement": "The whole-journey walks give an arrival date one month after today and a temporary-admission exit date two months after today.",
+      "kind": "data",
+      "ref": "domain/animals/constants/journey-options.ts:25, flows/animals/journey.ts:101",
+      "quote": "export const ARRIVAL_DATE = getRelativeAppDateText({ monthOffset: 1 });\n...\nexport const TEMPORARY_ADMISSION_EXIT_DATE = getRelativeAppDateText({ monthOffset: 2 });",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-193",
+      "statement": "On the origin page the region of origin code field carries an input prefix, and a code longer than 5 characters is refused with the error \"Region of origin code must be 5 characters or less\".",
+      "kind": "copy",
+      "ref": "page-objects/animals/origin-of-import-page.ts:26-32 and 51-53",
+      "quote": "get regionCodePrefix(): Locator {\n    return this.regionCodeConditional.locator('.govuk-input__prefix');\n  }\n...\n  get regionCodeMaxLengthErrorLink(): Locator {\n    return this.page.getByRole('link', { name: 'Region of origin code must be 5 characters or less' });\n  }",
+      "confidence": "verbatim",
+      "note": "Recorded from the page object; no spec in this slice asserts the prefix or the error."
+    },
+    {
+      "id": "repo-tests-p8-194",
+      "statement": "A live-animals draft can be started from the INS notification-type question, landing on the animals origin page, and the origin page's Back link leaves the animals service and returns to that INS question.",
+      "kind": "behaviour",
+      "ref": "flows/animals/journey.ts:180-201, page-objects/animals/origin-of-import-page.ts:46-49",
+      "quote": "/** Follows Back out of the animals service, then completes any sign-in the INS asks for. */\n  async followBackToInsTypeQuestion(): Promise<void> {\n    await this.leaveOriginThenSignIn(originOf('TRADE_IMPORTS_ANIMALS_FRONTEND_BASE_URL'), () => this.linkBack.click());\n  }",
+      "confidence": "verbatim",
+      "note": "None of this slice's specs takes this route; the flow steps exist for specs in other parts."
+    },
+    {
+      "id": "repo-tests-p8-195",
+      "statement": "The commodity details page offers an \"Add another commodity\" link, refuses an empty animal count with \"Enter the number of animals\", and refuses a count above the limit with \"Number of animals must be 2,147,483,647 or fewer\".",
+      "kind": "copy",
+      "ref": "page-objects/animals/consignment-details-page.ts:25-37",
+      "quote": "get addAnotherCommodity(): Locator {\n    return this.page.getByRole('link', { name: 'Add another commodity' });\n  }\n\n  get animalsRequiredErrorLink(): Locator {\n    return this.page.getByRole('link', { name: 'Enter the number of animals' });\n  }\n\n  get animalsAboveMaxErrorLink(): Locator {\n    return this.page.getByRole('link', {\n      name: 'Number of animals must be 2,147,483,647 or fewer',\n    });\n  }",
+      "confidence": "verbatim",
+      "note": "Recorded from the page object; no spec in this slice asserts them."
+    },
+    {
+      "id": "repo-tests-p8-196",
+      "statement": "On commodity details each species has its own heading and its own Number of animals and Number of packages fields, in the order of the species headings.",
+      "kind": "behaviour",
+      "ref": "page-objects/animals/consignment-details-page.ts:47-71",
+      "quote": "private async speciesPosition(species: CommodityLine): Promise<number> {\n    const label = speciesLabel(species);\n    const speciesHeadings = await this.page.getByRole('heading', { level: 3 }).allTextContents();",
+      "confidence": "inferred",
+      "note": "Inferred from the page object finding a species' count field by the position of its third-level heading."
+    },
+    {
+      "id": "repo-tests-p8-197",
+      "statement": "On iOS each autocomplete suggestion's accessible name carries a hidden position such as \"1 of 7\" after the suggestion's text.",
+      "kind": "behaviour",
+      "ref": "page-objects/shared/type-ahead.ts:4-5 and 62-64",
+      "quote": "/** iOS adds a hidden \"1 of 7\" to each suggestion's accessible name. */\nconst OPTIONAL_POSITION = String.raw`( \\d+ of \\d+)?`;",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-198",
+      "statement": "On arrival details the transport identification hint is a lead-in paragraph followed by a bulleted list, and the arrival date field has a date picker.",
+      "kind": "copy",
+      "ref": "page-objects/animals/arrival-details-page.ts:31-37 and 59-61",
+      "quote": "get transportIdentificationLeadIn(): Locator {\n    return this.fieldHint('transportIdentification').locator('p');\n  }\n\n  get transportIdentificationItems(): Locator {\n    return this.fieldHint('transportIdentification').locator('li');\n  }\n...\n  get arrivalDatePicker(): DatePicker {\n    return new DatePicker(this.page, 'arrivalDateAtPort');\n  }",
+      "confidence": "verbatim",
+      "note": "The hint's words are not in this slice; only its shape is."
+    },
+    {
+      "id": "repo-tests-p8-199",
+      "statement": "The transit countries page has a status region of its own, and each added country's remove button is named \"Remove <country>\".",
+      "kind": "copy",
+      "ref": "page-objects/animals/transited-countries-page.ts:34-52",
+      "quote": "removeCountry(name: string): Locator {\n    return this.page.getByRole('button', { name: `Remove ${name}` });\n  }\n...\n  get statusRegion(): Locator {\n    return this.page.locator('#transit-countries-status');\n  }",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-200",
+      "statement": "Service pages carry header links named Home, About, Log out, Address book and Dashboard.",
+      "kind": "copy",
+      "ref": "page-objects/shared/base-page.ts:53-75",
+      "quote": "get linkHome(): Locator {\n    return this.page.getByRole('link', { name: 'Home' });\n  }\n\n  get linkAbout(): Locator {\n    return this.page.getByRole('link', { name: 'About' });\n  }\n...\n  get linkSignOut(): Locator {\n    return this.page.getByRole('link', { name: 'Log out', exact: true });\n  }\n\n  get linkAddressBook(): Locator {\n    return this.page.getByRole('link', { name: 'Address book', exact: true });\n  }\n\n  get linkDashboard(): Locator {\n    return this.page.getByRole('link', { name: 'Dashboard', exact: true });\n  }",
+      "confidence": "verbatim",
+      "note": "A shared page object for every service; this slice's specs read none of these links."
+    },
+    {
+      "id": "repo-tests-p8-201",
+      "statement": "Service pages show notification banners titled \"Success\", \"Important\" and \"The notification has been updated\".",
+      "kind": "copy",
+      "ref": "page-objects/shared/base-page.ts:77-87",
+      "quote": "get successBanner(): Locator {\n    return notificationBannerTitled(this.page, 'Success');\n  }\n\n  get importantBanner(): Locator {\n    return notificationBannerTitled(this.page, 'Important');\n  }\n\n  get staleActionBanner(): Locator {\n    return notificationBannerTitled(this.page, 'The notification has been updated');\n  }",
+      "confidence": "verbatim",
+      "note": "A shared page object; this slice's specs read none of these banners."
+    },
+    {
+      "id": "repo-tests-p8-202",
+      "statement": "\"Cancel and return to overview\" is a link, while \"Cancel and return to dashboard\" is a button.",
+      "kind": "copy",
+      "ref": "page-objects/shared/base-page.ts:321-327",
+      "quote": "get cancelAndReturnToOverview(): Locator {\n    return this.page.getByRole('link', { name: 'Cancel and return to overview', exact: true });\n  }\n\n  get cancelAndReturnToDashboard(): Locator {\n    return this.page.getByRole('button', { name: 'Cancel and return to dashboard', exact: true });\n  }",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-203",
+      "statement": "A seeded draft answers each party by looking up the address-book record of that name and posting its id to the role's select page, through the animals frontend under a signed-in session.",
+      "kind": "integration",
+      "ref": "flows/animals/seeded-journey.ts:195-207, flows/animals/seed-form-steps.ts:137-145, fixtures/seed-context.ts:7-27",
+      "quote": "private async partyIdFor(name: string): Promise<string> {\n    const known = this.partyIdByName.get(name);\n    if (known) return known;\n    const { id } = await this.addressBook.findByName(name);",
+      "confidence": "verbatim",
+      "note": "mechanism: the suite's seeding path; it works on address-book records by name."
+    },
+    {
+      "id": "repo-tests-p8-204",
+      "statement": "Choosing species posts each ticked species as \"<commodity code>|<Latin name>\", after a search for that species.",
+      "kind": "integration",
+      "ref": "flows/animals/seed-form-steps.ts:95-104, domain/animals/constants/commodity-lines.ts:22",
+      "quote": "export const speciesCheckboxValue = (line: CommodityLine): string => `${line.commodityCode}|${line.latinName}`;",
+      "confidence": "verbatim",
+      "note": "mechanism: the form values the seed posts to the commodities page."
+    },
+    {
+      "id": "repo-tests-p8-205",
+      "statement": "Amending a notification is a post to its amend page that redirects to its review.",
+      "kind": "integration",
+      "ref": "flows/animals/seeded-journey.ts:126-132",
+      "quote": "await this.forms.postForm(\n      `${CREATE_PATH}/${referenceNumber}/amend`,\n      {},\n      { redirectsTo: new RegExp(`^${CREATE_PATH}/${referenceNumber}/notification-view${OPTIONAL_RETURN_AND_TRAIL_PATTERN}$`) },\n    );",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-206",
+      "statement": "Saving species on \"What are you importing?\" with Save and continue opens the main import reason page, so origin, What are you importing? and the main import reason are the journey's first three pages.",
+      "kind": "rule",
+      "ref": "flows/animals/journey.ts:203-209 and 794-804 (answerOriginAndSelectSpecies, walkToImportReason)",
+      "quote": "await this.answerOriginAndSelectSpecies(species, originOptions);\n\n    await this.animalsPages.importReason.heading.waitFor(pageLoadWait);\n    return referenceNumber;",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-207",
+      "statement": "On the review, a party role with no answer shows its error message in that row's value cell, because a summary list has no error state of its own.",
+      "kind": "copy",
+      "ref": "docs/animals-journey.md:63",
+      "quote": "`partyError` reads the first definition of the row. A summary list has no error state of its own, so an outstanding role carries its message in the row's value cell.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-208",
+      "statement": "On the review, a party row can carry an \"Edit details\" link beside the card's heading Change link, and a card can hold a titled subsection such as \"Permanent address\".",
+      "kind": "copy",
+      "ref": "docs/animals-journey.md:62",
+      "quote": "`cardLinks` lists every link in a summary card, the heading Change link and any row link such as Edit details, so a spec can assert exactly which links a card offers. `editPartyDetails` finds the Edit details link on a party row. `cardSubsection` selects the summary list under a card's titled subsection, such as \"Permanent address\".",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-tests-p8-209",
+      "statement": "No spec in this slice proves where Back lands from each journey page in turn: Back through the journey is proven only from arrival details (to the overview) and from transit countries (to arrival details), and Back from the main import reason (to What are you importing?) and from origin opened by a Change link (to the review).",
+      "kind": "behaviour",
+      "ref": "tests/animals/e2e/journeys/back.spec.ts:80-97, tests/animals/e2e/journeys/save-and-continue.spec.ts:70-82",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in back.spec.ts, back-entry-points.spec.ts and save-and-continue.spec.ts: no test walks Back from commodity details, identification details, additional details, transport details, upload documents, consignment addresses or the CPH and permanent address pages."
+    },
+    {
+      "id": "repo-tests-p8-210",
+      "statement": "The reference-list specs assert no field label for any of the five lists.",
+      "kind": "copy",
+      "ref": "tests/animals/e2e/features/reference-lists (all 5 specs)",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Each spec reaches its field by the select's name or id through the TypeAhead page object, never by its label."
     }
   ]
 }

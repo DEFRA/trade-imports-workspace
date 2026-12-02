@@ -216,6 +216,19 @@ any.
 - A row left here may depend on a row that moved. It does so through `externalDependsOn` on the split workarea,
   never `dependsOn`. Keep every one as it is.
 
+### A closed theme
+
+A pointer with `closed` is a theme whose branch has merged. The session closed it with `tim backlog split <workarea>
+--close <theme id> --write`. It takes no new work. Your prompt lists closed themes apart, under "THEMES CLOSED".
+
+- **Draft a row here for a new or changed requirement in its `touches`,** like any other, in a theme in `themes`. That
+  theme may touch the closed theme's code. Never list the requirement in a draft's `splitOff`, and never add to a
+  closed pointer's `pickUp`.
+- **Cover every requirement it released that is still to build.** `tim distil areas --area` puts each back in
+  `toBuild`, and `tim distil coverage` names one with no row. It lists them in the pointer's `released`.
+- **Carry a closed pointer over exactly as it is,** `pickUp` included. Never put the closed theme back in `themes`,
+  give a row its id as `theme`, or reuse the id of a row that moved with it. A theme may still depend on it.
+
 ## Re-distilling over an existing backlog
 
 - **Keep every existing row id.** Never remove a row.

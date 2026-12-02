@@ -111,7 +111,7 @@
       "c-458"
     ]
   },
-  "total": 2076,
+  "total": 2087,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -15873,6 +15873,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-referencedata-p2-016",
+          "statement": "The commodity search lists only non-germinal species, so it serves live animals only and offers no search over germinal-product commodities.",
+          "kind": "constraint",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditiesController.java:34",
+          "quote": "\"Lists the non-germinal species MDM matches to the term, grouped by code. \"",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-referencedata-p2-017",
           "statement": "A code MDM does not flag as germinal is listed even when it sits outside the live-animals chapter; a missing isGerminal counts as not germinal.",
           "kind": "rule",
@@ -16455,77 +16464,67 @@
           "origin": "extract"
         },
         {
-          "id": "repo-referencedata-p2-080",
-          "statement": "Proven by test: an MDM product search with no body, no content, no total or a dropped connection, and a commodities or species call with no body, each fail as MDM unavailable with a message naming the request.",
-          "kind": "behaviour",
-          "ref": "src/test/java/uk/gov/defra/trade/imports/client/MdmServiceTest.java:246-297,330-338,365-373",
-          "quote": "searchProducts_throwsMdmUnavailable_whenMdmBodyIsNull ... searchProducts_throwsMdmUnavailable_whenMdmContentIsNull ... searchProducts_throwsMdmUnavailable_whenMdmTotalIsNull ... searchProducts_throwsMdmUnavailable_whenMdmDropsTheConnection ... getCommodities_throwsMdmUnavailable_whenMdmBodyIsNull ... getCommoditySpecies_throwsMdmUnavailable_whenMdmBodyIsNull",
+          "id": "repo-referencedata-p2-081",
+          "statement": "A search whose trimmed term is shorter than two characters logs, at info, the term and that MDM is not asked.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditySearchService.java:36-38",
+          "quote": "log.info(\"Commodity search term '{}' is shorter than {} characters, so MDM is not asked\", trimmedSearchTerm, MINIMUM_SEARCH_LENGTH);",
           "confidence": "verbatim",
           "origin": "extract"
         },
         {
-          "id": "repo-referencedata-p2-030-m1",
-          "statement": "A search whose trimmed term is shorter than two characters logs, at info, the term and the two-character minimum, saying MDM is not asked.",
+          "id": "repo-referencedata-p2-082",
+          "statement": "The time each commodity search takes is recorded, at the controller as controller.searchCommodities.time and in the search service as service.searchCommodities.time.",
           "kind": "non-functional",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditySearchService.java:37-38",
-          "quote": "log.info(\"Commodity search term '{}' is shorter than {} characters, so MDM is not asked\", trimmedSearchTerm, MINIMUM_SEARCH_LENGTH);",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditiesController.java:40; CommoditySearchService.java:33",
+          "quote": "@Timed(\"controller.searchCommodities.time\") ... @Timed(\"service.searchCommodities.time\")",
           "confidence": "verbatim",
-          "origin": "missed"
+          "origin": "extract"
         },
         {
-          "id": "repo-referencedata-p2-035-m1",
-          "statement": "The species check does not merge repeated lines: every line sent whose species is not listed is returned, so the same code and Latin name sent twice comes back twice.",
+          "id": "repo-referencedata-p2-083",
+          "statement": "The time each species check takes is recorded, at the controller as controller.checkSpecies.time and in the check service as service.checkSpecies.time.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditiesController.java:59; SpeciesCheckService.java:26",
+          "quote": "@Timed(\"controller.checkSpecies.time\") ... @Timed(\"service.checkSpecies.time\")",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-referencedata-p2-084",
+          "statement": "A line sent twice that MDM does not list comes back twice in unlisted, because the check filters the lines as sent without de-duplicating them.",
           "kind": "behaviour",
           "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/SpeciesCheckService.java:32-34",
           "quote": "List<CommodityLine> unlisted = request.lines().stream() .filter(line -> !isListed(line, latinNamesByCode)) .toList();",
           "confidence": "inferred",
-          "note": "Inferred from the filter running over request.lines() with no distinct(); only the codes are de-duplicated (line 30). No test sends a repeated line.",
-          "origin": "missed"
+          "note": "Inferred from the code: only the codes are made distinct for the MDM lookups, not the lines. No test sends a duplicate line.",
+          "origin": "extract"
         },
         {
-          "id": "repo-referencedata-p2-062-m1",
-          "statement": "Proven by test: a code MDM does not flag as germinal (isGerminal null) is listed in the search even when it sits outside the live-animals chapter, such as 05111000.",
+          "id": "repo-referencedata-p2-085",
+          "statement": "The OpenAPI document describes the search response as one page of the species matching a search term grouped by commodity code, a group as the matching species listed under one commodity code, a species as one MDM lists under a commodity code, and the species check response as the outcome of checking commodity lines against MDM.",
+          "kind": "copy",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditySearchResponse.java:9; CommodityGroup.java:10; CommoditySpecies.java:11; SpeciesCheckResponse.java:9",
+          "quote": "\"One page of the species matching a search term, grouped by commodity code\" ... \"The matching species listed under one commodity code\" ... \"A species MDM lists under a commodity code\" ... \"The outcome of checking commodity lines against MDM\"",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-referencedata-p2-086",
+          "statement": "The species check is proven to answer 503 only for an MDM response with no body; no test shows how it answers when MDM answers an error status or drops the connection.",
           "kind": "behaviour",
-          "ref": "src/test/java/uk/gov/defra/trade/imports/commodities/CommoditySearchServiceTest.java:114-128 search_listsACodeOutsideTheLiveAnimalsChapter_whenMdmDoesNotFlagItGerminal",
-          "quote": "givenMdmCommodities(commodity(\"0102\", false), commodity(\"05111000\", null)); ... CommodityGroup.builder().code(\"05111000\").species(List.of(cattle)).build()",
-          "confidence": "verbatim",
-          "note": "p2-017 states the behaviour; this records the test that proves it.",
-          "origin": "missed"
+          "ref": "src/test/java/uk/gov/defra/trade/imports/integration/CommoditiesControllerIT.java:194-207,241-271",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked in CommoditiesControllerIT and SpeciesCheckServiceTest: the MDM status and dropped-connection tests exercise only GET /commodities. The species check goes through the same MdmService, so it likely answers the same way; the shared mapping is part 3's.",
+          "origin": "extract"
         },
         {
-          "id": "repo-referencedata-p2-075-m1",
-          "statement": "Proven by test: the species check returns the lines whose Latin name MDM does not list under their code, matching case exactly, so 'bos taurus' is unlisted when MDM lists 'Bos taurus'.",
-          "kind": "rule",
-          "ref": "src/test/java/uk/gov/defra/trade/imports/commodities/SpeciesCheckServiceTest.java:46-57 check_returnsTheLinesWhoseLatinNameIsNotListedUnderTheirCode_matchingCaseExactly",
-          "quote": "assertThat(response.unlisted())\n        .containsExactly(line(\"0102\", \"Bison bison\"), line(\"0102\", \"bos taurus\"));",
-          "confidence": "verbatim",
-          "note": "p2-036 states the rule; this records the test that proves it.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-referencedata-p2-075-m2",
-          "statement": "Proven by test: the species check logs how many lines MDM does not list under their code, with the code and Latin name of each.",
+          "id": "repo-referencedata-p2-030-m1",
+          "statement": "The search writes its left-out log line only when at least one MDM row had no code, one species had no Latin name or one species fell beyond the page size, and its germinal log line only when at least one germinal code was left out; a search that leaves nothing out logs neither.",
           "kind": "non-functional",
-          "ref": "src/test/java/uk/gov/defra/trade/imports/commodities/SpeciesCheckServiceTest.java:59-71 check_logsTheCodeAndLatinNameOfEveryUnlistedLine",
-          "quote": "\"Species check found 1 lines MDM does not list under their code: \"\n            + \"[CommodityLine[code=0102, latinName=Bison bison]]\"",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-referencedata-p2-075-m3",
-          "statement": "Proven by test: every line under a code MDM lists no species for is returned as unlisted.",
-          "kind": "behaviour",
-          "ref": "src/test/java/uk/gov/defra/trade/imports/commodities/SpeciesCheckServiceTest.java:112-123 check_returnsEveryLine_forACodeMdmHasNoSpeciesFor",
-          "quote": "check_returnsEveryLine_forACodeMdmHasNoSpeciesFor ... assertThat(response.unlisted()).containsExactly(\n        line(\"030111\", \"Cyprinus carpio\"),\n        line(\"030111\", \"Carassius auratus\"));",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-referencedata-p2-075-m4",
-          "statement": "Proven by test: a species check with no lines returns no unlisted lines without calling MDM.",
-          "kind": "behaviour",
-          "ref": "src/test/java/uk/gov/defra/trade/imports/commodities/SpeciesCheckServiceTest.java:135-141 check_returnsNothingWithoutCallingMdm_whenThereAreNoLines",
-          "quote": "check_returnsNothingWithoutCallingMdm_whenThereAreNoLines ... assertThat(response.unlisted()).isEmpty();\n    verifyNoInteractions(mdmClient);",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditySearchService.java:46,69-71",
+          "quote": "if (!germinalCodes.isEmpty()) { ... if (rowsWithNoCode == 0 && speciesWithNoLatinName == 0 && speciesBeyondPageSize == 0) {\n      return;\n    }",
           "confidence": "verbatim",
           "origin": "missed"
         }
@@ -17311,7 +17310,7 @@
           "id": "repo-frontend-p9-084",
           "statement": "Saved commodity lines are grouped by commodity code in the order the codes first appear, each group headed by the bare commodity code.",
           "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/commodity-groups.js:3-9 and lines.js:12-17",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/commodity-groups.js:3-9 and lines.js:64-69",
           "quote": "export const buildCommodityGroups = (lines) =>\n  commodityCodesOf(lines).map((code, index) => ({\n    index,\n    code,\n    heading: code,\n    lines: linesOfCode(lines, code)\n  }))",
           "confidence": "verbatim",
           "note": "mechanism: groups the saved commodity lines by their commodity code for the pages that list them.",
@@ -17321,7 +17320,7 @@
           "id": "repo-frontend-p9-085",
           "statement": "A notification counts as having answered what is being imported once it holds at least one commodity line.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:3-7",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:5-9",
           "quote": "export const hasAnyCommodityLine = (answers, evaluation) =>\n  linesOf(answers, evaluation).length > 0",
           "confidence": "verbatim",
           "note": "mechanism: reads the commodityLines collection; which gates and task rows use it is set in the flow, which another part covers.",
@@ -17460,15 +17459,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p9-101",
-          "statement": "The chosen-species panel is addressable on the page as the commodity selection, which is how a live refresh replaces it.",
-          "kind": "behaviour",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/search/_results.njk:37",
-          "quote": "<div id=\"commodity-selection\" class=\"app-multi-select-search__selected\">",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-frontend-p9-102",
           "statement": "The result list is addressable on the page as the commodity search results, which is where a live refresh puts what comes back.",
           "kind": "behaviour",
@@ -17595,13 +17585,133 @@
           "origin": "extract"
         },
         {
-          "id": "repo-frontend-p9-086-m1",
-          "statement": "A commodity line counts as having a number of animals only when that answer is not blank: missing, empty or only spaces all count as no number.",
+          "id": "repo-frontend-p9-115",
+          "statement": "A commodity line counts as having a number of animals only when that answer is not blank.",
           "kind": "rule",
-          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:10-11 with src/server/app/model/obligations/is-blank-value.js:1-8",
-          "quote": "export const hasAnimalCount = ({ entry }) =>\n  !isBlank(entry.numberOfAnimalsQuantity)\n...\n  if (value === undefined || value === null) {\n    return true\n  }\n  if (typeof value === 'string') {\n    return value.trim() === ''\n  }",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:11-12",
+          "quote": "export const hasAnimalCount = ({ entry }) =>\n  !isBlank(entry.numberOfAnimalsQuantity)",
           "confidence": "verbatim",
-          "note": "mechanism: works on one commodity line's number of animals. Replaces repo-frontend-p9-086, whose quote is not in the source.",
+          "note": "mechanism: works on one commodity line's number of animals. Replaces repo-frontend-p9-086, which tested for an empty string; the blank test now lives in lib/answered.js, outside this slice, so whether whitespace alone counts as blank is not shown here.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-116",
+          "statement": "The notification's total number of animals is the sum of the counts on the lines whose count is answered, with a count that is not a number adding nothing, and there is no total at all when no line has an answered count.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:14-35",
+          "quote": "const countOf = (value) => {\n  const count = Number((value ?? '').toString().trim())\n  return Number.isFinite(count) ? count : 0\n}\n...\nexport const totalAnimalCount = (lines) => {\n  const countedLines = lines.filter(hasAnimalCount)\n  return countedLines.length === 0\n    ? undefined\n    : countedLines.reduce((total, line) => total + animalCountOf(line), 0)\n}",
+          "confidence": "verbatim",
+          "note": "mechanism: sums numberOfAnimalsQuantity across commodity lines; the pages that show the total belong to part 10 and the review parts.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-117",
+          "statement": "The notification's total number of packages is the sum of the package counts on the lines whose package count is answered, with a count that is not a number adding nothing, and there is no total when no line has an answered package count.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:37-55",
+          "quote": "const hasPackageCount = ({ entry }) => !isBlank(entry.numberOfPackages)\n\nconst packageCountOf = ({ entry }) => countOf(entry.numberOfPackages)\n...\nexport const totalPackageCount = (lines) => {\n  const countedLines = lines.filter(hasPackageCount)\n  return countedLines.length === 0\n    ? undefined\n    : countedLines.reduce((total, line) => total + packageCountOf(line), 0)\n}",
+          "confidence": "verbatim",
+          "note": "mechanism: sums numberOfPackages across commodity lines.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-118",
+          "statement": "Every commodity line whose commodity code needs animals identified must carry a number of animals; lines under other codes are not checked for one.",
+          "kind": "rule",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:57-62",
+          "quote": "export const everyIdentifyingLineHasAnimalCount = (answers, evaluation) =>\n  linesOf(answers, evaluation)\n    .filter(({ entry }) =>\n      identifiedCommodityCodes().includes(entry.commodityCode)\n    )\n    .every(hasAnimalCount)",
+          "confidence": "verbatim",
+          "note": "mechanism: reads the commodityLines collection; which codes need identification is set in services/commodities/, and which gate uses this check is set in the flow, both outside this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-119",
+          "statement": "Taking one commodity code's lines out of a notification keeps every line under the other codes.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/lines.js:68-72",
+          "quote": "export const linesOfCode = (lines, code) =>\n  lines.filter(({ entry }) => entry.commodityCode === code)\n\nexport const entriesNotOfCode = (entries, code) =>\n  entries.filter((entry) => entry.commodityCode !== code)",
+          "confidence": "inferred",
+          "note": "mechanism: filters commodity line entries by commodity code. The callers, such as the remove action on the commodity details page, are part 10's; the effect follows from the filter.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-120",
+          "statement": "A notification's commodities are summarised in one line, each commodity named by its commodity name (or its code when the list holds no name) followed by its species' Latin names in brackets, the commodities separated by commas; a commodity whose species are listed individually is named per species by its common name, else its Latin name, else its code.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.js:94-112",
+          "quote": "const commodityRowLabel = ({ code, lines, perSpecies }) =>\n  perSpecies\n    ? lines[0].entry.speciesCommonName ||\n      speciesDisplayName(lines[0].entry) ||\n      code\n    : (commodities.commodityNameFor(code) ?? code)\n\nconst commodityRowSummaryLabel = (row) => {\n  const latinNames = latinNamesOf(row.lines)\n  return latinNames\n    ? `${commodityRowLabel(row)} (${latinNames})`\n    : commodityRowLabel(row)\n}\n\nexport const commoditySummaryLabel = (lines) =>\n  buildSelectedCommodityRows(lines).map(commodityRowSummaryLabel).join(', ')",
+          "confidence": "verbatim",
+          "note": "mechanism: builds a one-line commodity summary from the saved commodity lines; the Latin names are shown capitalised (speciesDisplayName). The pages that show it, such as a notification summary, are outside this slice.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-121",
+          "statement": "Where a selected-commodities table lets a row be removed, each row ends in a \"Remove\" control whose hidden text names the row's commodity code and species.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.js:58-71",
+          "quote": "export const buildRemovableCommoditiesTable = (rows, headings, copy) => {\n...\n      removeActionCell({\n        action: rows[position].removeAction,\n        text: copy.remove,\n        hiddenText: rowLabel(rows[position])\n      })",
+          "confidence": "verbatim",
+          "note": "mechanism: builds the removable table from selected rows; the \"Remove\" text comes from consignmentDetails.table.remove, which part 10's page passes in.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-122",
+          "statement": "Where a selected-commodities table lets a row be changed, each row also shows its number of animals and ends in a \"Change\" link whose hidden text names the row's commodity code and species, all rows linking to one change address.",
+          "kind": "behaviour",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/view-model/selected-commodity-rows.js:53-56, :73-92",
+          "quote": "const changeLink = (row, copy, changeHref) => {\n  const hiddenName = visuallyHiddenText(` ${rowLabel(row)}`)\n  return `<a class=\"govuk-link\" href=\"${escapeHtml(changeHref)}\">${escapeHtml(copy.change)}${hiddenName}</a>`\n}\n...\n      { text: headings.numberOfAnimals },\n...\n      { text: rows[position].animals },\n      actionsCell(changeLink(rows[position], copy, changeHref))",
+          "confidence": "verbatim",
+          "note": "mechanism: builds the changeable table from selected rows; the \"Change\" text is identification.summary.change, used by part 10's identification page.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-123",
+          "statement": "The commodity details page is marked agreed, and the animal identification page, at journey slug commodities/identification, is marked as still being detailed.",
+          "kind": "constraint",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/page.js:7-17",
+          "quote": "export const consignmentDetailsPage = {\n  id: 'consignmentDetails',\n  slug: 'consignment-details',\n  maturity: 'agreed'\n}\n\nexport const animalIdentificationPage = {\n  id: 'animalIdentification',\n  slug: 'commodities/identification',\n  maturity: 'detailing'\n}",
+          "confidence": "verbatim",
+          "note": "These two pages are part 10's; claimed here because page.js is in this part's read. The commodity details page's agreed maturity makes it a signed-off page candidate.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-124",
+          "statement": "The commodity search page's browser title is built from its heading, \"What are you importing?\".",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/search/search.controller.js:63-64",
+          "quote": "  return h.view(view, {\n    ...kit.base(copy.title, {",
+          "confidence": "inferred",
+          "note": "kit.base is in shared/kit.js, outside this slice; that its first argument becomes the page title, and any service suffix it adds, are not shown here.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-125",
+          "statement": "The first commodity group's tick boxes take the id prefix \"species\" and later groups \"species-group-<n>\", and every tick box posts under the field name species.",
+          "kind": "data",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/search/_results.njk:13-14",
+          "quote": "idPrefix: \"species\" if loop.first else \"species-group-\" + loop.index,\n          name: \"species\",",
+          "confidence": "verbatim",
+          "note": "mechanism: names the posted tick boxes the selection is read from (selected-keys.js).",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-126",
+          "statement": "The fit unit tests build commodity line fixtures as a numbered list of lines, each a species row with its number of animals.",
+          "kind": "data",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/test-support.js:1-5",
+          "quote": "export const commodityLinesFixture = (...rowAndCounts) =>\n  rowAndCounts.map(([row, numberOfAnimalsQuantity], index) => ({\n    index,\n    entry: { ...row, numberOfAnimalsQuantity }\n  }))",
+          "confidence": "verbatim",
+          "note": "mechanism: test support only, shaped like the collection view linesOf returns; not user-observable.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-frontend-p9-114-m1",
+          "statement": "The rest of the commodity search page's Welsh copy reads: inset \"Rhaid i chi gyflwyno hysbysiad ar wahân ar gyfer pob ITAHC unigol. Rhaid i chi hefyd gyflwyno hysbysiad ar gyfer nwyddau nad oes angen ITAHC arnynt.\", hint \"Gallwch chwilio yn ôl enw cyffredin (er enghraifft, gwartheg), cod nwyddau (0102), neu enw Lladin (Bos taurus).\", chip remove \"Tynnu <species> o <commodity>\", and the help link \"teclyn Tariff Masnach\" with \"(yn agor mewn tab newydd)\".",
+          "kind": "copy",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/commodities/copy/copy.cy.js:11-34",
+          "quote": "inset:\n      'Rhaid i chi gyflwyno hysbysiad ar wahân ar gyfer pob ITAHC unigol. Rhaid i chi hefyd gyflwyno hysbysiad ar gyfer nwyddau nad oes angen ITAHC arnynt.',\n...\n      remove: (species, commodity) => `Tynnu ${species} o ${commodity}`\n...\n      lookupLink: 'teclyn Tariff Masnach',\n      lookupNewTab: '(yn agor mewn tab newydd)',",
+          "confidence": "verbatim",
+          "note": "Machine draft per copy.cy.js:1. Completes repo-frontend-p9-114, which quotes only part of the Welsh search copy.",
           "origin": "missed"
         }
       ]
@@ -17665,7 +17775,7 @@
           "id": "repo-plantsfrontend-p3-006",
           "statement": "The commodity-type page collects exactly one answer, the commodity type, and no other.",
           "kind": "data",
-          "ref": "journeys/linear/features/commodity-type/controller.js:31, journeys/linear/features/commodity-type/controller.test.js:42-49",
+          "ref": "journeys/linear/features/commodity-type/controller.js:32, journeys/linear/features/commodity-type/controller.test.js:42-49",
           "quote": "export const meta = { ...page, collects: ['commodityType'] }\n...\n    expect(commodityType.meta).toEqual({\n      id: 'commodity-type',\n      slug: 'commodity-type',\n      maturity: 'exploring',\n      collects: ['commodityType']\n    })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17937,7 +18047,7 @@
           "id": "repo-plantsfrontend-p3-036",
           "statement": "The commodity type is asked as one set of radios named commodityType, and an answer is required before the trader can go on.",
           "kind": "rule",
-          "ref": "journeys/linear/features/commodity-type/controller.js:43-50, journeys/linear/features/commodity-type/template.njk:22-23",
+          "ref": "journeys/linear/features/commodity-type/controller.js:44-51, journeys/linear/features/commodity-type/template.njk:22-23",
           "quote": "const fields = () =>\n  compose(\n    requiredOneOf(\n      'commodityType',\n      commodities.commodityTypes(),\n      copy.errors.commodityType\n    )\n  )",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18009,7 +18119,7 @@
           "id": "repo-plantsfrontend-p3-044",
           "statement": "The warning about losing commodities is shown only while the notification holds at least one commodity line, and is absent on a notification with none.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/commodity-type/controller.js:94, journeys/linear/features/commodity-type/controller.test.js:371-389, journeys/linear/features/commodity-type/commodity-type.fit.spec.js:112",
+          "ref": "journeys/linear/features/commodity-type/controller.js:61, journeys/linear/features/commodity-type/controller.js:94, journeys/linear/features/commodity-type/controller.test.js:371-389, journeys/linear/features/commodity-type/commodity-type.fit.spec.js:112, journeys/linear/features/commodities/lines.js:5-6",
           "quote": "    hasLines: linesOf(current).length > 0\n...\n    expect(result.view.context.hasLines).toBe(true)\n...\n    expect(result.view.context.hasLines).toBe(false)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18046,7 +18156,7 @@
           "id": "repo-plantsfrontend-p3-048",
           "statement": "Cancel and return to overview from the commodity-type page opens the dashboard, saving nothing, while the notification holds no committed answer.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/commodity-type/controller.js:80, journeys/linear/features/commodity-type/commodity-type.fit.spec.js:199-214, journeys/linear/test-support.js:220-222",
+          "ref": "journeys/linear/features/commodity-type/controller.js:80, journeys/linear/features/commodity-type/commodity-type.fit.spec.js:199-214, journeys/linear/test-support.js:229-231",
           "quote": "    await expect(page).toHaveURL(`${BASE}`)\n\n    await page.goto(pageUrl)\n    await expect(page.locator(`${TYPE_INPUT_SELECTOR}:checked`)).toHaveCount(0)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18055,7 +18165,7 @@
           "id": "repo-plantsfrontend-p3-049",
           "statement": "Once the commodity type is committed, Cancel and return to overview goes to the notification overview rather than the dashboard.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/commodity-type/controller.test.js:121, journeys/linear/test-support.js:224-243, journeys/linear/flow/entry-guard.js:48-51",
+          "ref": "journeys/linear/features/commodity-type/controller.test.js:121, journeys/linear/test-support.js:233-252, journeys/linear/flow/entry-guard.js:48-51",
           "quote": "export const leaveJourneyLink = (journey, answers) =>\n  hasCommittedNotificationAnswers(answers)\n    ? hubPath(journey.journeyId)\n    : dashboardPath()",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18064,7 +18174,7 @@
           "id": "repo-plantsfrontend-p3-050",
           "statement": "Back from the commodity-type page goes to the dashboard while the notification holds no committed answer.",
           "kind": "behaviour",
-          "ref": "journeys/linear/features/commodity-type/controller.test.js:120, journeys/linear/test-support.js:220-222, journeys/linear/features/commodity-type/commodity-type.fit.spec.js:150-154",
+          "ref": "journeys/linear/features/commodity-type/controller.test.js:120, journeys/linear/test-support.js:229-231, journeys/linear/features/commodity-type/commodity-type.fit.spec.js:150-154",
           "quote": "  it(`Should send ${linkName} to the dashboard while nothing is committed`, async () => {\n    expect(linkOf(await driveHandler(get))).toBe(dashboardPath())\n  })",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18531,15 +18641,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-plantsfrontend-p3-101",
-          "statement": "No part of the service can extend or rewrite the commodity vocabulary at runtime: every list it serves is frozen and refuses a change.",
-          "kind": "constraint",
-          "ref": "services/commodities/index.js:9-11, services/commodities/commodities.test.js:40-50, services/commodities/commodities.test.js:74-76",
-          "quote": "    expect(() => commodityTypes().push('bulbs')).toThrow(TypeError)\n...\n    expect(() => {\n      commodityTypes()[0] = 'bulbs'\n    }).toThrow(TypeError)",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-plantsfrontend-p3-102",
           "statement": "An unknown commodity type, category or field name - including a name that Object.prototype happens to answer, such as toString, constructor, __proto__ or hasOwnProperty - is served an empty list rather than a prototype value.",
           "kind": "constraint",
@@ -18775,7 +18876,7 @@
           "id": "repo-plantsfrontend-p3-128",
           "statement": "The day counts in the option hints are not written into the copy: each hint quotes whatever number the timing-window rule hands it, in English and in Welsh, so the hints follow the 2-day and 4-day windows if they change.",
           "kind": "constraint",
-          "ref": "journeys/linear/features/commodity-type/controller.js:37-41, journeys/linear/features/commodity-type/controller.js:56, journeys/linear/features/commodity-type/copy/copy.test.js:43-58",
+          "ref": "journeys/linear/features/commodity-type/controller.js:38-42, journeys/linear/features/commodity-type/controller.js:57, journeys/linear/features/commodity-type/copy/copy.test.js:43-58",
           "quote": "'Should quote whatever day count each %s hint is handed rather than a literal'",
           "confidence": "verbatim",
           "note": "mechanism: the controller maps potatoes to POTATO_DAYS_BEFORE_ARRIVAL and the other two types to PLANTS_WOOD_DAYS_AFTER_ARRIVAL and passes each to its hint function.",
@@ -18813,20 +18914,11 @@
           "id": "repo-plantsfrontend-p3-132",
           "statement": "A potato notification is asked for the expected time of arrival and the proposed place of landing, and never the arrival status or a consignor; a plants-for-planting or wood-and-cut-trees notification is asked for the arrival status and a consignor, and never a time or a place of landing. This is the fork the commodity-type answer opens.",
           "kind": "rule",
-          "ref": "obligations/sections/arrival.js:7-18, obligations/sections/arrival.js:87-131, obligations/sections/parties.js:7-27, journeys/linear/test-support.js:245-267",
+          "ref": "obligations/sections/arrival.js:7-18, obligations/sections/arrival.js:87-131, obligations/sections/parties.js:7-27, journeys/linear/test-support.js:254-276",
           "quote": "// The one commodity type reg 24A gives a time and a place of landing.\nconst POTATOES = 'potatoes'",
           "confidence": "verbatim",
           "note": "The obligation sections belong to the obligation manifest part; this claim records only where each answer leads, read for context. Both branches go on to the commodities list next (flow.js about-the-consignment section).",
           "origin": "extract"
-        },
-        {
-          "id": "repo-plantsfrontend-p3-036-m1",
-          "statement": "Opened on a notification with no commodity type yet, the page checks no radio and shows no error or error summary.",
-          "kind": "behaviour",
-          "ref": "journeys/linear/features/commodity-type/controller.test.js:95-103, journeys/linear/features/commodity-type/controller.js:98-103",
-          "quote": "  it('Should check nothing and show no error on a notification with no answer', async () => {\n    const result = await driveHandler(get)\n\n    expect(result.view.context.values).toEqual({ commodityType: '' })\n    expect(\n      result.view.context.typeOptions.every((option) => !option.checked)\n    ).toBe(true)\n    expect(result.view.context.errorSummary).toBeNull()",
-          "confidence": "verbatim",
-          "origin": "missed"
         }
       ]
     },
@@ -19038,6 +19130,24 @@
           "quote": "",
           "confidence": "gap",
           "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-219",
+          "statement": "The commodity names the suite expects stored on a notification are Cattle for 0102 and Domestic Cat for 01061900.",
+          "kind": "data",
+          "ref": "domain/animals/constants/commodity-names.ts:1-4",
+          "quote": "export const storedCommodityNames: Readonly<Record<string, string>> = {\n  '0102': 'Cattle',\n  '01061900': 'Domestic Cat',\n};",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p1-122-m1",
+          "statement": "A chosen species stays chosen across a later search: after cattle is chosen and a search that matches nothing is run, the selected-commodities panel still counts 1 selected and lists cattle.",
+          "kind": "behaviour",
+          "ref": "tests/animals/e2e/pages/commodities.spec.ts:118-122",
+          "quote": "await animalsPages.commoditySelection.search(NO_MATCH_QUERY);\n    await expect(animalsPages.commoditySelection.selectedSummary).toContainText('1 selected');\n    await expect(animalsPages.commoditySelection.speciesEntry(commodityLines.cattle)).toBeVisible();",
+          "confidence": "verbatim",
+          "origin": "missed"
         }
       ]
     },

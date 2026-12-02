@@ -12,6 +12,15 @@ subset instead of the whole stack.
 images (not `--dev`). Apple M3 Pro, 12 cores, 18 GiB, Docker Desktop 8 CPUs
 and 6.77 GiB.
 
+**Since this was measured:** the admin domain is now `ins-administration` and
+runs against `trade-imports-ins-administration`, which replaces
+`trade-imports-animals-admin` in the `animals`, `ins-administration` and
+`animals-dlq` subsets. The stack starts 23 containers while both admin
+services are registered. Every finding below still holds — it is the same
+pages against the same backends — but the names and counts are of the day it
+was measured. Re-run `tim docker domain verify <name>` rather than trusting
+the numbers.
+
 ## The map
 
 Six services are core: every domain needs them.

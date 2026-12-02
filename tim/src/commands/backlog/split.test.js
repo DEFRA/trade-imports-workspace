@@ -492,6 +492,144 @@ describe('tim backlog split --theme', () => {
   })
 })
 
+describe('tim backlog split --close', () => {
+  const requirementsPath = () =>
+    join(workspace, 'workareas', WORKAREA, 'distil', 'requirements.json')
+
+  const requirement = (id, statement) => ({
+    id,
+    statement,
+    why: 'The rules depend on it.',
+    claims: ['confluence-6518997274-001'],
+    status: 'adopted',
+    delta: 'new'
+  })
+
+  const writeRequirements = (statementOfReq002) =>
+    writeJson(requirementsPath(), {
+      requirements: [
+        requirement('req-001', 'An importer gives the country of origin.'),
+        requirement('req-002', statementOfReq002),
+        requirement('req-003', 'An importer gives the region code.')
+      ]
+    })
+
+  const splitOffOriginAndBuildIt = async () => {
+    writeRequirements('An importer gives the region of origin.')
+    await runTim(['split', WORKAREA, '--theme', 'origin', '--write'])
+    setRow(themeWorkarea('origin'), 'inc-002', { status: 'done' })
+  }
+
+  test('a dry run names what the theme lets go of, and writes nothing', async () => {
+    await splitOffOriginAndBuildIt()
+    writeRequirements('An importer gives the region, when the country has one.')
+    const before = readFileSync(pathOf(WORKAREA), 'utf8')
+
+    const run = await runTim(['split', WORKAREA, '--close', 'origin'])
+
+    expect([
+      run.exitCode,
+      envelopeOf(run).result.closed.map(({ closed, ...theme }) => theme),
+      readFileSync(pathOf(WORKAREA), 'utf8')
+    ]).toEqual([
+      0,
+      [
+        {
+          theme: 'origin',
+          branch: 'feat/NO_JIRA-hrp-origin-and-commodity-origin',
+          workarea: themeWorkarea('origin'),
+          released: ['req-002'],
+          toBuild: ['req-002'],
+          kept: ['req-001', 'req-003']
+        }
+      ],
+      before
+    ])
+  })
+
+  test('with --write, dates the pointer and leaves a backlog that passes tim backlog check', async () => {
+    await splitOffOriginAndBuildIt()
+    writeRequirements('An importer gives the region, when the country has one.')
+
+    await runTim(['split', WORKAREA, '--close', 'origin', '--write'])
+    const check = await runTim(['check', WORKAREA])
+
+    const pointer = readJson(pathOf(WORKAREA)).splitOff[0]
+    expect([
+      pointer.closed,
+      pointer.requirements,
+      Object.keys(pointer.fingerprints),
+      check.exitCode
+    ]).toEqual([
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      ['req-001', 'req-003'],
+      ['req-001', 'req-003'],
+      0
+    ])
+  })
+
+  test('refuses, writing nothing, a theme whose backlog still has a todo row', async () => {
+    writeRequirements('An importer gives the region of origin.')
+    await runTim(['split', WORKAREA, '--theme', 'origin', '--write'])
+    const before = readFileSync(pathOf(WORKAREA), 'utf8')
+
+    const run = await runTim([
+      'split',
+      WORKAREA,
+      '--close',
+      'origin',
+      '--write'
+    ])
+
+    expect([
+      run.exitCode,
+      envelopeOf(run).errors[0].message,
+      readFileSync(pathOf(WORKAREA), 'utf8')
+    ]).toEqual([
+      2,
+      'Theme "origin" still has rows to build in shared/hrp/themes/origin: inc-002. Build, defer or drop them, then close it.',
+      before
+    ])
+  })
+
+  test('refuses a workarea with no requirements to compare against', async () => {
+    await runTim(['split', WORKAREA, '--theme', 'origin', '--write'])
+    setRow(themeWorkarea('origin'), 'inc-002', { status: 'done' })
+
+    const run = await runTim(['split', WORKAREA, '--close', 'origin'])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      "Can't read distil/requirements.json in shared/hrp, so nothing shows which requirements changed since the split. Distil the workarea first."
+    ])
+  })
+
+  test('says in plain words what the theme lets go of and what still needs a row', async () => {
+    await splitOffOriginAndBuildIt()
+    writeRequirements('An importer gives the region, when the country has one.')
+
+    const run = await execa(
+      'node',
+      [
+        cliPath,
+        'backlog',
+        'split',
+        WORKAREA,
+        '--close',
+        'origin',
+        '--workspace',
+        workspace,
+        '--no-ui'
+      ],
+      { reject: false }
+    )
+
+    expect(run.stdout).toMatch(
+      /^Theme "origin" \(feat\/NO_JIRA-hrp-origin-and-commodity-origin\) is closed on \d{4}-\d{2}-\d{2}: it takes no new work\.\n {2}It lets go of req-002\.\n {2}Still to build, so the next re-distil gives each a row in the main backlog: req-002\.\n1 files would change\. Add --write to write them\.$/
+    )
+  })
+})
+
 describe('parseSplitOpts', () => {
   test('takes --theme more than once, each once', () => {
     expect(
@@ -510,8 +648,23 @@ describe('parseSplitOpts', () => {
       write: false,
       relink: false,
       theme: [],
+      close: [],
       rows: []
     })
+  })
+
+  test('takes --close more than once, each once', () => {
+    expect(
+      parseSplitOpts({ close: ['origin', 'documents', 'origin'] }).close
+    ).toEqual(['origin', 'documents'])
+  })
+
+  test('refuses --close with --theme', () => {
+    expect(() =>
+      parseSplitOpts({ close: ['origin'], theme: ['documents'] })
+    ).toThrow(
+      'Give --close without --theme. It only closes themes split off early whose branches have merged.'
+    )
   })
 
   test('takes --rows separated by commas or given more than once, each once', () => {

@@ -1,6 +1,6 @@
 {
   "source": "repo:referencedata",
-  "structure": "Part 2, commodities and species. Read in full: the commodities package (CommoditiesController, CommoditySearchService, SpeciesCheckService and the five records CommoditySearchResponse, CommodityGroup, CommodityLine, CommoditySpecies, SpeciesCheckRequest, SpeciesCheckResponse), the MDM client layer (MdmService and MdmClient in full, claiming only searchProducts, getCommodities and getCommoditySpecies; the records MdmCommodity, MdmSpecies, MdmProductPage, MdmProductSearchResult), the five commodity unit test files (CommoditiesControllerTest, CommoditySearchServiceTest, SpeciesCheckServiceTest, CommoditySpeciesTest, CommodityGroupTest), CommoditiesControllerIT, the product, commodity and species tests of MdmServiceTest, and the six MDM fixtures (commodities, search 0102, species of 0102, search cattle, bison, dog). Covered: GET /commodities (q, page, size, the two-character minimum, how MDM species and commodity rows become species matches, the germinal exclusion, de-duplication by code and Latin name, grouping by code in MDM order, the page-size cap and what total counts), POST /commodities/species-check (request and response fields, validation, per-code paged lookups, exact-case matching, every answer), the three MDM product calls with their dataset and paging, how MDM failures surface on these endpoints, the OpenAPI descriptions, what the fixtures show of MDM's commodity and species data, and every test that proves this behaviour. Gaps recorded: no commodity description in the response, no germinal search, no commodity hierarchy browsing, and no caching of product calls.",
+  "structure": "Part 2 read, in full, the commodities package of repos/trade-imports-reference-data (CommoditiesController, CommoditySearchService, SpeciesCheckService and the six records CommoditySearchResponse, CommodityGroup, CommodityLine, CommoditySpecies, SpeciesCheckRequest, SpeciesCheckResponse), the shared MDM client files MdmService and MdmClient (claiming only searchProducts, getCommodities and getCommoditySpecies) with the product records MdmCommodity, MdmSpecies, MdmProductPage and MdmProductSearchResult, the five commodity unit test files (CommoditiesControllerTest, CommoditySearchServiceTest, SpeciesCheckServiceTest, CommoditySpeciesTest, CommodityGroupTest), the product, commodity and species tests of MdmServiceTest, CommoditiesControllerIT, and the six MDM fixtures (commodities, 0102 product search, 0102 species, cattle, bison and dog searches). It covers two endpoints. GET /commodities takes q, page and size, refuses a trimmed term under two characters without asking MDM, sends the term to MDM's one product search (dataset gbnag), turns species rows and commodity rows into species matches, drops codes MDM flags germinal through one commodities lookup, drops species with no Latin name, de-duplicates by code and Latin name, lists at most size species grouped by code in MDM's order, and counts every match on the one MDM page read as total. POST /commodities/species-check takes a list of code and Latin name lines, pages through MDM's species for each distinct code 100 at a time, and returns the lines whose Latin name MDM does not list under their code, matching case exactly. It also covers the three MDM product calls, how MDM failures surface on these endpoints (503 for unavailable, dropped connection or an unusable body, 500 for other MDM statuses), the OpenAPI descriptions, the lookup counter, timers and logging, what the fixtures show of MDM's commodity and species data, every test that proves this, and gaps: no commodity description, no germinal search, no hierarchy browsing and no caching of product calls. Since the earlier extract the slice changed only by adding timers to the controller and both services and an info log for a too-short term; every earlier claim still holds and keeps its id.",
   "claims": [
     {
       "id": "repo-referencedata-p2-001",
@@ -661,6 +661,56 @@
       "ref": "src/test/java/uk/gov/defra/trade/imports/client/MdmServiceTest.java:246-297,330-338,365-373",
       "quote": "searchProducts_throwsMdmUnavailable_whenMdmBodyIsNull ... searchProducts_throwsMdmUnavailable_whenMdmContentIsNull ... searchProducts_throwsMdmUnavailable_whenMdmTotalIsNull ... searchProducts_throwsMdmUnavailable_whenMdmDropsTheConnection ... getCommodities_throwsMdmUnavailable_whenMdmBodyIsNull ... getCommoditySpecies_throwsMdmUnavailable_whenMdmBodyIsNull",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p2-081",
+      "statement": "A search whose trimmed term is shorter than two characters logs, at info, the term and that MDM is not asked.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditySearchService.java:36-38",
+      "quote": "log.info(\"Commodity search term '{}' is shorter than {} characters, so MDM is not asked\", trimmedSearchTerm, MINIMUM_SEARCH_LENGTH);",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p2-082",
+      "statement": "The time each commodity search takes is recorded, at the controller as controller.searchCommodities.time and in the search service as service.searchCommodities.time.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditiesController.java:40; CommoditySearchService.java:33",
+      "quote": "@Timed(\"controller.searchCommodities.time\") ... @Timed(\"service.searchCommodities.time\")",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p2-083",
+      "statement": "The time each species check takes is recorded, at the controller as controller.checkSpecies.time and in the check service as service.checkSpecies.time.",
+      "kind": "non-functional",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditiesController.java:59; SpeciesCheckService.java:26",
+      "quote": "@Timed(\"controller.checkSpecies.time\") ... @Timed(\"service.checkSpecies.time\")",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p2-084",
+      "statement": "A line sent twice that MDM does not list comes back twice in unlisted, because the check filters the lines as sent without de-duplicating them.",
+      "kind": "behaviour",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/SpeciesCheckService.java:32-34",
+      "quote": "List<CommodityLine> unlisted = request.lines().stream() .filter(line -> !isListed(line, latinNamesByCode)) .toList();",
+      "confidence": "inferred",
+      "note": "Inferred from the code: only the codes are made distinct for the MDM lookups, not the lines. No test sends a duplicate line."
+    },
+    {
+      "id": "repo-referencedata-p2-085",
+      "statement": "The OpenAPI document describes the search response as one page of the species matching a search term grouped by commodity code, a group as the matching species listed under one commodity code, a species as one MDM lists under a commodity code, and the species check response as the outcome of checking commodity lines against MDM.",
+      "kind": "copy",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditySearchResponse.java:9; CommodityGroup.java:10; CommoditySpecies.java:11; SpeciesCheckResponse.java:9",
+      "quote": "\"One page of the species matching a search term, grouped by commodity code\" ... \"The matching species listed under one commodity code\" ... \"A species MDM lists under a commodity code\" ... \"The outcome of checking commodity lines against MDM\"",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-referencedata-p2-086",
+      "statement": "The species check is proven to answer 503 only for an MDM response with no body; no test shows how it answers when MDM answers an error status or drops the connection.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/integration/CommoditiesControllerIT.java:194-207,241-271",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in CommoditiesControllerIT and SpeciesCheckServiceTest: the MDM status and dropped-connection tests exercise only GET /commodities. The species check goes through the same MdmService, so it likely answers the same way; the shared mapping is part 3's."
     }
   ]
 }

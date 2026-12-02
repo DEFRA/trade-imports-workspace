@@ -568,7 +568,7 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    tagged specs are the pull request's alone and their domains are left out.
    On Design Release 2.1's manage-notifications theme that was the difference
    between four domains and two for `inc-121`: two `@mongodb` specs in
-   `tests/animals-admin/` carry `@animals-frontend`, which pulled in the
+   `tests/ins-administration/` carry `@animals-frontend`, which pulled in the
    dynamics gateway, toxiproxy, the Service Bus emulator and mssql — none of
    which either spec touches, and none of which a targeted rung runs.
 
@@ -623,11 +623,11 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    folder holding specs that reach a service the rest do not makes every
    estimate here crude, and no amount of narrowing recovers it: the narrowed
    set still names that domain, and the domain still starts the service. Two
-   of the 21 specs that were in `tests/animals-admin/` drove the DLQ page,
+   of the 21 specs that were in `tests/ins-administration/` drove the DLQ page,
    which is what calls the dynamics gateway, and with it the Service Bus
    emulator, mssql and toxiproxy; the other nineteen touch none of them. They
-   now live in `tests/animals-dlq/`, so `animals-admin` starts 13 services
-   rather than 17, proved with `tim docker domain verify animals-admin
+   now live in `tests/animals-dlq/`, so `ins-administration` starts 13 services
+   rather than 17, proved with `tim docker domain verify ins-administration
    --against-full`. Only with both changes does a row that touches the animals
    backend stop starting mssql: the launch estimate still names
    `animals-dlq`, because the backend's pull request runs those specs, and the
@@ -747,7 +747,9 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
 
 7. **If the theme was split off early, apply its pick-up list first.** A re-distil never rewrites a split theme's
    own backlog, so its rows can be older than the parent's. The report's "For the split branches" section names,
-   per branch, every requirement new since the split, changed since the split, or no longer to build.
+   per branch, every requirement new since the split, changed since the split, or no longer to build. A closed theme
+   (its branch has merged, and `tim backlog split --close` dated its pointer) has no pick-up list and builds nothing
+   more.
 
    **Do not work through the list silently. Walk it:**
    [`PREFLIGHT_WALKER.md`](PREFLIGHT_WALKER.md) presents every pending requirement in one block with what it now
@@ -1521,6 +1523,11 @@ says a theme split off early waits on a row the parent no longer has, run
   every requirement it must pick up, every one that changed and every one no longer to build. Add or rewrite rows
   in the split backlog for them, then update the parent's pointer as
   [`DISTIL.md`](DISTIL.md#8-splitting-a-theme-off-early) says.
+- **Close it when its branch merges.** A merged theme takes no new work. In the parent workarea, run
+  `tim backlog split <workarea> --close <theme id> --json`, then the same with `--write`, and commit the parent
+  backlog. It refuses while the theme's backlog has a `todo` row. It empties the pointer's `pickUp` and lets go of
+  every requirement changed since the split or no longer to build. From then on a later ruling in the theme's code
+  gets a row in the main backlog at the next re-distil, never a pick-up for the merged branch.
 
 ### Moving rows to a second machine
 

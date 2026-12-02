@@ -1,6 +1,6 @@
 {
   "source": "repo:plantsfrontend",
-  "structure": "Part 9, the address book picker shell: the feature folder src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/, read in full (all 22 files: picker-routes.js, render.js, view-model.js, table-rows.js and its test, address-lines.js and its test, pagination.js, results-href.js, results.njk and its test, template.njk, _cells.njk, held-copy.njk, save-selection.js and its test, test-support.js, controller-test-support.js, paging-test-support.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js), with src/server/common/components/submitted-search/macro.njk for the search box, and src/server/app/shared/paging.js and kit.js as context only (part 13 claims them). To answer what a search matches on, it also read src/server/app/services/address-book/index.js, the list call in client.js and addressBookCountryCodesMatching in services/countries/index.js. Layout: template.njk is the page (error summary, caption, page-supplied heading and description, held-party card from held-copy.njk, then one form with the search box, the chosen-address inset, the results macro from results.njk and the save controls); _cells.njk renders each row's radio, address and View details cells; picker-routes.js registers the GET and POST and decides search, nothing-chosen, refused and committed saves through save-selection.js; render.js, view-model.js, table-rows.js, address-lines.js, pagination.js and results-href.js shape the address book records into rows, eight to a page, and build the paging links. Covered: every heading, label, hint, button, column, link and copy key in English and Welsh; the search box and what it matches on; the results count, no-matches message, radios, View details disclosure and the GOV.UK pagination with its ellipses; the Selected address inset and when it shows; the save rule (nothing chosen, not in the book, deleted, wrong role, committed, save failure); the routes and the q, page and selected query they carry; the out-of-range page fallbacks; and two gaps (no add-address route, no sorting or page size control). The picker pages' own headings, descriptions, titles and error wording belong to parts 7 and 8.",
+  "structure": "Part 9, the address book picker shell: the one shell the consignor, consignment contact and place of destination pickers share. Read in full every file in src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/ (picker-routes.js, render.js, view-model.js, table-rows.js and its test, address-lines.js and its test, pagination.js, results-href.js, results.njk and its test, template.njk, _cells.njk, held-copy.njk, save-selection.js and its test, test-support.js, controller-test-support.js, paging-test-support.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js), the search box macro src/server/common/components/submitted-search/macro.njk, and for context only src/server/app/shared/paging.js and kit.js (part 14 claims them). The folder is unchanged since the earlier extract (no diff against its repoHead 2f2b07f), so every kept claim was checked against today's code and kept under its id; only notes that named part 13 as the owner of kit.js, paging.js and the shared save-actions copy now name part 14, the part that owns them in today's partition. Covered: the page layout (error summary, caption, heading, description, held-party card, then one form); the hidden fields; the search box (label, hint, icon button, action=search, the q field, what a search matches, stub and real address book); the chosen-address inset; the results block (heading, count, fieldset and legend, five-column table, radio, address lines, country column, View details disclosure, no-matches message, error message and its states); paging (eight a page, page count, slice, numbers with ellipses, current page, Previous and Next, links carrying q, page, selected and the trail, out-of-range and non-numeric pages); the routes and query parameters; the save rule (nothing chosen, not in the book, deleted, other role, commit and move on, save-and-return, replace, backend failure, programming failure, stale post); out of scope redirects; every copy key in English and Welsh and the Welsh machine-draft marker; mechanism claims for table-rows.js, address-lines.js, pagination.js, view-model.js and render.js; and two gaps (no add-address route, no sorting or page-size control). Two new claims: the current page marked in the paging, and the search box showing the term searched. Claim repo-plantsfrontend-p8-038 is kept here because it quotes this part's template.",
   "claims": [
     {
       "id": "repo-plantsfrontend-p8-038",
@@ -67,7 +67,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/render.js:107",
       "quote": "contentColumnClass: kit.surfaceClass('display'),",
       "confidence": "verbatim",
-      "note": "kit.SURFACES.display is 'govuk-grid-column-full' (src/server/app/shared/kit.js:45-48, claimed by part 13). Proven by controller-test-support.js:96-100, 'Should render the results table on the full-width surface'."
+      "note": "kit.SURFACES.display is 'govuk-grid-column-full' (src/server/app/shared/kit.js:45-48, claimed by part 14). Proven by controller-test-support.js:96-100, 'Should render the results table on the full-width surface'."
     },
     {
       "id": "repo-plantsfrontend-p9-008",
@@ -76,7 +76,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/template.njk:41-45",
       "quote": "{{ saveActions({\n      hubHref: hubHref,\n      primary: { text: saveActionsCopy.saveAndContinue, name: \"action\", value: \"save\" },\n      copy: saveActionsCopy\n    }) }}",
       "confidence": "verbatim",
-      "note": "The shared save-actions wording lives in src/server/app/shared, claimed by part 13; a picker page may override it with its own words (render.js:64)."
+      "note": "The shared save-actions wording lives in src/server/app/shared, claimed by part 14; a picker page may override it with its own words (render.js:64)."
     },
     {
       "id": "repo-plantsfrontend-p9-009",
@@ -475,7 +475,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/results.njk:59-61; results.test.js:40-68",
       "quote": "{% if picker.pagination %}\n      {{ govukPagination(picker.pagination) }}\n    {% endif %}",
       "confidence": "verbatim",
-      "note": "The shared paging helper returns nothing below two pages: \"const minimumPagesToPaginate = 2; if (totalPages < minimumPagesToPaginate) { return null }\" (src/server/app/shared/paging.js:14-17, claimed by part 13). Proven again by paging-test-support.js:87-92, 'Should offer no paging once a search narrows the addresses found onto one page'."
+      "note": "The shared paging helper returns nothing below two pages: \"const minimumPagesToPaginate = 2; if (totalPages < minimumPagesToPaginate) { return null }\" (src/server/app/shared/paging.js:14-17, claimed by part 14). Proven again by paging-test-support.js:87-92, 'Should offer no paging once a search narrows the addresses found onto one page'."
     },
     {
       "id": "repo-plantsfrontend-p9-051",
@@ -493,7 +493,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/copy/copy.en.js:13-16; src/server/app/shared/paging.js:18-27",
       "quote": "pagination: {\n    previous: 'Previous',\n    next: 'Next'\n  }",
       "confidence": "verbatim",
-      "note": "Welsh \"previous: 'Blaenorol', next: 'Nesaf'\" (copy.cy.js:15-18), pinned by copy.test.js:37-40. The shared helper omits Previous on the first page and Next on the last (part 13 claims paging.js)."
+      "note": "Welsh \"previous: 'Blaenorol', next: 'Nesaf'\" (copy.cy.js:15-18), pinned by copy.test.js:37-40. The shared helper omits Previous on the first page and Next on the last (part 14 claims paging.js)."
     },
     {
       "id": "repo-plantsfrontend-p9-053",
@@ -553,7 +553,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/picker-routes.js:193-199",
       "quote": "export const pickerRoutes = ({ inScope = () => true, ...settings }) => {\n  const picker = { ...settings, inScope }\n  return kit.pageRoutes(picker.page, {\n    get: (request, h) => getPicker(picker, request, h),\n    post: (request, h) => postPicker(picker, request, h)\n  })\n}",
       "confidence": "verbatim",
-      "note": "kit.pageRoutes builds the GET and POST on the page's slug under session auth (src/server/app/shared/kit.js:350-363, claimed by part 13); the slugs themselves belong to parts 7 and 8."
+      "note": "kit.pageRoutes builds the GET and POST on the page's slug under session auth (src/server/app/shared/kit.js:350-363, claimed by part 14); the slugs themselves belong to parts 7 and 8."
     },
     {
       "id": "repo-plantsfrontend-p9-060",
@@ -878,7 +878,7 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/render.js:101-106",
       "quote": "...kit.base(copy.title, {",
       "confidence": "verbatim",
-      "note": "kit.base sets it as pageTitle (src/server/app/shared/kit.js:259-286, claimed by part 13). Each page's title wording belongs to parts 7 and 8."
+      "note": "kit.base sets it as pageTitle (src/server/app/shared/kit.js:259-286, claimed by part 14). Each page's title wording belongs to parts 7 and 8."
     },
     {
       "id": "repo-plantsfrontend-p9-104",
@@ -887,7 +887,7 @@
       "ref": "src/server/app/shared/kit.js:330-363",
       "quote": "query.set('staleAction', '1')\n      return h.redirect(`${request.path}?${query.toString()}`)",
       "confidence": "verbatim",
-      "note": "kit.js is part 13's; read here only because pickerRoutes builds its POST through kit.pageRoutes, which wraps it in redirectOnStaleAction. Logged once at info as 'Save refused: the notification changed since the page was shown'."
+      "note": "kit.js is part 14's; read here only because pickerRoutes builds its POST through kit.pageRoutes, which wraps it in redirectOnStaleAction. Logged once at info as 'Save refused: the notification changed since the page was shown'."
     },
     {
       "id": "repo-plantsfrontend-p9-095",
@@ -906,6 +906,24 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked in template.njk, results.njk and picker-routes.js: the only query parameters the shell reads are q, page and selected, and ADDRESSES_A_PAGE is a constant with no override."
+    },
+    {
+      "id": "repo-plantsfrontend-p9-105",
+      "statement": "In the paging links the number of the page being shown is marked as the current page.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/pagination.js:31-36",
+      "quote": "const item = { number, href: hrefFor(number), current: number === page }",
+      "confidence": "verbatim",
+      "note": "mechanism: builds the GOV.UK pagination items from the page numbers shown, the page served and the picker's own results links. results.test.js:40-62 renders the items as govuk-pagination__link entries."
+    },
+    {
+      "id": "repo-plantsfrontend-p9-106",
+      "statement": "The search box shows the term the results were narrowed by, whether it came from the q query string on opening or from a posted search.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/address-book-picker/template.njk:28; controller-test-support.js:130-138",
+      "quote": "value: picker.query,",
+      "confidence": "verbatim",
+      "note": "Proven by 'Should narrow the rows to the search term in the query string', which asserts \"expect(result.view.context.picker.query).toBe(DENMARK)\"."
     }
   ]
 }

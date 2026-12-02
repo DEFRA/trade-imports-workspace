@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 16 read every file under features/cph-number/ and features/permanent-address/ in repos/trade-imports-animals-frontend, except the *.test.js unit tests (copy/copy.test.js was opened but not claimed): for cph-number, page.js, controller.js, template.njk, validate.js, shape.js, evaluation.js, copy/copy.en.js, copy/copy.cy.js and cph-number.fit.spec.js; for permanent-address, page.js, controller.js, template.njk, cards.js, answers.js, write.js, validate.js, summary.js, saved-addresses.js, copy/copy.en.js, copy/copy.cy.js and permanent-address.fit.spec.js. addresses/party-edit/address-rules.js and its copy were read only to confirm the length caps, email rule and over-long messages the permanent address page borrows. It covers two sub-pages of the consignment-parties section, both reached from add links on the consignment addresses page: the county parish holding (CPH) number page at /cph-number (one fieldset of three numeric boxes, a collapsed help details, per-part validation, the whole-number-in-the-county-box split, the stored-number check, the out-of-scope skip and its obligation binding), and the permanent address page at /permanent-address (one summary card per identified animal on a line the permanentAddress gate applies to, two radio options with a revealed eight-box UK address, validation and its animal-named summary, how answers are written onto each animal's record, the saved-address list other pages read, the task-complete rule, the skip, and the two no-animal messages that replace the cards). Both fit specs are claimed test by test, and both Welsh copy files for key parity and their machine-draft marker. The consignment contact page and contact-address section are gone from the journey, so the earlier extract's contact claims are not carried.",
+  "structure": "Part 16 read the two feature folders in full, apart from the *.test.js unit tests: cph-number (page.js, controller.js, validate.js, shape.js, evaluation.js, template.njk, copy/copy.en.js, copy/copy.cy.js, cph-number.fit.spec.js) and permanent-address (page.js, controller.js, cards.js, answers.js, write.js, validate.js, summary.js, saved-addresses.js, template.njk, copy/copy.en.js, copy/copy.cy.js, permanent-address.fit.spec.js). It covers two sub-pages of the consignment addresses hub. The CPH number page (/notifications/{journeyId}/cph-number): caption, H1, collapsed help, one fieldset of three numeric boxes styled with the GOV.UK date-input layout and no JavaScript, the whole-number-in-the-county-box split, ten error messages, the blank-page pass, the stored-number check, scope skip, Back link, Save and continue alone, and its accessibility and Welsh-parity checks. The permanent address page (/notifications/{journeyId}/permanent-address): caption, H1, fraud warning, one summary card per identified animal on a line that needs one (title, identifier inset, two radio options, a revealed eight-box address form), the six required-field messages and borrowed over-long messages, the place-of-destination refusal, the animal-named error summary, how answers are built and written onto each animal's record, the two no-animal empty states, the scope skip, Back link, Save and continue alone, the saved-addresses list offered to other pages, the task-complete rule, and Welsh parity. Every earlier claim in the part's keeps was re-read against the code and still holds; four new claims add what the fit specs and validation show beyond them.",
   "claims": [
     {
       "id": "repo-frontend-p1-037",
@@ -561,7 +561,7 @@
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/write.js:6-23 and :37-49",
       "quote": "            permanentAddressOrigin: answer.permanentAddressOrigin,\n            permanentAddress: answer.permanentAddress",
       "confidence": "verbatim",
-      "note": "mechanism: writes each answered animal's permanent-address choice and address onto that animal's entry in the notification's commodityLines, grouping the answers by line so each line is committed once. The page itself collects no answer of its own (controller.js:27, collects: [])."
+      "note": "mechanism: writes each answered animal's permanent-address choice and address onto that animal's entry in the notification's commodityLines, grouping the answers by line so each line is committed once. The page itself collects no answer of its own (controller.js:34, collects: [])."
     },
     {
       "id": "repo-frontend-p16-056",
@@ -724,6 +724,41 @@
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/copy/copy.cy.js:1",
       "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p16-109",
+      "statement": "The CPH page trims leading and trailing spaces from each of the three boxes before it checks or saves them.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/validate.js:36-39 and :55-60",
+      "quote": "const readTrimmedParts = (payload) =>\n  Object.fromEntries(\n    PART_ORDER.map(([part]) => [part, String(payload[part] ?? '').trim()])\n  )",
+      "confidence": "verbatim",
+      "note": "mechanism: normalises the three posted CPH parts before validation."
+    },
+    {
+      "id": "repo-frontend-p16-110",
+      "statement": "A place-of-destination refusal on the permanent address page is shown on the animal's card as well as in the error summary, and its summary link moves focus to that card's 'Same as the place of destination (POD)' radio.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/template.njk:61-68, asserted at permanent-address.fit.spec.js:533-556",
+      "quote": "test('refuses the same-as-destination choice before one exists, and the summary link moves focus to the first radio'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p16-111",
+      "statement": "A refused permanent address page shows the error summary headed 'There is a problem', and each refused box's own message beside it reads 'Error: <message>', such as 'Error: Enter a name or organisation name'.",
+      "kind": "copy",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/permanent-address.fit.spec.js:505-526 and :603-619",
+      "quote": "summary.getByRole('heading', { name: 'There is a problem' })\n---\n).toHaveText(`Error: ${copy.errors.nameOrOrganisationName}`)",
+      "confidence": "verbatim",
+      "note": "Proved both with JavaScript and without it; without JavaScript the blank new address gives six summary links and the revealed boxes stay visible."
+    },
+    {
+      "id": "repo-frontend-p16-112",
+      "statement": "While the CPH page holds an answer, opening it with the stored number runs no part-by-part checks: only the saved-number-no-longer-valid check applies to a stored value.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/validate.js:62-65 with controller.js:78",
+      "quote": "const fields = (values, { stored } = {}) => {\n  if (stored || isBlank(values)) {\n    return compose()\n  }",
+      "confidence": "verbatim",
+      "note": "mechanism: the GET handler validates stored answers with onStored, which passes stored: true."
     }
   ]
 }

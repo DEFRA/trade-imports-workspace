@@ -187,7 +187,7 @@
       "c-515"
     ]
   },
-  "total": 1950,
+  "total": 1999,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -14248,16 +14248,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-backend-p1-072",
-          "statement": "When the notification content is deep-copied, a missing or empty commodities list comes out as an empty list.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationContentMapper.java:14-23",
-          "quote": "if (source == null || source.isEmpty()) {\n            return new ArrayList<>();\n        }",
-          "confidence": "verbatim",
-          "note": "mechanism: deep-clones the notification content sub-object (used for the pre-amend snapshot and the answers-differ comparison) and normalises a null commodities list.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-backend-p1-073",
           "statement": "Every error response is an RFC 7807 problem detail sent as application/problem+json, carrying the request's traceId when there is one.",
           "kind": "integration",
@@ -14326,6 +14316,15 @@
           "kind": "copy",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:187-193; BadRequestException.java:3-7",
           "quote": "HttpStatus.BAD_REQUEST, TYPE_BAD_REQUEST, \"Bad Request\", ex.getMessage());",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-081",
+          "statement": "A request for a trader-scoped resource that belongs to another organisation gets 403 with type forbidden, title \"Forbidden\" and the refusal's message as detail.",
+          "kind": "rule",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:195-199; ForbiddenException.java:3-7",
+          "quote": "Raised when a trader-scoped resource exists under another {@code Trade-Imports-Organisation-Id} than the one on the request.",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14442,6 +14441,227 @@
           "origin": "extract"
         },
         {
+          "id": "repo-backend-p1-094",
+          "statement": "The stored notification content and the inbound notification on a save request have the same set of content fields, because both are built on one shared field list.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationBase.java:11; Notification.java:14; NotificationDto.java:22",
+          "quote": "Shared content fields extended by {@link Notification} (content sub-object) and {@link NotificationDto} (wire type).",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-095",
+          "statement": "A species line's list of animal identifier units has no default, so it can be absent, unlike a notification's commodities and a commodity's species lines, which default to empty lists.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/Species.java:23; Commodity.java:24-25; NotificationBase.java:19-20",
+          "quote": "private List<AnimalIdentifier> animalIdentifiers;",
+          "confidence": "inferred",
+          "note": "Inferred from the field having no @Builder.Default, where commodities and species do.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-096",
+          "statement": "A transporter's type and approval number are free text: the record holds no fixed list of transporter types.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/Transporter.java:16-17",
+          "quote": "private String approvalNumber;\n    private String type;",
+          "confidence": "inferred",
+          "note": "Inferred from both being String fields with no enum. design-notes.md:144 records that the event passes the transporter type through unchanged and the operator_activity_type mapping is unconfirmed.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-097",
+          "statement": "Stored notifications keep the frontend's own keys for the purpose, the internal market purpose and what the goods are certified for, not the schema codes; the codes are only applied when an event is built.",
+          "kind": "data",
+          "ref": "docs/design-notes.md:137",
+          "quote": "The frontend stores its own keys, so `Clause` translates them when the event is built and stored notifications keep the keys.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-098",
+          "statement": "Starting an amendment stores deep copies of the notification content and of the fulfilments as the pre-amend snapshot, so cancelling the amendment restores exactly what was submitted.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:26",
+          "quote": "`amendNotification` stores deep copies of the notification and its fulfilments as the pre-amend snapshot, so `cancelAmendNotification` restores exactly what was submitted.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-099",
+          "statement": "The two pre-amend snapshots are independent, the content snapshot keeps the inline party details as they stood when the amendment started, and submitting or cancelling the amendment clears both.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:27",
+          "quote": "The two snapshots are independent, and the notification snapshot keeps inline party details as they stood when the amendment started. Submitting or cancelling the amendment clears both.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-100",
+          "statement": "Each submission, first or from an amendment, records the SUBMITTED status and the submitted date, and the record stores nothing about what is still owed.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:28",
+          "quote": "Each submission, first or from an amendment, records SUBMITTED and the submitted date. Nothing is stored about what is still owed.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-101",
+          "statement": "The answersDifferFromSubmitted flag is recalculated on every content save while the status is AMEND, and cleared when the amendment is resubmitted or cancelled.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:32",
+          "quote": "It is false on a new notification, recalculated on every content save while the status is AMEND, and cleared when the amendment is resubmitted or cancelled.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-102",
+          "statement": "Expired notifications are only removed when the TTL expiry flag is set to true, and the service refuses to create the expiry indexes in prod.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:41",
+          "quote": "Removal: `NotificationExpiryIndex` creates the Mongo TTL indexes on `expireAt` only when `NOTIFICATION_TTL_EXPIRY_ENABLED=true`, with no `matchIfMissing`, and refuses in prod.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-103",
+          "statement": "Both expiry settings, stamping and removal, are off by default, and an environment opts in by setting them.",
+          "kind": "constraint",
+          "ref": "docs/design-notes.md:43",
+          "quote": "Both default to off in `application.yml`, the values prod relies on; an environment opts in by setting them.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-104",
+          "statement": "The service logs once at start-up whether expiry stamping is on and, if it is off, which condition turned it off.",
+          "kind": "non-functional",
+          "ref": "docs/design-notes.md:40",
+          "quote": "The service logs once at startup whether stamping is on and, if it is off, which of the two conditions turned it off.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-105",
+          "statement": "Once the expiry indexes exist, an expired record is usually removed within about a minute of its expireAt, with no exact time guaranteed and no guarantee that a notification goes in the same pass as its documents.",
+          "kind": "behaviour",
+          "ref": "docs/design-notes.md:45",
+          "quote": "Once the TTL indexes exist, Mongo's TTL monitor runs every 60 seconds and removes records whose `expireAt` has passed, so a record usually goes soon after that moment. No exact time is guaranteed, and nor is a notification going in the same pass as its documents.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-106",
+          "statement": "Removing an expired notification writes no audit record and no outbox event, because it is not a user action.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:45",
+          "quote": "Removal writes no audit record and no outbox event, because it is not a user action.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-107",
+          "statement": "A notification created while expiry stamping was off has no expireAt and is never removed automatically.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:47-49",
+          "quote": "Mongo never removes a record with no `expireAt`:\n\n- A notification created while stamping was off, or before stamping existed, has none, and neither does a document of that notification.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-108",
+          "statement": "Turning the expiry flag back off does not drop the expiry indexes, so records carrying an expireAt can still be removed if an earlier run created them.",
+          "kind": "behaviour",
+          "ref": "docs/design-notes.md:45, 56",
+          "quote": "Switching the flag back off does not drop the TTL indexes.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-109",
+          "statement": "A refused stale save gets problem type stale-concurrency-token, and both 500 answers (outbox write failure and any other unexpected failure) get problem type internal-error.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:253, 280, 305",
+          "quote": "problemDetail.setType(URI.create(\"https://api.cdp.defra.cloud/problems/stale-concurrency-token\"));",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-110",
+          "statement": "Every 4xx refusal is logged at warn with the request's trace id, and a not-found refusal also logs the organisation id.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:60, 92, 120, 152, 159, 190, 197, 206, 217, 222-229, 247",
+          "quote": "\"{}: {} (trace: {}, organisationId: {})\"",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-111",
+          "statement": "An outbox write failure is logged at error with the trace id, the notification's aggregate id, the version it tried to write and the correlation id.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:272-274; OutboxWriteException.java:8-10",
+          "quote": "\"Outbox write failed (trace: {}): aggregateId={} attemptedVersion={} correlationId={} cause={}\"",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-112",
+          "statement": "Any unexpected runtime failure is logged at error with the trace id and the exception.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:298",
+          "quote": "log.error(\"Unexpected error (trace: {}): {}\", traceId, ex.getMessage(), ex);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-113",
+          "statement": "Deleting notifications and replaying their outbox events are admin routes guarded by a shared secret header, not by the organisation header.",
+          "kind": "constraint",
+          "ref": "workspace docs/repos/trade-imports-animals-backend.md:15",
+          "quote": "`AdminSecretFilter` guards `DELETE /notifications*` and `POST /notifications/{ref}/replay` with the shared-secret header `Trade-Imports-Animals-Admin-Secret`",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-114",
+          "statement": "Listing reference numbers and reading a notification's outbox events need no organisation header and are not behind the admin secret.",
+          "kind": "constraint",
+          "ref": "workspace docs/repos/trade-imports-animals-backend.md:15",
+          "quote": "`GET /notifications/reference-numbers` and `GET /notifications/{ref}/outbox-events` need no organisation header and are not behind the secret.",
+          "confidence": "verbatim",
+          "note": "Security area: access control on these admin-facing reads. Stated in general terms only.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-115",
+          "statement": "The service does not verify who the caller is: it trusts the organisation the caller names for tenant scoping.",
+          "kind": "constraint",
+          "ref": "workspace docs/repos/trade-imports-animals-backend.md:15",
+          "quote": "there is no JWT code in `src/main` (jjwt and nimbus are in `pom.xml` only). Trader notification routes trust the caller's `Trade-Imports-Organisation-Id` header for tenant scoping",
+          "confidence": "verbatim",
+          "note": "Security area: caller authentication. Stated in general terms only.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-116",
+          "statement": "The backend is called by the animals frontend for notification create, read, update, lifecycle and documents, and by the animals admin service for reference numbers, outbox events, delete and replay.",
+          "kind": "integration",
+          "ref": "workspace docs/repos/trade-imports-animals-backend.md:38-39",
+          "quote": "| Inbound | trade-imports-animals-frontend | REST, port 8085, `/notifications` (trader routes require `Trade-Imports-Organisation-Id`) and the document upload routes | Notification CRUD, lifecycle and accompanying documents |",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p1-072",
+          "statement": "When the notification content is deep-copied, a missing or empty commodities list comes out as an empty list.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationContentMapper.java:14-23",
+          "quote": "if (source == null || source.isEmpty()) {\n            return new ArrayList<>();\n        }",
+          "confidence": "verbatim",
+          "note": "mechanism: deep-clones the notification content sub-object (used for the pre-amend snapshot and the answers-differ comparison) and normalises a null commodities list.",
+          "origin": "extract"
+        },
+        {
           "id": "repo-backend-p2-001",
           "statement": "The notification API is served under the base path /notifications.",
           "kind": "integration",
@@ -14454,8 +14674,8 @@
           "id": "repo-backend-p2-002",
           "statement": "POST /notifications saves a notification: it creates a new one when the body's reference number is blank and updates the existing one when a reference number is given.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:49-62; notification/NotificationService.java:91-100",
-          "quote": "@Operation(summary = \"Save notification\", description = \"Creates or updates a notification\") ... if (StringUtils.isBlank(notificationDto.getReferenceNumber())) { return createNotification(...); } else { return replaceContent(...); }",
+          "ref": "notification/NotificationController.java:49-62; notification/NotificationService.java:89-97",
+          "quote": "@Operation(summary = \"Save notification\", description = \"Creates or updates a notification\") ... if (StringUtils.isBlank(notificationDto.getReferenceNumber())) { return createNotification(notificationDto, correlationId, actor, organisationId); } else { return replaceContent(",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14473,8 +14693,17 @@
           "id": "repo-backend-p2-004",
           "statement": "Every save and lifecycle endpoint responds 200 with the whole stored notification record (NotificationAggregate).",
           "kind": "integration",
-          "ref": "notification/NotificationController.java:52,72,92,125,149,169,266",
+          "ref": "notification/NotificationController.java:52,72,94,127,151,171,268",
           "quote": "public ResponseEntity<NotificationAggregate> post(",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-005",
+          "statement": "Every trader endpoint reads an optional trace id header, defaulting to an empty string, and passes it on as the correlation id of the change.",
+          "kind": "integration",
+          "ref": "notification/NotificationController.java:54",
+          "quote": "@RequestHeader(value = RequestTracingFilter.TRACE_ID_HEADER_PROPERTY, required = false, defaultValue = \"\") String traceId",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14482,7 +14711,7 @@
           "id": "repo-backend-p2-006",
           "statement": "The actor recorded for a change is the actor the caller sends (id, source, user type, display name, on-behalf-of organisation), with its organisation always set from the organisation header rather than from the body; with no actor sent, no actor is recorded.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:278-291",
+          "ref": "notification/NotificationController.java:280-293",
           "quote": "if (actorRequest == null) { return null; } ... .organisationId(organisationId) .onBehalfOfOrganisationId(actor.getOnBehalfOfOrganisationId())",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14510,7 +14739,7 @@
           "id": "repo-backend-p2-009",
           "statement": "Content can be replaced only while the notification is DRAFT or AMEND; any other status is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:113-117",
+          "ref": "notification/NotificationService.java:110-114",
           "quote": "throw new BadRequestException(\"Cannot replace notification content with status: \" + notificationAggregate.getStatus());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14519,7 +14748,7 @@
           "id": "repo-backend-p2-010",
           "statement": "Replacing content requires the caller to send the concurrency token it last read; without one the save is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:118-120",
+          "ref": "notification/NotificationService.java:115-117",
           "quote": "throw new BadRequestException(\"concurrencyToken is required to replace a notification\");",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14528,7 +14757,7 @@
           "id": "repo-backend-p2-011",
           "statement": "A content save is made at the concurrency token the caller sent, so a save from a stale read is refused as a conflict (409) rather than overwriting a newer save.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:121; exceptions/GlobalExceptionHandler.java:243-261",
+          "ref": "notification/NotificationService.java:118; docs/design-notes.md:25",
           "quote": "notificationAggregate.setConcurrencyToken(dto.getConcurrencyToken());",
           "confidence": "inferred",
           "note": "Inferred: the token is set on the record before save, and an optimistic locking failure maps to 409. The PUT endpoint's own API docs do not list 409.",
@@ -14538,7 +14767,7 @@
           "id": "repo-backend-p2-012",
           "statement": "A content save replaces every notification field the service stores: origin, commodities, reason for import, additional details, place of origin, consignor, consignee, importer, destination, CPH number, transport, purpose in internal market, destination country, port of exit, exit date, and the fulfilments payload.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:482-502",
+          "ref": "notification/NotificationService.java:487-507",
           "quote": "notification.setOrigin(dto.getOrigin()); notification.setCommodities(commoditiesFromDto(dto.getCommodities())); ... notification.setExitDate(dto.getExitDate()); notificationAggregate.setFulfilments(dto.getFulfilments());",
           "confidence": "verbatim",
           "note": "A field left out of the body is saved as empty: the save replaces, it does not merge.",
@@ -14548,7 +14777,7 @@
           "id": "repo-backend-p2-013",
           "statement": "When commodities are missing or empty, an empty commodity list is stored; a commodity with no species is stored with an empty species list.",
           "kind": "data",
-          "ref": "notification/NotificationService.java:520-529",
+          "ref": "notification/NotificationService.java:525-534",
           "quote": "if (fromDto == null || fromDto.isEmpty()) { return new ArrayList<>(); } ... entry.getSpecies() != null ? entry : entry.toBuilder().species(new ArrayList<>()).build()",
           "confidence": "verbatim",
           "note": "mechanism: normalises the commodities list and each commodity's species list on save.",
@@ -14558,7 +14787,7 @@
           "id": "repo-backend-p2-014",
           "statement": "Each content save during an amendment works out whether the answers now differ from the submitted version, and stores that as the answers-differ flag.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:503-518",
+          "ref": "notification/NotificationService.java:508-511",
           "quote": "if (notificationAggregate.getStatus() == NotificationStatus.AMEND) { notificationAggregate.setAnswersDifferFromSubmitted(answersDifferFromSubmitted(notificationAggregate)); }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14567,17 +14796,17 @@
           "id": "repo-backend-p2-015",
           "statement": "The answers-differ comparison covers the notification fields only, not the fulfilments payload.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:516-517",
-          "quote": "return !notificationContentMapper.deepClone(submittedNotification).equals(notificationContentMapper.deepClone(notificationAggregate.getNotification()));",
-          "confidence": "inferred",
-          "note": "Inferred: only getNotification() and the pre-amend notification are compared; preAmendFulfilments is not read here.",
+          "ref": "notification/NotificationService.java:514-523; docs/design-notes.md:33",
+          "quote": "Only the `notification` content sub-object is compared with its snapshot, both through the same deep clone, so uploaded documents and the opaque fulfilments payload never count as a change.",
+          "confidence": "verbatim",
+          "note": "The design notes now say it outright; the code compares only getNotification() with the pre-amend notification.",
           "origin": "extract"
         },
         {
           "id": "repo-backend-p2-016",
           "statement": "An amendment with no stored submitted version reports its answers as not differing.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:510-515",
+          "ref": "notification/NotificationService.java:515-520",
           "quote": "log.warn(\"Amendment {} has no submitted snapshot, answers reported as not differing\", notificationAggregate.getReferenceNumber()); return false;",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14586,7 +14815,7 @@
           "id": "repo-backend-p2-017",
           "statement": "Every content save keeps the notification's status and writes a NotificationEdited outbox event.",
           "kind": "integration",
-          "ref": "notification/NotificationService.java:124-125",
+          "ref": "notification/NotificationService.java:121-122",
           "quote": "return saveWithStatusAndOutboxEvent(notificationAggregate, referenceNumber, correlationId, notificationAggregate.getStatus(), OutboxEventType.NOTIFICATION_EDITED, actor);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14595,7 +14824,7 @@
           "id": "repo-backend-p2-018",
           "statement": "Every save and lifecycle change stamps the notification's updated time with the current time.",
           "kind": "data",
-          "ref": "notification/NotificationService.java:305",
+          "ref": "notification/NotificationService.java:310",
           "quote": "notification.setUpdated(clock.instant());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14604,7 +14833,7 @@
           "id": "repo-backend-p2-019",
           "statement": "Every save and lifecycle change writes the record and its outbox event together, under a per-notification lock; when the lock stays busy after two retries the request fails with 500.",
           "kind": "non-functional",
-          "ref": "notification/NotificationService.java:291-363; exceptions/GlobalExceptionHandler.java:269-287",
+          "ref": "notification/NotificationService.java:296-368",
           "quote": "String lockName = \"outbox-write:\" + aggregateId; ... throw new OutboxWriteException(\"Could not acquire outbox lock for \" + operationLabel, aggregateId, null, correlationId);",
           "confidence": "verbatim",
           "note": "mechanism: serialises writes to one notification's outbox. MAX_LOCK_RETRIES = 2, waiting notification.submit.lock-at-least-for between tries.",
@@ -14614,7 +14843,7 @@
           "id": "repo-backend-p2-020",
           "statement": "Creating a notification stamps its created time, sets its organisation from the organisation header, gives it a new reference number and saves it as DRAFT.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:451-469",
+          "ref": "notification/NotificationService.java:456-474",
           "quote": "notificationAggregate.setCreated(clock.instant()); notificationAggregate.setOrganisationId(organisationId); stampExpiry(notificationAggregate); ... NotificationStatus.DRAFT, OutboxEventType.NOTIFICATION_CREATED,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14623,7 +14852,7 @@
           "id": "repo-backend-p2-021",
           "statement": "Creating a notification writes a NotificationCreated outbox event.",
           "kind": "integration",
-          "ref": "notification/NotificationService.java:467-468",
+          "ref": "notification/NotificationService.java:473",
           "quote": "OutboxEventType.NOTIFICATION_CREATED,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14632,7 +14861,7 @@
           "id": "repo-backend-p2-022",
           "statement": "When a new reference number collides with an existing one, creation tries a fresh number up to three times in all, and then fails.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:458-479",
+          "ref": "notification/NotificationService.java:463-484",
           "quote": "int maxAttempts = 3; ... \"Failed to generate a unique reference number after \" + maxAttempts + \" attempts\"",
           "confidence": "verbatim",
           "note": "The final failure is an IllegalStateException, which the generic RuntimeException handler maps to 500.",
@@ -14642,7 +14871,7 @@
           "id": "repo-backend-p2-023",
           "statement": "Reference numbers have the format GBN-AG-{YY}-{XXXXXX}: YY is the last two digits of the current year and XXXXXX is six random Crockford base32 characters (digits and letters, excluding I, L, O and U).",
           "kind": "data",
-          "ref": "notification/ReferenceNumberGenerator.java:7-12,16-28",
+          "ref": "notification/ReferenceNumberGenerator.java:7-12,17-29",
           "quote": "Generates notification reference numbers in the format {@code GBN-AG-{YY}-{XXXXXX}}. <p>{@code XXXXXX} is a 6-character Crockford base32 random body (digits 0–9 and letters A–Z excluding I, L, O, U), drawn from {@link SecureRandom}.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14660,7 +14889,7 @@
           "id": "repo-backend-p2-025",
           "statement": "Every notification reference number starts GBN-AG, whatever the notification's commodities; the backend has no other prefix, such as one for germinal products.",
           "kind": "rule",
-          "ref": "notification/ReferenceNumberGenerator.java:27",
+          "ref": "notification/ReferenceNumberGenerator.java:28",
           "quote": "return String.format(\"GBN-AG-%s-%s\", yy, randomBase32());",
           "confidence": "inferred",
           "note": "Inferred from the single fixed format; the generator takes no input.",
@@ -14670,8 +14899,8 @@
           "id": "repo-backend-p2-026",
           "statement": "POST /notifications/{referenceNumber}/copy creates a new DRAFT notification copied from an existing one, and needs the source's concurrency token as a query parameter.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:84-103",
-          "quote": "@Operation(summary = \"Copy notification\", description = \"Creates a new DRAFT notification copied from an existing one\") ... @RequestParam Long concurrencyToken,",
+          "ref": "notification/NotificationController.java:84-105",
+          "quote": "@Operation(summary = \"Copy notification\", description = \"Creates a new DRAFT notification carrying the answer payload of the existing \" + \"notification's submitted version. The new draft's notification content starts empty.\") ... @RequestParam Long concurrencyToken,",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -14679,7 +14908,7 @@
           "id": "repo-backend-p2-027",
           "statement": "Copy as new is allowed from a DRAFT, SUBMITTED or AMEND notification; any other status is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:133-137",
+          "ref": "notification/NotificationService.java:130-134",
           "quote": "throw new BadRequestException(\"Cannot copy notification with status: \" + source.getStatus());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14688,7 +14917,7 @@
           "id": "repo-backend-p2-028",
           "statement": "Copy as new is refused with 409 when the source notification has moved on from the concurrency token the caller sent.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:144-148; notification/NotificationController.java:90",
+          "ref": "notification/NotificationService.java:141-145; notification/NotificationController.java:92",
           "quote": "@ApiResponse(responseCode = \"409\", description = \"concurrencyToken does not match the current source notification\", content = @Content)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14697,26 +14926,17 @@
           "id": "repo-backend-p2-029",
           "statement": "Copy as new fails with a server error, not a client error, when the source record has no concurrency token.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:138-143",
+          "ref": "notification/NotificationService.java:135-140",
           "quote": "throw new IllegalStateException(\"Cannot check copy source concurrencyToken for \" + referenceNumber",
           "confidence": "inferred",
           "note": "Inferred: IllegalStateException falls to the generic RuntimeException handler (500). A missing query parameter is refused earlier with 400 by MissingServletRequestParameterException.",
           "origin": "extract"
         },
         {
-          "id": "repo-backend-p2-030",
-          "statement": "The copy is created as a brand-new notification: new reference number, DRAFT status, its own created time and expiry, the caller's organisation, and a NotificationCreated outbox event.",
-          "kind": "behaviour",
-          "ref": "notification/NotificationService.java:150,451-469",
-          "quote": "return createNotification(notificationCopyMapper.toCopyDto(source), correlationId, actor, organisationId);",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-backend-p2-041",
           "statement": "POST /notifications/{referenceNumber}/submit moves a notification to SUBMITTED from DRAFT or AMEND, only if it is still at the concurrency token the caller sends, so the submitted content is exactly what the caller last read.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:105-137",
+          "ref": "notification/NotificationController.java:107-139",
           "quote": "Transitions notification status to SUBMITTED. Accepts DRAFT or AMEND as the source state. Submits only if the notification is still at concurrencyToken, so the submitted content is exactly what the caller last read.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14725,7 +14945,7 @@
           "id": "repo-backend-p2-042",
           "statement": "Submitting a notification in any status other than DRAFT or AMEND is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:205-209",
+          "ref": "notification/NotificationService.java:210-214",
           "quote": "throw new BadRequestException(\"Cannot submit notification with status: \" + notificationAggregate.getStatus());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14734,7 +14954,7 @@
           "id": "repo-backend-p2-043",
           "statement": "Submitting with a concurrency token that does not match the current notification is refused with 409 as a problem+json response.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:119-122; notification/NotificationService.java:213",
+          "ref": "notification/NotificationController.java:121-124; notification/NotificationService.java:218",
           "quote": "@ApiResponse(responseCode = \"409\", description = \"concurrencyToken does not match the current notification\",",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14743,7 +14963,7 @@
           "id": "repo-backend-p2-044",
           "statement": "Submit documents 200, 400 (not submittable, or token missing), 401, 404, 409 and 500 responses.",
           "kind": "integration",
-          "ref": "notification/NotificationController.java:110-123",
+          "ref": "notification/NotificationController.java:112-125",
           "quote": "@ApiResponse(responseCode = \"400\", description = \"Notification not in a submittable state, or concurrencyToken missing\", ... @ApiResponse(responseCode = \"500\", description = \"Submission failed\", content = @Content)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14752,7 +14972,7 @@
           "id": "repo-backend-p2-045",
           "statement": "Submitting stamps the submitted date with the current time, on a first submission and on each resubmission of an amendment.",
           "kind": "data",
-          "ref": "notification/NotificationService.java:300-302,316-323",
+          "ref": "notification/NotificationService.java:305-307,321-328",
           "quote": "notification.setSubmittedAt(clock.instant());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14761,7 +14981,7 @@
           "id": "repo-backend-p2-046",
           "statement": "Submitting an amendment clears the stored submitted version (notification and fulfilments) and resets the answers-differ flag to false.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:316-321",
+          "ref": "notification/NotificationService.java:321-326",
           "quote": "if (notification.getStatus() == NotificationStatus.AMEND) { notification.setPreAmendFulfilments(null); notification.setPreAmendNotification(null); notification.setAnswersDifferFromSubmitted(false); }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14770,7 +14990,7 @@
           "id": "repo-backend-p2-047",
           "statement": "A first submission from DRAFT writes a NotificationSubmitted outbox event; a resubmission from AMEND writes a NotificationSubmissionAmended event.",
           "kind": "integration",
-          "ref": "notification/NotificationService.java:215-217",
+          "ref": "notification/NotificationService.java:220-222",
           "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.AMEND ? OutboxEventType.NOTIFICATION_SUBMISSION_AMENDED : OutboxEventType.NOTIFICATION_SUBMITTED;",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14779,7 +14999,7 @@
           "id": "repo-backend-p2-048",
           "statement": "The backend makes no completeness check on submit: it does not check that mandatory answers are present before moving a notification to SUBMITTED.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:198-226",
+          "ref": "notification/NotificationService.java:203-231; docs/design-notes.md:28",
           "quote": "",
           "confidence": "gap",
           "note": "Looked in submitNotification and saveWithStatusAndOutboxEvent: the only checks are status and concurrency token. Whatever decides a notification is ready to submit lives elsewhere (probably the frontend).",
@@ -14789,7 +15009,7 @@
           "id": "repo-backend-p2-049",
           "statement": "POST /notifications/{referenceNumber}/amend moves a notification from SUBMITTED to AMEND.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:139-158",
+          "ref": "notification/NotificationController.java:141-160",
           "quote": "Transitions notification status from SUBMITTED to AMEND. Emits an outbox event.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14798,7 +15018,7 @@
           "id": "repo-backend-p2-050",
           "statement": "Amending a notification that is not SUBMITTED is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:235-238",
+          "ref": "notification/NotificationService.java:240-243",
           "quote": "throw new BadRequestException(\"Cannot amend notification with status: \" + notificationAggregate.getStatus());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14807,7 +15027,7 @@
           "id": "repo-backend-p2-051",
           "statement": "Amend takes no concurrency token.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:149-153",
+          "ref": "notification/NotificationController.java:151-155",
           "quote": "public ResponseEntity<NotificationAggregate> amend( @Pattern(regexp = ReferenceNumberGenerator.REFERENCE_NUMBER_PATTERN) @PathVariable String referenceNumber, @RequestHeader(...) String traceId, @RequestBody(required = false) ActorRequest actorRequest,",
           "confidence": "inferred",
           "note": "Inferred from the parameter list; submit and copy take one, amend and cancel amend do not.",
@@ -14817,7 +15037,7 @@
           "id": "repo-backend-p2-052",
           "statement": "Opening an amendment stores a copy of the submitted notification content and of its fulfilments payload, so the submitted version can be restored or compared against.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:240-247",
+          "ref": "notification/NotificationService.java:245-252",
           "quote": "notificationAggregate.setPreAmendNotification(notificationContentMapper.deepClone(notificationAggregate.getNotification())); ... notificationAggregate.setPreAmendFulfilments(deepCopyFulfilments(currentFulfilments));",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14826,7 +15046,7 @@
           "id": "repo-backend-p2-053",
           "statement": "Opening an amendment fails with a server error when the submitted notification has no fulfilments payload.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:242-246",
+          "ref": "notification/NotificationService.java:247-251",
           "quote": "throw new IllegalStateException(\"Cannot amend notification: fulfilments payload is missing\");",
           "confidence": "verbatim",
           "note": "IllegalStateException maps to 500 through the generic RuntimeException handler.",
@@ -14836,7 +15056,7 @@
           "id": "repo-backend-p2-054",
           "statement": "Opening an amendment writes a NotificationAmendmentRequested outbox event.",
           "kind": "integration",
-          "ref": "notification/NotificationService.java:249-255",
+          "ref": "notification/NotificationService.java:254-260",
           "quote": "NotificationStatus.AMEND, OutboxEventType.NOTIFICATION_AMENDMENT_REQUESTED,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14845,7 +15065,7 @@
           "id": "repo-backend-p2-055",
           "statement": "POST /notifications/{referenceNumber}/cancel-amend restores the submitted notification content and moves the status from AMEND back to SUBMITTED.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:160-179",
+          "ref": "notification/NotificationController.java:162-181",
           "quote": "Restores the submitted notification content and transitions status from AMEND back to SUBMITTED.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14854,7 +15074,7 @@
           "id": "repo-backend-p2-056",
           "statement": "Cancelling an amendment on a notification that is not AMEND is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:265-268",
+          "ref": "notification/NotificationService.java:270-273",
           "quote": "throw new BadRequestException(\"Cannot cancel amendment for notification with status: \" + notificationAggregate.getStatus());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14863,7 +15083,7 @@
           "id": "repo-backend-p2-057",
           "statement": "Cancelling an amendment with no stored submitted version is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:269-272",
+          "ref": "notification/NotificationService.java:274-277",
           "quote": "throw new BadRequestException(\"Cannot cancel amendment: no pre-amend snapshot stored for notification\");",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14872,7 +15092,7 @@
           "id": "repo-backend-p2-058",
           "statement": "Cancelling an amendment puts back the submitted notification content and fulfilments, clears the stored submitted version and resets the answers-differ flag to false.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:274-281",
+          "ref": "notification/NotificationService.java:279-286",
           "quote": "notificationAggregate.setNotification(notificationContentMapper.deepClone(notificationAggregate.getPreAmendNotification())); ... notificationAggregate.setPreAmendFulfilments(null); notificationAggregate.setPreAmendNotification(null); notificationAggregate.setAnswersDifferFromSubmitted(false);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14881,17 +15101,17 @@
           "id": "repo-backend-p2-059",
           "statement": "Cancelling an amendment keeps the original submitted date, since it does not count as a submission.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:282-288,300-302",
-          "quote": "if (OutboxEventType.SUBMISSION_EVENTS.contains(eventType)) { applySubmission(notification); }",
-          "confidence": "inferred",
-          "note": "Inferred on the assumption that SUBMISSION_EVENTS (outbox package, part 4) holds only the two submit events; cancelAmendNotification sets no submittedAt itself.",
+          "ref": "docs/design-notes.md:29; notification/NotificationService.java:305-307",
+          "quote": "`submittedAt` is the latest submission: set when a DRAFT is submitted and refreshed when an AMEND is resubmitted. Starting an amendment leaves it unchanged, and cancelling one returns to SUBMITTED and keeps it.",
+          "confidence": "verbatim",
+          "note": "The design notes now say it outright; cancelAmendNotification sets no submittedAt.",
           "origin": "extract"
         },
         {
           "id": "repo-backend-p2-060",
           "statement": "Cancelling an amendment writes a NotificationAmendmentCancelled outbox event.",
           "kind": "integration",
-          "ref": "notification/NotificationService.java:282-288",
+          "ref": "notification/NotificationService.java:287-293",
           "quote": "NotificationStatus.SUBMITTED, OutboxEventType.NOTIFICATION_AMENDMENT_CANCELLED,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14900,7 +15120,7 @@
           "id": "repo-backend-p2-061",
           "statement": "POST /notifications/{referenceNumber}/soft-delete moves a notification to DELETED; only DRAFT, SUBMITTED and AMEND notifications can be deleted.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:257-276",
+          "ref": "notification/NotificationController.java:259-278",
           "quote": "Transitions notification status to DELETED (soft delete). Only DRAFT, SUBMITTED and AMEND notifications can be deleted.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14909,7 +15129,7 @@
           "id": "repo-backend-p2-062",
           "statement": "Soft-deleting a notification that is already DELETED changes nothing and returns it with 200.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:371-374",
+          "ref": "notification/NotificationService.java:376-379; docs/design-notes.md:34",
           "quote": "log.info(\"Notification {} is already DELETED, nothing changed\", referenceNumber); return notificationAggregate;",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14918,7 +15138,7 @@
           "id": "repo-backend-p2-063",
           "statement": "Soft-deleting a notification in any status other than DRAFT, SUBMITTED, AMEND or DELETED is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:375-380",
+          "ref": "notification/NotificationService.java:380-385",
           "quote": "throw new BadRequestException(\"Cannot delete notification with status: \" + notificationAggregate.getStatus());",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14927,7 +15147,7 @@
           "id": "repo-backend-p2-064",
           "statement": "Soft-deleting a DRAFT writes a NotificationDeleted outbox event; soft-deleting a SUBMITTED or AMEND notification writes a NotificationSubmissionDeleted event.",
           "kind": "integration",
-          "ref": "notification/NotificationService.java:381-383",
+          "ref": "notification/NotificationService.java:386-388",
           "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.DRAFT ? OutboxEventType.NOTIFICATION_DELETED : OutboxEventType.NOTIFICATION_SUBMISSION_DELETED;",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14936,7 +15156,7 @@
           "id": "repo-backend-p2-065",
           "statement": "Soft delete takes no concurrency token and keeps the notification's content and documents.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:266-270; notification/NotificationService.java:367-391",
+          "ref": "notification/NotificationController.java:268-272; notification/NotificationService.java:370-396",
           "quote": "return saveWithStatusAndOutboxEvent(notificationAggregate, referenceNumber, correlationId, NotificationStatus.DELETED, eventType, actor);",
           "confidence": "inferred",
           "note": "Inferred: only the status and updated time change; nothing is removed.",
@@ -14946,7 +15166,7 @@
           "id": "repo-backend-p2-066",
           "statement": "GET /notifications returns one page of the caller organisation's notifications for the notification list.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:181-196; notification/NotificationService.java:169-196",
+          "ref": "notification/NotificationController.java:183-198; notification/NotificationService.java:174-201",
           "quote": "Returns a paginated list of import notifications.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14955,7 +15175,7 @@
           "id": "repo-backend-p2-067",
           "statement": "The notification list shows only DRAFT, SUBMITTED and AMEND notifications; DELETED notifications are left out.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:172-173",
+          "ref": "notification/NotificationService.java:177-178",
           "quote": "List<NotificationStatus> dashboardStatuses = List.of(NotificationStatus.DRAFT, NotificationStatus.SUBMITTED, NotificationStatus.AMEND);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14964,7 +15184,7 @@
           "id": "repo-backend-p2-068",
           "statement": "The list's page parameter starts at 1 and defaults to 1; a page below 1 is refused with 400.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:190; notification/NotificationService.java:174",
+          "ref": "notification/NotificationController.java:192; notification/NotificationService.java:179",
           "quote": "@RequestParam(defaultValue = \"1\") @Min(1) int page,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14973,7 +15193,7 @@
           "id": "repo-backend-p2-069",
           "statement": "The notification list returns 25 notifications a page, a fixed size the caller cannot change.",
           "kind": "rule",
-          "ref": "src/main/resources/application.yml:128-129; notification/NotificationService.java:174",
+          "ref": "src/main/resources/application.yml:128-129; notification/NotificationService.java:179",
           "quote": "list:\n    page-size: 25",
           "confidence": "verbatim",
           "origin": "extract"
@@ -14982,7 +15202,7 @@
           "id": "repo-backend-p2-070",
           "statement": "The list can be sorted by arrival date or by created date, ascending or descending, with the sort parameter arrivalDate,desc, arrivalDate,asc, createdAt,desc or createdAt,asc.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:184; notification/NotificationSort.java:31-35",
+          "ref": "notification/NotificationController.java:186; notification/NotificationSort.java:32-36",
           "quote": "Optional sort: arrivalDate,desc (default), arrivalDate,asc, createdAt,desc, createdAt,asc.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15028,7 +15248,7 @@
           "id": "repo-backend-p2-075",
           "statement": "The list can be searched by reference number: the referenceNumber parameter, trimmed, is an exact match against a complete reference number, and returns that one notification or an empty page.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:185,192; notification/NotificationService.java:176-188",
+          "ref": "notification/NotificationController.java:187,194; notification/NotificationService.java:181-193",
           "quote": "Optional referenceNumber: exact match against a complete notification reference number.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15037,7 +15257,7 @@
           "id": "repo-backend-p2-076",
           "statement": "A reference number search still applies the organisation and the DRAFT, SUBMITTED and AMEND status filter, so it never finds a deleted notification or another organisation's.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:179-181",
+          "ref": "notification/NotificationService.java:184-186",
           "quote": ".findViewByReferenceNumberAndStatusInAndOrganisationId(trimmedReferenceNumber, dashboardStatuses, organisationId)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15046,7 +15266,7 @@
           "id": "repo-backend-p2-077",
           "statement": "The list offers no partial or free-text search and no filter by status, date, commodity or category: reference number is the only filter.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:189-193",
+          "ref": "notification/NotificationController.java:192-194",
           "quote": "@RequestParam(defaultValue = \"1\") @Min(1) int page, @RequestParam(required = false) String sort, @RequestParam(required = false) String referenceNumber,",
           "confidence": "inferred",
           "note": "Inferred from the endpoint's three query parameters.",
@@ -15056,7 +15276,7 @@
           "id": "repo-backend-p2-078",
           "statement": "List entries are a projection of the notification (NotificationView) inside a paged response (NotificationPageResponse), not the whole record.",
           "kind": "data",
-          "ref": "notification/NotificationRepository.java:28-32; notification/NotificationService.java:187,195",
+          "ref": "notification/NotificationRepository.java:28-32; notification/NotificationService.java:192,200",
           "quote": "Page<NotificationView> findAllViewByStatusInAndOrganisationId(List<NotificationStatus> statuses, String organisationId, Pageable pageable);",
           "confidence": "verbatim",
           "note": "The view's fields and the page response's shape are part 1's wire types.",
@@ -15066,7 +15286,7 @@
           "id": "repo-backend-p2-079",
           "statement": "There is no endpoint that returns one whole notification by reference number to a trader; the read endpoint is the fulfilments view.",
           "kind": "integration",
-          "ref": "notification/NotificationController.java:181-236",
+          "ref": "notification/NotificationController.java:183-238",
           "quote": "@GetMapping(\"/{referenceNumber}/fulfilments\")",
           "confidence": "inferred",
           "note": "Inferred: the controller's GET mappings are the list, /{referenceNumber}/fulfilments, /reference-numbers and /{referenceNumber}/outbox-events.",
@@ -15076,7 +15296,7 @@
           "id": "repo-backend-p2-080",
           "statement": "GET /notifications/{referenceNumber}/fulfilments returns the notification's reference number, concurrency token, status, created and submitted dates, the opaque fulfilments payload, and whether an open amendment's answers differ from the submitted version.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:198-211; notification/NotificationRepository.java:21-26",
+          "ref": "notification/NotificationController.java:200-213; notification/NotificationRepository.java:21-26",
           "quote": "Returns the fulfilment-view projection (referenceNumber, concurrencyToken, status, created and submitted dates, opaque fulfilments payload, and whether an open amendment's answers differ from the submitted version) of the notification at the given reference.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15085,7 +15305,7 @@
           "id": "repo-backend-p2-081",
           "statement": "The fulfilments view answers 404 for a reference number that does not exist and 403 for one that belongs to another organisation.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:154-167; notification/NotificationController.java:203-204",
+          "ref": "notification/NotificationService.java:159-172; notification/NotificationController.java:205-206",
           "quote": "@ApiResponse(responseCode = \"404\", description = \"Notification not found\", content = @Content) @ApiResponse(responseCode = \"403\", description = \"Notification belongs to another organisation\", content = @Content)",
           "confidence": "verbatim",
           "note": "Security, in general terms: this read tells a caller whether a reference exists in another organisation, where every other trader endpoint answers 404 alike.",
@@ -15114,7 +15334,7 @@
           "id": "repo-backend-p2-085",
           "statement": "The trader organisation header is named Trade-Imports-Organisation-Id.",
           "kind": "integration",
-          "ref": "filter/TraderOrganisationHeaderFilter.java:34",
+          "ref": "filter/TraderOrganisationHeaderFilter.java:33",
           "quote": "public static final String ORGANISATION_ID_HEADER = \"Trade-Imports-Organisation-Id\";",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15123,7 +15343,7 @@
           "id": "repo-backend-p2-086",
           "statement": "Every /notifications route except the admin routes, and every /document-uploads route except scan-result callbacks, refuses a request without a non-blank organisation header with 400 and the problem detail \"Missing required header Trade-Imports-Organisation-Id\".",
           "kind": "rule",
-          "ref": "filter/TraderOrganisationHeaderFilter.java:41-75",
+          "ref": "filter/TraderOrganisationHeaderFilter.java:40-82",
           "quote": "String detail = \"Missing required header \" + ORGANISATION_ID_HEADER;",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15132,7 +15352,7 @@
           "id": "repo-backend-p2-087",
           "statement": "The backend takes the organisation header on trust: it does not check that the caller belongs to that organisation.",
           "kind": "constraint",
-          "ref": "filter/TraderOrganisationHeaderFilter.java:57-70",
+          "ref": "filter/TraderOrganisationHeaderFilter.java:60-65",
           "quote": "String organisationId = request.getHeader(ORGANISATION_ID_HEADER); if (organisationId == null || organisationId.isBlank()) { rejectMissingHeader(response); return; }",
           "confidence": "inferred",
           "note": "Security, in general terms: scoping relies on the calling service to send the right organisation. Inferred: the filter checks only that the header is present.",
@@ -15142,7 +15362,7 @@
           "id": "repo-backend-p2-088",
           "statement": "A new notification belongs to the organisation in the header at creation, and organisation scoping is by that stored organisation.",
           "kind": "data",
-          "ref": "notification/NotificationService.java:455",
+          "ref": "notification/NotificationService.java:460",
           "quote": "notificationAggregate.setOrganisationId(organisationId);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15160,7 +15380,7 @@
           "id": "repo-backend-p2-090",
           "statement": "DELETE /notifications and POST /notifications/{ref}/replay require the shared admin secret in the Trade-Imports-Animals-Admin-Secret header, and answer 401 when it is missing or wrong.",
           "kind": "rule",
-          "ref": "filter/AdminSecretFilter.java:24-58",
+          "ref": "filter/AdminSecretFilter.java:24-45,47-58",
           "quote": "private static final String HEADER_NAME = \"Trade-Imports-Animals-Admin-Secret\"; ... response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15187,7 +15407,7 @@
           "id": "repo-backend-p2-093",
           "statement": "Two admin read routes, the reference-number list and a notification's outbox events, are protected by neither the organisation header nor the admin secret.",
           "kind": "constraint",
-          "ref": "filter/AdminSecretFilter.java:47-57; filter/AdminNotificationRoutes.java:16-21",
+          "ref": "filter/AdminSecretFilter.java:47-58; filter/AdminNotificationRoutes.java:16-21",
           "quote": "boolean isDeleteNotifications = \"DELETE\".equalsIgnoreCase(method) && uri.startsWith(\"/notifications\"); boolean isReplayEndpoint = \"POST\".equalsIgnoreCase(method) && uri.matches(\"/notifications/[^/]+/replay\"); return !isDeleteNotifications && !isReplayEndpoint;",
           "confidence": "inferred",
           "note": "Security, in general terms only. Inferred: the admin route list has four routes, the secret filter guards two. The endpoints' API docs list a 401 they cannot return from these filters.",
@@ -15207,7 +15427,7 @@
           "id": "repo-backend-p2-095",
           "statement": "DELETE /notifications permanently deletes the notifications named in a JSON array of reference numbers in the body, with their documents, and answers 204.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:297-310; notification/NotificationService.java:403-430",
+          "ref": "notification/NotificationController.java:299-312; notification/NotificationService.java:408-435",
           "quote": "@Operation(summary = \"Delete notifications\", description = \"Deletes notifications by reference numbers\") ... return ResponseEntity.noContent().build();",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15216,7 +15436,7 @@
           "id": "repo-backend-p2-096",
           "statement": "DELETE /notifications requires the trace id and User-Id headers, and answers 400 for an empty list of reference numbers.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:300-305",
+          "ref": "notification/NotificationController.java:302-307",
           "quote": "@RequestHeader(value = RequestTracingFilter.TRACE_ID_HEADER_PROPERTY, required = true) String traceId, @RequestHeader(value = NotificationController.HEADER_USER_ID, required = true) String userId) { if (referenceNumbers == null || referenceNumbers.isEmpty()) { return ResponseEntity.badRequest().build(); }",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15225,7 +15445,7 @@
           "id": "repo-backend-p2-097",
           "statement": "When any named reference number is not found, the hard delete deletes nothing and answers 404 listing the missing ones.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:409-421",
+          "ref": "notification/NotificationService.java:414-426",
           "quote": "throw new NotFoundException(\"Cannot find notifications with reference numbers: \" + String.join(\", \", missing));",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15234,7 +15454,7 @@
           "id": "repo-backend-p2-098",
           "statement": "The hard delete is not scoped to an organisation: it deletes by reference number across every organisation.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:409-410,427-430",
+          "ref": "notification/NotificationService.java:414-415,432-435",
           "quote": "notificationRepository.deleteAllByReferenceNumberIn(referenceNumbers); documentService.deleteForNotificationReferenceNumbers(referenceNumbers);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15243,7 +15463,7 @@
           "id": "repo-backend-p2-099",
           "statement": "The hard delete writes no outbox event.",
           "kind": "integration",
-          "ref": "notification/NotificationService.java:403-430",
+          "ref": "notification/NotificationService.java:408-435",
           "quote": "deleteNotificationsAndDocuments(referenceNumbers); createNotificationAuditRecord(referenceNumbers, auditContext, Result.SUCCESS);",
           "confidence": "inferred",
           "note": "Inferred: deleteByReferenceNumbers calls no OutboxService method.",
@@ -15253,7 +15473,7 @@
           "id": "repo-backend-p2-100",
           "statement": "Every hard delete writes an audit record, with result SUCCESS when it deletes and FAILURE when a reference number is missing.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:417-424",
+          "ref": "notification/NotificationService.java:408,422-429",
           "quote": "createNotificationAuditRecord(referenceNumbers, auditContext, Result.FAILURE); ... createNotificationAuditRecord(referenceNumbers, auditContext, Result.SUCCESS);",
           "confidence": "verbatim",
           "note": "The method is noRollbackFor NotFoundException, so the FAILURE record is kept.",
@@ -15263,7 +15483,7 @@
           "id": "repo-backend-p2-101",
           "statement": "A hard delete's audit record holds the action DELETE_NOTIFICATIONS, the result, the reference numbers, how many there were, the trace id, the user id and the time.",
           "kind": "data",
-          "ref": "notification/NotificationService.java:531-544",
+          "ref": "notification/NotificationService.java:536-549",
           "quote": ".action(Action.DELETE_NOTIFICATIONS) .result(result) .notificationReferenceNumbers(referenceNumbers) .numberOfNotifications(referenceNumbers.size()) .traceId(auditContext.traceId()) .userId(auditContext.userId()) .timestamp(clock.instant())",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15290,7 +15510,7 @@
           "id": "repo-backend-p2-104",
           "statement": "Trader lifecycle changes (create, save, copy, submit, amend, cancel amend, soft delete) write no audit record; only admin hard deletes and replays are audited.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:531-544; outbox/OutboxReplayService.java:56-67",
+          "ref": "notification/NotificationService.java:536-549; outbox/OutboxReplayService.java:56-67",
           "quote": ".action(Action.DELETE_NOTIFICATIONS)",
           "confidence": "inferred",
           "note": "Inferred: the audit repository is written only from createNotificationAuditRecord and OutboxReplayService. Trader changes leave their trail in the outbox events instead.",
@@ -15300,7 +15520,7 @@
           "id": "repo-backend-p2-105",
           "statement": "GET /notifications/reference-numbers returns a page of reference numbers across every organisation, newest created first, without loading whole notifications.",
           "kind": "behaviour",
-          "ref": "notification/NotificationController.java:213-224; notification/NotificationService.java:393-401",
+          "ref": "notification/NotificationController.java:215-226; notification/NotificationService.java:398-406",
           "quote": "Returns a paginated list of notification reference numbers without loading full documents ... PageRequest.of(page, adminPageSize, Sort.by(Direction.DESC, \"created\"))",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15309,7 +15529,7 @@
           "id": "repo-backend-p2-106",
           "statement": "The reference-number list's page parameter starts at 0 and defaults to 0, a page below 0 is refused, and each page holds 50.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:221; src/main/resources/application.yml:126-127",
+          "ref": "notification/NotificationController.java:223; src/main/resources/application.yml:126-127",
           "quote": "@RequestParam(defaultValue = \"0\") @Min(0) int page) ... admin:\n    page-size: 50",
           "confidence": "verbatim",
           "note": "The trader list counts pages from 1 and the admin list from 0.",
@@ -15329,7 +15549,7 @@
           "id": "repo-backend-p2-108",
           "statement": "GET /notifications/{referenceNumber}/outbox-events returns every outbox event for a notification in the order written (aggregate version ascending).",
           "kind": "integration",
-          "ref": "notification/NotificationController.java:226-236",
+          "ref": "notification/NotificationController.java:228-238",
           "quote": "Returns all outbox events for a notification reference number in chronological write order (aggregateVersion ascending)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15338,7 +15558,7 @@
           "id": "repo-backend-p2-109",
           "statement": "POST /notifications/{referenceNumber}/replay re-publishes every outbox event for a notification, in aggregate version order, with the same message group and deduplication ids as the original publish, and changes no data.",
           "kind": "integration",
-          "ref": "notification/NotificationController.java:238-255",
+          "ref": "notification/NotificationController.java:240-257",
           "quote": "Re-publishes all outbox events for a notification to SNS FIFO in aggregate version order. The outbox is read-only — no data is mutated. Each event is re-published with the same MessageGroupId (aggregateId) and MessageDeduplicationId (eventId) as the original publish.",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15347,26 +15567,16 @@
           "id": "repo-backend-p2-110",
           "statement": "Replay requires the User-Id header, answers 200 with the number of events replayed, and 404 when the notification has no outbox events.",
           "kind": "rule",
-          "ref": "notification/NotificationController.java:243-254; outbox/OutboxReplayService.java:30-33",
+          "ref": "notification/NotificationController.java:245-256; outbox/OutboxReplayService.java:30-33",
           "quote": "@RequestHeader(value = HEADER_USER_ID, required = true) String userId) ... return ResponseEntity.ok(new ReplayResponse(count)); ... throw new NotFoundException(\"No outbox events found for: \" + referenceNumber);",
           "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p2-111",
-          "statement": "Each replay writes an audit record with action REPLAY_EVENTS, the one reference number, the number of events, the trace id and user id, and result FAILURE when an event cannot be serialised, otherwise SUCCESS.",
-          "kind": "behaviour",
-          "ref": "outbox/OutboxReplayService.java:36-67",
-          "quote": ".action(Action.REPLAY_EVENTS) .result(result) .notificationReferenceNumbers(List.of(referenceNumber)) .numberOfNotifications(1) .numberOfEvents(count)",
-          "confidence": "verbatim",
-          "note": "A failed replay stops at the bad event but still answers 200 with the total event count.",
           "origin": "extract"
         },
         {
           "id": "repo-backend-p2-112",
           "statement": "Draft expiry: when expiry days are set and the environment is not prod, each new notification gets an expiry time of its created time plus that many days.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:432-435; configuration/NotificationTtlConfig.java:33-38",
+          "ref": "notification/NotificationService.java:437-440; configuration/NotificationTtlConfig.java:31-36",
           "quote": "ttlConfig.daysToStamp().ifPresent(days -> notificationAggregate.setExpireAt(notificationAggregate.getCreated().plus(days, ChronoUnit.DAYS)));",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15375,7 +15585,7 @@
           "id": "repo-backend-p2-113",
           "statement": "The expiry is stamped once, at creation, whatever the status: a notification keeps the same expiry after it is submitted, and saving does not extend it.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:451-457",
+          "ref": "notification/NotificationService.java:456-461; docs/design-notes.md:45",
           "quote": "notificationAggregate.setCreated(clock.instant()); notificationAggregate.setOrganisationId(organisationId); stampExpiry(notificationAggregate);",
           "confidence": "inferred",
           "note": "Inferred: stampExpiry is called only from createNotification, and no lifecycle step clears expireAt. So expiry applies to every notification created in that environment, not only drafts.",
@@ -15394,7 +15604,7 @@
           "id": "repo-backend-p2-115",
           "statement": "Notifications never expire in prod: no expiry is stamped there, and the backend refuses to create the expiry indexes there even when expiry is enabled.",
           "kind": "rule",
-          "ref": "notification/NotificationExpiryIndex.java:27-30; configuration/NotificationTtlConfig.java:22-38",
+          "ref": "notification/NotificationExpiryIndex.java:27-30; configuration/NotificationTtlConfig.java:22-36",
           "quote": "log.warn(\"Notification expiry is enabled in prod; refusing to create the TTL indexes\");",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15403,7 +15613,7 @@
           "id": "repo-backend-p2-116",
           "statement": "The expiry days come from NOTIFICATION_TTL_DAYS, must be positive when set, and are unset by default; removal is switched on by NOTIFICATION_TTL_EXPIRY_ENABLED, false by default; the environment name comes from ENVIRONMENT, local by default.",
           "kind": "constraint",
-          "ref": "src/main/resources/application.yml:132-138; configuration/NotificationTtlConfig.java:20",
+          "ref": "src/main/resources/application.yml:132-138; configuration/NotificationTtlConfig.java:19",
           "quote": "# Prod-safe defaults: nothing is stamped or expired. Non-prod opts in by setting\n  # NOTIFICATION_TTL_DAYS and NOTIFICATION_TTL_EXPIRY_ENABLED=true.\n  ttl:\n    days: ${NOTIFICATION_TTL_DAYS:}\n    environment: ${ENVIRONMENT:local}\n    expiry:\n      enabled: ${NOTIFICATION_TTL_EXPIRY_ENABLED:false}",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15472,14 +15682,14 @@
           "ref": "notification/NotificationController.java; notification/NotificationService.java; notification/NotificationRepository.java",
           "quote": "",
           "confidence": "gap",
-          "note": "Looked with grep -rli template across src/main/java: the only hits are MongoTemplate and other infrastructure (transaction manager, TLS, trace interceptor, expiry index). Statuses used are DRAFT, SUBMITTED, AMEND and DELETED only. Copy as new is the nearest behaviour.",
+          "note": "Looked with grep -rli template across src/main/java: the only hits are MongoTemplate and other infrastructure. Statuses used are DRAFT, SUBMITTED, AMEND and DELETED only. Copy as new is the nearest behaviour. README.md and docs/design-notes.md say nothing of templates.",
           "origin": "extract"
         },
         {
           "id": "repo-backend-p2-124",
           "statement": "The backend stores no notification category (live animals or germinal products) and has no lifecycle, listing or filter by one.",
           "kind": "data",
-          "ref": "notification/NotificationService.java:169-196,482-502; notification/NotificationCopyMapper.java:13-31",
+          "ref": "notification/NotificationService.java:125-156,174-201,487-507",
           "quote": "",
           "confidence": "gap",
           "note": "Looked in the save, list and copy code of this slice: no category is set, filtered on or copied. The partition's structure records that the ruling's category is not on main yet.",
@@ -15489,7 +15699,7 @@
           "id": "repo-backend-p2-125",
           "statement": "Notifications are only ever moved between four statuses: DRAFT on create, SUBMITTED on submit or cancel amend, AMEND on amend, DELETED on soft delete.",
           "kind": "behaviour",
-          "ref": "notification/NotificationService.java:219-226,249-255,282-288,384-390,463-469",
+          "ref": "notification/NotificationService.java:224-230,254-260,287-293,389-395,468-474",
           "quote": "NotificationStatus.DRAFT, ... NotificationStatus.SUBMITTED, ... NotificationStatus.AMEND, ... NotificationStatus.DELETED,",
           "confidence": "inferred",
           "note": "Inferred from every saveWithStatusAndOutboxEvent call. The soft-delete refusal implies NotificationStatus may define other values (part 1).",
@@ -15499,7 +15709,7 @@
           "id": "repo-backend-p2-126",
           "statement": "A DELETED notification cannot be saved, submitted, amended or copied.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:113-117,133-137,205-209,235-238",
+          "ref": "notification/NotificationService.java:110-114,130-134,210-214,240-243",
           "quote": "throw new BadRequestException(\"Cannot copy notification with status: \" + source.getStatus());",
           "confidence": "inferred",
           "note": "Inferred from each operation's allowed-status list, none of which includes DELETED.",
@@ -15509,7 +15719,7 @@
           "id": "repo-backend-p2-127",
           "statement": "A SUBMITTED notification cannot have its content saved until it is moved to AMEND.",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:113-117",
+          "ref": "notification/NotificationService.java:110-114",
           "quote": "if (notificationAggregate.getStatus() != NotificationStatus.DRAFT && notificationAggregate.getStatus() != NotificationStatus.AMEND) {",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15518,7 +15728,7 @@
           "id": "repo-backend-p2-128",
           "statement": "Amend, cancel amend and soft delete document 200, 400, 401 and 404 responses, and amend also 500.",
           "kind": "integration",
-          "ref": "notification/NotificationController.java:142-147,163-167,260-264",
+          "ref": "notification/NotificationController.java:144-149,165-169,262-266",
           "quote": "@ApiResponse(responseCode = \"400\", description = \"Notification not in AMEND status or baseline missing\", content = @Content)",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15527,7 +15737,7 @@
           "id": "repo-backend-p2-129",
           "statement": "Copy, submit, amend, cancel amend and soft delete take an optional actor in the request body.",
           "kind": "integration",
-          "ref": "notification/NotificationController.java:96,129,152,172,269",
+          "ref": "notification/NotificationController.java:98,131,154,174,271",
           "quote": "@RequestBody(required = false) ActorRequest actorRequest,",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15536,7 +15746,7 @@
           "id": "repo-backend-p2-130",
           "statement": "The admin hard delete and replay identify the person by a User-Id header, while trader operations identify them by an actor in the body.",
           "kind": "constraint",
-          "ref": "notification/NotificationController.java:43,251,302",
+          "ref": "notification/NotificationController.java:43,253,304",
           "quote": "public static final String HEADER_USER_ID = \"User-Id\";",
           "confidence": "verbatim",
           "origin": "extract"
@@ -15545,7 +15755,7 @@
           "id": "repo-backend-p2-131",
           "statement": "POST /notifications with a reference number updates under the same rules as PUT (DRAFT or AMEND only, concurrency token required, NotificationEdited event).",
           "kind": "rule",
-          "ref": "notification/NotificationService.java:96-99,109-126",
+          "ref": "notification/NotificationService.java:89-97,106-123",
           "quote": "return replaceContent(notificationDto.getReferenceNumber(), notificationDto, correlationId, actor, organisationId);",
           "confidence": "verbatim",
           "note": "mechanism: POST's save path is not marked @Transactional where PUT's is; the outbox lock still couples the record and event writes.",
@@ -15558,6 +15768,310 @@
           "ref": "src/main/resources/application.yml:120-123; src/main/resources/application-local.yml:37-40",
           "quote": "# SpringDoc / Swagger UI — disabled in deployed environments\nspringdoc:\n  swagger-ui:\n    enabled: false",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-004",
+          "statement": "A NotificationCreated event is written when a new notification is created, with the notification in DRAFT status.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:468-474",
+          "quote": "NotificationStatus.DRAFT,\n                    OutboxEventType.NOTIFICATION_CREATED,",
+          "confidence": "verbatim",
+          "note": "The lifecycle that writes events is part 2's; this records only which event each lifecycle step writes.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-005",
+          "statement": "A NotificationEdited event is written each time a DRAFT or AMEND notification's content is replaced, and the status is left as it was.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:121-122",
+          "quote": "return saveWithStatusAndOutboxEvent(notificationAggregate, referenceNumber, correlationId,\n            notificationAggregate.getStatus(), OutboxEventType.NOTIFICATION_EDITED, actor);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-006",
+          "statement": "Submitting a DRAFT notification writes a NotificationSubmitted event and sets the status to SUBMITTED.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:220-230",
+          "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.AMEND\n            ? OutboxEventType.NOTIFICATION_SUBMISSION_AMENDED\n            : OutboxEventType.NOTIFICATION_SUBMITTED;",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-007",
+          "statement": "Submitting a notification that is in AMEND writes a NotificationSubmissionAmended event and sets the status to SUBMITTED.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:220-230",
+          "quote": "? OutboxEventType.NOTIFICATION_SUBMISSION_AMENDED",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-008",
+          "statement": "Starting an amendment of a SUBMITTED notification writes a NotificationAmendmentRequested event and sets the status to AMEND.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:254-260",
+          "quote": "NotificationStatus.AMEND,\n            OutboxEventType.NOTIFICATION_AMENDMENT_REQUESTED,",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-009",
+          "statement": "Cancelling an amendment writes a NotificationAmendmentCancelled event and sets the status back to SUBMITTED.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:287-293",
+          "quote": "NotificationStatus.SUBMITTED,\n            OutboxEventType.NOTIFICATION_AMENDMENT_CANCELLED,",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-010",
+          "statement": "Deleting a DRAFT notification writes a NotificationDeleted event and sets the status to DELETED.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:386-395",
+          "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.DRAFT\n            ? OutboxEventType.NOTIFICATION_DELETED\n            : OutboxEventType.NOTIFICATION_SUBMISSION_DELETED;",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-011",
+          "statement": "Deleting a SUBMITTED or AMEND notification writes a NotificationSubmissionDeleted event and sets the status to DELETED.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:386-395",
+          "quote": ": OutboxEventType.NOTIFICATION_SUBMISSION_DELETED;",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-012",
+          "statement": "Deleting a notification that is already DELETED writes no event, because the delete returns before any save.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:376-379",
+          "quote": "log.info(\"Notification {} is already DELETED, nothing changed\", referenceNumber);\n            return notificationAggregate;",
+          "confidence": "inferred",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-013",
+          "statement": "The event is written in the same step as the notification save, under a per-notification outbox lock, so a notification change and its event are recorded together (a transactional outbox).",
+          "kind": "constraint",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:303-312; README.md:61-63",
+          "quote": "NotificationAggregate saved = notificationRepository.save(notification);\n                outboxService.appendEvent(saved, eventType, correlationId, actor);",
+          "confidence": "inferred",
+          "note": "mechanism: the save and appendEvent run inside executeWithOutboxLock in @Transactional service methods; the transaction handling itself is part 2's.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-027",
+          "statement": "The actor's organisationId on an event is the organisation the request was made for, not a value the caller supplies in the actor.",
+          "kind": "rule",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:285-291",
+          "quote": ".organisationId(organisationId)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-035",
+          "statement": "Events are published to one Amazon SNS topic, named by the outbox.sns.topic-arn setting, which reads the OUTBOX_SNS_TOPIC_ARN environment variable and is empty by default.",
+          "kind": "integration",
+          "ref": "src/main/resources/application.yml:159-160; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:49",
+          "quote": "topic-arn: ${OUTBOX_SNS_TOPIC_ARN:}",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-041",
+          "statement": "The poller reads unpublished events in batches of 10.",
+          "kind": "non-functional",
+          "ref": "src/main/resources/application.yml:154; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:34-36",
+          "quote": "batch-size: 10",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-042",
+          "statement": "One poller run handles at most 500 events, a limit the OUTBOX_POLLER_MAX_EVENTS_PER_RUN environment variable can change.",
+          "kind": "non-functional",
+          "ref": "src/main/resources/application.yml:155; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:37-39",
+          "quote": "max-events-per-run: ${OUTBOX_POLLER_MAX_EVENTS_PER_RUN:500}",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-052",
+          "statement": "An operator can list every outbox event for a notification, oldest version first, at GET /notifications/{referenceNumber}/outbox-events.",
+          "kind": "integration",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:228-238",
+          "quote": "@GetMapping(\"/{referenceNumber}/outbox-events\")",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-053",
+          "statement": "An operator can re-publish every outbox event for a notification, in aggregate version order, with POST /notifications/{referenceNumber}/replay, which returns the number of events replayed.",
+          "kind": "integration",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:240-257",
+          "quote": "Re-publishes all outbox events for a notification to SNS FIFO in aggregate version order.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-054",
+          "statement": "A replay changes nothing in the outbox and re-sends each event with the same message group id and deduplication id as its first publish.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:242-244; OutboxReplayService.java:37-39",
+          "quote": "The outbox is read-only — no data is mutated. Each event is re-published with the same \"\n            + \"MessageGroupId (aggregateId) and MessageDeduplicationId (eventId) as the original publish.",
+          "confidence": "verbatim",
+          "note": "Within SNS FIFO's deduplication window a replayed event with the same deduplication id may be dropped by SNS.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-056",
+          "statement": "A replay needs the calling user's id in a request header.",
+          "kind": "rule",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:253",
+          "quote": "@RequestHeader(value = HEADER_USER_ID, required = true) String userId",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-151",
+          "statement": "The backend offers an organisation access check by reference number, which answers 404 when the notification belongs to another organisation or does not exist.",
+          "kind": "rule",
+          "ref": "notification/NotificationService.java:442-454",
+          "quote": "public void requireTraderAccess(String referenceNumber, String organisationId) { requireTraderNotification(referenceNumber, organisationId); }",
+          "confidence": "verbatim",
+          "note": "mechanism: a public check other features call (the document endpoints are part 3's) to scope work on a notification to the caller's organisation.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-152",
+          "statement": "Every lifecycle change that moves a notification to a new status logs the reference number with the old and new status.",
+          "kind": "non-functional",
+          "ref": "notification/NotificationService.java:313-316",
+          "quote": "log.info(\"Notification {} status changed from {} to {}\", saved.getReferenceNumber(), previousStatus, targetStatus);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-153",
+          "statement": "A per-notification write lock is held for at most 10 seconds.",
+          "kind": "non-functional",
+          "ref": "notification/NotificationService.java:45,349-350",
+          "quote": "private static final Duration LOCK_AT_MOST_FOR = Duration.ofSeconds(10);",
+          "confidence": "verbatim",
+          "note": "mechanism: the ShedLock lock named outbox-write:<aggregate id> that serialises a notification's record and outbox writes.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-154",
+          "statement": "A notification and its outbox event are written in one MongoDB transaction, so the database must run as a replica set.",
+          "kind": "constraint",
+          "ref": "README.md:61-63",
+          "quote": "The service writes a notification and its outbox event in one transaction, and MongoDB allows transactions only on a replica set",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-155",
+          "statement": "The trader's organisation from the header is attached to every log line written while the request is handled.",
+          "kind": "non-functional",
+          "ref": "filter/TraderOrganisationHeaderFilter.java:66-71",
+          "quote": "MDC.put(MDC_ORGANISATION_ID, organisationId);",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-156",
+          "statement": "Two independent safeguards keep automatic expiry out of prod, stamping and removal, and both must fail before prod loses a notification.",
+          "kind": "constraint",
+          "ref": "docs/design-notes.md:36-43",
+          "quote": "Two independent safeguards keep expiry out of prod; both must fail before prod loses a notification",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-157",
+          "statement": "An expired notification is removed soon after its expiry time, usually within about a minute, with no exact time guaranteed and no guarantee that its documents go in the same pass.",
+          "kind": "non-functional",
+          "ref": "docs/design-notes.md:45",
+          "quote": "Once the TTL indexes exist, Mongo's TTL monitor runs every 60 seconds and removes records whose `expireAt` has passed, so a record usually goes soon after that moment. No exact time is guaranteed, and nor is a notification going in the same pass as its documents.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-158",
+          "statement": "Automatic expiry writes no audit record and no outbox event, because it is not a user action.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:45",
+          "quote": "Removal writes no audit record and no outbox event, because it is not a user action.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-159",
+          "statement": "An accompanying document takes its notification's expiry time when the document is first written.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:45; notification/NotificationRepository.java:34",
+          "quote": "An accompanying document takes its notification's `expireAt` when the document is first written.",
+          "confidence": "verbatim",
+          "note": "The document side is part 3's; findExpiryByReferenceNumber is the read it uses.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-160",
+          "statement": "A notification with no expiry time is never removed automatically: one created while stamping was off, and its documents, stay until deleted.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:47-53",
+          "quote": "Mongo never removes a record with no `expireAt`: - A notification created while stamping was off, or before stamping existed, has none, and neither does a document of that notification.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-161",
+          "statement": "With expiry days set but removal switched off, notifications carry an expiry time that nothing acts on, unless expiry indexes from an earlier run are still in place.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:45",
+          "quote": "With `NOTIFICATION_TTL_DAYS` set and the flag off, nothing creates the TTL indexes, so records carry an `expireAt` that nothing acts on, unless an earlier run with the flag on left the indexes in place: then Mongo still removes them.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-162",
+          "statement": "Switching expiry removal back off does not drop the expiry indexes.",
+          "kind": "constraint",
+          "ref": "docs/design-notes.md:56",
+          "quote": "Switching the flag back off does not drop the TTL indexes.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-163",
+          "statement": "The expiry indexes are created at start-up rather than declared on the record, so they are never built automatically in prod.",
+          "kind": "constraint",
+          "ref": "docs/design-notes.md:55; notification/NotificationExpiryIndex.java:19,25-33",
+          "quote": "The indexes are created at startup rather than with `@Indexed(expireAfter)`, because `auto-index-creation` would build an annotated index in every environment, prod included.",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-164",
+          "statement": "The backend listens on port 8085 by default, overridable with PORT.",
+          "kind": "integration",
+          "ref": "src/main/resources/application.yml:1-2; README.md:3-5",
+          "quote": "port: ${PORT:8085}",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-111",
+          "statement": "Each replay writes an audit record with action REPLAY_EVENTS, the one reference number, the number of events, the trace id and user id, and result FAILURE when an event cannot be serialised, otherwise SUCCESS.",
+          "kind": "behaviour",
+          "ref": "outbox/OutboxReplayService.java:36-67",
+          "quote": ".action(Action.REPLAY_EVENTS) .result(result) .notificationReferenceNumbers(List.of(referenceNumber)) .numberOfNotifications(1) .numberOfEvents(count)",
+          "confidence": "verbatim",
+          "note": "The replay returns the total number of events found even when it stopped at a bad event (OutboxReplayService.java:53).",
           "origin": "extract"
         },
         {
@@ -15585,98 +16099,6 @@
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxEventType.java:52-53",
           "quote": "this.schemaUrl = \"https://github.com/DEFRA/trade-imports-schemas/blob/main/\"\n            + \"schemas/profiles/imports/gb/events/\" + schemaUrl;",
           "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-004",
-          "statement": "A NotificationCreated event is written when a new notification is created, with the notification in DRAFT status.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:462-468",
-          "quote": "NotificationStatus.DRAFT,\n                    OutboxEventType.NOTIFICATION_CREATED,",
-          "confidence": "verbatim",
-          "note": "The lifecycle that writes events is part 2's; this records only which event each lifecycle step writes.",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-005",
-          "statement": "A NotificationEdited event is written each time a DRAFT or AMEND notification's content is replaced, and the status is left as it was.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:124-125",
-          "quote": "return saveWithStatusAndOutboxEvent(notificationAggregate, referenceNumber, correlationId,\n            notificationAggregate.getStatus(), OutboxEventType.NOTIFICATION_EDITED, actor);",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-006",
-          "statement": "Submitting a DRAFT notification writes a NotificationSubmitted event and sets the status to SUBMITTED.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:215-225",
-          "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.AMEND\n            ? OutboxEventType.NOTIFICATION_SUBMISSION_AMENDED\n            : OutboxEventType.NOTIFICATION_SUBMITTED;",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-007",
-          "statement": "Submitting a notification that is in AMEND writes a NotificationSubmissionAmended event and sets the status to SUBMITTED.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:215-225",
-          "quote": "? OutboxEventType.NOTIFICATION_SUBMISSION_AMENDED",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-008",
-          "statement": "Starting an amendment of a SUBMITTED notification writes a NotificationAmendmentRequested event and sets the status to AMEND.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:249-256",
-          "quote": "NotificationStatus.AMEND,\n            OutboxEventType.NOTIFICATION_AMENDMENT_REQUESTED,",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-009",
-          "statement": "Cancelling an amendment writes a NotificationAmendmentCancelled event and sets the status back to SUBMITTED.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:282-289",
-          "quote": "NotificationStatus.SUBMITTED,\n            OutboxEventType.NOTIFICATION_AMENDMENT_CANCELLED,",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-010",
-          "statement": "Deleting a DRAFT notification writes a NotificationDeleted event and sets the status to DELETED.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:381-390",
-          "quote": "OutboxEventType eventType = notificationAggregate.getStatus() == NotificationStatus.DRAFT\n            ? OutboxEventType.NOTIFICATION_DELETED\n            : OutboxEventType.NOTIFICATION_SUBMISSION_DELETED;",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-011",
-          "statement": "Deleting a SUBMITTED or AMEND notification writes a NotificationSubmissionDeleted event and sets the status to DELETED.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:381-390",
-          "quote": ": OutboxEventType.NOTIFICATION_SUBMISSION_DELETED;",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-012",
-          "statement": "Deleting a notification that is already DELETED writes no event, because the delete returns before any save.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:372-375",
-          "quote": "log.info(\"Notification {} is already DELETED, nothing changed\", referenceNumber);\n            return notificationAggregate;",
-          "confidence": "inferred",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-013",
-          "statement": "The event is written in the same step as the notification save, under a per-notification outbox lock, so a notification change and its event are recorded together (a transactional outbox).",
-          "kind": "constraint",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:299-307",
-          "quote": "NotificationAggregate saved = notificationRepository.save(notification);\n                outboxService.appendEvent(saved, eventType, correlationId, actor);",
-          "confidence": "inferred",
-          "note": "mechanism: the save and appendEvent run inside executeWithOutboxLock in @Transactional service methods; the transaction handling itself is part 2's.",
           "origin": "extract"
         },
         {
@@ -15797,15 +16219,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-backend-p4-027",
-          "statement": "The actor's organisationId on an event is the organisation the request was made for, not a value the caller supplies in the actor.",
-          "kind": "rule",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:283-290",
-          "quote": ".organisationId(organisationId)",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-backend-p4-028",
           "statement": "Each event carries the notification's full status history as statusChanges, each entry with the status, the date it changed and the actor who changed it.",
           "kind": "data",
@@ -15870,24 +16283,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-backend-p4-035",
-          "statement": "Events are published to one Amazon SNS topic, named by the outbox.sns.topic-arn setting, which reads the OUTBOX_SNS_TOPIC_ARN environment variable and is empty by default.",
-          "kind": "integration",
-          "ref": "src/main/resources/application.yml:159-160; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:49",
-          "quote": "topic-arn: ${OUTBOX_SNS_TOPIC_ARN:}",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-036",
-          "statement": "When no SNS topic is configured, the outbox publishes nothing and the events wait unpublished.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:37-41",
-          "quote": "log.debug(\"Outbox SNS topic ARN not configured; skipping publish\");\n            return 0;",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
           "id": "repo-backend-p4-037",
           "statement": "The SNS topic is a FIFO topic: each message's group id is the notification's aggregateId and its deduplication id is the eventId, so one notification's events are delivered in order and a repeat publish of one event is deduplicated.",
           "kind": "integration",
@@ -15921,24 +16316,6 @@
           "kind": "non-functional",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPoller.java:25; src/main/resources/application.yml:153",
           "quote": "@Scheduled(fixedDelayString = \"${outbox.poller.interval-ms:2000}\")",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-041",
-          "statement": "The poller reads unpublished events in batches of 10.",
-          "kind": "non-functional",
-          "ref": "src/main/resources/application.yml:154; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:34-36",
-          "quote": "batch-size: 10",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-042",
-          "statement": "One poller run handles at most 500 events, a limit the OUTBOX_POLLER_MAX_EVENTS_PER_RUN environment variable can change.",
-          "kind": "non-functional",
-          "ref": "src/main/resources/application.yml:155; src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:37-39",
-          "quote": "max-events-per-run: ${OUTBOX_POLLER_MAX_EVENTS_PER_RUN:500}",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -16025,48 +16402,11 @@
           "origin": "extract"
         },
         {
-          "id": "repo-backend-p4-052",
-          "statement": "An operator can list every outbox event for a notification, oldest version first, at GET /notifications/{referenceNumber}/outbox-events.",
-          "kind": "integration",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:226-236",
-          "quote": "@GetMapping(\"/{referenceNumber}/outbox-events\")",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-053",
-          "statement": "An operator can re-publish every outbox event for a notification, in aggregate version order, with POST /notifications/{referenceNumber}/replay, which returns the number of events replayed.",
-          "kind": "integration",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:238-255",
-          "quote": "Re-publishes all outbox events for a notification to SNS FIFO in aggregate version order.",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-054",
-          "statement": "A replay changes nothing in the outbox and re-sends each event with the same message group id and deduplication id as its first publish.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:240-242; OutboxReplayService.java:37-39",
-          "quote": "The outbox is read-only — no data is mutated. Each event is re-published with the same \"\n            + \"MessageGroupId (aggregateId) and MessageDeduplicationId (eventId) as the original publish.",
-          "confidence": "verbatim",
-          "note": "Within SNS FIFO's deduplication window a replayed event with the same deduplication id may be dropped by SNS.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-backend-p4-055",
           "statement": "A replay for a notification with no outbox events fails as not found, with \"No outbox events found for: <reference number>\".",
           "kind": "rule",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:30-33",
           "quote": "throw new NotFoundException(\"No outbox events found for: \" + referenceNumber);",
-          "confidence": "verbatim",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-backend-p4-056",
-          "statement": "A replay needs the calling user's id in a request header.",
-          "kind": "rule",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:251",
-          "quote": "@RequestHeader(value = HEADER_USER_ID, required = true) String userId",
           "confidence": "verbatim",
           "origin": "extract"
         },
@@ -16757,11 +17097,12 @@
         },
         {
           "id": "repo-backend-p4-133",
-          "statement": "specifiedConsignment.finalDestinationLocation is the destination holding's County Parish Holding number, with urlId https://refdata.tbc.defra.gov.uk/cph_number, and is left out when no CPH number is given.",
+          "statement": "specifiedConsignment.finalDestinationLocation is the destination holding's County Parish Holding number, with urlId https://refdata.tbc.defra.gov.uk/cph_number, and is not set when no CPH number is given.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/SpecifiedConsignment.java:37; LogisticsLocation.java:11,22-27",
           "quote": "private static final String CPH_REGISTER = \"https://refdata.tbc.defra.gov.uk/cph_number\";",
           "confidence": "verbatim",
+          "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means the key carries null rather than being dropped (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
@@ -16785,29 +17126,32 @@
         },
         {
           "id": "repo-backend-p4-136",
-          "statement": "specifiedConsignment.transitTradeCountry lists each transited country by its code only, and is left out when there are none.",
+          "statement": "specifiedConsignment.transitTradeCountry lists each transited country by its code only, and is not set when there are none.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/SpecifiedConsignment.java:39; TradeCountry.java:31-38",
           "quote": ".map(code -> new TradeCountry(CodedValue.of(code), null, null))",
           "confidence": "verbatim",
+          "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
           "id": "repo-backend-p4-137",
-          "statement": "specifiedConsignment.isOrHasUnweanedAnimals is true when the unweaned animals answer is yes (any case), false for any other answer, and left out when not answered.",
+          "statement": "specifiedConsignment.isOrHasUnweanedAnimals is true when the unweaned animals answer is yes (any case), false for any other answer, and not set when not answered.",
           "kind": "rule",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/SpecifiedConsignment.java:40,44-49",
           "quote": "return Optional.of(\"yes\".equalsIgnoreCase(additionalDetails.getUnweanedAnimals()));",
           "confidence": "verbatim",
+          "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
           "id": "repo-backend-p4-138",
-          "statement": "specifiedConsignment.includedConsignmentItem holds a single consignment item whose includedTradeLineItem lists the trade lines of every commodity, and is left out when the notification has no commodities.",
+          "statement": "specifiedConsignment.includedConsignmentItem holds a single consignment item whose includedTradeLineItem lists the trade lines of every commodity, and is not set when the notification has no commodities.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/ConsignmentItem.java:10-19",
           "quote": "return List.of(new ConsignmentItem(lines));",
           "confidence": "verbatim",
+          "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
@@ -16875,11 +17219,12 @@
         },
         {
           "id": "repo-backend-p4-146",
-          "statement": "The origin country's code.value is the country of origin code, and the origin country is left out when no country is given.",
+          "statement": "The origin country's code.value is the country of origin code, and the origin country is not set when no country is given.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeCountry.java:20-25",
           "quote": "if (origin == null || origin.getCountryCode() == null) {\n            return null;",
           "confidence": "verbatim",
+          "note": "SpecifiedConsignment has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
@@ -16966,11 +17311,12 @@
         },
         {
           "id": "repo-backend-p4-156",
-          "statement": "The transport movement's transportContractRelatedReferencedDocument is the transport document reference as identifier, left out when no reference is given.",
+          "statement": "The transport movement's transportContractRelatedReferencedDocument is the transport document reference as identifier, and is not set when no reference is given.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/ReferencedDocument.java:25-30",
           "quote": "return List.of(new ReferencedDocument(transportDocumentTypeCode(meansOfTransport), null, null, reference, null));",
           "confidence": "verbatim",
+          "note": "LogisticsTransportMovement has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
@@ -16984,11 +17330,12 @@
         },
         {
           "id": "repo-backend-p4-158",
-          "statement": "The transport movement's arrivalEvent carries the arrival date as scheduledOccurrenceDateTime, sent as the start of that day in UTC (such as 2026-07-21T00:00:00Z), and is left out when no arrival date is given.",
+          "statement": "The transport movement's arrivalEvent carries the arrival date as scheduledOccurrenceDateTime, sent as the start of that day in UTC (such as 2026-07-21T00:00:00Z), and is not set when no arrival date is given.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TransportEvent.java:15-32",
           "quote": "PIMS receives an instant, so the arrival date is sent as the start of that day in UTC, for\n     * example {@code 2026-07-21T00:00:00Z}.",
           "confidence": "verbatim",
+          "note": "LogisticsTransportMovement has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
@@ -17020,20 +17367,22 @@
         },
         {
           "id": "repo-backend-p4-162",
-          "statement": "A trade line's applicableClassification is the commodity code in the CN system (systemId CN, classCode.value the code), with no system name or class name, and is left out when there is no commodity code.",
+          "statement": "A trade line's applicableClassification is the commodity code in the CN system (systemId CN, classCode.value the code), with no system name or class name, and is not set when there is no commodity code.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeLineItem.java:49-56; ApplicableClassification.java:12-19",
           "quote": "private static final String SYSTEM_ID_CN = \"CN\";",
           "confidence": "verbatim",
+          "note": "TradeLineItem has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
           "id": "repo-backend-p4-163",
-          "statement": "A trade line's description is the commodity description, as a one-item list, left out when blank.",
+          "statement": "A trade line's description is the commodity description, as a one-item list, and is not set when blank.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeLineItem.java:81-87",
           "quote": "return List.of(commodityDescription);",
           "confidence": "verbatim",
+          "note": "TradeLineItem has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
@@ -17092,11 +17441,12 @@
         },
         {
           "id": "repo-backend-p4-170",
-          "statement": "An animal's identifiers are published in the order ear tag, passport, microchip, tattoo, with typeCodes EAR_TAG, PASSPORT, MICROCHIP and TATTOO and urlId https://codelists.tbc.defra.gov.uk/animal_identifier_types; a blank identifier is left out, and none at all leaves the list out.",
+          "statement": "An animal's identifiers are published in the order ear tag, passport, microchip, tattoo, with typeCodes EAR_TAG, PASSPORT, MICROCHIP and TATTOO and urlId https://codelists.tbc.defra.gov.uk/animal_identifier_types; a blank identifier is left out of the list, and with none at all the list is not set.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeProductInstance.java:17-22,43-57",
           "quote": "static final String ANIMAL_IDENTIFIER_TYPES = \"https://codelists.tbc.defra.gov.uk/animal_identifier_types\";",
           "confidence": "verbatim",
+          "note": "TradeProductInstance has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "extract"
         },
         {
@@ -17178,172 +17528,282 @@
           "origin": "extract"
         },
         {
-          "id": "repo-backend-p1-014-m1",
-          "statement": "The two pre-amend snapshots are deep copies, independent of each other, and the notification snapshot keeps the inline party details as they stood when the amendment started, so a later edit cannot change what was submitted.",
-          "kind": "rule",
-          "ref": "docs/design-notes.md:26-27",
-          "quote": "The two snapshots are independent, and the notification snapshot keeps inline party details as they stood when the amendment started. Submitting or cancelling the amendment clears both.",
-          "confidence": "verbatim",
-          "note": "Clearing on submit or cancel is also claimed by part 2 (p2-046, p2-058); this claim adds the deep-copy and party-detail meaning of the snapshot fields.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p1-011-m1",
-          "statement": "Each submission, first or from an amendment, records the status SUBMITTED and the submitted date, and the record stores nothing about what is still owed.",
-          "kind": "data",
-          "ref": "docs/design-notes.md:28",
-          "quote": "Each submission, first or from an amendment, records SUBMITTED and the submitted date. Nothing is stored about what is still owed.",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p1-081-m1",
-          "statement": "A refusal raised as forbidden gets 403, with type forbidden, title \"Forbidden\" and the refusal's message as detail. In the notification code, only the fulfilments read raises it, for a notification that exists under another organisation.",
-          "kind": "copy",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java:195-199; notification/NotificationService.java:161-165",
-          "quote": "return problemResponse(HttpStatus.FORBIDDEN, TYPE_FORBIDDEN, \"Forbidden\", ex.getMessage());",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p2-005-m1",
-          "statement": "The notification list and the fulfilments read take only the organisation header and no trace id header.",
-          "kind": "integration",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:189-193, 206-208",
-          "quote": "@RequestParam(defaultValue = \"1\") @Min(1) int page,\n        @RequestParam(required = false) String sort,\n        @RequestParam(required = false) String referenceNumber,\n        @RequestHeader(value = TraderOrganisationHeaderFilter.ORGANISATION_ID_HEADER) String organisationId)",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p2-019-m1",
-          "statement": "The per-notification outbox write lock is held for at most 10 seconds, and for at least the notification.submit.lock-at-least-for setting.",
+          "id": "repo-backend-p4-179",
+          "statement": "The outbox poller reads unpublished events in batches of 10 by default.",
           "kind": "non-functional",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:45, 344-345",
-          "quote": "private static final Duration LOCK_AT_MOST_FOR = Duration.ofSeconds(10);",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:14,34-36",
+          "quote": "poll every 2 seconds, batch size 10, at most 500 events published per poll.",
           "confidence": "verbatim",
-          "note": "mechanism: ShedLock configuration that serialises writes to one notification's outbox.",
-          "origin": "missed"
+          "note": "A configured batch size of zero or less falls back to 10 (repo-backend-p4-045).",
+          "origin": "extract"
         },
         {
-          "id": "repo-backend-p2-042-m1",
-          "statement": "Copy and submit refuse a request with no concurrencyToken query parameter with 400, before the service runs: the parameter is required on both endpoints.",
-          "kind": "rule",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java:94,127; exceptions/GlobalExceptionHandler.java:149-154",
-          "quote": "@RequestParam Long concurrencyToken,",
+          "id": "repo-backend-p4-180",
+          "statement": "One poller run publishes at most 500 events by default.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:14,37-39",
+          "quote": "poll every 2 seconds, batch size 10, at most 500 events published per poll.",
           "confidence": "verbatim",
-          "note": "The service's own message \"concurrencyToken is required to submit a notification\" (NotificationService.java:211) cannot be reached through the endpoint, since the required parameter is refused first with errors {concurrencyToken: [\"Required request parameter is missing\"]}.",
-          "origin": "missed"
+          "note": "Events skipped for having no data count towards the 500 as well (OutboxPublishService.java:58).",
+          "origin": "extract"
         },
         {
-          "id": "repo-backend-p2-081-m1",
-          "statement": "The fulfilments view's 403 for another organisation's notification carries the problem detail \"Cannot read fulfilments for notification with reference number: \" followed by the reference and the caller's organisation id.",
-          "kind": "copy",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:161-165; exceptions/GlobalExceptionHandler.java:195-199",
-          "quote": "throw new ForbiddenException( \"Cannot read fulfilments for notification with reference number: \" + referenceNumber + \" organisationId: \" + organisationId);",
+          "id": "repo-backend-p4-181",
+          "statement": "Events are published to one Amazon SNS topic, named by the outbox.sns.topic-arn setting.",
+          "kind": "integration",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:17,49; outbox/OutboxPublishService.java:37,108-109",
+          "quote": "public record Sns(@NotBlank String topicArn) {}",
           "confidence": "verbatim",
-          "origin": "missed"
+          "note": "The environment variable behind the setting lives in application.yml, outside this part's read.",
+          "origin": "extract"
         },
         {
-          "id": "repo-backend-p2-111-m1",
-          "statement": "A replay for a notification with no outbox events writes no audit record: it is refused as not found before any audit is written.",
-          "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:30-33,50",
-          "quote": "if (events.isEmpty()) {\n            throw new NotFoundException(\"No outbox events found for: \" + referenceNumber);\n        }",
-          "confidence": "verbatim",
-          "note": "Unlike the hard delete, which audits a not-found attempt with FAILURE, a not-found replay leaves no audit trail.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p4-035-m1",
-          "statement": "The SNS topic ARN is a required setting: the outbox configuration is validated and marks the topic ARN not blank, so a deployment that leaves OUTBOX_SNS_TOPIC_ARN unset (an empty default in application.yml) should fail configuration validation at startup rather than run without publishing.",
+          "id": "repo-backend-p4-182",
+          "statement": "The outbox configuration marks the SNS topic ARN as required, while the publisher also handles a blank topic by publishing nothing, so it is ambiguous whether a service with no topic starts at all.",
           "kind": "constraint",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:16-20,49; src/main/resources/application.yml:160",
-          "quote": "@Validated\n@ConfigurationProperties(prefix = \"outbox\")\npublic record OutboxConfig(\n    @Valid @NotNull Poller poller,\n    @Valid @NotNull Sns sns) { ... public record Sns(@NotBlank String topicArn) {}",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfig.java:16,49; outbox/OutboxPublishService.java:37-41",
+          "quote": "@Validated\n@ConfigurationProperties(prefix = \"outbox\")",
           "confidence": "inferred",
-          "note": "Inferred from the @Validated configuration record with a @NotBlank topicArn; the service was not started to prove it. It means the 'topic not configured, skip publish' branch in OutboxPublishService is a guard that validated configuration should not reach.",
-          "origin": "missed"
+          "note": "The record is @Validated with @NotBlank on topicArn, which would refuse a blank value at start-up; OutboxPublishService still guards for a blank one. Recorded as an ambiguity, not settled.",
+          "origin": "extract"
         },
         {
-          "id": "repo-backend-p4-048-m1",
-          "statement": "An event skipped for having no data still counts towards the run's 500-event limit, so skipped events reduce how many others one run publishes.",
+          "id": "repo-backend-p4-183",
+          "statement": "A replay re-sends every outbox event for the notification, in aggregate version order, whether or not each was published before.",
           "kind": "behaviour",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:58",
-          "quote": "handled += outcome.published() + outcome.skipped();",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:30,37-39; OutboxService.java:131-135; OutboxEventRepository.java:15",
+          "quote": "List<OutboxEvent> findAllByAggregateIdOrderByAggregateVersionAsc(String aggregateId);",
           "confidence": "verbatim",
-          "note": "mechanism: the poller's per-run counter over outbox events. Because a skipped event stays unpublished, each page re-reads it from the head of the queue.",
-          "origin": "missed"
+          "origin": "extract"
         },
         {
-          "id": "repo-backend-p4-060-m1",
-          "statement": "Each replay is logged at info with the number of events, the reference number and the user id who asked for it.",
+          "id": "repo-backend-p4-184",
+          "statement": "A replay changes nothing in the outbox: it does not record a publish time or save any event, so an event the poller has not yet sent is still sent by the poller afterwards.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:37-48",
+          "quote": "outboxPublishService.publishToSns(event, topicArn);",
+          "confidence": "inferred",
+          "note": "mechanism: the replay loop calls publishToSns only; publishedAt is set and saved only in OutboxPublishService.publishBatch.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-185",
+          "statement": "A replayed event is sent with the same message group id (the aggregateId) and deduplication id (the eventId) as its first publish.",
+          "kind": "integration",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:39; OutboxPublishService.java:106-114",
+          "quote": ".messageGroupId(event.getAggregateId())\n            .messageDeduplicationId(event.getEventId())",
+          "confidence": "verbatim",
+          "note": "Within the SNS FIFO deduplication window, a replayed event may be dropped as a duplicate.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-186",
+          "statement": "A replay does not check that an SNS topic is configured before sending, unlike the poller.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:35-39",
+          "quote": "String topicArn = outboxConfig.sns().topicArn();",
+          "confidence": "inferred",
+          "note": "The poller returns early on a blank topic (OutboxPublishService.java:38-41); the replay passes the topic straight to publishToSns.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-187",
+          "statement": "Each replay is logged at info with the number of events, the reference number and the user id.",
           "kind": "non-functional",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java:51-52",
           "quote": "log.info(\"Replayed {} event(s) for referenceNumber={} by userId={}\",",
           "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-188",
+          "statement": "Each event written to the outbox is logged at info with its aggregateId, version and correlation id.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxService.java:117-118",
+          "quote": "log.info(\"Outbox event written: aggregateId={} version={} correlationId={}\",",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-189",
+          "statement": "An event with no data stays at the head of the unpublished queue and is skipped again on every page and every run, counting towards the per-run limit each time, so enough of them could stop later events being published.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:48-62,71-77",
+          "quote": "handled += outcome.published() + outcome.skipped();",
+          "confidence": "inferred",
+          "note": "mechanism: a skipped event keeps publishedAt null, and each page re-reads from page 0 oldest first, so the same skipped events are read again until handled reaches maxEventsPerRun.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-190",
+          "statement": "A poller run ends when a page returns fewer events than it asked for, when no unpublished events are left, when a publish fails, or when the per-run limit is reached.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:48-62",
+          "quote": "if (outcome.stoppedOnError() || events.size() < pageSize) {\n                break;",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-191",
+          "statement": "Only the actor, exchangedDocument, referenced documents, trade countries and country subdivisions drop unset fields from the JSON; everywhere else in the GBN-AG body (specifiedConsignment, parties, addresses, locations, transport movements, trade lines, packages, product instances, clauses) an unset field is carried with a null value.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/Actor.java:10; outbox/gbnag/ExchangedDocument.java:11; ReferencedDocument.java:9; TradeCountry.java:13; TradeCountrySubDivision.java:5; src/main/resources/application.yml:27-31",
+          "quote": "@JsonInclude(JsonInclude.Include.NON_NULL)",
+          "confidence": "inferred",
+          "note": "Only these five records carry @JsonInclude(NON_NULL), and application.yml sets no default property inclusion. The body is turned into a map with convertValue and stored in Mongo before it is serialised; whether Mongo keeps null map entries is not shown in this part's files.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-192",
+          "statement": "The outbox is indexed for its two reads: unpublished events in timestamp and version order, and a notification's events by event type.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxEvent.java:20-24",
+          "quote": "@CompoundIndex(name = \"unpublished_poll_order\",\n    def = \"{'publishedAt': 1, 'timestamp': 1, 'aggregateVersion': 1}\",\n    partialFilter = \"{'publishedAt': null}\")",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-193",
+          "statement": "Each event type is emitted by the notification lifecycle, and its name says which lifecycle step it reports; only NotificationSubmitted and NotificationSubmissionAmended are submissions.",
+          "kind": "integration",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxEventType.java:6-7,42-45",
+          "quote": "Names of the outbox event types emitted by the notification lifecycle.",
+          "confidence": "inferred",
+          "note": "Which service step writes which event type is in NotificationService, part 2's slice; this part's files name the types only.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-194",
+          "statement": "A new status change in the history is dated with the event's own timestamp and names the actor of that event.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxService.java:60,71-75",
+          "quote": ".status(notificationAggregate.getStatus())\n                .dateChanged(now)\n                .actor(actor)",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-195",
+          "statement": "An event cannot be written for a notification record with no content: building the GBN-AG body fails with \"NotificationAggregate has no notification sub-object\".",
+          "kind": "rule",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationAggregate.java:72-75; outbox/gbnag/GbnAgEventData.java:29; ExchangedDocument.java:26",
+          "quote": "return requireNonNull(notification, \"NotificationAggregate has no notification sub-object\");",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-196",
+          "statement": "The notification's internal id and its concurrency token are not published in the GBN-AG body.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationAggregate.java:38-47; outbox/gbnag/ExchangedDocument.java:22-36",
+          "quote": "@Version\n    private Long concurrencyToken;",
+          "confidence": "inferred",
+          "note": "ExchangedDocument reads only referenceNumber, status and updated from the aggregate.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-197",
+          "statement": "A party's email and phone are the only contact details published, and no published contact carries a person's name.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/DefinedContact.java:3-7; TradeParty.java:35",
+          "quote": "new DefinedContact(null, party.getEmail(), party.getPhone())",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p4-198",
+          "statement": "A coded value such as a country or commodity code is published with its value only; its name is never set, and its list (urlId) is set only for the carrier's type.",
+          "kind": "data",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/CodedValue.java:3-11; TradeParty.java:43; TradeCountry.java:25,36; ApplicableClassification.java:18",
+          "quote": "return new CodedValue(value, null, null);",
+          "confidence": "inferred",
+          "note": "Every CodedValue.of call in gbnag/ passes no name; only TradeParty passes a urlId.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-backend-p2-007-m1",
+          "statement": "The PUT content-replace endpoint documents only 200, 400 (not in a replaceable state) and 404 responses; the copy endpoint documents 200, 400 (not in a copyable status), 404 (source not found) and 409 (token does not match the source).",
+          "kind": "integration",
+          "ref": "notification/NotificationController.java:67-70,88-92",
+          "quote": "@ApiResponse(responseCode = \"400\", description = \"Notification not in a replaceable state\", content = @Content) @ApiResponse(responseCode = \"404\", description = \"Notification not found\", content = @Content) ... @ApiResponse(responseCode = \"400\", description = \"Source notification is not in a copyable status\", content = @Content) @ApiResponse(responseCode = \"404\", description = \"Source notification not found\", content = @Content)",
+          "confidence": "verbatim",
+          "note": "The PUT docs omit the 409 a stale save gets and the 400 for a missing token; repo-backend-p2-128 covers amend, cancel amend and soft delete but not these two.",
           "origin": "missed"
         },
         {
-          "id": "repo-backend-p4-132-m1",
-          "statement": "specifiedConsignment.unloadingBaseportLocation is left out when the notification has no transport answers or no port of entry.",
+          "id": "repo-backend-p2-081-m1",
+          "statement": "A fulfilments read for a notification that belongs to another organisation is refused with the message \"Cannot read fulfilments for notification with reference number: <reference> organisationId: <organisation>\".",
+          "kind": "copy",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java:166-170",
+          "quote": "throw new ForbiddenException(\n                \"Cannot read fulfilments for notification with reference number: \"\n                    + referenceNumber + \" organisationId: \" + organisationId);",
+          "confidence": "verbatim",
+          "note": "Part 1's p1-081 says a 403 carries the refusal's message as its detail.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-backend-p2-160-m1",
+          "statement": "Some accompanying documents never expire even when their notification does: one written before documents took an expiry time, or one first written after its notification has gone. An orphaned document stays until someone deletes it through DELETE /document-uploads/{uploadId} or in the database.",
+          "kind": "rule",
+          "ref": "docs/design-notes.md:50-53",
+          "quote": "A document written before documents took an `expireAt` has none, even if its notification has one.\n- A document first written after its notification has gone has none.\n\nNothing in this service clears these automatically. An orphaned document, one with no `expireAt` whose `notificationReferenceNumber` matches no notification, stays until someone deletes it, through `DELETE /document-uploads/{uploadId}` or in the database.",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-backend-p4-050-m1",
+          "statement": "When SNS refuses a publish, the poller logs the failure at error with the eventId, aggregateId and version, and the exception.",
+          "kind": "non-functional",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:92-96",
+          "quote": "\"Failed to publish outbox event eventId={} aggregateId={} version={}\",",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-backend-p4-071-m1",
+          "statement": "A published accompanying document never carries a relationshipTypeCode, and one with no date of issue is published without issueDateTime.",
           "kind": "data",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/SpecifiedConsignment.java:36; LogisticsLocation.java:13-15",
-          "quote": "return identifier != null ? new LogisticsLocation(identifier, null, null, null, null) : null;",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/ReferencedDocument.java:9,37-44,79-82",
+          "quote": "GBN_AG_DOCUMENT_TYPES,\n            null,\n            document.getDocumentReference(),",
           "confidence": "verbatim",
           "origin": "missed"
         },
         {
           "id": "repo-backend-p4-154-m1",
-          "statement": "The transport movement's modeCode is left out when no means of transport is given.",
+          "statement": "When the means of transport is not given, the transport movement's modeCode is not set.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/LogisticsTransportMovement.java:38-41",
-          "quote": "if (meansOfTransport == null) {\n            return null;\n        }",
+          "quote": "if (meansOfTransport == null) {\n            return null;",
           "confidence": "verbatim",
+          "note": "LogisticsTransportMovement has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "missed"
         },
         {
           "id": "repo-backend-p4-155-m1",
-          "statement": "The transport movement's usedLogisticsTransportMeans is left out when no transport identification is given.",
+          "statement": "When no transport identification is given, the transport movement's usedLogisticsTransportMeans is not set.",
           "kind": "data",
           "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/LogisticsTransportMovement.java:18-20",
           "quote": "return name != null ? new LogisticsTransportMeans(name) : null;",
           "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p4-142-m1",
-          "statement": "The carrier has no partyTypeCode when the transporter type is not given, and the carrier is left out altogether when there is no transporter.",
-          "kind": "data",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeParty.java:38-44",
-          "quote": "List<CodedValue> partyTypeCode = transporter.getType() != null\n            ? List.of(CodedValue.of(transporter.getType(), OPERATOR_ACTIVITY_TYPE))\n            : null;",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-backend-p4-166-m1",
-          "statement": "A trade line's specifiedLineTradeDelivery is left out when its number of animals is not given.",
-          "kind": "data",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/LineTradeDelivery.java:10-13",
-          "quote": "if (totalNoOfAnimals == null) {\n            return null;\n        }",
-          "confidence": "verbatim",
+          "note": "LogisticsTransportMovement has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "missed"
         },
         {
           "id": "repo-backend-p4-167-m1",
-          "statement": "A trade line's physicalReferencedLogisticsPackage is left out when its number of packages is not given.",
+          "statement": "A trade line's specifiedLineTradeDelivery is not set when the number of animals is not given, and its physicalReferencedLogisticsPackage is not set when the number of packages is not given.",
           "kind": "data",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/LogisticsPackage.java:8-11",
-          "quote": "if (totalNoOfPackages == null) {\n            return null;\n        }",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/LineTradeDelivery.java:10-13; LogisticsPackage.java:8-11",
+          "quote": "if (totalNoOfAnimals == null) {\n            return null;",
           "confidence": "verbatim",
+          "note": "LogisticsPackage.java:9-11 has the same check on totalNoOfPackages. TradeLineItem has no NON_NULL rule, so 'not set' means null (see repo-backend-p4-191).",
           "origin": "missed"
         },
         {
-          "id": "repo-backend-p4-173-m1",
-          "statement": "When a commodity has species, its own total number of animals and total number of packages are not published: each trade line carries only its species' counts.",
-          "kind": "data",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeLineItem.java:17-36",
-          "quote": "LineTradeDelivery.headCount(species.getNoOfAnimals()),\n            LogisticsPackage.packageCount(species.getNoOfPackages()),",
+          "id": "repo-backend-p4-190-m1",
+          "statement": "If SNS accepts an event but recording its publish time then fails, the event stays unpublished in the outbox and the poller sends it again on a later run; SNS FIFO deduplication on the eventId drops that repeat only within its deduplication window, so a consumer can receive the same event twice.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java:79-83",
+          "quote": "event.setPublishedAt(publishedAt);\n                publishToSns(event, topicArn);\n                outboxEventRepository.save(event);",
           "confidence": "inferred",
-          "note": "Inferred: the commodity totals (Commodity.totalNoOfAnimals, totalNoOfPackages) are read only in fromComplementTotals, which runs only when the commodity has no species.",
+          "note": "mechanism: outbox publish order (send to SNS, then save publishedAt). Only JsonProcessingException and SnsException are caught, so a failure of the save ends the run with publishedAt never stored; delivery is at-least-once.",
           "origin": "missed"
         }
       ]
@@ -17513,15 +17973,6 @@
           "quote": "earTag: cowLine.earTag,\n              passport: cowLine.passportNumber,\n              animalIdentifiers: [{ earTag: cowLine.earTag, passport: cowLine.passportNumber, tattoo: cowLine.tattoo }],",
           "confidence": "verbatim",
           "note": "mechanism: duplicates the first animal-identifier unit's values onto the species line. domain/animals/models/api/notification.ts:42-45 says so of the wire shape: \"`earTag`, `passport` and `microchip` hold the line's first animal-identifier unit; `animalIdentifiers` holds every unit.\"",
-          "origin": "extract"
-        },
-        {
-          "id": "repo-tests-p9-018",
-          "statement": "A stored species entry holds one animal-identifier unit per animal, each unit carrying the identifiers that species needs — for cattle an ear tag, a passport and a tattoo.",
-          "kind": "data",
-          "ref": "tests/animals/e2e/journeys/persistence/persistence-notification.spec.ts:82",
-          "quote": "animalIdentifiers: [{ earTag: cowLine.earTag, passport: cowLine.passportNumber, tattoo: cowLine.tattoo }],",
-          "confidence": "verbatim",
           "origin": "extract"
         },
         {
@@ -17926,7 +18377,7 @@
           "id": "repo-tests-p9-064",
           "statement": "A notification is created by posting to the live-animals set's notifications path, and the frontend answers with a redirect to the new notification's origin page carrying its reference number.",
           "kind": "behaviour",
-          "ref": "flows/animals/seeded-journey.ts:22-49",
+          "ref": "flows/animals/seeded-journey.ts:29-57",
           "quote": "export const CREATE_PATH = `${SET_BASES.liveAnimals}/notifications`;\nexport const CREATED_AT_ORIGIN = new RegExp(`^${CREATE_PATH}/(?<referenceNumber>[^/?]+)/origin${OPTIONAL_RETURN_AND_TRAIL_PATTERN}$`);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17944,7 +18395,7 @@
           "id": "repo-tests-p9-066",
           "statement": "Declaring a notification takes two posts to the declaration page — one marked as the review step and one marked as the declaration, each carrying a concurrency token read from the page before it — and the second redirects to the confirmation page.",
           "kind": "behaviour",
-          "ref": "flows/animals/seeded-journey.ts:102-111, seed-form-steps.ts:201-206",
+          "ref": "flows/animals/seeded-journey.ts:104-118, seed-form-steps.ts:201-206",
           "quote": "export const declarationStep: { reviewSlug: string; slug: string; review: FormFields; declare: FormFields } = {\n  reviewSlug: 'notification-view',\n  slug: 'declaration',\n  review: { step: 'review' },\n  declare: { step: 'declare', declaration: 'confirmed' },\n};",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17953,7 +18404,7 @@
           "id": "repo-tests-p9-067",
           "statement": "Declaring a draft that is not finished is refused: the post redirects back to the notification view with a refused marker in the query string.",
           "kind": "behaviour",
-          "ref": "flows/animals/seeded-journey.ts:89-95",
+          "ref": "flows/animals/seeded-journey.ts:96-102",
           "quote": "{ redirectsTo: /\\/notification-view\\?refused=1$/ },",
           "confidence": "verbatim",
           "origin": "extract"
@@ -17962,7 +18413,7 @@
           "id": "repo-tests-p9-068",
           "statement": "Amending, cancelling an amendment and deleting a notification are each a post to the notification's own path, redirecting respectively to the notification view, to the notification view with a cancelled marker, and to a page with a deleted marker.",
           "kind": "behaviour",
-          "ref": "flows/animals/seeded-journey.ts:119-133",
+          "ref": "flows/animals/seeded-journey.ts:126-140",
           "quote": "await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/cancel-amend`, {}, { redirectsTo: /\\/notification-view\\?cancelled=1$/ });\n  }\n\n  async softDelete(referenceNumber: string): Promise<void> {\n    await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/delete`, {}, { redirectsTo: /\\?deleted=1$/ });",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18296,6 +18747,15 @@
           "origin": "extract"
         },
         {
+          "id": "repo-tests-p9-107",
+          "statement": "A submission event is published under the event type NotificationSubmitted, with a schema version and a schema URL under schemas.defra.gov.uk naming the event and its version.",
+          "kind": "integration",
+          "ref": "resources/outbox-events/notification-submitted-outbox-event.json:7, 15-19",
+          "quote": "\"metadata\": {\n    \"correlationId\": \"b1f0e4a2-1c3d-4e5f-8a90-000000000001\",\n    \"schemaVersion\": \"1.0.0\",\n    \"schemaUrl\": \"https://schemas.defra.gov.uk/trade-imports-animals/notification-submitted/1.0.0\"\n  },",
+          "confidence": "verbatim",
+          "origin": "extract"
+        },
+        {
           "id": "repo-tests-p9-108",
           "statement": "An outbox event can carry the actor who caused it — an id, a source, a user type, a display name, an organisation id and an organisation acted on behalf of — and a list of status changes, each a status, the date it changed and the actor who changed it.",
           "kind": "data",
@@ -18561,16 +19021,6 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p9-139",
-          "statement": "The journey offers eight commodity lines by Latin and common name, under four commodity codes: cattle and bison under 0102, horse and donkey under 0101, domestic cat and raccoon dog under 01061900, ostrich under 01063300 and chicken under 01051111.",
-          "kind": "data",
-          "ref": "domain/animals/constants/commodity-lines.ts:11-20",
-          "quote": "export const commodityLines = {\n  cattle: { searchTerm: 'Bos taurus', commodityCode: '0102', latinName: 'Bos taurus', commonName: 'Domestic Cattle' },\n  bison: { searchTerm: 'Bison bison', commodityCode: '0102', latinName: 'Bison bison', commonName: 'American Bison' },\n  horse: { searchTerm: 'horse', commodityCode: '0101', latinName: 'Equus cabalus', commonName: 'Horse' },\n  donkey: { searchTerm: 'donkey', commodityCode: '0101', latinName: 'Equus asinus', commonName: 'Donkey' },\n  domesticCat: { searchTerm: 'domestic cat', commodityCode: '01061900', latinName: 'Felis catus', commonName: 'Domestic Cat' },\n  raccoonDog: { searchTerm: 'dog', commodityCode: '01061900', latinName: 'Nyctereutes procyonoides', commonName: 'Raccoon Dog' },\n  ostrich: { searchTerm: 'ostrich', commodityCode: '01063300', latinName: 'Struthio spp.', commonName: 'Ostriches' },\n  chicken: { searchTerm: '010', commodityCode: '01051111', latinName: 'Gallus gallus', commonName: 'Chicken' },\n} as const satisfies Record<string, CommodityLine>;",
-          "confidence": "verbatim",
-          "note": "What the catalogue holds is reference-data's and MDM's; this records only the lines the suite exercises.",
-          "origin": "extract"
-        },
-        {
           "id": "repo-tests-p9-140",
           "statement": "A species is chosen by a checkbox whose value is the commodity code and the Latin name joined by a pipe, the commodity card is titled by the commodity code alone, a species block is headed by the Latin name with only its first letter capitalised, and a species is labelled as its Latin name with the common name in brackets, or the Latin name alone where it has none.",
           "kind": "copy",
@@ -18641,10 +19091,19 @@
           "id": "repo-tests-p9-147",
           "statement": "A seeded journey picks each party by its address-book id, not by its name, resolving the name to an id through the address book first.",
           "kind": "integration",
-          "ref": "flows/animals/seed-form-steps.ts:137-145, flows/animals/seeded-journey.ts:179-191",
+          "ref": "flows/animals/seed-form-steps.ts:137-145, flows/animals/seeded-journey.ts:195-207",
           "quote": "    { slug: 'consignors/select', form: { party: parties.consignor } },\n    { slug: 'destinations/select', form: { party: parties.placeOfDestination } },\n    { slug: 'place-of-origin/select', form: { party: parties.placeOfOrigin } },\n    { slug: 'consignees/select', form: { party: parties.consignee } },\n    { slug: 'importers/select', form: { party: parties.importer } },",
           "confidence": "verbatim",
-          "note": "The five parties are resolved by name in one pass (seeded-journey.ts:179-183), and each resolved id is remembered for the rest of the run.",
+          "note": "The five parties are resolved by name in one pass (seeded-journey.ts:195-199), and each resolved id is remembered for the rest of the run.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p9-148",
+          "statement": "Seeding a notification signs in through the real Defra ID sign-in flow in a browser rather than bypassing it, so a seeded notification belongs to a signed-in user and organisation.",
+          "kind": "constraint",
+          "ref": "bin/seed-notification.ts:20-22, fixtures/seed-context.ts:7-26",
+          "quote": "Signs in via `createAuthState` — the same Chromium flow the tests use — so\n * a real Defra ID stub is authenticated the same way as an in-test worker.",
+          "confidence": "verbatim",
           "origin": "extract"
         },
         {
@@ -18691,7 +19150,7 @@
           "id": "repo-tests-p9-156",
           "statement": "When a seeded draft is finished in the browser, Continue on the addresses page leads straight to the notification view, Continue there leads to the declaration page, and confirming the declaration leads to the confirmation page.",
           "kind": "behaviour",
-          "ref": "flows/animals/seeded-journey.ts:157-169",
+          "ref": "flows/animals/seeded-journey.ts:173-186",
           "quote": "    await animalsPages.addresses.continueButton.click();\n    await animalsPages.notificationView.viewHeader.reference.waitFor(pageLoadWait);\n    await animalsPages.notificationView.continueButton.click();\n    await animalsPages.declaration.heading.waitFor(pageLoadWait);\n    await animalsPages.declaration.confirmation.check();\n    await animalsPages.declaration.continueButton.click();\n    await animalsPages.confirmation.heading.waitFor(pageLoadWait);",
           "confidence": "verbatim",
           "origin": "extract"
@@ -18719,8 +19178,8 @@
           "id": "repo-tests-p9-159",
           "statement": "Submitting a notification records exactly one submission event in the animals backend's outbox collection, found by the aggregate id Imports.Notification.GBN-AG.<reference number> and the event type uk.gov.defra.imports.notification.NotificationSubmitted.",
           "kind": "integration",
-          "ref": "tests/animals/e2e/journeys/dynamics/notification-data.spec.ts:158, flows/animals/outbox.ts:30-48, domain/animals/models/db/outbox-event-document.ts:155-157",
-          "quote": "export const NOTIFICATION_SUBMITTED = 'uk.gov.defra.imports.notification.NotificationSubmitted';\n\nexport const aggregateIdFor = (referenceNumber: string): string => `Imports.Notification.GBN-AG.${referenceNumber}`;",
+          "ref": "tests/animals/e2e/journeys/dynamics/notification-data.spec.ts:158, flows/animals/outbox.ts:30-48, domain/animals/models/db/outbox-event-document.ts:155-156, 164",
+          "quote": "export const EVENT_PREFIX = 'uk.gov.defra.imports.notification.';\nexport const NOTIFICATION_SUBMITTED = `${EVENT_PREFIX}NotificationSubmitted`;\n...\nexport const aggregateIdFor = (referenceNumber: string): string => `Imports.Notification.GBN-AG.${referenceNumber}`;",
           "confidence": "verbatim",
           "note": "flows/animals/outbox.ts, not named in this part's read, is read because the spec uses it: it polls the 'outbox' collection of 'trade-imports-animals-backend' until exactly one event matches, sorted by aggregate version.",
           "origin": "extract"
@@ -18813,18 +19272,38 @@
           "origin": "extract"
         },
         {
-          "id": "repo-tests-p9-066-m1",
-          "statement": "A submitted notification with an ITAHC document can still be seeded: the seed answers every section through the forms, the trader then uploads the ITAHC on the accompanying documents page in the browser and waits for its scan, and the seed declares it.",
-          "kind": "behaviour",
-          "ref": "flows/animals/seeded-journey.ts:78-87",
-          "quote": "async createSubmittedWithItahcUploadedInUi(\n    animalsPages: AnimalsPages,\n    answers: NotificationAnswers = MANDATORY_ANSWERS,\n  ): Promise<string> {\n    const referenceNumber = await this.createDraftNotification('ready', answers);\n    await this.resumeInUi(referenceNumber, animalsPages.accompanyingDocuments);\n    await animalsPages.accompanyingDocuments.uploadDocumentAndWaitForScan(ITAHC_DOCUMENT);\n    await this.declare(referenceNumber);",
+          "id": "repo-tests-p9-169",
+          "statement": "The suite names seven notification event types the animals backend can record in its outbox, each under the prefix uk.gov.defra.imports.notification.: NotificationSubmitted, NotificationCreated, NotificationEdited, NotificationDeleted, NotificationSubmissionDeleted, NotificationAmendmentRequested and NotificationAmendmentCancelled.",
+          "kind": "integration",
+          "ref": "domain/animals/models/db/outbox-event-document.ts:155-162",
+          "quote": "export const EVENT_PREFIX = 'uk.gov.defra.imports.notification.';\nexport const NOTIFICATION_SUBMITTED = `${EVENT_PREFIX}NotificationSubmitted`;\nexport const NOTIFICATION_CREATED = `${EVENT_PREFIX}NotificationCreated`;\nexport const NOTIFICATION_EDITED = `${EVENT_PREFIX}NotificationEdited`;\nexport const NOTIFICATION_DELETED = `${EVENT_PREFIX}NotificationDeleted`;\nexport const NOTIFICATION_SUBMISSION_DELETED = `${EVENT_PREFIX}NotificationSubmissionDeleted`;\nexport const NOTIFICATION_AMENDMENT_REQUESTED = `${EVENT_PREFIX}NotificationAmendmentRequested`;\nexport const NOTIFICATION_AMENDMENT_CANCELLED = `${EVENT_PREFIX}NotificationAmendmentCancelled`;",
           "confidence": "verbatim",
-          "note": "This is how the suite works around the seed sending no files (p9-062).",
-          "origin": "missed"
+          "note": "New since the 27 November extract. The specs in this part use only NotificationSubmitted; the other six are asserted only by tests/animals-admin specs, which are outside this source's scope.",
+          "origin": "extract"
         },
         {
-          "id": "repo-tests-p9-070-m1",
-          "statement": "A refused state change still answers with a redirect, only to a different page, so a seeded amend, cancel or delete counts as done only when the redirect goes where that change should lead.",
+          "id": "repo-tests-p9-170",
+          "statement": "No test in this slice proves that creating, editing, deleting, deleting a submission of, requesting an amendment to or cancelling an amendment of a notification records its outbox event: the suite's model names those six event types, but this slice's specs assert only the submission event.",
+          "kind": "integration",
+          "ref": "domain/animals/models/db/outbox-event-document.ts:157-162, tests/animals/e2e/journeys/dynamics/notification-data.spec.ts:146-167",
+          "quote": "",
+          "confidence": "gap",
+          "note": "Looked in the 7 journey specs and the backend security spec of this part with grep for the event constants; only NOTIFICATION_SUBMITTED is used here. The other six are asserted in tests/animals-admin (outbox-event-created, -deleted, -withdrawal, -amendment, -amendment-cancelled and frontend-seed-transitions specs), outside this source's scope, so no tests/animals or tests/ins spec proves them.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p9-171",
+          "statement": "A seeded notification's origin can be changed after it is made by posting the origin page again with France as the country of origin, a region code required, the full answer set's region suffix and a new internal reference number.",
+          "kind": "behaviour",
+          "ref": "flows/animals/seeded-journey.ts:142-149",
+          "quote": "  async changeOriginToFranceWithInternalReference(referenceNumber: string, internalReference: string): Promise<void> {\n    await this.forms.postForm(`${CREATE_PATH}/${referenceNumber}/origin`, {\n      countryOfOrigin: countryCodes.eu.france.value,\n      regionOfOriginCodeRequirement: 'yes',\n      regionOfOriginCodeSuffix: ALL_ANSWERS.regionCode,\n      internalReferenceNumber: internalReference,\n    });",
+          "confidence": "verbatim",
+          "note": "mechanism: seeding helper that re-posts the origin form on an existing notification. New since the 27 November extract; no spec in this part calls it. It is used by the copy-as-new and declare-stale feature specs, which part 6 claims.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-tests-p9-071-m1",
+          "statement": "A refused transition (amend, cancel an amendment, delete, declare) still redirects, only to a different page, so the suite treats a transition as done only when it redirects to the page that transition leads to.",
           "kind": "behaviour",
           "ref": "adapters/http/frontend-form-client.ts:98, 115-117",
           "quote": "// Pass redirectsTo for any transition (amend, cancel, delete): a refusal redirects too, just elsewhere, so 3xx alone reads it as success.",
@@ -18832,32 +19311,23 @@
           "origin": "missed"
         },
         {
-          "id": "repo-tests-p9-128-m1",
-          "statement": "Submitting or amending a notification through the test API client is tried at most three times in all, so retried at most twice. A retry happens only when the backend answers HTTP 500, with waits of 500 ms and then 1000 ms. Cancel-amend, copy and soft-delete are not retried.",
+          "id": "repo-tests-p9-101-m1",
+          "statement": "While waiting for a notification to reach PIMS Dynamics, the suite asks again every five seconds.",
           "kind": "non-functional",
-          "ref": "adapters/http/notification-api-client.ts:8-9, 57-75, 95-105",
-          "quote": "const SUBMIT_RETRY_ATTEMPTS = 3;\nconst SUBMIT_RETRY_BASE_MS = 500;\n...\n        const transientLock = error instanceof RestClientError && error.status === 500;\n        if (!transientLock || attempt >= SUBMIT_RETRY_ATTEMPTS) throw error;\n        await new Promise((resolve) => setTimeout(resolve, SUBMIT_RETRY_BASE_MS * attempt));",
+          "ref": "utils/dynamics/animals-polls.ts:10-14",
+          "quote": "  timeout,\n  intervals: [timeouts.short],",
           "confidence": "verbatim",
-          "note": "mechanism: retry wrapper on the test client's submit and amend calls. The 'transient outbox lock' reason comes only from the method name retryOnTransientOutboxLock.",
+          "note": "timeouts.short is 5,000 ms (config/timeouts.ts:3).",
           "origin": "missed"
         },
         {
-          "id": "repo-tests-p9-129-m1",
-          "statement": "When a rate-limited backend response gives no usable Retry-After, the test client waits 1, 2 and then 4 seconds between its three retries. A Retry-After in the past counts as no wait.",
-          "kind": "non-functional",
-          "ref": "adapters/http/rest-client.ts:32-44",
-          "quote": "const waitMs = Number.isNaN(askedWaitMs) ? 1_000 * 2 ** (retry - 1) : askedWaitMs;\n  return Math.min(Math.max(waitMs, 0), longestWaitMs);",
+          "id": "repo-tests-p9-106-m1",
+          "statement": "The canned submission event also carries an event id and the time it was published, a second after the event's own timestamp; the outbox event model holds neither field by that name.",
+          "kind": "data",
+          "ref": "resources/outbox-events/notification-submitted-outbox-event.json:2, 20",
+          "quote": "\"eventId\": \"b1f0e4a2-1c3d-4e5f-8a90-000000000001\",\n...\n  \"publishedAt\": \"2026-07-17T09:00:01Z\"",
           "confidence": "verbatim",
-          "note": "mechanism: backoff for HTTP 429 responses in the shared REST client.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-tests-p9-148-m1",
-          "statement": "Seeding a notification from the command line signs in through the same headless-browser sign-in the tests use, against the Defra ID stub, and reuses the saved auth state until it expires. A seeded notification therefore belongs to a signed-in user and organisation.",
-          "kind": "constraint",
-          "ref": "bin/seed-notification.ts:14-15, 76-87; fixtures/seed-context.ts:16-26",
-          "quote": "Signs in via `createAuthState` — the same Chromium flow the tests use — so\n * a real Defra ID stub is authenticated the same way as an in-test worker.",
-          "confidence": "verbatim",
+          "note": "outbox-event-document.ts:1-18 has _id, timestamp and no publishedAt.",
           "origin": "missed"
         }
       ]

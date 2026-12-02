@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 8 read in full every non-unit-test file in three feature folders of src/server/app/sets/live-animals/journeys/linear/features: origin/ (page.js, controller.js, evaluation.js, validate.js, template.njk, copy/copy.en.js, copy/copy.cy.js, origin.fit.spec.js), import-reason/ (the same set, with import-reason.fit.spec.js) and additional-details/ (the same set, with additional-details.fit.spec.js). The controller.test.js, validate.test.js and copy.test.js unit tests were left out, as the part says. It covers three pages, each marked agreed. The origin page (slug origin) has a country-of-origin type-ahead over a native select, a Yes/No region of origin code question that reveals a prefixed five-character code box, and an optional internal reference. It offers Save and continue only, which goes on to the commodities question. The main import reason page (slug import-reason) has one radio question of five reasons, with reveals: a purpose radio list for internal market, a destination country for transhipment, a port of exit then a destination country for transit, an MOJ date picker then a port for temporary admission of horses, and nothing for re-entry. It offers Save and continue (to commodities) and Save and return to overview. The additional details page (slug additional-details) asks the certification purpose and, only when the commodities put it in scope, the unweaned animals Yes/No. It offers both save actions, and Save and continue goes to the port of entry. The part claims the routes, headings, captions, fields, hints, options, reveals, validation messages verbatim, save behaviour, back links, Welsh key parity, what the three fit specs prove and the gaps where labels or list sources sit outside the slice. The slice is unchanged since the earlier extract apart from an internal rename of the exit date reader, so every kept claim still holds.",
+  "structure": "Part 8 read in full every non-unit-test file in three feature folders of the live-animals linear journey: origin/ (page.js, controller.js, validate.js, evaluation.js, template.njk, copy/copy.en.js, copy/copy.cy.js, origin.fit.spec.js), import-reason/ (the same set plus import-reason.fit.spec.js) and additional-details/ (the same set plus additional-details.fit.spec.js). The *.test.js unit tests were left out as the partition says. Each folder is one page: a page.js with route slug and maturity (all three 'agreed'), a controller that renders, validates and commits, a validate.js holding field rules and messages, an evaluation.js binding each answer to an obligation, a Nunjucks template, English and machine-draft Welsh copy, and a Playwright fit spec. Covered: the origin page (country of origin type-ahead served by the countries service, region of origin code Yes/No with its prefixed code box, optional internal reference, every validation message, Back link targets, Save and continue alone); the main import reason page (five reasons with hints, the four reveals and their port, country, purpose and date questions, every validation message, Save and continue and Save and return); the additional details page (certification purposes from the certification-purposes service, the scope-gated unweaned question, validation, both save buttons); the fit-spec behaviours of all three; and Welsh copy key parity for all three (no key missing or extra). The slice changed only in a unit test since the earlier extract (e09a93aa), so every earlier claim in keeps was kept unchanged; new claims add the scope-driven next page, the absence of free text on additional details, the obligations gap for import-reason scope, exit-date trimming and on-open re-checking of saved answers.",
   "claims": [
     {
       "id": "repo-frontend-p1-029",
@@ -8,22 +8,6 @@
       "kind": "behaviour",
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/controller.js:21-31",
       "quote": "export const meta = {\n  ...page,\n  collects: [\n    'countryOfOrigin',\n    'countryOfOriginSubdivisionCode',\n    'regionOfOriginCodeRequirement',\n    'regionOfOriginCode',\n    'internalReferenceNumber'\n  ],\n  validation\n}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p1-033",
-      "statement": "The import reason page collects five answers: the reason for import, the purpose in the internal market, the destination country, the port of exit and the exit date.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/controller.js:22-32",
-      "quote": "export const meta = {\n  ...page,\n  collects: [\n    'reasonForImport',\n    'purposeInInternalMarket',\n    'destinationCountry',\n    'portOfExit',\n    'exitDate'\n  ],\n  validation\n}",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-frontend-p1-034",
-      "statement": "The additional details page collects two answers: what the animals are certified for, and whether the consignment contains unweaned animals.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/live-animals/journeys/linear/features/additional-details/controller.js:16-20",
-      "quote": "export const meta = {\n  ...page,\n  collects: ['animalsCertifiedFor', 'containsUnweanedAnimals'],\n  validation\n}",
       "confidence": "verbatim"
     },
     {
@@ -517,6 +501,14 @@
       "kind": "constraint",
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/copy/copy.cy.js:1, import-reason/copy/copy.cy.js:3, additional-details/copy/copy.cy.js:1",
       "quote": "// MACHINE-DRAFT Welsh — not reviewed by a translator. Do not ship user-facing without Welsh Language Standards sign-off.",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p1-033",
+      "statement": "The import reason page collects five answers: the reason for import, the purpose in the internal market, the destination country, the port of exit and the exit date.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/controller.js:22-32",
+      "quote": "export const meta = {\n  ...page,\n  collects: [\n    'reasonForImport',\n    'purposeInInternalMarket',\n    'destinationCountry',\n    'portOfExit',\n    'exitDate'\n  ],\n  validation\n}",
       "confidence": "verbatim"
     },
     {
@@ -1019,6 +1011,14 @@
       "confidence": "verbatim"
     },
     {
+      "id": "repo-frontend-p1-034",
+      "statement": "The additional details page collects two answers: what the animals are certified for, and whether the consignment contains unweaned animals.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/additional-details/controller.js:16-20",
+      "quote": "export const meta = {\n  ...page,\n  collects: ['animalsCertifiedFor', 'containsUnweanedAnimals'],\n  validation\n}",
+      "confidence": "verbatim"
+    },
+    {
       "id": "repo-frontend-p8-124",
       "statement": "A user reaches the additional details question at the path segment 'additional-details' under a notification, and the page's behaviour is marked as agreed.",
       "kind": "behaviour",
@@ -1246,6 +1246,50 @@
       "kind": "behaviour",
       "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/import-reason.fit.spec.js:503-515",
       "quote": "test('transit reveal validation: the same refusal holds Save and return to overview when only the port is missing, keeping the country shown'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p8-152",
+      "statement": "Where Save and continue leads from each of the three pages is worked out from the notification's scope as it stands after the save, not fixed by the page itself.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/controller.js:116-117, import-reason/controller.js:123-124, additional-details/controller.js:102",
+      "quote": "const { scope } = committed\n  return h.redirect(kit.nextTarget(request, page, scope))",
+      "confidence": "verbatim",
+      "note": "The fit specs show the destinations the stock data reaches: commodities after origin and import reason, port of entry after additional details (repo-frontend-p8-044, -115, -138)."
+    },
+    {
+      "id": "repo-frontend-p8-153",
+      "statement": "The additional details page has no free-text field, so it has no character limit: both of its questions are radio questions.",
+      "kind": "data",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/additional-details/template.njk:16-42",
+      "quote": "{{ govukRadios({\n      name: \"animalsCertifiedFor\",",
+      "confidence": "inferred",
+      "note": "The partition's covers asks for each field's character limit on this page; the template holds only two govukRadios calls, so none applies."
+    },
+    {
+      "id": "repo-frontend-p8-154",
+      "statement": "Which later questions each main import reason puts in scope, beyond the follow-up questions revealed on the page, cannot be read from this slice: the page weighs each answer against the set's obligations, which live outside these folders.",
+      "kind": "rule",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/evaluation.js:5-22",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Looked in import-reason/controller.js, validate.js and evaluation.js; the scope rules are in the obligations module another part reads."
+    },
+    {
+      "id": "repo-frontend-p8-155",
+      "statement": "Spaces around a typed exit date are dropped before the date is checked and saved.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/import-reason/validate.js:120-122",
+      "quote": "[TEMPORARY_ADMISSION_DATE_FIELD]: String(\n    payload[TEMPORARY_ADMISSION_DATE_FIELD] ?? ''\n  ).trim()",
+      "confidence": "verbatim",
+      "note": "mechanism: trims the submitted exit date text."
+    },
+    {
+      "id": "repo-frontend-p8-156",
+      "statement": "Reopening any of the three pages puts the saved answers back through the page's own rules, so a saved answer that no longer passes is shown with its error as soon as the page opens.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/live-animals/journeys/linear/features/origin/controller.js:76-80, import-reason/controller.js:87-96, additional-details/controller.js:57-65",
+      "quote": "const { values, errors } = await validation.onStored(answers)\n  return render(request, h, journey, values, { errors, answers })",
       "confidence": "verbatim"
     }
   ]

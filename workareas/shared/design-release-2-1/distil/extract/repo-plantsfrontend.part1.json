@@ -1,12 +1,12 @@
 {
   "source": "repo:plantsfrontend",
-  "structure": "Part 1 read the dashboard feature folder of the high-risk plants set in full, at main 2f2b07f: page.js (the page descriptor, slug '' and maturity exploring), controller.js (four routes: GET / for the list, POST /notifications/{journeyId}/amend, POST /notifications to start a draft and GET /start, the front-door entry), template.njk (banners, caption, H1, intro, guidance link, start button, the search panel in a third column and the results column holding the results line, the sort form, one GOV.UK summary card per notification, the empty state and Previous/Next pagination), notification-helper.js (sort values and default, date and commodity formatting, page clamping, list query string, pagination links and results range wording), view-model/row/index.js (one card's cells), view-model/row/actions.js (the actions per status: draft, submitted, amend, anything else), view-model/sort-options.js, the copy pair copy/copy.en.js and copy/copy.cy.js, and the unit tests controller.test.js, notification-helper.test.js, late-tag.test.js, view-model/row/index.test.js and copy/copy.test.js, plus the 16 Playwright fit tests of dashboard.fit.spec.js. It also read flow/notification-action-slugs.js (amend, cancel-amend, copy, delete). It read shared/kit.js, shared/paging.js, shared/layout.njk and review/lateness.js for context only. Since the last extract (a88175f) the folder changed only in one test helper line (controller.test.js now submits rather than finalises a seeded notification) and kit.js gained an import block, which moved its line numbers; every earlier claim was re-checked against the code and kept, four with their kit.js line refs updated. It covers the list page at the set root with all its copy in English and Welsh, the status and Late tags, every row action with its href or post target and the states it appears for, the create and start entries with their logging, the amend post with its refusal banner, paging, sorting and search, and what the fit tests and unit tests prove or leave unproven.",
+  "structure": "Part 1, the notification list and its row actions, read on main at 1b15779. Read in full: every file of journeys/linear/features/dashboard/ (page.js, controller.js, template.njk, notification-helper.js and its test, late-tag.test.js, controller.test.js, dashboard.fit.spec.js, copy/copy.en.js, copy/copy.cy.js, copy/copy.test.js, view-model/sort-options.js, view-model/row/index.js, view-model/row/actions.js, view-model/row/index.test.js) and flow/notification-action-slugs.js; read for context only: review/lateness.js (part 10), shared/layout.njk, shared/kit.js and shared/paging.js (part 14), plus the amend and delete page slugs and the fit harness's amendFromCard helper. The feature serves three routes: GET / (the list, at /high-risk-plants), POST /notifications (starts a draft at the commodity type question) and GET /start (the INS front-door entry). The list page is one full-width column: optional delete success banner, a 'Dashboard' caption, the H1, intro, a start button form, a 'Your notifications' heading, then a one-third search panel and a two-thirds results column with the results line, a sort form, one GOV.UK summary card per notification (seven detail rows, status and Late tags, all actions as links in the card header) or the empty sentence, and Previous/Next pagination. Since the last extract the list no longer posts Amend (it is now a link to the amend confirmation page), the card's Actions row, the per-action hidden text and the amend-refused banner are gone, and the list's amend route moved out to the amend feature. Covered: every list element and copy key in both languages, every status tag and the Late tag, each row action by status, the start post and start entry, the helper, row and sort-option mechanisms, all 16 fit tests, and the unit tests' pinned behaviour.",
   "claims": [
     {
       "id": "repo-plantsfrontend-p1-001",
       "statement": "The notification list is the page served at the set root, /high-risk-plants, and a signed-in trader lands on it as the service's home page.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:159-165, with src/server/app/shared/paths.js:9 and src/server/app/sets/high-risk-plants/set.js",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:132-138, with src/server/app/shared/paths.js and src/server/app/sets/high-risk-plants/set.js",
       "quote": "{\n    method: 'GET',\n    path: dashboardRoutePath(),\n    options: kit.pageRouteOptions(dashboardPage),\n    handler: listGet\n  }",
       "confidence": "verbatim",
       "note": "dashboardRoutePath() is '/' (shared/paths.js:9) and the set mounts at SET_BASE = '/high-risk-plants' (set.js), so the served path is /high-risk-plants. The feature's page descriptor carries slug ''."
@@ -24,16 +24,16 @@
       "id": "repo-plantsfrontend-p1-003",
       "statement": "The list page shows the caption \"Dashboard\" above its heading, in the extra-large caption size.",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:28, with src/server/app/sets/high-risk-plants/journeys/linear/flow/section-captions/copy/copy.en.js",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:21, with src/server/app/sets/high-risk-plants/journeys/linear/flow/section-captions/copy/copy.en.js:8",
       "quote": "{{ sectionCaption(caption, \"govuk-caption-xl\") }}",
       "confidence": "verbatim",
-      "note": "The caption value comes from the flow's section captions, where the dashboard page sits in a section whose English name is 'Dashboard' (another part owns that file). controller.test.js:118 pins that the view carries a caption."
+      "note": "The caption value comes from the flow's section captions, where the dashboard page's English caption is 'Dashboard' (another part owns that file). controller.test.js:104 pins that the view carries a caption."
     },
     {
       "id": "repo-plantsfrontend-p1-004",
       "statement": "The list page's heading reads \"Import notification service\", as the page's only level-one heading, in the extra-large heading size.",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:29 and copy/copy.en.js:2",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:22 and copy/copy.en.js:2",
       "quote": "<h1 class=\"govuk-heading-xl\">{{ copy.title }}</h1>  /  title: 'Import notification service',",
       "confidence": "verbatim",
       "note": "The same string is the page title the browser tab shows, through kit.base(copy.title)."
@@ -42,7 +42,7 @@
       "id": "repo-plantsfrontend-p1-005",
       "statement": "Under the heading the page explains the service in one paragraph: \"Use this service to tell the plant health authorities about high-risk plants for planting, potatoes, or wood and cut trees you are importing from EU member states, as required by the Plant Health National Notification Scheme. You will answer a short set of questions about the consignment, then submit your notification.\"",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:3-8, rendered at template.njk:30",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:3-8, rendered at template.njk:23",
       "quote": "body:\n    'Use this service to tell the plant health authorities about high-risk ' +\n    'plants for planting, potatoes, or wood and cut trees you are importing ' +\n    'from EU member states, as required by the Plant Health National ' +\n    'Notification Scheme. You will answer a short set of questions about the ' +\n    'consignment, then submit your notification.',",
       "confidence": "verbatim",
       "note": "copy/copy.test.js:39-43 pins this wording verbatim."
@@ -51,25 +51,25 @@
       "id": "repo-plantsfrontend-p1-006",
       "statement": "The page holds a guidance link reading \"Check whether your goods are high-risk and when you must notify (GOV.UK)\", but no guidance address is supplied, so the sentence never appears to a user.",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:9-10 and template.njk:31-35, with copy/copy.test.js:28-33",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:9-10 and template.njk:24-28, with copy/copy.test.js:28-33",
       "quote": "{% if guidanceUrl %}\n    <p class=\"govuk-body\">\n      <a class=\"govuk-link\" href=\"{{ guidanceUrl }}\">{{ copy.guidanceLink }}</a>\n    </p>\n  {% endif %}  /  it('Should carry no guidance URL — a null or empty leaf is not copy', () => {",
       "confidence": "verbatim",
-      "note": "controller.test.js:122-126 pins that the view carries no guidanceUrl property, and the fit spec asserts the link is absent and that no main-content link points at '#'."
+      "note": "controller.test.js:108-112 pins that the view carries no guidanceUrl property, and the fit spec (dashboard.fit.spec.js:84-96) asserts the link is absent and that no main-content link points at '#'."
     },
     {
       "id": "repo-plantsfrontend-p1-007",
       "statement": "The page offers a GOV.UK start button reading \"Start a new notification\", which posts to /high-risk-plants/notifications with a CSRF token and no client-side validation.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:37-40 and copy/copy.en.js:11",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:30-33 and copy/copy.en.js:11",
       "quote": "<form method=\"post\" action=\"{{ startAction }}\" novalidate>\n    <input type=\"hidden\" name=\"crumb\" value=\"{{ crumb }}\" />\n    {{ govukButton({ text: copy.startButton, isStartButton: true }) }}\n  </form>",
       "confidence": "verbatim",
-      "note": "startAction is createPath() = /high-risk-plants/notifications (controller.js:80)."
+      "note": "startAction is createPath() = /high-risk-plants/notifications (controller.js:73)."
     },
     {
       "id": "repo-plantsfrontend-p1-008",
       "statement": "The list of the trader's notifications sits under a second-level heading reading \"Your notifications\".",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:42 and copy/copy.en.js:12",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:35 and copy/copy.en.js:12",
       "quote": "<h2 class=\"govuk-heading-m\">{{ copy.notificationsHeading }}</h2>  /  notificationsHeading: 'Your notifications',",
       "confidence": "verbatim"
     },
@@ -77,7 +77,7 @@
       "id": "repo-plantsfrontend-p1-009",
       "statement": "A search panel occupies a third of the page width, headed \"Filter notifications\", with one text box labelled \"Keyword or reference\" and a \"Search\" button, submitted as a GET form back to the list.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:43-59 and copy/copy.en.js:13-18",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:36-51 and copy/copy.en.js:13-18",
       "quote": "<h3 class=\"govuk-heading-m\">{{ copy.search.heading }}</h3>\n\n      <form method=\"get\" action=\"{{ listAction }}\">  /  search: {\n    heading: 'Filter notifications',\n    label: 'Keyword or reference',\n    button: 'Search',\n    noResults: 'No notifications found'\n  },",
       "confidence": "verbatim",
       "note": "The input's id and name are both referenceNumber, and its label carries the small label class."
@@ -86,7 +86,7 @@
       "id": "repo-plantsfrontend-p1-010",
       "statement": "Searching keeps the sort the trader had chosen: the search form carries the current sort forward in a hidden field.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:48-50",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:41-43",
       "quote": "{% if sort %}\n          <input type=\"hidden\" name=\"sort\" value=\"{{ sort }}\" />\n        {% endif %}",
       "confidence": "verbatim"
     },
@@ -94,16 +94,16 @@
       "id": "repo-plantsfrontend-p1-011",
       "statement": "The keyword or reference search is the only filter the list offers: it has no status, date, commodity or set filter, no tabs and no page-size control.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:43-130 (the whole list column) and controller.js:57-104 (the only query keys read are page, sort, referenceNumber, deleted and amendRefused)",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:36-108 (the whole list column) and controller.js:50-96 (the only query keys read are page, sort, referenceNumber and deleted)",
       "quote": "",
       "confidence": "gap",
-      "note": "Looked in the template for any other control and in the controller for any other query key. The list reads page, sort, referenceNumber, deleted and amendRefused and nothing else."
+      "note": "Looked in the template for any other control and in the controller for any other query key. The list reads page, sort, referenceNumber and deleted and nothing else; it no longer reads amendRefused."
     },
     {
       "id": "repo-plantsfrontend-p1-012",
       "statement": "A search term is matched against the notification reference, and surrounding spaces are ignored: a term of spaces alone searches for nothing.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:44-50 and 61-63, with controller.test.js:214-232",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:37-43 and 54-56, with controller.test.js:200-218",
       "quote": "const parseReferenceNumber = (value) => {\n  if (typeof value !== 'string') {\n    return undefined\n  }\n  const trimmed = value.trim()\n  return trimmed.length > 0 ? trimmed : undefined\n}",
       "confidence": "verbatim",
       "note": "controller.test.js titles it 'Should trim a reference search, pass it to the list and preserve the sort' and searches `  ${second.journeyId}  `, expecting the untrimmed reference back on the page."
@@ -112,7 +112,7 @@
       "id": "repo-plantsfrontend-p1-013",
       "statement": "Above the notification cards the page states in bold how many results are being shown.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:62",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:55",
       "quote": "<p class=\"govuk-body govuk-!-font-weight-bold\">{{ resultsLabel }}</p>",
       "confidence": "verbatim"
     },
@@ -120,7 +120,7 @@
       "id": "repo-plantsfrontend-p1-014",
       "statement": "The results line reads \"No Results\" when nothing is shown, \"Showing 1 Result\" for a single notification in all, \"Showing 21 of 21 Results\" for one row on a later page, and \"Showing 1 to 20 of 21 Results\" for a full page.",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:43-49, with copy/copy.test.js:19-26",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:42-48, with copy/copy.test.js:19-26",
       "quote": "results: {\n      none: 'No Results',\n      one: 'Showing 1 Result',\n      oneOf: (item, total) => `Showing ${item} of ${total} Results`,\n      many: (start, end, total) =>\n        `Showing ${start} to ${end} of ${total} Results`\n    }",
       "confidence": "verbatim",
       "note": "\"Results\" and \"Result\" carry a capital R mid-sentence in all four wordings."
@@ -129,7 +129,7 @@
       "id": "repo-plantsfrontend-p1-015",
       "statement": "When the trader has searched and nothing matched, the results line reads \"No notifications found\" instead of \"No Results\", and the search term stays in the box.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:52-56 and 97, with copy/copy.en.js:17 and controller.test.js:234-248",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:45-48 and 76-80, with copy/copy.en.js:17 and controller.test.js:220-234",
       "quote": "const resultsLabels = (referenceNumber) =>\n  referenceNumber\n    ? { ...copy.pagination.results, none: copy.search.noResults }\n    : copy.pagination.results",
       "confidence": "verbatim"
     },
@@ -137,7 +137,7 @@
       "id": "repo-plantsfrontend-p1-016",
       "statement": "The list offers a sort control in the results column: a select labelled \"Sort by\" and a secondary button reading \"Update sort\", submitted as a GET form back to the list.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:64-78 and copy/copy.en.js:30-32",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:57-71 and copy/copy.en.js:29-31",
       "quote": "{{ govukSelect({\n          id: \"sort\",\n          name: \"sort\",\n          label: { text: copy.sort.label, classes: \"govuk-label--s\" },\n          items: sortOptions\n        }) }}\n        {{ govukButton({ text: copy.sort.update, classes: \"govuk-button--secondary\" }) }}",
       "confidence": "verbatim",
       "note": "The sort is applied by pressing the button, not by changing the select: the page works with no JavaScript."
@@ -146,7 +146,7 @@
       "id": "repo-plantsfrontend-p1-017",
       "statement": "The sort select offers four orderings in this order: \"Arrival (newest to oldest)\", \"Arrival (oldest to newest)\", \"Date created (newest to oldest)\" and \"Date created (oldest to newest)\".",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:33-38, paired with the values at notification-helper.js:11-16",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:32-37, paired with the values at notification-helper.js:11-16",
       "quote": "options: {\n      arrivalNewest: 'Arrival (newest to oldest)',\n      arrivalOldest: 'Arrival (oldest to newest)',\n      createdNewest: 'Date created (newest to oldest)',\n      createdOldest: 'Date created (oldest to newest)'\n    }",
       "confidence": "verbatim",
       "note": "The matching values are arrivalDate,desc / arrivalDate,asc / createdAt,desc / createdAt,asc."
@@ -155,7 +155,7 @@
       "id": "repo-plantsfrontend-p1-018",
       "statement": "The list opens sorted by arrival date, newest first, and an unrecognised sort in the address falls back to that same ordering rather than refusing the request.",
       "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.js:7 and 93-96, with controller.test.js:170-183",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.js:7 and 93-96, with controller.test.js:156-169 and notification-helper.test.js:44-57",
       "quote": "export const DEFAULT_NOTIFICATION_SORT = 'arrivalDate,desc'  /  export const parseNotificationSort = (sortQuery) =>\n  NOTIFICATION_SORT_OPTIONS.includes(sortQuery)\n    ? sortQuery\n    : DEFAULT_NOTIFICATION_SORT",
       "confidence": "verbatim"
     },
@@ -163,7 +163,7 @@
       "id": "repo-plantsfrontend-p1-019",
       "statement": "Changing the sort keeps the trader where they were: the sort form carries the current page, when it is past the first, and the current search term forward.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:65-70",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:58-63",
       "quote": "{% if currentPage > 1 %}\n          <input type=\"hidden\" name=\"page\" value=\"{{ currentPage }}\" />\n        {% endif %}\n        {% if referenceNumber %}\n          <input type=\"hidden\" name=\"referenceNumber\" value=\"{{ referenceNumber }}\" />\n        {% endif %}",
       "confidence": "verbatim"
     },
@@ -171,8 +171,8 @@
       "id": "repo-plantsfrontend-p1-020",
       "statement": "Each notification is shown as its own GOV.UK summary card titled by its reference at heading level three, not as a row of one table.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:116-122",
-      "quote": "{{ govukSummaryList({\n            card: {\n              title: { text: row.reference, headingLevel: 3 },\n              actions: { items: row.actions | selectattr(\"href\") }\n            },\n            rows: detailRows.concat(actionRows)\n          }) }}",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:92-98",
+      "quote": "{{ govukSummaryList({\n            card: {\n              title: { text: row.reference, headingLevel: 3 },\n              actions: { items: row.actions }\n            },\n            rows: detailRows\n          }) }}",
       "confidence": "verbatim",
       "note": "A notification with no reference of its own is titled by its journey id (view-model/row/index.js:18)."
     },
@@ -180,7 +180,7 @@
       "id": "repo-plantsfrontend-p1-021",
       "statement": "Each notification card lists seven rows in this order: \"Commodity\", \"Origin\", \"Arrival\", \"Consignor\", \"Status\", \"Date created\" and \"Date submitted\".",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:103-111 and copy/copy.en.js:19-29",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:82-90 and copy/copy.en.js:19-28",
       "quote": "{% set detailRows = [\n            { key: { text: copy.table.commodity }, value: { text: row.commodity } },\n            { key: { text: copy.table.origin }, value: { text: row.origin } },\n            { key: { text: copy.table.arrival }, value: { text: row.arrival } },\n            { key: { text: copy.table.consignor }, value: { text: row.consignor } },\n            { key: { text: copy.table.status }, value: { html: statusHtml } },\n            { key: { text: copy.table.created }, value: { text: row.created } },\n            { key: { text: copy.table.submitted }, value: { text: row.submitted } }\n          ] %}",
       "confidence": "verbatim",
       "note": "The copy keys are commodity: 'Commodity', origin: 'Origin', arrival: 'Arrival', consignor: 'Consignor', status: 'Status', created: 'Date created', submitted: 'Date submitted'."
@@ -189,34 +189,16 @@
       "id": "repo-plantsfrontend-p1-022",
       "statement": "A plants notification card carries no Consignee row, because the plants set collects no consignee.",
       "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/index.js:10-13, with copy/copy.test.js:51-53 and view-model/row/index.test.js:66-70",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/index.js:10-13, with copy/copy.test.js:47-49 and view-model/row/index.test.js:66-70",
       "quote": "/**\n * One notification card's view model. There is no consignee cell: the plants\n * set carries no consignee obligation.",
       "confidence": "verbatim",
       "note": "The fit spec also asserts the word Consignee appears nowhere on the list, and the copy pair carries no consignee label."
     },
     {
-      "id": "repo-plantsfrontend-p1-023",
-      "statement": "A card gains a final \"Actions\" row only when the notification has an action that must be posted; each such action is a secondary button in its own form carrying a CSRF token.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:89-114 and copy/copy.en.js:28",
-      "quote": "{% set actionRows = [\n            { key: { text: copy.table.actions }, value: { html: postActionsHtml } }\n          ] if postActions.length else [] %}",
-      "confidence": "verbatim",
-      "note": "Each posting button is wrapped in its own form with method post and novalidate, so no JavaScript is needed and no form nests inside another."
-    },
-    {
-      "id": "repo-plantsfrontend-p1-024",
-      "statement": "Actions that are plain links appear in the card's own action list beside its title, while posting actions never do.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:89 and 119",
-      "quote": "{% set postActions = row.actions | selectattr(\"postAction\") %}  /  actions: { items: row.actions | selectattr(\"href\") }",
-      "confidence": "verbatim",
-      "note": "An action carries either an href or a postAction, so the two filters split the list between the card header and the Actions row."
-    },
-    {
       "id": "repo-plantsfrontend-p1-025",
       "statement": "A notification's Status row shows a coloured tag: \"Draft\" in blue, \"Submitted\" in green and \"Amend\" in yellow.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/index.js:25 and template.njk:82-87, with the tag map at src/server/app/shared/kit.js:59-76 and controller.test.js:301, 315-318, 338-341",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/index.js:25 and template.njk:75-80, with the tag map at src/server/app/shared/kit.js:59-76 and controller.test.js:287, 301-304, 322-325",
       "quote": "status: journeyStrip(journey).status  /  expect(row.status).toEqual({ text: 'Draft', classes: 'govuk-tag--blue' })",
       "confidence": "verbatim",
       "note": "The tag's words come from the shared journey-strip copy (Draft, Submitted, Amend, Deleted), which part 13 owns. The grey Deleted tag cannot appear on the list, because deleted notifications are filtered out."
@@ -225,7 +207,7 @@
       "id": "repo-plantsfrontend-p1-026",
       "statement": "A notification the service has marked late shows a second red tag reading \"Late\" beside its status tag.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:84-86, copy/copy.en.js:62 and view-model/row/index.js:26",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:77-79, copy/copy.en.js:57 and view-model/row/index.js:26",
       "quote": "{% if row.late %}\n              {{ govukTag({ text: copy.statusLate, classes: \"govuk-tag--red\" }) }}\n            {% endif %}  /  late: Boolean(journey.lateNotificationIndicator),",
       "confidence": "verbatim",
       "note": "mechanism: turns the list row's late indicator into a flag for the view. The indicator reaches the row as a boolean, the local stub setting it from the stored answer being the word 'late' (src/server/app/services/persistence/records/stub/marshal/list-item.js:33, outside this part's slice); the lateness rule itself is part 10's."
@@ -243,7 +225,7 @@
       "id": "repo-plantsfrontend-p1-028",
       "statement": "A trader with no notifications and no search term reads \"You have not started any notifications in this session.\"",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:124-126 and copy/copy.en.js:64, with copy/copy.test.js:45-49",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:100-102 and copy/copy.en.js:58, with copy/copy.test.js:41-45",
       "quote": "{% elif not referenceNumber %}\n        <p class=\"govuk-body\">{{ copy.emptyText }}</p>\n      {% endif %}  /  emptyText: 'You have not started any notifications in this session.'",
       "confidence": "verbatim",
       "note": "The empty sentence is suppressed once a search term is present, where the results line says nothing was found instead."
@@ -252,7 +234,7 @@
       "id": "repo-plantsfrontend-p1-029",
       "statement": "The list shows only the notifications the trader's own session knows about, never every notification in the store, and it still lists them when the session carries no organisation.",
       "kind": "constraint",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:62-63, with controller.test.js:135-156",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:55-56, with controller.test.js:121-142",
       "quote": "const listFor = (page) =>\n    listKnownJourneys(request, { page, sort, referenceNumber })  /  it('Should list ONLY session-known journeys — never the wider store', async () => {",
       "confidence": "verbatim",
       "note": "The known journeys ride in a cookie, which is why the empty state calls the listing session-only. A trader who changes browser sees nothing of their earlier notifications."
@@ -261,7 +243,7 @@
       "id": "repo-plantsfrontend-p1-030",
       "statement": "A deleted notification never appears on the list, even when the store or the backend still returns it.",
       "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:68, with controller.test.js:158-168 and 402-413",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:61, with controller.test.js:144-154 and 385-396",
       "quote": "const rows = listed.rows.filter((journey) => journey.status !== DELETED)",
       "confidence": "verbatim"
     },
@@ -269,7 +251,7 @@
       "id": "repo-plantsfrontend-p1-031",
       "statement": "The list pages at twenty notifications, offering only \"Previous\" and \"Next\" links and only when there is more than one page: no numbered pages and no page-size choice.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.js:119-146, template.njk:128-130 and copy/copy.en.js:41-42, with controller.test.js:42-43 and 250-277",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.js:119-146, template.njk:104-106 and copy/copy.en.js:40-41, with controller.test.js:41-42 and 236-263",
       "quote": "if (totalPages <= 1) {\n    return null\n  }  /  return {\n    previous: page > 1 ? pageLink(page - 1, labels.previous) : undefined,\n    next: page < totalPages ? pageLink(page + 1, labels.next) : undefined\n  }",
       "confidence": "verbatim",
       "note": "The twenty-row page comes from the persistence layer (LIST_PAGE_SIZE = 20 in src/server/app/services/persistence/records/stub/list-query.js, outside this part's slice); controller.test.js pins it as `const PAGE_SIZE = 20` and tests the boundary at twenty-one notifications."
@@ -286,7 +268,7 @@
       "id": "repo-plantsfrontend-p1-033",
       "statement": "A page number past the last page shows the last page instead of an error, and a zero, negative or non-numeric page shows the first.",
       "kind": "rule",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:58-67 and notification-helper.js:83-91, with controller.test.js:279-289",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:51-60 and notification-helper.js:83-91, with controller.test.js:156-169 and 265-275",
       "quote": "export const normalizePageNumber = (\n  page,\n  totalPages = Number.MAX_SAFE_INTEGER\n) => {\n  if (!Number.isInteger(page) || page < 1 || totalPages <= 0) {\n    return 1\n  }\n  return Math.min(page, totalPages)\n}",
       "confidence": "verbatim",
       "note": "mechanism: clamps the asked-for page against the total the list reports, and the controller re-asks for the clamped page when it differs from the one requested."
@@ -295,25 +277,16 @@
       "id": "repo-plantsfrontend-p1-034",
       "statement": "Returning to the list after deleting a notification shows a green success banner titled \"Notification deleted\" with the body \"The notification has been deleted.\", announced to assistive technology.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:12-19 and controller.js:102, with src/server/app/shared/copy.en.js:55-59",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:12-19 and controller.js:95, with src/server/app/shared/copy.en.js:55-59",
       "quote": "{% if deletionSucceeded %}\n    {{ govukNotificationBanner({\n      type: \"success\",\n      titleText: sharedCopy.notificationActions.delete.successTitle,\n      text: sharedCopy.notificationActions.delete.successBody,\n      role: \"alert\"\n    }) }}\n  {% endif %}",
       "confidence": "verbatim",
       "note": "The banner is raised by the query flag deleted=1, which the delete page redirects with; its words are shared copy another part owns."
     },
     {
-      "id": "repo-plantsfrontend-p1-035",
-      "statement": "An amendment the service refuses sends the trader back to the list with a banner titled \"Important\" reading \"This notification could not be amended.\"",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:21-26, copy/copy.en.js:58-61 and controller.js:103 and 112",
-      "quote": "amendRefused: {\n    title: 'Important',\n    body: 'This notification could not be amended.'\n  },  /  return h.redirect(`${dashboardPath()}?amendRefused=1`)",
-      "confidence": "verbatim",
-      "note": "This banner is not a success banner and carries no alert role, unlike the delete one."
-    },
-    {
       "id": "repo-plantsfrontend-p1-036",
       "statement": "A submitted notification offers three actions in this order: \"View\", \"Amend\" and \"Delete\".",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:44-59, with controller.test.js:309-329",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:32-46, with controller.test.js:295-313",
       "quote": "if (journey.status === SUBMITTED) {\n    return [\n      {\n        text: copy.actions.view,",
       "confidence": "verbatim",
       "note": "copy.actions.view is 'View', copy.actions.amend is 'Amend', and Delete's word is shared copy."
@@ -322,25 +295,16 @@
       "id": "repo-plantsfrontend-p1-037",
       "statement": "View is a link to the notification's check-your-answers page, carrying a marker that the trader came from the list so the page can send them back there.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:46-51",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:34-39",
       "quote": "href: withTrail(pagePath(journey.journeyId, CYA_SLUG), [\n          TRAIL_START.dashboard\n        ])",
       "confidence": "verbatim",
       "note": "CYA_SLUG is 'notification-view', so the address is /high-risk-plants/notifications/{journeyId}/notification-view with the trail in its query."
     },
     {
-      "id": "repo-plantsfrontend-p1-038",
-      "statement": "Amend is a button that posts to /high-risk-plants/notifications/{journeyId}/amend, and it names the notification for screen-reader users as \"notification <reference>\".",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:52-57 and copy/copy.en.js:63",
-      "quote": "text: copy.actions.amend,\n        postAction: pagePath(journey.journeyId, notificationActionSlugs.amend),\n        visuallyHiddenText: copy.actionHidden(reference)  /  actionHidden: (reference) => `notification ${reference}`,",
-      "confidence": "verbatim",
-      "note": "Amending changes the notification's state, so it is a post rather than a link."
-    },
-    {
       "id": "repo-plantsfrontend-p1-039",
       "statement": "Delete is a link to the notification's delete page rather than a button, so the deletion is confirmed on a page of its own.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:35-38 and flow/notification-action-slugs.js:4-9",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:23-26 and flow/notification-action-slugs.js:5-10, with delete-notification/page.js:3",
       "quote": "const deleteAction = {\n    text: sharedCopy.notificationActions.delete.text,\n    href: pagePath(journey.journeyId, notificationActionSlugs.delete)\n  }",
       "confidence": "verbatim",
       "note": "Delete is offered on every status that offers actions at all. The delete page itself is another part's."
@@ -349,7 +313,7 @@
       "id": "repo-plantsfrontend-p1-040",
       "statement": "A draft notification offers two actions: \"Resume\", a link to its task list, and \"Delete\".",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:39-42 and 60-62, with controller.test.js:295-307",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:27-30 and 47-49, with controller.test.js:281-293",
       "quote": "const resumeAction = {\n    text: copy.actions.resume,\n    href: hubPath(journey.journeyId)\n  }  /  if (journey.status === DRAFT) {\n    return [resumeAction, deleteAction]\n  }",
       "confidence": "verbatim",
       "note": "hubPath is /high-risk-plants/notifications/{journeyId}, the task-list hub part 2 claims."
@@ -358,42 +322,25 @@
       "id": "repo-plantsfrontend-p1-041",
       "statement": "A notification being amended offers three actions in this order: \"Resume\", \"Cancel amendment\" and \"Delete\", the middle one a link to the cancel-amendment page.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:63-72 and copy/copy.en.js:56, with controller.test.js:331-350",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:50-59 and copy/copy.en.js:55, with controller.test.js:315-334",
       "quote": "if (journey.status === AMEND) {\n    return [\n      resumeAction,\n      {\n        text: copy.actions.cancelAmend,\n        href: pagePath(journey.journeyId, notificationActionSlugs.cancelAmend)\n      },\n      deleteAction\n    ]\n  }",
       "confidence": "verbatim",
       "note": "The cancel-amendment slug is 'cancel-amend'; cancelling is a page, not a dialog."
     },
     {
-      "id": "repo-plantsfrontend-p1-042",
-      "statement": "A notification in any other state offers no actions at all, so its card shows neither action links nor an Actions row.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:73 and template.njk:112-114",
-      "quote": "return []",
-      "confidence": "verbatim"
-    },
-    {
       "id": "repo-plantsfrontend-p1-043",
       "statement": "No notification on the list offers a \"Copy as new\" action, although the service names a copy action and holds the words for it.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:22-33, with flow/notification-action-slugs.js:7 and controller.test.js:352-363",
-      "quote": "There is no Copy as new action: it is parked with\n * reuse-previous-consignment.  /  copy: 'copy',",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:22-61, with flow/notification-action-slugs.js:8, controller.test.js:336-347 and dashboard.fit.spec.js:185-194",
+      "quote": "copy: 'copy',  /  expect(textOf(row)).not.toContain('Copy as new')",
       "confidence": "verbatim",
-      "note": "The shared copy holds 'Copy as new' with its own success banner wording, and the slugs name a copy action, but no row offers it. The fit spec asserts the words appear nowhere on the list."
-    },
-    {
-      "id": "repo-plantsfrontend-p1-044",
-      "statement": "Only the posting action repeats the notification's reference for screen-reader users; the link actions rely on the card title that already names it.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:365-379 and view-model/row/actions.js:35-72",
-      "quote": "it('Should leave the card title to name the link actions and suffix only the button', async () => {",
-      "confidence": "verbatim",
-      "note": "The GOV.UK summary card already appends its title to each of its action links, so the href actions carry no visually hidden text of their own."
+      "note": "The shared copy holds 'Copy as new' with its own success banner wording, and the slugs name a copy action, but no row offers it. The copy action is offered on the notification view header instead, which part 12 claims."
     },
     {
       "id": "repo-plantsfrontend-p1-045",
       "statement": "Pressing the start button posts to /high-risk-plants/notifications, which opens a new notification and takes the trader to its first question, the commodity type, with a marker that they started from the list.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:128-149 and 173-177, with controller.test.js:507-541",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:101-122 and 139-144, with controller.test.js:433-482",
       "quote": "const createPost = async (request, h) =>\n  openNewNotification(request, h, {\n    entry: 'list-create',\n    startPlace: kit.TRAIL_START.dashboard\n  })",
       "confidence": "verbatim",
       "note": "The new notification is remembered in the session's known journeys, so it appears on the list beside any earlier one."
@@ -402,7 +349,7 @@
       "id": "repo-plantsfrontend-p1-046",
       "statement": "Opening a new notification is logged once, with the notification's id, the trader's organisation and where it was started from.",
       "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:128-137, with controller.test.js:513-529",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:101-110, with controller.test.js:439-455",
       "quote": "request.logger.info(\n    {\n      journeyId: journey.journeyId,\n      entry,\n      organisationId: organisationIdOf(request)\n    },\n    'New notification opened'\n  )",
       "confidence": "verbatim"
     },
@@ -410,7 +357,7 @@
       "id": "repo-plantsfrontend-p1-047",
       "statement": "The service also offers /high-risk-plants/start, which opens a new notification the same way but records the entry as the front door rather than the list, and tells the browser not to cache the response.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:151-157 and 178-183, with controller.test.js:561-568",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:124-130 and 145-150, with controller.test.js:487-494",
       "quote": "const startGet = async (request, h) =>\n  (\n    await openNewNotification(request, h, {\n      entry: 'start',\n      startPlace: kit.TRAIL_START.ins\n    })\n  ).header('Cache-Control', 'no-store')",
       "confidence": "verbatim",
       "note": "The trail marker differs, so the new notification's pages lead back to the INS front door instead of the plants list."
@@ -419,58 +366,15 @@
       "id": "repo-plantsfrontend-p1-048",
       "statement": "A request to the start entry with no session is sent to sign in first and returned to the start address afterwards.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:570-584",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:496-510",
       "quote": "expect(response.statusCode).toBe(302)\n    expect(response.headers.location).toBe(\n      `/auth/sign-in?redirect=${encodeURIComponent(startUrl)}`\n    )",
       "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p1-049",
-      "statement": "Posting the Amend action reopens a submitted notification as an amendment and lands the trader on its check-your-answers page, carrying a marker that they came from the list.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:109-126, with controller.test.js:461-467",
-      "quote": "return h.redirect(\n    kit.withTrail(pagePath(journey.journeyId, notificationViewPage.slug), [\n      kit.TRAIL_START.dashboard\n    ])\n  )",
-      "confidence": "verbatim",
-      "note": "controller.test.js also checks the notification's state afterwards is AMEND."
-    },
-    {
-      "id": "repo-plantsfrontend-p1-050",
-      "statement": "Starting an amendment is logged once, with the notification's id and the trader's organisation, as \"Amendment started, sent to the review page\".",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:114-120, with controller.test.js:479-492",
-      "quote": "request.logger.info(\n    {\n      journeyId: journey.journeyId,\n      organisationId: organisationIdOf(request)\n    },\n    'Amendment started, sent to the review page'\n  )",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p1-051",
-      "statement": "An amendment the service will not allow, such as one for a deleted notification, leaves the notification as it was and sends the trader back to the list with the refusal banner.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:109-113, with controller.test.js:494-504",
-      "quote": "const journey = await amendJourney(request, h, request.params.journeyId)\n  if (!journey) {\n    return h.redirect(`${dashboardPath()}?amendRefused=1`)\n  }",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p1-052",
-      "statement": "A submitted notification can be amended from its address even when the current session has never listed it.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:469-477",
-      "quote": "it('Should open an amend for a submitted notification the session does not know at its review page and leave it amending', async () => {",
-      "confidence": "verbatim",
-      "note": "So the session cookie limits what the list shows, not what a trader may act on."
-    },
-    {
-      "id": "repo-plantsfrontend-p1-053",
-      "statement": "All four of the list's routes need a signed-in session.",
-      "kind": "constraint",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:159-184, with src/server/app/shared/kit.js:31 and 40",
-      "quote": "export const routeOptions = { auth: 'session' }",
-      "confidence": "verbatim",
-      "note": "The list route uses kit.pageRouteOptions, which adds the page descriptor to the same session requirement."
     },
     {
       "id": "repo-plantsfrontend-p1-054",
       "statement": "The list is laid out on the full page width rather than the two-thirds column the question pages use.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:78, with src/server/app/shared/kit.js:45-57 and controller.test.js:110-117",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:71, with src/server/app/shared/kit.js:45-57 and controller.test.js:90-106",
       "quote": "contentColumnClass: kit.surfaceClass('display')",
       "confidence": "verbatim",
       "note": "The display surface is govuk-grid-column-full; within it the search takes a third and the results two thirds."
@@ -497,7 +401,7 @@
       "id": "repo-plantsfrontend-p1-057",
       "statement": "A page whose only notifications were deleted shows no rows and reads as no results, even though the service counted them in the total.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:68-87 and notification-helper.js:148-155, with notification-helper.test.js:186-193",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:61-80 and notification-helper.js:148-163, with notification-helper.test.js:186-193",
       "quote": "it('Should answer the none label when the page carries no displayable rows', () => {",
       "confidence": "verbatim",
       "note": "mechanism: deleted rows are dropped after the page has been cut, so the count the service reports can exceed what the page shows."
@@ -551,7 +455,7 @@
       "id": "repo-plantsfrontend-p1-063",
       "statement": "The sort select's options pair each ordering with its own wording in the trader's language, and the one in use is the one shown as chosen.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/sort-options.js:8-18 and controller.js:98-101, with controller.test.js:185-212",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/sort-options.js:8-18 and controller.js:91-94, with controller.test.js:171-198",
       "quote": "export const sortOptions = NOTIFICATION_SORT_OPTIONS.map((value, index) => ({\n  value,\n  text: sortOptionText[index]\n}))",
       "confidence": "verbatim",
       "note": "mechanism: pairs the four sort values with the four copy labels by position, and the controller marks the selected one. notification-helper.test.js:33-42 pins the values so the pairing cannot drift."
@@ -560,7 +464,7 @@
       "id": "repo-plantsfrontend-p1-064",
       "statement": "The list holds a \"Reference\" label it never shows: the notification's reference is the card's title instead.",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:20 and template.njk:103-122",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:20 and template.njk:82-98",
       "quote": "table: {\n    reference: 'Reference',",
       "confidence": "inferred",
       "note": "Searched the set for table.reference: the template renders every other table key but not this one, and the card titles itself with the reference value."
@@ -569,7 +473,7 @@
       "id": "repo-plantsfrontend-p1-065",
       "statement": "The list holds the words \"Not submitted\" but never uses them: a notification that has not been submitted shows an empty Date submitted cell.",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:51, with template.njk:110 and dashboard.fit.spec.js:163-175",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.en.js:50, with template.njk:89 and dashboard.fit.spec.js:171-183",
       "quote": "notSubmitted: 'Not submitted',  /  await expect(cardRowValue(page, copy.table.submitted)).toHaveText('')",
       "confidence": "inferred",
       "note": "Searched the set for notSubmitted: it appears only in the two copy files. The fit spec asserts the cell is empty on a draft."
@@ -583,29 +487,13 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-plantsfrontend-p1-067",
-      "statement": "In Welsh the search panel reads \"Hidlo hysbysiadau\", \"Allweddair neu gyfeirnod\", \"Chwilio\" and \"Ni chanfuwyd unrhyw hysbysiadau\", and the card labels read \"Cyfeirnod\", \"Statws\", \"Nwydd\", \"Tarddiad\", \"Cyrraedd\", \"Traddodwr\", \"Dyddiad creu\", \"Dyddiad cyflwyno\" and \"Camau gweithredu\".",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.cy.js:14-30",
-      "quote": "search: {\n    heading: 'Hidlo hysbysiadau',\n    label: 'Allweddair neu gyfeirnod',\n    button: 'Chwilio',\n    noResults: 'Ni chanfuwyd unrhyw hysbysiadau'\n  },\n  table: {\n    reference: 'Cyfeirnod',\n    status: 'Statws',\n    commodity: 'Nwydd',\n    origin: 'Tarddiad',\n    arrival: 'Cyrraedd',\n    consignor: 'Traddodwr',\n    created: 'Dyddiad creu',\n    submitted: 'Dyddiad cyflwyno',\n    actions: 'Camau gweithredu'\n  },",
-      "confidence": "verbatim"
-    },
-    {
       "id": "repo-plantsfrontend-p1-068",
       "statement": "In Welsh the sort control reads \"Trefnu yn ôl\" and \"Diweddaru’r drefn\" with the four orderings \"Cyrraedd (mwyaf newydd i’r hynaf)\", \"Cyrraedd (hynaf i’r mwyaf newydd)\", \"Dyddiad creu (mwyaf newydd i’r hynaf)\" and \"Dyddiad creu (hynaf i’r mwyaf newydd)\", and the paging reads \"Blaenorol\", \"Nesaf\", \"Dim canlyniadau\", \"Yn dangos 1 canlyniad\", \"Yn dangos <item> o <total> o ganlyniadau\" and \"Yn dangos <start> i <end> o <total> o ganlyniadau\".",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.cy.js:31-51",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.cy.js:30-50",
       "quote": "sort: {\n    label: 'Trefnu yn ôl',\n    update: 'Diweddaru’r drefn',  /  pagination: {\n    previous: 'Blaenorol',\n    next: 'Nesaf',\n    results: {\n      none: 'Dim canlyniadau',\n      one: 'Yn dangos 1 canlyniad',\n      oneOf: (item, total) => `Yn dangos ${item} o ${total} o ganlyniadau`,\n      many: (start, end, total) =>\n        `Yn dangos ${start} i ${end} o ${total} o ganlyniadau`\n    }\n  },",
       "confidence": "verbatim",
       "note": "The Welsh results wording keeps \"canlyniadau\" in lower case where the English capitalises \"Results\"."
-    },
-    {
-      "id": "repo-plantsfrontend-p1-069",
-      "statement": "In Welsh the row actions read \"Gweld\", \"Diwygio\", \"Ailddechrau\" and \"Canslo diwygiad\", the refusal banner reads \"Pwysig\" with \"Nid oedd modd diwygio’r hysbysiad hwn.\", the late tag reads \"Hwyr\", the hidden action label reads \"hysbysiad <reference>\", the unused label reads \"Heb ei gyflwyno\" and the empty state reads \"Nid ydych wedi dechrau unrhyw hysbysiadau yn y sesiwn hon.\"",
-      "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.cy.js:52-66",
-      "quote": "notSubmitted: 'Heb ei gyflwyno',\n  actions: {\n    view: 'Gweld',\n    amend: 'Diwygio',\n    resume: 'Ailddechrau',\n    cancelAmend: 'Canslo diwygiad'\n  },\n  amendRefused: {\n    title: 'Pwysig',\n    body: 'Nid oedd modd diwygio’r hysbysiad hwn.'\n  },\n  statusLate: 'Hwyr',\n  actionHidden: (reference) => `hysbysiad ${reference}`,\n  emptyText: 'Nid ydych wedi dechrau unrhyw hysbysiadau yn y sesiwn hon.'",
-      "confidence": "verbatim"
     },
     {
       "id": "repo-plantsfrontend-p1-070",
@@ -620,7 +508,7 @@
       "id": "repo-plantsfrontend-p1-071",
       "statement": "A fit test proves that the start entry opens a new notification at its first question, the commodity type, with the front-door marker in the address.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:55-64",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:56-65",
       "quote": "test('the start entry opens a new notification at its first question', async ({",
       "confidence": "verbatim"
     },
@@ -628,7 +516,7 @@
       "id": "repo-plantsfrontend-p1-072",
       "statement": "A fit test proves the list renders its level-one heading, its intro paragraph, the start button and the Your notifications heading.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:66-81",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:67-82",
       "quote": "test('renders the service heading, the intro body and the start button', async ({",
       "confidence": "verbatim"
     },
@@ -636,7 +524,7 @@
       "id": "repo-plantsfrontend-p1-073",
       "statement": "A fit test proves the guidance sentence does not appear while no guidance address is supplied, and that no link in the page's main content points at a placeholder.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:83-95",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:84-96",
       "quote": "await expect(page.locator('main a[href=\"#\"]')).toHaveCount(0)",
       "confidence": "verbatim"
     },
@@ -644,7 +532,7 @@
       "id": "repo-plantsfrontend-p1-074",
       "statement": "A fit test proves a trader with no notifications sees the empty sentence, the no-results line and the arrival newest-first sort already chosen.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:97-103",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:98-104",
       "quote": "test('renders the empty state and the default sort', async ({ page }) => {",
       "confidence": "verbatim"
     },
@@ -652,24 +540,15 @@
       "id": "repo-plantsfrontend-p1-075",
       "statement": "A fit test proves pressing the start button on the list opens a new notification at the commodity type question with the list marker in the address.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:105-113",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:106-114",
       "quote": "test('starts a notification and lands on its first question', async ({",
       "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p1-076",
-      "statement": "A fit test proves a draft card shows all seven row labels, no Consignee row, the Draft tag, Resume and Delete links, and neither a View link nor an Amend button.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:121-161",
-      "quote": "await expect(page.getByText('Consignee', { exact: true })).toHaveCount(0)",
-      "confidence": "verbatim",
-      "note": "It also asserts the Resume link is named by the card title alone, with no extra hidden suffix."
     },
     {
       "id": "repo-plantsfrontend-p1-077",
       "statement": "A fit test proves a draft shows a date in its Date created row and nothing in its Date submitted row.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:163-175",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:171-183",
       "quote": "test('renders a dated Date created row and an empty Date submitted row on a draft', async ({",
       "confidence": "verbatim"
     },
@@ -677,7 +556,7 @@
       "id": "repo-plantsfrontend-p1-078",
       "statement": "A fit test proves no Copy as new action is offered on the list.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:177-186",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:185-194",
       "quote": "test('offers no Copy as new action', async ({ page }) => {",
       "confidence": "verbatim"
     },
@@ -685,7 +564,7 @@
       "id": "repo-plantsfrontend-p1-079",
       "statement": "A fit test proves the deleted success banner, with its title and body, appears on the list after a delete.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:188-199",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:231-242",
       "quote": "test('renders the deleted banner after a delete redirect', async ({",
       "confidence": "verbatim"
     },
@@ -693,7 +572,7 @@
       "id": "repo-plantsfrontend-p1-080",
       "statement": "A fit test proves searching one notification's reference keeps that card, drops the other, keeps the chosen sort in the address and leaves the term in the search box.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:207-233",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:250-276",
       "quote": "await expect(page).toHaveURL(\n      `${BASE}?sort=createdAt%2Casc&referenceNumber=${firstReference}`\n    )",
       "confidence": "verbatim"
     },
@@ -701,7 +580,7 @@
       "id": "repo-plantsfrontend-p1-081",
       "statement": "A fit test proves the cards are ordered by the chosen sort, both oldest-first and newest-first by date created.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:235-262",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:278-305",
       "quote": "test('orders the cards by the chosen sort', async ({ page }) => {",
       "confidence": "verbatim"
     },
@@ -709,7 +588,7 @@
       "id": "repo-plantsfrontend-p1-082",
       "statement": "A fit test proves a search matching nothing keeps the term in the box, says no notifications were found and shows no cards.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:264-279",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:307-322",
       "quote": "test('a search that matches nothing keeps the term and says so', async ({",
       "confidence": "verbatim",
       "note": "The unmatched reference used is '26-ZZZZZZ'."
@@ -718,7 +597,7 @@
       "id": "repo-plantsfrontend-p1-083",
       "statement": "A fit test proves choosing a sort and pressing Update sort puts it in the address and shows it as chosen when the page comes back.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:281-295",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:324-338",
       "quote": "await expect(page).toHaveURL(`${BASE}?sort=createdAt%2Casc`)",
       "confidence": "verbatim"
     },
@@ -726,24 +605,8 @@
       "id": "repo-plantsfrontend-p1-084",
       "statement": "A fit test proves the list as first rendered has no serious or critical accessibility violations.",
       "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:303-309",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:346-352",
       "quote": "await expectNoSeriousOrCriticalViolations(page, 'Dashboard initial render')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p1-085",
-      "statement": "A fit test proves the list showing the amend-refused banner has no serious or critical accessibility violations.",
-      "kind": "non-functional",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:311-317",
-      "quote": "await expectNoSeriousOrCriticalViolations(page, 'Amend refused banner')",
-      "confidence": "verbatim"
-    },
-    {
-      "id": "repo-plantsfrontend-p1-086",
-      "statement": "A fit test proves the amend-refused banner is a landmark region named by its title and containing its body text.",
-      "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:320-334",
-      "quote": "const banner = page.getByRole('region', { name: copy.amendRefused.title })",
       "confidence": "verbatim"
     },
     {
@@ -753,13 +616,13 @@
       "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js (all 16 tests) against late-tag.test.js",
       "quote": "",
       "confidence": "gap",
-      "note": "Read all 16 fit tests: none seeds a late notification or looks for the red tag. The only proof the tag renders in the browser would be the template line at template.njk:84-86."
+      "note": "Read all 16 fit tests: none seeds a late notification or looks for the red tag. The only proof the tag renders in the browser would be the template line at template.njk:77-79."
     },
     {
       "id": "repo-plantsfrontend-p1-088",
       "statement": "No end-to-end test of the list shows a second page: paging is proven only by unit tests of the helper and the controller.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js (all 16 tests) against controller.test.js:250-289 and notification-helper.test.js:105-156",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js (all 16 tests) against controller.test.js:236-275 and notification-helper.test.js:105-156",
       "quote": "",
       "confidence": "gap",
       "note": "Read all 16 fit tests: none creates more than two notifications, so the Previous and Next links are never rendered in a browser under test."
@@ -768,7 +631,7 @@
       "id": "repo-plantsfrontend-p1-089",
       "statement": "The list page renders no back link and no journey status strip of its own, because it belongs to no one notification.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:77, with controller.test.js:110-120 and src/server/app/shared/kit.js:259-287",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:70, with controller.test.js:90-106 and src/server/app/shared/kit.js:259-287",
       "quote": "expect(view.context).toMatchObject({\n      pageTitle: copy.title,\n      copy,\n      contentColumnClass: SURFACES.display,\n      journeyStrip: null,",
       "confidence": "verbatim",
       "note": "The same test pins that the page offers no link to a notification's task list, because no notification owns the page."
@@ -786,7 +649,7 @@
       "id": "repo-plantsfrontend-p1-091",
       "statement": "When the list comes from the backend, a notification's commodity name, origin country, arrival date and consignor name reach its card as words a trader reads, such as \"Potatoes\", \"France\", \"5 Mar 2026\" and \"Acme Ltd\".",
       "kind": "integration",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:415-435",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:398-418",
       "quote": "it('Should carry the display cells through to the view', async () => {",
       "confidence": "verbatim",
       "note": "The backend row in the test carries commodity: { name: 'Potatoes' }, origin: { countryCode: 'FR' }, transport: { arrivalDate: '2026-03-05' } and consignor: { name: 'Acme Ltd' }; the reshaping into the list row is the persistence client's, outside this part."
@@ -795,7 +658,7 @@
       "id": "repo-plantsfrontend-p1-092",
       "statement": "A search that matches nothing offers no Previous or Next links.",
       "kind": "behaviour",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:234-248, with notification-helper.js:129-131",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:220-234, with notification-helper.js:129-131",
       "quote": "resultsLabel: copy.search.noResults,\n      pagination: null",
       "confidence": "verbatim"
     },
@@ -803,9 +666,131 @@
       "id": "repo-plantsfrontend-p1-093",
       "statement": "The list page gives its view the shared chrome copy as well as its own, so the status tag words come from the shared copy.",
       "kind": "copy",
-      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.test.js:59-81",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.test.js:55-77",
       "quote": "expect(context.copy).toBe(copy)\n    expect(context.pageTitle).toBe(copy.title)\n    expect(context.sharedCopy.journeyStrip.draft).toBe('Draft')",
       "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p1-094",
+      "statement": "Every action a notification card offers is a link in the card's own action list beside its title: the card has no Actions row and no posting button.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:82-98, with view-model/row/actions.js:22-61 and controller.test.js:349-362",
+      "quote": "actions: { items: row.actions }  /  expect(row.actions.every((action) => action.href !== undefined)).toBe(true)\n    expect(row.actions.every((action) => action.postAction === undefined)).toBe(\n      true\n    )",
+      "confidence": "verbatim",
+      "note": "The card's rows are the seven detail rows only; the copy pair no longer holds an Actions label."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-095",
+      "statement": "Amend on a submitted notification is a link to /high-risk-plants/notifications/{journeyId}/amend, the amend confirmation page, not a button that posts.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:40-43, with flow/notification-action-slugs.js:6, amend/page.js:3 and controller.test.js:310-311",
+      "quote": "{\n        text: copy.actions.amend,\n        href: pagePath(journey.journeyId, notificationActionSlugs.amend)\n      },  /  expect(row.actions[1].href).toBe(pagePath(submitted.journeyId, 'amend'))\n    expect(row.actions[1].postAction).toBeUndefined()",
+      "confidence": "verbatim",
+      "note": "The amend confirmation page itself, and what confirming does, is part 12's. The list's own route no longer reopens the notification."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-096",
+      "statement": "A notification in any state other than draft, submitted or being amended offers no actions, so its card shows no action links.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/actions.js:60 and template.njk:92-98",
+      "quote": "return []",
+      "confidence": "verbatim",
+      "note": "Deleted notifications are filtered out before this, so in practice every listed card has actions."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-097",
+      "statement": "No action carries hidden text of its own: each action link is named for screen-reader users by its word followed by the card's reference in brackets, such as \"Resume (26-ABC123)\", which the GOV.UK summary card adds from its title.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.test.js:349-362 and dashboard.fit.spec.js:42-43 and 157-168",
+      "quote": "it('Should give every action on a card a link the card title names, with no suffix of its own', async () => {  /  page.getByRole('link', {\n        name: `${copy.actions.resume} (${reference})`,\n        exact: true\n      })",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p1-098",
+      "statement": "The list feature serves three routes, the list, the start-a-notification post and the start entry, and all three need a signed-in session.",
+      "kind": "constraint",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js:132-150, with src/server/app/shared/kit.js:31 and 40",
+      "quote": "export const routeOptions = { auth: 'session' }",
+      "confidence": "verbatim",
+      "note": "The list route uses kit.pageRouteOptions, which adds the page descriptor to the same session requirement. The list no longer serves an amend post."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-099",
+      "statement": "The list raises one banner of its own, the deleted success banner; it shows no amendment-refused banner and reads no amend flag from its address.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/template.njk:11-19 and controller.js:95, with copy/copy.en.js:1-59",
+      "quote": "deletionSucceeded: request.query?.deleted === '1'",
+      "confidence": "inferred",
+      "note": "Read the whole template, controller and copy pair: the only banner is the deletion one, and the copy pair holds no amendRefused words. The shared layout's own banners (recoverable error, stale action) are part 14's."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-100",
+      "statement": "In Welsh the search panel reads \"Hidlo hysbysiadau\", \"Allweddair neu gyfeirnod\", \"Chwilio\" and \"Ni chanfuwyd unrhyw hysbysiadau\", and the card labels read \"Cyfeirnod\", \"Statws\", \"Nwydd\", \"Tarddiad\", \"Cyrraedd\", \"Traddodwr\", \"Dyddiad creu\" and \"Dyddiad cyflwyno\".",
+      "kind": "copy",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.cy.js:14-29",
+      "quote": "search: {\n    heading: 'Hidlo hysbysiadau',\n    label: 'Allweddair neu gyfeirnod',\n    button: 'Chwilio',\n    noResults: 'Ni chanfuwyd unrhyw hysbysiadau'\n  },\n  table: {\n    reference: 'Cyfeirnod',\n    status: 'Statws',\n    commodity: 'Nwydd',\n    origin: 'Tarddiad',\n    arrival: 'Cyrraedd',\n    consignor: 'Traddodwr',\n    created: 'Dyddiad creu',\n    submitted: 'Dyddiad cyflwyno'\n  },",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p1-101",
+      "statement": "In Welsh the row actions read \"Gweld\", \"Diwygio\", \"Ailddechrau\" and \"Canslo diwygiad\", the late tag reads \"Hwyr\", the unused label reads \"Heb ei gyflwyno\" and the empty state reads \"Nid ydych wedi dechrau unrhyw hysbysiadau yn y sesiwn hon.\"",
+      "kind": "copy",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/copy/copy.cy.js:51-59",
+      "quote": "notSubmitted: 'Heb ei gyflwyno',\n  actions: {\n    view: 'Gweld',\n    amend: 'Diwygio',\n    resume: 'Ailddechrau',\n    cancelAmend: 'Canslo diwygiad'\n  },\n  statusLate: 'Hwyr',\n  emptyText: 'Nid ydych wedi dechrau unrhyw hysbysiadau yn y sesiwn hon.'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p1-102",
+      "statement": "A fit test proves a draft card is headed by its reference and shows all seven row labels, no Consignee row, the Draft tag, Resume and Delete links named by the reference, and neither a View nor an Amend link.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:122-169",
+      "quote": "test('renders a draft card with its rows and its available actions', async ({",
+      "confidence": "verbatim",
+      "note": "It also asserts the Resume and Delete links are named exactly '<word> (<reference>)', with no extra hidden suffix."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-103",
+      "statement": "A fit test proves a submitted notification's card shows the Submitted tag and View, Amend and Delete links.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:196-214",
+      "quote": "test('renders a submitted card with View, Amend and Delete notification, Amend a link', async ({",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-plantsfrontend-p1-104",
+      "statement": "A fit test proves that following Amend on a submitted notification's card and confirming on the amend confirmation page lands on the check-your-answers page with the Amend status in the journey strip.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:216-229, with fit/high-risk-plants-journey.js:671-704",
+      "quote": "test('amending notification from its card reaches the review through the confirmation page', async ({",
+      "confidence": "verbatim",
+      "note": "The harness clicks the link named 'Amend (<reference>)' on the list, checks the amend page heading, then presses its confirm button."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-105",
+      "statement": "No fit test of the list shows a card for a notification being amended, so its Resume, Cancel amendment and Delete actions are proven only by a unit test.",
+      "kind": "behaviour",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js (all 16 tests) against controller.test.js:315-334",
+      "quote": "",
+      "confidence": "gap",
+      "note": "Read all 16 fit tests: the amend test stops on the check-your-answers page and never returns to the list."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-106",
+      "statement": "The list's only accessibility check runs on the page with no notifications, so no card, tag or action link is checked for accessibility in a browser.",
+      "kind": "non-functional",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:341-353",
+      "quote": "",
+      "confidence": "gap",
+      "note": "The one accessibility test signs in and opens the list without starting a notification first."
+    },
+    {
+      "id": "repo-plantsfrontend-p1-107",
+      "statement": "The list's fit spec holds 16 tests: five on the initial render, six on notification cards, four on search and sort, and one on accessibility.",
+      "kind": "constraint",
+      "ref": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/dashboard.fit.spec.js:51-353",
+      "quote": "test.describe('dashboard feature — initial render', () => {  /  test.describe('dashboard feature — notification cards', () => {  /  test.describe('dashboard feature — search and sort', () => {  /  test.describe('dashboard feature — accessibility', () => {",
+      "confidence": "verbatim",
+      "note": "Each test signs in first. The card tests are claimed as repo-plantsfrontend-p1-102, -077, -078, -103, -104 and -079."
     }
   ]
 }

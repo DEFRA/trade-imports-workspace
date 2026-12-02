@@ -2,68 +2,188 @@
   "area": "start-and-origin",
   "rows": [
     {
-      "title": "The germinal products origin page's Back link returns to wherever the notification was started from",
-      "detail": "A trader reaches the germinal products set's 'Origin of the import' page three ways: by choosing Germinal products on the question that asks what they are importing, by creating a notification from the germinal products set's own notifications list, and by opening the origin task from a notification's overview. Back takes them to whichever of those they came from, so leaving the page never drops them into another set's pages or onto a list they never visited. The live animals set already works this way; the germinal set's copy of the page needs its own destinations because its list and its start are its own.",
+      "title": "The origin task is complete only once the region of origin code question is answered, and the journey strip names the notification type",
+      "detail": "Two small changes a trader sees on the first page of a notification and on its overview. The origin task on the overview stays 'To do' until a country is chosen and the region of origin code question is answered, and, when the answer is Yes, a region code is given; the trader can still leave the question blank while filling in, because it is mandatory to submit, not to proceed. The journey strip above every journey page from the origin page onwards names the notification's type beside its reference, so a trader with notifications in both animals sets can see which one they are in.",
       "acceptanceCriteria": [
-        "Choosing Germinal products on the 'What are you importing?' question and continuing, the germinal products 'Origin of the import' page shows a Back link that goes to that question. (trace:prototype-dr2-1 trace-prototype-dr2-1-p1-022; prototype:dr2-1-source prototype-dr2-1-source-p2-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
-        "Starting a notification from the germinal products set's own notifications list, the germinal products 'Origin of the import' page shows a Back link that goes to that list. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-104; prototype:dr2-1-source prototype-dr2-1-source-p2-028)",
-        "Opening the origin task from a germinal products notification's overview, the 'Origin of the import' page shows a Back link that goes to that overview. (prototype:dr2-1-source prototype-dr2-1-source-p2-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014)",
-        "Following the germinal products 'Origin of the import' page's Back link leaves the answers already saved against the notification as they were. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, ruling-sam-2026-10-09-p1-057)"
+        "On a live animals notification with a country of origin chosen and the region of origin code question left unanswered, the overview shows the origin task as 'To do'. (prototype:dr2-1-source prototype-dr2-1-source-p2-069 app/routes.js:510-523; confluence:6497338582 §Live Animal Data Elements, Region of origin code requirement)",
+        "On a live animals notification with a country of origin chosen and Yes answered to 'Does the consignment have a region of origin code?' but no region code given, the overview shows the origin task as 'To do'. (prototype:dr2-1-source prototype-dr2-1-source-p2-069)",
+        "On a live animals notification with a country of origin chosen and Yes answered with a region code given, the overview shows the origin task as 'Complete'. (prototype:dr2-1-source prototype-dr2-1-source-p2-069; trace:animals-fit trace-animals-fit-p5-053)",
+        "On a live animals notification with a country of origin chosen and No answered to the region of origin code question, the overview shows the origin task as 'Complete'. (prototype:dr2-1-source prototype-dr2-1-source-p2-069; trace:animals-fit trace-animals-fit-p5-054)",
+        "Leaving the region of origin code question unanswered and selecting Save and continue on the origin page saves the other answers and goes on to the next page with no error. (confluence:6497338582 §Live Animal Data Elements, Region of origin code requirement, Mandatory to submit)",
+        "On the origin page and every journey page after it in the live animals set, the journey strip shows the blue 'Draft' tag followed by 'Live animals - ' and the notification's reference, such as 'Live animals - GBN-AG-26-123456'. (trace:prototype-dr2-1 trace-prototype-dr2-1-p1-014, trace-prototype-dr2-1-p1-015, trace-prototype-dr2-1-p1-023; trace:e2e trace-e2e-p4-003)",
+        "On the origin page and every journey page after it in the germinal products set, the journey strip shows the blue 'Draft' tag followed by 'Germinal products - ' and the notification's reference, such as 'Germinal products - GBN-AG-26-123456'. (trace:prototype-dr2-1 trace-prototype-dr2-1-p1-024)",
+        "In Welsh, the live animals journey strip shows 'Anifeiliaid byw - ' before the reference, and the germinal products journey strip shows the Welsh name of germinal products before the reference. (repo:frontend repo-frontend-p8-060; repo:insfrontend repo-insfrontend-p3-040)",
+        "The journey strip keeps the GOV.UK Tag for the status and shows the type and reference as body text beside it. (trace:animals-fit trace-animals-fit-p5-007, trace-animals-fit-p6-042)"
       ],
-      "requirements": ["req-1740"],
+      "requirements": ["req-034", "req-2567"],
       "sources": [
-        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p1-022" },
-        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p2-028 (getOriginBackLink)" },
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-014, -p1-057" },
-        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-104 (the germinal set's own list at its root)" },
-        { "source": "ruling:sam-2026-11-25", "ref": "claim 2: a row that only partly concerns templates stays open and no longer waits on a template row" }
+        { "source": "prototype:dr2-1-source", "ref": "prototype-dr2-1-source-p2-069 (app/routes.js:510-523 hasOriginDetails)" },
+        { "source": "confluence:6497338582", "ref": "confluence-6497338582-p1-051 (§Live Animal Data Elements, Region of origin code requirement)" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p5-007, p5-053, p5-054, p5-055, p6-042" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p4-003, p4-053" },
+        { "source": "trace:prototype-dr2-1", "ref": "trace-prototype-dr2-1-p1-014, p1-015, p1-023, p1-024, p1-073" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p8-056 (origin evaluation), repo-frontend-p8-060 (Welsh parity)" },
+        { "source": "repo:insfrontend", "ref": "repo-insfrontend-p3-040 ('Anifeiliaid byw')" }
       ],
       "repos": ["frontend", "tests"],
       "kind": "feat",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": "Re-distil 27 November: keeps inc-280's id, theme germinal-products, dependsOn (inc-141, inc-176) and externalDependsOn (the type-question workarea's inc-150). Unblocked: req-1740 no longer carries a blocker in requirements.json. Its statement names no template destination ('Templates are dropped for now, so no template review is a destination'), and ruling:sam-2026-11-25 claim 2 keeps open a row that only partly concerns templates, so the row moves from blocked to todo. The overview destination is the germinal set's own overview, which inc-099 builds; the combiner should add inc-099 to dependsOn if it is not already ordered before this row. The question destination needs the INS type question's Germinal products option, which inc-264 restores. One slice: the germinal set's own origin feature folder, which inc-176 copies; not split off, because only the germinal-products theme touches that folder.",
+      "notes": "Combines two slices from this area: the origin task's completeness rule (req-034) and the type name in the journey strip (req-2567). Both are proved by starting a live animals notification and walking the origin page and the overview, so one plan and one walk serve both; 9 criteria. req-034's code is the live animals origin obligation and evaluation, which the closed origin-page theme touched; req-2567's is the journey strip, built in the animals frontend's shared kit and layout, which the closed journey-foundation theme touched; so per the themes rule both go in prototype-catch-up. The germinal products half of req-2567 needs the germinal products set on main: this row waits on the germinal products branch's inc-176 (the set's start, service chrome and origin page) through externalDependsOn. Where the germinal set already supplies its own short name to the shared strip, the germinal half needs no change in the germinal folder; if it does need one, that is the germinal set's config only, listed in shared. The strip keeps the service's own component rather than the prototype's custom block (trace-animals-fit-p5-007 against trace-prototype-dr2-1-p1-073). The short germinal name is 'Germinal products', not the type question's longer label. The Welsh germinal name follows whatever Welsh the germinal set's own copy holds; all Welsh is a machine draft awaiting Welsh Language Standards sign-off (repo-frontend-p8-061). The region question stays unrefused when blank on the page itself (req-2124's statement and confluence-6497338582-p1-051): only the task status changes.",
       "touches": [
+        "frontend:src/server/app/sets/live-animals/obligations/sections/origin.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/origin/evaluation.js",
+        "frontend:src/server/app/shared/kit.js",
+        "frontend:src/server/app/shared/layout.njk",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/journey-strip.test.js",
+        "tests:tests/animals/e2e/pages/origin.spec.ts",
+        "tests:page-objects/animals/origin-of-import-page.ts"
+      ],
+      "shared": [
+        "frontend:src/server/app/shared/copy.en.js",
+        "frontend:src/server/app/shared/copy.cy.js",
+        "frontend:src/server/app/sets/germinal-products/set.js",
+        "tests:page-objects/shared/base-page.ts"
+      ],
+      "externalDependsOn": [
+        { "workarea": "shared/design-release-2-1/themes/germinal-products", "id": "inc-176" }
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "The origin page ends with Save and continue, Save and return to overview and Cancel and return to overview, and both save buttons make the same checks",
+      "detail": "The origin page is one of the pages the overview links to, so it ends with the three return controls every such page has. Save and return to overview makes exactly the checks Save and continue makes, so a trader cannot leave the page with an answer that is not valid, and Cancel and return to overview leaves without saving. This holds in the live animals and germinal products sets; the high-risk plants origin page already behaves this way and keeps doing so. The page's stored full-page image is refreshed to the page as built.",
+      "acceptanceCriteria": [
+        "The live animals 'Origin of the import' page ends with a 'Save and continue' button, a secondary 'Save and return to overview' button and a 'Cancel and return to overview' link. (document:dr1-parity-notes document-dr1-parity-notes-p1-013, p1-055, p1-056; ruling:sam-2026-11-10b ruling-sam-2026-11-10b-p1-006, p1-034; trace:e2e trace-e2e-p4-046)",
+        "The germinal products 'Origin of the import' page ends with the same three controls. (ruling:sam-2026-11-10b ruling-sam-2026-11-10b-p1-035, p1-036)",
+        "In Welsh, the three controls read 'Cadw a pharhau', 'Cadw a dychwelyd i'r trosolwg' and 'Canslo a dychwelyd i'r trosolwg'. (repo:frontend repo-frontend-p8-060)",
+        "Selecting 'Cancel and return to overview' on the origin page of a notification with no answers shows that notification's overview, and the notification still has no answers. (ruling:sam-2026-11-10b ruling-sam-2026-11-10b-p1-007; trace:animals-fit trace-animals-fit-p5-035)",
+        "Choosing a listed country, answering No to the region of origin code question and selecting 'Save and return to overview' saves the answers and shows the overview, whose origin task reads 'Complete'. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-011; trace:animals-fit trace-animals-fit-p5-033)",
+        "Selecting 'Save and return to overview' with no country chosen keeps the trader on the origin page with the error 'Select a country of origin' and saves nothing. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-001, p1-002, p1-003)",
+        "Selecting 'Save and return to overview' with text in the country box that is not a listed country keeps the trader on the origin page with the error 'Select a country from the list' and the typed text still shown. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-006, p1-007)",
+        "Selecting 'Save and return to overview' with Yes answered and no region code keeps the trader on the origin page with the error 'Enter the region of origin code'. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-008)",
+        "Selecting 'Save and return to overview' with a region code of 6 characters keeps the trader on the origin page with the error 'Region of origin code must be 5 characters or less' and the code still shown. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-009)",
+        "Selecting 'Save and return to overview' with an internal reference of 59 characters keeps the trader on the origin page with the error 'Internal reference must be 58 characters or less' and the reference still shown. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-010)",
+        "Selecting 'Save and return to overview' with a listed country chosen and the region of origin code question left unanswered saves the answers and shows the overview. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-012, p1-013; confluence:6497338582 §Live Animal Data Elements, Region of origin code requirement)",
+        "Selecting 'Save and return to overview' on the germinal products origin page makes the same checks, with the same errors, as on the live animals origin page. (ruling:sam-2026-10-26 ruling-sam-2026-10-26-p1-024)",
+        "On the high-risk plants 'Origin of the import' page, selecting 'Save and return to overview' with no country chosen keeps the trader on the page with the error 'Select the country where the consignment originates from' and saves nothing, and with a listed country chosen saves it and shows the overview. (repo:plantsfrontend repo-plantsfrontend-p5-017, p5-128; ruling:sam-2026-11-27 ruling-sam-2026-11-27-p1-011, p1-012, p1-013)",
+        "The origin page's full-page visual check passes against a stored image of the page as built, with the three controls and the current copy. (trace:e2e trace-e2e-p4-060, trace-e2e-p4-061, trace-e2e-p4-133)"
+      ],
+      "requirements": ["req-051", "req-2124", "req-058"],
+      "sources": [
+        { "source": "document:dr1-parity-notes", "ref": "document-dr1-parity-notes-p1-013, p1-055, p1-056" },
+        { "source": "ruling:sam-2026-11-10b", "ref": "ruling-sam-2026-11-10b-p1-006, p1-007, p1-034, p1-035, p1-036" },
+        { "source": "ruling:sam-2026-10-26", "ref": "ruling-sam-2026-10-26-p1-001 to p1-013, p1-024" },
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-014" },
+        { "source": "ruling:sam-2026-11-27", "ref": "ruling-sam-2026-11-27-p1-011, p1-012, p1-013" },
+        { "source": "confluence:6497338582", "ref": "confluence-6497338582-p1-051" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p8-043 (origin template.njk:77), repo-frontend-p8-060" },
+        { "source": "repo:plantsfrontend", "ref": "repo-plantsfrontend-p5-017, p5-128, p5-129" },
+        { "source": "repo:tests", "ref": "repo-tests-p1-029 (origin.spec.ts:23-24)" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p5-032 to p5-036, p5-080" },
+        { "source": "trace:e2e", "ref": "trace-e2e-p4-046, p4-047, p4-060, p4-061, p4-133" }
+      ],
+      "repos": ["frontend", "plantsfrontend", "tests"],
+      "kind": "feat",
+      "status": "blocked",
+      "gate": null,
+      "openQuestions": [
+        "Blocked until the EUDPA-774 save and continue work merges to the animals frontend's main: the 10 November ruling makes that merge the condition for the origin page's return links. Whoever merges EUDPA-774 unblocks this row; the plants half needs nothing and already behaves as stated."
+      ],
+      "notes": "Combines three slices: the three return controls (req-051), Save and return's checks (req-2124) and the origin page's visual baseline (req-058). The button and its checks arrive together (req-2124's deltaNote), and the new controls are the change that alters the page's stored image, so one plan, one walk and one baseline refresh serve all three; 14 criteria. Blocked because req-051 and req-2124 carry the EUDPA-774 blocker; req-058 rides with them because no todo row in this area changes the origin page's pixels (the journey strip is masked in the visual check, trace-e2e-p4-060). The live animals origin page is the closed origin-page theme's code, so per the themes rule this row is prototype-catch-up. The germinal products half needs the germinal products set on main: externalDependsOn the germinal branch's inc-176 (its origin page) and inc-280 (its origin Back link), and the germinal origin folder is listed in shared, since that branch owns it until it merges. The checks are the page's own hard stops (ruling:sam-2026-11-27 default): a blank region of origin code question is not refused. Plants: the button and its checks already exist (repo-plantsfrontend-p5-017, p5-128, p5-129), so the planned loosening there is withdrawn (c-321) and the plants criterion proves what stays. The Welsh button text is the animals frontend's shared copy, already held for the other overview pages. Error texts are today's origin copy.",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/origin",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/origin",
+        "tests:tests/animals/e2e/pages/origin.spec.ts",
+        "tests:tests/animals/e2e/visual/origin-of-import.visual.spec.ts-snapshots",
+        "tests:page-objects/animals/origin-of-import-page.ts",
+        "tests:page-objects/plants/origin-page.ts",
+        "tests:tests/plants/e2e/features/origin.spec.ts"
+      ],
+      "shared": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/origin",
         "tests:tests/animals/e2e/germinal-products"
       ],
-      "shared": [],
-      "existingRow": "inc-280"
+      "externalDependsOn": [
+        { "workarea": "shared/design-release-2-1/themes/germinal-products", "id": "inc-176" },
+        { "workarea": "shared/design-release-2-1/themes/germinal-products", "id": "inc-280" }
+      ],
+      "existingRow": null
     },
     {
-      "title": "The INS type question takes a germinal products notification back to its own journey",
-      "detail": "Once the INS 'What are you importing?' question offers Germinal products again and hands it to the germinal products set's start, a trader who follows Back from a germinal products notification's origin page to that question must return to the same notification, as a live animals notification already does. Opened for a germinal products notification, the question shows Germinal products selected; continuing with it goes back to that notification's origin page in the germinal products set without creating another draft; choosing a different type starts a new notification of that type, and the germinal one is left as it was.",
+      "title": "The stub's country and port tests, the frontends' captured country lists and the test suite's country names follow the regenerated stub data",
+      "detail": "The stub now serves the full real country and port records. Its own tests should check those records and prove the countries blocks filter, the animals and plants frontends' captured country lists should match what the reference data service serves over them, and the end-to-end suite should take its country names and counts from the captured list rather than a hand-kept one, so a test never asserts a name or count the services do not serve.",
       "acceptanceCriteria": [
-        "The INS type question lists Live animals; Germinal products (semen, ova, embryos); Plants for planting; Potatoes (seed and ware); Wood products, in that order, in English and Welsh. (review:type-question-theme Sam's ruling of 6 November 2026; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-048)",
-        "Choosing Germinal products on a new start and continuing lands on the germinal products set's start in the animals frontend, in the local Docker stack and the CI Docker stack, with the INS frontend taking the animals frontend's address from its own configuration. (review:type-question-theme Sam's ruling of 6 November 2026; repo:insfrontend repo-insfrontend-p3-035; ruling:sam-2026-11-27 claim 5)",
-        "Following Back from a germinal products notification's 'Origin of the import' page opens the type question with Germinal products selected and every other option unselected. (repo:insfrontend repo-insfrontend-p3-026, repo-insfrontend-p3-028; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-048)",
-        "Continuing with Germinal products from that question returns to the same notification's 'Origin of the import' page in the germinal products set, showing its reference and the answers already given, and the trader's germinal products notifications list holds the same number of drafts as before. (repo:insfrontend repo-insfrontend-p3-031; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-054)",
-        "Choosing a different type from that question and continuing starts a new notification of that type with a new reference, and the germinal products notification is still listed with its reference, its Draft status and its answers. (repo:insfrontend repo-insfrontend-p3-034, repo-insfrontend-p3-036; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-056)",
-        "Choosing Germinal products from a live animals notification's Back link leaves that live animals notification with its reference, its Draft status and its answers. (review:type-question-theme Sam's ruling of 6 November 2026; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-056)"
+        "The stub's countries endpoint, asked for the GBNAG_SPS_EX block, returns 32 records, and asked with no block returns all 250 countries in MDM's order, and the stub's own test run proves both. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-155, p1-156)",
+        "The stub's own test run checks the regenerated countries and ports fixtures' records, and passes. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-150, p1-151, p1-152, p1-156)",
+        "In the animals frontend's stub mode, the country of origin list offers the same places, in the same order, as the reference data service serves over the stub in the local Docker stack. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-157; repo:frontend repo-frontend-p8-006; trace:animals-fit trace-animals-fit-p5-016)",
+        "The animals frontend's captured countries list is recorded as captured from a built reference data endpoint. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-158)",
+        "In the plants frontend's stub mode, the country of origin list offers the same places, in the same order, as the reference data service serves over the stub in the local Docker stack, and the plants frontend's own tests pass against that list. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p3-030; repo:plantsfrontend repo-plantsfrontend-p5-013)",
+        "The end-to-end suite's country names come from the recaptured countries list, and every end-to-end spec that counts the unfiltered country list expects 249 places and passes in the local Docker stack. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-160, p1-161, p1-162)"
       ],
-      "requirements": ["req-2564"],
+      "requirements": ["req-1747", "req-1750", "req-1752"],
       "sources": [
-        { "source": "repo:insfrontend", "ref": "repo-insfrontend-p3-026, -p3-028, -p3-029, -p3-031, -p3-034, -p3-035, -p3-036 (src/server/app/features/notification-type)" },
-        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-048, -p1-054, -p1-056" },
-        { "source": "ruling:sam-2026-11-27", "ref": "claim 5: the INS-to-journey hand-over is proved in the local and CI Docker stacks, from each service's own configuration, with no new check for CDP" },
-        { "source": "review:type-question-theme", "ref": "Sam's ruling of 6 November 2026: germinal products must not have a dead link; the type question offers it once the germinal products start page exists" }
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-150 to p1-162 (stub tidy-up follow-through)" },
+        { "source": "ruling:sam-2026-10-09-pm", "ref": "ruling-sam-2026-10-09-pm-p3-030" },
+        { "source": "repo:frontend", "ref": "repo-frontend-p8-006" },
+        { "source": "repo:plantsfrontend", "ref": "repo-plantsfrontend-p5-013" },
+        { "source": "trace:animals-fit", "ref": "trace-animals-fit-p5-016" }
       ],
-      "repos": ["insfrontend", "tests"],
-      "kind": "feat",
+      "repos": ["stub", "frontend", "plantsfrontend", "tests"],
+      "kind": "chore",
       "status": "todo",
       "gate": null,
       "openQuestions": [],
-      "notes": "Re-distil 27 November: keeps inc-264's id, theme germinal-products, dependsOn inc-176 and externalDependsOn on the type-question workarea's inc-263. The hand-over criterion is rewritten per environment to ruling:sam-2026-11-27 claim 5's default (local and CI Docker stacks, each service's address from its own configuration, no new check for CDP); it named CDP before. Not listed as split off to type-question-and-templates, although its code is insfrontend:src/server/app/features/notification-type, which that pointer's touches name: that branch removed the Germinal products option (inc-263) because the germinal start did not exist, Sam's 6 November ruling hands the option back to the germinal-products theme, and the return to a germinal origin page cannot be observed on a branch with no germinal products set. This keeps the earlier combiner's call on inc-264; the combiner may instead add req-2564 to that pointer's pickUp if it rules the touches rule wins. Logging of the hand-over and of a type that cannot be taken back is already built (req-2565, req-2566 exist).",
+      "notes": "Combines three slices of the 9 October stub tidy-up's follow-through: the stub's tests (req-1747), the animals and plants frontends' recaptured country fixtures (req-1750) and the end-to-end suite's country names and counts (req-1752). They share one set-up: the regenerated stub fixtures served through reference data in the local Docker stack, which each step reads or recaptures. The regeneration itself is built (req-1744, req-1745, req-1746 adopted as exists). Their code sits in the closed reference-lists theme's touches (stub, each frontend's _capture, tests country-codes), so per the themes rule this row is prototype-catch-up. Three service repos plus tests, at the limit for one plan; the INS frontend's stub countries (req-1751) stand alone in the next row for that reason. The stub already holds a CountriesControllerTest: the builder checks whether it already proves the blocks filter and adds only what is missing. The '249 places' count is the ruling's local figure for the unfiltered list (ruling-sam-2026-10-09-p1-162); the stub serves 250 countries (p1-152, p1-155). The second animals criterion states the end state of removing the stale 'endpoint not built' tag.",
       "touches": [
-        "insfrontend:src/server/app/features/notification-type",
-        "tests:tests/ins/e2e/features/notification-type",
-        "tests:domain/ins/constants/notification-types.ts"
+        "stub:src/test/java/uk/gov/defra/trade/imports/utils",
+        "stub:src/test/java/uk/gov/defra/trade/imports/stubs/mdm",
+        "frontend:src/server/app/services/_capture",
+        "plantsfrontend:src/server/app/services/_capture",
+        "plantsfrontend:src/server/app/sets/high-risk-plants/journeys/linear/features/origin",
+        "tests:domain/animals/constants/country-codes.ts",
+        "tests:domain/shared/fixtures/reference-data.ts"
       ],
-      "shared": [],
-      "existingRow": "inc-264"
+      "shared": [
+        "tests:tests/animals/e2e/features/country-of-origin-type-ahead.spec.ts",
+        "tests:tests/plants/e2e/features/origin.spec.ts"
+      ],
+      "existingRow": null
+    },
+    {
+      "title": "In stub mode the INS address book's Country select offers the captured reference data countries",
+      "detail": "The INS front door's Country select is reference data's unfiltered countries list. In stub mode it offers four hand-typed countries today; it should offer a list captured from the reference data service instead, so stub mode, the local stack and the end-to-end suite see the same countries.",
+      "acceptanceCriteria": [
+        "In the INS front door's stub mode, the Country select on the address book's add address form offers the same countries, in the same order, as the reference data service's unfiltered countries list serves over the stub in the local Docker stack. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-143, p1-159, p1-164)",
+        "In the INS front door's stub mode, the Country select on the address book's edit address form offers the same list. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-143, p1-144)",
+        "In the local Docker stack, the INS address book's Country select offers the reference data service's unfiltered countries list. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-143, p1-147)"
+      ],
+      "requirements": ["req-1751"],
+      "sources": [
+        { "source": "ruling:sam-2026-10-09", "ref": "ruling-sam-2026-10-09-p1-143, p1-144, p1-147, p1-148, p1-159, p1-164" }
+      ],
+      "repos": ["insfrontend", "tests"],
+      "kind": "chore",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "notes": "Stands alone from the stub tidy-up row: a different service repo (the INS front door) with its own capture, and joining it would take that row past 3 service repos. Code: the INS countries service's stub, in the closed reference-lists theme's touches, so per the themes rule this row is prototype-catch-up. c-177 settles the INS list as reference data's unfiltered list and overrules the prototype's and today's hand-typed list (its overruled claims are not used here). The tests repo is listed so the INS address book specs that pick a country keep passing against the captured names; no new spec is needed if they do. Depends on nothing in this area: the regenerated stub data is already built.",
+      "touches": [
+        "insfrontend:src/server/app/services/countries"
+      ],
+      "shared": [
+        "tests:tests/ins/e2e/features/address-book"
+      ],
+      "existingRow": null
     }
   ],
   "unobservable": [],
-  "splitOff": []
+  "splitOff": [
+    {
+      "requirement": "req-057",
+      "theme": "germinal-products",
+      "why": "Its unmet part is the Welsh for the germinal products set's type and origin pages and for the type question's Germinal products option, both in that theme's touches (frontend:src/server/app/sets/germinal-products, insfrontend:src/server/app/features/notification-type); the animals, plants and INS bundles already hold Welsh for every English key today (repo-frontend-p8-060, repo-plantsfrontend-p5-067, repo-insfrontend-p3-040), and each row here carries the Welsh for its own new strings."
+    }
+  ]
 }

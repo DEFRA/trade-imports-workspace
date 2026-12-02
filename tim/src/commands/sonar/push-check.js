@@ -20,7 +20,10 @@ run. With --hook, a usage error exits 0.
 
 Without --pull-request it asks SonarCloud for the branch's pull request. SonarCloud
 only knows a pull request once CI has analysed it, so the first push of a new pull
-request is checked on its branch.
+request is checked on its branch. That ask is also how it learns whether SonarCloud
+knows the project at all: it skips when SonarCloud has none, since a scanner run
+cannot create one. Every CDP repo ships sonar-project.properties, so a new service
+reaches this check before anyone has created its SonarCloud project.
 
 It needs SONAR_TOKEN and skips without it. With --hook it also looks for the token
 in an interactive zsh, reads the Bash call from stdin, checks only a git push, and

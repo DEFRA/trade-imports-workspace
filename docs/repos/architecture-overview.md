@@ -23,7 +23,9 @@ across journeys. Today that is the notifications dashboard (a read model over
 notification events) and the address-book UI. It does not create notifications
 itself.
 
-`trade-imports-animals-admin` is the internal admin UI for the animals service.
+`trade-imports-ins-administration` is the internal administration UI for every
+journey. `trade-imports-animals-admin` is the animals-only one it replaces, and
+goes on running until the replacement is live in CDP test.
 
 ## Service map
 
@@ -33,10 +35,10 @@ flowchart LR
   user --> PF[plants-frontend]
   user --> IF[ins-frontend]
   user --> RP[routing-proxy]
-  staff([Internal user]) --> AA[animals-admin]
+  staff([Internal user]) --> IA[ins-administration]
 
   AF --> AB[animals-backend]
-  AA --> AB
+  IA --> AB
   PF --> PB[plants-backend]
   IF --> IB[ins-backend]
 
@@ -56,10 +58,10 @@ flowchart LR
   SQS1 --> GW[dynamics-gateway]
   SQS2 --> IB
   GW --> ASB{{Azure Service Bus}}
-  AA -->|DLQ operations| GW
+  IA -->|DLQ operations| GW
 
   RD --> MDM[MDM via stub locally]
-  AF & AA & IF & PF & RP -.->|OIDC| DID[Defra ID or defra-id-stub]
+  AF & IA & IF & PF & RP -.->|OIDC| DID[Defra ID or defra-id-stub]
 ```
 
 ## Responsibilities at a glance
@@ -68,7 +70,8 @@ flowchart LR
 |---|---|---|
 | animals-frontend | Live-animals UI, journey flow, validation, session | Persistence, reference data, addresses |
 | animals-backend | Animals notification aggregate and lifecycle, audit trail, the outbox and its publishing | UI, reference data, address records |
-| animals-admin | Internal views over notifications, DLQ operator UI | Business rules (delegates to backend and gateway) |
+| ins-administration | Internal views over every journey's notifications, DLQ operator UI | Business rules (delegates to each backend and the gateway) |
+| animals-admin | The animals-only internal views that ins-administration replaces | Business rules (delegates to backend and gateway) |
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |

@@ -56,7 +56,7 @@
       "c-509"
     ]
   },
-  "total": 1549,
+  "total": 1551,
   "sources": [
     {
       "id": "ruling:sam-2026-11-27",
@@ -14374,22 +14374,42 @@
           "origin": "extract"
         },
         {
-          "id": "repo-stub-p1-031-m1",
-          "statement": "A bearer whose audience list holds several values is accepted when any one of them is the expected audience, because the check asks only whether the list contains it.",
+          "id": "repo-stub-p1-055",
+          "statement": "The bearer check looks only at the signature, audience and expiry: a token with any issuer or subject, or none, is accepted once those three pass.",
           "kind": "rule",
-          "ref": "src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java:120",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java:92-128",
           "quote": "if (claims.getAudience() == null || !claims.getAudience().contains(expectedAudience)) {",
           "confidence": "inferred",
+          "note": "validateBearer reads no claim other than audience and expiration time; the tests build tokens with only audience, issue time and expiry.",
+          "origin": "extract"
+        },
+        {
+          "id": "repo-stub-p1-005-m1",
+          "statement": "An empty postcode parameter (postcode= with no value) is not treated as missing: the term is the empty string, so the search answers 200 with no results rather than the 400, and any find given beside it is ignored.",
+          "kind": "behaviour",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java:55-56, 75",
+          "quote": "String term = postcode != null ? postcode : find;\n        if (term == null) {",
+          "confidence": "inferred",
+          "note": "Spring binds an empty String request parameter as \"\", not null, and the controller checks only for null, so an empty value reaches the default branch. No test covers it.",
           "origin": "missed"
         },
         {
-          "id": "repo-stub-p1-032-m1",
-          "statement": "The simulator checks only the bearer's signature, audience and expiry: it does not check the issuer, subject, issue time or not-before time, so a token signed by the stub's Entra key with the right audience and a future expiry is accepted whatever else it carries.",
+          "id": "repo-stub-p1-029-m1",
+          "statement": "A bearer whose signature check throws, or whose claims cannot be read, also answers 401 with the same body.",
           "kind": "rule",
+          "ref": "src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java:109-118",
+          "quote": "} catch (JOSEException ex) {\n            return unauthorized();\n        }\n\n        JWTClaimsSet claims;\n        try {\n            claims = jwt.getJWTClaimsSet();\n        } catch (ParseException ex) {\n            return unauthorized();",
+          "confidence": "verbatim",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-stub-p1-031-m1",
+          "statement": "Only the audience rejection is logged: a missing or malformed Authorization header, an unparseable token, a bad signature or an expired token answers 401 with no log line.",
+          "kind": "non-functional",
           "ref": "src/main/java/uk/gov/defra/trade/imports/stubs/federated/AddressLookupSimulatorController.java:92-128",
-          "quote": "if (claims.getExpirationTime() == null || claims.getExpirationTime().before(new Date())) {\n            return unauthorized();\n        }\n        return null;",
+          "quote": "log.warn(\"Address lookup simulator rejected a bearer with audience {}\", claims.getAudience());",
           "confidence": "inferred",
-          "note": "validateBearer reads no claim other than audience and expiration time before returning null (accept).",
+          "note": "validateBearer holds one log call, on the audience branch; every other unauthorized() return logs nothing.",
           "origin": "missed"
         }
       ]
@@ -14436,7 +14456,7 @@
           "ref": "src/server/app/features/address-lookup-spike/template.njk; src/server/app/routes.js",
           "quote": "",
           "confidence": "gap",
-          "note": "Looked in the template (no <a> or link component) and in routes.js, which only registers the routes. Other parts' files were not searched for a link to this path.",
+          "note": "Looked in the template (no <a> or link component) and in routes.js, which only registers the routes. A search of src for 'address-lookup-spike' finds it only in routes.js, the spike's own files, unit tests and the repo's docs: no template links to it.",
           "origin": "extract"
         },
         {
@@ -15151,31 +15171,33 @@
           "origin": "extract"
         },
         {
-          "id": "repo-insfrontend-p8-011-m1",
-          "statement": "The spike page's empty-term error shows only on the input: no 'There is a problem' error summary is built, the page title gets no error prefix, the response keeps the default status (no 400), and the input comes back empty.",
-          "kind": "behaviour",
-          "ref": "src/server/app/features/address-lookup-spike/controller.js:23-30,120-122; template.njk:88-95",
-          "quote": "return buildView(h, { termError: copy.errors.termRequired })",
-          "confidence": "inferred",
-          "note": "Inferred from buildView passing no errorSummary (kit.errorSummary is never called), no .code(400) on the response, and no term in the error view. Differs from the address-book forms' error pattern.",
-          "origin": "missed"
-        },
-        {
-          "id": "repo-insfrontend-p8-005-m1",
-          "statement": "The spike page uses the full-width display column rather than the two-thirds form column.",
-          "kind": "behaviour",
-          "ref": "src/server/app/features/address-lookup-spike/controller.js:26; src/server/app/shared/kit.js SURFACES",
-          "quote": "contentColumnClass: kit.surfaceClass('display'),",
-          "confidence": "verbatim",
-          "origin": "missed"
-        },
-        {
           "id": "repo-insfrontend-p8-034-m1",
-          "statement": "After 'Use this address' the page re-renders with the original search term back in the input and the mapped fields below it; the earlier results list, outcome tag and timings are not shown again, because the chosen branch passes no search to the view.",
+          "statement": "After 'Use this address', the page shows the mapped fields with the search term kept in the input, but the search results are not shown again: the user must search again to choose a different result.",
           "kind": "behaviour",
-          "ref": "src/server/app/features/address-lookup-spike/controller.js:104-110; template.njk:93,113-115",
-          "quote": "return buildView(h, {\n        term,\n        chosenAddress: address,\n        addressFields: fields,\n        mappingGaps: gaps,\n        chosenJson: JSON.stringify(address, null, CHOSEN_JSON_INDENT)\n      })",
+          "ref": "src/server/app/features/address-lookup-spike/controller.js:104-110; template.njk:113-115",
+          "quote": "return buildView(h, {\n        term,\n        chosenAddress: address,\n        addressFields: fields,\n        mappingGaps: gaps,",
+          "confidence": "inferred",
+          "note": "Inferred: the chosen branch passes no `search`, and the results block renders only `{% if search %}`.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-insfrontend-p8-049-m1",
+          "statement": "When composing address lines, any part that is missing, empty or only whitespace is dropped, so no stray separators appear.",
+          "kind": "rule",
+          "ref": "src/server/app/features/address-lookup-spike/map-to-address-fields.js:8-10",
+          "quote": "return parts.filter((part) => part?.trim()).join(separator)",
           "confidence": "verbatim",
+          "note": "mechanism: joins a lookup result's name, number, street and locality parts.",
+          "origin": "missed"
+        },
+        {
+          "id": "repo-insfrontend-p8-054-m1",
+          "statement": "The 'What the lookup could not fill:' inset shows for every mapped result, because the county and country gaps are always added.",
+          "kind": "behaviour",
+          "ref": "src/server/app/features/address-lookup-spike/map-to-address-fields.js:57; template.njk:131",
+          "quote": "gaps.push(UNMAPPABLE_FIELD_GAPS.county, UNMAPPABLE_FIELD_GAPS.countryCode)",
+          "confidence": "inferred",
+          "note": "Inferred: mappingGaps.length is always at least 2, so the template condition is always true.",
           "origin": "missed"
         }
       ]

@@ -6,6 +6,8 @@ import {
   writeFileSync
 } from 'node:fs'
 import { join } from 'node:path'
+import { createNpmRegistryClient } from '../clients/npm-registry-client.js'
+import { loadDependencySets } from '../deps/dependency-sets.js'
 import { TimError } from '../errors.js'
 import { run } from '../exec/exec.js'
 import {
@@ -17,16 +19,20 @@ import {
   baselineExitCodeOf,
   checkFixes,
   classifyAudit,
+  instantAfterDays,
   isGhsaId,
   jqText,
+  lastInstallableFixOf,
   summariseAudit,
   thresholdOf,
   utcDayAfterDays,
   utcDayAfterMonths,
   utcDayOf,
+  utcDayRoundedUpOf,
   utcStampOf,
   withAllowlistEntry,
   withAllowlistRecord,
+  withoutAllowlistEntries,
   withoutAllowlistRecords
 } from './audit-rules.js'
 import { isFolder, runFolder } from './state.js'
@@ -34,9 +40,11 @@ import { isFolder, runFolder } from './state.js'
 const BASELINE_USAGE =
   'Usage: tim npm audit baseline --run-id TICKET --repo REPO [--label LABEL] [--repo-path PATH]'
 const ALLOW_USAGE =
-  'Usage: tim npm audit allow --run-id TICKET --repo REPO --ghsa GHSA-xxxx-xxxx-xxxx --reason "..." --owner "Name" --expiry-days N [--blocked-by "parent pins the vulnerable range"] [--stage N] [--repo-path PATH]'
+  'Usage: tim npm audit allow --run-id TICKET --repo REPO --ghsa GHSA-xxxx-xxxx-xxxx --reason "..." --owner "Name" (--expiry-days N [--blocked-by "parent pins the vulnerable range"] | --until-installable) [--stage N] [--repo-path PATH]'
 const FORGET_USAGE =
   'Usage: tim npm audit forget --run-id TICKET --repo REPO --ghsa GHSA [--ghsa GHSA ...]'
+const REMOVE_USAGE =
+  'Usage: tim npm audit remove --run-id TICKET --repo REPO --ghsa GHSA [--ghsa GHSA ...] [--repo-path PATH]'
 
 /**
  * @param {string} workspaceRoot
@@ -258,12 +266,23 @@ const ALLOW_REQUIRED = [
   ['repo', 'repo'],
   ['ghsa', 'ghsa'],
   ['reason', 'reason'],
-  ['owner', 'owner'],
-  ['expiry-days', 'expiryDays']
+  ['owner', 'owner']
 ]
 
+const checkUntilInstallableOptions = ({ expiryDays, blockedBy }) => {
+  if (expiryDays || blockedBy) {
+    throw new TimError(
+      'USAGE',
+      `--until-installable sets the expiry and what blocks the fix itself. Leave out --expiry-days and --blocked-by.\n${ALLOW_USAGE}`
+    )
+  }
+}
+
 const checkAllowOptions = (request) => {
-  const missing = ALLOW_REQUIRED.find(([, key]) => !request[key])
+  const required = request.untilInstallable
+    ? ALLOW_REQUIRED
+    : [...ALLOW_REQUIRED, ['expiry-days', 'expiryDays']]
+  const missing = required.find(([, key]) => !request[key])
   if (missing) {
     throw new TimError('USAGE', `Missing --${missing[0]}\n${ALLOW_USAGE}`)
   }
@@ -274,7 +293,9 @@ const checkAllowOptions = (request) => {
       `--ghsa must look like GHSA-xxxx-xxxx-xxxx (lower case): ${ghsa}`
     )
   }
-  if (!/^[1-9][0-9]*$/.test(expiryDays)) {
+  if (request.untilInstallable) {
+    checkUntilInstallableOptions(request)
+  } else if (!/^[1-9][0-9]*$/.test(expiryDays)) {
     throw new TimError(
       'USAGE',
       '--expiry-days must be a whole number of days, 1 or more'
@@ -291,19 +312,18 @@ const checkAllowOptions = (request) => {
   }
 }
 
-const checkExpiryWithinThreeMonths = (now, expiryDays) => {
-  const expiry = utcDayAfterDays(now, Number(expiryDays))
+const checkExpiryWithinThreeMonths = (now, expiry, nextStep) => {
   const limit = utcDayAfterMonths(now, 3)
   if (expiry > limit) {
     throw new TimError(
       'REFUSED',
-      `Refusing: expiry ${expiry} is more than 3 months away (latest allowed ${limit}). Use a smaller --expiry-days.`
+      `Refusing: expiry ${expiry} is more than 3 months away (latest allowed ${limit}). ${nextStep}`
     )
   }
   return expiry
 }
 
-const reportedAdvisory = async ({ checkout, repo, ghsa, runCommand }) => {
+const npmAuditAdvisories = async ({ checkout, runCommand }) => {
   const audit = await runCommand('npm', ['audit', '--json'], { cwd: checkout })
   const report = parsedReportOf(audit.stdout)
   if (!report) {
@@ -312,7 +332,12 @@ const reportedAdvisory = async ({ checkout, repo, ghsa, runCommand }) => {
       `npm audit did not produce a report in ${checkout}. Is the registry reachable?`
     )
   }
-  const advisory = advisoriesOf(report).find((row) => row.ghsa === ghsa)
+  return advisoriesOf(report)
+}
+
+const reportedAdvisory = async ({ checkout, repo, ghsa, runCommand }) => {
+  const advisories = await npmAuditAdvisories({ checkout, runCommand })
+  const advisory = advisories.find((row) => row.ghsa === ghsa)
   if (!advisory) {
     throw new TimError(
       'REFUSED',
@@ -348,6 +373,124 @@ const readAllowlistState = (path, { runId, repo }) =>
     ? JSON.parse(readFileSync(path, 'utf8'))
     : { ticket: runId, repo, entries: [] }
 
+const allowanceForExpiryDays = async (context) => {
+  const { checkout, repo, ghsa, expiryDays, blockedBy, now, runCommand } =
+    context
+  const expiry = checkExpiryWithinThreeMonths(
+    now,
+    utcDayAfterDays(now, Number(expiryDays)),
+    'Use a smaller --expiry-days.'
+  )
+  const advisory = await reportedAdvisory({ checkout, repo, ghsa, runCommand })
+  const [fix] = await checkFixesInRegistry(
+    [{ ghsa, package: advisory.package, ranges: advisory.ranges }],
+    context,
+    `Could not check the registry for a fixed version of ${advisory.package} (npm view failed).`
+  )
+  const { kind, recordedBlockedBy } = allowlistKindOf({
+    fix,
+    ghsa,
+    blockedBy,
+    warn: context.warn
+  })
+  return {
+    advisory,
+    kind,
+    blockedBy: recordedBlockedBy,
+    fixedVersion: fix.fixed_version ?? '',
+    expiry
+  }
+}
+
+const utcMinuteOf = (instant) =>
+  `${instant.toISOString().slice(0, 16).replace('T', ' ')} UTC`
+
+const fixedReleaseOf = async ({ advisory, checkout, repo, ghsa, registry }) => {
+  const publishTimes = await registry.publishTimes(advisory.package)
+  const [fix] = await checkFixes(
+    [{ ghsa, package: advisory.package, ranges: advisory.ranges }],
+    {
+      lock: readLockfile(checkout),
+      publishedVersionsOf: async () => Object.keys(publishTimes)
+    }
+  )
+  if (fix.fixes.length === 0) {
+    throw new TimError(
+      'REFUSED',
+      `Refusing: ${ghsa} (${advisory.package}) has no fixed release above the versions ${repo} installs, so there is no date it can be installed. Use --expiry-days instead.`
+    )
+  }
+  const unfixedVersions = fix.vulnerable.filter(
+    (version) => !fix.fixes.some(({ installed }) => installed === version)
+  )
+  if (unfixedVersions.length > 0) {
+    throw new TimError(
+      'REFUSED',
+      `Refusing: ${ghsa} (${advisory.package}) has no fixed release above ${unfixedVersions.join(', ')}, which ${repo} installs, so there is no date every installed version can be fixed. Use --expiry-days instead.`
+    )
+  }
+  return { fix, publishTimes }
+}
+
+const checkNotYetInstallable = ({
+  release,
+  packageName,
+  cooldownDays,
+  now
+}) => {
+  if (release.installableAt <= now) {
+    throw new TimError(
+      'REFUSED',
+      `Refusing: ${packageName} ${release.version} was published ${utcMinuteOf(release.publishedAt)} and cleared the ${cooldownDays}-day npm cooldown ${utcMinuteOf(release.installableAt)}. Bump ${packageName} instead.`
+    )
+  }
+}
+
+const checkNotExtendingEntry = ({ config, ghsa, repo, expiry, now }) => {
+  const existing = allowlistOf(config, utcDayOf(now)).find(
+    (row) => row.id === ghsa && typeof row.expiry === 'string'
+  )
+  if (existing && existing.expiry <= expiry) {
+    throw new TimError(
+      'REFUSED',
+      `Refusing: ${repo} already allowlists ${ghsa} until ${existing.expiry}, and --until-installable never extends an entry. Ask a person whether to renew it with --expiry-days.`
+    )
+  }
+}
+
+const allowanceUntilInstallable = async (context) => {
+  const { workspaceRoot, checkout, repo, ghsa, now, runCommand } = context
+  const { cooldownDays } = loadDependencySets(workspaceRoot).defaults
+  const advisory = await reportedAdvisory({ checkout, repo, ghsa, runCommand })
+  const { fix, publishTimes } = await fixedReleaseOf({ ...context, advisory })
+  const release = lastInstallableFixOf({
+    fixes: fix.fixes,
+    ranges: advisory.ranges,
+    publishTimes,
+    cooldownDays
+  })
+  checkNotYetInstallable({
+    release,
+    packageName: advisory.package,
+    cooldownDays,
+    now
+  })
+  const graceDays = 3
+  const expiry = checkExpiryWithinThreeMonths(
+    now,
+    utcDayRoundedUpOf(instantAfterDays(release.installableAt, graceDays)),
+    `${advisory.package} ${release.version} cannot be installed until ${utcMinuteOf(release.installableAt)}. Ask a person what to do.`
+  )
+  checkNotExtendingEntry({ ...context, expiry })
+  return {
+    advisory,
+    kind: 'fix_blocked_upstream',
+    blockedBy: `npm min-release-age (${cooldownDays} days): ${advisory.package} ${release.version} cannot be installed until ${utcMinuteOf(release.installableAt)}`,
+    fixedVersion: release.version,
+    expiry
+  }
+}
+
 /**
  * Writes or renews one allowlist entry in the repo's audit-ci.jsonc,
  * `{"GHSA-…": {"active": true, "notes": "<reason>. Owner: <owner>", "expiry": "YYYY-MM-DD"}}`,
@@ -356,6 +499,13 @@ const readAllowlistState = (path, { runId, repo }) =>
  * report, and an advisory with a fixed version unless `blockedBy` names
  * what stops the repo taking it.
  *
+ * With `untilInstallable`, the entry lasts until the fix clears the npm
+ * cooldown (`defaults.cooldownDays` in config/dependency-sets.json) plus 3
+ * days, rounded up to a whole UTC day, and names that cooldown as what
+ * blocks the fix. It then also refuses a fix that has cleared the
+ * cooldown, an advisory with no fixed release above every vulnerable
+ * version the repo installs, and an entry it would extend.
+ *
  * @param {object} request
  * @param {string} request.workspaceRoot
  * @param {string} request.runId
@@ -363,15 +513,17 @@ const readAllowlistState = (path, { runId, repo }) =>
  * @param {string} request.ghsa
  * @param {string} request.reason
  * @param {string} request.owner
- * @param {string} request.expiryDays - Whole days, 1 or more
+ * @param {string} [request.expiryDays] - Whole days, 1 or more; required without `untilInstallable`
  * @param {string} [request.blockedBy]
+ * @param {boolean} [request.untilInstallable] - Leave out `expiryDays` and `blockedBy` with it
  * @param {string} [request.stage] - Digits
  * @param {string} [request.repoPath]
  * @param {Date} [request.now]
  * @param {typeof run} [request.runCommand]
  * @param {(line: string) => void} [request.warn]
+ * @param {{publishTimes: (name: string) => Promise<Record<string, string>>}} [request.registry] - Asked for publish times with `untilInstallable`
  * @returns {Promise<{repo: string, kind: 'no_fix' | 'fix_blocked_upstream', entry: object}>}
- * @throws {TimError} USAGE for a bad option, repo or config; REFUSED for a refusal; NETWORK when npm audit or the registry gives no answer
+ * @throws {TimError} USAGE for a bad option, repo or config; REFUSED for a refusal; NETWORK when npm audit or the registry gives no answer; NOT_FOUND or PARSE for a missing or malformed config/dependency-sets.json
  */
 export const allowAdvisory = async (request) => {
   const {
@@ -381,7 +533,6 @@ export const allowAdvisory = async (request) => {
     ghsa,
     reason,
     owner,
-    expiryDays,
     blockedBy = '',
     stage = '',
     repoPath,
@@ -392,22 +543,25 @@ export const allowAdvisory = async (request) => {
   checkAllowOptions(request)
   const checkout = resolveRepoCheckout({ workspaceRoot, repo, repoPath })
   const { path: configPath, config } = readAuditConfig(checkout)
-  const expiry = checkExpiryWithinThreeMonths(now, expiryDays)
-  const advisory = await reportedAdvisory({ checkout, repo, ghsa, runCommand })
-  const [fix] = await checkFixesInRegistry(
-    [{ ghsa, package: advisory.package, ranges: advisory.ranges }],
-    { checkout, runCommand, warn },
-    `Could not check the registry for a fixed version of ${advisory.package} (npm view failed).`
-  )
-  const { kind, recordedBlockedBy } = allowlistKindOf({
-    fix,
-    ghsa,
+  const context = {
+    ...request,
     blockedBy,
+    checkout,
+    config,
+    now,
+    runCommand,
     warn
-  })
+  }
+  const allowance = request.untilInstallable
+    ? await allowanceUntilInstallable({
+        ...context,
+        registry: request.registry ?? createNpmRegistryClient()
+      })
+    : await allowanceForExpiryDays(context)
+  const { advisory, kind, expiry } = allowance
   const notes = allowlistNotesOf({
     reason,
-    blockedBy: recordedBlockedBy,
+    blockedBy: allowance.blockedBy,
     owner
   })
   const entry = { [ghsa]: { active: true, notes, expiry } }
@@ -421,8 +575,8 @@ export const allowAdvisory = async (request) => {
     ghsa,
     packageName: advisory.package,
     kind,
-    blockedBy: recordedBlockedBy,
-    fixedVersion: fix.fixed_version ?? '',
+    blockedBy: allowance.blockedBy,
+    fixedVersion: allowance.fixedVersion,
     reason,
     owner,
     notes,
@@ -464,6 +618,65 @@ export const forgetAllowlistEntries = ({
     writeFileSync(statePath, jqText(withoutAllowlistRecords(state, ghsas)))
   }
   return { dropped: ghsas, state_file: statePath }
+}
+
+const checkNoLongerReported = async ({ checkout, repo, ghsas, runCommand }) => {
+  const advisories = await npmAuditAdvisories({ checkout, runCommand })
+  const stillReported = advisories
+    .map((advisory) => advisory.ghsa)
+    .filter((ghsa) => ghsas.includes(ghsa))
+  if (stillReported.length > 0) {
+    throw new TimError(
+      'REFUSED',
+      `Refusing: ${repo}'s audit still reports ${stillReported.join(' ')}. Take the fix first, then remove the entry.`
+    )
+  }
+}
+
+/**
+ * Removes the allowlist entries for `ghsas` from the repo's audit-ci.jsonc
+ * and drops them from the run's allowlist.<repo>.json, once the repo's
+ * `npm audit` no longer reports any of them. A GHSA with no entry is not
+ * an error, and when none of `ghsas` has an entry audit-ci.jsonc is left
+ * as it is.
+ *
+ * @param {object} request
+ * @param {string} request.workspaceRoot
+ * @param {string} request.runId
+ * @param {string} request.repo
+ * @param {string[]} request.ghsas
+ * @param {string} [request.repoPath]
+ * @param {typeof run} [request.runCommand]
+ * @returns {Promise<{repo: string, removed: string[], not_allowlisted: string[], config_file: string}>}
+ * @throws {TimError} USAGE for a bad option, repo or config; REFUSED when the audit still reports one of `ghsas`; NETWORK when npm audit gives no report
+ */
+export const removeAllowlistEntries = async ({
+  workspaceRoot,
+  runId,
+  repo,
+  ghsas = [],
+  repoPath,
+  runCommand = run
+}) => {
+  if (!runId || !repo || ghsas.length === 0) {
+    throw new TimError('USAGE', REMOVE_USAGE)
+  }
+  const notGhsa = ghsas.find((ghsa) => !isGhsaId(ghsa))
+  if (notGhsa !== undefined) {
+    throw new TimError('USAGE', `Not a GHSA id: ${notGhsa}`)
+  }
+  const checkout = resolveRepoCheckout({ workspaceRoot, repo, repoPath })
+  const { path: configPath, config } = readAuditConfig(checkout)
+  await checkNoLongerReported({ checkout, repo, ghsas, runCommand })
+  const { config: remaining, removed } = withoutAllowlistEntries(config, ghsas)
+  if (removed.length > 0) writeFileSync(configPath, jqText(remaining))
+  forgetAllowlistEntries({ workspaceRoot, runId, repo, ghsas })
+  return {
+    repo,
+    removed,
+    not_allowlisted: ghsas.filter((ghsa) => !removed.includes(ghsa)),
+    config_file: configPath
+  }
 }
 
 /**

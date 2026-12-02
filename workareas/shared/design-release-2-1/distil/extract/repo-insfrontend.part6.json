@@ -1,6 +1,6 @@
 {
   "source": "repo:insfrontend",
-  "structure": "Part 6, View, edit and delete an address. Read in full: the view, edit and delete feature folders under src/server/app/features/address-book (page.js, controller, njk for each), the shared address-fields.njk macro, copy/copy.en.js and copy/copy.cy.js (claiming only the view, edit, delete, success-banner, notApplicable and form keys these pages render), and the fit specs view.fit.spec.js (17 tests incl. 3 generated ignored-return tests), edit.fit.spec.js (18 tests) and delete.fit.spec.js (14 tests). Supporting files consulted for accuracy only, not claimed in full: shared/paths.js (routes), return-to.js (return and leave destinations) and fields.js (field list and display text). Covered: three pages. View at /address-book/{id}: heading is the address name, a summary list of the address and contact fields, Edit and Delete buttons, Back link, dead-link redirects. Edit at /address-book/{id}/edit: prefilled address-fields form under Address and Contact details, Save changes and Cancel, validation re-render, save to the address book keeping roles, success banner on the list. Delete at /address-book/{id}/delete: one-row Address summary, confirmation and warning paragraphs, Yes, delete and No, cancel, success banner only when landing on the list, stale and dead-link handling. Field validation rules themselves are part 5's.",
+  "structure": "Part 6 read in full the view, edit and delete feature folders of the address book (page.js, controller and template for each), the shared address-fields.njk macro, copy.en.js and copy.cy.js, and the three fit specs view.fit.spec.js (16 tests, three from the ignored-return loop), edit.fit.spec.js (17 tests) and delete.fit.spec.js (12 tests). Three pages: the address view page at /address-book/{id} (h1 the address name, a summary list of nine fields with blank optional rows dropped, Edit and Delete buttons, Back to the list or an honoured return); the edit page at /address-book/{id}/edit (heading, Address and Contact details groups of nine prefilled fields, Save changes and Cancel, validation and service-refusal handling, update keeping stored roles, success banner on the list); and the delete confirmation at /address-book/{id}/delete (one-row Address summary, confirmation and warning lines, Yes, delete and No, cancel, deleted banner only when landing on the list). Also claimed: dead-link, malformed-id, other-organisation and stale-page redirects, return handling, logging, CSRF and novalidate, axe checks, maturity, and the English and Welsh view, edit, delete, banner and form copy keys. Field rules themselves are left to part 5. Earlier claims 001-100 are kept unchanged after checking each against the current files; 101-105 are new.",
   "claims": [
     {
       "id": "repo-insfrontend-p6-001",
@@ -817,6 +817,48 @@
       "quote": "",
       "confidence": "gap",
       "note": "Every assertion in the three specs uses English strings."
+    },
+    {
+      "id": "repo-insfrontend-p6-101",
+      "statement": "When a delete is confirmed for an address that is no longer live, the page logs that at info with the organisation id and address id before redirecting.",
+      "kind": "non-functional",
+      "ref": "src/server/app/features/address-book/delete/delete.controller.js:86-92",
+      "quote": "'Address not live, nothing to delete'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p6-102",
+      "statement": "The edit and delete forms post back to their own URL, query string included, so a return the page was opened with is still honoured when the form is submitted.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/edit/edit.njk:10; delete/delete.njk:18; edit/edit.controller.js:186; delete/delete.controller.js:83",
+      "quote": "<form method=\"post\" novalidate>",
+      "confidence": "inferred",
+      "note": "The forms have no action attribute, so the browser posts to the current URL; both POST handlers read the return with honouredReturnOf(request). delete.fit.spec.js 'Yes, delete lands on the return page' proves it for delete."
+    },
+    {
+      "id": "repo-insfrontend-p6-103",
+      "statement": "When saving an edit fails with an HTTP error raised while loading the address or countries, the edit page is not re-rendered: the request ends in that error response.",
+      "kind": "behaviour",
+      "ref": "src/server/app/features/address-book/edit/edit.controller.js:171-173",
+      "quote": "if (Boom.isBoom(err)) {\n      throw err\n    }",
+      "confidence": "verbatim",
+      "note": "mechanism: rethrows Boom errors from the edit save instead of showing the recoverable error state."
+    },
+    {
+      "id": "repo-insfrontend-p6-104",
+      "statement": "The view page's Edit and Delete buttons sit together in a GOV.UK button group below the summary list.",
+      "kind": "constraint",
+      "ref": "src/server/app/features/address-book/view/view.njk:12-23",
+      "quote": "<div class=\"govuk-button-group\">",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-insfrontend-p6-105",
+      "statement": "On the delete page, the 'Yes, delete' button and the 'No, cancel' link sit together in a GOV.UK button group below the confirmation and warning paragraphs.",
+      "kind": "constraint",
+      "ref": "src/server/app/features/address-book/delete/delete.njk:15-26",
+      "quote": "<div class=\"govuk-button-group\">",
+      "confidence": "verbatim"
     }
   ]
 }

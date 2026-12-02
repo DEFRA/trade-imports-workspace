@@ -1,6 +1,6 @@
 {
   "source": "repo:frontend",
-  "structure": "Part 14 read all 18 files of the addresses feature's page and return hand-off in full: page.js, controller.js, template.njk, evaluation.js, parties.js, party-held.js, party-inline.js, party-for-fulfilment-id.js, address-summary.js, same-as-action.js, frozen-parties.js, ins-handshake.js, assert-party-bindings.js, test-support.js, address-return/controller.js, copy/copy.en.js, copy/copy.cy.js and fit/address-return.fit.spec.js. It covers one page, the Consignment addresses page at /live-animals/notifications/{journeyId}/addresses (GET and POST): its caption, heading, intro, fraud warning and maturity banner; five party sections in order (place of origin, consignor, consignee, importer, place of destination) with their headings, hints, add links, Change and Edit details links and inset address; the three same-as copies and their refusals; the conditional CPH number and permanent address sections; and the save actions. It covers the INS address-book hand-off: the add-an-address URL and its four parameters, the per-fulfilment-id handshake token cookie, the fulfilment-id map over the five parties, and the GET-only /address-return route with its landings (select, return, cancel, bare back), its 400 refusals, its not-found and unavailable outcomes, and the one-shot added-address banner the one fit test proves. Since the earlier extract the party list lost its per-party return page and the contact-address party, so the hand-off maps the five consignment parties only and every selection lands on the addresses page; the address summary lost its stop-at-postcode variant. The picker, the edit form and the picker's copy keys are part 15's; the overview task row, the flow section and shared copy are other parts'.",
+  "structure": "Part 14 read, in full, every file in features/addresses/ that its partition entry names: page.js (route id and maturity), controller.js (GET render of the five party sections, the CPH and permanent address sections, the same-as POST and its refusals, and the plain POST that moves on), template.njk (caption, H1, intro, warning, per-section inset, Change, Edit details, same-as button and add link, save actions), evaluation.js (the five scalar obligation bindings), parties.js (party order, address-book roles, picker and edit slugs), party-held.js, party-inline.js, party-for-fulfilment-id.js, address-summary.js, same-as-action.js, frozen-parties.js, ins-handshake.js (hand-off URL, tokens, banner cookie), assert-party-bindings.js, test-support.js, address-return/controller.js (the GET /address-return route and every landing, refusal and error path), copy/copy.en.js and copy/copy.cy.js (only the hub and parties keys plus the hand-off strings claimed; the picker keys belong to part 15), and fit/address-return.fit.spec.js (one test). It also read shared/copy.en.js's saveActions and addressHandshake strings and party-picker/view-model/address-lines.js, because the page renders them. It covers the Consignment addresses page (route, caption, heading, intro, warning, the five parties in order with headings, hints, add links, Change and Edit details links, same-as controls and their refusals, the CPH and permanent address sections), the absence of any frozen-party notion, remove control or on-page validation (recorded as gaps), the INS address book hand-off out and the return, and the added-address banner. Kept earlier claims that still hold; one earlier logging claim (p14-099) is replaced by p14-114 because cancel and bare come-back returns log no address id.",
   "claims": [
     {
       "id": "repo-frontend-p1-036",
@@ -759,14 +759,6 @@
       "confidence": "verbatim"
     },
     {
-      "id": "repo-frontend-p14-099",
-      "statement": "Every honoured return is logged as 'Returned from the address book' with the notification, the party, the landing and the address id.",
-      "kind": "non-functional",
-      "ref": "features/addresses/address-return/controller.js:51-53,142,152,178,190",
-      "quote": "const logLanding = (request, fields) => {\n  request.logger.info(fields, 'Returned from the address book')\n}",
-      "confidence": "verbatim"
-    },
-    {
       "id": "repo-frontend-p14-100",
       "statement": "The handshake error is passed to the party's picker page as a query parameter, and an empty value is left off the URL altogether.",
       "kind": "behaviour",
@@ -889,6 +881,81 @@
       "kind": "constraint",
       "ref": "features/addresses/address-return/controller.js:208-215",
       "quote": "options: pageRouteOptions(addressesPage),",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p14-113",
+      "statement": "A party's inset on the Consignment addresses page never shows a third street line: the page reads each party into a display shape that carries only the first two address lines, so an addressLine3 held on the answer is left off even though the line layout allows three.",
+      "kind": "behaviour",
+      "ref": "features/addresses/frozen-parties.js:12-24, features/addresses/party-picker/view-model/address-lines.js:3-24, features/addresses/controller.js:77",
+      "quote": "address: {\n      addressLine1: address.addressLine1,\n      addressLine2: address.addressLine2,\n      townOrCity: address.townOrCity,",
+      "confidence": "inferred",
+      "note": "mechanism: reshapes the stored party answer for display. Inferred because toDisplayParty omits addressLine3 and insetAddressLines then has none to show; may be an oversight rather than intent."
+    },
+    {
+      "id": "repo-frontend-p14-114",
+      "statement": "Every honoured return from the address book is logged as 'Returned from the address book' with the notification, the party and the landing; a selection or a 'return' landing also logs the address id, while a cancel or a bare come-back does not.",
+      "kind": "non-functional",
+      "ref": "features/addresses/address-return/controller.js:51-53,142,152,178,190",
+      "quote": "request.logger.info(fields, 'Returned from the address book')  …  logLanding(request, { journeyId, partyId: party.id, landing, addressId })  …  logLanding(request, { journeyId, partyId: party.id, landing })",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p14-115",
+      "statement": "Every refused return (unknown fulfilment, unknown landing, missing address or invalid handshake) is logged at warn as 'Address return refused' with the notification, fulfilment id, landing, party and a reason code: unknown-fulfilment, unknown-landing, address-missing or invalid-handshake.",
+      "kind": "non-functional",
+      "ref": "features/addresses/address-return/controller.js:38-49,61,64,71-76,167-172",
+      "quote": "request.logger.warn(\n    { journeyId, fulfilmentId, landing, partyId, reason },\n    'Address return refused'\n  )",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p14-116",
+      "statement": "A returned address that is not found in the trader's address book is logged at info as 'Returned address not found, party page shown again' with reason address-not-found; one that cannot be read because the address book is unavailable is logged at warn as 'Returned address could not be read, party page shown again' with the error.",
+      "kind": "non-functional",
+      "ref": "features/addresses/address-return/controller.js:95-108",
+      "quote": "'Returned address not found, party page shown again'  …  'Returned address could not be read, party page shown again'",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p14-117",
+      "statement": "When reading the returned address fails with an error that is not a recoverable backend error, the return is not handled as a handshake error: the error is thrown on, so the trader gets the service's general error response rather than the party picker.",
+      "kind": "behaviour",
+      "ref": "features/addresses/address-return/controller.js:100-103",
+      "quote": "if (!isRecoverableBackendError(error)) {\n      throw error\n    }",
+      "confidence": "inferred",
+      "note": "Inferred: what the trader sees depends on the app's general error handling, outside this slice."
+    },
+    {
+      "id": "repo-frontend-p14-118",
+      "statement": "A party's inset shows the name and address lines only: the party's phone number and email, though held on the answer, are not shown on the Consignment addresses page.",
+      "kind": "behaviour",
+      "ref": "features/addresses/controller.js:75-78, features/addresses/frozen-parties.js:21-22, features/addresses/template.njk:31-34",
+      "quote": "chosen: held && {\n      name: held.name,\n      lines: insetAddressLines(held),",
+      "confidence": "inferred",
+      "note": "Inferred because insetAddressLines builds lines from street, locality and country parts only."
+    },
+    {
+      "id": "repo-frontend-p14-119",
+      "statement": "Where a party offers a same-as control, it sits on the same line as the party's add link and comes before it.",
+      "kind": "behaviour",
+      "ref": "features/addresses/template.njk:42-47",
+      "quote": "{% if section.sameAs %}\n              <button type=\"submit\" class=\"govuk-link app-link-button govuk-!-margin-right-3\" name=\"action\" value=\"{{ section.sameAs.value }}\">{{ section.sameAs.label }}<span class=\"govuk-visually-hidden\"> {{ section.hiddenSuffix }}</span></button>\n            {% endif %}\n            <a class=\"govuk-link\" href=\"{{ section.addLink.href }}\">{{ section.addLink.text }}</a>",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p14-120",
+      "statement": "A permanent address shown in the Permanent address section's inset offers a Change link only, with no Edit details link.",
+      "kind": "behaviour",
+      "ref": "features/addresses/controller.js:112-121, features/addresses/template.njk:35-40",
+      "quote": "const oneAddressChosen = (permanentAddress, href) => ({\n  name: permanentAddress.name,\n  lines: insetAddressLines(permanentAddress),\n  changeHref: href\n})",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-frontend-p14-121",
+      "statement": "The fit spec proves the return end to end only for the consignor with the select landing, using an address from the stub address book offered for the CONSIGNOR role; the other parties and the return and cancel landings are not proven by it.",
+      "kind": "constraint",
+      "ref": "features/addresses/fit/address-return.fit.spec.js:42-68",
+      "quote": "const added = STUB_BOOK.find((record) => record.roles.includes('CONSIGNOR'))  …  fulfilmentId: consignor.id,\n    addressId: added.id,\n    landing: ADDRESS_LANDING.SELECT",
       "confidence": "verbatim"
     }
   ]

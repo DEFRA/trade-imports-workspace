@@ -1,6 +1,6 @@
 {
   "source": "repo:addressbook",
-  "structure": "Part 1, the address record, roles and request validation. Read in full: address/Address.java (the stored Mongo document, 69 lines), AddressRequest.java (the create and replace body with every Bean Validation constraint and message), AddressResponse.java (the wire shape and its null guards), AddressStatus.java (ACTIVE / DELETED tombstone), AddressRole.java (5 roles, each with its group and OpenAPI description), RoleGroup.java (SENDING, RECEIVING), RolesHeldTogether.java and its validator (the one-group class-level rule), AddressRoleNames.java and its validator (role names must be known enum names), AddressMapper.java (MapStruct: toResponse, toEntity, updateEntity), the shared ClassLevelViolations.java (keys a class-level violation to a property), the unit tests AddressRequestValidationTest (26 invalid-field cases, 8 at-maximum cases, the country, role-combination, unknown-role, repeat-collapse and free-phone tests), AddressMapperTest (8 tests), AddressResponseTest (3 tests), and the helpers AddressTestSupport, RecordNullGuards and ValidatorSupport; plus README.md's 'API overview' wire conventions and create example, 'Role rules', and the 'Design notes' bullets on AddressResponse, AddressRequest, @AddressRoleNames, @RolesHeldTogether and AddressMapper. Covered: every stored field and whether it is on the wire, every request field's constraints and messages verbatim, the 5 roles and 2 groups, the one-group rule, unknown, lower-case, null and blank role names, repeat collapse, the stray type and role fields, addressType, country being unrestricted and presence-only, the response fields with deleted and no status, the response null guards, and what create and update map. Two places where README and code differ are recorded as separate claims, not settled: README says countryCode is a 2-character ISO code, but the request only requires it to be non-blank and a test accepts a 50-character value; README says an addressType is ignored, while the request rejects fields named type and role.",
+  "structure": "Part 1, address record, roles and request validation, read on main at e8a4bbc. Read in full: address/Address.java (the stored record, 68 lines), AddressRequest.java (the create and replace body with every Bean Validation rule, 122 lines), AddressResponse.java (the wire shape and its null guards, 89 lines), AddressStatus, AddressRole (5 roles), RoleGroup (sending, receiving), the two role constraints and validators (@AddressRoleNames, @RolesHeldTogether), AddressMapper (create, update and response mapping), the shared ClassLevelViolations helper, the unit tests AddressRequestValidationTest (27 invalid-field cases, 8 at-maximum cases, the per-role country test, the one-group, unknown-role, repeat and phone tests), AddressMapperTest (8 tests) and AddressResponseTest (3 tests), the test helpers AddressTestSupport, RecordNullGuards and ValidatorSupport, and README.md's API overview (wire conventions and the create example), Role rules, and the Design notes bullets on AddressResponse, AddressRequest, @AddressRoleNames, @RolesHeldTogether and AddressMapper. Covered: every stored field, every request field with its rule and message, the five roles and two groups, the one-group rule, unknown and branch roles refused, repeat collapse, country unrestricted by role, the ignored addressType and refused type and role fields, the response fields, deleted flag and null guards, and what create and update copy. Since the earlier extract the branch address role is gone and refused (new claim 072); its other 71 claims still hold and are kept, with test line references moved where the test file grew.",
   "claims": [
     {
       "id": "repo-addressbook-p1-001",
@@ -219,7 +219,7 @@
       "id": "repo-addressbook-p1-027",
       "statement": "countryCode is checked for presence only and stored as given: the request has no length or format rule on it, and a test proves a 50-character value is accepted for every role.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:70-75; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:196-203",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:70-75; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:201-208",
       "quote": "description = \"Country code (stored as given)\"",
       "confidence": "verbatim",
       "note": "Conflicts with the README's '2-character ISO code' (repo-addressbook-p1-028) and the response schema's 'ISO 3166-1 alpha-2 country code' (repo-addressbook-p1-062). Recorded, not settled."
@@ -237,10 +237,10 @@
       "id": "repo-addressbook-p1-029",
       "statement": "An address with roles from either group may be in any country: country is not restricted by role.",
       "kind": "rule",
-      "ref": "README.md, Role rules; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:196-203",
+      "ref": "README.md, Role rules; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:201-208",
       "quote": "An address in any group can be in any country.",
       "confidence": "verbatim",
-      "note": "The test countryCodeIsPresenceOnlyAndAcceptsAnyNonBlankValue runs for each of the 5 roles."
+      "note": "The test countryCodeIsPresenceOnlyAndAcceptsAnyNonBlankValue runs for each of the 5 roles. No rule ties the receiving roles to a UK country any more (EUDPA-789)."
     },
     {
       "id": "repo-addressbook-p1-030",
@@ -262,7 +262,7 @@
       "id": "repo-addressbook-p1-032",
       "statement": "phone's format is not checked: any free text, such as 'call the office', is accepted.",
       "kind": "rule",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:231-236",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:236-241",
       "quote": "void phoneIsNotFormatValidatedSoAFreeStringIsAccepted() {\n    AddressRequest request = validRequest().phone(\"call the office\").build();",
       "confidence": "verbatim"
     },
@@ -295,7 +295,7 @@
       "id": "repo-addressbook-p1-036",
       "statement": "email may be at most 254 characters; a longer, otherwise well-formed one is refused with 'Email address must be 254 characters or less', and one of exactly 254 characters is accepted.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:87; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:21-27,107-111,187",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:87; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:21-27,107-111,192",
       "quote": "@Size(max = 254, message = \"Email address must be 254 characters or less\")",
       "confidence": "verbatim"
     },
@@ -327,7 +327,7 @@
       "id": "repo-addressbook-p1-040",
       "statement": "A role repeated in the request collapses to its first occurrence, keeping the order the caller sent: CONSIGNOR, PLACE_OF_ORIGIN, CONSIGNOR becomes CONSIGNOR, PLACE_OF_ORIGIN.",
       "kind": "behaviour",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:116; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:223-229",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:116; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:228-234",
       "quote": "roles = roles == null ? List.of() : roles.stream().distinct().toList();",
       "confidence": "verbatim"
     },
@@ -335,9 +335,10 @@
       "id": "repo-addressbook-p1-041",
       "statement": "Every role in the request must be one of the five role names exactly; an unknown name (such as TRANSPORTER), a lower-case name (such as consignor), a null entry or a blank entry is refused with 'Select valid roles', keyed by roles.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:96; src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRoleNamesValidator.java:16-20; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:127-146",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:96; src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRoleNamesValidator.java:16-20; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:127-151",
       "quote": "@AddressRoleNames(message = \"Select valid roles\")",
-      "confidence": "verbatim"
+      "confidence": "verbatim",
+      "note": "BRANCH_ADDRESS is refused the same way (repo-addressbook-p1-072)."
     },
     {
       "id": "repo-addressbook-p1-042",
@@ -352,7 +353,7 @@
       "id": "repo-addressbook-p1-043",
       "statement": "A request whose only role is unknown gets exactly one violation, on roles: the one-group rule ignores names that are not roles.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:214-221; README.md, Design notes, @RolesHeldTogether bullet",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:219-226; README.md, Design notes, @RolesHeldTogether bullet",
       "quote": "It skips role names that are not roles; `@AddressRoleNames` reports those.",
       "confidence": "verbatim"
     },
@@ -393,7 +394,7 @@
       "id": "repo-addressbook-p1-048",
       "statement": "An address's roles must all come from one group; a request mixing sending and receiving roles (such as PLACE_OF_ORIGIN with CONSIGNEE) is refused with 'An address can only have roles from one group', keyed by roles, on both create and update.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/RolesHeldTogether.java:11-20; src/main/java/uk/gov/defra/trade/imports/addressbook/address/RolesHeldTogetherValidator.java:12-21; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:147-151",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/RolesHeldTogether.java:11-20; src/main/java/uk/gov/defra/trade/imports/addressbook/address/RolesHeldTogetherValidator.java:11-21; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:152-156",
       "quote": "String message() default \"An address can only have roles from one group\";",
       "confidence": "verbatim",
       "note": "README: 'The rule belongs to the address book.' The class-level violation is attached to the roles property so it sits beside the field errors."
@@ -402,7 +403,7 @@
       "id": "repo-addressbook-p1-049",
       "statement": "An address may hold every role of one group together: PLACE_OF_ORIGIN with CONSIGNOR, or CONSIGNEE with IMPORTER and PLACE_OF_DESTINATION, is accepted.",
       "kind": "rule",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressTestSupport.java:74-78; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:205-212",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressTestSupport.java:74-78; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:210-217",
       "quote": "List.of(\"PLACE_OF_ORIGIN\", \"CONSIGNOR\"),\n        List.of(\"CONSIGNEE\", \"IMPORTER\", \"PLACE_OF_DESTINATION\"));",
       "confidence": "verbatim"
     },
@@ -418,7 +419,7 @@
       "id": "repo-addressbook-p1-051",
       "statement": "A request carrying a field named type is refused with 'type is not a supported field', and one carrying a field named role is refused with 'role is not a supported field'; neither field appears in the API document.",
       "kind": "rule",
-      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:108-113; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:152-161",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:108-113; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:157-166",
       "quote": "@Null(message = \"type is not a supported field\")\n        @Schema(hidden = true)\n        Object type,\n    @Null(message = \"role is not a supported field\")\n        @Schema(hidden = true)\n        Object role) {",
       "confidence": "verbatim",
       "note": "Guards against callers still sending the old single type or role in place of roles."
@@ -436,7 +437,7 @@
       "id": "repo-addressbook-p1-053",
       "statement": "A request with no errors, including the optional addressLine2 and county, passes validation, and each field at exactly its maximum length passes.",
       "kind": "rule",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:29-34,176-194",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:29-34,181-199",
       "quote": "void aFullyPopulatedValidRequestHasNoViolations() {",
       "confidence": "verbatim"
     },
@@ -444,7 +445,7 @@
       "id": "repo-addressbook-p1-054",
       "statement": "Each invalid field produces only its own declared message on that field, and validation reports every missing field at once rather than stopping at the first.",
       "kind": "behaviour",
-      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:164-174; README.md, Design notes, AddressResponse bullet",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:169-179; README.md, Design notes, AddressResponse bullet",
       "quote": "`AddressRequest` has no null guards, so Bean Validation can report every missing field at once.",
       "confidence": "verbatim"
     },
@@ -591,6 +592,84 @@
       "quote": "",
       "confidence": "gap",
       "note": "Looked in AddressRequest, its validators and the README wire conventions: nothing checks countryCode against a list of countries or a 2-letter shape, though README and the response schema describe it as an ISO alpha-2 code."
+    },
+    {
+      "id": "repo-addressbook-p1-072",
+      "statement": "A branch address role (BRANCH_ADDRESS) is no longer a role: a request carrying it is refused with 'Select valid roles', keyed by roles, on create and on update.",
+      "kind": "rule",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:132-136; src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRole.java:9-19",
+      "quote": "\"branch address role\",\n            validRequest().roles(List.of(\"BRANCH_ADDRESS\")).build(),\n            \"roles\",\n            \"Select valid roles\"),",
+      "confidence": "verbatim",
+      "note": "The role list has five values and none is BRANCH_ADDRESS. The same request body serves create and replace, so the refusal holds on both (commit aa660e6, EUDPA-776)."
+    },
+    {
+      "id": "repo-addressbook-p1-073",
+      "statement": "The API describes the request body as 'Create or replace an address in the caller's address book' and the response as 'An address in the caller's organisation-scoped address book'.",
+      "kind": "copy",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:26; src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressResponse.java:21",
+      "quote": "@Schema(description = \"Create or replace an address in the caller's address book\")\n...\n@Schema(description = \"An address in the caller's organisation-scoped address book\")",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-addressbook-p1-074",
+      "statement": "The API describes the address role type as 'A role a notification can choose this address for: a party, or a place', published as one shared enum schema used by both the request and the response roles.",
+      "kind": "copy",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRole.java:6-8; src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:97-98; src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressResponse.java:47-48",
+      "quote": "description = \"A role a notification can choose this address for: a party, or a place\",\n    enumAsRef = true)",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-addressbook-p1-075",
+      "statement": "The response describes its remaining fields as: name 'Display name', addressLine1 'First line of the postal address', addressLine2 'Second line of the postal address', townOrCity 'Town or city', county 'County or region', postcode 'Postal or ZIP code', phone 'Contact telephone number' and email 'Contact email address'.",
+      "kind": "copy",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressResponse.java:28-46",
+      "quote": "@Schema(description = \"Display name\", requiredMode = Schema.RequiredMode.REQUIRED)\n        String name,",
+      "confidence": "verbatim"
+    },
+    {
+      "id": "repo-addressbook-p1-076",
+      "statement": "The one-group rule only weighs role names that are real roles: it compares the groups of the known roles in the request, so any number of roles from one group, or a single role, passes it.",
+      "kind": "rule",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/RolesHeldTogetherValidator.java:12-21; src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:119-121",
+      "quote": "return roles.stream().map(AddressRole::group).distinct().count() <= 1;",
+      "confidence": "verbatim",
+      "note": "mechanism: groups the request's known roles and counts distinct groups. An empty roles list also passes this rule; the required-roles rule refuses it instead."
+    },
+    {
+      "id": "repo-addressbook-p1-077",
+      "statement": "The role-name check is exact and case-sensitive: a role name with surrounding spaces or in another case is not trimmed or folded, so it is refused rather than matched.",
+      "kind": "rule",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRoleNamesValidator.java:13-20; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:137-151",
+      "quote": "names.stream().allMatch(name -> name != null && ROLE_NAMES.contains(name));",
+      "confidence": "inferred",
+      "note": "Inferred from the set lookup on the raw string; the tests prove lower-case 'consignor' and blank ' ' are refused. A role with padding spaces is not tested."
+    },
+    {
+      "id": "repo-addressbook-p1-078",
+      "statement": "No other address role exists for transporters: TRANSPORTER sent as an address role is refused with 'Select valid roles'.",
+      "kind": "rule",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java:127-131",
+      "quote": "validRequest().roles(List.of(\"CONSIGNOR\", \"TRANSPORTER\")).build(),\n            \"roles\",\n            \"Select valid roles\"),",
+      "confidence": "verbatim",
+      "note": "Transporters are a separate record (part 4), not an address role."
+    },
+    {
+      "id": "repo-addressbook-p1-079",
+      "statement": "An update may move an address to a different country and a different role: the replace test changes a GB address holding IMPORTER and CONSIGNEE to an IE address holding CONSIGNOR, and the mapper copies both.",
+      "kind": "behaviour",
+      "ref": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressTestSupport.java:41-53; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressMapperTest.java:168-190",
+      "quote": ".countryCode(\"IE\")\n        .phone(\"+44 1738 111222\")\n        .email(\"ops@lowlandcattle.example.com\")\n        .roles(List.of(\"CONSIGNOR\"));",
+      "confidence": "inferred",
+      "note": "mechanism: test fixture; the mapper test asserts the countryCode becomes IE. The roles assertion for that fixture is in the separate updateEntity roles test (repo-addressbook-p1-068)."
+    },
+    {
+      "id": "repo-addressbook-p1-080",
+      "statement": "Nothing in the request or record limits how many roles an address may hold beyond the one-group rule, so at most three distinct roles (the whole receiving group) can be held.",
+      "kind": "rule",
+      "ref": "src/main/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequest.java:95-107; src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressTestSupport.java:74-78",
+      "quote": "List.of(\"CONSIGNEE\", \"IMPORTER\", \"PLACE_OF_DESTINATION\"));",
+      "confidence": "inferred",
+      "note": "Inferred: no @Size on roles; duplicates collapse and groups cannot mix, so the largest valid set is the three receiving roles."
     }
   ]
 }

@@ -1,16 +1,20 @@
 const newestFirst = (left, right) => Number(right.key) - Number(left.key)
 
+/** What a project SonarCloud has never analysed answers every ask with. */
+export const PROJECT_UNKNOWN = 'PROJECT_UNKNOWN'
+
 /**
  * The pull request SonarCloud knows for a branch, the newest when it knows
- * several. Null when it knows none, or when SonarCloud cannot be asked:
- * that reason goes to `writeError` and the check runs on the branch.
+ * several. Null when it knows none, or when SonarCloud cannot be asked: that
+ * reason goes to `writeError` and the check runs on the branch. `PROJECT_UNKNOWN`
+ * when SonarCloud has no such project, which no analysis from here can create.
  *
  * @param {object} args
  * @param {{listPullRequests: Function}} args.sonarClient
  * @param {string} args.project
  * @param {string} args.branch
  * @param {(text: string) => void} args.writeError
- * @returns {Promise<{key: string, base: string} | null>}
+ * @returns {Promise<{key: string, base: string} | null | typeof PROJECT_UNKNOWN>}
  */
 export const sonarPullRequestFor = async ({
   sonarClient,
@@ -25,6 +29,9 @@ export const sonarPullRequestFor = async ({
       .sort(newestFirst)
     return forBranch[0] ?? null
   } catch (error) {
+    if (error.code === 'NOT_FOUND') {
+      return PROJECT_UNKNOWN
+    }
     writeError(
       `Can't ask SonarCloud for this branch's pull request (${error.message}). Checking the branch instead.\n`
     )

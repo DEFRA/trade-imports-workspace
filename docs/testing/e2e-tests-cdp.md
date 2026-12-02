@@ -34,11 +34,17 @@ can't fail the deployment.
 | Family | Domains | Services |
 |---|---|---|
 | Animals | ins, animals, ins-administration | ins-administration, animals-backend, animals-frontend |
-| Plants | ins, plants | plants-backend, plants-frontend |
+| Plants | ins, plants, ins-administration | plants-backend, plants-frontend |
 | INS | ins, animals, plants | address-book, ins-backend, ins-frontend |
 
 The INS services serve every journey, so their family has every journey's domain.
-It leaves out ins-administration, which only the animals services link to.
+It leaves out ins-administration, which no INS service links to.
+
+The administration service manages notifications for both journeys, so the
+ins-administration domain sits in the animals family and the plants family. On a
+plants pull request only the specs tagged `@plants-backend` run from it, which
+are the ones that reach the plants backend; the whole domain runs on the
+administration service's own pull request.
 
 The [core services](#core-services), below, have no family.
 

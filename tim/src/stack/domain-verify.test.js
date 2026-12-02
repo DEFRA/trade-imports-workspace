@@ -264,7 +264,7 @@ describe('#verifyDomain', () => {
     await expect(
       verifyDomain({ domain: 'germinal', runPhase: () => Promise.resolve({}) })
     ).rejects.toThrow(
-      "unknown domain 'germinal'; valid: animals, animals-admin, animals-dlq, ins, plants"
+      "unknown domain 'germinal'; valid: animals, ins-administration, animals-dlq, ins, plants"
     )
   })
 })
@@ -291,7 +291,7 @@ describe('#verifyLines', () => {
 
   test('Should ask for the control run when a spec failed without one', () => {
     const lines = verifyLines({
-      domain: 'animals-admin',
+      domain: 'ins-administration',
       services: servicesOfLength(12),
       comparison: {
         sufficient: false,
@@ -309,7 +309,7 @@ describe('#verifyLines', () => {
 
   test('Should name the file to edit when the whole stack passes a failing spec', () => {
     const lines = verifyLines({
-      domain: 'animals-admin',
+      domain: 'ins-administration',
       services: servicesOfLength(12),
       comparison: {
         sufficient: false,

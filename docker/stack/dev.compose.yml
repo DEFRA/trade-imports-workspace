@@ -97,6 +97,25 @@ services:
     healthcheck:
       start_period: 60s
 
+  trade-imports-ins-administration:
+    build:
+      context: ../../repos/trade-imports-ins-administration
+      target: development
+    # See the note on trade-imports-animals-frontend above.
+    platform: ${DEV_BUILD_PLATFORM:-linux/amd64}
+    image: ''
+    environment:
+      - NODE_ENV=development
+      - NUNJUCKS_NO_CACHE=true
+      - NUNJUCKS_WATCH=false
+    volumes:
+      - ../../repos/trade-imports-ins-administration/src:/home/node/src
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3005/health']
+      interval: 5s
+      start_period: 30s
+      retries: 10
+
   trade-imports-ins-frontend:
     build:
       context: ../../repos/trade-imports-ins-frontend

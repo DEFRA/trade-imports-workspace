@@ -11,7 +11,12 @@ import { createSonarClient } from '../../clients/sonar-client.js'
 import { run } from '../../exec/exec.js'
 import { removeNewUntracked, untrackedPaths } from './artefacts.js'
 import { runLogged } from './build-log.js'
-import { analysisScope, scopeArguments, sonarPullRequestFor } from './scope.js'
+import {
+  analysisScope,
+  PROJECT_UNKNOWN,
+  scopeArguments,
+  sonarPullRequestFor
+} from './scope.js'
 
 export const PASSED = 0
 export const BLOCKED = 2
@@ -35,6 +40,15 @@ const DETACHED_HEAD_SKIP = [
 
 const SCANNER_MISSING_SKIP =
   'sonar-scanner not installed — skipping local Sonar pre-push check (CI will still run it)\n'
+
+const projectUnknownSkip = (project) =>
+  [
+    `SonarCloud has no project ${project} — skipping local Sonar pre-push check.`,
+    'A scanner run cannot create one, so it would fail whatever the code says.',
+    'Every CDP repo ships sonar-project.properties, so a service gets here before',
+    'anyone has created its SonarCloud project. Create it to turn this check on.',
+    ''
+  ].join('\n')
 
 const NODE_STEPS = [
   { args: ['ci'], blocked: 'npm ci failed — push blocked\n' },
@@ -251,18 +265,27 @@ export const runPushCheck = async ({
   if (!project) return resultOf('skipped')
   const branch = await gitOutput(dir, env, ['branch', '--show-current'])
   const sonarClient = createSonarClient({ token })
+  let sonarKnowsProject = true
   const scope = await analysisScope({
     branch,
     pullRequest,
     base,
-    findPullRequest: (forBranch) =>
-      sonarPullRequestFor({
+    findPullRequest: async (forBranch) => {
+      const found = await sonarPullRequestFor({
         sonarClient,
         project,
         branch: forBranch,
         writeError
       })
+      if (found !== PROJECT_UNKNOWN) return found
+      sonarKnowsProject = false
+      return null
+    }
   })
+  if (!sonarKnowsProject) {
+    writeError(projectUnknownSkip(project))
+    return resultOf('skipped', { project })
+  }
   if (!scope) {
     writeError(DETACHED_HEAD_SKIP)
     return resultOf('skipped', { project })

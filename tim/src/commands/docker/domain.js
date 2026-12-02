@@ -99,7 +99,7 @@ export const registerDomain = (docker, timVersion) => {
     .option('--workers <count>', 'Passed to Playwright as --workers')
     .addHelpText(
       'after',
-      '\nExamples:\n  tim docker domain verify plants\n  tim docker domain verify animals-admin --against-full --workers 2'
+      '\nExamples:\n  tim docker domain verify plants\n  tim docker domain verify ins-administration --against-full --workers 2'
     )
     .action(async function verifyAction(domainName, options) {
       await runVerify({

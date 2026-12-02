@@ -189,7 +189,7 @@ describe('the workspace gates.json', () => {
       'trade-imports-workspace': true,
       'trade-imports-animals-frontend': true,
       'trade-imports-animals-backend': true,
-      'trade-imports-animals-admin': true,
+      'trade-imports-ins-administration': true,
       'trade-imports-ins-frontend': true,
       'trade-imports-ins-backend': true,
       'trade-imports-address-book': true,

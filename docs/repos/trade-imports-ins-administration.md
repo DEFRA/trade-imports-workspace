@@ -61,13 +61,13 @@ docker build --target development -t trade-imports-ins-administration:dev .
 docker run -p 3005:3005 trade-imports-ins-administration:dev
 ```
 
-### Running a built image
+### Client assets, and the one setting that governs them
 
-A built image needs `VITE_DEV_SERVER=false`, which the stack sets. Vite is a dev dependency, so an image that tries to start a dev server exits with `Cannot find package 'vite'`; the same setting makes `getAssetPath` read the manifest, so the hashed filenames in the image resolve.
+This is the first repo here on the vite CDP template; the other frontends are on the older webpack one. Vite is a dev dependency, so only a checkout that installed the dev dependencies can run a dev server. `VITE_DEV_SERVER` says whether to: `npm run dev` turns it on, and it is **off by default**, so an image given no configuration serves its built assets and reads the manifest for their hashed names. Nothing needs to set it in the stack or in CDP.
 
-Do not reach for `NODE_ENV=production` to get that. `isProduction` is also what makes the Bell and session cookies `Secure`, which stops sign-in working over plain HTTP — which is how the stack and a local container serve it. The stack runs this image with `NODE_ENV=development`, as it does the animals admin, and turns the dev server off on its own.
+Do not reach for `NODE_ENV` to govern this, in either direction. `NODE_ENV=production` also makes the Bell and session cookies `Secure`, which stops sign-in working over plain HTTP — how both the stack and a local container serve it. And the CDP production image runs `node src`, not `npm start`, so `NODE_ENV` is unset there anyway: the template's own `ENV NODE_ENV=production` sits in the `production_build` stage, which the final stage does not inherit.
 
-The CDP template keys both asset decisions on `NODE_ENV`, taking `development` to mean "a vite dev server with the dev dependencies installed". Those are separate questions here, so each has its own setting.
+The template ties both asset decisions to `NODE_ENV`, taking "not production" to mean "a vite dev server with the dev dependencies installed". That is false in the stack and in CDP alike, so each decision has its own setting here.
 
 ## Tests
 

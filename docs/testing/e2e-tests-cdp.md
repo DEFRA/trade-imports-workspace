@@ -41,10 +41,12 @@ The INS services serve every journey, so their family has every journey's domain
 It leaves out ins-administration, which no INS service links to.
 
 The administration service manages notifications for both journeys, so the
-ins-administration domain sits in the animals family and the plants family. On a
-plants pull request only the specs tagged `@plants-backend` run from it, which
-are the ones that reach the plants backend; the whole domain runs on the
-administration service's own pull request.
+ins-administration domain sits in the animals family and the plants family.
+Every service in a family runs every domain in it, so both plants services run
+the admin domain on a deployment. A pull request is narrower, and
+[`config/e2e-tests-pr-scope.json`](../../config/e2e-tests-pr-scope.json) gives
+the admin suite to the backends alone: the administration service calls them,
+and nothing it does reaches either frontend.
 
 The [core services](#core-services), below, have no family.
 
@@ -74,8 +76,8 @@ That is a holding position: `animals-admin`'s rows go when it is decommissioned.
 
 | Repo | dev | test | perf-test | ext-test |
 |---|---|---|---|---|
-| plants-backend | `ins:e2e`, `plants:e2e` | as dev, plus `plants:dynamics (TODO)` | | |
-| plants-frontend | `ins:e2e`, `plants:e2e` | as dev, plus `plants:a11y (TODO)`, `plants:dynamics (TODO)` | | |
+| plants-backend | `ins:e2e`, `plants:e2e`, `ins-administration:e2e` | as dev, plus `plants:dynamics (TODO)` | | |
+| plants-frontend | `ins:e2e`, `plants:e2e`, `ins-administration:e2e` | as dev, plus `plants:a11y (TODO)`, `plants:dynamics (TODO)` | | |
 
 #### Core services
 

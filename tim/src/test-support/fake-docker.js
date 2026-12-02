@@ -131,6 +131,7 @@ export const STACK_SERVICES_BY_PROFILE = {
     'animals-frontend-nginx',
     'trade-imports-animals-admin',
     'trade-imports-animals-frontend',
+    'trade-imports-ins-administration',
     'trade-imports-ins-frontend',
     'trade-imports-plants-frontend',
     'trade-imports-routing-proxy'

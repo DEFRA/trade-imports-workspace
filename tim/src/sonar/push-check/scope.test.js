@@ -5,7 +5,12 @@ import {
   installHttpMocks
 } from '../../test-support/http-mock.js'
 import { pullRequestList } from '../__fixtures__/push-check-runs.js'
-import { analysisScope, scopeArguments, sonarPullRequestFor } from './scope.js'
+import {
+  analysisScope,
+  PROJECT_UNKNOWN,
+  scopeArguments,
+  sonarPullRequestFor
+} from './scope.js'
 
 const PROJECT = 'DEFRA_trade-imports-animals-frontend'
 
@@ -90,6 +95,14 @@ describe('#sonarPullRequestFor', () => {
         `Can't ask SonarCloud for this branch's pull request (listPullRequests(${PROJECT}): SonarCloud refused the request. Set SONAR_TOKEN to a SonarCloud token that can read this project.). Checking the branch instead.\n`
       ]
     })
+  })
+
+  test('reports the project unknown, saying nothing of its own, when SonarCloud has no such project', async () => {
+    serve(404, {})
+
+    const found = await find('feat/x')
+
+    expect(found).toEqual({ pullRequest: PROJECT_UNKNOWN, errors: [] })
   })
 })
 

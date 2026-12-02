@@ -76,6 +76,7 @@ describe('#serviceLabels', () => {
       'address-book': 'trade-imports-address-book',
       gateway: 'trade-imports-dynamics-gateway',
       'ins-backend': 'trade-imports-ins-backend',
+      'ins-administration': 'trade-imports-ins-administration',
       'plants-frontend': 'trade-imports-plants-frontend',
       'plants-backend': 'trade-imports-plants-backend'
     })
@@ -83,14 +84,14 @@ describe('#serviceLabels', () => {
 })
 
 describe('tim docker logs', () => {
-  test('Should follow the animals frontend, admin and backend when given no services', async () => {
+  test('Should follow the animals frontend, both admin services and the animals backend when given no services', async () => {
     writeFakeDocker()
 
     const { exitCode } = await runLogs([])
 
     expect({ exitCode, call: dockerCall() }).toEqual({
       exitCode: 0,
-      call: 'compose -p trade-imports logs -f trade-imports-animals-frontend trade-imports-animals-admin trade-imports-animals-backend'
+      call: 'compose -p trade-imports logs -f trade-imports-animals-frontend trade-imports-animals-admin trade-imports-ins-administration trade-imports-animals-backend'
     })
   })
 

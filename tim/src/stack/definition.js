@@ -65,6 +65,11 @@ export const SERVICES = [
     tagVariable: 'TRADE_IMPORTS_INS_BACKEND'
   },
   {
+    label: 'ins-administration',
+    composeName: 'trade-imports-ins-administration',
+    tagVariable: 'TRADE_IMPORTS_INS_ADMINISTRATION'
+  },
+  {
     label: 'plants-frontend',
     composeName: 'trade-imports-plants-frontend',
     tagVariable: 'TRADE_IMPORTS_PLANTS_FRONTEND'
@@ -153,7 +158,7 @@ export const CORE_SERVICES = [
  * resolves through `depends_on`, and not only its own. The graphs differ in
  * two ways. A service can be called over HTTP at request time with no
  * `depends_on` edge, as the admin UI's DLQ page calls the dynamics gateway.
- * And a domain's specs can drive another domain's frontend: animals-admin
+ * And a domain's specs can drive another domain's frontend: ins-administration
  * seeds its notifications through the animals frontend, and ins drives the
  * animals and plants journeys. Only plants stays within itself.
  *
@@ -178,12 +183,12 @@ export const DOMAIN_SERVICES = {
     'trade-imports-reference-data',
     'trade-imports-stub',
     'cdp-uploader',
-    'trade-imports-animals-admin',
+    'trade-imports-ins-administration',
     'trade-imports-ins-frontend',
     'trade-imports-ins-backend'
   ],
-  'animals-admin': [
-    'trade-imports-animals-admin',
+  'ins-administration': [
+    'trade-imports-ins-administration',
     'trade-imports-animals-backend',
     'trade-imports-animals-frontend',
     'animals-frontend-nginx',
@@ -192,7 +197,7 @@ export const DOMAIN_SERVICES = {
     'cdp-uploader'
   ],
   'animals-dlq': [
-    'trade-imports-animals-admin',
+    'trade-imports-ins-administration',
     'trade-imports-animals-backend',
     'trade-imports-dynamics-gateway',
     'toxiproxy',

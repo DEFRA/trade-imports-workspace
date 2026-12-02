@@ -54,6 +54,7 @@ Services started:
 | Animals frontend | 3000 | `defradigital/trade-imports-animals-frontend:latest` |
 | Animals backend | 8085 | `defradigital/trade-imports-animals-backend:latest` |
 | Admin | 3001 | `defradigital/trade-imports-animals-admin:latest` |
+| INS administration | 3005 | `defradigital/trade-imports-ins-administration:latest` |
 | INS frontend | 3002 | `defradigital/trade-imports-ins-frontend:latest` |
 | Routing proxy | 3004 | `defradigital/trade-imports-routing-proxy:latest` |
 | INS backend | 8090 | `defradigital/trade-imports-ins-backend:latest` |
@@ -101,7 +102,7 @@ After the stack is up, run the E2E tests against it:
 ```bash
 cd repos/trade-imports-ins-tests
 npm run test:docker-compose             # every domain
-npm run test:docker-compose:animals     # one domain: animals, animals-admin, ins or plants
+npm run test:docker-compose:animals     # one domain: animals, ins-administration, ins or plants
 ```
 
 ### Frontend / admin changes

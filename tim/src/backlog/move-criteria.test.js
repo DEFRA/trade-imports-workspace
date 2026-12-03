@@ -105,3 +105,64 @@ describe('#moveCriteria', () => {
     )
   })
 })
+
+describe('#moveCriteria into a new row', () => {
+  const newRow = (overrides = {}) =>
+    row({ id: 'inc-003', acceptanceCriteria: [], ...overrides })
+
+  const moveToNew = (backlog, overrides = {}) =>
+    move(backlog, { to: undefined, newRow: newRow(), ...overrides })
+
+  test('adds the new row straight after the source, holding the moved criteria', () => {
+    const { backlog } = moveToNew(twoRows())
+
+    expect(
+      backlog.increments.map(({ id, acceptanceCriteria }) => ({
+        id,
+        acceptanceCriteria
+      }))
+    ).toEqual([
+      {
+        id: 'inc-001',
+        acceptanceCriteria: [
+          'The page asks the quantity.',
+          'The page asks the weight.'
+        ]
+      },
+      {
+        id: 'inc-003',
+        acceptanceCriteria: [
+          'The payload carries the type code.',
+          'The heading names the commodity.'
+        ]
+      },
+      { id: 'inc-002', acceptanceCriteria: ['The search lists the species.'] }
+    ])
+  })
+
+  test('reports the new row as the one that took the criteria', () => {
+    const { to, toCriteria } = moveToNew(twoRows())
+
+    expect({ to, toCriteria }).toEqual({ to: 'inc-003', toCriteria: 2 })
+  })
+
+  test('refuses a new row whose id is already in the backlog', () => {
+    expect(() =>
+      moveToNew(twoRows(), { newRow: newRow({ id: 'inc-002' }) })
+    ).toThrow('inc-002 is already in the backlog. Give it with --to instead.')
+  })
+
+  test('refuses a new row that is not still to build', () => {
+    expect(() =>
+      moveToNew(twoRows(), { newRow: newRow({ status: 'done' }) })
+    ).toThrow(
+      'inc-003 is done. Criteria move only between rows still to build.'
+    )
+  })
+
+  test('refuses both an existing row and a new row', () => {
+    expect(() => moveToNew(twoRows(), { to: 'inc-002' })).toThrow(
+      'Give --to or --to-new, not both.'
+    )
+  })
+})

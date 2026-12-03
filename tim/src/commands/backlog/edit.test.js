@@ -691,4 +691,43 @@ describe('tim backlog move-criteria', () => {
       '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,5.'
     ])
   })
+
+  test('with --to-new and --write, adds the new row after the source holding the criteria', async () => {
+    writeTwoRows()
+    const toNew = writeScratch(
+      'new-row.json',
+      JSON.stringify(row({ id: 'inc-003', acceptanceCriteria: [] }))
+    )
+
+    await runTim([
+      ...moveArgs.slice(0, 3),
+      '--to-new',
+      toNew,
+      ...moveArgs.slice(5),
+      '--write'
+    ])
+
+    expect(
+      readRows().map(({ id, acceptanceCriteria }) => [id, acceptanceCriteria])
+    ).toEqual([
+      ['inc-001', ['The page asks the quantity.']],
+      ['inc-003', ['The payload carries the type code.']],
+      ['inc-002', ['The search lists the species.']]
+    ])
+  })
+
+  test('refuses --to and --to-new together', async () => {
+    writeTwoRows()
+    const toNew = writeScratch(
+      'new-row.json',
+      JSON.stringify(row({ id: 'inc-003', acceptanceCriteria: [] }))
+    )
+
+    const run = await runTim([...moveArgs, '--to-new', toNew])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      'Give --to, the row that takes the criteria, or --to-new, a JSON file holding a new row to take them. Give one, not both.'
+    ])
+  })
 })

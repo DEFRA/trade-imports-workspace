@@ -6,7 +6,7 @@
 
 **Page**: hub
 
-The germinal products notification's overview, listing the tasks the notification has so far. The page is titled "Overview".
+The germinal products notification's overview, listing the tasks the notification has so far and the totals of its commodity lines. The page is titled "Overview".
 
 ## Requirements
 
@@ -69,7 +69,7 @@ The system MUST list the tasks "What are you importing?" and "Main import reason
 
 ### Requirement: The overview lists the Commodity details task under Description of the goods
 **ID**: REQ-GERMINAL-OVERVIEW-004
-The system MUST list the task "Commodity details" under the section "2. Description of the goods", tagged "To do" until every chosen species has a quantity and "Complete" after, and linking to the Commodity details page.
+The system MUST list the task "Commodity details" under the section "2. Description of the goods", tagged "To do" while no species is chosen, while any chosen species has no quantity, and while a number of packages or a total gross weight is entered that is not valid, and "Complete" once every chosen species has a whole number quantity from 1 to 1,000 and every number of packages and total gross weight entered is valid, and linking to the Commodity details page.
 
 #### Scenario: The Commodity details task is listed under its section
 **ID**: SCN-GERMINAL-OVERVIEW-004-A
@@ -89,6 +89,24 @@ The system MUST list the task "Commodity details" under the section "2. Descript
 - **GIVEN** a germinal products notification whose chosen species each have a quantity
 - **WHEN** the trader opens the overview
 - **THEN** the task "Commodity details" is tagged "Complete"
+
+#### Scenario: The Commodity details task is tagged Complete with a quantity, packages of 1 or more and a weight above 0
+**ID**: SCN-GERMINAL-OVERVIEW-004-E
+- **GIVEN** a germinal products notification whose chosen species each have a quantity, a number of packages of 1 or more and a total gross weight above 0
+- **WHEN** the trader opens the overview
+- **THEN** the task "Commodity details" is tagged "Complete"
+
+#### Scenario: The Commodity details task is tagged To do while a number of packages or a total gross weight is 0
+**ID**: SCN-GERMINAL-OVERVIEW-004-F
+- **GIVEN** a germinal products notification whose chosen species has a quantity and either a number of packages of 0 or a total gross weight of 0
+- **WHEN** the trader opens the overview
+- **THEN** the task "Commodity details" is tagged "To do"
+
+#### Scenario: The Commodity details task is tagged To do while no species is chosen
+**ID**: SCN-GERMINAL-OVERVIEW-004-G
+- **GIVEN** a germinal products notification with no species chosen
+- **WHEN** the trader opens the overview
+- **THEN** the task "Commodity details" is tagged "To do"
 
 #### Scenario: The Commodity details task links to the Commodity details page
 **ID**: SCN-GERMINAL-OVERVIEW-004-D
@@ -112,3 +130,53 @@ The system MUST list the task "Identification details" under the section "2. Des
 - **GIVEN** a germinal products notification with no commodity chosen
 - **WHEN** the trader opens the overview
 - **THEN** no task "Identification details" is listed
+
+### Requirement: The overview is headed Overview and offers Review and submit then Return to dashboard
+**ID**: REQ-GERMINAL-OVERVIEW-006
+The system MUST head the overview "Overview", show the notification's status and reference, head its task list "Notification task list" over its numbered sections, hold only "Commodity details" and then "Identification details" where a chosen commodity needs identifiers under the section "2. Description of the goods", title the browser tab "Overview - Import notification service - GOV.UK", and offer the buttons "Review and submit" then "Return to dashboard".
+
+#### Scenario: The overview offers Review and submit then Return to dashboard
+**ID**: SCN-GERMINAL-OVERVIEW-006-A
+- **GIVEN** the trader is on the overview of a germinal products notification
+- **WHEN** the page is shown
+- **THEN** its buttons read "Review and submit" then "Return to dashboard"
+- **AND** the browser tab reads "Overview - Import notification service - GOV.UK"
+
+#### Scenario: The overview has no serious or critical accessibility violations
+**ID**: SCN-GERMINAL-OVERVIEW-006-B
+- **GIVEN** the trader is on the overview of a germinal products notification, with the totals at zero and again with quantities and packages entered
+- **WHEN** the page is scanned against WCAG 2.2 A and AA
+- **THEN** it has no serious or critical violations
+
+### Requirement: Your commodities shows the quantity and number of packages totals
+**ID**: REQ-GERMINAL-OVERVIEW-007
+The system MUST show under "Your commodities" exactly two cards, in this order: "Units/pieces" with the caption "Total quantity in this consignment" in a region named "Quantity summary", then "Packages/boxes" with the caption "Total number of packages in this consignment" in a region named "Packages summary". The "Units/pieces" card MUST read the total of the saved quantities that are positive whole numbers and the "Packages/boxes" card the total of the saved numbers of packages, and each MUST read "0" when its total is not above zero.
+
+#### Scenario: The two cards are labelled and captioned and read 0 before any quantity is given
+**ID**: SCN-GERMINAL-OVERVIEW-007-A
+- **GIVEN** a germinal products notification with no quantity and no number of packages saved
+- **WHEN** the trader opens the overview
+- **THEN** "Your commodities" shows the card "Units/pieces" with its caption then the card "Packages/boxes" with its caption
+- **AND** both read "0"
+
+#### Scenario: The cards total the saved quantities and numbers of packages
+**ID**: SCN-GERMINAL-OVERVIEW-007-B
+- **GIVEN** two germinal commodity lines with quantities 12 and 8 and numbers of packages 3 and 1
+- **WHEN** the trader opens the overview
+- **THEN** the "Units/pieces" card reads "20" and the "Packages/boxes" card reads "4"
+
+#### Scenario: A quantity of 0 or one that is not a number adds nothing
+**ID**: SCN-GERMINAL-OVERVIEW-007-C
+- **GIVEN** germinal commodity lines whose only quantities are 0 and a value that is not a number
+- **WHEN** the trader opens the overview
+- **THEN** the "Units/pieces" card reads "0"
+
+### Requirement: The overview's blocks are regions named by their headings
+**ID**: REQ-GERMINAL-OVERVIEW-008
+The system MUST make the "Your commodities" block, the task list and each numbered task section regions named by their own headings.
+
+#### Scenario: The blocks are named regions
+**ID**: SCN-GERMINAL-OVERVIEW-008-A
+- **GIVEN** the trader is on the overview of a germinal products notification
+- **WHEN** the page's regions are read
+- **THEN** regions named "Your commodities", "Notification task list" and each of "1. About the consignment", "2. Description of the goods" and "5. Addresses" are present

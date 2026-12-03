@@ -1,0 +1,137 @@
+{
+  "capability": "germinal-products/journey-pages/check-your-answers",
+  "areaCode": "GERMINAL-CYA",
+  "specFile": "openspec/specs/germinal-products/journey-pages/check-your-answers/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-CYA-001",
+      "name": "The goods section opens with a Commodity details card holding the temperature",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CYA-001-A",
+          "name": "The Commodity details card heads the goods section without a header Change link",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should open the goods section with a Commodity details card that has no header Change link", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CYA-001-B",
+          "name": "The Temperature row shows the temperature chosen and its own Change link",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should show the chosen temperature with its own Change link to Commodity details", "strength": "partial", "notes": "not probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "opens Commodity details from the Temperature Change link", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CYA-001-C",
+          "name": "A submitted notification's Temperature row has no Change link",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should carry no actions on any card, row, species block or card header once submitted, where a draft carries them", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CYA-002",
+      "name": "Each species block reads back its weight, quantity, packages and identification details",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CYA-002-A",
+          "name": "The species block shows the weight in kilograms, the quantity and the number of packages",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should read back the weight in kilograms, the quantity and the number of packages", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CYA-002-B",
+          "name": "The identification list shows every identifier field in the page's order",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should list every identifier field in page order, with Not applicable for an empty one", "strength": "partial", "notes": "not probed" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should carry one Change link to the identification page for the whole identification list and none on its rows", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CYA-003",
+      "name": "The Consignment addresses card shows the five parties",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CYA-003-A",
+          "name": "The addresses card holds five rows",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should show the five parties and nothing else", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CYA-004",
+      "name": "A complete notification shows nothing unfinished and Continue opens the declaration",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CYA-004-A",
+          "name": "A complete notification continues to the declaration",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should show nothing unfinished when every species has a quantity and an identifier", "strength": "full", "notes": "probed: inverting the identified rule (speciesIsIdentified) in the species errors went red, restored went green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should not refuse Continue once every species has an identifier and every task is complete", "strength": "full", "notes": "probed: inverting the identified rule (speciesIsIdentified) in the species errors turned this test red, restored went green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/review.spec.ts", "test": "reads every answer back, shows nothing unfinished and Continue opens the declaration", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CYA-005",
+      "name": "A species short of a quantity or an identifier is named and linked",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CYA-005-A",
+          "name": "A species with no quantity is named",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a species with no quantity and link to its block", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/review.spec.ts", "test": "names a species with no quantity in the error summary and links to its block", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CYA-005-B",
+          "name": "The only species, with a quantity and no identifier, is named",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name the only species when it has a quantity and no identifier", "strength": "full", "notes": "probed: inverting the identified rule in the species errors went red, restored went green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/review.spec.ts", "test": "names a species with a quantity and no identifier in the error summary and links to its block", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CYA-005-C",
+          "name": "Only the species lacking an identifier is named when several are selected",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name only the species that lacks an identifier when several are selected", "strength": "full", "notes": "probed: inverting the identified rule in the species errors went red, restored went green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/review.spec.ts", "test": "names the species with no identifier among two, links to its block and shows its heading there", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CYA-005-D",
+          "name": "Continue is refused while a species lacks an identifier",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should refuse Continue while a species lacks an identifier", "strength": "full", "notes": "probed: inverting the identified rule in the species errors went red, restored went green" }
+          ]
+        }
+      ]
+    }
+  ]
+}

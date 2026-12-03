@@ -27,3 +27,9 @@ The system MUST title every germinal products page with the page's own name, the
 - **GIVEN** the trader is on the germinal products "What are you importing?" page, on its main import reason page, on its Commodity details page or on its Identification details page
 - **WHEN** the page's title is read
 - **THEN** it reads "What are you importing? - Import notification service - GOV.UK" on the first and "Main import reason - Import notification service - GOV.UK" on the second and "Commodity details - Import notification service - GOV.UK" on the third and "Identification details - Import notification service - GOV.UK" on the fourth
+
+#### Scenario: The overview, review, declaration and confirmation pages are titled with their own names
+**ID**: SCN-GERMINAL-PAGE-TITLE-001-D
+- **GIVEN** the trader is on the germinal products overview, review, declaration or confirmation page
+- **WHEN** the page's title is read
+- **THEN** it reads "Overview - Import notification service - GOV.UK" on the first and "Review your notification - Import notification service - GOV.UK" on the second and "Declaration - Import notification service - GOV.UK" on the third and "Import notification submitted - Import notification service - GOV.UK" on the fourth

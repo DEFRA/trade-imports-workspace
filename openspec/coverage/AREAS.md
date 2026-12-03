@@ -12,9 +12,12 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | germinal-products/addresses | GERMINAL-ADDR |
 | germinal-products/journey-flow | GERMINAL-FLOW |
 | germinal-products/journey-obligations/import-reason | GERMINAL-OB-IMPORT-REASON |
+| germinal-products/journey-pages/check-your-answers | GERMINAL-CYA |
 | germinal-products/journey-pages/commodity-details | GERMINAL-COMMODITY-DETAILS |
 | germinal-products/journey-pages/commodity-selection | GERMINAL-COMMODITY-SELECT |
+| germinal-products/journey-pages/confirmation | GERMINAL-CONFIRM |
 | germinal-products/journey-pages/consignment-addresses | GERMINAL-CONSIGN-ADDR |
+| germinal-products/journey-pages/declaration | GERMINAL-DECL |
 | germinal-products/journey-pages/identification-details | GERMINAL-IDENT |
 | germinal-products/journey-pages/import-reason | GERMINAL-IMPORT-REASON |
 | germinal-products/journey-pages/origin-of-import | GERMINAL-ORIGIN |

@@ -61,3 +61,19 @@ The system MUST offer "What are you importing?" after the origin of the import p
 - **GIVEN** the trader is on the Identification details page of a germinal products notification
 - **WHEN** they save and continue
 - **THEN** the consignment addresses page of that notification is shown
+
+### Requirement: The review, declaration and confirmation pages follow the answer pages once the notification is ready
+**ID**: REQ-GERMINAL-FLOW-003
+The system MUST offer the review page, then the declaration page, then the confirmation page after the consignment addresses page, and MUST open them only once the notification is ready to review.
+
+#### Scenario: Continuing from a complete review opens the declaration
+**ID**: SCN-GERMINAL-FLOW-003-A
+- **GIVEN** the trader is on the review of a complete germinal products notification
+- **WHEN** they continue
+- **THEN** the declaration page of that notification is shown
+
+#### Scenario: Confirming the declaration opens the confirmation page
+**ID**: SCN-GERMINAL-FLOW-003-B
+- **GIVEN** the trader is on the declaration page of a complete germinal products notification
+- **WHEN** they confirm the declaration and continue
+- **THEN** the confirmation page of that notification is shown

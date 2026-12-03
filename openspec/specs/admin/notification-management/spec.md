@@ -73,6 +73,41 @@ The system MUST show an error when an operator attempts to delete a reference nu
 - **WHEN** they confirm deletion
 - **THEN** an error explains that there was a problem deleting the notifications
 
+### Requirement: An operator can delete every notification on a journey at once, behind a typed confirmation
+**ID**: REQ-ADMIN-NOTIF-006
+The system MUST let an operator delete every notification of a journey from one control, MUST offer that control only when the journey has at least one notification, MUST refuse to act until the operator has typed a fixed confirmation word, and MUST say how many notifications were deleted.
+
+#### Scenario: Clearing every notification on a journey
+**ID**: SCN-ADMIN-NOTIF-006-A
+- **GIVEN** a journey has notifications
+- **WHEN** the operator chooses to delete them all, types the confirmation word and confirms
+- **THEN** every notification of that journey is deleted
+- **AND** a success message says how many were deleted
+
+#### Scenario: The confirmation will not act until the word is typed exactly
+**ID**: SCN-ADMIN-NOTIF-006-B
+- **GIVEN** the operator has opened the delete-all confirmation
+- **WHEN** the confirmation field is empty or holds anything other than the confirmation word
+- **THEN** the confirm control will not act
+
+#### Scenario: Cancelling the delete-all confirmation leaves the notifications untouched
+**ID**: SCN-ADMIN-NOTIF-006-C
+- **GIVEN** the operator has opened the delete-all confirmation
+- **WHEN** they cancel it instead of confirming
+- **THEN** every notification is still shown in the list
+
+#### Scenario: The delete-all control is not offered when there is nothing to delete
+**ID**: SCN-ADMIN-NOTIF-006-D
+- **GIVEN** a journey has no notifications
+- **WHEN** the operator opens that journey's notifications page
+- **THEN** no delete-all control is offered
+
+#### Scenario: Clearing a journey that already has no notifications
+**ID**: SCN-ADMIN-NOTIF-006-E
+- **GIVEN** a journey has no notifications
+- **WHEN** a clear of that journey is requested
+- **THEN** it reports that no notifications were deleted
+
 ### Requirement: Every delete attempt is written to an audit trail, whether it succeeds or fails
 **ID**: REQ-ADMIN-NOTIF-004
 The system MUST record an audit entry for every notification-delete attempt, naming the action, its result, who performed it, and which reference numbers were involved.
@@ -88,3 +123,10 @@ The system MUST record an audit entry for every notification-delete attempt, nam
 - **GIVEN** an operator has attempted to delete an unknown reference number
 - **WHEN** the audit trail is checked
 - **THEN** it holds one entry recording a failed notification-delete action, naming that operator and the attempted reference number
+
+#### Scenario: Clearing every notification is audited by its count, not by reference
+**ID**: SCN-ADMIN-NOTIF-004-C
+- **GIVEN** an operator has cleared every notification of a journey
+- **WHEN** the audit trail is checked
+- **THEN** it holds one entry recording a successful delete-all action, naming that operator and how many notifications were deleted
+- **AND** that entry names no reference numbers

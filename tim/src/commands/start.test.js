@@ -81,6 +81,7 @@ describe('tim start CLI', () => {
 
   test.each([
     ['admin', 'trade-imports-animals-admin', '3001'],
+    ['ins-administration', 'trade-imports-ins-administration', '3005'],
     ['plants-frontend', 'trade-imports-plants-frontend', '3003']
   ])(
     '%s runs `npm run dev` in %s with PORT=%s',

@@ -660,10 +660,6 @@ public class AdminSecretFilter extends OncePerRequestFilter {
         String provided = request.getHeader(HEADER_NAME);
 
         String adminSecret = appConfig.adminSecret();
-        if (adminSecret.isBlank()) {
-            refuse(request, response, "no admin secret is configured on this service");
-            return;
-        }
         if (provided == null) {
             refuse(request, response, "the admin secret header is absent");
             return;
@@ -682,7 +678,7 @@ public class AdminSecretFilter extends OncePerRequestFilter {
             String reason) {
         log.warn("Refused privileged request: {} {} (trace {}): {}",
                 request.getMethod(), request.getRequestURI(),
-                request.getHeader("x-cdp-request-id"), reason);
+                request.getHeader(RequestTracingFilter.TRACE_HEADER), reason);
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
     }
 
@@ -703,11 +699,11 @@ Four things in that example are load-bearing:
   destructive routes by prefix rather than by exact path, so a route added later is
   guarded without anyone remembering to extend the filter — and keep the method
   check, or a prefix will also catch the unguarded `GET` listings.
-- **A blank configured secret refuses, rather than matching a blank header.** A
-  service deployed without its secret must refuse, not admit everyone.
 - **The secret comes from `AppConfig`, like every other setting.** `@NotBlank` on
-  `adminSecret` fails start-up when the key is missing; the blank check above still
-  guards a secret configured as whitespace-only or emptied by a later change.
+  `adminSecret` fails start-up when the secret is missing, empty or whitespace-only,
+  so a service deployed without its secret never starts, rather than admitting
+  everyone. Start-up validation owns that case, so the filter needs no blank check
+  of its own.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
   The line carries the method, path and trace id so support can find the request.
   It reads the trace id from the header itself, because this filter runs before
@@ -723,7 +719,7 @@ Four things in that example are load-bearing:
 @Order(1)
 public class RequestTracingFilter extends OncePerRequestFilter {
 
-    private static final String TRACE_HEADER = "x-cdp-request-id";
+    public static final String TRACE_HEADER = "x-cdp-request-id";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -748,14 +744,12 @@ Outbound trace propagation via `RestClient` interceptor:
 @Component
 public class TraceIdPropagationInterceptor implements ClientHttpRequestInterceptor {
 
-    private static final String TRACE_HEADER = "x-cdp-request-id";
-
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body,
             ClientHttpRequestExecution execution) throws IOException {
         var traceId = MDC.get("traceId");
         if (traceId != null && !traceId.isBlank()) {
-            request.getHeaders().add(TRACE_HEADER, traceId);
+            request.getHeaders().add(RequestTracingFilter.TRACE_HEADER, traceId);
         }
         return execution.execute(request, body);
     }

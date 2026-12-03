@@ -35,13 +35,11 @@ Merge every upstream sync pull request with **Create a merge commit**, never **S
 
 `sync:upstream` now refuses to merge when `main` already holds an upstream commit that git does not know is merged. It names the commit, lists the paths `main` differs in, and gives the `git merge -s ours <commit>` that records it. After any sync merges, `git -C repos/trade-imports-plants-prototype merge-base origin/main upstream/main` should print `upstream/main`'s commit.
 
-Squash merging is still allowed in the repo's settings. To turn it off, so only merge commits and rebase merges are offered:
+The repo's settings allow only merge commits: squash and rebase merging were turned off on 3 December 2026, since a rebase merge drops the parent too. GitHub offers only **Create a merge commit**, and refuses `gh pr merge --squash` or `--rebase`. The nightly merge policy in `.claude/rules/nightly.md` and the skills that merge in this repo use `gh pr merge --merge` here. To check the settings:
 
 ```bash
-gh api --method PATCH repos/DEFRA/trade-imports-plants-prototype -F allow_squash_merge=false
+gh api repos/DEFRA/trade-imports-plants-prototype -q '{allow_squash_merge,allow_rebase_merge,allow_merge_commit}'
 ```
-
-Before running it, change the nightly merge policy in `.claude/rules/nightly.md` for this repo first. It merges with `gh pr merge --squash`, which GitHub refuses once squash is off.
 
 ## Stack
 

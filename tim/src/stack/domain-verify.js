@@ -135,6 +135,19 @@ export const verifyLines = ({
 ]
 
 /**
+ * The `tim docker up` arguments a verify phase starts its stack with. A null
+ * domain starts the whole stack; `dev` builds the repo-backed services from
+ * local source, so the run proves the working tree.
+ *
+ * @param {{domain: string|null, dev?: boolean}} phase
+ * @returns {string[]}
+ */
+export const stackArgsFor = ({ domain, dev }) => [
+  ...(domain ? ['--domain', domain] : []),
+  ...(dev ? ['--dev'] : [])
+]
+
+/**
  * Start the stack for one phase, run the domain's suite against it with the
  * JSON reporter, then take the stack down whatever the suite did, and come
  * back with the parsed report. A null domain starts the whole stack.
@@ -145,6 +158,7 @@ export const verifyLines = ({
  * @param {string} opts.script - The npm script that runs the suite
  * @param {import('./services.js').StackOutput} opts.output
  * @param {string} [opts.workers] - Passed to Playwright as --workers
+ * @param {boolean} [opts.dev] - Build the repo-backed services from local source
  * @returns {Promise<object>} The parsed Playwright JSON report
  * @throws {Error} when the stack will not start, or the suite wrote no report
  */
@@ -153,7 +167,8 @@ export const runSuiteAgainstStack = async ({
   domain,
   script,
   output,
-  workers
+  workers,
+  dev
 }) => {
   const reportDir = join(workspaceRoot, VERIFY_REPORT_DIR)
   const reportPath = join(reportDir, `${domain ?? 'full-stack'}.json`)
@@ -164,7 +179,7 @@ export const runSuiteAgainstStack = async ({
   )
   const started = await startStack({
     workspaceRoot,
-    args: domain ? ['--domain', domain] : [],
+    args: stackArgsFor({ domain, dev }),
     output
   })
   if (started.exitCode !== 0) {

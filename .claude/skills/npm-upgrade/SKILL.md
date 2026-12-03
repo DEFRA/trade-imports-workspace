@@ -503,6 +503,9 @@ To merge:
 gh pr merge <n> --repo DEFRA/<repo> --squash --delete-branch
 ```
 
+In `trade-imports-plants-prototype`, which allows only merge commits, use
+`--merge` in place of `--squash`.
+
 A pull request that cannot merge becomes a draft, with the reason in its
 body (U7 step 2, then `gh pr edit`):
 

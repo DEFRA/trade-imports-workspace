@@ -342,6 +342,9 @@ Then, for each pull request:
 gh pr merge <n> --repo DEFRA/<repo> --squash --delete-branch
 ```
 
+In `trade-imports-plants-prototype`, which allows only merge commits, use
+`--merge` in place of `--squash`.
+
 If any pull request fails a condition, merge none of them. Mark each one
 that is not already a draft as a draft, and put the reason in its body
 (U5 step 2, then `gh pr edit`):

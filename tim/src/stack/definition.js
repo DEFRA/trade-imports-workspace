@@ -190,6 +190,7 @@ export const DOMAIN_SERVICES = {
   'ins-administration': [
     'trade-imports-ins-administration',
     'trade-imports-animals-backend',
+    'trade-imports-plants-backend',
     'trade-imports-animals-frontend',
     'animals-frontend-nginx',
     'trade-imports-reference-data',

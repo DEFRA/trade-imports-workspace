@@ -4,6 +4,22 @@
   "specFile": "openspec/specs/admin/notification-management/spec.md",
   "requirements": [
     {
+      "id": "REQ-ADMIN-NOTIF-005",
+      "name": "Each journey's notifications are listed on their own page",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-ADMIN-NOTIF-005-A",
+          "name": "A plant notification is listed on the plant notifications page",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "lists a seeded plant notification by its reference number", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should render the plant reference numbers with the controls for deleting them", "strength": "partial", "notes": "the plants page renders its own list; the journey separation itself is proven by the e2e" }
+          ]
+        }
+      ]
+    },
+    {
       "id": "REQ-ADMIN-NOTIF-001",
       "name": "An operator can delete a notification by typing its exact reference number",
       "coverage": "full",
@@ -39,6 +55,23 @@
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-notifications.spec.ts", "test": "cancelling checkbox deletion keeps the notification visible", "strength": "full", "notes": "" }
           ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-002-C",
+          "name": "Deleting a checked plant notification",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "deletes a plant notification by checkbox, and it leaves the list", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should ask the plants backend to delete the references given, and answer 204", "strength": "partial", "notes": "API success only; no UI confirm, success message, or list removal" }
+          ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-002-D",
+          "name": "Cancelling the delete confirmation leaves the plant notification untouched",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "cancelling the confirmation keeps the plant notification in place", "strength": "full", "notes": "" }
+          ]
         }
       ]
     },
@@ -53,6 +86,15 @@
           "coverage": "full",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-notifications.spec.ts", "test": "does not allow deleting a notification by invalid reference number", "strength": "full", "notes": "first step asserts the problem-deleting error banner" }
+          ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-003-B",
+          "name": "An unknown plant reference number is rejected with an error",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "refuses a delete of a plant reference number that does not exist", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should answer 500 when the plants backend refuses the delete", "strength": "partial", "notes": "the refusal reaches the route; the banner the operator sees is proven by the e2e" }
           ]
         }
       ]

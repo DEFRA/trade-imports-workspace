@@ -17,7 +17,7 @@ describe('tim docker domain list', () => {
       run.stdout.split('\n').filter((line) => !line.startsWith(' '))
     ).toEqual([
       'animals (15)',
-      'animals-admin (13)',
+      'ins-administration (14)',
       'animals-dlq (17)',
       'ins (17)',
       'plants (10)'

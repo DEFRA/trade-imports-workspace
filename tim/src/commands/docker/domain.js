@@ -45,7 +45,8 @@ const runVerify = async ({ domain, options, globalOpts, timVersion }) => {
           domain: phaseDomain,
           script,
           output,
-          workers: options.workers
+          workers: options.workers,
+          dev: Boolean(options.dev)
         })
     })
     if (json) {
@@ -97,9 +98,13 @@ export const registerDomain = (docker, timVersion) => {
       'Also run the suite against the whole stack, to tell a missing service from a spec that is broken anyway'
     )
     .option('--workers <count>', 'Passed to Playwright as --workers')
+    .option(
+      '-d, --dev',
+      'Build the repo-backed services from your local source, so the run proves the working tree rather than the published images'
+    )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim docker domain verify plants\n  tim docker domain verify animals-admin --against-full --workers 2'
+      '\nExamples:\n  tim docker domain verify plants\n  tim docker domain verify ins-administration --dev\n  tim docker domain verify ins-administration --against-full --workers 2'
     )
     .action(async function verifyAction(domainName, options) {
       await runVerify({

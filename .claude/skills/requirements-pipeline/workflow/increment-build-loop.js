@@ -774,7 +774,7 @@ const SPEC_PREFIXES_BY_REPO_PATH = {
   'repos/trade-imports-ins-frontend': ['ins'],
   'repos/trade-imports-ins-backend': ['ins'],
   'repos/trade-imports-address-book': ['ins'],
-  'repos/trade-imports-animals-admin': ['admin']
+  'repos/trade-imports-ins-administration': ['admin']
 }
 
 const SPEC_WHOLE_CAPABILITY = `Validation and lint judge the WHOLE capability, not only your lines, so a failure in a
@@ -789,7 +789,7 @@ const SPEC_PREFIX_TABLE = `WHICH PREFIX, by repo and set:
   even where a germinal page began as a copy.
 - \`trade-imports-plants-frontend\` and \`trade-imports-plants-backend\` → \`plants/\`.
 - \`trade-imports-ins-frontend\`, \`trade-imports-ins-backend\` and \`trade-imports-address-book\` → \`ins/\`.
-- \`trade-imports-animals-admin\` → \`admin/\`.
+- \`trade-imports-ins-administration\` → \`admin/\`.
 - \`trade-imports-animals-backend\` → the prefix of the journey whose notification it changes (\`live-animals/\` or
   \`germinal-products/\`), or \`admin/\` for what an operator sees.
 - Any other repo — reference data, the gateway, a stub, the schemas — → the prefix whose observable behaviour the change

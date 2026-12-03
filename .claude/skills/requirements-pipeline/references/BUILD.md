@@ -568,7 +568,7 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    tagged specs are the pull request's alone and their domains are left out.
    On Design Release 2.1's manage-notifications theme that was the difference
    between four domains and two for `inc-121`: two `@mongodb` specs in
-   `tests/animals-admin/` carry `@animals-frontend`, which pulled in the
+   `tests/ins-administration/` carry `@animals-frontend`, which pulled in the
    dynamics gateway, toxiproxy, the Service Bus emulator and mssql — none of
    which either spec touches, and none of which a targeted rung runs.
 
@@ -623,11 +623,11 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    folder holding specs that reach a service the rest do not makes every
    estimate here crude, and no amount of narrowing recovers it: the narrowed
    set still names that domain, and the domain still starts the service. Two
-   of the 21 specs that were in `tests/animals-admin/` drove the DLQ page,
+   of the 21 specs that were in `tests/ins-administration/` drove the DLQ page,
    which is what calls the dynamics gateway, and with it the Service Bus
    emulator, mssql and toxiproxy; the other nineteen touch none of them. They
-   now live in `tests/animals-dlq/`, so `animals-admin` starts 13 services
-   rather than 17, proved with `tim docker domain verify animals-admin
+   now live in `tests/animals-dlq/`, so `ins-administration` starts 13 services
+   rather than 17, proved with `tim docker domain verify ins-administration
    --against-full`. Only with both changes does a row that touches the animals
    backend stop starting mssql: the launch estimate still names
    `animals-dlq`, because the backend's pull request runs those specs, and the

@@ -22,3 +22,14 @@ The system MUST give a notification started in the germinal products set the sta
 - **GIVEN** the trader is on a page of a germinal products notification
 - **WHEN** they read the status strip
 - **THEN** it reads "Draft", then "Germinal products - " followed by the notification's reference
+
+### Requirement: While a germinal products notification is being amended the strip offers Cancel amend
+**ID**: REQ-GERMINAL-STATUS-REF-002
+The system MUST show a status strip reading "Amend" while a germinal products notification is being amended, and MUST offer in it a "Cancel amend" control styled as a link that opens the notification's cancel-amendment page.
+
+#### Scenario: The strip reads Amend and offers Cancel amend
+**ID**: SCN-GERMINAL-STATUS-REF-002-A
+- **GIVEN** a submitted germinal products notification that the trader is amending
+- **WHEN** they open its overview
+- **THEN** the status strip reads "Amend"
+- **AND** it offers a "Cancel amend" link that opens the germinal products cancel-amendment page

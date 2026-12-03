@@ -6,7 +6,7 @@
 
 **Page**: notification-view
 
-The page on which a germinal products notification is read back before it is submitted. The page is titled "Review your notification".
+The page on which a germinal products notification is read back before it is submitted, and on which a submitted notification is viewed. The page is titled "Review your notification" before submission and while the notification is being amended, and with the notification's reference once it is submitted.
 
 ## Requirements
 
@@ -182,3 +182,28 @@ The system MUST refuse Continue on the review while a stored document's scan was
 - **GIVEN** a complete germinal products notification, open on the review, with one document whose scan was rejected and another whose scan is still pending
 - **WHEN** the trader continues
 - **THEN** they are returned to the review, which marks every document card as holding an infected document, not as still being scanned
+
+### Requirement: A submitted notification's view is headed with its reference and offers its actions
+**ID**: REQ-GERMINAL-CYA-009
+The system MUST head the view of a submitted germinal products notification with its reference, its status and the date submitted, MUST offer "Amend this notification" and "Delete" as links to their own pages and "Copy as new" as a form of its own with no action inside another's form, whether JavaScript is on or off, MUST end the page with the section "Import reference numbers", and MUST end the review of a notification being amended with Continue, "Cancel amend" and "Delete".
+
+#### Scenario: The view carries the reference, the status and the actions
+**ID**: SCN-GERMINAL-CYA-009-A
+- **GIVEN** a submitted germinal products notification
+- **WHEN** the trader opens its view
+- **THEN** the page is headed with the notification's reference beside the status "Submitted"
+- **AND** the date submitted is shown
+- **AND** "Amend this notification" is a link to the amend page, "Delete" is a link to the delete page and "Copy as new" is a form that holds no other action
+
+#### Scenario: The view ends with the import reference numbers
+**ID**: SCN-GERMINAL-CYA-009-B
+- **GIVEN** a submitted germinal products notification
+- **WHEN** the trader opens its view
+- **THEN** the section "Import reference numbers" shows the notification reference and the customs document code "C640"
+
+#### Scenario: The review of an amendment ends with Continue, Cancel amend and Delete
+**ID**: SCN-GERMINAL-CYA-009-C
+- **GIVEN** a germinal products notification being amended
+- **WHEN** the trader opens its review
+- **THEN** the page is titled "Review your notification"
+- **AND** it ends with a Continue button, a "Cancel amend" button and a "Delete" button

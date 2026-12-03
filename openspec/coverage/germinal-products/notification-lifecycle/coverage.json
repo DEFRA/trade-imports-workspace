@@ -90,6 +90,21 @@
               "notes": "not probed red"
             }
           ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-002-C",
+          "name": "A copy of a live animals notification stays a live animals notification",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "copy_shouldKeepALiveAnimalsSourceAsLiveAnimals",
+              "strength": "partial",
+              "notes": "not probed red"
+            }
+          ]
         }
       ]
     },
@@ -208,6 +223,295 @@
               "test": "Should open a notification from the %s certified for germinal products before any page is answered",
               "strength": "partial",
               "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-006",
+      "name": "Amending a submitted germinal products notification asks first on its own page",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-006-A",
+          "name": "The amend page identifies the notification",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "the confirmation page asks the question, with no status strip, over the four summary rows",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "Amend asks first on its own page with the total quantity of two lines, No, cancel leaves the notification submitted and Yes, amend opens the review being amended",
+              "strength": "partial",
+              "notes": "not run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-006-B",
+          "name": "Yes, amend opens the review being amended and No, cancel returns to the view",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "Yes, amend opens the review with the status strip reading Amend, ending with Continue, Cancel amend and Delete",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "No, cancel and Back return to the view with the notification still submitted",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "with JavaScript off, Amend still opens the confirmation page and Yes, amend still starts the amendment",
+              "strength": "partial",
+              "notes": "not probed red"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-006-C",
+          "name": "A notification that cannot be amended opens the list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "the amend path of a draft opens the germinal notification list",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "opening the amend page of a germinal draft returns to the germinal list with no banner and the draft unchanged",
+              "strength": "partial",
+              "notes": "not run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-007",
+      "name": "An amendment of a germinal products notification can be cancelled",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-007-A",
+          "name": "Confirming returns to the view with the submitted answers",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js",
+              "test": "confirming returns to the view, submitted, with the submitted answers and not the amended ones",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "Cancel amend on the overview strip asks first and confirming returns to the view, submitted, with the submitted answers",
+              "strength": "partial",
+              "notes": "not run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-007-B",
+          "name": "A notification nobody is amending opens the list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js",
+              "test": "the cancel-amendment path of a notification nobody is amending opens the germinal list",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "opening the cancel-amend page of a germinal draft returns to the germinal list with no banner and the draft unchanged",
+              "strength": "partial",
+              "notes": "not run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-008",
+      "name": "Deleting a germinal products notification asks first on its own page",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-008-A",
+          "name": "The delete page identifies the notification",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/delete-notification/delete-notification.fit.spec.js",
+              "test": "the delete page lists the reference, the commodity, the total quantity and the origin",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "Delete asks first with the total quantity of two lines, and Yes, delete lands on the germinal list without the notification",
+              "strength": "partial",
+              "notes": "not run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-008-B",
+          "name": "Yes, delete opens the list without the notification",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/delete-notification/delete-notification.fit.spec.js",
+              "test": "Yes, delete lands on the germinal list, which no longer lists the notification",
+              "strength": "partial",
+              "notes": "not probed red"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-008-C",
+          "name": "A notification that cannot be deleted opens the list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/delete-notification/delete-notification.fit.spec.js",
+              "test": "the delete path of a deleted notification opens the germinal list",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "opening the delete page of a deleted germinal notification returns to the germinal list with no banner and the notification still absent",
+              "strength": "partial",
+              "notes": "not run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-LIFECYCLE-009",
+      "name": "Copy as new makes a germinal products draft that keeps the trade answers",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-009-A",
+          "name": "Copy as new opens a new germinal products draft",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/notification-actions/notification-actions.fit.spec.js",
+              "test": "Copy as new on the submitted view opens a new germinal draft on its overview",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/notification-actions/notification-actions.fit.spec.js",
+              "test": "Copy as new on the list card opens a new germinal draft on its overview",
+              "strength": "partial",
+              "notes": "not probed red"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-009-B",
+          "name": "The copy keeps the trade answers and asks for the shipment answers again",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/notification-actions/notification-actions.fit.spec.js",
+              "test": "the copy keeps the temperature and what it is certified for, and gives the shipment answers again",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/coverage.test.js",
+              "test": "carries what the consignment is certified for, its temperature and the PO approved reference number onto a copy",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "Copy as new makes a germinal draft that keeps its certified for and temperature, and the same reference is not found under live animals",
+              "strength": "partial",
+              "notes": "not run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-009-C",
+          "name": "A copy of a notification that cannot be found opens the list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/notification-actions/notification-actions.fit.spec.js",
+              "test": "a copy of a reference the store does not hold opens the germinal list with no draft made",
+              "strength": "partial",
+              "notes": "not probed red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "copying a reference no germinal notification holds returns to the germinal list with no banner and no draft made",
+              "strength": "partial",
+              "notes": "not run"
             }
           ]
         }

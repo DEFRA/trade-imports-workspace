@@ -8,7 +8,7 @@ What the browser tab and the screen reader announce for a germinal products page
 
 ### Requirement: Every germinal products page title names the page, the service and GOV.UK
 **ID**: REQ-GERMINAL-PAGE-TITLE-001
-The system MUST title every germinal products page with the page's own name, then the service name, then GOV.UK, joined by hyphens, and MUST open the title with "Error: " when the page shows validation errors.
+The system MUST title every germinal products page with the page's own name, or with the notification's reference on a submitted notification's view, then the service name, then GOV.UK, joined by hyphens, and MUST open the title with "Error: " when the page shows validation errors.
 
 #### Scenario: A page's title reads page name, service name, GOV.UK
 **ID**: SCN-GERMINAL-PAGE-TITLE-001-A
@@ -30,7 +30,7 @@ The system MUST title every germinal products page with the page's own name, the
 
 #### Scenario: The overview, review, declaration and confirmation pages are titled with their own names
 **ID**: SCN-GERMINAL-PAGE-TITLE-001-D
-- **GIVEN** the trader is on the germinal products overview, review, declaration or confirmation page
+- **GIVEN** the trader is on the germinal products overview, the review of a draft or of an amendment, the declaration or the confirmation page
 - **WHEN** the page's title is read
 - **THEN** it reads "Overview - Import notification service - GOV.UK" on the first and "Review your notification - Import notification service - GOV.UK" on the second and "Declaration - Import notification service - GOV.UK" on the third and "Import notification submitted - Import notification service - GOV.UK" on the fourth
 
@@ -39,3 +39,15 @@ The system MUST title every germinal products page with the page's own name, the
 - **GIVEN** the trader is on the germinal products transit countries page
 - **WHEN** the page's title is read
 - **THEN** it reads "Transit countries - Import notification service - GOV.UK"
+
+#### Scenario: A submitted notification's view is titled with its reference
+**ID**: SCN-GERMINAL-PAGE-TITLE-001-F
+- **GIVEN** the trader is on the view of a submitted germinal products notification
+- **WHEN** the page's title is read
+- **THEN** it reads the notification's reference, then " - Import notification service - GOV.UK"
+
+#### Scenario: The amend, cancel-amendment and delete pages are titled with their own names
+**ID**: SCN-GERMINAL-PAGE-TITLE-001-G
+- **GIVEN** the trader is on the germinal products amend, cancel-amendment or delete page
+- **WHEN** the page's title is read
+- **THEN** it reads "Amend this notification? - Import notification service - GOV.UK" on the first and "Are you sure you want to cancel this amendment? - Import notification service - GOV.UK" on the second and "Delete this notification? - Import notification service - GOV.UK" on the third

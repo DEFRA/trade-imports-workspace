@@ -398,7 +398,7 @@ public class CacheConfig {
 # application.yml
 app:
   backend-url: ${BACKEND_URL:http://localhost:8085}
-  admin-secret: ${ADMIN_SECRET:dev-secret}
+  admin-secret: ${ADMIN_SECRET}
   aws:
     region: ${AWS_REGION:eu-west-2}
     endpoint-override: ${AWS_ENDPOINT_OVERRIDE:}
@@ -643,15 +643,12 @@ Admin secret filter (shared-secret auth for internal endpoints):
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @Slf4j
+@RequiredArgsConstructor
 public class AdminSecretFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "Trade-Imports-Animals-Admin-Secret";
 
     private final AppConfig appConfig;
-
-    public AdminSecretFilter(AppConfig appConfig) {
-        this.appConfig = appConfig;
-    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,

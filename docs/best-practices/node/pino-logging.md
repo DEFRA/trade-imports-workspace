@@ -211,7 +211,7 @@ If the branch does not have the id in scope, pass it in. Do not log without it.
   }
   logger.warn(
     { err: error },
-    `Backend connection for ${operation} did not open, retrying once`
+    messageNaming('Backend connection did not open, retrying once', { operation })
   )
   return fetchOnce(url, init)
 }
@@ -478,7 +478,7 @@ logger.error(err) // Pino passes as first arg without err serialiser key
 logger.error({ message: err.message }) // doesn't trigger err serialiser
 ```
 
-Always use `{ err }` as the property name — this is what `pino.stdSerializers.err` keyed on `err` will pick up. The house external-call line is the one exception (see section 4a, "Log the error as `{ err }`").
+Always use `{ err }` as the property name — this is what `pino.stdSerializers.err` keyed on `err` will pick up. The house external-call line is the one exception: it carries the cause as `error`, as [`service-observability/references/LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "The line" says.
 
 ---
 

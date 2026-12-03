@@ -10,13 +10,13 @@ following the table below.
 | `germinal` | `germinal-products` | `trade-imports-animals-frontend`: `npm run test:fit` | `tests/animals/` (provisional) |
 | `plants` | `plants` | `trade-imports-plants-frontend`: `npm run test:fit` | `tests/plants/` |
 | `ins` | `ins` | `trade-imports-ins-frontend`: `npm run test:fit` | `tests/ins/` |
-| `animals-admin` | `admin` | `trade-imports-animals-admin`: `npm test` (vitest — there is no fit suite) | `tests/animals-admin/` |
+| `ins-administration` | `admin` | `trade-imports-ins-administration`: `npm test` (vitest — there is no fit suite) | `tests/ins-administration/` |
 
 A **domain** is a top-level directory under `tests/` in
 `trade-imports-ins-tests`. A **spec prefix** is a Behaviour Spec path under
 `openspec/specs/`, not a domain — the two only sometimes share a name
 (`live-animals` is the `animals` domain's prefix, `admin` is
-`animals-admin`'s). `germinal` is the one row that is not yet a domain:
+`ins-administration`'s). `germinal` is the one row that is not yet a domain:
 see below.
 
 Germinal products is a sibling set of live animals in the same frontend
@@ -45,12 +45,12 @@ throws `Can't find capability "live-animals/"`; drop the slash). The
 as a positional argument in `trade-imports-ins-tests`: the domain's whole
 test suite, `tests/<domain>/{e2e,a11y,security}/`. The trailing slash
 matters — positional paths are regexes, so `tests/animals` would also match
-`tests/animals-admin/`. The tests repo holds all four domains as
+`tests/ins-administration/`. The tests repo holds all four domains as
 directories; one `chromium` Playwright project runs them.
 
 A capability's spec prefix and its coverage links' domain don't
 always match — e.g. `live-animals/notification-events`'s E2E links live
-under `tests/animals-admin/` (the outbox-event specs), so a green
+under `tests/ins-administration/` (the outbox-event specs), so a green
 `tests/animals/` run alone never exercises them. If a report seems to
 have skipped a capability's own tests, check its `coverage.json` `file`
 paths against the domain directory that would actually run them before
@@ -70,7 +70,7 @@ Use `up` (published Dockerhub images) — this skill judges against what
 checkout, which can be stale relative to it. Reach for `dev` only when
 deliberately verifying in-progress local changes.
 
-The local test suite (fit, or animals-admin's vitest) does not need the
+The local test suite (fit, or ins-administration's vitest) does not need the
 daemon. When the stack is up, its published frontend container holds the
 same host port the fit suite's own webServer defaults to (animals: 3000,
 plants: 3003) — override `PORT` for the fit run (e.g. `PORT=3050` /
@@ -90,7 +90,7 @@ judges scenarios off a **green** report, and the repos' own defaults
 passes:
 
 ```
-npm run test:fit -- --trace=on          # skip for animals-admin — it has no fit suite (run in the local-test-suite repo)
+npm run test:fit -- --trace=on          # skip for ins-administration — it has no fit suite (run in the local-test-suite repo)
 npm run test:docker-compose -- <this domain's E2E suites path> --trace=on   # run in repos/trade-imports-ins-tests
 ```
 

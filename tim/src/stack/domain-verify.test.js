@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   compareOutcomes,
   outcomesOf,
+  stackArgsFor,
   suiteScriptFor,
   verifyDomain,
   verifyLines
@@ -260,11 +261,30 @@ describe('#verifyDomain', () => {
     expect(result.services).toHaveLength(10)
   })
 
+  test('Should start the stack from local source when asked to verify the working tree', () => {
+    expect(stackArgsFor({ domain: 'ins-administration', dev: true })).toEqual([
+      '--domain',
+      'ins-administration',
+      '--dev'
+    ])
+  })
+
+  test('Should start the stack from the published images when not asked for the working tree', () => {
+    expect(stackArgsFor({ domain: 'ins-administration' })).toEqual([
+      '--domain',
+      'ins-administration'
+    ])
+  })
+
+  test('Should start the whole stack, from local source, for the control phase', () => {
+    expect(stackArgsFor({ domain: null, dev: true })).toEqual(['--dev'])
+  })
+
   test('Should refuse a domain it does not know', async () => {
     await expect(
       verifyDomain({ domain: 'germinal', runPhase: () => Promise.resolve({}) })
     ).rejects.toThrow(
-      "unknown domain 'germinal'; valid: animals, animals-admin, animals-dlq, ins, plants"
+      "unknown domain 'germinal'; valid: animals, ins-administration, animals-dlq, ins, plants"
     )
   })
 })
@@ -291,7 +311,7 @@ describe('#verifyLines', () => {
 
   test('Should ask for the control run when a spec failed without one', () => {
     const lines = verifyLines({
-      domain: 'animals-admin',
+      domain: 'ins-administration',
       services: servicesOfLength(12),
       comparison: {
         sufficient: false,
@@ -309,7 +329,7 @@ describe('#verifyLines', () => {
 
   test('Should name the file to edit when the whole stack passes a failing spec', () => {
     const lines = verifyLines({
-      domain: 'animals-admin',
+      domain: 'ins-administration',
       services: servicesOfLength(12),
       comparison: {
         sufficient: false,

@@ -171,7 +171,7 @@ describe('tim docker up', () => {
       ]
     ],
     [
-      'animals-admin',
+      'ins-administration',
       [
         'animals-frontend-nginx',
         'cdp-uploader',
@@ -180,10 +180,11 @@ describe('tim docker up', () => {
         'mongodb',
         'redis',
         'trade-imports-address-book',
-        'trade-imports-animals-admin',
         'trade-imports-animals-backend',
         'trade-imports-animals-frontend',
         'trade-imports-defra-id-stub',
+        'trade-imports-ins-administration',
+        'trade-imports-plants-backend',
         'trade-imports-reference-data',
         'trade-imports-stub'
       ]
@@ -201,11 +202,11 @@ describe('tim docker up', () => {
         'servicebus-emulator',
         'toxiproxy',
         'trade-imports-address-book',
-        'trade-imports-animals-admin',
         'trade-imports-animals-backend',
         'trade-imports-animals-frontend',
         'trade-imports-defra-id-stub',
         'trade-imports-dynamics-gateway',
+        'trade-imports-ins-administration',
         'trade-imports-reference-data',
         'trade-imports-stub'
       ]
@@ -246,7 +247,7 @@ describe('tim docker up', () => {
   test('Should say how many of the stack services a domain starts', async () => {
     const run = await recordTimStackRun(['up', '--domain', 'plants'])
 
-    expect(run.stdout).toContain('Domain: plants (10 of 22 services)')
+    expect(run.stdout).toContain('Domain: plants (10 of 23 services)')
   })
 
   test('Should leave a domain service out when --exclude names it', async () => {
@@ -266,7 +267,7 @@ describe('tim docker up', () => {
     const run = await recordTimStackRun([
       'up',
       '--domain',
-      'animals-admin',
+      'ins-administration',
       '--profile',
       'database'
     ])
@@ -274,7 +275,7 @@ describe('tim docker up', () => {
     expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: 1,
       stderr:
-        'error: no active profile defines animals-frontend-nginx, cdp-uploader, floci, floci-init, redis, trade-imports-address-book, trade-imports-animals-admin, trade-imports-animals-backend, trade-imports-animals-frontend, trade-imports-defra-id-stub, trade-imports-reference-data, trade-imports-stub, which animals-admin needs\n'
+        'error: no active profile defines animals-frontend-nginx, cdp-uploader, floci, floci-init, redis, trade-imports-address-book, trade-imports-animals-backend, trade-imports-animals-frontend, trade-imports-defra-id-stub, trade-imports-ins-administration, trade-imports-plants-backend, trade-imports-reference-data, trade-imports-stub, which ins-administration needs\n'
     })
   })
 

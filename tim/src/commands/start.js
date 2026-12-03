@@ -65,6 +65,12 @@ const SERVICES = {
     env: { PORT: '8090' },
     description: `Start the INS backend API from source, on port 8090 (${needsJavaAndMongo})`
   }),
+  'ins-administration': nodeDevServer({
+    repo: 'trade-imports-ins-administration',
+    env: { PORT: '3005' },
+    description:
+      'Start the INS administration dev server from source, on port 3005'
+  }),
   'plants-frontend': nodeDevServer({
     repo: 'trade-imports-plants-frontend',
     env: { PORT: '3003' },

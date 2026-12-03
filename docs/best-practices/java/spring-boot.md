@@ -641,27 +641,67 @@ Admin secret filter (shared-secret auth for internal endpoints):
 
 ```java
 @Component
-@RequiredArgsConstructor
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
+@Slf4j
 public class AdminSecretFilter extends OncePerRequestFilter {
 
-    private final AppConfig appConfig;
+    public static final String HEADER_NAME = "Trade-Imports-Animals-Admin-Secret";
+
+    @Value("${admin.secret}")
+    private String adminSecret;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
             HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (request instanceof HttpServletRequest req
-                && req.getRequestURI().startsWith("/admin")) {
-            var secret = req.getHeader("Trade-Imports-Animals-Admin-Secret");
-            if (!appConfig.adminSecret().equals(secret)) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
-                return;
-            }
+        String provided = request.getHeader(HEADER_NAME);
+
+        if (adminSecret.isBlank()) {
+            refuse(response, "no admin secret is configured on this service");
+            return;
         }
+        if (provided == null) {
+            refuse(response, "the admin secret header is absent");
+            return;
+        }
+        if (!MessageDigest.isEqual(
+                adminSecret.getBytes(StandardCharsets.UTF_8),
+                provided.getBytes(StandardCharsets.UTF_8))) {
+            refuse(response, "the admin secret header does not match");
+            return;
+        }
+
         chain.doFilter(request, response);
+    }
+
+    private void refuse(HttpServletResponse response, String reason) {
+        log.warn("Refused privileged request: {}", reason);
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !AdminNotificationRoutes.isSecretProtectedRoute(request);
     }
 }
 ```
+
+Four things in that example are load-bearing:
+
+- **`MessageDigest.isEqual`, not `equals`.** A secret compared with `String.equals`
+  leaks its length and its matching prefix through timing.
+- **`shouldNotFilter` reads a route list, not a path literal.** One class says which
+  routes are privileged, and the organisation-header filter reads the same list, so
+  a new admin endpoint cannot be added to one and forgotten in the other. Match the
+  destructive routes by prefix rather than by exact path, so a route added later is
+  guarded without anyone remembering to extend the filter — and keep the method
+  check, or a prefix will also catch the unguarded `GET` listings.
+- **A blank configured secret refuses, rather than matching a blank header.** A
+  service deployed without its secret must refuse, not admit everyone.
+- **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
+  The request's method, path and trace are already on the MDC from the tracing
+  filter, so the line carries only the reason — never the secret, and never the
+  value offered for it.
 
 ---
 

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Internal administration interface for the Import Notification Service. It lets internal users list and delete notifications, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each route carries the journey it acts on and no journey is the implicit default.
+Internal administration interface for the Import Notification Service. It lets internal users list notifications, delete them by reference or by checkbox, clear every notification of a journey at once behind a typed confirmation, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each route carries the journey it acts on and no journey is the implicit default.
 
 It replaces [`trade-imports-animals-admin`](trade-imports-animals-admin.md), which goes on running until this service is live in CDP test.
 
@@ -15,9 +15,10 @@ It replaces [`trade-imports-animals-admin`](trade-imports-animals-admin.md), whi
 | `/animals/outbox-events` | Lists one animal notification's outbox events. `POST /animals/outbox-events/replay` replays them |
 | `/animals/dlq-events` | The "DLQ process" page: lists the messages on the gateway's dead-letter queue, and replays all or deletes all of them |
 | `/about` | About page |
+| `/plants/notifications` | Lists plant notification reference numbers, and deletes the ones you choose |
 | `/auth/*` | Sign-in and sign-out through Defra ID (`DEFRA_ID_*` settings, switched on by `AUTH_ENABLED`) |
 
-Plant notification pages are not built yet. Outbox and DLQ pages for plants wait on the plants journey raising events.
+Outbox and DLQ pages for plants wait on the plants journey raising events.
 
 ## Stack
 
@@ -38,10 +39,11 @@ Plant notification pages are not built yet. Outbox and DLQ pages for plants wait
 |-----------|---------|
 | Redis | Distributed session cache |
 | trade-imports-animals-backend (`TRADE_IMPORTS_ANIMALS_BACKEND_URL`, default `localhost:8085`) | Animal notification reference numbers, outbox events, replay and delete |
+| trade-imports-plants-backend (`TRADE_IMPORTS_PLANTS_BACKEND_URL`, default `localhost:8091`) | Plant notification reference numbers and delete |
 | trade-imports-dynamics-gateway (`TRADE_IMPORTS_DYNAMICS_GATEWAY_URL`, default `localhost:8088`) | The dead-letter queue: `/dlq/notifications`, `/replay-all` and `/delete-all` |
 | Defra ID (OIDC) | Authentication |
 
-Every call that changes data (delete, replay, replay-all, delete-all) sends the shared admin secret in the `Trade-Imports-Animals-Admin-Secret` header (`TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`). The read calls do not.
+Every call that changes data (delete, replay, replay-all, delete-all) sends a shared admin secret in a header, one per backend: `Trade-Imports-Animals-Admin-Secret` (`TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`) and `Trade-Imports-Plants-Admin-Secret` (`TRADE_IMPORTS_PLANTS_ADMIN_SECRET`). The read calls do not. Each default must match the backend's own default, so the stack needs no explicit value.
 
 `SESSION_CACHE_NAME` and `AUTH_SESSION_COOKIE_NAME` are set per service. Cookies on localhost are scoped to the host, not the port, so without distinct names a sign-in here would overwrite a sign-in to another service on the same machine.
 

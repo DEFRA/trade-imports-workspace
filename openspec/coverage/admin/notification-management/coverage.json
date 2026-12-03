@@ -4,6 +4,22 @@
   "specFile": "openspec/specs/admin/notification-management/spec.md",
   "requirements": [
     {
+      "id": "REQ-ADMIN-NOTIF-005",
+      "name": "Each journey's notifications are listed on their own page",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-ADMIN-NOTIF-005-A",
+          "name": "A plant notification is listed on the plant notifications page",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "lists a seeded plant notification by its reference number", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should render the plant reference numbers with the controls for deleting them", "strength": "partial", "notes": "the plants page renders its own list; the journey separation itself is proven by the e2e" }
+          ]
+        }
+      ]
+    },
+    {
       "id": "REQ-ADMIN-NOTIF-001",
       "name": "An operator can delete a notification by typing its exact reference number",
       "coverage": "full",
@@ -39,6 +55,23 @@
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-notifications.spec.ts", "test": "cancelling checkbox deletion keeps the notification visible", "strength": "full", "notes": "" }
           ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-002-C",
+          "name": "Deleting a checked plant notification",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "deletes a plant notification by checkbox, and it leaves the list", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should ask the plants backend to delete the references given, and answer 204", "strength": "partial", "notes": "API success only; no UI confirm, success message, or list removal" }
+          ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-002-D",
+          "name": "Cancelling the delete confirmation leaves the plant notification untouched",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "cancelling the confirmation keeps the plant notification in place", "strength": "full", "notes": "" }
+          ]
         }
       ]
     },
@@ -53,6 +86,67 @@
           "coverage": "full",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-notifications.spec.ts", "test": "does not allow deleting a notification by invalid reference number", "strength": "full", "notes": "first step asserts the problem-deleting error banner" }
+          ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-003-B",
+          "name": "An unknown plant reference number is rejected with an error",
+          "coverage": "full",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-plant-notifications.spec.ts", "test": "refuses a delete of a plant reference number that does not exist", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should answer 500 when the plants backend refuses the delete", "strength": "partial", "notes": "the refusal reaches the route; the banner the operator sees is proven by the e2e" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-ADMIN-NOTIF-006",
+      "name": "An operator can delete every notification on a journey at once, behind a typed confirmation",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-ADMIN-NOTIF-006-A",
+          "name": "Clearing every notification on a journey",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "deleteAll_shouldRemoveEveryNotificationAndAnswerWithTheCount", "strength": "full", "notes": "red-probed: with the removal taken out, this and the more-than-one-page and documents tests all fail" },
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "deleteAll_shouldRemoveEveryNotificationAndAuditTheCount", "strength": "full", "notes": "red-probed the same way" },
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "deleteAll_shouldRemoveEveryNotification_whenThereIsMoreThanOnePageOfThem", "strength": "full", "notes": "51 notifications against an admin page size of 50, so a paged removal would leave some behind" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/animals/notifications/controller.test.js", "test": "Should ask the backend to clear every notification, and answer with how many went", "strength": "partial", "notes": "the route and the count only; the success message the operator sees has no automated cover" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should ask the plants backend to clear every notification, and answer with how many went", "strength": "partial", "notes": "as above, for the plants journey" }
+          ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-006-B",
+          "name": "The confirmation will not act until the word is typed exactly",
+          "coverage": "none",
+          "tests": [],
+          "notes": "client-script behaviour only. trade-imports-ins-administration has no client-side JS test harness, and a browser test that confirmed a clear would delete the notifications the rest of the admin and animals suites seed and assert on, which CI sharding makes impossible to order around. Verified by hand on CDP test"
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-006-C",
+          "name": "Cancelling the delete-all confirmation leaves the notifications untouched",
+          "coverage": "none",
+          "tests": [],
+          "notes": "client-script behaviour only, as for the scenario above"
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-006-D",
+          "name": "The delete-all control is not offered when there is nothing to delete",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/animals/notifications/controller.test.js", "test": "Should render the empty state, keeping the manual delete and the banners, when there are no notifications", "strength": "full", "notes": "red-probed: forcing the component to render the control regardless fails this and the plants test below" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/plants/notifications/controller.test.js", "test": "Should not offer the delete-all control when there are no plant notifications", "strength": "full", "notes": "red-probed the same way" },
+            { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/animals/notifications/controller.test.js", "test": "Should offer the delete-all control, gated behind a typed confirmation, when there are notifications", "strength": "partial", "notes": "the positive half: the control and its dialog render when the page has notifications" }
+          ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-006-E",
+          "name": "Clearing a journey that already has no notifications",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "deleteAll_shouldAnswerWithZero_whenThereIsNothingToDelete", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "deleteAll_shouldReturnZeroAndStillAudit_whenThereAreNoNotifications", "strength": "partial", "notes": "also proves the attempt is still audited at zero" }
           ]
         }
       ]
@@ -76,6 +170,16 @@
           "coverage": "full",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-notifications.spec.ts", "test": "does not allow deleting a notification by invalid reference number", "strength": "full", "notes": "compose-only step asserts one FAILURE DELETE_NOTIFICATIONS audit naming the operator and attempted reference" }
+          ]
+        },
+        {
+          "id": "SCN-ADMIN-NOTIF-004-C",
+          "name": "Clearing every notification is audited by its count, not by reference",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "deleteAll_shouldWriteOneAuditRecordNamingTheCountAndCaller", "strength": "full", "notes": "asserts the DELETE_ALL_NOTIFICATIONS action, the count, the operator, and that the reference list is unset" },
+            { "type": "fit", "repo": "trade-imports-plants-backend", "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/NotificationIT.java", "test": "deleteAll_shouldRemoveEveryNotificationAndAuditTheCount", "strength": "full", "notes": "the same assertions for the plants journey" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java", "test": "deleteAll_shouldAuditTheCountWithNoReferenceNumbers", "strength": "partial", "notes": "" }
           ]
         }
       ]

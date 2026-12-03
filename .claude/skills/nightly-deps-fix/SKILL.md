@@ -433,6 +433,9 @@ cross-job check in "One merge at a time in a repo that deploys" too. Then:
    gh pr merge <number> --repo DEFRA/<repo> --squash --delete-branch
    ```
 
+   In `trade-imports-plants-prototype`, which allows only merge commits,
+   use `--merge` in place of `--squash`.
+
    When it is refused with "the base branch policy prohibits the merge",
    follow the empty-commit rule in "Merge policy", and wait for the checks
    as in 1.

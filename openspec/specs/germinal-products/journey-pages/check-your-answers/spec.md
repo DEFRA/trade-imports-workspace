@@ -101,6 +101,19 @@ The system MUST name in the error summary each selected species short of what su
 - **WHEN** the trader continues from the review
 - **THEN** they remain on the review page
 
+#### Scenario: The only species with no identifier gives two summary entries
+**ID**: SCN-GERMINAL-CYA-005-E
+- **GIVEN** one selected germinal species with a quantity and no identifier
+- **WHEN** the trader opens the review
+- **THEN** the error summary names "Enter at least 1 animal identifier for <species>"
+- **AND** it names "Complete commodity details", linking to the Commodity details card
+
+#### Scenario: The notification submits once the only species has an identifier
+**ID**: SCN-GERMINAL-CYA-005-F
+- **GIVEN** a germinal products notification whose only species had no identifier and now holds a donor
+- **WHEN** the trader continues from the review and confirms the declaration
+- **THEN** the notification is submitted
+
 ### Requirement: The goods section ends with an Additional details card holding the Certified for row alone
 **ID**: REQ-GERMINAL-CYA-006
 The system MUST end the section "2. Description of the goods" with a card "Additional details" holding one row, "Certified for", reading "Germinal products" as plain text, with no Change link on the card or the row for a draft or a submitted notification.

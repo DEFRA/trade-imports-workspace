@@ -178,6 +178,12 @@ The system MUST list every quantity error, species by species, then every number
 - **WHEN** they press Save and continue with the temperature unanswered or answered
 - **THEN** the error summary lists only quantity, number of packages and total gross weight messages
 
+#### Scenario: Save and return to overview lists the same errors as Save and continue
+**ID**: SCN-GERMINAL-COMMODITY-DETAILS-006-C
+- **GIVEN** a blank quantity, a total gross weight of 0 and a total gross weight over 1,000
+- **WHEN** the user presses Save and return to overview
+- **THEN** the page stays open, nothing is saved and the error summary lists the same errors in the same order as Save and continue does
+
 ### Requirement: A valid save opens the page the journey puts next
 **ID**: REQ-GERMINAL-COMMODITY-DETAILS-007
 The system MUST open the Identification details page after a valid Save and continue, MUST save with a blank number of packages, a blank total gross weight and no temperature, and MUST ask a total gross weight only in each species block, with no page asking one for the whole consignment.

@@ -84,3 +84,14 @@ The system MUST NOT list a document added on a germinal products notification on
 - **GIVEN** a germinal products notification's reference
 - **WHEN** the trader opens the live animals set's Upload documents page with it
 - **THEN** "Page not found" is shown
+
+### Requirement: Save and return to overview makes the same checks as Save and continue
+**ID**: REQ-GERMINAL-DOCS-007
+The system MUST, when "Save and return to overview" is pressed with a document reference and no document type, keep the trader on the page, show "Select a document type", "Enter a date of issue" and "Upload a document" in the error summary and inline, keep what was entered and save nothing.
+
+#### Scenario: Save and return to overview refuses a document reference and no document type
+**ID**: SCN-GERMINAL-DOCS-007-A
+- **GIVEN** a germinal products notification on the "Upload documents" page
+- **WHEN** the trader presses Save and return to overview with a document reference and no document type
+- **THEN** the page stays open and the error summary and the field show "Select a document type", "Enter a date of issue" and "Upload a document"
+- **AND** what was entered is kept and nothing is saved

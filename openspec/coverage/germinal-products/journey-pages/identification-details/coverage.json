@@ -330,6 +330,409 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-006",
+      "name": "Every field is optional and a blank form saves",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-006-A",
+          "name": "A wholly blank form saves and opens Arrival details",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a wholly blank form with no error summary and open Arrival details",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "saves a wholly blank form with no error summary and opens Arrival details",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-006-B",
+          "name": "Only an identification number or mark entered saves and opens Arrival details",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a form with only a mark with no error summary and open Arrival details",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-007",
+      "name": "The donor and the identification mark are capped at 58 characters",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-007-A",
+          "name": "A donor of 59 characters is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse donorNameOrId-0 of xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx at 400 with Donor name/ID must be 58 characters or less on the summary and on the field, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "refuses a donor and an identification mark of 59 characters on the summary and inline, and saves 58 characters of any kind",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-007-B",
+          "name": "An identification mark of 59 characters is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse identificationMark-0 of xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx at 400 with Identification number/mark must be 58 characters or less on the summary and on the field, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "refuses a donor and an identification mark of 59 characters on the summary and inline, and saves 58 characters of any kind",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-007-C",
+          "name": "58 characters of any kind save",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save 58 characters of letters, digits, spaces and punctuation in the donor and the mark",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "refuses a donor and an identification mark of 59 characters on the summary and inline, and saves 58 characters of any kind",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-008",
+      "name": "Each date must be day, month and four-digit year and a real date, and nothing else is checked",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-008-A",
+          "name": "A collection date in the wrong form is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse collectionDate-0 of 2026-09-01 at 400 with Enter a collection date in the format DD/MM/YYYY on the summary and on the field, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-B",
+          "name": "A production date in the wrong form is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse productionDate-0 of 2026-09-01 at 400 with Enter a production date in the format DD/MM/YYYY on the summary and on the field, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-C",
+          "name": "A collection date that is not real is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse collectionDate-0 of 31/02/2026 at 400 with Collection date must be a real date on the summary and on the field, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-D",
+          "name": "A production date that is not real is refused",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse productionDate-0 of 31/02/2026 at 400 with Production date must be a real date on the summary and on the field, keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-E",
+          "name": "Any real date saves and reads back as typed",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a production date earlier than the collection date",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "saves any real date as typed, a production date earlier than the collection date included",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a one-digit day and month as typed for the collection date",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a past date as typed for the collection date",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a future date as typed for the collection date",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-009",
+      "name": "Several refused answers are listed in field order, each linked to its own field",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-009-A",
+          "name": "Four refused answers are listed in field order",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should list several errors in the order the fields are asked, each linking to its own field",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "lists several refused answers in field order, each linking to its own field with its message and typed value kept",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "lists several refused answers in field order, each linking to its own field and keeping what was typed",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-010",
+      "name": "Each date is a text input that works without JavaScript, with a Choose date calendar over it",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-010-A",
+          "name": "Dates are typed and saved without JavaScript",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "takes each date as a single text input with the example hint, typed and saved with JavaScript off",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-010-B",
+          "name": "A picked day fills the input",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "offers a Choose date calendar over each date that fills the input with the picked day",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "offers a single text input with the example hint and a Choose date toggle for each date",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-011",
+      "name": "Save and return to overview makes the same checks as Save and continue",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-011-A",
+          "name": "Both buttons show the same errors in the same order",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should give Save and return to overview the same errors in the same order as Save and continue, and stay on the page",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
+              "test": "on Identification details shows the same errors in the same order for a donor over 58 characters and a collection date that is not real",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-011-B",
+          "name": "Save and return to overview saves valid answers and shows the overview",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save the same answers and return to the overview when Save and return to overview is pressed",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
+              "test": "on Identification details saves a valid answer and shows the overview",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

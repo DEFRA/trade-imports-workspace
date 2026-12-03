@@ -100,3 +100,14 @@ The system MUST refuse Save and continue with no commodity chosen, showing "Sele
 - **WHEN** they save and continue
 - **THEN** the commodity is saved against the notification
 - **AND** the main import reason page is shown
+
+### Requirement: Save and return to overview makes the same checks as Save and continue
+**ID**: REQ-GERMINAL-COMMODITY-SELECT-004
+The system MUST, when "Save and return to overview" is pressed with no commodity chosen, keep the trader on the page, show "Select a commodity" in the error summary and inline, keep what was entered and save nothing.
+
+#### Scenario: Save and return to overview refuses no commodity chosen
+**ID**: SCN-GERMINAL-COMMODITY-SELECT-004-A
+- **GIVEN** a germinal products notification on the "What are you importing?" page
+- **WHEN** the trader presses Save and return to overview with no commodity chosen
+- **THEN** the page stays open and the error summary and the field show "Select a commodity"
+- **AND** what was entered is kept and nothing is saved

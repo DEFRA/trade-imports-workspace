@@ -133,3 +133,14 @@ The system MUST save Internal market with one of its four purposes, or Transit w
 - **THEN** no reason is saved
 - **AND** the Commodity details page is shown
 - **AND** the overview shows the main import reason task To do
+
+### Requirement: Save and return to overview makes the same checks as Save and continue
+**ID**: REQ-GERMINAL-IMPORT-REASON-007
+The system MUST, when "Save and return to overview" is pressed with Internal market chosen and no purpose, keep the trader on the page, show "Select a purpose in the internal market" in the error summary and inline, keep what was entered and save nothing.
+
+#### Scenario: Save and return to overview refuses Internal market chosen and no purpose
+**ID**: SCN-GERMINAL-IMPORT-REASON-007-A
+- **GIVEN** a germinal products notification on the "Main import reason" page
+- **WHEN** the trader presses Save and return to overview with Internal market chosen and no purpose
+- **THEN** the page stays open and the error summary and the field show "Select a purpose in the internal market"
+- **AND** what was entered is kept and nothing is saved

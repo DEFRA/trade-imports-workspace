@@ -36,3 +36,14 @@ The system MUST show every string the germinal products arrival details page sho
 - **GIVEN** the germinal products arrival details page in English and in Welsh
 - **WHEN** the strings of both are compared
 - **THEN** every English string has a Welsh string and every Welsh string has an English string
+
+### Requirement: Save and return to overview makes the same checks as Save and continue
+**ID**: REQ-GERMINAL-ARRIVAL-003
+The system MUST, when "Save and return to overview" is pressed with an arrival date of 31/02/2026 and no means of transport, keep the trader on the page, show "Enter a real arrival date" and "Select a means of transport to the port of entry" in the error summary and inline, keep what was entered and save nothing.
+
+#### Scenario: Save and return to overview refuses an arrival date of 31/02/2026 and no means of transport
+**ID**: SCN-GERMINAL-ARRIVAL-003-A
+- **GIVEN** a germinal products notification on the "Arrival details" page
+- **WHEN** the trader presses Save and return to overview with an arrival date of 31/02/2026 and no means of transport
+- **THEN** the page stays open and the error summary and the field show "Enter a real arrival date" and "Select a means of transport to the port of entry"
+- **AND** what was entered is kept and nothing is saved

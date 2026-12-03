@@ -116,7 +116,25 @@ The system MUST list the task "Commodity details" under the section "2. Descript
 
 ### Requirement: The overview lists the Identification details task after Commodity details once the notification holds a commodity
 **ID**: REQ-GERMINAL-OVERVIEW-005
-The system MUST list the task "Identification details" under the section "2. Description of the goods" after "Commodity details" once the notification holds a commodity whose Commodity details are saved, MUST leave it off while the notification holds none, and MUST link it to the Identification details page.
+The system MUST list the task "Identification details" under the section "2. Description of the goods" after "Commodity details" once the notification holds a commodity whose Commodity details are saved, MUST leave it off while the notification holds none, and MUST link it to the Identification details page. The system MUST tag the task "Complete" only once every selected species, a lone species included, has at least one of the four identifiers saved, and "To do" otherwise.
+
+#### Scenario: A lone species with no identifier leaves the task To do
+**ID**: SCN-GERMINAL-OVERVIEW-005-C
+- **GIVEN** a germinal products notification whose only species has no identifier saved
+- **WHEN** the trader opens the overview
+- **THEN** the task "Identification details" is tagged "To do"
+
+#### Scenario: A lone species with one identifier completes the task
+**ID**: SCN-GERMINAL-OVERVIEW-005-D
+- **GIVEN** a germinal products notification whose only species has just a donor saved
+- **WHEN** the trader opens the overview
+- **THEN** the task "Identification details" is tagged "Complete"
+
+#### Scenario: Two species with only one identified leave the task To do
+**ID**: SCN-GERMINAL-OVERVIEW-005-E
+- **GIVEN** a germinal products notification with two species where only the first has an identifier
+- **WHEN** the trader opens the overview
+- **THEN** the task "Identification details" is tagged "To do"
 
 #### Scenario: The Identification details task is listed after Commodity details
 **ID**: SCN-GERMINAL-OVERVIEW-005-A

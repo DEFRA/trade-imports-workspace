@@ -8,13 +8,13 @@ the behaviour table on the Confluence page
 ## State of the suite
 
 - On branch `feat/EUDPA-855-idm-contract-tests` in `trade-imports-ins-frontend`, draft pull request [#118](https://github.com/DEFRA/trade-imports-ins-frontend/pull/118).
-- `npm run test:contract` runs it; `IDM_UNDER_TEST` chooses `stub` (the default) or `cdpdev`. [`contract/README.md`](https://github.com/DEFRA/trade-imports-ins-frontend/blob/feat/EUDPA-855-idm-contract-tests/contract/README.md) explains how to run it in both modes, including starting the stub.
-- Each IDM has an employee (an `Employee` relationship with an organisation) and a citizen, both holding the `Notifier` role. Agents are not yet covered. The stub's are written through its Admin API; cdpdev's are Government Gateway test accounts with no second factor.
-- Nineteen tests: sign-in and token exchange; the access token being a JWT; each user's relationship, roles and identity claims; for an employee and a citizen with several roles, exactly their roles for the service; and for an employee of two organisations, what signing in returns with and without a `relationshipId`. Against the stub, 18 pass and the access token test is an expected fail, a known difference ([questions.md](questions.md) Q5). Against cdpdev, the 8 for the plain employee and citizen passed before the access token test was added; the other 10 are skipped there until cdpdev has users with several roles and with two organisations ([questions.md](questions.md) Q4).
+- `npm run test:contract` runs it; `IDM_UNDER_TEST` chooses `stub` (the default) or `cpdev`. [`contract/README.md`](https://github.com/DEFRA/trade-imports-ins-frontend/blob/feat/EUDPA-855-idm-contract-tests/contract/README.md) explains how to run it in both modes, including starting the stub.
+- Each IDM has an employee (an `Employee` relationship with an organisation) and a citizen, both holding the `Notifier` role. Agents are not yet covered. The stub's are written through its Admin API; cpdev's are Government Gateway test accounts with no second factor.
+- Nineteen tests: sign-in and token exchange; the access token being a JWT; each user's relationship, roles and identity claims; for an employee and a citizen with several roles, exactly their roles for the service; and for an employee of two organisations, what signing in returns with and without a `relationshipId`. Against the stub, 18 pass and the access token test is an expected fail, a known difference ([questions.md](questions.md) Q5). Against cpdev, the 8 for the plain employee and citizen passed before the access token test was added; the other 10 are skipped there until cpdev has users with several roles and with two organisations ([questions.md](questions.md) Q4).
 - The suite sends PKCE (S256) to both IDMs, because the stub requires it. Real IDM accepts it, and also works without it (the probe sent none), though its discovery document does not advertise it.
 - The stub is not yet in the workspace stack, so running it is a manual set-up.
 
-## Real IDM in cdpdev
+## Real IDM in cpdev
 
 - Discovery: `https://your-account.cpdev.cui.defra.gov.uk/idphub/b2c/b2c_1a_cui_cpdev_signupsignin/.well-known/openid-configuration`.
 - Issuer, authorize and token endpoints are Azure B2C at `dcidmtest.b2clogin.com`. The end-session endpoint is on `your-account.cpdev.cui.defra.gov.uk`.
@@ -35,7 +35,7 @@ the behaviour table on the Confluence page
 7. Posting `user_id` and `password` with `profile` empty is accepted for an account without a second factor: 303, then `/multi-factor/start/…` 302 straight through, then B2C `oauth2/authresp` 200 with `state`, `code` and `ui_locales`.
 8. B2C answers with another self-asserted "Loading..." page holding one required text box, `internalRedirect`. Its template (`/content/internal-redirect/internal-redirect?serviceId=…&amr=scp`) shows "Redirecting..." and its script (`internal-redirect.min.js`) only clicks Continue on load, so a browser sends `internalRedirect` empty. The method-choice template's script (`identity-provider/select.min.js`) splits `authenticationMethodsEnabledString` on `|` into radios and copies the chosen value into `amrExecuted`.
 
-ins-frontend's dev and test environments both use this cdpdev IDM, each with its own callback URL (`…dev.cdp-int…/auth/callback`, `…test.cdp-int…/auth/callback`). The browser sign-in starts at `/auth/idm/sign-in`.
+ins-frontend's dev and test environments both use this cpdev IDM, each with its own callback URL (`…dev.cdp-int…/auth/callback`, `…test.cdp-int…/auth/callback`). The browser sign-in starts at `/auth/idm/sign-in`.
 
 9. Posting `internalRedirect` empty to `SelfAsserted` answers `200 {"status":"200"}`, and `…/confirmed` redirects (302) to the client's `redirect_uri` with `state` and `code` (`response_mode=query`). `state` matches.
 
@@ -50,7 +50,7 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 
 ## The stub against real IDM
 
-| Behaviour | Real IDM (cdpdev) | Stub |
+| Behaviour | Real IDM (cpdev) | Stub |
 |---|---|---|
 | PKCE | optional: accepted with and without; the guide calls it "Recommended"; not advertised in discovery | required for every client (`pkce: { required: () => true }` in `src/oidc/oidc-setup.js`); refuses an authorize request without it |
 | Policy names | `b2c_1a_cui_cpdev_signupsignin` and others | only `b2c_1a_signupsignin`, `b2c_1a_signupsigninalt`, `b2c_1a_signupsigninsfi`; others 404 at discovery |
@@ -69,7 +69,7 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 IDM's guide is the IDM team's _Technical Onboarding Guide for Core Service
 v1.1_ (a copy is in `workareas/auth/`).
 
-| Parameter | The guide says | ins-frontend sends | The contract tests send | IDM in cdpdev |
+| Parameter | The guide says | ins-frontend sends | The contract tests send | IDM in cpdev |
 |---|---|---|---|---|
 | `code_challenge` (authorize) | Recommended, for all client types including confidential web apps | none | S256 | accepts with and without |
 | `code_verifier` (token) | Recommended; required if PKCE was used | none | sent | accepts with and without |

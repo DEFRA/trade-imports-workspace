@@ -17,12 +17,12 @@ v1.1_.
 
 ### What we found
 
-| Authorize request | IDM in cdpdev | Stub (`develop`) |
+| Authorize request | IDM in cpdev | Stub (`develop`) |
 |---|---|---|
 | With PKCE (`code_challenge_method=S256`) | accepted | accepted |
 | Without PKCE | accepted | refused: `invalid_request`, "Authorization Server policy requires PKCE to be used for this request" |
 
-IDM's discovery document in cdpdev lists no `code_challenge_methods_supported`.
+IDM's discovery document in cpdev lists no `code_challenge_methods_supported`.
 
 IDM's guide lists `code_challenge` on the authorize request as
 "Recommended", and says PKCE "is now recommended for all application types -
@@ -65,7 +65,7 @@ IDM's guide says of `response_mode` on the authorize request: "The
 form_post response mode is the default and recommended for best security."
 
 `trade-imports-ins-frontend` sends `response_mode=query`, and so do our
-contract tests. IDM in cdpdev accepts it and redirects to the callback with
+contract tests. IDM in cpdev accepts it and redirects to the callback with
 `code` and `state` in the query string. The stub does the same.
 
 ### Why it matters
@@ -98,7 +98,7 @@ endpoint."
 
 `trade-imports-ins-frontend` sends no `scope` on the token exchange. It uses
 `@hapi/bell`, which adds one only when configured to, and our configuration
-does not. Our contract tests send none either. IDM in cdpdev issues tokens
+does not. Our contract tests send none either. IDM in cpdev issues tokens
 without it: an access token, an id token and a refresh token, with `scope`
 in the response set to `<client ID> offline_access openid`.
 
@@ -127,7 +127,7 @@ None yet.
 
 IDM sends a user with relationships to more than one organisation through
 an organisation picker during sign-in. We cannot test it yet: we have no
-cdpdev test account with more than one organisation.
+cpdev test account with more than one organisation.
 
 IDM's guide says:
 
@@ -160,7 +160,7 @@ what IDM returns, and the stub may need to change to match.
 1. Does a sign-in with `relationshipId` still show the picker, with that organisation pre-selected, or does it skip the picker?
 2. After the user picks one organisation, does the token hold only that relationship and its roles?
 3. Is returning every organisation, as the stub does without `relationshipId`, something IDM ever does? If not, should the stub show a picker or require `relationshipId`?
-4. Can you set up a cdpdev test account with two organisations, both holding the `Notifier` role for our service?
+4. Can you set up a cpdev test account with two organisations, both holding the `Notifier` role for our service?
 
 ### Answer
 
@@ -174,7 +174,7 @@ None yet.
 
 ### What we found
 
-| | IDM in cdpdev | Stub (`develop`) |
+| | IDM in cpdev | Stub (`develop`) |
 |---|---|---|
 | Access token | a JWT, carrying the id token's identity claims plus `azp` and `ver`, with `aud` set to our client ID | an opaque string, not a JWT |
 

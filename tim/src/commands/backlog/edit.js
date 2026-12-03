@@ -160,6 +160,7 @@ const moveCriteriaOptsSchema = z.object({
     .string({ message: 'Give --note: why the criteria move.' })
     .trim()
     .min(1, 'Give --note: why the criteria move.'),
+  unbuilt: z.boolean().optional().default(false),
   write: z.boolean().optional().default(false)
 })
 
@@ -178,7 +179,7 @@ const parseCriterionNumbers = (raw) => {
  * Validate `tim backlog move-criteria`'s options before the backlog is read.
  *
  * @param {object} opts
- * @returns {{to?: string, toNew?: string, criteria: number[], note: string, write: boolean}}
+ * @returns {{to?: string, toNew?: string, criteria: number[], note: string, unbuilt: boolean, write: boolean}}
  * @throws {TimError} USAGE
  */
 export const parseMoveCriteriaOpts = (opts) => {
@@ -187,6 +188,7 @@ export const parseMoveCriteriaOpts = (opts) => {
     toNew: opts.toNew,
     criteria: opts.criteria,
     note: opts.note,
+    unbuilt: opts.unbuilt,
     write: opts.write
   })
   if ((parsed.to === undefined) === (parsed.toNew === undefined)) {
@@ -497,6 +499,7 @@ const runMoveCriteria = ({ workspaceRoot, args }, opts) => {
       options.toNew === undefined ? undefined : readJsonFile(options.toNew),
     positions: options.criteria,
     note: options.note,
+    unbuilt: options.unbuilt,
     schema: loadBacklogSchema(workspaceRoot),
     readWorkareaBacklog: workareaBacklogReader(workspaceRoot)
   })
@@ -666,7 +669,7 @@ export const register = (backlog, { timVersion }) => {
   backlog
     .command('move-criteria <workarea> <id>')
     .description(
-      `Move criteria, by their number in one row, to the end of another row's criteria, and add a note to both rows saying why. The other row is one already in the backlog, or with --to-new a new row added straight after the first. Both rows must be still to build, and the row they leave keeps at least one. Refused when the backlog would go out of shape. ${DRY_RUN}`
+      `Move criteria, by their number in one row, to the end of another row's criteria, and add a note to both rows saying why. The other row is one already in the backlog, or with --to-new a new row added straight after the first. Both rows must be still to build, except that with --unbuilt the criteria may leave a landed row whose build left them unbuilt. The row they leave keeps at least one. Refused when the backlog would go out of shape. ${DRY_RUN}`
     )
     .addHelpText(
       'after',
@@ -688,6 +691,10 @@ export const register = (backlog, { timVersion }) => {
       'The criteria to move, by number, counting from 1, separated by commas'
     )
     .option('--note <text>', "Why they move, added to both rows' notes")
+    .option(
+      '--unbuilt',
+      'The criteria were left unbuilt when the row they leave landed, so that row may be done; say why in --note'
+    )
     .option('--write', 'Write the backlog')
     .action(
       makeBacklogAction({

@@ -25,6 +25,11 @@ const refuseRowNotToBuild = (row) => {
   }
 }
 
+const refuseSourceNotMovable = (row, { unbuilt }) => {
+  if (unbuilt && row.status === 'done') return
+  refuseRowNotToBuild(row)
+}
+
 const refusePositionsOutside = (row, positions) => {
   const count = asList(row.acceptanceCriteria).length
   const outside = positions.filter((position) => position > count)
@@ -71,8 +76,9 @@ const problemsIntroduced = ({ before, after, schema, readWorkareaBacklog }) => {
  * Move criteria, by their number in the source row, to the end of another
  * row's criteria. The other row is one already in the backlog (`to`), or a
  * new row added straight after the source (`newRow`). Both rows must be still
- * to build, and the source must keep at least one criterion. The note is added
- * to both rows' notes.
+ * to build, except that with `unbuilt` the source may be a landed row whose
+ * build left these criteria unbuilt. The source must keep at least one
+ * criterion. The note is added to both rows' notes.
  *
  * @param {object} args
  * @param {{increments: object[]}} args.backlog
@@ -81,6 +87,7 @@ const problemsIntroduced = ({ before, after, schema, readWorkareaBacklog }) => {
  * @param {object} [args.newRow] - A row not yet in the backlog that takes them; give it or `to`
  * @param {number[]} args.positions - Criterion numbers in the source row, counting from 1
  * @param {string} args.note - Why they move
+ * @param {boolean} [args.unbuilt] - The criteria were left unbuilt, so the source may have landed
  * @param {object} args.schema - The parsed backlog.schema.json
  * @param {(workarea: string) => object|null} [args.readWorkareaBacklog]
  * @returns {{backlog: object, to: string, moved: string[], fromCriteria: number, toCriteria: number}}
@@ -93,6 +100,7 @@ export const moveCriteria = ({
   newRow,
   positions,
   note,
+  unbuilt = false,
   schema,
   readWorkareaBacklog
 }) => {
@@ -107,7 +115,7 @@ export const moveCriteria = ({
   }
   const source = findRow(rows, from)
   const target = findRow(rows, to)
-  refuseRowNotToBuild(source)
+  refuseSourceNotMovable(source, { unbuilt })
   refuseRowNotToBuild(target)
   refusePositionsOutside(source, positions)
 

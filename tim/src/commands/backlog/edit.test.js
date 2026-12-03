@@ -716,6 +716,29 @@ describe('tim backlog move-criteria', () => {
     ])
   })
 
+  test('with --unbuilt, moves criteria off a landed row', async () => {
+    writeBacklog([
+      row({
+        status: 'done',
+        acceptanceCriteria: [
+          'The page asks the quantity.',
+          'The payload carries the type code.'
+        ]
+      }),
+      row({
+        id: 'inc-002',
+        acceptanceCriteria: ['The search lists the species.']
+      })
+    ])
+
+    await runTim([...moveArgs, '--unbuilt', '--write'])
+
+    expect(criteriaOnDisk()).toEqual([
+      ['The page asks the quantity.'],
+      ['The search lists the species.', 'The payload carries the type code.']
+    ])
+  })
+
   test('refuses --to and --to-new together', async () => {
     writeTwoRows()
     const toNew = writeScratch(

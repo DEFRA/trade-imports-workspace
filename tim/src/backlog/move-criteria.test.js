@@ -166,3 +166,41 @@ describe('#moveCriteria into a new row', () => {
     )
   })
 })
+
+describe('#moveCriteria from a landed row', () => {
+  const landedSource = () =>
+    backlogOf(
+      row({
+        id: 'inc-001',
+        status: 'done',
+        acceptanceCriteria: [
+          'The page asks the quantity.',
+          'The confirmation names the uploaded ITAHC.'
+        ]
+      }),
+      row({ id: 'inc-002', acceptanceCriteria: ['The page lists documents.'] })
+    )
+
+  test('moves criteria a landed row did not build when told they are unbuilt', () => {
+    const { backlog } = move(landedSource(), { positions: [2], unbuilt: true })
+
+    expect(rowNamed(backlog, 'inc-002').acceptanceCriteria).toEqual([
+      'The page lists documents.',
+      'The confirmation names the uploaded ITAHC.'
+    ])
+  })
+
+  test('refuses a landed row without being told the criteria are unbuilt', () => {
+    expect(() => move(landedSource(), { positions: [2] })).toThrow(
+      'inc-001 is done. Criteria move only between rows still to build.'
+    )
+  })
+
+  test('refuses a landed target even when told the criteria are unbuilt', () => {
+    expect(() =>
+      move(twoRows({ toStatus: 'done' }), { unbuilt: true })
+    ).toThrow(
+      'inc-002 is done. Criteria move only between rows still to build.'
+    )
+  })
+})

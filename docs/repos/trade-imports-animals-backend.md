@@ -12,7 +12,7 @@ REST API microservice providing business logic and data persistence for the trad
 - **Framework:** Spring Boot
 - **Build tool:** Maven
 - **API style:** REST (SpringDoc / OpenAPI / Swagger)
-- **Auth:** there is no JWT code in `src/main` (jjwt and nimbus are in `pom.xml` only). Trader notification routes trust the caller's `Trade-Imports-Organisation-Id` header for tenant scoping (400 when missing or blank). `AdminSecretFilter` guards `DELETE /notifications*` and `POST /notifications/{ref}/replay` with the shared-secret header `Trade-Imports-Animals-Admin-Secret` (`admin.secret`, from `TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`). `GET /notifications/reference-numbers` and `GET /notifications/{ref}/outbox-events` need no organisation header and are not behind the secret.
+- **Auth:** there is no JWT code in `src/main` (jjwt and nimbus are in `pom.xml` only). Trader notification routes trust the caller's `Trade-Imports-Organisation-Id` header for tenant scoping (400 when missing or blank). `AdminNotificationRoutes` names every route the administration service calls — the same set `AdminNotificationController` declares — and both servlet filters read it: the routes it names skip the organisation header, and the destructive ones (`DELETE /notifications`, `DELETE /notifications/all`, `POST /notifications/{ref}/replay`) are guarded by `AdminSecretFilter` with the shared-secret header `Trade-Imports-Animals-Admin-Secret` (`admin.secret`, from `TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`), which refuses with a 401 and a log line saying why. `GET /notifications/reference-numbers` and `GET /notifications/{ref}/outbox-events` need no organisation header and are not behind the secret: the performance-test suite calls the first of those with no headers at all.
 - **Database:** MongoDB (Spring Data), written in transactions
 - **Caching:** Caffeine (in-memory)
 - **AWS integration:** S3 (`S3DocumentService`), SNS (`OutboxPublishService`) and CloudWatch metrics, through the AWS SDK v2 clients in `AwsConfig`. The STS and Cognito SDKs are in `pom.xml` but unused, and there is no SQS client in `src/main`.
@@ -36,7 +36,7 @@ The service does not use Redis. The workspace stack's infrastructure profile run
 | Direction | System | Mechanism | Purpose |
 |-----------|--------|-----------|---------|
 | Inbound | trade-imports-animals-frontend | REST, port 8085, `/notifications` (trader routes require `Trade-Imports-Organisation-Id`) and the document upload routes | Notification CRUD, lifecycle and accompanying documents |
-| Inbound | trade-imports-animals-admin | REST, with `Trade-Imports-Animals-Admin-Secret` on delete and replay | List reference numbers and outbox events, delete notifications, replay outbox events |
+| Inbound | trade-imports-animals-admin, trade-imports-ins-administration | REST, with `Trade-Imports-Animals-Admin-Secret` on every delete and on replay | List reference numbers and outbox events, delete notifications by reference, delete every notification, replay outbox events |
 | Inbound | cdp-uploader | `POST /document-uploads/{pathSegment}/scan-results`, unauthenticated | Virus scan result callback |
 | Inbound | trade-imports-ins-tests | HTTP via workspace stack | End-to-end tests (the `animals` domain) |
 | Outbound | cdp-uploader's S3 documents bucket | AWS SDK S3 client | Download a clean accompanying document |

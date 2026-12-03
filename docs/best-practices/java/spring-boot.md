@@ -647,8 +647,11 @@ public class AdminSecretFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "Trade-Imports-Animals-Admin-Secret";
 
-    @Value("${admin.secret}")
-    private String adminSecret;
+    private final AppConfig appConfig;
+
+    public AdminSecretFilter(AppConfig appConfig) {
+        this.appConfig = appConfig;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -656,6 +659,7 @@ public class AdminSecretFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String provided = request.getHeader(HEADER_NAME);
 
+        String adminSecret = appConfig.adminSecret();
         if (adminSecret.isBlank()) {
             refuse(request, response, "no admin secret is configured on this service");
             return;
@@ -701,6 +705,9 @@ Four things in that example are load-bearing:
   check, or a prefix will also catch the unguarded `GET` listings.
 - **A blank configured secret refuses, rather than matching a blank header.** A
   service deployed without its secret must refuse, not admit everyone.
+- **The secret comes from `AppConfig`, like every other setting.** `@NotBlank` on
+  `adminSecret` fails start-up when the key is missing; the blank check above still
+  guards a secret configured as whitespace-only or emptied by a later change.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
   The line carries the method, path and trace id so support can find the request.
   It reads the trace id from the header itself, because this filter runs before

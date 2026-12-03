@@ -179,4 +179,32 @@ The system MUST make the "Your commodities" block, the task list and each number
 **ID**: SCN-GERMINAL-OVERVIEW-008-A
 - **GIVEN** the trader is on the overview of a germinal products notification
 - **WHEN** the page's regions are read
-- **THEN** regions named "Your commodities", "Notification task list" and each of "1. About the consignment", "2. Description of the goods" and "5. Addresses" are present
+- **THEN** regions named "Your commodities", "Notification task list" and each of "1. About the consignment", "2. Description of the goods", "3. Transport and arrival", "4. Documents" and "5. Addresses" are present
+
+### Requirement: The overview lists the same tasks in the same sections as the live animals overview, without an Additional details task
+**ID**: REQ-GERMINAL-OVERVIEW-009
+The system MUST list the same tasks in the same numbered sections and the same order as the live animals overview, and MUST NOT list an "Additional details" task.
+
+#### Scenario: The overview lists the five sections and their tasks
+**ID**: SCN-GERMINAL-OVERVIEW-009-A
+- **GIVEN** a germinal products notification with a commodity chosen
+- **WHEN** the trader opens the overview
+- **THEN** the sections read "1. About the consignment", "2. Description of the goods", "3. Transport and arrival", "4. Documents" and "5. Addresses"
+- **AND** the tasks run "Where is this consignment coming from?", "What are you importing?", "Main import reason", "Commodity details", "Identification details", "Arrival details", "Transport details", "Upload documents" and "Consignment addresses"
+
+### Requirement: The overview lists a Transit countries task only while the saved means of transport is Rail or Road
+**ID**: REQ-GERMINAL-OVERVIEW-010
+The system MUST list the task "Transit countries" between "Arrival details" and "Transport details" in the section "3. Transport and arrival" while the saved means of transport is Rail or Road, tagged "To do" with no country added and "Complete" once one is, and MUST list it for no other means of transport.
+
+#### Scenario: The Transit countries task is listed for Rail or Road and tagged by the countries added
+**ID**: SCN-GERMINAL-OVERVIEW-010-A
+- **GIVEN** a germinal products notification whose saved means of transport is Road
+- **WHEN** the trader opens the overview
+- **THEN** "3. Transport and arrival" lists "Arrival details", then "Transit countries", then "Transport details"
+- **AND** the Transit countries task is tagged "To do" until a country is added and "Complete" after
+
+#### Scenario: The Transit countries task is left off for Air
+**ID**: SCN-GERMINAL-OVERVIEW-010-B
+- **GIVEN** a germinal products notification whose saved means of transport is Air
+- **WHEN** the trader opens the overview
+- **THEN** "3. Transport and arrival" lists "Arrival details" and "Transport details" alone

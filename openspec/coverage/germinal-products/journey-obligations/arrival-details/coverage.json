@@ -1,0 +1,60 @@
+{
+  "capability": "germinal-products/journey-obligations/arrival-details",
+  "areaCode": "GERMINAL-OB-ARRIVAL",
+  "specFile": "openspec/specs/germinal-products/journey-obligations/arrival-details/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-OB-ARRIVAL-001",
+      "name": "Only an overland means of transport calls for the transited countries, and a change of means clears them",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-OB-ARRIVAL-001-A",
+          "name": "Saving arrival by Air clears the transit countries",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "clears the transit countries saved for a road journey when arrival is saved by air, so the list is empty when road is chosen again",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "clears the saved transit countries when arrival is saved by air, so the list is empty when road is chosen again",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-ARRIVAL-001-B",
+          "name": "An overland means asks for the countries as an optional answer",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens transit countries on Save and continue when the means of transport is Rail",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -25,6 +25,18 @@ The system MUST show under "Transporting the consignment" the two paragraphs "Te
 - **WHEN** the trader opens its confirmation page
 - **THEN** it shows the heading "Before the consignment is imported", "You still need to:" and the bullet "upload the ITAHC and any other required documents"
 
+#### Scenario: The ITAHC reminder is still shown when only another veterinary certificate is uploaded
+**ID**: SCN-GERMINAL-CONFIRM-001-C
+- **GIVEN** a germinal products notification submitted with an "Other veterinary certificate / veterinary declaration" uploaded and no document of type ITAHC
+- **WHEN** the trader opens its confirmation page
+- **THEN** it shows the bullet "upload the ITAHC and any other required documents"
+
+#### Scenario: The transport section comes first once an ITAHC is uploaded
+**ID**: SCN-GERMINAL-CONFIRM-001-D
+- **GIVEN** a germinal products notification submitted with a document of type ITAHC uploaded and an identifier saved for every selected species
+- **WHEN** the trader opens its confirmation page
+- **THEN** "Transporting the consignment" is the first heading after the reference panel
+
 ### Requirement: The confirmation returns to the germinal products list
 **ID**: REQ-GERMINAL-CONFIRM-002
 The system MUST open the germinal products set's list of notifications from the link on the confirmation page back to the trader's notifications.

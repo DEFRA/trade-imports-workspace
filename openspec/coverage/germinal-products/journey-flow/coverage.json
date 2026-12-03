@@ -25,16 +25,16 @@
         },
         {
           "id": "SCN-GERMINAL-FLOW-001-B",
-          "name": "The county parish holding number and permanent address pages are not offered",
+          "name": "The additional details, county parish holding number and permanent address pages are not offered",
           "coverage": "partial",
           "tests": [
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/set.spec.ts",
-              "test": "the county parish holding number and permanent address pages are not found under a germinal notification",
+              "test": "the additional details, county parish holding number and permanent address pages are not found under a germinal notification",
               "strength": "partial",
-              "notes": "not probed: the leased stack's backend predates the category"
+              "notes": "not probed"
             }
           ]
         }
@@ -42,7 +42,7 @@
     },
     {
       "id": "REQ-GERMINAL-FLOW-002",
-      "name": "The commodity, import reason, Commodity details and Identification details pages follow the origin page and the consignment addresses page follows them",
+      "name": "The commodity, import reason, Commodity details and Identification details pages follow the origin page and the arrival details page follows them",
       "coverage": "partial",
       "scenarios": [
         {
@@ -178,24 +178,16 @@
         },
         {
           "id": "SCN-GERMINAL-FLOW-002-F",
-          "name": "Saving the Identification details page opens the consignment addresses page",
+          "name": "Saving the Identification details page opens the arrival details page",
           "coverage": "partial",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
-              "test": "Should save each species answers, keeping the dates as day, month and year, and open the addresses page",
+              "test": "Should save each species answers, keeping the dates as day, month and year, and open the arrival details page",
               "strength": "partial",
               "notes": "not probed"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
-              "test": "keeps the answers typed before Save and continue and shows them again when reopened",
-              "strength": "partial",
-              "notes": "not probed; the test waits for the consignment addresses page after Save and continue"
             }
           ]
         }
@@ -211,8 +203,22 @@
           "name": "Continuing from a complete review opens the declaration",
           "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/review.spec.ts", "test": "reads every answer back, shows nothing unfinished and Continue opens the declaration", "strength": "partial", "notes": "not probed" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "shows nothing unfinished for a complete notification and Continue opens the declaration", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/review.spec.ts",
+              "test": "reads every answer back, shows nothing unfinished and Continue opens the declaration",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.fit.spec.js",
+              "test": "shows nothing unfinished for a complete notification and Continue opens the declaration",
+              "strength": "partial",
+              "notes": "not probed"
+            }
           ]
         },
         {
@@ -220,7 +226,174 @@
           "name": "Confirming the declaration opens the confirmation page",
           "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts", "test": "shows the two transport paragraphs and the ITAHC reminder", "strength": "partial", "notes": "not probed; the spec reaches the confirmation page through the declaration" }
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts",
+              "test": "shows the two transport paragraphs and the ITAHC reminder",
+              "strength": "partial",
+              "notes": "not probed; the spec reaches the confirmation page through the declaration"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-FLOW-004",
+      "name": "Transit countries are offered only for a rail or road journey, and the transporter list and Upload documents pages follow",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-FLOW-004-A",
+          "name": "Saving arrival details by Rail or Road opens the transit countries page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens transit countries on Save and continue when the means of transport is Rail",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens transit countries on Save and continue when the means of transport is Road",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens transit countries for Rail",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-B",
+          "name": "Saving arrival details by Air or Sea opens the transporter list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens the transporter list on Save and continue when the means of transport is Air",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens the transporter list on Save and continue when the means of transport is Sea",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list for Air",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-C",
+          "name": "Saving the transit countries page opens the transporter list with or without countries added",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-D",
+          "name": "Opening the transit countries page for Air shows the overview",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-E",
+          "name": "Saving the transporter list opens the Upload documents page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "chooses a listed transporter and moves on to the documents page",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-F",
+          "name": "Saving the Upload documents page opens the consignment addresses page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
+              "test": "moves on to the addresses page on Save and continue",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-G",
+          "name": "Saving the transit countries page when it does not apply shows the overview",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries/transit-countries.controller.test.js",
+              "test": "Should redirect to the overview and save nothing when posted with %s",
+              "strength": "full",
+              "notes": "probed: removing the out-of-scope redirect turns it red"
+            }
           ]
         }
       ]

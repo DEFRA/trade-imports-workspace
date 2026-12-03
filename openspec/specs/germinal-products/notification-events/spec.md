@@ -48,3 +48,13 @@ The system MUST leave out of a germinal products payload the unweaned answer, th
 - **GIVEN** a germinal products notification whose species line holds a donor name or ID, a collection date, a production date and an identification number or mark
 - **WHEN** the notification is submitted
 - **THEN** the published event carries none of those four answers
+
+### Requirement: The published event carries Germinal products as what the consignment is certified for
+**ID**: REQ-GERMINAL-EVENTS-004
+The event published when a germinal products notification is submitted MUST carry Germinal products in its GOODS_CERTIFIED_AS declaration clause.
+
+#### Scenario: The submitted event carries the certified-for clause
+**ID**: SCN-GERMINAL-EVENTS-004-A
+- **GIVEN** a germinal products notification
+- **WHEN** it is submitted
+- **THEN** the admin's outbox events view shows the event's GOODS_CERTIFIED_AS declaration clause reading Germinal products

@@ -1,0 +1,195 @@
+{
+  "capability": "germinal-products/journey-pages/transited-countries",
+  "areaCode": "GERMINAL-TRANSIT",
+  "specFile": "openspec/specs/germinal-products/journey-pages/transited-countries/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-TRANSIT-001",
+      "name": "The page asks for countries one at a time by search under the live animals wording",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-001-A",
+          "name": "The page words its heading, caption and search for germinal products",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "heads transit countries with its caption, browser title, search label and hint",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "heads transit countries with its caption, browser title, search label and hint",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-001-B",
+          "name": "The search offers the countries and subdivisions in alphabetical order",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "offers each country and territory the live-animals search offers, each territory named with its country",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "offers each subdivision as \"<territory> (<parent>)\", in alphabetical order by that label",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-002",
+      "name": "Added countries are listed in the order added with a Remove control each",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-002-A",
+          "name": "Added countries are listed in order and again on return",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "lists added countries in the order added, each with a Remove control, and lists them again in that order on return",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "lists added countries under a Country heading in the order added, each with its own Remove control, and again on return",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-003",
+      "name": "No more than twelve countries are added",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-003-A",
+          "name": "Twelve countries replace the search with the limit message",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "shows the limit message in place of the search and the Add country button once twelve countries are added",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the limit message in place of the search once twelve countries are added",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-003-B",
+          "name": "Saving more than twelve countries is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries/transit-countries.controller.test.js",
+              "test": "Should refuse saving more than twelve countries with Select up to 12 countries, committing nothing",
+              "strength": "full",
+              "notes": "probed: raising the cap turns it red"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-004",
+      "name": "Saving with no country added is accepted",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-004-A",
+          "name": "Saving with none added opens the transporter list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-005",
+      "name": "Every string the page shows is shown in Welsh",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-005-A",
+          "name": "The Welsh copy matches the English copy string for string",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/copy/copy.test.js",
+              "test": "Should hold a non-empty string or copy function at every %s leaf",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/copy-parity.test.js",
+              "test": "Should translate every string leaf unless allowlisted as identical",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -33,3 +33,9 @@ The system MUST title every germinal products page with the page's own name, the
 - **GIVEN** the trader is on the germinal products overview, review, declaration or confirmation page
 - **WHEN** the page's title is read
 - **THEN** it reads "Overview - Import notification service - GOV.UK" on the first and "Review your notification - Import notification service - GOV.UK" on the second and "Declaration - Import notification service - GOV.UK" on the third and "Import notification submitted - Import notification service - GOV.UK" on the fourth
+
+#### Scenario: The transit countries page is titled Transit countries
+**ID**: SCN-GERMINAL-PAGE-TITLE-001-E
+- **GIVEN** the trader is on the germinal products transit countries page
+- **WHEN** the page's title is read
+- **THEN** it reads "Transit countries - Import notification service - GOV.UK"

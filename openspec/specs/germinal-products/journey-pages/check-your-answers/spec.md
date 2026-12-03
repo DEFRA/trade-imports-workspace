@@ -100,3 +100,72 @@ The system MUST name in the error summary each selected species short of what su
 - **GIVEN** a germinal products notification whose only species has a quantity and no identifier
 - **WHEN** the trader continues from the review
 - **THEN** they remain on the review page
+
+### Requirement: The goods section ends with an Additional details card holding the Certified for row alone
+**ID**: REQ-GERMINAL-CYA-006
+The system MUST end the section "2. Description of the goods" with a card "Additional details" holding one row, "Certified for", reading "Germinal products" as plain text, with no Change link on the card or the row for a draft or a submitted notification.
+
+#### Scenario: The Additional details card reads Germinal products with no Change link
+**ID**: SCN-GERMINAL-CYA-006-A
+- **GIVEN** a germinal products notification, draft or submitted
+- **WHEN** the trader opens the review
+- **THEN** the last card of "2. Description of the goods" is "Additional details" with the single row "Certified for" reading "Germinal products"
+- **AND** neither the card nor the row has a Change link
+
+### Requirement: The review shows the transport and arrival details and the documents
+**ID**: REQ-GERMINAL-CYA-007
+The system MUST show a section "3. Transport and arrival" holding the cards "Arrival details", with a group "Transit countries" only while transit countries apply, and "Transport details", and a section "4. Uploaded documents" holding one card per uploaded document, each with a Change link to its page unless the notification is submitted, and MUST name an unfinished card in the error summary.
+
+#### Scenario: Section 3 holds the arrival and transport cards
+**ID**: SCN-GERMINAL-CYA-007-A
+- **GIVEN** a complete germinal products notification arriving by Air
+- **WHEN** the trader opens the review
+- **THEN** "3. Transport and arrival" holds the cards "Arrival details" and "Transport details"
+- **AND** the "Arrival details" card has no "Transit countries" group
+
+#### Scenario: Arrival details gains a Transit countries group for Road
+**ID**: SCN-GERMINAL-CYA-007-B
+- **GIVEN** a complete germinal products notification arriving by Road with a transit country added
+- **WHEN** the trader opens the review
+- **THEN** the "Arrival details" card holds a "Transit countries" group
+
+#### Scenario: Section 4 holds one card per uploaded document
+**ID**: SCN-GERMINAL-CYA-007-C
+- **GIVEN** a germinal products notification with one document uploaded
+- **WHEN** the trader opens the review
+- **THEN** "4. Uploaded documents" holds the card "Document 1"
+
+#### Scenario: The error summary names an unfinished card
+**ID**: SCN-GERMINAL-CYA-007-D
+- **GIVEN** a germinal products notification whose arrival details are missing
+- **WHEN** the trader opens the review
+- **THEN** the error summary names "Complete arrival details" and links to the "Arrival details" card
+
+#### Scenario: A document card's Change link opens the Upload documents page unless the notification is submitted
+**ID**: SCN-GERMINAL-CYA-007-E
+- **GIVEN** a germinal products notification with one document uploaded
+- **WHEN** the trader opens the review
+- **THEN** the card "Document 1" has a Change link to the Upload documents page
+- **AND** the same card has no Change link once the notification is submitted
+
+### Requirement: Continue is refused while a document's scan was rejected or is still pending
+**ID**: REQ-GERMINAL-CYA-008
+The system MUST refuse Continue on the review while a stored document's scan was rejected or is still pending, and MUST mark each document card with the matching message. The message for a rejected scan MUST take precedence over the one for a pending scan when both apply.
+
+#### Scenario: Continue is refused and the document card is marked when a document's scan was rejected
+**ID**: SCN-GERMINAL-CYA-008-A
+- **GIVEN** a complete germinal products notification, open on the review, with a document whose scan was rejected as infected
+- **WHEN** the trader continues
+- **THEN** they are returned to the review, which marks the document card as holding an infected document
+
+#### Scenario: Continue is refused and the document card is marked when a document's scan is still pending
+**ID**: SCN-GERMINAL-CYA-008-B
+- **GIVEN** a complete germinal products notification, open on the review, with a document whose scan is still pending
+- **WHEN** the trader continues
+- **THEN** they are returned to the review, which marks the document card as still being scanned
+
+#### Scenario: A rejected scan takes precedence over a pending one
+**ID**: SCN-GERMINAL-CYA-008-C
+- **GIVEN** a complete germinal products notification, open on the review, with one document whose scan was rejected and another whose scan is still pending
+- **WHEN** the trader continues
+- **THEN** they are returned to the review, which marks every document card as holding an infected document, not as still being scanned

@@ -11,8 +11,11 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | admin/outbox-events | ADMIN-OUTBOX |
 | germinal-products/addresses | GERMINAL-ADDR |
 | germinal-products/journey-flow | GERMINAL-FLOW |
+| germinal-products/journey-obligations/arrival-details | GERMINAL-OB-ARRIVAL |
 | germinal-products/journey-obligations/import-reason | GERMINAL-OB-IMPORT-REASON |
+| germinal-products/journey-pages/arrival-details | GERMINAL-ARRIVAL |
 | germinal-products/journey-pages/check-your-answers | GERMINAL-CYA |
+| germinal-products/journey-pages/commercial-transporter-details | GERMINAL-COMMERCIAL-TRANS |
 | germinal-products/journey-pages/commodity-details | GERMINAL-COMMODITY-DETAILS |
 | germinal-products/journey-pages/commodity-selection | GERMINAL-COMMODITY-SELECT |
 | germinal-products/journey-pages/confirmation | GERMINAL-CONFIRM |
@@ -22,6 +25,11 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | germinal-products/journey-pages/import-reason | GERMINAL-IMPORT-REASON |
 | germinal-products/journey-pages/origin-of-import | GERMINAL-ORIGIN |
 | germinal-products/journey-pages/overview | GERMINAL-OVERVIEW |
+| germinal-products/journey-pages/private-transporter-details | GERMINAL-PRIVATE-TRANS |
+| germinal-products/journey-pages/transited-countries | GERMINAL-TRANSIT |
+| germinal-products/journey-pages/transporter | GERMINAL-TRANSPORTER |
+| germinal-products/journey-pages/transporter-type | GERMINAL-TRANSPORTER-TYPE |
+| germinal-products/journey-pages/upload-documents | GERMINAL-DOCS |
 | germinal-products/notification-dashboard | GERMINAL-DASH |
 | germinal-products/notification-events | GERMINAL-EVENTS |
 | germinal-products/notification-lifecycle | GERMINAL-LIFECYCLE |

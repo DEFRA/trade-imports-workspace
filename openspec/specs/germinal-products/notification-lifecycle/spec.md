@@ -70,3 +70,13 @@ The system MUST publish events for a germinal products notification that carry t
 - **GIVEN** a germinal products notification and a live animals notification have been created
 - **WHEN** their created events are compared
 - **THEN** both carry the same envelope fields
+
+### Requirement: A new germinal products notification is created holding Germinal products as what it is certified for
+**ID**: REQ-GERMINAL-LIFECYCLE-005
+The system MUST create every germinal products notification holding "Germinal products" as what the consignment is certified for, from the set's own list and from its start address alike, before any page is answered, and MUST offer no page that asks it.
+
+#### Scenario: A new draft holds Germinal products before any page is answered
+**ID**: SCN-GERMINAL-LIFECYCLE-005-A
+- **GIVEN** a trader starts a germinal products notification from the set's list or from its start address
+- **WHEN** the draft opens, before any journey page is answered
+- **THEN** the notification holds "Germinal products" as what the consignment is certified for

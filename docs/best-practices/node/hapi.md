@@ -244,7 +244,10 @@ server.ext('onPreResponse', (request, h) => {
   const statusCode = response.output.statusCode
 
   if (statusCode >= statusCodes.internalServerError) {
-    request.logger.error({ err: response, statusCode }, 'Request failed')
+    request.logger.error(
+      { ...errFieldUnlessLogged(response), ...responseStatusFields(statusCode) },
+      'Request failed'
+    )
   }
 
   return h.view('shared/error', errorPageContext(request, statusCode)).code(statusCode)
@@ -584,7 +587,10 @@ Log the error once, where the outcome is decided, as `{ err }` with the ids. Do 
 
 // Good
 } catch (err) {
-  request.logger.error({ err, status: err.status, referenceNumber, uploadId }, 'Failed to fetch document')
+  request.logger.error(
+    { err, ...responseStatusFields(err.status), ...uploadFields({ uploadId }) },
+    messageNaming('Failed to fetch document', { referenceNumber })
+  )
   return h.redirect(documentsPath(referenceNumber))
 }
 ```

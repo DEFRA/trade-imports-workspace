@@ -242,6 +242,13 @@ so the next major has less to do.
 Merges are squash merges: `gh pr merge <number> --squash`. A job deletes the
 branch only after the merge.
 
+The plants prototype is the exception. `trade-imports-plants-prototype`
+allows only merge commits, so a job merges there with
+`gh pr merge <number> --merge`. A squash or rebase merge drops the upstream
+parent a sync pull request carries, and the next sync then re-merges every
+upstream commit since the one before (see
+[`docs/repos/trade-imports-plants-prototype.md`](../../docs/repos/trade-imports-plants-prototype.md#merging-a-sync-pull-request)).
+
 When every check is green, the branch is up to date and the merge is still
 refused with "the base branch policy prohibits the merge", the job pushes an
 empty commit (`git commit --allow-empty`) to the branch, waits for the checks

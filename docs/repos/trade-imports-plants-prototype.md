@@ -29,6 +29,18 @@ Does NOT own:
 | None | trade-imports-ins-frontend | — | The header's "Address book" link is deliberately dead everywhere. The address book belongs to the Import Notification Service, which the prototype does not include; the link's base URL is fixed at `https://address-book.invalid` with no env binding, so `TRADE_IMPORTS_INS_FRONTEND_URL` is ignored and no setting, locally or on CDP, can point it at a real one |
 | None | trade-imports-plants-backend, trade-imports-reference-data | — | Both are stubbed (`isStubDataMode()`); the prototype has no backend behind it at all, in dev or on CDP |
 
+### Merging a sync pull request
+
+Merge every upstream sync pull request with **Create a merge commit**, never **Squash and merge**. The merge commit's second parent is how git knows `upstream/main` is merged. A squash keeps the files but drops that parent, so the merge base stays at the sync before and the next sync re-merges every upstream commit since, conflicting in dozens of files. That happened when #35 was squash merged on 27 November 2026: the merge base stayed at 7 October and the next automated sync (#36) reported conflicts in 66 files.
+
+`sync:upstream` now refuses to merge when `main` already holds an upstream commit that git does not know is merged. It names the commit, lists the paths `main` differs in, and gives the `git merge -s ours <commit>` that records it. After any sync merges, `git -C repos/trade-imports-plants-prototype merge-base origin/main upstream/main` should print `upstream/main`'s commit.
+
+The repo's settings allow only merge commits: squash and rebase merging were turned off on 3 December 2026, since a rebase merge drops the parent too. GitHub offers only **Create a merge commit**, and refuses `gh pr merge --squash` or `--rebase`. The nightly merge policy in `.claude/rules/nightly.md` and the skills that merge in this repo use `gh pr merge --merge` here. To check the settings:
+
+```bash
+gh api repos/DEFRA/trade-imports-plants-prototype -q '{allow_squash_merge,allow_rebase_merge,allow_merge_commit}'
+```
+
 ## Stack
 
 - **Runtime:** Node.js and npm versions are pinned in the repo itself (`.nvmrc`, `engines` and `packageManager` in `package.json`), taken from `trade-imports-plants-frontend` by `sync:upstream` — install only with `tim workspace install --repo trade-imports-plants-prototype`, never a bare `npm install`/`npm ci`.

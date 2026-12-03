@@ -25,3 +25,13 @@ The system MUST offer the operator a route from the admin dashboard into the not
 - **GIVEN** the operator is on the admin dashboard
 - **WHEN** they choose to open the notifications area
 - **THEN** the notifications page is shown
+
+### Requirement: The dashboard offers each journey its own areas
+**ID**: REQ-ADMIN-DASH-003
+The system MUST group the dashboard's areas by the journey they act on, and MUST name each area by that journey, so an operator chooses the journey before the area.
+
+#### Scenario: The operator opens the plant notifications area from the dashboard
+**ID**: SCN-ADMIN-DASH-003-A
+- **GIVEN** the operator is on the admin dashboard
+- **WHEN** they choose to open the plant notifications area
+- **THEN** the plant notifications page is shown

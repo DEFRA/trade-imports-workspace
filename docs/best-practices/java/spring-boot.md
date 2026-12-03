@@ -657,25 +657,28 @@ public class AdminSecretFilter extends OncePerRequestFilter {
         String provided = request.getHeader(HEADER_NAME);
 
         if (adminSecret.isBlank()) {
-            refuse(response, "no admin secret is configured on this service");
+            refuse(request, response, "no admin secret is configured on this service");
             return;
         }
         if (provided == null) {
-            refuse(response, "the admin secret header is absent");
+            refuse(request, response, "the admin secret header is absent");
             return;
         }
         if (!MessageDigest.isEqual(
                 adminSecret.getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8))) {
-            refuse(response, "the admin secret header does not match");
+            refuse(request, response, "the admin secret header does not match");
             return;
         }
 
         chain.doFilter(request, response);
     }
 
-    private void refuse(HttpServletResponse response, String reason) {
-        log.warn("Refused privileged request: {}", reason);
+    private void refuse(HttpServletRequest request, HttpServletResponse response,
+            String reason) {
+        log.warn("Refused privileged request: {} {} (trace {}): {}",
+                request.getMethod(), request.getRequestURI(),
+                request.getHeader("x-cdp-request-id"), reason);
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
     }
 
@@ -699,9 +702,10 @@ Four things in that example are load-bearing:
 - **A blank configured secret refuses, rather than matching a blank header.** A
   service deployed without its secret must refuse, not admit everyone.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
-  The request's method, path and trace are already on the MDC from the tracing
-  filter, so the line carries only the reason — never the secret, and never the
-  value offered for it.
+  The line carries the method, path and trace id so support can find the request.
+  It reads the trace id from the header itself, because this filter runs before
+  `RequestTracingFilter` (section 13) and the MDC is not yet populated. It never
+  carries the secret, or the value offered for it.
 
 ---
 

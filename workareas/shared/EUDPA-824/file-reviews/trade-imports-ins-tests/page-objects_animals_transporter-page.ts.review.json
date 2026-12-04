@@ -1,0 +1,31 @@
+{
+  "file": "page-objects/animals/transporter-page.ts",
+  "repo": "trade-imports-ins-tests",
+  "commit": "1127caae118ae8de8fb8ebe4fb5a2e95ae4f97ae",
+  "pr": 166,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The pagination getters match what the frontend renders, but they copy the dashboard page's override block and swap a role locator for a CSS class.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 65,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 65-75 copy dashboard-page.ts:130-140 word for word: the same three overrides (pagination, nextPageLink, previousPageLink) that say the animals frontend labels its pagination arrows 'Next'/'Previous' (copy.en.js pagination.next/previous, passed as text so govuk-frontend drops the hidden ' page'). That rule now has two homes, and the address picker page objects for the same frontend and labels still inherit BasePage's 'Next page'/'Previous page', so their nextPageLink silently matches nothing.",
+      "fix": "Must: one place in the page objects says how the animals frontend names its Previous/Next pagination links, and every animals page with pagination (dashboard, transporter, address pickers) gets it from there with no per-page copies. One way: an AnimalsNotificationPage (or a labels parameter on BasePage's pagination getters) that both dashboard-page.ts and transporter-page.ts extend, deleting both override blocks.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 2,
+      "line": 65,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "The pagination override (line 65-67, via govukPagination's page.locator('.govuk-pagination')) swaps BasePage's role locator getByRole('navigation', { name: 'Pagination' }) for a CSS class selector. The transporter template passes no landmarkLabel, so govuk-frontend renders aria-label='Pagination' and the inherited role locator already finds the nav; only the link names differ.",
+      "fix": "Must: the transporter page finds its pagination by role, not by CSS class, and overrides only what differs from BasePage (the Next/Previous link names). One way: delete the pagination override and keep (or centralise, per the duplication item) only the link-name overrides.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:17Z"
+}

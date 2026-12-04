@@ -1,0 +1,45 @@
+{
+  "file": "openspec/specs/live-animals/journey-pages/transporter/spec.md",
+  "repo": "trade-imports-workspace",
+  "commit": "c0fc04a21bd422278d1f55899df9df91d07adf43",
+  "pr": 381,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:14:23Z",
+  "verdict": "RISKY",
+  "verdict_reason": "The spec update leaves an agreed page with 8 unsigned contract scenarios, keeps two signed-off scenarios that paging has made untrue, and limits the chosen-transporter carry to JavaScript on where the AC does not.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 80,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "The page stays '**Maturity**: agreed' (line 5), but this PR removes the '**Signed off**: 2026-11-11' lines from the changed SCN-TRANSPORTER-002-C (line 80) and SCN-TRANSPORTER-002-D (line 93), and adds SCN-TRANSPORTER-011-A to 011-E (lines 119-153) and 006-B (line 206) with none. Neither the ticket's AC ('A person has agreed the changes to the signed-off transporter page spec, and the changed scenarios carry a new Signed off date') nor .claude/rules/signed-off-pages.md ('Every scenario in its contract has a Signed off line') is met. As it stands, an agreed page has 8 contract scenarios nobody has signed off.",
+      "fix": "Must: before merge, a person has agreed the changed and new scenarios, and every scenario in the transporter page's contract (002-C, 002-D, 011-A to 011-E, 006-B) carries a '**Signed off**: <date of that agreement>' line straight after its ID. One way: get the sign-off on this PR, then add the dated lines in the same PR. Until then, keep the pull requests in draft."
+    },
+    {
+      "id": 2,
+      "line": 22,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "Paging makes two signed-off scenarios the PR left untouched say the wrong thing. SCN-TRANSPORTER-001-A (line 22) still says 'every known transporter is shown as a row' when the page loads, but with more than 8 only 8 are shown (REQ-TRANSPORTER-011, line 117). SCN-TRANSPORTER-007-A (line 51) says the added transporter is 'the first row shown', but the AC says 'the first row of page 1, checked, under the success banner'. The page is now in REQ-011's terms, and these two have not caught up.",
+      "fix": "Must: no scenario in the transporter spec says the whole list is on one page. SCN-TRANSPORTER-007-A says the added transporter is the first row of the first page, checked, under the banner, as the AC says. Both changes go through the same sign-off as the other changed scenarios. One way: 001-A 'THEN every transporter shown is a row under columns headed …' (leave the count to REQ-011), and 007-A 'THEN the list opens on its first page with the added transporter as the first row, its radio checked'."
+    },
+    {
+      "id": 3,
+      "line": 94,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "SCN-TRANSPORTER-002-D (lines 94-96) limits 'a chosen transporter stays chosen after paging or searching' to 'with JavaScript on'. The AC has no such limit ('Given the trader has chosen a transporter, When they move to another page, or search, and then save, Then the transporter they chose is the one saved'), and it adds 'Paging and search work with JavaScript off'. With JavaScript off, the frontend builds pagination hrefs on the server from values.selectedId (listHref in list-view-model.js; GET reads request.query.selected or the saved answer). So a radio picked on screen is not carried when a pagination link is followed. REQ-TRANSPORTER-011's 'pagination links MUST keep … the transporter held as chosen' (line 117) covers this up in words, but no scenario states it. The spec quietly narrows the AC to the half the code does.",
+      "fix": "Must: either the spec has a scenario saying a transporter chosen with JavaScript off is still the one saved after searching or moving page, and the frontend does that, or the ticket's AC is narrowed to JavaScript on, with a person's agreement, and REQ-011 says plainly what 'held as chosen' means with JavaScript off. One way: render the pagination as submit buttons in the list form (name=page) so the radio posts with them, and drop 'with JavaScript on' from 002-D's GIVEN."
+    },
+    {
+      "id": 4,
+      "line": 63,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Two requirements own the 'search pages from page 1, eight a page' rule. REQ-TRANSPORTER-002 (line 63) adds 'The search MUST match every transporter … and MUST show its matches from the first page, eight a page'. REQ-TRANSPORTER-011 (line 117) says 'counted against … every transporter the search matches' and 'on the first page for a search'. SCN-TRANSPORTER-011-C (lines 134-140) and the new WHEN/THEN in 002-C (lines 88-90) each witness it. A later change to page size or search paging has to be made in both places.",
+      "fix": "Must: one requirement owns how a search is paged (page size, first page, across every transporter). The other refers to it or stays silent. One way: drop the added sentence from REQ-TRANSPORTER-002 and let REQ-TRANSPORTER-011 own paging for searches, keeping 002-C's JavaScript steps as the typing case of that rule."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:18Z"
+}

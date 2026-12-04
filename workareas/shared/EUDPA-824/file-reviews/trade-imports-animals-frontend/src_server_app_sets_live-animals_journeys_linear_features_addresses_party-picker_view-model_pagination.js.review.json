@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/pagination.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to shared/paging.js is functionally correct, but the leftover wrapper gives pageCountOf two signatures under one name and keeps a second way of consuming the shared paging beside the transporters list.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 3,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One function, two names, and one name, two contracts: line 3 imports shared/paging.js's pageCountOf(foundCount, pageSize) under the alias pageCountFor, then line 10 exports a different pageCountOf(addressesFoundCount) with no page size. pageCountOf now means two signatures in the codebase (transporters/list-view-model.js:6 imports the two-argument one, party-picker/view-model/index.js:3 the one-argument one), and pageCountFor is a second name for the shared function that exists only to dodge the clash.",
+      "fix": "Must: each page-count function has one name across the repo, and no exported name means two different signatures. One way: drop the local pageCountOf and the alias, and have view-model/index.js call shared pageCountOf(found.length, ADDRESSES_A_PAGE) directly (see the structure finding on this file).",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 2,
+      "line": 6,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Two ways of paging over the one shared module the ticket asks for: transporters/list-view-model.js:5-8 imports itemsOnPage, pageCountOf and paginationLinks from shared/paging.js and passes TRANSPORTERS_A_PAGE itself, while this file wraps the same helpers (pageCountOf line 10, addressesOnPage line 13 bound to ADDRESSES_A_PAGE) and re-exports paginationLinks (line 6) so party-picker/view-model/index.js:3 imports paging from here instead. The wrapper adds no rule of its own, only a second path to shared/paging.js, and its pagination.test.js re-tests what shared/paging.test.js already proves.",
+      "fix": "Must: every paged list in the repo consumes shared/paging.js the same way, and this file holds only what is party-picker's own (its page size). One way: keep ADDRESSES_A_PAGE here, delete the pageCountOf and addressesOnPage wrappers and the paginationLinks re-export, have view-model/index.js import itemsOnPage, pageCountOf and paginationLinks from shared/paging.js and pass ADDRESSES_A_PAGE as list-view-model.js does, and drop the delegation tests from pagination.test.js."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

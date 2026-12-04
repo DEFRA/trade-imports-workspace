@@ -1,0 +1,30 @@
+{
+  "file": "page-objects/animals/dashboard-page.ts",
+  "repo": "trade-imports-ins-tests",
+  "commit": "1127caae118ae8de8fb8ebe4fb5a2e95ae4f97ae",
+  "pr": 166,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Behaviour is unchanged, but the move adds a second pagination-locator mechanism beside BasePage's and its helper names do not predict the links they match.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 130,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Lines 130-140 override BasePage's pagination getters with free functions from the new page-objects/shared/govuk-pagination.ts, a second pagination mechanism beside the one BasePage already owns (base-page.ts:105-115: role 'navigation' named 'Pagination', links 'Next page'/'Previous page'). The two differ only in the link text the animals frontend passes ('Next'/'Previous'), and the new owner falls back to the CSS class '.govuk-pagination' where BasePage uses the role locator. transporter-page.ts:65-75 repeats the same three overrides.",
+      "fix": "Must: one owner for the pagination locators. BasePage's role-based pagination landmark is reused, and the animals pages' 'Next'/'Previous' link text is set in one place that both the dashboard and transporter page objects take from, with no CSS class locator. One way: give BasePage protected nextPageLinkName/previousPageLinkName (default 'Next page'/'Previous page') that an animals-pagination mixin or intermediate class sets to 'Next'/'Previous', and delete govuk-pagination.ts and the six overrides.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 2,
+      "line": 135,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "govukPaginationNext / govukPaginationPrevious (called at lines 135 and 139) predict the GOV.UK pagination component's own Next/Previous links, but they match only links whose accessible name is exactly 'Next'/'Previous'. The component's default renders 'Next<span class=govuk-visually-hidden> page</span>' (govuk-frontend pagination/template.njk:83), accessible name 'Next page', which these locators miss and BasePage.nextPageLink finds. They find the link only on frontends that pass text 'Next', as the animals frontend does.",
+      "fix": "Must: the name of the locator the dashboard uses says it finds the link labelled 'Next' / 'Previous' (the animals frontend's labels), not the GOV.UK component's default links; or, if the structure finding folds it into BasePage, no separate name remains. One way: name them for the label they match, e.g. paginationLinkLabelledNext, or resolve via the structure finding."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:17Z"
+}

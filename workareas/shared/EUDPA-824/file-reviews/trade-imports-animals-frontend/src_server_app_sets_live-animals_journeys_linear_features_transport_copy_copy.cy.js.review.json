@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.cy.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Welsh copy is correct and matches the English twin, but the paging copy is duplicated across three feature copy files and the count wording is an open design question.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 141,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The Welsh paging copy is now written out in three feature copy files with the same text: transport/copy/copy.cy.js:141-146 (resultsCount 'Yn dangos ${shown} allan o ${total} canlyniad', pagination { previous: 'Blaenorol', next: 'Nesaf' }), addresses/copy/copy.cy.js:75-80 (identical) and dashboard/copy/copy.cy.js:37-39 (same previous/next). The English twins repeat this (transport/copy/copy.en.js:141-145, addresses/copy/copy.en.js:74). All three feed one paging mechanism, shared/paging.js paginationLinks({ labels }), so a change to the paging wording or a translator's correction must be made in up to six places and can drift. The feature-folder exemption covers production controllers, not copy.",
+      "fix": "Must: the Previous/Next labels and the results-count wording used with shared/paging.js have one owner per language, and every paged list (transporters, address pickers, dashboard where its wording is the same) reads them from it. One way: move pagination.previous/next and resultsCount into shared/copy.en.js and shared/copy.cy.js beside the other cross-page phrases, and have transport/transporters/list-view-model.js and addresses/party-picker/view-model/index.js read them from there, deleting the per-feature copies and updating copy.test.js in both features."
+    },
+    {
+      "id": 2,
+      "line": 141,
+      "severity": "Major",
+      "category": "design",
+      "issue": "The code chose a results-count line the design source does not set. The ticket's 'Questions for design' item 2 leaves open whether the transporter list shows a range line 'such as \"Showing 1 to 8 of 23\", as the INS address book does', and says the prototype's transporter page has no pagination (GB-notification-service@f258a29 app/views/transporter.html:125). The code sets a count, not a range: transport/copy/copy.en.js:141 'Showing ${shown} out of ${total} results' and copy.cy.js:141-142 'Yn dangos ${shown} allan o ${total} canlyniad'. The same app's dashboard pagination already uses the range form (dashboard/copy/copy.cy.js:41-44 'Yn dangos ${start} i ${end} o ${total} o ganlyniadau'), so two paged lists in one journey word their count differently. The Welsh string is also machine-drafted (shared/copy.cy.js:1 marker) and has had no translator sign-off.",
+      "fix": "Must: the designer has decided the transporter list's count wording, and the code matches it in English and Welsh. Question for the designer: keep 'Showing 8 out of 23 results' (count of rows on the page, as the address pickers do), or change to the range 'Showing 1 to 8 of 23 results' used by the dashboard and the INS address book? Whichever is chosen, should the address pickers and dashboard be brought to the same wording?"
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

@@ -1,0 +1,55 @@
+{
+  "file": "src/client/javascripts/components/transporter-filter.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests cover the new fetch-and-swap paging well, but the failure tests spy on the component's own leaveForServer, the fake server copies the controller's render wiring, and the status-tag bolding lost its only test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 331,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two failure tests (lines 331-345 and 346-367) spy on the component's own method with vi.spyOn(filter, 'leaveForServer').mockImplementation(() => {}) and assert with toHaveBeenCalledTimes(1) / not.toHaveBeenCalled(). They mock the code under test and pin an internal call, not what reaches the browser. If leaveForServer stopped calling window.location.assign, both tests would still pass.",
+      "fix": "Must: the failure tests assert the navigation the browser is asked to make, and no test stubs or spies on a TransporterFilter method. One way: make the navigation observable at the boundary, for example by passing the navigation function in through the component config that createAll already takes (default window.location.assign), and have the test hand in a fake that records the URL. Then assert on the recorded URL, or that no URL was recorded.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 137,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "beforeEach fakes the network with vi.stubGlobal('fetch', vi.fn(...)) and a hand-kept fetchedUrls array, and the failure tests drive it with fetch.mockRejectedValueOnce / mockImplementationOnce. The guide names global fetch = vi.fn() as the thing never to do and vitest-fetch-mock (already in package.json) as the fake to use.",
+      "fix": "Must: the test fakes fetch with vitest-fetch-mock and reads the requests the component sent from fetchMocker.requests(), with no hand-kept list of URLs. One way: createFetchMock(vi).enableMocks(), mockResponse((request) => listPageHtml(new URL(request.url))) for the server, and mockRejectOnce for the failure cases.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 50,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "listPageHtml (lines 50-81) copies the controller's render() wiring from transporters.controller.js: matchingTransporters, then a served page number, then listViewModel with hrefForPage built from listHref, then the same view keys (query, selectedId, page, announcement, pagination, transporterRows, transporterTableRows). The copy has already drifted. With no page in the URL it opens at FIRST_PAGE where the controller uses pageToOpen, and it uses servedPageOf where the controller uses servedPageLoggingClamp. A key the controller adds or renames will not reach the template these tests render, and the tests will not notice.",
+      "fix": "Must: one function owns turning (records, search, page, selected) into the transporter list's view context. The controller and this test both call it, so the HTML the fake server returns is the HTML the real route renders. One way: extract the list part of render() into an exported builder beside listViewModel in list-view-model.js, and have listPageHtml call that builder."
+    },
+    {
+      "id": 4,
+      "line": 297,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Three tests repeat the same wait-then-find block: type 'beta', vi.waitFor until the first tbody row's name cell bolds 'Beta', then destructure [firstRow] from results().querySelectorAll('tbody tr'). It appears at lines 186-189, 297-300 and 311-314, and the last two query firstRow a second time after the wait.",
+      "fix": "Must: the wait for the swapped-in first row has one home in this file, and each test reads the row that home returns. One way: a local async helper such as firstRowAfterSearch(searchBox, term) that types, waits for the bold match and returns the row, used by all three tests."
+    },
+    {
+      "id": 5,
+      "line": 181,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR rewrote the bolding into boldMatchesIn (transporter-filter.js:8-13), which still writes into the .govuk-tag inside the status cell through wordsTargetOf. It also deleted the only test of that branch, 'Should bold the status word inside its tag'. Every remaining bold test reads the name cell. If wordsTargetOf were reduced to (cell) => cell, the status cell's innerHTML would overwrite the tag (losing its colour classes) and no test would turn red.",
+      "fix": "Must: a test fails when the status cell's tag is lost or left unbolded after a search on a status word. One way: give one record a NEW status and have a test search 'new', then assert the status cell still holds a .govuk-tag whose bold text is ['New']."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

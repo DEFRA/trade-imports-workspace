@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.en.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:37Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new resultsCount copy loses the singular form the old shownCount had, and its wording is an open design choice that differs from the dashboard's range line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 141,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "resultsCount drops the singular the replaced shownCount handled ('1 transporter shown'), so a search matching one transporter announces 'Showing 1 out of 1 results' (asserted at transporters.fit.spec.js:593 via resultsCount(1, 1)); the address picker's copy.en.js:74 has the same defect.",
+      "fix": "Must: the English announcement reads correctly for one result as well as many, and both copies of the string agree. One way: choose 'result' or 'results' on total, as shownCount did, in this file and in addresses/copy/copy.en.js, with a copy.test.js case for (1, 1)."
+    },
+    {
+      "id": 2,
+      "line": 141,
+      "severity": "Minor",
+      "category": "design",
+      "issue": "The ticket leaves the count line open (Questions for design #2: 'Should the list show a range line, such as \"Showing 1 to 8 of 23\"'), and the prototype's transporter.html:125 (defra-design/GB-notification-service@f258a29) shows no pagination or count. The code chose 'Showing 8 out of 23 results' (copy.en.js:141), while the same service's paged dashboard says 'Showing 1 to 8 of 23 Results' (dashboard/copy/copy.en.js:43-45), and the page's signed-off wording was '23 transporters shown'.",
+      "fix": "Must: the designer decides the count wording for the paged transporter list; no code change until they do. Question: keep 'Showing 8 out of 23 results' (matching the address picker), use the dashboard's range form 'Showing 1 to 8 of 23 results', or keep 'transporters' as the noun?"
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

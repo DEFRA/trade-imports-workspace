@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/party-picker.controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:39Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Behaviour-preserving move to the shared paging helpers, but the invalid-page fallback is logged in the helper and applied in the caller, so the log and the served page can drift.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 43,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "resultsPageToOpen (lines 43-48) splits one decision across two homes: pageAskedForLoggingInvalid (shared/paging.js:13-25) logs servedPage: FIRST_PAGE and the caller's message says 'serving the first page', but the helper returns undefined and the fallback to FIRST_PAGE is applied here by '?? FIRST_PAGE'. The log describes a decision the logging function does not make, so nothing ties the logged servedPage to the page actually served; the sibling transporters.controller.js:55-61 already shows the drift, feeding the undefined into pageToOpen (the selected transporter's page) while still logging 'serving the first page' with servedPage 1.",
+      "fix": "Must: the function that logs the served page for an invalid page number is the function that chooses that page, so the logged servedPage always equals the page returned. One way: have the shared helper take the fallback page (or return FIRST_PAGE itself) and log that value, and drop the '?? FIRST_PAGE' here; the transporter controller passes its own fallback."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "page-objects/shared/govuk-pagination.ts",
+  "repo": "trade-imports-ins-tests",
+  "commit": "1127caae118ae8de8fb8ebe4fb5a2e95ae4f97ae",
+  "pr": 166,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Works for the animals pages, but it adds a CSS-class pagination locator beside BasePage's role locator, and its Next/Previous names claim GOV.UK defaults while matching only the animals paging copy.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 3,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "govukPagination (line 4) adds a second pagination locator beside BasePage.pagination (base-page.ts:105-107, getByRole('navigation', { name: 'Pagination', exact: true })), and swaps the role locator for the CSS class '.govuk-pagination'. Both animals templates (transporters.njk:101, dashboard/template.njk:145) render the govukPagination macro with no landmarkLabel, so the nav is named 'Pagination' and the inherited BasePage getter already finds it; the only real difference on these pages is the Next/Previous link text. The override in transporter-page.ts:65 and dashboard-page.ts:130 therefore exists only to downgrade the locator.",
+      "fix": "Must: one home locates the GOV.UK pagination landmark, by role, and every page object inherits it; no page object or shared helper locates pagination by the .govuk-pagination class. One way: delete govukPagination and the two pagination overrides, keep BasePage.pagination, and keep only the Next/Previous link difference in this module (see the naming item).",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 2,
+      "line": 7,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "govukPaginationNext and govukPaginationPrevious (lines 7, 11) read as the GOV.UK pagination component's Next/Previous links, but they match only links named exactly 'Next' / 'Previous'. The govuk-frontend macro's own default names them 'Next page' / 'Previous page' (visually hidden ' page'), which is what BasePage.nextPageLink/previousPageLink (base-page.ts:109-115) locate. These helpers match only because the animals frontend overrides next.text/previous.text with its paging copy ('Next' in transport/copy/copy.en.js:144, dashboard/copy/copy.en.js:39, addresses/copy/copy.en.js:77). On default GOV.UK pagination they find nothing, so the name mispredicts; and the animals address picker, which passes the same 'Next' text, still inherits BasePage's 'Next page' link, so the one concept now has two link names in the page objects with no name saying which applies where.",
+      "fix": "Must: the name of each Next/Previous link locator says which link text it matches (the animals paging copy, not GOV.UK's default), and one place owns that choice for every animals page that renders the animals paging copy. One way: rename to animalsPagingNextLink/animalsPagingPreviousLink (or give BasePage's link getters the link text as a parameter set once per domain base class), and use it from every animals page object that renders paging, the address picker included."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:17Z"
+}

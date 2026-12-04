@@ -1,0 +1,29 @@
+{
+  "file": "openspec/coverage/live-animals/journey-pages/transporter/coverage.json",
+  "repo": "trade-imports-workspace",
+  "commit": "c0fc04a21bd422278d1f55899df9df91d07adf43",
+  "pr": 381,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:14:49Z",
+  "verdict": "RISKY",
+  "verdict_reason": "Every linked test exists at the pinned refs, but SCN-TRANSPORTER-011-C (JavaScript off) links two JavaScript-on tests, one of them as full, and a carried-over fit link on the changed SCN-TRANSPORTER-002-C overstates its strength.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 540,
+      "severity": "Critical",
+      "category": "coverage-gap",
+      "issue": "SCN-TRANSPORTER-011-C says the user searches with JavaScript off from a page other than the first, but two of its links witness neither: line 540 links the client unit test 'Should ask for the first page, with no search term, when the box is emptied' as full (transporter-filter.test.js:321, JavaScript on, and it empties the box rather than searching), and line 580 links the e2e 'starts a search at the first page after the trader has paged on' (ins-tests transporter.spec.ts:157, in the JavaScript-on 'Transporter list paging' describe, using searchBox.fill). Read at pinned refs of the PR set.",
+      "fix": "Must: every link on SCN-TRANSPORTER-011-C names a test that searches with JavaScript off and asserts the first page and the term in the links; JavaScript-on tests sit on SCN-TRANSPORTER-002-C. One way: move the e2e link to SCN-TRANSPORTER-002-C, drop the emptied-box link (or move it to 002-C as partial), and link the JavaScript-off fit 'starts a search at its first page' as the browser-level witness it already is"
+    },
+    {
+      "id": 2,
+      "line": 299,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "SCN-TRANSPORTER-002-C now says 'the number of transporters found, across every page, is announced', but the carried-over fit link 'announces how many transporters are shown' keeps strength full without re-verification: the test (transporters.fit.spec.js:587) searches a one-row default list and asserts resultsCount(1, 1), so it cannot tell a count across every page from a count of the rows shown. The scenario's coverage stays full only through the unit test that asserts resultsCount(8, 12).",
+      "fix": "Must: the fit link's strength says what it proves against the changed Then. One way: set it to partial with a note that it proves a count is announced but not one across pages, or make the fit search the paged list and assert a count larger than the page"
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:18Z"
+}

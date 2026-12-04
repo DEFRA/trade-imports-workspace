@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/sets/live-animals/docs/page-design.md",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The design notes match the code except the invalid-page rule, which the controller breaks when a chosen transporter sits on a later page, and a wording slip on past-the-last clamping.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 746,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "page-design.md:745-746 says a page asked for that is not a whole number of one or more is served as the first page (matching the AC), but transporters.controller.js get() passes askedPageOf()'s undefined into render(), where 'values.page ?? pageToOpen(...)' opens the page holding the chosen transporter. With a saved transporter on page 2, GET ?page=two serves page 2 while logging 'serving the first page'. The doc states behaviour the code does not have; the it.each test at transporters.controller.test.js:699 seeds no chosen transporter, so it cannot see the gap.",
+      "fix": "Must: an invalid page number is served as the first page whatever transporter is chosen, as the doc and the AC say, and a test with a chosen transporter on a later page proves it. One way: in get(), map an invalid (logged) page to FIRST_PAGE rather than undefined, so only a missing page falls through to pageToOpen."
+    },
+    {
+      "id": 2,
+      "line": 746,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "page-design.md:746-747 says 'one past the last is served as the last', but servedPageOf() in shared/paging.js clamps any page past the last (the controller test asks for page 99), so the doc understates the rule.",
+      "fix": "Must: the doc says any page past the last is served as the last. One way: 'and a page past the last is served as the last'."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

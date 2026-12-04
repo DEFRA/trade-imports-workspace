@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/list-view-model.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Paging logic is correct and well covered by the controller tests, but listHref duplicates the party picker's resultsHref, so a paged list's link format has two homes despite the ticket asking for one shared way of paging.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 31,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "listHref (lines 31-45) copies resultsHref in features/addresses/party-picker/view-model/results-href.js:5-22 line for line: the same URLSearchParams build, the same 'page only above FIRST_PAGE' rule, the same 'selected' param and the same withTrail wrap. Only the slug and the search key differ ('search' here, 'q' there). The ticket asks this work to share one way of paging with EUDPA-827, and the format of a paged list's link now has two homes that can drift.",
+      "fix": "Must: one function owns how a paged, searchable picker list's link is built (search term, page above the first, selected id, trail); the transporter list and the party pickers both call it. One way: move resultsHref into shared/paging.js (or shared/kit.js) taking the slug and the search key, call it from listHref's call site and from party-picker/view-model/index.js, and delete listHref and results-href.js."
+    },
+    {
+      "id": 2,
+      "line": 20,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The two JSDoc blocks describe things outside the lines below them. Line 20-21 ('when the request names none') describes the caller in transporters.controller.js, which decides that with values.page ?? pageToOpen(...). Line 47-49 ('the words a screen reader hears when the results change') describes the template's data-announcement and the client filter's live region, and 'the transporters a search found' is untrue when no search was made: found is every available transporter then (matchingTransporters with an empty term).",
+      "fix": "Must: any doc comment left on these exports states only the function's own contract (inputs and what it returns), true for every call, and says nothing about callers, the template or the screen reader. One way: delete both blocks, or reword pageToOpen's to 'the first page when searched, else the page holding selectedId' and listViewModel's to 'the rows, pagination and results-count text for one page of found'."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

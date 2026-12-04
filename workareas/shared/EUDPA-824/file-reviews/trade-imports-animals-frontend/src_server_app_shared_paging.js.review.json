@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/shared/paging.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:46Z",
+  "verdict": "RISKY",
+  "verdict_reason": "The not-a-number page helper logs a first-page fallback it does not apply, so the transporter list serves the saved transporter's page for ?page=two and breaks the AC.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 13,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "pageAskedForLoggingInvalid (lines 13-25) logs servedPage: FIRST_PAGE and 'serving the first page' for a page that is not a number, but returns undefined, so the caller chooses the page actually served. The party picker adds '?? FIRST_PAGE' (party-picker.controller.js:44-49). The transporter list does not: render does 'values.page ?? pageToOpen(...)' (transporters.controller.js:76-81), and pageToOpen opens at the page holding the saved transporter (list-view-model.js:22-29). With a saved transporter on page 2 and ?page=two, the list serves page 2, the log says servedPage 1, and the AC 'not a number -> shows the first page' fails. transporters.controller.test.js:699-719 seeds no saved transporter, so it stays green. The 'not a number means the first page' rule has two homes: the log in this helper and the fallback in each caller.",
+      "fix": "Must: one function both applies and logs the first-page fallback for a page that is not a number, so the page it logs as served is the page served on both the transporter list and the party picker, whatever transporter is saved. A page left out of the request still falls through to pageToOpen. One way: have the helper return FIRST_PAGE for a value that is present but not a whole number (logged) and undefined only when no page was given, drop the caller's '?? FIRST_PAGE', and add a controller test where ?page=two is asked with the saved transporter on page 2 and page 1 is expected."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

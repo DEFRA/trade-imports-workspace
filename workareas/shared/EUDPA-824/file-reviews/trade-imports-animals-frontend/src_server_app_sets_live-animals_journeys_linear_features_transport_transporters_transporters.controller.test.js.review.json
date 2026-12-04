@@ -1,0 +1,40 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:52Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The paging tests cover the ACs well, but one cannot catch duplicate rows across pages and can hang, two titles describe set-ups the tests do not build, and an older title is now untrue under paging.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 589,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should show every transporter across the pages, eight a page and none of them twice' (589-597) cannot fail on a duplicate: it checks that every page but the last holds 8 ids, the last holds at most 8, and the Set of ids is 18. Three pages of 8 with 6 rows repeated would still pass, because nothing checks pages.flat().length. idsOfEveryPage (553-564) also loops with no upper bound, so if pagination.next were always set, the test would hang until it timed out rather than fail. Line 594 also uses a bare 8 where TRANSPORTERS_A_PAGE is in scope.",
+      "fix": "Must: the test fails when any transporter appears on two pages or a page beyond the last is offered, and it never hangs. One way: also assert pages.flat() has length parties().length + ADDED_COUNT (or toEqual its own de-duplicated copy), assert pages has length Math.ceil(total / TRANSPORTERS_A_PAGE), stop idsOfEveryPage after that many pages, and use TRANSPORTERS_A_PAGE on line 594.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 792,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two titles claim a case their set-up does not build. Line 792, 'Should check the transporter the page link carried, and hold it in the form when its row is on another page': GARCIA_ID does not match the search 'hill haulage', so its row is on no page of the results, and the test asserts that no row is checked (checkedRowIdsOf is []), not that one is. Line 812, 'Should save the transporter carried in the form when its row is on another page': partiesFor puts the 12 seeded transporters first, so García is the 13th row. That is page 2, the same page the payload posts from (page: '2'), so its row is on the page posted, not another page.",
+      "fix": "Must: each title states the case its set-up builds and its assertions prove: a chosen transporter filtered out of the search held in selectedId with no row checked (792), and a carried transporter whose row is not on the posted page being saved (812). One way: retitle 792 'Should hold the transporter the page link carried as chosen, with no row checked, when the search leaves it off the list', and post 812 from page '1' (or '3') so García's row really is on another page.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 419,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Paging makes the title 'Should show the whole list before anything is searched for' (419-424) untrue as a general claim: with more than 8 transporters, the first GET shows only the first page. Its assertion (transporterRows.length > 1) never proved 'whole' anyway. It passes only because the stub ships 6 transporters.",
+      "fix": "Must: the title states what the assertions prove, and the assertions prove it: either every transporter is shown when 8 or fewer can be chosen, or the test is removed because 'paging the list' already covers it. One way: retitle 'Should show every transporter, with an empty search box, when eight or fewer can be chosen' and assert idsOf(context) equals parties().map((p) => p.id) and pagination is null.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:56Z",
+  "verdict": "RISKY",
+  "verdict_reason": "An invalid page number falls through to the saved transporter's page instead of page 1, breaking an AC and making the 'serving the first page' log untrue.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 213,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "An invalid ?page (0, -1, 'two') does not serve the first page when the notification has a saved transporter or ?selected names one: askedPageOf returns undefined (line 55-61), so render falls through values.page ?? pageToOpen(...) (lines 75-81) and opens the page holding the chosen transporter, e.g. page 2. This breaks the AC 'below 1, not a number -> first page', and the info log at line 60 says 'serving the first page' while another page is served. The sibling party-picker.controller.js:43-48 ends its helper with '?? FIRST_PAGE'; this one does not. The it.each test at transporters.controller.test.js:699 seeds no saved transporter, so it cannot catch it.",
+      "fix": "Must: an invalid page number in the query or the posted form always serves page 1, whatever transporter is saved or carried, and a test with a saved transporter on page 2 and ?page=0 proves it. One way: end askedPageOf with '?? FIRST_PAGE' only for a value that was given but invalid (keep undefined for an absent page so pageToOpen still runs), and add the seeded case to the it.each."
+    },
+    {
+      "id": 2,
+      "line": 55,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "askedPageOf(request, requestedPage) reads as a pure lookup of the page asked for, but it also writes an info log for an invalid value; the shared helper it wraps names that side effect (pageAskedForLoggingInvalid) and the wrapper drops it. The sibling party-picker.controller.js:43 names its equivalent resultsPageToOpen.",
+      "fix": "Must: the helper's name says it logs an invalid page, or says what page it settles on, in line with the shared helper and the sibling picker. One way: rename to pageToOpenLoggingInvalid (or mirror resultsPageToOpen once it returns FIRST_PAGE for an invalid value)."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

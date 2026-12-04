@@ -1,0 +1,39 @@
+{
+  "file": "src/client/javascripts/components/transporter-filter.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Server-backed filtering and paging work and meet the AC with sound abort and supersede handling, but the component copies multi-select-search.js's fetch, swap and debounce, duplicates FIRST_PAGE, and has names that mispredict what they hold.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 99,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "A second fetch-and-swap mechanism beside multi-select-search.js. TransporterFilter's fetchResults (lines 99-120), its swapInResults (lines 89-97: announce from next.dataset.announcement) and its typing debounce (TYPING_PAUSE_MS = 200, lines 4 and 143-150) copy what multi-select-search.js already owns: fetchResults/resultsIn (lines 11-24: fetch, parse the HTML, pick RESULTS_SELECTOR, throw when it is missing), showResults (line 95: status.textContent = fresh.dataset.announcement) and typedSearchDelay (typingDelayMs = 250). The house rule is to extend the mechanism that exists. Two components now each own 'fetch server-rendered results, swap them in, announce, fall back to the server', with typing delays that differ (200 ms vs 250 ms) for no stated reason.",
+      "fix": "Must: one owner for fetching server-rendered results by selector, parsing them out of the response, and the typed-search delay; both TransporterFilter and MultiSelectSearch call it, with one delay value. One way: extract fetchResults/resultsIn and typedSearchDelay from multi-select-search.js into src/client/common/helpers (taking method and body as options so the GET here and the POST there both fit), and have both components import them.",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 2,
+      "line": 59,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "choiceOnScreen() (line 59) can return a choice that is not on screen. When no radio on the page is checked, it falls back to the hidden input[name=selected] (line 63), which carries a transporter whose row is on another page or filtered out. So the name's 'OnScreen' mispredicts the fallback value. Its only caller, carryChoice (line 67), needs 'the transporter chosen, wherever its row is'. Also line 43-44: this.latestRequest holds a request counter, not a request, and this.inFlight holds an AbortController, not the in-flight request.",
+      "fix": "Must: each name predicts what it holds or returns. The choice getter's name covers a radio checked on this page and a choice carried from another page. The counter's name says it is a sequence number, and the controller's name says it aborts the request. One way: chosenTransporterId(), this.requestCount (or latestRequestNumber), this.inFlightAbort.",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 3,
+      "line": 3,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "FIRST_PAGE = 1 (line 3) is a second home for the value src/server/app/shared/paging.js already exports as FIRST_PAGE, the one the server's pageAskedFor/servedPageOf use (and the test imports from there). Client and server already share helpers through src/client/common/helpers (rows.js imports search-fold.js from there), so the first-page rule can have one owner. Separately, both FIRST_PAGE (used only in urlForSearch, line 80) and TYPING_PAUSE_MS (used only in listenToTyping, line 148) sit at module scope though each is used by one function, which the house rule on literals forbids.",
+      "fix": "Must: the first page number has one owner that the server's paging and this component both read, and every literal used by one function lives in that function. One way: move FIRST_PAGE into a shared helper both sides import (or import the server's paging constant into a common helper), and move TYPING_PAUSE_MS into listenToTyping (or into the shared typing-delay helper raised in the structure finding)."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

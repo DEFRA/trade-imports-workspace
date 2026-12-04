@@ -1,0 +1,30 @@
+{
+  "file": "domain/animals/constants/transporters.ts",
+  "repo": "trade-imports-ins-tests",
+  "commit": "1127caae118ae8de8fb8ebe4fb5a2e95ae4f97ae",
+  "pr": 166,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new constants are correct and used, but the address-book transporter fixture duplicates the INS spec's copy and carries a comment that restates its type and describes its callers.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 47,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The doc comment 'A transporter the address book can store, waiting for the name each test gives it.' restates what the type Omit<TransporterRequest, 'name'> already says, and its second half describes the callers ('each test gives it'), which a comment must never do.",
+      "fix": "Must: addressBookCommercialTransporter carries no comment, and its name and type alone say it is an address-book transporter request with the name left out. One way: delete line 47; if the missing name needs saying, make it a factory that takes the name (see the duplication item) so no comment is needed."
+    },
+    {
+      "id": 2,
+      "line": 48,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "addressBookCommercialTransporter (lines 48-57) copies commercialTransporter in tests/ins/e2e/features/transporters/transporter-record.spec.ts:17-27: the same addressLine1 '7 Dockside Way', townOrCity 'Belfast', postcode 'BT1 1AA', countryCode COMMERCIAL_TRANSPORTER_COUNTRY_CODE, phone '+44 28 9000 1122' and type commercial, differing only in email and approvalNumber. The PR promotes the animals spec's inline copy into a shared constant but leaves the INS spec's copy, so two homes hold one address-book commercial transporter request. The record is an address-book (INS) request, yet it lives in the animals domain and pulls its country and type from domain/ins/constants.",
+      "fix": "Must: one shared helper builds the address-book commercial transporter request, and the animals transporter specs and tests/ins/e2e/features/transporters/transporter-record.spec.ts all use it, with no local copy left. One way: move it to domain/ins/constants (beside transporter-types.ts) as a factory such as addressBookCommercialTransporterRequest(name): TransporterRequest, call it from transporter.spec.ts, transporter-added-via-address-book.spec.ts and transporter-record.spec.ts, and delete the local commercialTransporter in transporter-record.spec.ts.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:17Z"
+}

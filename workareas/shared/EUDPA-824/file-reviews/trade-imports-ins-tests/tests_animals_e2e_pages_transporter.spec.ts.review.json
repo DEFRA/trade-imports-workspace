@@ -1,0 +1,48 @@
+{
+  "file": "tests/animals/e2e/pages/transporter.spec.ts",
+  "repo": "trade-imports-ins-tests",
+  "commit": "1127caae118ae8de8fb8ebe4fb5a2e95ae4f97ae",
+  "pr": 166,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:14:59Z",
+  "verdict": "RISKY",
+  "verdict_reason": "The new paging tests add transporters to the shared E2E organisation in parallel, so every test that expects a shipped transporter on page 1 or page 2 passes or fails on how many other tests are running.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 113,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "Every test in this file now depends on how many address-book transporters the shared E2E organisation holds at that moment, and the new paging tests change that number while the others run. addressBookApi writes to E2E_ORGANISATION_ID (the org the animals user signs in as), shared-config sets fullyParallel: true, and partiesFor puts address-book transporters first, then the 6 shipped ones (García at row N+1, Aberdeen N+3, Finnish N+6). The 5 'Transporter list paging' beforeEach hooks (line 124) and the no-JS test (line 199) each add 3 and only delete them at teardown, and other specs (transporter-record.spec.ts, transporter-added-via-address-book.spec.ts) add more to the same org. With N >= 6 Aberdeen leaves page 1 and lines 25, 34, 39, 44 fail; N >= 8 moves García off page 1 and lines 24, 38, 43, 48, 76, 171 fail; N >= 11 moves Finnish to page 3 and lines 144, 190, 206 fail. TRANSPORTERS_ADDED_TO_PASS_A_PAGE = 3 is right only when N is exactly what this test added.",
+      "fix": "Must: what each test sees on page 1 and page 2 is set only by records that test owns, so the result does not change with how many transporters other tests have in the organisation. One way: as addresses-picker.spec.ts:132 does, create TRANSPORTERS_A_PAGE + 1 transporters under a unique token and search for it, then page, pick and reopen within that search; or sign in as an organisation used by this describe alone.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 2,
+      "line": 157,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'starts a search at the first page after the trader has paged on' searches for addedNamePrefix, which matches 3 transporters, one page. With one page there are no paging links, so previousPageLink toHaveCount(0) (line 164) holds whatever page the search starts on, and a filter that kept page 2 and clamped to the last page also shows the 3 rows (line 163). The test cannot tell 'started at page 1' from 'stayed on page 2'.",
+      "fix": "Must: the search matches more than eight transporters, so the test proves the results start at page 1 of several (Previous absent, Next present, the first eight shown). One way: create TRANSPORTERS_A_PAGE + 1 under the prefix and assert the page-1 rows and the Next link after the search.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 3,
+      "line": 129,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title 'shows eight transporters a page under the paging links, and the transporters left over on the next page' claims more than the assertions prove. Nothing checks where the list sits against the pagination (and the AC puts the pagination below the list, not the list under the links). 'The transporters left over' is checked only as Finnish visible plus expect(await transporter.listedTransporters.count()).toBeLessThanOrEqual(TRANSPORTERS_A_PAGE) (line 145), a non-retrying count with a bound any page meets. The no-reload marker it does assert (lines 134-136, 146) is not in the title.",
+      "fix": "Must: the title states what the assertions prove, and the next page is checked with an exact, web-first assertion of the rows left over. One way: once the data is owned by the test, assert await expect(transporter.listedTransporters).toHaveCount(<left over>) and retitle to e.g. 'shows the first eight transporters with pagination, and the rest on the next page without reloading'.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 4,
+      "line": 134,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The no-reload check is now written out twice: the marker is set by the same page.evaluate at lines 64-66 and 134-136 and read back by the same expect(await pages.page.evaluate(...)).toBe(true) at lines 72 and 146, with the MarkedWindow type at line 10 shared only by copy.",
+      "fix": "Must: one helper marks the window and one helper reads the mark, and both tests call them. One way: add markWindow(page) and expectNoReloadSince(page) beside the transporter page object (or a shared page-objects helper), and delete the inline copies."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:17Z"
+}

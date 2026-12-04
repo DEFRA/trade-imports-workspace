@@ -1,0 +1,45 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:14:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new paging tests exercise the ACs with JavaScript on and off and their titles match their assertions, but the spec leaves a promoted row locator copied inline, a marker literal in two homes, and two names that hide what they do or hold.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 692,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "rowsOnThePage (line 692-693) is promoted as the locator for the transporter rows, but the test 'narrows the rows with no new page, keeps focus in the box and bolds the matching letters' still builds the same locator inline at line 562 (page.getByRole('row').filter({ has: page.getByRole('radio') })).",
+      "fix": "Must: one locator owns 'the transporter rows on screen' in this spec, and every test that counts rows calls it. One way: move rowsOnThePage up beside transporterRow, and replace the inline copy at line 562 with rowsOnThePage(page)."
+    },
+    {
+      "id": 2,
+      "line": 128,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "markDocument (line 128) writes the literal 'the document the list opened in' and expectSameDocument (line 133) compares against a second copy of the same literal; changing one without the other turns every same-document check red for a reason unrelated to a reload.",
+      "fix": "Must: the marker value has one home that both helpers read. One way: a DOCUMENT_MARKER const beside the two helpers, passed into page.evaluate as its argument in both."
+    },
+    {
+      "id": 3,
+      "line": 705,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "addPagedPrivateTransporters (line 705) predicts 'add some private transporters', but it also signs in a fresh organisation (signInWithOwnTransporterStore) and leaves the browser on the transporter list; both beforeEach blocks (paging with and without JavaScript) depend on that hidden sign-in. 'Paged' is also unclear: it means 'enough to spill onto a second page'.",
+      "fix": "Must: the helper's name says it signs in and leaves the list holding more transporters than one page shows. One way: rename to signInWithTransportersPastOnePage (and PAGED_TRANSPORTER_NAMES to match, e.g. ADDED_TRANSPORTER_NAMES)."
+    },
+    {
+      "id": 4,
+      "line": 785,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "In 'opens on the page holding the saved transporter, with its radio checked', const onSecondPage (line 785) holds a radio locator, but the name says only where something is, not what it is; the next lines then read the transporter's name off the DOM by column index (radio.closest('tr').cells[1].textContent) rather than from the radio's own accessible name.",
+      "fix": "Must: the local is named for the radio it holds, and the chosen name is read the way the rest of the spec identifies a transporter (by accessible name), not by table column index. One way: const radioOnSecondPage = ...; const chosenName = await rowsOnThePage(page).first().getByRole('cell').nth(1).textContent()."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

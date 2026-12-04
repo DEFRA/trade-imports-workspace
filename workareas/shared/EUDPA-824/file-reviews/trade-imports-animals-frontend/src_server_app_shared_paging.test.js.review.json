@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/shared/paging.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Thorough behaviour tests of the shared paging helpers, but a local copy of the shared recordingLogger and three test titles that over-claim or name another module.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 47,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "paging.test.js:47 declares its own recordingLogger, a copy of the shared recordingLogger exported from src/server/app/engine/test-support.js:152 (already imported by kit.test.js and declaration/controller.test.js). The local copy drops the level, so the logging tests at :60-:140 cannot prove the clamp and invalid-page lines are written at info.",
+      "fix": "Must: paging.test.js uses the shared recordingLogger from engine/test-support.js and has no local copy; the logging assertions include the level the line is written at. One way: import recordingLogger from '../engine/test-support.js', delete lines 47-53, and add level: 'info' to each expected entry.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 291,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Test titles claim more than, or something other than, their assertions prove. :291 'Should stand an ellipsis in for a gap of a single page, as the address book list does' names another module (the address book list) that this test never touches, so the clause is a claim nothing asserts. :253 'Should word the paging links in the language the page is in' asserts only that the links carry the labels passed in; paginationLinks knows nothing of the page's language. :211 'Should name the first page when no item is wanted' sets up a wanted item (item-99) that is not in the list.",
+      "fix": "Must: each title states only what its assertions prove, with no reference to another module. One way: :291 'Should stand an ellipsis in for a gap of a single page'; :253 'Should word the previous and next links with the labels it is given'; :211 'Should name the first page when no item matches'."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

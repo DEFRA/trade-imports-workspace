@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/pagination.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "18c8ae5d73040d53b1c7b58f8691087038e5e6a3",
+  "pr": 528,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:12:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The generic paging tests moved to shared/paging.test.js intact, but the slimmed addressesOnPage test only counts page 1's addresses while its title claims which ones it holds.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 23,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title claims the first page holds 'the first eight addresses', but line 23 only asserts toHaveLength(8): a first page of address-2..address-9 (or any eight) would pass. The diff loosened the earlier exact id assertion to a count.",
+      "fix": "Must: the test asserts which addresses the first page holds, so it fails if page 1 holds any eight other than address-1..address-8. One way: assert the ids of addressesOnPage(addresses(9), 1) equal address-1..address-8 (built with addresses(8).map(r => r.id)), as line 24 does for page 2."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:16Z"
+}

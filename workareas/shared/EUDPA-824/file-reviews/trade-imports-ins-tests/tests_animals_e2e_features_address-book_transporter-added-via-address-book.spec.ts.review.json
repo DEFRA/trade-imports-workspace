@@ -1,0 +1,30 @@
+{
+  "file": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts",
+  "repo": "trade-imports-ins-tests",
+  "commit": "1127caae118ae8de8fb8ebe4fb5a2e95ae4f97ae",
+  "pr": 166,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-04T11:13:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The diff only moves the shared transporter set-up into domain constants, but the tests still assume their transporter sits on page 1 of a now-paged list in a shared organisation, and the approval-number assertion can pass on an empty cell.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 17,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Both tests find the created transporter on the list's first page only (lines 17-21 and 45), but the list is now paged at 8 and addressBookApi writes to the organisation every worker shares. The address book lists newest first (partiesFor in animals-frontend services/transporters/index.js:51-60), so 8 or more transporters created by parallel workers between createTransporter and the page load (transporter.spec.ts's paging beforeEach alone adds 3 per test) push this one to page 2, and transporter(name)/viewDetails(name) time out.",
+      "fix": "Must: each test finds its transporter whatever page it lands on, so a parallel run that adds transporters to the shared organisation cannot turn it red. One way: after reachTransporterFromHub, fill animalsPages.transporter.searchBox with the created name (the search matches across every page) before asserting on and checking the row; for the saved re-open on line 27 rely on the list opening at the page holding the saved transporter.",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 2,
+      "line": 18,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title claims the row shows 'its approval number', but line 18 asserts the cell equals created.approvalNumber ?? '' - the value the address book echoes back. If the address book stopped storing the approval number, created.approvalNumber is undefined, the cell is empty, and the assertion still passes.",
+      "fix": "Must: the approval-number assertion fails when the row does not show the approval number the test sent. One way: assert toHaveText(addressBookCommercialTransporter.approvalNumber) and drop the ?? '' fallback and the created binding."
+    }
+  ],
+  "reconciled_at": "2026-12-04T11:15:17Z"
+}

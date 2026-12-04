@@ -309,6 +309,27 @@ describe('#verifyLines', () => {
     ])
   })
 
+  test('Should say the services are enough, and not that every spec passed, when the only failures fail on the whole stack too', () => {
+    const lines = verifyLines({
+      domain: 'plants',
+      services: servicesOfLength(10),
+      comparison: {
+        sufficient: true,
+        failed: [DLQ_SPEC],
+        onlyOnFullStack: [],
+        brokenOnBoth: [DLQ_SPEC]
+      },
+      ranAgainstFull: true
+    })
+
+    expect(lines).toEqual([
+      'Domain plants: 10 services',
+      'No spec failed for want of a service. The plants services are enough for its suite.',
+      'These fail on the whole stack too, so the domain is not what broke them:',
+      `  ${DLQ_SPEC}`
+    ])
+  })
+
   test('Should ask for the control run when a spec failed without one', () => {
     const lines = verifyLines({
       domain: 'ins-administration',

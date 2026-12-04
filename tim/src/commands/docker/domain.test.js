@@ -98,6 +98,6 @@ describe('tim docker domain verify', () => {
   test('Should say in --help that it takes the stack up and down itself', async () => {
     const run = await runTim(['docker', 'domain', 'verify', '--help'])
 
-    expect(run.stdout).toContain('no lease may be held')
+    expect(run.stdout.replace(/\s+/g, ' ')).toContain('no lease may be held')
   })
 })

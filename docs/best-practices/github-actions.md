@@ -159,6 +159,8 @@ A red check on a PR is a failure to fix (see `CLAUDE.md` rule 6). These are the 
 
 **A re-run went green but the PR still shows red.** `gh run rerun --failed` does not refresh the check run a reporting workflow posted to another repo's PR. Dispatch a fresh run instead, for example `gh workflow run workspace-e2e-tests.yml --repo DEFRA/trade-imports-ins-tests --ref <branch>`. Confirm any outcome with `gh run view <id> --json conclusion`, not the PR rollup.
 
+In a service repo, a dispatched `e2e-tests.yml` run tests the branch but skips its `report-status` job, which reports only for a run started by `Publish Branch Image`. It posts no `E2E Tests`. To post a fresh `E2E Tests` to the pull request, re-run the branch's `Publish Branch Image` instead: `gh run rerun <publish run id> --repo DEFRA/<repo>`.
+
 ## 9. `main` takes only a branch that is up to date and green
 
 Every repo protects `main` with one repository ruleset, `Protect main branch`. It blocks deletion and force-pushes, and requires named checks to pass on a branch that is up to date with `main`. [`config/main-branch-rules.json`](../../config/main-branch-rules.json) lists each repo's required checks.
@@ -181,6 +183,7 @@ Every repo protects `main` with one repository ruleset, `Protect main branch`. I
 
 - A pull request from a fork never gets `E2E Tests`, so it waits for an admin.
 - An `E2E Tests` check left in progress by a cancelled run blocks the merge until `Publish Branch Image` or `E2E Tests` is re-run for the branch.
+- A pull request taken out of draft can stay blocked with "E2E Tests: Expected — Waiting for status to be reported" while `E2E Tests` has passed on its head, and `gh api graphql` lists the check as required and passed. A re-run of `Publish Branch Image`, which posts a fresh `E2E Tests`, does not clear it. An empty commit does (`git commit --allow-empty`, then push): the required checks then report on a new head. Seen on `trade-imports-ins-frontend` #130.
 - A pull request opened with `GITHUB_TOKEN` (the plants prototype's upstream sync) starts no workflows, so its required checks never report.
 
 **Changing the rule.** Edit `config/main-branch-rules.json` first, then apply it with `gh api -X PUT repos/DEFRA/<repo>/rulesets/<id>`. Check the result with `gh api repos/DEFRA/<repo>/rules/branches/main`. Keep **Update branch** turned on (`allow_update_branch`) in every repo.

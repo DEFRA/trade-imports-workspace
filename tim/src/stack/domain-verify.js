@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { runStreamed } from '../exec/exec.js'
+import { stackContainers } from '../exec/stack.js'
 import { DOMAIN_NAMES, servicesForDomain } from './definition.js'
 import { stopStack } from './down.js'
 import { startStack } from './start.js'
@@ -146,6 +147,19 @@ export const stackArgsFor = ({ domain, dev }) => [
   ...(domain ? ['--domain', domain] : []),
   ...(dev ? ['--dev'] : [])
 ]
+
+/**
+ * @throws {Error} when any workspace stack container is running
+ * @throws {TimError} as stackContainers does
+ */
+export const assertStackIsDown = async () => {
+  const running = await stackContainers()
+  if (running.length === 0) return
+  const containers = running.length === 1 ? 'container' : 'containers'
+  throw new Error(
+    `The workspace stack is already up (${running.length} running ${containers}). Services outside the domain would answer its specs, so the run would prove nothing. Run tim docker down, which wipes its data, then verify again.`
+  )
+}
 
 /**
  * Start the stack for one phase, run the domain's suite against it with the

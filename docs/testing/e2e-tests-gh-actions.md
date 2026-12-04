@@ -21,12 +21,12 @@ A new push to a workspace pull request cancels that pull request's run still in 
 
 ```json
 "trade-imports-animals-backend": {
-  "suites": ["tests/animals/", "tests/ins-administration/", "tests/animals-dlq/"],
+  "suites": ["tests/animals/", "tests/ins-administration-animals/", "tests/animals-dlq/"],
   "tags": ["@animals-backend"]
 }
 ```
 
-This runs the animals, ins-administration and animals-dlq suites, then any other spec tagged `@animals-backend`.
+This runs the animals, ins-administration-animals and animals-dlq suites, then any other spec tagged `@animals-backend`.
 
 `trade-imports-animals-admin`'s own entry runs the `ins-administration` and `animals-dlq` suites,
 which now target the service replacing it, so a green run there says the admin

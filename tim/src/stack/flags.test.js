@@ -104,7 +104,7 @@ describe('#parseStartFlags', () => {
       [['--domain'], 'error: --domain requires a value', false],
       [
         ['--domain', 'germinal'],
-        "error: unknown --domain name 'germinal'; valid: animals, ins-administration, animals-dlq, ins, plants",
+        "error: unknown --domain name 'germinal'; valid: animals, ins-administration, ins-administration-animals, ins-administration-plants, animals-dlq, ins, plants",
         false
       ]
     ])('Should refuse %j with "%s"', (args, message, showUsage) => {

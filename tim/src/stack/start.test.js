@@ -173,6 +173,18 @@ describe('tim docker up', () => {
     [
       'ins-administration',
       [
+        'floci',
+        'floci-init',
+        'mongodb',
+        'redis',
+        'trade-imports-address-book',
+        'trade-imports-defra-id-stub',
+        'trade-imports-ins-administration'
+      ]
+    ],
+    [
+      'ins-administration-animals',
+      [
         'animals-frontend-nginx',
         'cdp-uploader',
         'floci',
@@ -182,6 +194,20 @@ describe('tim docker up', () => {
         'trade-imports-address-book',
         'trade-imports-animals-backend',
         'trade-imports-animals-frontend',
+        'trade-imports-defra-id-stub',
+        'trade-imports-ins-administration',
+        'trade-imports-reference-data',
+        'trade-imports-stub'
+      ]
+    ],
+    [
+      'ins-administration-plants',
+      [
+        'floci',
+        'floci-init',
+        'mongodb',
+        'redis',
+        'trade-imports-address-book',
         'trade-imports-defra-id-stub',
         'trade-imports-ins-administration',
         'trade-imports-plants-backend',
@@ -275,7 +301,7 @@ describe('tim docker up', () => {
     expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: 1,
       stderr:
-        'error: no active profile defines animals-frontend-nginx, cdp-uploader, floci, floci-init, redis, trade-imports-address-book, trade-imports-animals-backend, trade-imports-animals-frontend, trade-imports-defra-id-stub, trade-imports-ins-administration, trade-imports-plants-backend, trade-imports-reference-data, trade-imports-stub, which ins-administration needs\n'
+        'error: no active profile defines floci, floci-init, redis, trade-imports-address-book, trade-imports-defra-id-stub, trade-imports-ins-administration, which ins-administration needs\n'
     })
   })
 

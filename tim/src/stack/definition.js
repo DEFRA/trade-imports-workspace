@@ -158,9 +158,9 @@ export const CORE_SERVICES = [
  * resolves through `depends_on`, and not only its own. The graphs differ in
  * two ways. A service can be called over HTTP at request time with no
  * `depends_on` edge, as the admin UI's DLQ page calls the dynamics gateway.
- * And a domain's specs can drive another domain's frontend: ins-administration
- * seeds its notifications through the animals frontend, and ins drives the
- * animals and plants journeys. Only plants stays within itself.
+ * And a domain's specs can drive another domain's frontend:
+ * ins-administration-animals seeds its notifications through the animals
+ * frontend, and ins drives the animals and plants journeys.
  *
  * A folder is the unit of service requirements, so specs that reach a service
  * the rest of their domain does not get a folder of their own. `animals-dlq`
@@ -187,15 +187,21 @@ export const DOMAIN_SERVICES = {
     'trade-imports-ins-frontend',
     'trade-imports-ins-backend'
   ],
-  'ins-administration': [
+  'ins-administration': ['trade-imports-ins-administration'],
+  'ins-administration-animals': [
     'trade-imports-ins-administration',
     'trade-imports-animals-backend',
-    'trade-imports-plants-backend',
     'trade-imports-animals-frontend',
     'animals-frontend-nginx',
     'trade-imports-reference-data',
     'trade-imports-stub',
     'cdp-uploader'
+  ],
+  'ins-administration-plants': [
+    'trade-imports-ins-administration',
+    'trade-imports-plants-backend',
+    'trade-imports-reference-data',
+    'trade-imports-stub'
   ],
   'animals-dlq': [
     'trade-imports-ins-administration',

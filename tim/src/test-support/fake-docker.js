@@ -92,6 +92,9 @@ const answerDocker = () => {
       : finish(1, '', 'no such manifest: ' + reference + '\\n')
   }
   if (args[0] === 'compose') return answerCompose(args.slice(1))
+  if (args[0] === 'ps') {
+    return finish(0, (config.runningContainers || []).map((name) => name + '\\n').join(''))
+  }
   return finish(0)
 }
 
@@ -170,6 +173,7 @@ const writeTool = (path) => {
  * @param {Record<string, string|null|Array<string|null>>} [config.manifests] - Digest per image reference, or a list answered call by call; null or missing is no such tag
  * @param {string[]} [config.branchesAbsent] - Repos `git ls-remote` reports have no such branch
  * @param {Array<{command: string, times: number, exitCode?: number}>} [config.composeFailures] - Compose subcommands that fail their first `times` calls
+ * @param {string[]} [config.runningContainers] - What `docker ps` lists; none by default
  * @returns {{binDir: string, calls: () => Array<{tool: string, args: string[], env: Record<string, string>}>, remove: () => void}}
  */
 export const installFakeStackTools = (config = {}) => {

@@ -6,43 +6,43 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-001",
       "name": "The overview lists the origin task and links to it",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-001-A",
           "name": "The overview offers the origin task and returns to the dashboard",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
+              "test": "is headed Overview over the five numbered sections, with origin Complete, and returns to the dashboard from its button",
+              "strength": "full",
+              "notes": "asserts the region named Notification task list holds the five section headings, the origin task tagged Complete, and Return to dashboard opening the notification list; red with the task list region unnamed, with every task tagged To do, and with the dashboard button pointed at origin"
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should list the origin, commodities, import reason, Commodity details, arrival, transport, documents and consignment addresses tasks, in their five numbered sections",
               "strength": "partial",
-              "notes": "not probed"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
-              "test": "is headed Overview over the five numbered sections",
-              "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the five section captions and every task title in order, not the origin task's tag or the dashboard button; red with the captions replaced by section ids"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-001-B",
           "name": "The origin task opens the origin page with Back to the overview",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "opens origin from the task with Back to the overview",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the origin task opens the origin page and its Back link shows the Overview heading; red with the origin page's Back link pointed elsewhere"
             },
             {
               "type": "unit",
@@ -50,7 +50,7 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should link the origin task to the origin page carrying the overview trail",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the origin task links to the origin page with the overview trail, not that Back shows the overview; red with the trail dropped from task links"
             }
           ]
         }
@@ -59,7 +59,7 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-002",
       "name": "The overview lists the consignment addresses task and tags it by the five addresses",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-002-A",
@@ -80,30 +80,38 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag the consignment addresses task To do while a party is missing, then Complete once all five are given",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts To do with four of the five addresses, not the hint or the section; red with every task tagged Complete"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
-              "test": "shows the Consignment addresses task with its hint, To do until all five addresses are given and Complete after",
-              "strength": "partial",
-              "notes": "not probed"
+              "test": "shows the Consignment addresses task under 5. Addresses with its hint, To do until all five addresses are given and Complete after",
+              "strength": "full",
+              "notes": "asserts the task's link sits in the 5. Addresses region, its row shows the hint and To do before the addresses are given; red with the hint dropped, with the task moved into 4. Documents, and with every task tagged Complete"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-002-B",
           "name": "The task is tagged Complete once all five addresses are given",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag the consignment addresses task To do while a party is missing, then Complete once all five are given",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts Complete with all five addresses saved; red with every task tagged To do"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
+              "test": "shows the Consignment addresses task under 5. Addresses with its hint, To do until all five addresses are given and Complete after",
+              "strength": "full",
+              "notes": "asserts the task row reads Complete after every party is picked; red with every task tagged To do"
             },
             {
               "type": "e2e",
@@ -111,14 +119,14 @@
               "file": "tests/animals/e2e/germinal-products/consignment-addresses.spec.ts",
               "test": "marks the Consignment addresses task Complete once all five addresses are given, under 5. Addresses with its hint",
               "strength": "partial",
-              "notes": "not probed: the workspace stack was down"
+              "notes": "asserts the five section headings, the task's hint and its Complete status once five parties are added through the pages; end-to-end, so it needs the workspace stack to run"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-002-C",
           "name": "The task opens the consignment addresses page",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
@@ -126,15 +134,15 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should link the consignment addresses task to the addresses page carrying the overview trail",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the task's href is the addresses page with the overview trail, not that the page opens; red with every task linked to origin"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "opens the consignment addresses page from its task",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts following the task shows the consignment addresses page heading; red with every task linked to origin"
             }
           ]
         }
@@ -143,20 +151,28 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-003",
       "name": "The overview lists the commodity and import reason tasks after the origin task",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-003-A",
           "name": "The two tasks follow the origin task in order",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
+              "test": "Should list origin, What are you importing? and Main import reason in that order under 1. About the consignment once origin is answered, the last two To do",
+              "strength": "full",
+              "notes": "asserts the first section is captioned 1. About the consignment and holds origin Complete, What are you importing? To do and Main import reason To do, in that order; red with each section's tasks reversed and with every task tagged Complete"
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should list the origin, commodities, import reason, Commodity details, arrival, transport, documents and consignment addresses tasks, in their five numbered sections",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts every task title in order on a new notification, not the section each sits in or the To do tags; red with each section's tasks reversed"
             },
             {
               "type": "fit",
@@ -164,22 +180,22 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "lists the origin, commodities, import reason, Commodity details, arrival, transport, documents and addresses tasks in that order",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts every task link's text in page order, not the section or the tags; red with each section's tasks reversed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-003-B",
           "name": "The tasks are tagged Complete once their pages are answered",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "shows the What are you importing? and Main import reason tasks To do until answered and Complete after",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts both task rows read Complete once a commodity and an import reason are saved through their pages; red with every task tagged To do"
             },
             {
               "type": "e2e",
@@ -187,7 +203,7 @@
               "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
               "test": "marks What are you importing? Complete on the overview once a line is saved",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the What are you importing? task reads Complete once a commodity line is saved, not the import reason task; end-to-end, so it needs the workspace stack to run"
             },
             {
               "type": "e2e",
@@ -195,7 +211,7 @@
               "file": "tests/animals/e2e/germinal-products/import-reason.spec.ts",
               "test": "saves Internal market with Breeding, opens Commodity details and marks the task Complete",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the Main import reason task reads Complete once Internal market with Breeding is saved, not the commodity task; end-to-end, so it needs the workspace stack to run"
             }
           ]
         }
@@ -204,20 +220,28 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-004",
       "name": "The overview lists the Commodity details task under Description of the goods",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-004-A",
           "name": "The Commodity details task is listed under its section",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
+              "test": "Should list Commodity details then Identification details under 2. Description of the goods once the notification holds a commodity line, every task in its numbered section, linking Identification details to its page",
+              "strength": "full",
+              "notes": "with a commodity, an import reason and a quantity saved, asserts each section's caption and tasks, Commodity details under 2. Description of the goods; red with Identification details moved into 3. Transport and arrival"
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should list the origin, commodities, import reason, Commodity details, arrival, transport, documents and consignment addresses tasks, in their five numbered sections",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the section captions and the task titles as one list on a new notification, not which section holds Commodity details; red with each section's tasks reversed"
             },
             {
               "type": "fit",
@@ -225,67 +249,67 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "lists the origin, commodities, import reason, Commodity details, arrival, transport, documents and addresses tasks in that order",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts every task link's text in page order, not which section holds Commodity details; red with each section's tasks reversed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-004-B",
           "name": "The Commodity details task is tagged To do until every species has a quantity",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag the Commodity details task To do until every species has a quantity, then Complete, with What are you importing? Complete throughout",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts Commodity details To do with no quantity and with one of two quantities, and What are you importing? Complete with no quantity; red with quantity left out of the Commodity details task's fields, and with quantity counted towards What are you importing?"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-004-C",
           "name": "The Commodity details task is tagged Complete once every species has a quantity",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag the Commodity details task To do until every species has a quantity, then Complete, with What are you importing? Complete throughout",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts Commodity details Complete once both species have a quantity; red with every task tagged To do"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-004-D",
           "name": "The Commodity details task links to the Commodity details page",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should link the Commodity details task to the Commodity details page carrying the overview trail",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the task's href is the Commodity details page with the overview trail; red with every task linked to origin"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-004-E",
           "name": "The Commodity details task is tagged Complete with a quantity, packages of 1 or more and a weight above 0",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag Commodity details Complete with a quantity, packages of 1 or more and a weight above 0",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts Complete with quantity 12, 3 packages and 12.5 weight; red with the invalid-row check inverted"
             }
           ]
         },
@@ -307,15 +331,15 @@
         {
           "id": "SCN-GERMINAL-OVERVIEW-004-G",
           "name": "The Commodity details task is tagged To do while no species is chosen",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag Commodity details To do with no species chosen",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts To do with no commodity line saved; red with the tag ignoring the row's status"
             }
           ]
         }
@@ -324,20 +348,20 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-005",
       "name": "The overview lists the Identification details task after Commodity details once the notification holds a commodity",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-005-A",
           "name": "The Identification details task is listed after Commodity details",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
-              "test": "Should list the Identification details task after Commodity details once the notification holds a commodity line, linking to its page",
-              "strength": "partial",
-              "notes": "not probed"
+              "test": "Should list Commodity details then Identification details under 2. Description of the goods once the notification holds a commodity line, every task in its numbered section, linking Identification details to its page",
+              "strength": "full",
+              "notes": "asserts 2. Description of the goods holds Commodity details then Identification details, and Identification details links to its page; red with Identification details moved into 3. Transport and arrival, and with every task linked to origin"
             },
             {
               "type": "fit",
@@ -345,37 +369,37 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "lists the Identification details task after Commodity details once Commodity details is saved, and opens its page",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts every task link in page order with Identification details after Commodity details, and that it opens the Identification details page, not the section; red with every task linked to origin"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-005-B",
           "name": "The Identification details task is left off while no commodity is chosen",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should list the origin, commodities, import reason, Commodity details, arrival, transport, documents and consignment addresses tasks, in their five numbered sections",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "on a notification with no commodity, asserts the whole task list, which holds no Identification details; red with Identification details exempted from being left off"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-005-C",
           "name": "A lone species with no identifier leaves the task To do",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag Identification details To do when the only species has no identifier",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts To do for one species with a quantity and no identifier; red with the every-species-identified check made always true"
             },
             {
               "type": "e2e",
@@ -383,22 +407,22 @@
               "file": "tests/animals/e2e/germinal-products/identified.spec.ts",
               "test": "submits once the lone species has a donor",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts Identification details To do before the lone species has an identifier, then Complete once a donor is saved, then submits; end-to-end, so it needs the workspace stack to run"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-005-D",
           "name": "A lone species with one identifier completes the task",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag Identification details Complete when the only species has just a donor",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts Complete for one species with only a donor saved; red with only the identification mark counting as an identifier"
             },
             {
               "type": "e2e",
@@ -406,22 +430,22 @@
               "file": "tests/animals/e2e/germinal-products/identified.spec.ts",
               "test": "submits once the lone species has a donor",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts Identification details reads Complete once the lone species' donor is saved through the page; end-to-end, so it needs the workspace stack to run"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-005-E",
           "name": "Two species with only one identified leave the task To do",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should tag Identification details To do when only the first of two species is identified",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts To do when only the first of two species has an identifier; red with any identified species completing the task"
             },
             {
               "type": "e2e",
@@ -429,7 +453,7 @@
               "file": "tests/animals/e2e/germinal-products/identified.spec.ts",
               "test": "keeps Identification details To do while only the first of two species has an identifier",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts Identification details reads To do with two species and only the first identified; end-to-end, so it needs the workspace stack to run"
             }
           ]
         }
@@ -438,20 +462,20 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-006",
       "name": "The overview is headed Overview and offers Review and submit then Return to dashboard",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-006-A",
           "name": "The overview offers Review and submit then Return to dashboard",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
-              "test": "offers Review and submit then Return to dashboard",
-              "strength": "partial",
-              "notes": "not probed"
+              "test": "offers Review and submit then Return to dashboard, under the browser title Overview - Import notification service - GOV.UK",
+              "strength": "full",
+              "notes": "asserts the button group reads Review and submit then Return to dashboard and the browser title; red with the first button's text swapped and with the page title changed"
             },
             {
               "type": "fit",
@@ -459,22 +483,22 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "has the browser title Overview - Import notification service - GOV.UK",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the browser title only, not the buttons; red with the page title changed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-006-B",
           "name": "The overview has no serious or critical accessibility violations",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
-              "test": "totals the quantity and packages entered on Commodity details, and has no serious or critical axe violations",
-              "strength": "partial",
-              "notes": "not probed"
+              "test": "has no serious or critical axe violations with the totals at zero, then totals the quantity and packages entered on Commodity details with none either",
+              "strength": "full",
+              "notes": "scans the overview with axe at zero totals and again with 12 units and 3 packages entered, failing on any serious or critical violation; red with the Review and submit button left without a name"
             },
             {
               "type": "e2e",
@@ -482,7 +506,7 @@
               "file": "tests/animals/a11y/germinal-products/journey-states.spec.ts",
               "test": "the overview with the totals at zero, the review, the declaration and the confirmation have no accessibility violations",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "scans the overview with the totals at zero, not with quantities entered; end-to-end, so it needs the workspace stack to run"
             }
           ]
         }
@@ -491,12 +515,12 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-007",
       "name": "Your commodities shows the quantity and number of packages totals",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-007-A",
           "name": "The two cards are labelled and captioned and read 0 before any quantity is given",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "e2e",
@@ -504,30 +528,30 @@
               "file": "tests/animals/e2e/germinal-products/overview.spec.ts",
               "test": "shows the Units/pieces card then the Packages/boxes card, each with its caption, both reading 0 before any quantity is given",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts two cards in order, each with its label and caption, both values 0, and both summary regions present; end-to-end, so it needs the workspace stack to run"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
-              "test": "shows Your commodities with the Quantity summary and Packages summary regions both reading 0 before any quantity is given",
-              "strength": "partial",
-              "notes": "not probed"
+              "test": "shows Your commodities with only the Quantity summary then Packages summary regions, both reading 0 before any quantity is given",
+              "strength": "full",
+              "notes": "asserts Your commodities holds exactly two regions, Quantity summary then Packages summary, each with its label, caption and the value 0; red with the first card named Packages summary and with the empty packages total reading 1"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-007-B",
           "name": "The cards total the saved quantities and numbers of packages",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should total the quantities and the numbers of packages across the lines",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the totals the cards show read 20 and 4 for lines of 12 and 8 with 3 and 1 packages; red with either total reading the other field"
             },
             {
               "type": "e2e",
@@ -535,22 +559,22 @@
               "file": "tests/animals/e2e/germinal-products/overview.spec.ts",
               "test": "totals the quantities and numbers of packages across two species and tags Commodity details Complete",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the quantity region contains 20 and the packages region 4 after Commodity details is saved through the page; end-to-end, so it needs the workspace stack to run"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-007-C",
           "name": "A quantity of 0 or one that is not a number adds nothing",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should add nothing for a quantity that is 0 or not a number",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts a quantity total of 0 for lines of 0 and abc; red with each whole count raised by 1, and with a count that is not a number counted as 7"
             }
           ]
         }
@@ -559,20 +583,20 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-008",
       "name": "The overview's blocks are regions named by their headings",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-008-A",
           "name": "The blocks are named regions",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
-              "test": "names the task list and each numbered section as regions by their headings",
-              "strength": "partial",
-              "notes": "not probed"
+              "test": "names Your commodities, the task list and each numbered section as regions by their headings",
+              "strength": "full",
+              "notes": "asserts regions named Your commodities, Notification task list and each of the five section captions; red with Your commodities unnamed and with the numbered sections unnamed"
             }
           ]
         }
@@ -581,20 +605,28 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-009",
       "name": "The overview lists its tasks in five numbered sections, without an Additional details task",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-009-A",
           "name": "The overview lists the five sections and their tasks",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
+              "test": "Should list Commodity details then Identification details under 2. Description of the goods once the notification holds a commodity line, every task in its numbered section, linking Identification details to its page",
+              "strength": "full",
+              "notes": "with a commodity chosen, asserts the five captions in order, each with exactly its tasks, and the nine task titles in order; red with Identification details moved into 3. Transport and arrival"
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should list the origin, commodities, import reason, Commodity details, arrival, transport, documents and consignment addresses tasks, in their five numbered sections",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the five captions and the eight task titles of a notification with no commodity, so not Identification details; red with the captions replaced by section ids"
             },
             {
               "type": "fit",
@@ -602,22 +634,22 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
               "test": "lists the origin, commodities, import reason, Commodity details, arrival, transport, documents and addresses tasks in that order",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts every task link's text in page order with no commodity chosen, not the sections; red with each section's tasks reversed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-009-B",
           "name": "The overview lists no Additional details task",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should list the origin, commodities, import reason, Commodity details, arrival, transport, documents and consignment addresses tasks, in their five numbered sections",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the whole list of eight task titles of a new notification, leaving room for no other task; red with an extra task row added and with each section's tasks reversed"
             }
           ]
         }
@@ -626,20 +658,20 @@
     {
       "id": "REQ-GERMINAL-OVERVIEW-010",
       "name": "The overview lists a Transit countries task only while the saved means of transport is Rail or Road",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OVERVIEW-010-A",
           "name": "The Transit countries task is listed for Rail or Road and tagged by the countries added",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should list the Transit countries task between Arrival details and Transport details for %s, reading To do with no country added and Complete once one is",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "for Road and Rail, asserts Arrival details, Transit countries and Transport details as the section 3 tasks, To do with no country and Complete with one; red with Transit countries always left off, with every task tagged Complete, and with every task tagged To do"
             },
             {
               "type": "e2e",
@@ -647,22 +679,22 @@
               "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
               "test": "lists Arrival details, Transit countries and Transport details in section 3 for a road journey and leaves Transit countries out for an air journey",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts section 3 lists Arrival details, Transit countries and Transport details for Road with Transit countries To do, not Complete after a country; end-to-end, so it needs the workspace stack to run"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OVERVIEW-010-B",
           "name": "The Transit countries task is left off for Air",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should leave the Transit countries task off the overview for %s",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "for Air and Sea, asserts no Transit countries task and section 3 holding Arrival details and Transport details alone; red with Transit countries exempted from being left off"
             },
             {
               "type": "e2e",
@@ -670,7 +702,7 @@
               "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
               "test": "lists Arrival details, Transit countries and Transport details in section 3 for a road journey and leaves Transit countries out for an air journey",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts section 3 lists Arrival details and Transport details alone once arrival is saved by Air; end-to-end, so it needs the workspace stack to run"
             }
           ]
         }

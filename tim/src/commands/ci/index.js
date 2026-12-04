@@ -115,7 +115,7 @@ const registerSuites = (ci, { timVersion }) =>
   ci
     .command('suites')
     .description(
-      "Turn SUITES (space- or comma-separated paths under tests/) into one Playwright path per line. A folder gets a trailing slash, so tests/animals cannot also select tests/animals-admin/. A path outside tests/, or with '..' or other characters, fails the run. Empty SUITES prints nothing."
+      "Turn SUITES (space- or comma-separated paths under tests/) into one Playwright path per line. A folder gets a trailing slash, so tests/animals cannot also select tests/animals-dlq/. A path outside tests/, or with '..' or other characters, fails the run. Empty SUITES prints nothing."
     )
     .addHelpText(
       'after',

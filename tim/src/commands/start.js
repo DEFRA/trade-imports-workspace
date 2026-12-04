@@ -45,11 +45,6 @@ const SERVICES = {
     description:
       'Start the animals backend from source with the local Spring profile, on its own default port'
   }),
-  admin: nodeDevServer({
-    repo: 'trade-imports-animals-admin',
-    env: { PORT: '3001' },
-    description: 'Start the animals admin dev server from source, on port 3001'
-  }),
   gateway: springBootService({
     repo: 'trade-imports-dynamics-gateway',
     description:

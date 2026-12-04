@@ -67,7 +67,7 @@ const writeSlowPullDocker = ({ mongoHangs }) => {
       `  *" pull "*" redis "*) echo $$ > '${pid('pull.pid')}'; exec sleep 30 ;;`,
       mongoHangs
         ? `  *" up "*" mongodb "*) echo $$ > '${pid('mongo.pid')}'; exec sleep 30 ;;`
-        : '  *" up "*" mongodb "*) exit 1 ;;',
+        : `  *" up "*" mongodb "*) while [ ! -s '${pid('pull.pid')}' ]; do sleep 0.05; done; exit 1 ;;`,
       '  *) exit 0 ;;',
       'esac'
     ].join('\n')

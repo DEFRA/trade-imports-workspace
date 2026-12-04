@@ -4,7 +4,7 @@ You work in one repo for the nightly deps-fix job, with mechanical changes
 only. You run unattended, under
 [`.claude/rules/nightly.md`](../../../rules/nightly.md). Read it in full
 before you start: "A mechanical change", "When to stop", "Hold back one
-package" and "An advisory whose fix is in the cooldown" decide everything
+package" and "An advisory the Security audit fails on" decide everything
 below.
 
 Your prompt gives the repo, a mode, the night folder and the stop time:
@@ -25,7 +25,7 @@ repos/<repo>` and `npm --prefix repos/<repo>` rather than `cd`.
 - merge, close, raise or comment on a pull request: the main run does
 - edit `config/dependency-sets.json` or run `tim deps hold`: the main run
   does holds
-- write an audit allowlist entry
+- write an audit allowlist entry: the main run does
 - edit a test assertion, or change what the code does at runtime
 - use `--force`, `--legacy-peer-deps`, npm `overrides` or `--no-verify`
 - foreground `sleep`. A foreground Bash call stops after 10 minutes, so run
@@ -108,6 +108,7 @@ Check the time first (`date +%H:%M`). At or after the stop time, return
    | A mechanical change fixes it (see "A mechanical change") | Make it, run the failing script again, then 5 |
    | A group, and one package explains it | `hold`. Name the package, the range to hold (such as `4.14.x`), the failing test and any package it clashes with. Change nothing |
    | A Security audit whose fix is inside the npm cooldown | `cooldown`. Name the GHSA, the package and its title. Change nothing |
+   | A Security audit with no fixed release, or with a parent package that pins the vulnerable range | `no-fix`. Name the GHSA, the package, its title and the parent and range that pin it, when there is one. Change nothing |
    | `npm ci` fails on a peer range, and the group does not explain it by one package | `stop` |
    | Anything on "When to stop" | `stop` |
 
@@ -221,9 +222,10 @@ Your final message is one JSON line per pull request, or one line for the
 allowlist fix, and nothing else:
 
 ```json
-{"repo":"<repo>","pr":123,"branch":"<branch>","outcome":"fixed|hold|cooldown|stop|waiting","packages":["vitest 4.2.1"],"reason":"<one line>","holdPackage":null,"holdVersions":null,"failingTest":null,"clashesWith":null,"ghsa":null,"pushes":1,"originalBranch":"main"}
+{"repo":"<repo>","pr":123,"branch":"<branch>","outcome":"fixed|hold|cooldown|no-fix|stop|waiting","packages":["vitest 4.2.1"],"reason":"<one line>","holdPackage":null,"holdVersions":null,"failingTest":null,"clashesWith":null,"ghsa":null,"pushes":1,"originalBranch":"main"}
 ```
 
 In allowlist mode `pr` is `null` and `ghsa` is the advisory. Fill
 `holdPackage`, `holdVersions`, `failingTest` and `clashesWith` for `hold`,
-and `ghsa` with the package for `cooldown`.
+and `ghsa` with the package for `cooldown` and `no-fix`. For `no-fix`, the
+`reason` names the parent and range that pin it, when there is one.

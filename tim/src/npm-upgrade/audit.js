@@ -19,7 +19,6 @@ import {
   baselineExitCodeOf,
   checkFixes,
   classifyAudit,
-  instantAfterDays,
   isGhsaId,
   jqText,
   lastInstallableFixOf,
@@ -28,7 +27,6 @@ import {
   utcDayAfterDays,
   utcDayAfterMonths,
   utcDayOf,
-  utcDayRoundedUpOf,
   utcStampOf,
   withAllowlistEntry,
   withAllowlistRecord,
@@ -475,10 +473,9 @@ const allowanceUntilInstallable = async (context) => {
     cooldownDays,
     now
   })
-  const graceDays = 3
   const expiry = checkExpiryWithinThreeMonths(
     now,
-    utcDayRoundedUpOf(instantAfterDays(release.installableAt, graceDays)),
+    utcDayAfterDays(release.installableAt, 1),
     `${advisory.package} ${release.version} cannot be installed until ${utcMinuteOf(release.installableAt)}. Ask a person what to do.`
   )
   checkNotExtendingEntry({ ...context, expiry })
@@ -500,9 +497,9 @@ const allowanceUntilInstallable = async (context) => {
  * what stops the repo taking it.
  *
  * With `untilInstallable`, the entry lasts until the fix clears the npm
- * cooldown (`defaults.cooldownDays` in config/dependency-sets.json) plus 3
- * days, rounded up to a whole UTC day, and names that cooldown as what
- * blocks the fix. It then also refuses a fix that has cleared the
+ * cooldown (`defaults.cooldownDays` in config/dependency-sets.json): it
+ * expires on the UTC day after the day the fix becomes installable, and
+ * names that cooldown as what blocks the fix. It then also refuses a fix that has cleared the
  * cooldown, an advisory with no fixed release above every vulnerable
  * version the repo installs, and an entry it would extend.
  *

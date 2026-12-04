@@ -537,20 +537,6 @@ export const withoutAllowlistEntries = (config, ghsas) => {
 export const instantAfterDays = (instant, days) =>
   new Date(instant.getTime() + days * 24 * 60 * 60 * 1000)
 
-/**
- * The first UTC day that starts at or after `instant`: its own day when it
- * is midnight UTC, else the day after.
- *
- * @param {Date} instant
- * @returns {string} `YYYY-MM-DD`
- */
-export const utcDayRoundedUpOf = (instant) => {
-  const day = utcDayOf(instant)
-  return instant.getTime() === Date.parse(`${day}T00:00:00.000Z`)
-    ? day
-    : utcDayAfterDays(instant, 1)
-}
-
 const isInMajorFrom = (version, fixed) =>
   semver.major(version) === semver.major(fixed) && semver.gte(version, fixed)
 

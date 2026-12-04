@@ -383,7 +383,7 @@ describe('#allowAdvisory until the fix is installable', () => {
     closeHttpMocks()
   })
 
-  test('Should expire 3 days after the last fix clears the cooldown, rounded up, and name the cooldown as the block', async () => {
+  test('Should expire on the UTC day after the last fix clears the cooldown, and name the cooldown as the block', async () => {
     const { request } = stageWithDependencySets({})
 
     const allowed = await allowUntilInstallable(request)
@@ -396,10 +396,23 @@ describe('#allowAdvisory until the fix is installable', () => {
           active: true,
           notes:
             'ws denial of service; fix inside the npm cooldown. Fix blocked upstream: npm min-release-age (7 days): ws 7.5.10 cannot be installed until 2026-12-05 18:48 UTC. Owner: Sam Farrington',
-          expiry: '2026-12-09'
+          expiry: '2026-12-06'
         }
       }
     })
+  })
+
+  test('Should expire on the day after a fix that becomes installable at midnight UTC', async () => {
+    const { request } = stageWithDependencySets({})
+
+    const allowed = await allowUntilInstallable(request, {
+      registry: registryAnswering('ws', {
+        ...WS_PUBLISH_TIMES,
+        '7.5.10': '2026-11-30T00:00:00.000Z'
+      })
+    })
+
+    expect(allowed.entry[GHSA.ws].expiry).toBe('2026-12-08')
   })
 
   test('Should write the entry into audit-ci.jsonc', async () => {
@@ -422,7 +435,7 @@ describe('#allowAdvisory until the fix is installable', () => {
 
     await allowUntilInstallable(request)
 
-    expect(auditConfigOf(root).allowlist[0][GHSA.ws].expiry).toBe('2026-12-09')
+    expect(auditConfigOf(root).allowlist[0][GHSA.ws].expiry).toBe('2026-12-06')
   })
 
   test('Should refuse to extend an entry that expires sooner', async () => {
@@ -430,14 +443,14 @@ describe('#allowAdvisory until the fix is installable', () => {
       auditConfig: {
         high: true,
         allowlist: [
-          { [GHSA.ws]: { active: true, notes: 'n', expiry: '2026-12-05' } }
+          { [GHSA.ws]: { active: true, notes: 'n', expiry: '2026-12-04' } }
         ]
       }
     })
 
     await expect(allowUntilInstallable(request)).rejects.toMatchObject({
       code: 'REFUSED',
-      message: `Refusing: ${REPO} already allowlists ${GHSA.ws} until 2026-12-05, and --until-installable never extends an entry. Ask a person whether to renew it with --expiry-days.`
+      message: `Refusing: ${REPO} already allowlists ${GHSA.ws} until 2026-12-04, and --until-installable never extends an entry. Ask a person whether to renew it with --expiry-days.`
     })
   })
 
@@ -446,14 +459,14 @@ describe('#allowAdvisory until the fix is installable', () => {
       auditConfig: {
         high: true,
         allowlist: [
-          { [GHSA.ws]: { active: true, notes: 'n', expiry: '2026-12-09' } }
+          { [GHSA.ws]: { active: true, notes: 'n', expiry: '2026-12-06' } }
         ]
       }
     })
 
     await expect(allowUntilInstallable(request)).rejects.toMatchObject({
       code: 'REFUSED',
-      message: `Refusing: ${REPO} already allowlists ${GHSA.ws} until 2026-12-09, and --until-installable never extends an entry. Ask a person whether to renew it with --expiry-days.`
+      message: `Refusing: ${REPO} already allowlists ${GHSA.ws} until 2026-12-06, and --until-installable never extends an entry. Ask a person whether to renew it with --expiry-days.`
     })
   })
 
@@ -503,7 +516,7 @@ describe('#allowAdvisory until the fix is installable', () => {
     ).rejects.toMatchObject({
       code: 'REFUSED',
       message:
-        'Refusing: expiry 2027-03-12 is more than 3 months away (latest allowed 2027-03-01). ws 7.5.10 cannot be installed until 2027-03-08 09:00 UTC. Ask a person what to do.'
+        'Refusing: expiry 2027-03-09 is more than 3 months away (latest allowed 2027-03-01). ws 7.5.10 cannot be installed until 2027-03-08 09:00 UTC. Ask a person what to do.'
     })
   })
 

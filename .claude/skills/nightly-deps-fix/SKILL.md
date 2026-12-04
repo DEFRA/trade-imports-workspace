@@ -1,6 +1,6 @@
 ---
 name: nightly-deps-fix
-description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or its stop times come. It merges the green ones under the merge policy (one at a time across the repos that deploy, none after 04:50 there or 05:30 anywhere), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, drafts the allowlist entries a fix inside the npm cooldown needs, takes allowlisted fixes once installable, re-checks each hold, and appends a "## deps-fix" section to the night''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or any major (the changelog-driven job), NOT for a set that moves across repos (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or its stop times come. It merges the green ones under the merge policy (one at a time across the repos that deploy, none after 04:50 there or 05:30 anywhere), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, writes and merges the allowlist entries a red Security audit needs (until the fix clears the npm cooldown, or 7 days at a time when no fix can be taken), takes allowlisted fixes once installable, re-checks each hold, and appends a "## deps-fix" section to the night''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or any major (the changelog-driven job), NOT for a set that moves across repos (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 Dependabot raises a pull request for every minor and patch, and most of
@@ -12,7 +12,7 @@ another job owns them.
 It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md). That
 file says what a job may and may never do, how a nightly pull request is
 marked, what a mechanical change is, when to stop, how to hold back a
-package, how to handle an advisory whose fix is in the cooldown, and the
+package, how to handle an advisory the Security audit fails on, and the
 merge policy, including "One merge at a time in a repo that deploys". This
 skill applies those sections in order. Where a step names a section, follow
 that section as written.
@@ -97,7 +97,7 @@ Never stash, reset or delete the changes.
 ## Raising a pull request
 
 Every pull request this job raises (a hold, a lift, a hold re-check, an
-allowlist draft or an allowlist fix) carries both marks from "Marking a
+allowlist entry, a renewal or an allowlist fix) carries both marks from "Marking a
 nightly pull request" in `nightly.md`. The main run raises them all;
 fixers never do.
 
@@ -266,9 +266,8 @@ nightly pull request" names. Never go by the author: this session signs in
 to GitHub as a person. Leave the other jobs' pull requests to them, and a
 person's to the person.
 
-Before anything else, find every pull request that holds an audit
-allowlist entry, draft or not. `nightly.md` bans a job from merging one,
-so it is a person's to merge. List the files it changes:
+Before anything else, find every pull request that adds an audit
+allowlist entry and lacks either nightly mark. List the files it changes:
 
 ```bash
 gh pr diff <number> --repo DEFRA/<repo> --name-only
@@ -281,12 +280,12 @@ adds to that file:
 gh pr diff <number> --repo DEFRA/<repo>
 ```
 
-A pull request on a `chore/EUDPA-802-audit-allow-*` branch, or one whose
-diff adds an entry to `audit-ci.jsonc`, is left alone, whatever else it
-does: never update, fix or merge it. The digest lists it for a person.
+One that adds an entry to `audit-ci.jsonc` is a person's: never update,
+fix or merge it. The digest lists it for a person.
 
 Next, this job's own pull requests from earlier nights, with no `Bumps` or
-`Updates` lines in the body: a hold, a lift or an allowlist fix. A draft
+`Updates` lines in the body: a hold, a lift, an allowlist entry, a renewal
+or an allowlist fix. A draft
 among them is left for a person, as in the table below. A non-draft goes
 straight to the checks table after it, with no package classification.
 
@@ -304,7 +303,7 @@ name.
 
 | What you see | What to do |
 |---|---|
-| A `chore/EUDPA-802-audit-allow-*` branch, or a diff that adds an `audit-ci.jsonc` entry | Leave it, draft or not. A person merges it, and the digest lists it |
+| A diff that adds an `audit-ci.jsonc` entry, without both nightly marks | Leave it, draft or not. A person merges it, and the digest lists it |
 | A draft | Leave it. A person decides it, and the digest lists it |
 | Any package `changelog-driven` | Leave it for the changelog-driven job. One digest line |
 | Any package `held` | Comment `@dependabot recreate` once, so Dependabot rebuilds it without the held version. One digest line |
@@ -459,7 +458,7 @@ and during the waits of the ones that do.
 
 Each time a fixer returns a pull request as `fixed`, or a pending one goes
 green, add it to the green queue. A pull request this run has just raised
-(a hold, a lift or an allowlist fix) goes into the waiting queue, never
+(a hold, a lift, an allowlist entry, a renewal or an allowlist fix) goes into the waiting queue, never
 straight into the green one: its checks have only just started. It moves to
 the green queue once they have all concluded green.
 
@@ -469,12 +468,13 @@ the green queue once they have all concluded green.
 |---|---|
 | `fixed` | Into the green queue for step 6. In allowlist mode (step 9), raise its pull request first (see "Raising a pull request"), and it goes into the waiting queue instead |
 | `hold` | Follow "Hold back one package" in `nightly.md`, with the package, version range, failing test and clash the fixer names. Gather every repo the same package breaks into one hold, and wait until each of those repos' fixers has returned. Run `tim deps hold`, then `tim deps dependabot <repo> --write` for each repo, on one branch name, in the workspace and each affected repo checkout. Raise the pull requests as "Raising a pull request" says. They join the waiting queue and go through step 6: the workspace one first, then each repo's, one at a time where the repo deploys |
-| `cooldown` | Wait until every fixer working in a repo the advisory affects has returned. Then follow "An advisory whose fix is in the cooldown" in `nightly.md` step 1, in each of those repos, on one branch name: from `origin/main`, the empty commit naming the advisory, the push, then a draft raised as "Raising a pull request" says, with the `tim npm audit allow ... --until-installable` command in its body. Never write the entry yourself. Leave the Dependabot pull request open and red: no draft, no comment. The digest lists it with the drafts |
+| `cooldown` | Wait until every fixer working in a repo the advisory affects has returned. Then follow "An advisory the Security audit fails on" in `nightly.md` step 1, in every Node repo whose audit reports the advisory, not only the ones with a red pull request, on one branch name: from `origin/main`, `tim npm audit allow ... --until-installable`, the repo's Security audit script, the commit and the push. Raise each pull request as "Raising a pull request" says, not as a draft. They join the waiting queue and go through step 6 ahead of every other pull request in those repos. Once one merges, update the Dependabot pull requests it turned red in that repo (`gh pr update-branch`), and they go through step 6 |
+| `no-fix` | The same, with `--expiry-days 7` in place of `--until-installable`, and `--blocked-by` naming the parent the fixer names, when there is one |
 | `stop` | The fixer left the pull request as a draft with the reason in its description. One digest line |
 | `waiting` | The fixer reached the stop time before it got to this pull request. Leave it as it is for the next night. One digest line |
 
 Use `chore/EUDPA-802-hold-<package>-<version>` for a hold's branch and
-`chore/EUDPA-802-audit-allow-<package>` for an allowlist draft. Do "Before
+`chore/EUDPA-802-audit-allow-<package>` for an allowlist entry. Do "Before
 you switch a checkout's branch" before each.
 
 ### 8. Watch the hold's group pull requests
@@ -485,9 +485,9 @@ rebuilt pull request appears and goes green, it joins step 6's queue. If it
 still moves the held package, do the fallback that section gives, on
 Dependabot's branch.
 
-### 9. Allowlist entries whose fix now installs
+### 9. Allowlist entries whose fix now installs, or that need renewing
 
-This is step 3 and step 4 of "An advisory whose fix is in the cooldown".
+This is step 3 and step 4 of "An advisory the Security audit fails on".
 
 For each repo in `repos.json` whose `stack` is `node`, read the allowlist
 on `main`, never the checkout:
@@ -515,6 +515,15 @@ than `defaults.cooldownDays` (in `config/dependency-sets.json`) days ago.
 An entry whose fix does not install yet is left as it is. The digest
 lists it.
 
+An entry with no installable date (no fixed release, or a parent that pins
+the vulnerable range) whose expiry is today or tomorrow, UTC, is renewed:
+in each repo with that entry, on `chore/EUDPA-802-audit-renew-<package>`
+from `origin/main`, run `tim npm audit allow ... --owner "Sam Farrington"
+--expiry-days 7`, with the same `--blocked-by` as before when its notes
+have one. Then the Security audit script, commit, push and raise it as
+"Raising a pull request" says. It joins the waiting queue and merges
+through step 6.
+
 For each advisory whose fix installs now, across every repo with its entry:
 
 1. Use one branch name, `chore/EUDPA-802-audit-<package>-<version>`.
@@ -533,13 +542,9 @@ For each advisory whose fix installs now, across every repo with its entry:
    "Raising a pull request"). It joins the waiting queue. Taking a fix and
    removing its entry are both mechanical, so it merges through step 6 once
    every check has concluded green.
-4. Once it has merged in a repo, close this job's own drafts from step 7
-   for that advisory there, if still open. They are the open pull requests
-   with both nightly marks on `chore/EUDPA-802-audit-allow-<package>`:
-
-   ```bash
-   gh pr close <number> --repo DEFRA/<repo> --comment "The fix is in <link to the merged pull request>, so this allowlist entry is no longer needed."
-   ```
+4. When a fixer returns `stop` for a fix that installs, renew that repo's
+   entry for 7 days, as above, with `--blocked-by` naming the fixer's
+   reason, and list it under "Needs you" in the digest.
 
 ### 10. Re-check each hold
 
@@ -581,17 +586,17 @@ file if they do not exist:
 - trade-imports-animals-frontend #492: group of 34, held @axe-core/playwright 4.14, recreated. <link>
 - trade-imports-ins-tests #131: undici 7.18.1, draft: fix changes runtime behaviour. <link>
 - trade-imports-animals-admin #102: govuk-frontend 6.6.0, left for changelog-driven. <link>
-- trade-imports-ins-frontend #95: cross-spawn 7.0.6, red: fix inside the npm cooldown, allowlist drafts <links>. <link>
+- trade-imports-ins-frontend #95: cross-spawn 7.0.6, red: fix inside the npm cooldown, allowlisted until 8 December in <links>, then merged. <link>
 - Stopped at 04:50 for the repos that deploy, with 2 left: <links>
 ```
 
 One line per pull request the run touched or left, with its repo, number,
 packages, outcome and link. The outcome is one of: merged; draft, with the
-reason; held, with the package; red, with its fix inside the npm cooldown
-and its allowlist drafts; left for changelog-driven; left for a person (a
+reason; held, with the package; allowlisted, with the entries' pull
+requests and expiry; left for changelog-driven; left for a person (a
 draft, or a set member's security update); waiting (checks still running,
 or left at a stop time). Add a line for each hold re-check, each allowlist
-draft and each allowlist entry taken, and one if the run stopped early for
+entry written or renewed and each one taken, and one if the run stopped early for
 the time, the kill switch or a failed Publish run.
 
 Leave the other jobs' sections as they are. The digest job writes the
@@ -602,8 +607,10 @@ summary at the top.
 Everything `nightly.md` bans, and also:
 
 - merge a `changelog-driven` pull request or one a hold covers
-- merge a pull request that adds an audit allowlist entry, or any on a
-  `chore/EUDPA-802-audit-allow-*` branch
+- merge a pull request that adds an audit allowlist entry and lacks either
+  nightly mark
+- write an allowlist entry that expires later than "An advisory the
+  Security audit fails on" allows
 - merge without reading `gh pr checks` straight before it
 - move a cross-repo set member in one repo alone
 - merge in a repo that deploys while an earlier merge's wait is still

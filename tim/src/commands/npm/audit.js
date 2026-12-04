@@ -90,7 +90,7 @@ const registerAllow = (audit, { timVersion }) =>
     )
     .option(
       '--until-installable',
-      'Allow the advisory until its fix clears the npm cooldown, in place of --expiry-days and --blocked-by. The cooldown is defaults.cooldownDays in config/dependency-sets.json. The entry expires 3 days after the fix becomes installable, rounded up to a whole UTC day, and names the cooldown as what blocks the fix. Refuses a fix that is installable already (bump the package instead), an advisory with no fixed release above every vulnerable version the repo installs, an existing entry it would extend, and an expiry more than 3 months away. Publish times come from npm_config_registry when set, else the public npm registry.'
+      'Allow the advisory until its fix clears the npm cooldown, in place of --expiry-days and --blocked-by. The cooldown is defaults.cooldownDays in config/dependency-sets.json. The entry expires on the UTC day after the day the fix becomes installable, and names the cooldown as what blocks the fix. Refuses a fix that is installable already (bump the package instead), an advisory with no fixed release above every vulnerable version the repo installs, an existing entry it would extend, and an expiry more than 3 months away. Publish times come from npm_config_registry when set, else the public npm registry.'
     )
     .option('--stage <number>', 'The upgrade stage that added it')
     .option('--repo-path <path>', 'Use this checkout instead of repos/<repo>')

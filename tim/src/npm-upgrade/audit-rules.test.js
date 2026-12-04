@@ -10,7 +10,6 @@ import {
   thresholdOf,
   utcDayAfterDays,
   utcDayAfterMonths,
-  utcDayRoundedUpOf,
   withAllowlistEntry,
   withAllowlistRecord,
   withoutAllowlistEntries
@@ -153,20 +152,6 @@ describe('#jqText', () => {
   test('Should escape DEL as jq does and end with a newline', () => {
     expect(jqText({ notes: 'a\u007fb→' })).toBe(
       '{\n  "notes": "a\\u007fb→"\n}\n'
-    )
-  })
-})
-
-describe('#utcDayRoundedUpOf', () => {
-  test('Should give the next UTC day for a time after midnight', () => {
-    expect(utcDayRoundedUpOf(new Date('2026-12-08T18:48:00Z'))).toBe(
-      '2026-12-09'
-    )
-  })
-
-  test('Should give its own day for midnight UTC', () => {
-    expect(utcDayRoundedUpOf(new Date('2026-12-08T00:00:00Z'))).toBe(
-      '2026-12-08'
     )
   })
 })

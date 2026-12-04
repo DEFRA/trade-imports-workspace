@@ -154,7 +154,8 @@ change that caused it.
 So the map is paired with `tim docker domain verify <name>`. It runs the
 domain's suite against that domain's services alone and names every spec that
 failed, exiting 1 when any did. A clean run is the evidence the subset is
-sufficient.
+sufficient. It refuses to start while any stack container is running, because
+a service outside the subset would answer the specs.
 
 A skipped spec is not a failure. A suite skips the cases its environment does
 not offer — the animals suite skips 11 specs that need the frontend in stub

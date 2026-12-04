@@ -51,7 +51,7 @@ describe('tim workspace lint CLI', () => {
     seedRepo('trade-imports-animals-frontend', {
       lint: 'node -e "process.exit(0)"'
     })
-    seedRepo('trade-imports-animals-admin', {
+    seedRepo('trade-imports-ins-administration', {
       lint: 'node -e "process.exit(7)"'
     })
     const { stdout, exitCode } = await execa(
@@ -63,7 +63,7 @@ describe('tim workspace lint CLI', () => {
     const payload = JSON.parse(stdout.trim())
     expect(payload.ok).toBe(false)
     const admin = payload.result.find(
-      (r) => r.repo === 'trade-imports-animals-admin'
+      (r) => r.repo === 'trade-imports-ins-administration'
     )
     expect(admin.ok).toBe(false)
   }, 30_000)

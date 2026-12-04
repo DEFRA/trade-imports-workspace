@@ -273,7 +273,7 @@ describe('tim docker up', () => {
   test('Should say how many of the stack services a domain starts', async () => {
     const run = await recordTimStackRun(['up', '--domain', 'plants'])
 
-    expect(run.stdout).toContain('Domain: plants (10 of 23 services)')
+    expect(run.stdout).toContain('Domain: plants (10 of 22 services)')
   })
 
   test('Should leave a domain service out when --exclude names it', async () => {

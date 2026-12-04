@@ -67,7 +67,7 @@ const RELEASE_SOURCES = json({
     frontend: 'repos/trade-imports-animals-frontend',
     plants: 'repos/trade-imports-plants-frontend',
     insfrontend: 'repos/trade-imports-ins-frontend',
-    admin: 'repos/trade-imports-animals-admin',
+    admin: 'repos/trade-imports-ins-administration',
     refdata: 'repos/trade-imports-reference-data',
     tests: 'repos/trade-imports-ins-tests'
   }

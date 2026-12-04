@@ -41,10 +41,11 @@ export const createServer = async () => {
 // src/index.js — start script (separate from server factory)
 import { createServer } from './server/server.js'
 import { logger } from './server/common/helpers/logging/logger.js'
+import { messageNaming } from './server/common/helpers/logging/message-naming.js'
 
 const server = await createServer()
 await server.start()
-logger.info({ port: server.info.port }, 'Server started')
+logger.info(messageNaming('Server started', { port: server.info.port }))
 
 // Graceful shutdown
 process.on('SIGTERM', async () => {
@@ -230,7 +231,7 @@ handler: async (request, h) => {
 
 **`onPreResponse`** — the catch-all error handler. It runs for every response, including errors.
 
-The catch-all logs a server error once, as `{ err, statusCode }`, at `error`. It does not log a 4xx: hapi-pino's request-complete line already carries the status, and a refusal is logged with its ids where the handler decided it (see `pino-logging.md` §4a).
+The catch-all logs a server error once, as the error and `http.response.status_code`, at `error`. It does not log a 4xx: hapi-pino's request-complete line already carries the status, and a refusal is logged with its ids where the handler decided it (see `pino-logging.md` §4a).
 
 ```js
 server.ext('onPreResponse', (request, h) => {
@@ -243,7 +244,10 @@ server.ext('onPreResponse', (request, h) => {
   const statusCode = response.output.statusCode
 
   if (statusCode >= statusCodes.internalServerError) {
-    request.logger.error({ err: response, statusCode }, 'Request failed')
+    request.logger.error(
+      { ...errFieldUnlessLogged(response), ...responseStatusFields(statusCode) },
+      'Request failed'
+    )
   }
 
   return h.view('shared/error', errorPageContext(request, statusCode)).code(statusCode)
@@ -583,7 +587,10 @@ Log the error once, where the outcome is decided, as `{ err }` with the ids. Do 
 
 // Good
 } catch (err) {
-  request.logger.error({ err, status: err.status, referenceNumber, uploadId }, 'Failed to fetch document')
+  request.logger.error(
+    { err, ...responseStatusFields(err.status), ...uploadFields({ uploadId }) },
+    messageNaming('Failed to fetch document', { referenceNumber })
+  )
   return h.redirect(documentsPath(referenceNumber))
 }
 ```
@@ -727,52 +734,22 @@ server.route({
 
 ## 12. Pino + hapi-pino
 
-```js
-import hapiPino from 'hapi-pino'
-import ecsFormat from '@elastic/ecs-pino-format'
-
-await server.register({
-  plugin: hapiPino,
-  options: {
-    logPayload: false,
-    logRequestComplete: true,
-    ignoredPaths: ['/health', '/healthz'],
-    redact: {
-      paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers'],
-      remove: true
-    },
-    serializers: {
-      req: pino.stdSerializers.req,
-      res: pino.stdSerializers.res
-    },
-    // Bind trace ID to every request log
-    getChildBindings: (request) => ({
-      requestId: request.info.id
-    }),
-    // ECS format in production, pino-pretty locally
-    ...(isLocal ? {
-      transport: { target: 'pino-pretty', options: { colorize: true } }
-    } : {
-      ...ecsFormat()
-    })
-  }
-})
-```
+Register hapi-pino as [`pino-logging.md`](pino-logging.md) section 9 shows: the frontends bind `url.path`, `http.request.method` and `http.request.id`, take `trace.id` from the logger's mixin, register with `instance`, `ignoreFunc` and `logEvents`, and log their own start and stop.
 
 Usage inside handlers:
 
 ```js
 handler: async (request, h) => {
-  // request.logger is pre-bound with requestId, method, url, traceId
-  request.logger.info({ referenceNumber }, 'Saving notification')
-  request.logger.error({ err, referenceNumber }, 'Save failed')
+  // Bound with url.path, http.request.method and http.request.id; trace.id comes from the logger's mixin
+  request.logger.info(messageNaming('Saving notification', { referenceNumber }))
+  request.logger.error({ err }, messageNaming('Save failed', { referenceNumber }))
 }
 ```
 
 Outside request context (plugin registration):
 
 ```js
-server.logger.info({ plugin: 'auth' }, 'Auth plugin registered')
+server.logger.info('Auth plugin registered')
 ```
 
 ---

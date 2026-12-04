@@ -17,7 +17,7 @@ const DOMAIN_TITLE = {
   animals: 'Live animals journey',
   plants: 'High-risk plants journey',
   ins: 'Import notification service front door',
-  admin: 'INS administration'
+  admin: 'Import notification service administration'
 }
 
 /**

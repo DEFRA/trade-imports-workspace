@@ -57,6 +57,35 @@ The system MUST let an operator select notifications by checkbox and delete the 
 - **WHEN** they cancel the confirmation instead of confirming
 - **THEN** the plant notification is still shown in the list
 
+#### Scenario: Deleting every notification ticked with select all
+**ID**: SCN-ADMIN-NOTIF-002-E
+- **GIVEN** the operator has ticked select all on the animal notifications page
+- **WHEN** they choose to delete and confirm
+- **THEN** a success message confirms the notifications were deleted
+- **AND** none of them appears in the notification list
+
+### Requirement: An operator can select or clear every animal notification on a page at once
+**ID**: REQ-ADMIN-NOTIF-007
+The system MUST offer a select all checkbox on the animal notifications page that ticks or clears every notification listed on that page, and MUST show it as partly selected when only some of them are ticked.
+
+#### Scenario: Ticking select all ticks every notification
+**ID**: SCN-ADMIN-NOTIF-007-A
+- **GIVEN** the animal notifications page lists more than one notification
+- **WHEN** the operator ticks select all
+- **THEN** every listed notification is ticked
+
+#### Scenario: Ticking only some notifications shows select all as partly selected
+**ID**: SCN-ADMIN-NOTIF-007-B
+- **GIVEN** the animal notifications page lists more than one notification and none is ticked
+- **WHEN** the operator ticks one of them
+- **THEN** select all is shown as partly selected
+
+#### Scenario: Unticking select all clears every notification
+**ID**: SCN-ADMIN-NOTIF-007-C
+- **GIVEN** the operator has ticked select all
+- **WHEN** they untick it
+- **THEN** no listed notification is ticked
+
 ### Requirement: Deleting by an unknown reference number is rejected, not silently ignored
 **ID**: REQ-ADMIN-NOTIF-003
 The system MUST show an error when an operator attempts to delete a reference number that does not exist.
@@ -123,6 +152,12 @@ The system MUST record an audit entry for every notification-delete attempt, nam
 - **GIVEN** an operator has attempted to delete an unknown reference number
 - **WHEN** the audit trail is checked
 - **THEN** it holds one entry recording a failed notification-delete action, naming that operator and the attempted reference number
+
+#### Scenario: Deleting several notifications together is audited once
+**ID**: SCN-ADMIN-NOTIF-004-D
+- **GIVEN** an operator has successfully deleted several notifications together
+- **WHEN** the audit trail is checked
+- **THEN** it holds one entry recording a successful notification-delete action, naming that operator and every deleted reference number
 
 #### Scenario: Clearing every notification is audited by its count, not by reference
 **ID**: SCN-ADMIN-NOTIF-004-C

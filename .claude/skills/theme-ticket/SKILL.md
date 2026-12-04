@@ -167,7 +167,7 @@ Two names the bare rule gets wrong, both checked first:
   here. Any repo ending `-tests` is skipped — which also avoids reading
   `trade-imports-ins-tests` as the front door's, when it holds every domain's
   suites.
-- **`ins-administration` is its own domain**, not part of animals, so the longer word
+- **`animals-admin` is its own domain**, not part of animals, so the longer word
   wins.
 
 That gives three outcomes for a row:

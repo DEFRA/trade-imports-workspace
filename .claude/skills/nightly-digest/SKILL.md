@@ -249,8 +249,8 @@ there):
 
 | Expiry | Where it goes |
 |---|---|
-| More than 2 days after `<date>` | "Waiting": the repo, the GHSA, the expiry, the owner and what blocks the fix |
-| Within 2 days of `<date>`, or already past | "Needs you": the same, and what a person decides: take the fix and remove the entry with `tim npm audit remove`, or renew it in their name |
+| On or after `<date>` | "Waiting": the repo, the GHSA, the expiry, the owner and what blocks the fix. The deps-fix job takes the fix once it installs, or renews the entry for 7 days while it cannot |
+| Before `<date>` | "Needs you": the same, and that deps-fix neither took the fix nor renewed it, so the Security audit is red. A person decides: take the fix and remove the entry with `tim npm audit remove`, or renew it |
 
 One GHSA across several repos is one line, naming each repo.
 

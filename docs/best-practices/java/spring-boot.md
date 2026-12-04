@@ -398,7 +398,7 @@ public class CacheConfig {
 # application.yml
 app:
   backend-url: ${BACKEND_URL:http://localhost:8085}
-  admin-secret: ${ADMIN_SECRET:dev-secret}
+  admin-secret: ${ADMIN_SECRET}
   aws:
     region: ${AWS_REGION:eu-west-2}
     endpoint-override: ${AWS_ENDPOINT_OVERRIDE:}
@@ -643,12 +643,12 @@ Admin secret filter (shared-secret auth for internal endpoints):
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @Slf4j
+@RequiredArgsConstructor
 public class AdminSecretFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "Trade-Imports-Animals-Admin-Secret";
 
-    @Value("${admin.secret}")
-    private String adminSecret;
+    private final AppConfig appConfig;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -656,26 +656,26 @@ public class AdminSecretFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String provided = request.getHeader(HEADER_NAME);
 
-        if (adminSecret.isBlank()) {
-            refuse(response, "no admin secret is configured on this service");
-            return;
-        }
+        String adminSecret = appConfig.adminSecret();
         if (provided == null) {
-            refuse(response, "the admin secret header is absent");
+            refuse(request, response, "the admin secret header is absent");
             return;
         }
         if (!MessageDigest.isEqual(
                 adminSecret.getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8))) {
-            refuse(response, "the admin secret header does not match");
+            refuse(request, response, "the admin secret header does not match");
             return;
         }
 
         chain.doFilter(request, response);
     }
 
-    private void refuse(HttpServletResponse response, String reason) {
-        log.warn("Refused privileged request: {}", reason);
+    private void refuse(HttpServletRequest request, HttpServletResponse response,
+            String reason) {
+        log.warn("Refused privileged request: {} {} (trace {}): {}",
+                request.getMethod(), request.getRequestURI(),
+                request.getHeader(RequestTracingFilter.TRACE_HEADER), reason);
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
     }
 
@@ -696,12 +696,16 @@ Four things in that example are load-bearing:
   destructive routes by prefix rather than by exact path, so a route added later is
   guarded without anyone remembering to extend the filter — and keep the method
   check, or a prefix will also catch the unguarded `GET` listings.
-- **A blank configured secret refuses, rather than matching a blank header.** A
-  service deployed without its secret must refuse, not admit everyone.
+- **The secret comes from `AppConfig`, like every other setting.** `@NotBlank` on
+  `adminSecret` fails start-up when the secret is missing, empty or whitespace-only,
+  so a service deployed without its secret never starts, rather than admitting
+  everyone. Start-up validation owns that case, so the filter needs no blank check
+  of its own.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
-  The request's method, path and trace are already on the MDC from the tracing
-  filter, so the line carries only the reason — never the secret, and never the
-  value offered for it.
+  The line carries the method, path and trace id so support can find the request.
+  It reads the trace id from the header itself, because this filter runs before
+  `RequestTracingFilter` (section 13) and the MDC is not yet populated. It never
+  carries the secret, or the value offered for it.
 
 ---
 
@@ -712,7 +716,7 @@ Four things in that example are load-bearing:
 @Order(1)
 public class RequestTracingFilter extends OncePerRequestFilter {
 
-    private static final String TRACE_HEADER = "x-cdp-request-id";
+    public static final String TRACE_HEADER = "x-cdp-request-id";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -737,14 +741,12 @@ Outbound trace propagation via `RestClient` interceptor:
 @Component
 public class TraceIdPropagationInterceptor implements ClientHttpRequestInterceptor {
 
-    private static final String TRACE_HEADER = "x-cdp-request-id";
-
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body,
             ClientHttpRequestExecution execution) throws IOException {
         var traceId = MDC.get("traceId");
         if (traceId != null && !traceId.isBlank()) {
-            request.getHeaders().add(TRACE_HEADER, traceId);
+            request.getHeaders().add(RequestTracingFilter.TRACE_HEADER, traceId);
         }
         return execution.execute(request, body);
     }

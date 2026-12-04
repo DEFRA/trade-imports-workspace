@@ -31,7 +31,7 @@ workareas/reviews/EUDPA-XXXXX/file-reviews/{repo}/{encoded_path}.review.json
       "severity": "Critical",          // Critical | Major | Minor
       "category": "logging",           // one of the categories below
       "issue": "Logger emits err.message only, with no reference number",
-      "fix": "Must: the failure log carries the error and the notification reference. One way: logger.error({ err, referenceNumber }, 'Failed to save notification')",
+      "fix": "Must: the failure log carries the error and the notification reference. One way: logger.error({ err, ...journeyEventFields({ journeyId }) }, messageNaming('Failed to save notification', { referenceNumber }))",
       "best_practice": "node/pino-logging.md"  // optional, relative path
     }
   ]

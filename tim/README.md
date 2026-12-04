@@ -641,10 +641,10 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
   public registry). For each vulnerable version the lockfile installs, the
   fix is the earliest published stable release outside every vulnerable
   range, in the fixed version's major and no lower than it. The entry
-  expires 3 days after the last of those fixes clears the cooldown,
-  rounded up to a whole UTC day, and its notes name the cooldown and when
-  the fix installs, after `Fix blocked upstream:`. It refuses a fix that
-  has cleared the cooldown (bump the package instead), an advisory with
+  expires on the UTC day after the day the last of those fixes clears the
+  cooldown: a fix installable on 7 December gives 8 December. Its notes
+  name the cooldown and when the fix installs, after
+  `Fix blocked upstream:`. It refuses a fix that has cleared the cooldown (bump the package instead), an advisory with
   no fixed release above every vulnerable version the lockfile installs,
   an existing entry it would extend, and an expiry more than 3 months
   away.

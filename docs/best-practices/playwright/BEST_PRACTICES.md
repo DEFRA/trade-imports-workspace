@@ -2,7 +2,7 @@
 
 **Golden rule:** design tests for simplicity. A spec reads like the page it tests, not like a logic puzzle.
 
-These rules apply to every spec in `trade-imports-ins-tests`. That repo has one domain per frontend (`animals`, `ins`, `ins-administration`, `plants`), plus `animals-dlq` split out of `ins-administration`, and one directory per test type (`e2e`, `a11y`, `security`) inside each. The words are defined in [Test and spec vocabulary](../../testing/test-and-spec-vocabulary.md). For layout, fixtures, locators and config, see [`node/playwright.md`](../node/playwright.md).
+These rules apply to every spec in `trade-imports-ins-tests`. Its domains, and the words used here, are defined in [Test and spec vocabulary](../../testing/test-and-spec-vocabulary.md). Each domain has one directory per test type (`e2e`, `a11y`, `security`). For layout, fixtures, locators and config, see [`node/playwright.md`](../node/playwright.md).
 
 ## Test design
 

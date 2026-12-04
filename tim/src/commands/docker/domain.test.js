@@ -25,8 +25,8 @@ describe('tim docker domain list', () => {
       'animals (15)',
       'ins-administration (7)',
       'ins-administration-animals (13)',
+      'ins-administration-animals-dlq (8)',
       'ins-administration-plants (10)',
-      'animals-dlq (17)',
       'ins (17)',
       'plants (10)'
     ])

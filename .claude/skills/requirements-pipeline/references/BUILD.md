@@ -620,11 +620,11 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    folder holding specs that reach a service the rest do not makes every
    estimate here crude, and no amount of narrowing recovers it: the narrowed
    set still names that domain, and the domain still starts the service. The
-   DLQ page calls the dynamics gateway, and with it the Service Bus emulator,
-   mssql and toxiproxy, so its specs live in `tests/animals-dlq/`, apart from
-   the other admin specs. The launch estimate for a row that touches the
-   animals backend still names `animals-dlq`, because the backend's pull
-   request runs those specs, and the ladder is what narrows it away.
+   DLQ page calls the dynamics gateway, so its specs live in
+   `tests/ins-administration-animals-dlq/`, apart from the other admin specs:
+   run beside the animals services, the gateway would need the Service Bus
+   emulator, mssql and toxiproxy to forward their events, and on its own it
+   needs none of them.
 
    **A stack the gate re-ups keeps the lease's domains.** When
    `docker/stack` or `tim/src/stack` has changed since the stack started, no

@@ -44,6 +44,11 @@ const isComposeCall =
 const servicesOf = (upArgs) =>
   upArgs.filter((arg, index) => index > upArgs.lastIndexOf('always')).sort()
 
+const profilesOf = (composeCallArgs) =>
+  composeCallArgs.flatMap((arg, index) =>
+    composeCallArgs[index - 1] === '--profile' ? [arg] : []
+  )
+
 describe('tim docker up', () => {
   test.each(RECORDED.map(({ name }) => [name]))(
     'Should make the recorded run-stack.sh calls and print its output for "%s"',
@@ -216,25 +221,16 @@ describe('tim docker up', () => {
       ]
     ],
     [
-      'animals-dlq',
+      'ins-administration-animals-dlq',
       [
-        'animals-frontend-nginx',
-        'cdp-uploader',
         'floci',
         'floci-init',
         'mongodb',
-        'mssql',
         'redis',
-        'servicebus-emulator',
-        'toxiproxy',
         'trade-imports-address-book',
-        'trade-imports-animals-backend',
-        'trade-imports-animals-frontend',
         'trade-imports-defra-id-stub',
         'trade-imports-dynamics-gateway',
-        'trade-imports-ins-administration',
-        'trade-imports-reference-data',
-        'trade-imports-stub'
+        'trade-imports-ins-administration'
       ]
     ]
   ])(
@@ -287,6 +283,101 @@ describe('tim docker up', () => {
     const stackUp = run.sequence.at(-1).args
 
     expect(stackUp).not.toContain('trade-imports-plants-backend')
+  })
+
+  test('Should start a domain with only the profiles holding its services, so the gateway comes up without the Service Bus chain', async () => {
+    const run = await recordTimStackRun([
+      'up',
+      '--domain',
+      'ins-administration-animals-dlq'
+    ])
+
+    expect({
+      exitCode: run.exitCode,
+      profiles: profilesOf(run.sequence.at(-1).args),
+      heading: run.stdout.split('\n')[0]
+    }).toEqual({
+      exitCode: 0,
+      profiles: ['database', 'infrastructure', 'stubs', 'backend', 'frontend'],
+      heading: 'Profiles: database infrastructure stubs backend frontend'
+    })
+  })
+
+  test('Should start the whole stack with every default profile', async () => {
+    const run = await recordTimStackRun(['up'])
+
+    expect(profilesOf(run.sequence.at(-1).args)).toEqual([
+      'database',
+      'infrastructure',
+      'servicebus',
+      'stubs',
+      'backend',
+      'frontend'
+    ])
+  })
+
+  test('Should start the Service Bus chain when the gateway runs beside the animals backend', async () => {
+    const run = await recordTimStackRun([
+      'up',
+      '--domain',
+      'ins-administration-animals',
+      '--domain',
+      'ins-administration-animals-dlq'
+    ])
+    const stackUp = run.sequence.at(-1).args
+
+    expect({
+      profiles: profilesOf(stackUp),
+      chain: servicesOf(stackUp).filter((service) =>
+        ['mssql', 'servicebus-emulator', 'toxiproxy'].includes(service)
+      )
+    }).toEqual({
+      profiles: [
+        'database',
+        'infrastructure',
+        'servicebus',
+        'stubs',
+        'backend',
+        'frontend'
+      ],
+      chain: ['mssql', 'servicebus-emulator', 'toxiproxy']
+    })
+  })
+
+  test('Should keep the profiles named with --profile on a domain run', async () => {
+    const named = [
+      'database',
+      'infrastructure',
+      'servicebus',
+      'stubs',
+      'backend',
+      'frontend'
+    ]
+    const run = await recordTimStackRun([
+      'up',
+      '--domain',
+      'ins-administration-animals-dlq',
+      ...named.flatMap((profile) => ['--profile', profile])
+    ])
+
+    expect(profilesOf(run.sequence.at(-1).args)).toEqual(named)
+  })
+
+  test("Should refuse to start a domain when compose config cannot say each service's profiles, and exit 1", async () => {
+    const run = await recordTimStackRun(
+      ['up', '--domain', 'ins-administration-animals-dlq'],
+      {
+        fake: {
+          composeFailures: [{ command: 'config --format json', times: 1 }]
+        }
+      }
+    )
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
+      exitCode: 1,
+      stderr:
+        "error: could not read the services' profiles from compose config\nfake docker: compose failed\n"
+    })
   })
 
   test('Should refuse a domain whose services no active profile defines, and exit 1', async () => {

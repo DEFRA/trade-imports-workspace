@@ -99,8 +99,8 @@ Every e2e run covers fewer specs here than in
 [GitHub Actions](e2e-tests-gh-actions.md#pull-requests), because specs tagged
 `@compose`, and the `@mongodb` specs that skip themselves outside the compose stack,
 do not run on CDP. That includes most of the `ins-administration-animals`
-specs (the `outbox-event-*` specs and the seed specs), the `animals-dlq` e2e
-specs, the aggregated-notification
+specs (the `outbox-event-*` specs and the seed specs), the
+`ins-administration-animals-dlq` e2e specs, the aggregated-notification
 and cross-service-sessions specs under `ins`, the animals add-address handshake
 and address-book navigation, and the promoted and persistence specs under
 `animals`. The `plants` domain has none. The outbox and aggregate flow is

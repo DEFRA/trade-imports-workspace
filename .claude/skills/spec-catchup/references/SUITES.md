@@ -10,7 +10,7 @@ following the table below.
 | `germinal` | `germinal-products` | `trade-imports-animals-frontend`: `npm run test:fit` | `tests/animals/` (provisional) |
 | `plants` | `plants` | `trade-imports-plants-frontend`: `npm run test:fit` | `tests/plants/` |
 | `ins` | `ins` | `trade-imports-ins-frontend`: `npm run test:fit` | `tests/ins/` |
-| `ins-administration` | `admin` | `trade-imports-ins-administration`: `npm test` (vitest — there is no fit suite) | `tests/ins-administration/ tests/ins-administration-animals/ tests/ins-administration-plants/ tests/animals-dlq/` |
+| `ins-administration` | `admin` | `trade-imports-ins-administration`: `npm test` (vitest — there is no fit suite) | `tests/ins-administration/ tests/ins-administration-animals/ tests/ins-administration-animals-dlq/ tests/ins-administration-plants/` |
 
 A **domain** is a top-level directory under `tests/` in
 `trade-imports-ins-tests`. A **spec prefix** is a Behaviour Spec path under

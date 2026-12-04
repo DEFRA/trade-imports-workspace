@@ -136,7 +136,7 @@ export const scopeOutputLines = ({ suites, tags }) =>
 
 /**
  * Suite paths as Playwright path arguments. A directory gets a trailing
- * slash, so `tests/animals` cannot also select `tests/animals-dlq/`; a
+ * slash, so `tests/ins-administration-animals` cannot also select `tests/ins-administration-animals-dlq/`; a
  * spec file is left alone. Repeats are dropped.
  *
  * @param {string} list - Space- and/or comma-separated paths under tests/

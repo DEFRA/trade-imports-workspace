@@ -33,11 +33,8 @@ import ecsFormat from '@elastic/ecs-pino-format'
 
 // Production (ECS format, no transport)
 const logger = pino({
-  ...ecsFormat(),
+  ...ecsFormat({ serviceName: 'trade-imports-animals-frontend' }),
   level: process.env.LOG_LEVEL ?? 'info',
-  base: {
-    service: 'trade-imports-animals-frontend'
-  },
   redact: {
     paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers'],
     remove: true // remove field entirely rather than replacing with [Redacted]
@@ -71,9 +68,8 @@ export const createLogger = () =>
           transport: { target: 'pino-pretty', options: { colorize: true } }
         }
       : {
-          ...ecsFormat(),
+          ...ecsFormat({ serviceName: 'trade-imports-animals-frontend' }),
           level: process.env.LOG_LEVEL ?? 'info',
-          base: { service: 'trade-imports-animals-frontend' },
           redact: {
             paths: [
               'req.headers.authorization',
@@ -109,43 +105,51 @@ level: process.env.LOG_LEVEL ?? 'info'
 
 ## 4. Structured logging — core pattern
 
-Always log an **object first**, then a **static message**:
+Log an **object of fields CDP keeps** first, then a **message that starts with fixed text**.
+
+CDP's OpenSearch pipeline keeps only the fields on [its logging JSON schema](https://github.com/DEFRA/cdp-documentation/blob/main/how-to/logging-json-schema.md) and drops any other top-level field without an error. So an id goes in the field the schema has for it, such as the journey id in `event.reference`, and an id the schema has no field for goes in the message, after the fixed text, as `<name> <value>`. Where each value goes is set by [`service-observability/references/LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "The line" for the external-call line and "Every other line" for the rest. The frontends place values through `journeyEventFields` and the other helpers in `src/server/common/helpers/logging/log-fields.js`, and name the rest with `messageNaming` (`message-naming.js` beside it).
 
 ```js
-// Correct — machine-parseable, searchable
-logger.info({ userId, requestId, duration }, 'Notification saved')
-logger.error({ err, referenceNumber }, 'Failed to save notification')
+// Correct — kept by CDP, searchable by field and by message prefix
+request.logger.info(
+  journeyEventFields({ journeyId }),
+  messageNaming('Notification saved', { referenceNumber })
+)
+request.logger.error(
+  { err, ...journeyEventFields({ journeyId }) },
+  messageNaming('Failed to save notification', { referenceNumber })
+)
 
-// Wrong — string concatenation
+// Wrong — CDP drops journeyId and referenceNumber
+logger.info({ journeyId, referenceNumber }, 'Notification saved')
+
+// Wrong — string concatenation, no fixed text to group by
 logger.info('Notification ' + referenceNumber + ' saved by ' + userId)
-logger.info(`User ${userId} completed action`) // also wrong
 ```
 
-The message should be a **static string** — identifiers go in the object. This allows log aggregators to group by message type.
-
-A line about a call is the exception: the external-call line, and a line written beside it, such as a refusal or a retry warning. Its fields are set by [`service-observability/references/LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "The line" and "Other lines about a call".
+The message starts with fixed text, so log aggregators can group lines by its prefix; the named values follow it.
 
 Full request lifecycle example:
 
 ```js
 server.route({
   method: 'POST',
-  path: '/notifications',
+  path: '/notifications/{journeyId}',
   handler: async (request, h) => {
-    const { referenceNumber } = request.payload
-
-    request.logger.info({ referenceNumber }, 'Saving notification')
+    const { journeyId } = request.params
 
     try {
-      const result = await notificationClient.save(request, referenceNumber)
+      const result = await notificationClient.save(request, journeyId)
       request.logger.info(
-        { referenceNumber, result: result.referenceNumber },
-        'Notification saved'
+        journeyEventFields({ journeyId }),
+        messageNaming('Notification saved', {
+          referenceNumber: result.referenceNumber
+        })
       )
       return h.redirect('/confirmation')
     } catch (err) {
       request.logger.error(
-        { err, referenceNumber },
+        { err, ...journeyEventFields({ journeyId }) },
         'Failed to save notification'
       )
       return h.redirect('/error')
@@ -160,21 +164,24 @@ server.route({
 
 Logging fails here more often by silence than by noise. Support must be able to answer "what happened to this notification, and why?" from the logs alone.
 
-**Every branch that changes an outcome logs once.** An outcome-changing branch is a refusal, a redirect away from the page asked for, a retry, a fallback, or a state switch. Log it at the branch that decides, once. Do not log the same decision again further up. A caller that decides something of its own about an error already logged, such as the error page or a save fallback after a refused backend call, logs its decision without `err`, so the error is written once. Which line writes `err` for a failed call is in [`LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "Other lines about a call".
+**Every branch that changes an outcome logs once.** An outcome-changing branch is a refusal, a redirect away from the page asked for, a retry, a fallback, or a state switch. Log it at the branch that decides, once. Do not log the same decision again further up. A caller that decides something of its own about an error already logged, such as the error page or a save fallback after a refused backend call, logs its decision without `err`, so the error is written once. Which line writes `err` for a failed call is in [`LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "Every other line".
 
 **Carry the ids support searches by.** At least one of these, whichever the code has:
 
-| Id                      | Key                                                                     |
-| ----------------------- | ----------------------------------------------------------------------- |
-| Notification reference  | `referenceNumber`                                                       |
-| Journey                 | `journeyId`                                                             |
-| User or organisation    | `userId`, `organisationId`                                              |
-| Request                 | `request.logger` binds it for you; outside a request, pass the trace id |
-| The thing decided about | for example `portCode`, `uploadId`, `dataset`                           |
+| Id                      | Where it goes                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| Journey                 | `event.reference`, through `journeyEventFields`                                                        |
+| Why it was refused      | `event.reason`, through `journeyEventFields`                                                           |
+| Request                 | `trace.id`, set on every line by the logger's mixin                                                    |
+| An upload               | `cdp-uploader.uploadId`, through `uploadFields`                                                        |
+| A dependency's status   | `http.response.status_code`, through `responseStatusFields`                                            |
+| Notification reference  | the message, through `messageNaming`, for example `referenceNumber`                                    |
+| Organisation            | the message, through `messageNaming`, for example `organisationId`                                     |
+| The thing decided about | the message, through `messageNaming`, for example `portCode` or `dataset`                              |
 
 If the branch does not have the id in scope, pass it in. Do not log without it.
 
-**Where each id goes on a line about a call.** CDP drops every top-level field outside its ECS list, so the keys above do not reach the external-call line or a line written beside it, such as a refusal or a retry warning. Where each value goes on those lines is in [`service-observability/references/LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "Other lines about a call". A service's other lines are not yet held to CDP's schema and still carry the keys above. EUDPA-847 brings every deployed line onto it.
+**Never a field of its own.** CDP drops every top-level field outside its schema, such as `journeyId`, `organisationId` or `route`, without an error. A frontend test that records a line with such a field fails: `recordingLogger` and `recordEcsLogLines` (`src/server/common/test-helpers/ecs-log-lines.js`) check every line against the schema. Where each value goes is in [`service-observability/references/LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "Every other line".
 
 **Log the error as `{ err }`.** Never `err.message` alone, and never a template string. The `err` serialiser keeps the type, the stack and the `cause` chain.
 
@@ -204,7 +211,7 @@ If the branch does not have the id in scope, pass it in. Do not log without it.
   }
   logger.warn(
     { err: error },
-    `Backend connection for ${operation} did not open, retrying once`
+    messageNaming('Backend connection did not open, retrying once', { operation })
   )
   return fetchOnce(url, init)
 }
@@ -226,7 +233,10 @@ Good: the house external-call line, which carries the cause as `error` and the s
 logger.warn('Unknown port type, using default')
 
 // Good
-logger.warn({ portCode, referenceNumber }, 'Unknown port type, using default')
+logger.warn(
+  journeyEventFields({ journeyId }),
+  messageNaming('Unknown port type, using default', { portCode })
+)
 ```
 
 **A message that hides the error.**
@@ -236,7 +246,10 @@ logger.warn({ portCode, referenceNumber }, 'Unknown port type, using default')
 request.logger.error(`Failed to save notification: ${err.message}`)
 
 // Good
-request.logger.error({ err, referenceNumber }, 'Failed to save notification')
+request.logger.error(
+  { err, ...journeyEventFields({ journeyId }) },
+  'Failed to save notification'
+)
 ```
 
 When you add a `catch`, a retry or a fallback, answer two questions before you finish: which line logs it, and which ids does that line carry?
@@ -245,28 +258,24 @@ When you add a `catch`, a retry or a fallback, answer two questions before you f
 
 ## 5. Child loggers
 
-Child loggers **bind context** to every subsequent log call:
+Child loggers **bind fields** to every subsequent log call. A bound field is written on every line, so it must be on CDP's schema too:
 
 ```js
-// Bind service name for module-level logger
-const log = logger.child({ module: 'notification-client' })
-log.info({ referenceNumber }, 'Fetching notification')
-// → { "module": "notification-client", "referenceNumber": "...", "message": "Fetching notification" }
+// Good — a schema field
+const log = logger.child({ server: { address: 'redis:6379' } })
+log.warn('Redis is unavailable')
+// → { "server": { "address": "redis:6379" }, "message": "Redis is unavailable", ... }
 
-// Bind request context — do this per request, not per module
-const requestLog = logger.child({
-  requestId: request.info.id,
-  method: request.method.toUpperCase(),
-  path: request.path
-})
+// Bad — CDP drops module from every line
+const log = logger.child({ module: 'notification-client' })
 ```
 
-With `hapi-pino`, `request.logger` is **already a child logger** pre-bound with request ID, HTTP method, URL, and trace ID. Always use `request.logger` inside route handlers:
+With `hapi-pino`, `request.logger` is **already a child logger**. The frontends bind `url.path`, `http.request.method` and `http.request.id` (`getChildBindings` in `request-logger.js`, section 9); `trace.id` comes from the logger's mixin. Always use `request.logger` inside route handlers:
 
 ```js
 handler: async (request, h) => {
   // Use request.logger — not the module-level logger
-  request.logger.info({ referenceNumber }, 'Processing')
+  request.logger.info(journeyEventFields({ journeyId }), 'Processing')
 }
 ```
 
@@ -383,39 +392,43 @@ Always use ECS format in deployed environments. Use `pino-pretty` only for local
 
 ## 9. hapi-pino integration
 
+hapi-pino's defaults write fields CDP drops: it binds the whole request as `req` to every `request.logger` line, writes `res` and `tags`, and logs `server.info` on start. The frontends register it like this (`src/server/common/helpers/logging/request-logger.js`):
+
 ```js
 import hapiPino from 'hapi-pino'
+
+const requestBindings = (request) => ({
+  url: { path: request.path },
+  'http.request.method': request.method.toUpperCase(),
+  'http.request.id': request.info.id
+})
 
 await server.register({
   plugin: hapiPino,
   options: {
-    logPayload: false, // don't log request bodies (PII risk)
-    logRequestComplete: true, // log when request completes (timing)
-    ignoredPaths: ['/health', '/healthz'], // suppress health check noise
-    redact: {
-      paths: ['req.headers.authorization', 'req.headers.cookie'],
-      remove: true
-    },
-    serializers: {
-      req: pino.stdSerializers.req,
-      res: pino.stdSerializers.res
-    },
-    // Bind additional fields to every request log
-    getChildBindings: (request) => ({
-      requestId: request.info.id
-      // traceId comes from @defra/hapi-tracing automatically
-    })
+    instance: createLogger(),
+    ignoreFunc: pathToIgnore,
+    logEvents: ['response', 'request-error'],
+    getChildBindings: requestBindings
   }
 })
 ```
+
+- `instance` makes hapi-pino write through the service's own logger, so its lines take the same ECS formatter and the tests can record them.
+- `requestBindings` puts the method and request id on every request line as flat `http.request.*` keys. A nested `http: { request: … }` binding would be replaced by the completed request's own `http.response`, which hapi-pino writes under the same `http` key.
+- The formatter in `logger-options.js` writes the completed request's `res` and `responseTime` as `http.response.status_code` and `http.response.response_time`, and leaves out `tags`.
+- `logEvents` leaves out hapi-pino's server started and stopped lines, whose `server.info` fields are off the schema. The service logs its own start and stop instead: `start-server.js` logs `Server started successfully` after `server.start()`, and `Server stopped` from an `onPostStop` extension.
 
 Inside route handlers:
 
 ```js
 handler: async (request, h) => {
-  // Pre-bound with request ID, method, URL, traceId
-  request.logger.info({ referenceNumber }, 'Handler called')
-  request.logger.error({ err, referenceNumber }, 'Handler failed')
+  // Bound with url.path, http.request.method and http.request.id; trace.id comes from the logger's mixin
+  request.logger.info(journeyEventFields({ journeyId }), 'Handler called')
+  request.logger.error(
+    { err, ...journeyEventFields({ journeyId }) },
+    'Handler failed'
+  )
 }
 ```
 
@@ -423,7 +436,7 @@ handler: async (request, h) => {
 
 ```js
 register: async (server, options) => {
-  server.logger.info({ pluginName: 'auth' }, 'Auth plugin registered')
+  server.logger.info('Auth plugin registered')
 }
 ```
 
@@ -442,7 +455,7 @@ await server.register({
 })
 ```
 
-Every `request.logger` call will then include `traceId` automatically. Propagate the header to downstream services:
+Every line will then include `trace.id`, which the logger's mixin reads from it. Propagate the header to downstream services:
 
 ```js
 const response = await fetch(backendUrl, {
@@ -459,8 +472,11 @@ const response = await fetch(backendUrl, {
 
 ```js
 // Correct — pass Error as `err` key so the serialiser handles it
-request.logger.error({ err, referenceNumber }, 'Failed to fetch notification')
-// Logs: { "error": { "type": "Error", "message": "...", "stack_trace": "..." }, "referenceNumber": "...", "message": "Failed to fetch notification" }
+request.logger.error(
+  { err, ...journeyEventFields({ journeyId }) },
+  'Failed to fetch notification'
+)
+// Logs: { "error": { "type": "Error", "message": "...", "stack_trace": "..." }, "event": { "reference": "..." }, "message": "Failed to fetch notification" }
 
 // Wrong — loses stack trace and type
 logger.error(err.message) // just a string — no stack trace
@@ -469,19 +485,19 @@ logger.error(err) // Pino passes as first arg without err serialiser key
 logger.error({ message: err.message }) // doesn't trigger err serialiser
 ```
 
-Always use `{ err }` as the property name — this is what `pino.stdSerializers.err` keyed on `err` will pick up. The house external-call line is the one exception (see section 4a, "Log the error as `{ err }`").
+Always use `{ err }` as the property name — this is what `pino.stdSerializers.err` keyed on `err` will pick up. The house external-call line is the one exception: it carries the cause as `error`, as [`service-observability/references/LOGGING.md`](../../../.claude/skills/service-observability/references/LOGGING.md) → "The line" says.
 
 ---
 
 ## 12. Defra CDP conventions
 
 1. **ECS format in all deployed environments** — parse errors in the log aggregator break alerting
-2. **Suppress health check endpoints** — `ignoredPaths: ['/health', '/healthz']` in hapi-pino options
+2. **Suppress health check endpoints** — hapi-pino's `ignoreFunc` skips the health paths (section 9)
 3. **Include trace ID** — via `@defra/hapi-tracing`, propagate to all downstream calls
 4. **Production level: `info`** — never deploy with `debug` or `trace`
 5. **No `console.log`** — configure ESLint `no-console` rule
-6. **Service name in base** — `base: { service: 'trade-imports-animals-frontend' }` for log source identification
-7. **Structured objects over strings** — every log should be greppable by field value
+6. **Service name through `ecsFormat`** — `ecsFormat({ serviceName: 'trade-imports-animals-frontend' })` writes `service.name` on every line; a `base: { service }` would write a top-level `service` text CDP drops
+7. **Schema fields over strings** — every field a line carries is on CDP's logging schema, and every other value is named in the message after its fixed text (section 4)
 
 ---
 
@@ -500,7 +516,7 @@ transport: {
 
 ```js
 // No transport option — writes JSON directly to stdout
-const logger = pino(ecsFormat())
+const logger = pino(ecsFormat({ serviceName: 'trade-imports-animals-frontend' }))
 ```
 
 **Multiple targets** (e.g. different levels to different destinations):
@@ -549,8 +565,13 @@ Do **not** use async destinations in Lambda or short-lived processes — the pro
 ```js
 // Wrong
 logger.info('Saving notification ' + referenceNumber + ' for user ' + userId)
-// Correct
+// Wrong — CDP drops both fields
 logger.info({ referenceNumber, userId }, 'Saving notification')
+// Correct
+logger.info(
+  journeyEventFields({ journeyId }),
+  messageNaming('Saving notification', { referenceNumber })
+)
 ```
 
 **2. Logging errors without `err` key**
@@ -560,7 +581,10 @@ logger.info({ referenceNumber, userId }, 'Saving notification')
 logger.error('Failed: ' + err.message)
 logger.error({ message: err.message })
 // Correct
-logger.error({ err, referenceNumber }, 'Failed to save notification')
+logger.error(
+  { err, ...journeyEventFields({ journeyId }) },
+  'Failed to save notification'
+)
 ```
 
 **3. Using `console.log`**
@@ -569,16 +593,16 @@ logger.error({ err, referenceNumber }, 'Failed to save notification')
 // Wrong
 console.log('Server started on port', port)
 // Correct
-logger.info({ port }, 'Server started')
+logger.info(messageNaming('Server started', { port }))
 ```
 
 **4. Logging sensitive fields without redaction**
 
 ```js
-// Wrong — logs bearer token
+// Wrong — logs bearer token, and CDP drops headers anyway
 logger.info({ headers: request.headers }, 'Request received')
-// Correct — use redact config, or select safe fields
-logger.info({ method: request.method, path: request.path }, 'Request received')
+// Correct — only schema fields the request logger already binds
+request.logger.info('Request received')
 ```
 
 **5. Creating a new logger per request**
@@ -590,7 +614,7 @@ handler: async (request, h) => {
 }
 // Correct — use request.logger (pre-bound by hapi-pino)
 handler: async (request, h) => {
-  request.logger.info({ ... }, 'Handler called')
+  request.logger.info(journeyEventFields({ journeyId }), 'Handler called')
 }
 ```
 
@@ -598,18 +622,21 @@ handler: async (request, h) => {
 
 ```js
 // Wrong — 404s are expected, not errors
-logger.error({ referenceNumber }, 'Notification not found')
+logger.error(journeyEventFields({ journeyId }), 'Notification not found')
 // Correct
-logger.info({ referenceNumber }, 'Notification not found — returning 404')
+logger.info(
+  journeyEventFields({ journeyId, reason: 'not-found' }),
+  'Notification not found — returning 404'
+)
 ```
 
-**7. Not setting a `base` for service identification**
+**7. Not naming the service**
 
 ```js
 // Wrong — can't tell which service this log came from
 const logger = pino()
-// Correct
-const logger = pino({ base: { service: 'trade-imports-animals-frontend' } })
+// Correct — ecsFormat writes service.name on every line
+const logger = pino(ecsFormat({ serviceName: 'trade-imports-animals-frontend' }))
 ```
 
 **8. Using `pino-pretty` in production**
@@ -637,8 +664,10 @@ process.on('SIGTERM', () => {
 **10. Dynamic message strings**
 
 ```js
-// Wrong — can't group logs by message type
+// Wrong — no fixed text to group logs by
 logger.info(`User ${userId} performed ${action} on ${entity}`)
-// Correct — static message, context in object
+// Wrong — CDP drops userId, action and entity
 logger.info({ userId, action, entity }, 'User performed action')
+// Correct — fixed text first, then the named values
+logger.info(messageNaming('User performed action', { action, entity }))
 ```

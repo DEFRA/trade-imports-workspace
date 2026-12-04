@@ -11,7 +11,7 @@ import {
 const reportOf = (specs, stats = {}) => ({
   suites: [
     {
-      file: 'tests/animals-dlq/e2e/features/dlq-events.spec.ts',
+      file: 'tests/admin-animals-dlq/e2e/features/dlq-events.spec.ts',
       specs: specs.map(({ title, ok, ran = true }) => ({
         title,
         ok,
@@ -23,9 +23,9 @@ const reportOf = (specs, stats = {}) => ({
 })
 
 const DLQ_SPEC =
-  'tests/animals-dlq/e2e/features/dlq-events.spec.ts > starts a replay'
+  'tests/admin-animals-dlq/e2e/features/dlq-events.spec.ts > starts a replay'
 const OUTBOX_SPEC =
-  'tests/animals-dlq/e2e/features/dlq-events.spec.ts > records an outbox event'
+  'tests/admin-animals-dlq/e2e/features/dlq-events.spec.ts > records an outbox event'
 
 const passing = (titles) =>
   outcomesOf(reportOf(titles.map((title) => ({ title, ok: true }))))
@@ -262,18 +262,15 @@ describe('#verifyDomain', () => {
   })
 
   test('Should start the stack from local source when asked to verify the working tree', () => {
-    expect(stackArgsFor({ domain: 'ins-administration', dev: true })).toEqual([
+    expect(stackArgsFor({ domain: 'admin', dev: true })).toEqual([
       '--domain',
-      'ins-administration',
+      'admin',
       '--dev'
     ])
   })
 
   test('Should start the stack from the published images when not asked for the working tree', () => {
-    expect(stackArgsFor({ domain: 'ins-administration' })).toEqual([
-      '--domain',
-      'ins-administration'
-    ])
+    expect(stackArgsFor({ domain: 'admin' })).toEqual(['--domain', 'admin'])
   })
 
   test('Should start the whole stack, from local source, for the control phase', () => {
@@ -284,7 +281,7 @@ describe('#verifyDomain', () => {
     await expect(
       verifyDomain({ domain: 'germinal', runPhase: () => Promise.resolve({}) })
     ).rejects.toThrow(
-      "unknown domain 'germinal'; valid: animals, ins-administration, ins-administration-animals, ins-administration-plants, animals-dlq, ins, plants"
+      "unknown domain 'germinal'; valid: animals, admin, admin-animals, admin-animals-dlq, admin-plants, ins, plants"
     )
   })
 })
@@ -309,9 +306,30 @@ describe('#verifyLines', () => {
     ])
   })
 
+  test('Should say the services are enough, and not that every spec passed, when the only failures fail on the whole stack too', () => {
+    const lines = verifyLines({
+      domain: 'plants',
+      services: servicesOfLength(10),
+      comparison: {
+        sufficient: true,
+        failed: [DLQ_SPEC],
+        onlyOnFullStack: [],
+        brokenOnBoth: [DLQ_SPEC]
+      },
+      ranAgainstFull: true
+    })
+
+    expect(lines).toEqual([
+      'Domain plants: 10 services',
+      'No spec failed for want of a service. The plants services are enough for its suite.',
+      'These fail on the whole stack too, so the domain is not what broke them:',
+      `  ${DLQ_SPEC}`
+    ])
+  })
+
   test('Should ask for the control run when a spec failed without one', () => {
     const lines = verifyLines({
-      domain: 'ins-administration',
+      domain: 'admin',
       services: servicesOfLength(12),
       comparison: {
         sufficient: false,
@@ -329,7 +347,7 @@ describe('#verifyLines', () => {
 
   test('Should name the file to edit when the whole stack passes a failing spec', () => {
     const lines = verifyLines({
-      domain: 'ins-administration',
+      domain: 'admin',
       services: servicesOfLength(12),
       comparison: {
         sufficient: false,

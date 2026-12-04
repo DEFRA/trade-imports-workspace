@@ -98,6 +98,16 @@ export const compareOutcomes = ({ subset, full }) => {
   }
 }
 
+const summaryLine = ({ domain, comparison }) => {
+  if (!comparison.sufficient) {
+    return `${comparison.failed.length} spec(s) did not pass against the ${domain} services:`
+  }
+  if (comparison.brokenOnBoth.length > 0) {
+    return `No spec failed for want of a service. The ${domain} services are enough for its suite.`
+  }
+  return `Every spec passed. The ${domain} services are enough for its suite.`
+}
+
 /**
  * The lines a verify result prints, in GDS plain English.
  *
@@ -111,9 +121,7 @@ export const verifyLines = ({
   ranAgainstFull
 }) => [
   `Domain ${domain}: ${services.length} services`,
-  comparison.sufficient
-    ? `Every spec passed. The ${domain} services are enough for its suite.`
-    : `${comparison.failed.length} spec(s) did not pass against the ${domain} services:`,
+  summaryLine({ domain, comparison }),
   ...(comparison.sufficient ? [] : comparison.failed.map((id) => `  ${id}`)),
   ...(comparison.onlyOnFullStack.length > 0
     ? [

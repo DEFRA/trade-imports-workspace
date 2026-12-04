@@ -12,14 +12,15 @@ subset instead of the whole stack.
 images (not `--dev`). Apple M3 Pro, 12 cores, 18 GiB, Docker Desktop 8 CPUs
 and 6.77 GiB.
 
-**Since this was measured:** the admin domain is now `ins-administration` and
-runs against `trade-imports-ins-administration`, which replaces
-`trade-imports-animals-admin` in the `animals`, `ins-administration` and
-`animals-dlq` subsets. The stack starts 23 containers while both admin
-services are registered. Every finding below still holds — it is the same
-pages against the same backends — but the names and counts are of the day it
-was measured. Re-run `tim docker domain verify <name>` rather than trusting
-the numbers.
+**Since this was measured:** the admin tests run against
+`trade-imports-ins-administration` and are split into `admin`,
+`admin-animals`, `admin-plants` and
+`admin-animals-dlq`. The DLQ domain no longer needs the Service
+Bus chain: see [The DLQ domain without Service Bus](#the-dlq-domain-without-service-bus).
+The findings below still hold — it is the same pages against the same
+backends — but the names and counts are of the day they were measured. Run
+`tim docker domain list` for today's map, and `tim docker domain verify
+<name>` rather than trusting the numbers.
 
 ## The map
 
@@ -143,7 +144,52 @@ failure is caused by the absence rather than flakiness.
 
 **Conclusion.** `animals-admin` needs `dynamics-gateway` and the chain behind
 it. No other domain does — `DLQ` appears in no spec under `animals`, `ins` or
-`plants`.
+`plants`. The next section shows the chain is only needed while the animals
+services run beside the gateway.
+
+## The DLQ domain without Service Bus
+
+Measured 4 December 2026, on published images.
+
+**Question.** The experiment above removed the gateway and the Service Bus
+chain together. Do the DLQ specs need the chain, or only the gateway?
+
+**What the gateway uses Service Bus for.** Its DLQ API (`DlqService`,
+`DlqController`) is SQS only. Service Bus is where it forwards
+`NotificationSubmitted` and `NotificationSubmissionAmended` events
+(`EXTERNAL_EVENT_TYPES` in `NotificationSqsListener`); it drops every other
+event type.
+
+| Run | Containers | Outcome |
+|---|---|---|
+| Core, `ins-administration` and `dynamics-gateway`, no Service Bus chain | 8 | The gateway reports healthy; both DLQ e2e specs pass |
+| `admin-animals` services and the gateway, no chain, idle for 3 minutes | 14 | No Service Bus warnings |
+| The same stack, running the `admin-animals` and DLQ specs together | 14 | 31 passed, but 5 submitted or amended events reach the gateway. Each send retries for about 4 minutes, logs an error and goes back on the queue; after 3 receives it lands on the dead-letter queue. 50 or more warnings and errors, still growing 6 minutes after the run |
+
+**Conclusion.** The chain is only needed to keep the gateway's forwarding
+working while the animals backend publishes events. On their own, the DLQ
+specs need the gateway and nothing behind it, so
+`admin-animals-dlq` starts 8 containers and no mssql. Merging the
+DLQ specs into `admin-animals` would bring back either the chain
+(mssql on every animals admin run) or the errors and dead-letter messages
+above.
+
+The DLQ specs put their message straight onto the dead-letter queue, so it has
+no source queue for a replay to move it back to, and replaying it never
+reaches the gateway's forwarding either.
+
+**How `tim` keeps the chain off.** The gateway's `depends_on` names
+`toxiproxy` with `required: false`. A domain run turns on only the compose
+profiles holding a service it starts (`profilesHolding` in
+`tim/src/stack/start.js`), so the `servicebus` profile stays off and compose
+skips the edge. The whole stack, and a run with `--profile`, are unchanged.
+
+**When the chain comes back.** A run whose domains put the gateway beside the
+animals backend, such as `admin-animals` with
+`admin-animals-dlq`, gets the chain added
+(`servicesForDomains` in `tim/src/stack/definition.js`), so the gateway can
+forward their events. Measured: 17 containers, 31 specs passed, and the
+gateway forwarded events with no warnings or errors.
 
 ## Keeping the map honest
 

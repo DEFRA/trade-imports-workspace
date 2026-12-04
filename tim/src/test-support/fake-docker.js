@@ -73,6 +73,14 @@ const answerCompose = (rest) => {
   if (failure && takeCount('compose ' + failure.command) < failure.times) {
     return finish(failure.exitCode ?? 1, '', 'fake docker: compose failed\\n')
   }
+  if (command[0] === 'config' && command.includes('json')) {
+    const services = Object.fromEntries(
+      profiles.flatMap((profile) =>
+        (config.servicesByProfile[profile] || []).map((service) => [service, { profiles: [profile] }])
+      )
+    )
+    return finish(0, JSON.stringify({ services }) + '\\n')
+  }
   if (command[0] === 'config' && command.includes('--services')) {
     const services = profiles.flatMap((profile) => config.servicesByProfile[profile] || [])
     return finish(0, services.map((service) => service + '\\n').join(''))
@@ -141,6 +149,18 @@ export const STACK_SERVICES_BY_PROFILE = {
   security: ['zap'],
   monitoring: ['grafana', 'prometheus']
 }
+
+const profileOf = (service) =>
+  Object.keys(STACK_SERVICES_BY_PROFILE).find((profile) =>
+    STACK_SERVICES_BY_PROFILE[profile].includes(service)
+  )
+
+const composeConfigJsonOf = (services) =>
+  JSON.stringify({
+    services: Object.fromEntries(
+      services.map((service) => [service, { profiles: [profileOf(service)] }])
+    )
+  })
 
 /** Every service the stack's default profiles define, sorted. */
 export const STACK_SERVICES = Object.entries(STACK_SERVICES_BY_PROFILE)
@@ -287,6 +307,7 @@ export const fakeComposeStartLines = ({
   [
     'case " $* " in',
     `  *" compose "*" config --services "*) printf '${services.map((service) => `${service}\\n`).join('')}'; exit 0 ;;`,
+    `  *" compose "*" config --format json "*) printf '%s\\n' '${composeConfigJsonOf(services)}'; exit 0 ;;`,
     '  *" compose "*" pull "*) exit 0 ;;',
     '  *" compose "*" up "*" always mongodb ") exit 0 ;;',
     '  *" compose "*" up "*)',

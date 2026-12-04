@@ -71,4 +71,4 @@ The template ties both asset decisions to `NODE_ENV`, taking "not production" to
 
 ## Tests
 
-Its pages are covered end to end in [`trade-imports-ins-tests`](trade-imports-ins-tests.md): sign-in and the dashboard by the `ins-administration` domain, each journey's pages by `ins-administration-animals` and `ins-administration-plants`, and the dead-letter queue pages by `animals-dlq`. All run against this service.
+Its pages are covered end to end in [`trade-imports-ins-tests`](trade-imports-ins-tests.md): sign-in and the dashboard by the `admin` domain, each journey's pages by `admin-animals` and `admin-plants`, and the dead-letter queue page by `admin-animals-dlq`. All run against this service.

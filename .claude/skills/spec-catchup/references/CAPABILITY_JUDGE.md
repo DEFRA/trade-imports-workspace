@@ -12,7 +12,7 @@ You will be told:
   the E2E leg, the Playwright report/spec files under
   `repos/trade-imports-ins-tests/tests/<domain>/e2e/` (domain per
   [`SUITES.md`](SUITES.md)'s **Domain** column — `animals`,
-  `ins-administration`, `ins` or `plants`)
+  `admin`, `ins` or `plants`)
 - The run directory to write into
 
 Read `openspec/specs/<capability>/spec.md` and
@@ -21,7 +21,7 @@ and the source they exercise.
 
 ## Verdicts
 
-Use the whole domain report (fit + e2e; ins-administration: vitest + e2e) as the
+Use the whole domain report (fit + e2e; admin: vitest + e2e) as the
 behaviour oracle. Unit tests do not portray behaviour — never use one to
 justify rewriting `spec.md`; the one exception is fixing a unit link's
 own path/title (see "Unit links" below).

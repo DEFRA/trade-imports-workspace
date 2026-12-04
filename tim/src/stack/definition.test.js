@@ -11,6 +11,7 @@ import {
   OPT_IN_PROFILES,
   SERVICES,
   servicesForDomain,
+  servicesForDomains,
   SIDECARS,
   stackDir
 } from './definition.js'
@@ -126,12 +127,37 @@ describe('#servicesForDomain', () => {
 
     expect(sizes).toEqual({
       animals: 15,
-      'ins-administration': 7,
-      'ins-administration-animals': 13,
-      'ins-administration-plants': 10,
-      'animals-dlq': 17,
+      admin: 7,
+      'admin-animals': 13,
+      'admin-animals-dlq': 8,
+      'admin-plants': 10,
       ins: 17,
       plants: 10
     })
+  })
+})
+
+describe('#servicesForDomains', () => {
+  const runsServiceBusChain = (domains) =>
+    ['mssql', 'servicebus-emulator', 'toxiproxy'].map((service) =>
+      servicesForDomains(domains).includes(service)
+    )
+
+  test('Should add the Service Bus chain when the gateway runs beside the animals backend', () => {
+    expect(runsServiceBusChain(['admin-animals', 'admin-animals-dlq'])).toEqual(
+      [true, true, true]
+    )
+  })
+
+  test('Should leave the Service Bus chain out for the gateway on its own', () => {
+    expect(runsServiceBusChain(['admin-animals-dlq'])).toEqual([
+      false,
+      false,
+      false
+    ])
+  })
+
+  test('Should give the whole stack for every domain', () => {
+    expect(servicesForDomains(DOMAIN_NAMES)).toHaveLength(22)
   })
 })

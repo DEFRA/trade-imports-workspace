@@ -10,13 +10,13 @@ following the table below.
 | `germinal` | `germinal-products` | `trade-imports-animals-frontend`: `npm run test:fit` | `tests/animals/` (provisional) |
 | `plants` | `plants` | `trade-imports-plants-frontend`: `npm run test:fit` | `tests/plants/` |
 | `ins` | `ins` | `trade-imports-ins-frontend`: `npm run test:fit` | `tests/ins/` |
-| `ins-administration` | `admin` | `trade-imports-ins-administration`: `npm test` (vitest — there is no fit suite) | `tests/ins-administration/ tests/ins-administration-animals/ tests/ins-administration-plants/ tests/animals-dlq/` |
+| `admin` | `admin` | `trade-imports-ins-administration`: `npm test` (vitest — there is no fit suite) | `tests/admin/ tests/admin-animals/ tests/admin-animals-dlq/ tests/admin-plants/` |
 
 A **domain** is a top-level directory under `tests/` in
 `trade-imports-ins-tests`. A **spec prefix** is a Behaviour Spec path under
 `openspec/specs/`, not a domain — the two only sometimes share a name
-(`live-animals` is the `animals` domain's prefix, `admin` is
-`ins-administration`'s). `germinal` is the one row that is not yet a domain:
+(`live-animals` is the `animals` domain's prefix; `admin` is the admin
+domains'). `germinal` is the one row that is not yet a domain:
 see below.
 
 Germinal products is a sibling set of live animals in the same frontend
@@ -44,14 +44,14 @@ throws `Can't find capability "live-animals/"`; drop the slash). The
 **E2E suites path** column is what `npm run test:docker-compose --` takes
 as a positional argument in `trade-imports-ins-tests`: the domain's whole
 test suite, `tests/<domain>/{e2e,a11y,security}/`. The trailing slash
-matters — positional paths are regexes, so `tests/ins` would also match
-`tests/ins-administration/`. The tests repo holds each domain as a
+matters — positional paths are regexes, so `tests/admin` would also match
+`tests/admin-animals/`. The tests repo holds each domain as a
 directory; one `chromium` Playwright project runs them. The
-`ins-administration` row names every admin domain's directory.
+`admin` row names every admin domain's directory.
 
 A capability's spec prefix and its coverage links' domain don't
 always match — e.g. `live-animals/notification-events`'s E2E links live
-under `tests/ins-administration-animals/` (the outbox-event specs), so a green
+under `tests/admin-animals/` (the outbox-event specs), so a green
 `tests/animals/` run alone never exercises them. If a report seems to
 have skipped a capability's own tests, check its `coverage.json` `file`
 paths against the domain directory that would actually run them before
@@ -91,7 +91,7 @@ judges scenarios off a **green** report, and the repos' own defaults
 passes:
 
 ```
-npm run test:fit -- --trace=on          # skip for ins-administration — it has no fit suite (run in the local-test-suite repo)
+npm run test:fit -- --trace=on          # skip for admin — it has no fit suite (run in the local-test-suite repo)
 npm run test:docker-compose -- <this domain's E2E suites path> --trace=on   # run in repos/trade-imports-ins-tests
 ```
 

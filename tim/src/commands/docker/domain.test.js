@@ -23,10 +23,10 @@ describe('tim docker domain list', () => {
       run.stdout.split('\n').filter((line) => !line.startsWith(' '))
     ).toEqual([
       'animals (15)',
-      'ins-administration (7)',
-      'ins-administration-animals (13)',
-      'ins-administration-plants (10)',
-      'animals-dlq (17)',
+      'admin (7)',
+      'admin-animals (13)',
+      'admin-animals-dlq (8)',
+      'admin-plants (10)',
       'ins (17)',
       'plants (10)'
     ])
@@ -98,6 +98,6 @@ describe('tim docker domain verify', () => {
   test('Should say in --help that it takes the stack up and down itself', async () => {
     const run = await runTim(['docker', 'domain', 'verify', '--help'])
 
-    expect(run.stdout).toContain('no lease may be held')
+    expect(run.stdout.replace(/\s+/g, ' ')).toContain('no lease may be held')
   })
 })

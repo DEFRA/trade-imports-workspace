@@ -2,7 +2,7 @@
 
 **Golden rule:** design tests for simplicity. A spec reads like the page it tests, not like a logic puzzle.
 
-These rules apply to every spec in `trade-imports-ins-tests`. That repo has one domain per frontend (`animals`, `ins`, `ins-administration`, `plants`), plus `animals-dlq` split out of `ins-administration`, and one directory per test type (`e2e`, `a11y`, `security`) inside each. The words are defined in [Test and spec vocabulary](../../testing/test-and-spec-vocabulary.md). For layout, fixtures, locators and config, see [`node/playwright.md`](../node/playwright.md).
+These rules apply to every spec in `trade-imports-ins-tests`. Its domains, and the words used here, are defined in [Test and spec vocabulary](../../testing/test-and-spec-vocabulary.md). Each domain has one directory per test type (`e2e`, `a11y`, `security`). For layout, fixtures, locators and config, see [`node/playwright.md`](../node/playwright.md).
 
 ## Test design
 
@@ -41,7 +41,7 @@ No conditionals in a spec. If a spec needs a branch, it is two tests.
 
 ## Reaching the page under test
 
-A spec reaches its page through a `to*` method on its domain's journey flow, in `flows/<domain>/journey.ts`. The fixture is `animalsJourney` or `plantsJourney`. A domain with no journey flow yet gets one the first time two specs share a route to a page; `ins-administration` uses its `insAdministrationNavigation` flow.
+A spec reaches its page through a `to*` method on its domain's journey flow, in `flows/<domain>/journey.ts`. The fixture is `animalsJourney` or `plantsJourney`. A domain with no journey flow yet gets one the first time two specs share a route to a page; the admin domains use the `adminNavigation` flow.
 
 ```typescript
 // Bad: the spec walks the journey itself

@@ -61,13 +61,7 @@ beforeEach(() => {
   markWorkspaceRoot(workspace)
   writeJson(join(workspace, 'config', 'e2e-tests-pr-scope.json'), SCOPE)
   mkdirSync(
-    join(
-      workspace,
-      'repos',
-      'trade-imports-ins-tests',
-      'tests',
-      'ins-administration'
-    ),
+    join(workspace, 'repos', 'trade-imports-ins-tests', 'tests', 'admin'),
     { recursive: true }
   )
 })
@@ -153,7 +147,7 @@ describe('tim build stack-plan', () => {
         'repos',
         'trade-imports-ins-tests',
         'tests',
-        'ins-administration',
+        'admin',
         'seed.spec.ts'
       ),
       "test('seeds through the animals frontend', { tag: '@animals-frontend' })",
@@ -178,7 +172,7 @@ describe('tim build stack-plan', () => {
       whole: JSON.parse(whole.stdout.split('\n').at(-1)).result.domains,
       targeted: JSON.parse(targeted.stdout.split('\n').at(-1)).result.domains
     }).toEqual({
-      whole: ['animals', 'ins-administration'],
+      whole: ['admin', 'animals'],
       targeted: ['animals']
     })
   })

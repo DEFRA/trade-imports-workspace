@@ -42,7 +42,7 @@ describe('#parseStartFlags', () => {
         ['--domain', 'plants', '--domain', 'animals'],
         { domains: ['plants', 'animals'] }
       ],
-      [['--domain=ins-administration'], { domains: ['ins-administration'] }],
+      [['--domain=admin'], { domains: ['admin'] }],
       [
         ['--domain', 'ins', '-d', '-e', 'routing-proxy'],
         { domains: ['ins'], dev: true, excluded: ['routing-proxy'] }
@@ -104,7 +104,7 @@ describe('#parseStartFlags', () => {
       [['--domain'], 'error: --domain requires a value', false],
       [
         ['--domain', 'germinal'],
-        "error: unknown --domain name 'germinal'; valid: animals, ins-administration, ins-administration-animals, ins-administration-plants, animals-dlq, ins, plants",
+        "error: unknown --domain name 'germinal'; valid: animals, admin, admin-animals, admin-animals-dlq, admin-plants, ins, plants",
         false
       ]
     ])('Should refuse %j with "%s"', (args, message, showUsage) => {

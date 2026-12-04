@@ -18,10 +18,10 @@ End-to-end, accessibility and security (OWASP ZAP) test suite for the trade impo
 | Domain                       | Front end                          | Folder                              |
 | ---------------------------- | ---------------------------------- | ----------------------------------- |
 | `animals`                    | `trade-imports-animals-frontend`   | `tests/animals/`                    |
-| `ins-administration`         | `trade-imports-ins-administration` | `tests/ins-administration/`         |
-| `ins-administration-animals` | `trade-imports-ins-administration` | `tests/ins-administration-animals/` |
-| `ins-administration-plants`  | `trade-imports-ins-administration` | `tests/ins-administration-plants/`  |
-| `animals-dlq`                | `trade-imports-ins-administration` | `tests/animals-dlq/`                |
+| `admin`                      | `trade-imports-ins-administration` | `tests/admin/`                      |
+| `admin-animals` | `trade-imports-ins-administration` | `tests/admin-animals/` |
+| `admin-animals-dlq` | `trade-imports-ins-administration` | `tests/admin-animals-dlq/` |
+| `admin-plants`  | `trade-imports-ins-administration` | `tests/admin-plants/`  |
 | `ins`                        | `trade-imports-ins-frontend`       | `tests/ins/`                        |
 | `plants`                     | `trade-imports-plants-frontend`    | `tests/plants/`                     |
 
@@ -66,7 +66,7 @@ npm run test:docker-compose:security:active   # ZAP active scan, compose stack o
 npm test                                 # CDP Portal config
 ```
 
-Per-domain scripts are named `test:docker-compose:<domain>[:<suite>]`. `:a11y` is for animals. `:security` and `:security:active` are for animals, ins-administration, ins-administration-animals and ins, `animals-dlq` has `:security:active` alone, and each `:security:active` script sets `ZAP_SCOPE`. `:visual` is for animals and plants, and `:cross-browser` and `:browserstack` are for animals and ins. See the repo's `README.md` for the full table and its `docs/security.md` for the ZAP workflow.
+Per-domain scripts are named `test:docker-compose:<domain>[:<suite>]`. `:a11y` is for animals. `:security` and `:security:active` are for animals, admin, admin-animals and ins, `admin-animals-dlq` has `:security:active` alone, and each `:security:active` script sets `ZAP_SCOPE`. `:visual` is for animals and plants, and `:cross-browser` and `:browserstack` are for animals and ins. See the repo's `README.md` for the full table and its `docs/security.md` for the ZAP workflow.
 
 Other scripts: `reset:e2e-address-book`, `seed:notification` and `probe:cdp-session-reuse`.
 

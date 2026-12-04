@@ -397,7 +397,7 @@ describe('#deriveTheme on a theme split onto its own branch', () => {
 describe('#domainOfRepo', () => {
   test.each([
     ['repos/trade-imports-ins-tests', 'ignore'],
-    ['repos/trade-imports-animals-admin', 'admin'],
+    ['repos/trade-imports-ins-administration', 'admin'],
     ['repos/trade-imports-animals-frontend', 'animals'],
     ['repos/trade-imports-plants-backend', 'plants'],
     ['repos/trade-imports-ins-frontend', 'ins'],

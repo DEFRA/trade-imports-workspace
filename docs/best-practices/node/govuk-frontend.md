@@ -1,6 +1,6 @@
 # GOV.UK Frontend — Best Practices
 
-Project baseline: `govuk-frontend ^6.1.0`, Nunjucks templating, Hapi.js + Vision. Used in `trade-imports-animals-frontend` and `trade-imports-animals-admin`.
+Project baseline: `govuk-frontend ^6.1.0`, Nunjucks templating, Hapi.js + Vision. Used in `trade-imports-animals-frontend` and `trade-imports-ins-administration`.
 
 ---
 

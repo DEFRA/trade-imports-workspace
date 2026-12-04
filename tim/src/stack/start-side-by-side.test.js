@@ -14,7 +14,7 @@ import { startStack } from './start.js'
 const REPO_SERVICES = [
   'trade-imports-animals-frontend',
   'trade-imports-animals-backend',
-  'trade-imports-animals-admin'
+  'trade-imports-ins-administration'
 ]
 const CLONED_REPOS = [
   'trade-imports-animals-backend',

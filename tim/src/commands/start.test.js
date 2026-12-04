@@ -80,7 +80,6 @@ describe('tim start CLI', () => {
   }, 30_000)
 
   test.each([
-    ['admin', 'trade-imports-animals-admin', '3001'],
     ['ins-administration', 'trade-imports-ins-administration', '3005'],
     ['plants-frontend', 'trade-imports-plants-frontend', '3003']
   ])(
@@ -130,7 +129,6 @@ describe('tim start CLI', () => {
       'backend',
       'Start the animals backend from source with the local Spring profile, on its own default port'
     ],
-    ['admin', 'Start the animals admin dev server from source, on port 3001'],
     [
       'gateway',
       'Start the dynamics gateway from source with the local Spring profile, on its own default port'

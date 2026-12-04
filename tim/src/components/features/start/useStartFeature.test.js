@@ -81,7 +81,7 @@ describe('useStartFeature', () => {
     expect(frame).toContain('Start')
     expect(frame).toContain('Frontend')
     expect(frame).toContain('Backend')
-    expect(frame).toContain('Admin')
+    expect(frame).toContain('INS administration')
     expect(frame).toContain('Back')
   })
 
@@ -120,18 +120,18 @@ describe('useStartFeature', () => {
     expect(captured[0].service).toBe('backend')
   })
 
-  test('selecting Admin launches the admin service', async () => {
+  test('selecting INS administration launches the ins-administration service', async () => {
     const captured = []
     render(
       createElement(RunActionHarness, {
         launchService: async (spec) => captured.push(spec),
         workspaceRoot: '/fake/workspace',
-        action: 'admin'
+        action: 'ins-administration'
       })
     )
 
     await vi.waitFor(() => expect(captured).toHaveLength(1))
-    expect(captured[0].service).toBe('admin')
+    expect(captured[0].service).toBe('ins-administration')
   })
 
   test('selecting Back returns to the main menu', async () => {

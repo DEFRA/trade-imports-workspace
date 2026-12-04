@@ -188,7 +188,7 @@ phase 3 reports the first and last as `audit_before` / `audit_after`.
       "branch": "chore/EUDPA-668-npm-security-sweep",
       "green": true,
       "red": [],                             // repos that failed
-      "repos": ["trade-imports-animals-admin"],
+      "repos": ["trade-imports-ins-administration"],
       "per_repo": [
         // tim npm audit baseline summary (below) + head + exit_code
         {"repo": "...", "green": true, "failing": [], "allowlisted": ["GHSA-…"],

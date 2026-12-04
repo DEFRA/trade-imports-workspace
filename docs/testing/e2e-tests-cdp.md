@@ -68,10 +68,6 @@ The [core services](#core-services), below, have no family.
 | animals-backend | `ins:e2e`, `animals:e2e`, `ins-administration-animals:e2e` | as dev, plus `animals:dynamics` | | |
 | animals-frontend | `ins:e2e`, `animals:e2e`, `ins-administration-animals:e2e` | as dev, plus `animals:a11y`, `animals:dynamics` | | |
 
-Both admin services are deployed while the replacement is being proven. The
-admin domains' specs run against `trade-imports-ins-administration`,
-so an `animals-admin` deployment runs them against the service replacing it.
-That is a holding position: `animals-admin`'s rows go when it is decommissioned.
 
 #### Plants family
 

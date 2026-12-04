@@ -24,8 +24,7 @@ notification events) and the address-book UI. It does not create notifications
 itself.
 
 `trade-imports-ins-administration` is the internal administration UI for every
-journey. `trade-imports-animals-admin` is the animals-only one it replaces, and
-goes on running until the replacement is live in CDP test.
+journey, so each of its routes carries the journey it acts on.
 
 ## Service map
 
@@ -71,7 +70,6 @@ flowchart LR
 | animals-frontend | Live-animals UI, journey flow, validation, session | Persistence, reference data, addresses |
 | animals-backend | Animals notification aggregate and lifecycle, audit trail, the outbox and its publishing | UI, reference data, address records |
 | ins-administration | Internal views over every journey's notifications, DLQ operator UI | Business rules (delegates to each backend and the gateway) |
-| animals-admin | The animals-only internal views that ins-administration replaces | Business rules (delegates to backend and gateway) |
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |

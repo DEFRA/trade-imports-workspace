@@ -52,8 +52,8 @@ const registerBaseline = (audit, { timVersion }) =>
     .addHelpText(
       'after',
       examplesText([
-        'baseline --run-id EUDPA-500 --repo trade-imports-animals-admin',
-        'baseline --run-id EUDPA-500 --repo trade-imports-animals-admin --label before-upgrade --json'
+        'baseline --run-id EUDPA-500 --repo trade-imports-ins-administration',
+        'baseline --run-id EUDPA-500 --repo trade-imports-ins-administration --label before-upgrade --json'
       ])
     )
     .action(

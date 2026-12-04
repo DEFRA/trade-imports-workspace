@@ -20,11 +20,6 @@ export const SERVICES = [
     tagVariable: 'TRADE_IMPORTS_ANIMALS_BACKEND'
   },
   {
-    label: 'admin',
-    composeName: 'trade-imports-animals-admin',
-    tagVariable: 'TRADE_IMPORTS_ANIMALS_ADMIN'
-  },
-  {
     label: 'ins-frontend',
     composeName: 'trade-imports-ins-frontend',
     tagVariable: 'TRADE_IMPORTS_INS_FRONTEND'

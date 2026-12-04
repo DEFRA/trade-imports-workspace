@@ -70,9 +70,9 @@ role, not as a flat list. Most are real services you build; a few are
 **stubs** that stand in for systems outside your control, so the whole
 thing runs end-to-end on your machine.
 
-- **What you build:** `frontend` (public web app), `admin` (internal admin
-  UI), `backend` (API and business logic), `reference-data` (reference data
-  service).
+- **What you build:** `frontend` (public web app), `ins-administration`
+  (internal administration UI), `backend` (API and business logic),
+  `reference-data` (reference data service).
 - **Stubs for the outside world:** `trade-imports-stub` (the upstream
   trade-imports services) and `defra-id-stub` (Defra ID sign-in / OIDC).
 - **Edge and tests:** `dynamics-gateway` (forwards events to Azure Service
@@ -129,7 +129,7 @@ Then the run loop:
 - `tim docker dev` — build and run every service together from your local
   `repos/` (hot-reload for Node, volume mount for Java). Use `tim docker
   up` to run from published images instead.
-- `tim docker logs` — follow the frontend, admin and backend logs, or name
+- `tim docker logs` — follow the frontend, administration and backend logs, or name
   the services you want. `Ctrl-C` stops watching, not the stack.
 - `tim docker bounce-backend` — recreate the backend to pick up edited
   Java source. `tim docker down` tears the stack down and wipes volumes

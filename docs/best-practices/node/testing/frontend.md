@@ -1,6 +1,6 @@
 # Testing Node services
 
-Applies to the Node frontends (`trade-imports-animals-frontend`, `trade-imports-plants-frontend`, `trade-imports-animals-admin`, `trade-imports-ins-frontend`) and to `tim/`. The house rules in `.claude/rules/code-quality.md` come first. `tim/` adds its own rules in `tim/.claude/rules/test-patterns.md`.
+Applies to the Node frontends (`trade-imports-animals-frontend`, `trade-imports-plants-frontend`, `trade-imports-ins-administration`, `trade-imports-ins-frontend`) and to `tim/`. The house rules in `.claude/rules/code-quality.md` come first. `tim/` adds its own rules in `tim/.claude/rules/test-patterns.md`.
 
 Unit tests use **Vitest** in a Node environment. Feature integration tests (FIT) are Playwright specs that live in each frontend under `fit/` and in each feature's `fit/` folder. End-to-end tests live in `trade-imports-ins-tests`.
 

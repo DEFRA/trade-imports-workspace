@@ -17,7 +17,7 @@ const DOMAIN_TITLE = {
   animals: 'Live animals journey',
   plants: 'High-risk plants journey',
   ins: 'Import notification service front door',
-  admin: 'Animals admin'
+  admin: 'Import notification service administration'
 }
 
 /**
@@ -30,7 +30,7 @@ const DOMAIN_TITLE = {
 export const domainOfRepo = (repoPath) => {
   const name = basename(repoPath)
   if (name.endsWith('-tests')) return 'ignore'
-  if (name.includes('animals-admin')) return 'admin'
+  if (name.includes('ins-administration')) return 'admin'
   if (name.includes('animals')) return 'animals'
   if (name.includes('plants')) return 'plants'
   if (name.includes('ins')) return 'ins'

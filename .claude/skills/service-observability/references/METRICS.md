@@ -271,9 +271,8 @@ above. `trade-imports-reference-data` and `trade-imports-dynamics-gateway`
 publish the dot-case names, and the tables below map their old names to
 the new as the worked example. `trade-imports-animals-frontend`,
 `trade-imports-plants-frontend` and `trade-imports-ins-frontend` publish them
-too, with `NODE.md` as their recipe, and neither
-`trade-imports-animals-admin` nor `trade-imports-ins-administration`
-publishes any of these metrics.
+too, with `NODE.md` as their recipe, and
+`trade-imports-ins-administration` publishes none of these metrics.
 
 Each frontend's external calls:
 

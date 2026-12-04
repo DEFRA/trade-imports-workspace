@@ -116,7 +116,7 @@ describe('buildNpmInstallCommand', () => {
 describe('tim workspace install CLI', () => {
   test('completes successfully across the seeded Node.js repos', async () => {
     seedNpmPkg('trade-imports-animals-frontend')
-    seedNpmPkg('trade-imports-animals-admin')
+    seedNpmPkg('trade-imports-ins-administration')
 
     const { stdout, exitCode } = await execa(
       'node',
@@ -207,7 +207,7 @@ describe('tim workspace install CLI', () => {
 
   test('--repo installs only the named repo, even when others are cloned', async () => {
     seedNpmPkg('trade-imports-animals-frontend')
-    seedNpmPkg('trade-imports-animals-admin')
+    seedNpmPkg('trade-imports-ins-administration')
 
     const { stdout, exitCode } = await execa(
       'node',
@@ -218,7 +218,7 @@ describe('tim workspace install CLI', () => {
         '--workspace',
         workspace,
         '--repo',
-        'trade-imports-animals-admin',
+        'trade-imports-ins-administration',
         '--json'
       ],
       { reject: false }
@@ -226,7 +226,7 @@ describe('tim workspace install CLI', () => {
     expect(exitCode).toBe(0)
     const payload = JSON.parse(stdout.trim())
     expect(payload.result).toHaveLength(1)
-    expect(payload.result[0].repo).toBe('trade-imports-animals-admin')
+    expect(payload.result[0].repo).toBe('trade-imports-ins-administration')
   }, 60_000)
 
   test('skips repos that are not cloned', async () => {

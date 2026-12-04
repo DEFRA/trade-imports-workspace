@@ -585,7 +585,7 @@ file if they do not exist:
 - trade-imports-ins-frontend #88: vitest 4.2.1, merged. <link>
 - trade-imports-animals-frontend #492: group of 34, held @axe-core/playwright 4.14, recreated. <link>
 - trade-imports-ins-tests #131: undici 7.18.1, draft: fix changes runtime behaviour. <link>
-- trade-imports-animals-admin #102: govuk-frontend 6.6.0, left for changelog-driven. <link>
+- trade-imports-ins-administration #102: govuk-frontend 6.6.0, left for changelog-driven. <link>
 - trade-imports-ins-frontend #95: cross-spawn 7.0.6, red: fix inside the npm cooldown, allowlisted until 8 December in <links>, then merged. <link>
 - Stopped at 04:50 for the repos that deploy, with 2 left: <links>
 ```

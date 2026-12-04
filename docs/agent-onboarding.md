@@ -80,7 +80,7 @@ gh auth status
 
 ### 4. SonarCloud (Claude Code integration)
 
-Eight repos (`animals-frontend`, `animals-admin`, `animals-backend`, `dynamics-gateway`, `address-book`, `reference-data`, `ins-backend`, `ins-frontend`) have a SonarCloud Claude Code integration committed to `.claude/`. It provides secrets-scanning hooks, an MCP server for querying SonarCloud, and a pre-push quality gate. See the SonarCloud section of the workspace [`CLAUDE.md`](../CLAUDE.md).
+Nine repos (`animals-frontend`, `animals-backend`, `dynamics-gateway`, `address-book`, `reference-data`, `ins-backend`, `ins-frontend`, `plants-backend`, `plants-frontend`) have a SonarCloud Claude Code integration committed to `.claude/`. It provides secrets-scanning hooks, an MCP server for querying SonarCloud, and a pre-push quality gate. See the SonarCloud section of the workspace [`CLAUDE.md`](../CLAUDE.md).
 
 #### Install the `sonar` CLI
 

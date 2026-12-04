@@ -93,7 +93,7 @@ describe('#parseStartFlags', () => {
       ],
       [
         ['-e', 'nope'],
-        "error: unknown --exclude label 'nope'; valid: frontend, backend, admin, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend",
+        "error: unknown --exclude label 'nope'; valid: frontend, backend, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend",
         false
       ],
       [
@@ -128,7 +128,7 @@ describe('START_USAGE', () => {
   test('Should name every service label and profile the flags take', () => {
     expect([
       START_USAGE.includes(
-        'Labels: frontend, backend, admin, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend.'
+        'Labels: frontend, backend, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend.'
       ),
       START_USAGE.includes(
         'Profiles: database, infrastructure, servicebus, stubs, backend, frontend, security, monitoring.'

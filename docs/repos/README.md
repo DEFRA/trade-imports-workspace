@@ -16,7 +16,6 @@ and its stack — lives in the root [`CLAUDE.md`](../../CLAUDE.md).
 |---|---|
 | `trade-imports-animals-frontend` | [trade-imports-animals-frontend.md](trade-imports-animals-frontend.md) |
 | `trade-imports-animals-backend` | [trade-imports-animals-backend.md](trade-imports-animals-backend.md) |
-| `trade-imports-animals-admin` | [trade-imports-animals-admin.md](trade-imports-animals-admin.md) |
 | `trade-imports-ins-administration` | [trade-imports-ins-administration.md](trade-imports-ins-administration.md) |
 | `trade-imports-ins-tests` | [trade-imports-ins-tests.md](trade-imports-ins-tests.md) |
 | `trade-imports-performance-tests` | [trade-imports-performance-tests.md](trade-imports-performance-tests.md) |

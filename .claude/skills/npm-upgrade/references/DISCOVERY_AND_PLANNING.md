@@ -36,7 +36,7 @@ tim npm upgrade {run-id} --phase 1 --branch {branch} --json
 Optionally narrow to a subset:
 
 ```bash
-tim npm upgrade {run-id} --phase 1 --branch {branch} --repo trade-imports-animals-frontend --repo trade-imports-animals-admin --strategy minor --json
+tim npm upgrade {run-id} --phase 1 --branch {branch} --repo trade-imports-animals-frontend --repo trade-imports-ins-administration --strategy minor --json
 ```
 
 `.result` shape:

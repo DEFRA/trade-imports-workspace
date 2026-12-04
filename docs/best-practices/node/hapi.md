@@ -734,13 +734,13 @@ server.route({
 
 ## 12. Pino + hapi-pino
 
-Register hapi-pino as [`pino-logging.md`](pino-logging.md) section 9 shows: the frontends bind only `url.path`, take `trace.id` from the logger's mixin, and register with `instance`, `ignoreFunc` and `logEvents`.
+Register hapi-pino as [`pino-logging.md`](pino-logging.md) section 9 shows: the frontends bind `url.path`, `http.request.method` and `http.request.id`, take `trace.id` from the logger's mixin, register with `instance`, `ignoreFunc` and `logEvents`, and log their own start and stop.
 
 Usage inside handlers:
 
 ```js
 handler: async (request, h) => {
-  // Bound with url.path; trace.id comes from the logger's mixin
+  // Bound with url.path, http.request.method and http.request.id; trace.id comes from the logger's mixin
   request.logger.info(messageNaming('Saving notification', { referenceNumber }))
   request.logger.error({ err }, messageNaming('Save failed', { referenceNumber }))
 }

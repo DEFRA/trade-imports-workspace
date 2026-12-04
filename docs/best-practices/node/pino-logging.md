@@ -270,7 +270,7 @@ log.warn('Redis is unavailable')
 const log = logger.child({ module: 'notification-client' })
 ```
 
-With `hapi-pino`, `request.logger` is **already a child logger**. The frontends bind only `url.path` (`getChildBindings` in `request-logger.js`); `trace.id` comes from the logger's mixin. Always use `request.logger` inside route handlers:
+With `hapi-pino`, `request.logger` is **already a child logger**. The frontends bind `url.path`, `http.request.method` and `http.request.id` (`getChildBindings` in `request-logger.js`, section 9); `trace.id` comes from the logger's mixin. Always use `request.logger` inside route handlers:
 
 ```js
 handler: async (request, h) => {
@@ -397,26 +397,33 @@ hapi-pino's defaults write fields CDP drops: it binds the whole request as `req`
 ```js
 import hapiPino from 'hapi-pino'
 
+const requestBindings = (request) => ({
+  url: { path: request.path },
+  'http.request.method': request.method.toUpperCase(),
+  'http.request.id': request.info.id
+})
+
 await server.register({
   plugin: hapiPino,
   options: {
     instance: createLogger(),
     ignoreFunc: pathToIgnore,
     logEvents: ['response', 'request-error'],
-    getChildBindings: (request) => ({ url: { path: request.path } })
+    getChildBindings: requestBindings
   }
 })
 ```
 
 - `instance` makes hapi-pino write through the service's own logger, so its lines take the same ECS formatter and the tests can record them.
+- `requestBindings` puts the method and request id on every request line as flat `http.request.*` keys. A nested `http: { request: … }` binding would be replaced by the completed request's own `http.response`, which hapi-pino writes under the same `http` key.
 - The formatter in `logger-options.js` writes the completed request's `res` and `responseTime` as `http.response.status_code` and `http.response.response_time`, and leaves out `tags`.
-- `logEvents` leaves out hapi-pino's server started and stopped lines, whose `server.info` fields are off the schema. The service logs its own start.
+- `logEvents` leaves out hapi-pino's server started and stopped lines, whose `server.info` fields are off the schema. The service logs its own start and stop instead: `start-server.js` logs `Server started successfully` after `server.start()`, and `Server stopped` from an `onPostStop` extension.
 
 Inside route handlers:
 
 ```js
 handler: async (request, h) => {
-  // Bound with url.path; trace.id comes from the logger's mixin
+  // Bound with url.path, http.request.method and http.request.id; trace.id comes from the logger's mixin
   request.logger.info(journeyEventFields({ journeyId }), 'Handler called')
   request.logger.error(
     { err, ...journeyEventFields({ journeyId }) },

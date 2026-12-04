@@ -6,108 +6,212 @@
     {
       "id": "REQ-GERMINAL-TRANSPORTER-TYPE-001",
       "name": "The page offers Commercial and Private and opens the form of the one chosen",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-001-A",
           "name": "The page offers both types under its caption",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "opens the transporter type question with its two options",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the caption Add a new transporter directly above the h1 Choose a transporter type, and a Commercial radio and a Private transporter radio; red with the caption line removed and with the Commercial option's text removed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-001-B",
           "name": "Each type opens its own form",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "adds a commercial transporter and lists it with the added banner",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts choosing Commercial and continuing opens the page headed Add a commercial transporter, and that saving it lists the transporter under the added banner; red with Commercial sent to the private form"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "adds a private transporter and lists it with the added banner",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts choosing Private transporter and continuing opens the page headed Add a private transporter, and that saving it lists the transporter under the added banner; red with Private sent to the commercial form"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporter-add/transporter-add.controller.test.js",
+              "test": "Should hold a commercial choice and send the trader to the commercial details form",
+              "strength": "full",
+              "notes": "asserts posting Commercial holds Commercial as the chosen type and redirects to transporters/add/commercial; red with Commercial sent to the private form"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporter-add/transporter-add.controller.test.js",
+              "test": "Should hold a private choice and send the trader to the private details form",
+              "strength": "full",
+              "notes": "asserts posting Private holds Private as the chosen type and redirects to transporters/add/private; red with Private sent to the commercial form"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-001-C",
           "name": "Private is listed first and Commercial carries the Northern Ireland hint",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "lists Private first with no hint and Commercial second with the Northern Ireland hint, neither chosen, followed by Continue alone",
+              "strength": "full",
+              "notes": "asserts exactly two radios, Private first and Commercial second, Private transporter with no description, Commercial described by This can only be a commercial transporter from Northern Ireland., and the form's only button Continue below the radios; red with the first option's value set to Commercial, with the hint removed and with the Continue text removed"
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-001-D",
           "name": "Nothing is chosen when no type has been chosen on the notification",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "lists Private first with no hint and Commercial second with the Northern Ireland hint, neither chosen, followed by Continue alone",
+              "strength": "full",
+              "notes": "asserts neither radio is checked when the page is opened from Add a transporter on a fresh notification; red with the page defaulting to Private"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporter-add/transporter-add.controller.test.js",
+              "test": "Should leave the type unanswered when none has been chosen on the notification",
+              "strength": "full",
+              "notes": "asserts the GET renders the transporter type as an empty value; red with the page defaulting to Private"
+            }
+          ]
         }
       ]
     },
     {
       "id": "REQ-GERMINAL-TRANSPORTER-TYPE-002",
       "name": "The page warns the trader to check the list for duplicates",
-      "coverage": "none",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-002-A",
           "name": "The page carries its heading and the duplicate-check warning",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "heads the type question \"Choose a transporter type\" and warns the trader to check the list for duplicates",
+              "strength": "full",
+              "notes": "asserts the h1 Choose a transporter type and, below it, the warning Check the transporter list before adding new transporters to avoid duplicates.; red with the warning removed and with the h1 showing other words"
+            }
+          ]
         }
       ]
     },
     {
       "id": "REQ-GERMINAL-TRANSPORTER-TYPE-003",
       "name": "A transporter type must be chosen",
-      "coverage": "none",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-003-A",
           "name": "Continuing with nothing chosen is refused",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "continuing with nothing chosen stays on the type question with the message in the summary and inline above the radios, and the summary link focuses the first option",
+              "strength": "full",
+              "notes": "asserts the trader stays on the page headed Choose a transporter type, Select a transporter type is a link in the error summary, the radio group is described by Error: Select a transporter type shown above the first radio, and the link focuses the first radio; red with the refusal skipped for an empty choice, with the error summary removed and with the inline message removed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporter-add/transporter-add.controller.test.js",
+              "test": "Should keep the trader on the page with the type-required error when nothing is chosen, leaving the saved type unchanged and logging nothing",
+              "strength": "full",
+              "notes": "asserts a 400 render with only the Select a transporter type error, one summary entry linking #transporterType, the saved Private type unchanged, no type held as chosen and no refusal logged; red with the refusal skipped for an empty choice"
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-003-B",
           "name": "A submitted type the page does not offer is refused",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "submitting a type the page does not offer stays on the type question with the message in the summary and inline above the radios, and the summary link focuses the first option",
+              "strength": "full",
+              "notes": "asserts that posting Municipal keeps the trader on the page headed Choose a transporter type, with Select a transporter type as a link in the error summary and as the radio group's description above the first radio, and the link focusing the first radio; red with Municipal accepted, with the error summary removed and with the inline message removed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporter-add/transporter-add.controller.test.js",
+              "test": "Should keep the trader on the page with the type-required error for a type the page does not offer, leaving the saved type unchanged and logging one refusal",
+              "strength": "full",
+              "notes": "asserts posting Municipal gives a 400 render with only the Select a transporter type error, one summary entry linking #transporterType, the saved Private type unchanged, no type held as chosen and one refusal logged with the journey id and Municipal; red with Municipal accepted"
+            }
+          ]
         }
       ]
     },
     {
       "id": "REQ-GERMINAL-TRANSPORTER-TYPE-004",
       "name": "The back link returns to the transporter list, keeping where the trader came from",
-      "coverage": "none",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-TRANSPORTER-TYPE-004-A",
           "name": "The back link opens the transporter list",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "the type question goes back to the transporter list opened from the notification view, whose own Back link is unchanged",
+              "strength": "full",
+              "notes": "asserts that following Back from the type page, reached from a list opened from the notification view, shows the transporter list with the from=notification-view trail and the same Back link the list had before; red with the Back link dropping the trail and with Back pointed at the private details form"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporter-add/transporter-add.controller.test.js",
+              "test": "Should point Back at the transporter list",
+              "strength": "full",
+              "notes": "asserts the Back link is the transporter list's path; red with Back pointed at the private details form"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporter-add/transporter-add.controller.test.js",
+              "test": "Should carry the trail on Back when the trader came to the list from another page",
+              "strength": "full",
+              "notes": "asserts that, opened with a notification-view trail, the Back link is the transporter list's path carrying that trail; red with the Back link dropping the trail and with Back pointed at the private details form"
+            }
+          ]
         }
       ]
     }

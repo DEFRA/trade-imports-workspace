@@ -1,0 +1,816 @@
+{
+  "themes": [
+    {
+      "name": "Per-repo identity and no-op differences",
+      "paths": [
+        ".github/dependabot.yml",
+        ".github/workflows/check-pull-request.yml",
+        ".github/workflows/lighthouse.yml",
+        ".github/workflows/publish-branch.yml",
+        ".github/workflows/publish.yml",
+        ".mcp.json",
+        ".sonarlint/connectedMode.json",
+        "AGENTS.md",
+        "Dockerfile",
+        "NOTICE",
+        "scripts/check-workspace-stack.js",
+        "scripts/lighthouse/seed-audit-targets.js",
+        "sonar-project.properties",
+        "src/server/common/helpers/redis-client.test.js",
+        "src/server/common/helpers/metrics/request-metrics.test.js",
+        "src/server/common/helpers/logging/logger.test.js",
+        "src/client/stylesheets/_govuk-frontend.scss",
+        "src/server/app/analysis/flow-reachability/problems/obligation-problem.js",
+        "src/server/app/flow/journey-flow.test.js",
+        "src/server/app/model/no-display-keys.js",
+        "src/server/app/lib/validate/persists-cleaned-value.test.js",
+        "Backlog.canvas",
+        "Notes from chat with interaction design.canvas",
+        "dev-tools"
+      ],
+      "story": "Generated or template files whose only difference is the repo name, port (3000/3003), backend env var, Sonar key or image name, plus tests whose example values follow each journey. Both sides took the same hand-ported changes (Node 26.13.1, EUDPA-749, EUDPA-674/819, fit ports #485/#146). Also animals-only spike artefacts: two Obsidian canvases from the EUDPA-288 spike (23f2fdb4) and dev-tools/notification-creation-tools (EUDPA-634/630/660), which seed live-animals notifications. One real line hides here: sonar-project.properties in animals excludes the live-animals documents/client folder from coverage.",
+      "direction": "equivalent",
+      "recommendedAction": "Leave. These are the values a shared platform would take from set or service config. Optionally move the two canvases out of the animals repo root into docs or the workarea, and move the documents/client sonar exclusion with the documents feature when it moves into the set.",
+      "effort": "S",
+      "risk": "None. Touching them only creates churn.",
+      "mustFollow": []
+    },
+    {
+      "name": "Local quality gate moved from pre-commit to pre-push, Vortex hook removed",
+      "paths": [
+        ".claude/settings.json",
+        ".claude/sonar-analyze.sh",
+        ".husky/pre-commit",
+        ".husky/pre-push",
+        ".gitignore",
+        ".sonarcloud.properties",
+        "package.json",
+        "package-lock.json",
+        "README.md"
+      ],
+      "story": "Animals 91aa281c (2026-09-21, #359) replaced the Stop hook that ran the unlicensed Vortex 'sonar analyze agentic' with the workspace push gate, and 4a961ee6 (2026-10-26, #434) moved the full gate to pre-push with lint-staged on pre-commit, .scannerwork/ ignored and a .cache/prepush-verified skip. The workspace CLAUDE.md names animals as the canary and says the other Node repos should follow. Plants was copied on 2026-09-05 and kept the old shape: a dead Vortex Stop hook, the full npm test on every commit, and a stale .sonarcloud.properties from the week its CI scanner was off (4771ade, re-enabled c75fdb2 two days later). package.json and its lock also carry smaller two-way drift: animals-only mongodb (for dev-tools), override pin styles, and plants' --pass-with-no-tests on test:fit, which now hides an empty run because plants has 22 FIT specs. README.md describes each repo's hooks and adds plants' current-state section.",
+      "direction": "animals-ahead (plants lags), except package.json overrides and README content, which diverged both ways",
+      "recommendedAction": "Port to plants: delete .claude/sonar-analyze.sh and .sonarcloud.properties, take animals' .husky/pre-commit and pre-push, the lint-staged config and git:pre-push scripts, .gitignore entries, and the README hooks section. Do not copy the hard-coded $HOME/git/defra/trade-imports-workspace path in .claude/settings.json: fix it in both repos so any clone location works (CLAUDE.md rules 1 and 9). Drop --pass-with-no-tests from plants' test:fit and test:high-risk-plants. Regenerate package-lock.json after.",
+      "effort": "S",
+      "risk": "Low. The push gate already runs from the workspace. Removing --pass-with-no-tests may expose a misconfigured FIT testDir.",
+      "mustFollow": [
+        "Per-repo identity and no-op differences"
+      ]
+    },
+    {
+      "name": "Small CI and dependency-rule hardening done only in animals",
+      "paths": [
+        ".dockerignore",
+        "lighthouserc.cjs",
+        ".dependency-cruiser.cjs"
+      ],
+      "story": "Three platform fixes that rode in on animals journey tickets, so nobody hand-ported them: .git in .dockerignore (EUDPA-172, June, before the copy, but plants started from the template); Lighthouse Chrome --disable-dev-shm-usage and a 60s timeout inside the EUDPA-760 squash (#457, titled about the country of origin); and depcruise rules client-never-server (EUDPA-720), no-circular widened to src/server/common (EUDPA-693) and a model -> lib/object.js allowance (EUDPA-690).",
+      "direction": "animals-ahead",
+      "recommendedAction": "Port to plants. Run npm run lint in plants first to see whether the new depcruise rules find client-to-server imports or cycles in common. Bring the lib/object.js allowance only with the lib/object.js move.",
+      "effort": "S",
+      "risk": "Low. The depcruise rules may surface real violations in plants.",
+      "mustFollow": [
+        "lib/object.js shape-guard move (EUDPA-690 inc-256)"
+      ]
+    },
+    {
+      "name": "lib/object.js shape-guard move (EUDPA-690 inc-256)",
+      "paths": [
+        "src/server/app/lib/object.js",
+        "src/server/app/lib/object.test.js",
+        "src/server/app/model/obligations/evaluator/implications/index.js",
+        "src/server/app/model/obligations/evaluator/internal/derive-group-fulfilment-indexes.js",
+        "src/server/app/model/obligations/evaluator/internal/fulfilments-equal.js",
+        "src/server/app/model/obligations/evaluator/purge/purge-storage.js",
+        "src/server/app/model/obligations/helpers/internals/run-gate.js",
+        "src/server/app/model/obligations/helpers/present.js",
+        "src/server/app/services/persistence/records/fulfilment-codec/decode.js",
+        "src/server/app/services/persistence/records/fulfilment-codec/encode.js",
+        "src/server/app/services/persistence/records/fulfilment-codec/records/decode-records.js",
+        "src/server/app/services/persistence/records/fulfilment-codec/records/records-entry.js",
+        "src/server/app/services/persistence/records/fulfilment-codec/records/unknown-stored.js",
+        "src/server/app/services/persistence/records/fulfilment-codec/shape"
+      ],
+      "story": "Animals c31daf4d (2026-11-06, EUDPA-690 inc-256) git-moved fulfilment-codec/shape/object.js to lib/object.js with a 7-case test, and replaced helper-internals' isNonArrayObject and the private isObject copies in session adapters with it. Plants' same-day hand-port d66241e took only the comment trims, so plants still has shape/object.js (byte-identical content), isNonArrayObject and two private copies. Confirmed: plants src/server/app/lib holds only answered.js, http-status.js, path.js and validate.",
+      "direction": "animals-ahead",
+      "recommendedAction": "Port to plants as one mechanical commit: git mv shape/object.js to lib/object.js, add the test, repoint every import (including session/real.js and stub.js and helper-internals.js), drop isNonArrayObject and update plants' model/obligations/README.md.",
+      "effort": "S",
+      "risk": "Very low: pure import moves, identical function bodies.",
+      "mustFollow": []
+    },
+    {
+      "name": "Obligation-source tidy from EUDPA-617 (cap map rename, alias removal)",
+      "paths": [
+        "src/server/app/bridge/obligation-source.js",
+        "src/server/app/engine/evaluate/cardinality.js",
+        "src/server/app/engine/evaluate/cardinality.test.js",
+        "src/server/app/engine/write/pipeline/split.js"
+      ],
+      "story": "Animals c3183a8e (2026-10-27, EUDPA-617, a commodity-search ticket) also renamed MAX_ENTRIES_FROM to ENTRY_CAP_FIELD_BY_COLLECTION, removed the obligationByName and flowOnlyObligations aliases and added a collectionCapAt unit test. Plants never ported EUDPA-617, so it keeps the old names. Plants' cap map is empty ({}), and its set code (high-risk-plants entry-guard.js) imports the obligationByName alias.",
+      "direction": "animals-ahead",
+      "recommendedAction": "Port to plants: rename the export and every use (test/fixtures/index.js and obligations.js, docs/cardinality.md, sets/high-risk-plants/docs/add-a-collection.md and limits.md, the ruling text in journey-spec.json), repoint split.js and the entry guard, and add a journey-neutral cardinality test.",
+      "effort": "S",
+      "risk": "Low. The rename reaches plants' set docs and spec text.",
+      "mustFollow": []
+    },
+    {
+      "name": "Gate helpers and completeness engine (parity-dr1 and EUDPA-617, never ported)",
+      "paths": [
+        "src/server/app/bridge/applicability.js",
+        "src/server/app/bridge/applicability.test.js",
+        "src/server/app/bridge/status/completeness/invariants.js",
+        "src/server/app/bridge/status/completeness/invariants.test.js",
+        "src/server/app/bridge/collection-complete.js",
+        "src/server/app/bridge/collection-complete.test.js",
+        "src/server/app/model/obligations/helper-internals.js",
+        "src/server/app/model/obligations/helper-internals.test.js",
+        "src/server/app/model/obligations/helpers/allow-listed-pairs.js",
+        "src/server/app/model/obligations/helpers/any-allow-listed.js",
+        "src/server/app/model/obligations/helpers/any-not-in-union-of.js",
+        "src/server/app/model/obligations/helpers/helpers.test.js",
+        "src/server/app/model/obligations/helpers/index.js",
+        "src/server/app/model/obligations/helpers/internals/build-any-candidate-gate.js",
+        "src/server/app/model/obligations/helpers/internals/build-gate.js",
+        "src/server/app/model/obligations/helpers/internals/stamp-gate-metadata.js",
+        "src/server/app/model/obligations/helpers/introspection/obligation-metadata.js",
+        "src/server/app/model/obligations/helpers/more-than-one.js",
+        "src/server/app/model/obligations/helpers/not-in-union-of.js",
+        "src/server/app/model/analysis/coverage.test.js",
+        "src/server/app/model/analysis/reachability/fidelity/witness-fulfilments.js",
+        "src/server/app/model/analysis/reachability/index.js",
+        "src/server/app/model/analysis/reachability/reachability.test.js",
+        "src/server/app/model/analysis/reachability/witness/kinds.js",
+        "src/server/app/model/analysis/reachability/witness/synthesise.js",
+        "src/server/app/model/analysis/reachability/witness/witness-shapes.js",
+        "src/server/app/model/obligations/evaluator.test.js",
+        "src/server/app/model/obligations/README.md",
+        "src/server/app/docs/cardinality.md",
+        "src/server/app/docs/obligation-model.md"
+      ],
+      "story": "Plants synced the engine with animals on 2026-09-10 (2f59a27) and never again. Animals then added generic platform gates: moreThanOne and the empty-collection floor with floorAppliesToParent (d8b4a619, parity-dr1, 2026-09-11, one day after the sync), allowListedPairs, anyNotInUnionOf, admitsValue, buildAnyCandidateGate, stampGateMetadata and a synthesiser map in reachability (c3183a8e, EUDPA-617), and entryOwesNestedRecord plus emptyCollectionShortOfFloor (32236d4c, EUDPA-696). It also fixed a real behaviour bug: notInUnionOf now refuses a blank value (plants admits ''). Confirmed: no file in plants src mentions allowListedPairs or moreThanOne. The engine code is journey-free, but animals' tests and doc examples use live-animals data (commodity codes, Equus cabalus, horseName), while plants' tests use neutral fixtures. Plants also has a dead maxDocuments export and a stale fulfilmentIndexCountEquals invariant.",
+      "direction": "animals-ahead on engine code and docs; plants-ahead on test data",
+      "recommendedAction": "Port the engine code to plants in one change, in dependency order: helper-internals, stamp-gate-metadata, build-gate, build-any-candidate-gate, the three new helpers, obligation-metadata, not-in-union-of, invariants (swap gateAdmits for admitsValue), collection-complete, reachability witnesses and coverage.test.js. Delete maxDocuments in both repos. Write the new tests over plants' neutral fixtures rather than copying animals' commodity cases, and make the doc examples journey-neutral in both repos (then animals takes the neutral wording back).",
+      "effort": "L",
+      "risk": "Medium. notInUnionOf's blank-value fix changes plants behaviour (a blank entry stops counting as outside the union), so check plants' journey gates that use it. No plants page needs the new helpers yet, so the gain is a shared engine, not a feature.",
+      "mustFollow": [
+        "lib/object.js shape-guard move (EUDPA-690 inc-256)",
+        "Obligation-source tidy from EUDPA-617 (cap map rename, alias removal)"
+      ]
+    },
+    {
+      "name": "Journey-neutral platform test fixtures (plants design, animals binds tests to live-animals)",
+      "paths": [
+        "test/fixtures/bindings.js",
+        "test/fixtures/flow.js",
+        "test/fixtures/index.js",
+        "test/fixtures/obligations.js",
+        "test/fixtures/pages.js",
+        "test/fixtures/reference.js",
+        "test/fixtures/values.js",
+        "test/setup-obligation-set.js",
+        "src/server/app/indexed.test.js",
+        "src/server/app/store-ops.test.js",
+        "src/server/app/engine/mutators.test.js",
+        "src/server/app/engine/read.test.js",
+        "src/server/app/engine/store-contract.test.js",
+        "src/server/app/engine/write-through-per-commit.test.js",
+        "src/server/app/engine/write/flow-only-session.test.js",
+        "src/server/app/engine/evaluate/collection-view.test.js",
+        "src/server/app/bridge/fulfilment-registry.test.js",
+        "src/server/app/bridge/fulfilments/fulfilments.test.js",
+        "src/server/app/bridge/obligation-source.test.js",
+        "src/server/app/flow/unrecognised-answer-keys.test.js",
+        "src/server/app/services/persistence/records/fulfilment-codec/fulfilment-codec.test.js",
+        "src/server/app/model/obligations/evaluator.units.test.js",
+        "src/server/app/model/obligations/is-blank-value.test.js",
+        "src/server/app/model/obligations/manifest-graph.test.js",
+        "src/server/app/model/obligations/path-prefix-depth.test.js",
+        "src/server/app/model/no-display-keys.test.js",
+        "src/server/app/model/obligations/helpers/internals/build-gate.test.js",
+        "src/server/app/lib/path.test.js",
+        "src/server/app/model/obligations/state-queries.test.js",
+        "src/server/app/model/obligations/instance-complete.test.js",
+        "src/server/app/model/obligations/evaluator/internal/fulfilments-equal.test.js",
+        "src/server/app/bridge/scope.test.js",
+        "src/server/app/engine/commit-purge-authority.test.js",
+        "src/server/app/engine/entry-write-purge-window.test.js",
+        "src/server/app/engine/entry-write-purge.test.js"
+      ],
+      "story": "When plants copied the platform (dba9c35, 2026-09-05) it built a synthetic, journey-neutral obligation set in test/fixtures (obligations, pages, flow, bindings, reference, values; about 1,300 lines headed 'SYNTHETIC FIXTURE') and an installFixture() global setup, so platform tests prove the engine against every gate shape without naming a journey. Animals' test/fixtures holds only index.js and second-set.js (confirmed), and its global setup installs the real live-animals set; its index.js comment says that binding is deliberate. Since then animals has rewritten many of these tests with commodity data (c3183a8e EUDPA-617 swapped Cow/Horse for 0102/Equus cabalus), and moved and tidied a few (entry-write-purge, unrecognised-answer-keys), so a handful are mixed: the test names and assertions match, the data does not. The neutral fixture does not cover everything animals' setup wires (configureReadyForCheckYourAnswers, configureCommodityReference).",
+      "direction": "plants-ahead (a design choice to adopt, not a lag)",
+      "recommendedAction": "Decide once that platform tests run on a neutral fixture set, as a shared platform needs, and port plants' fixture set and installFixture setup to animals, extended with the seams animals' setup also configures. Then move each listed test onto it, keeping the newer test names and any extra cases from whichever side has them (for example animals' moved entry-write-purge.test.js and the scope result-shape block plants dropped). Journey-bound checks that belong to live-animals move into the set.",
+      "effort": "L",
+      "risk": "Medium. Many test files change at once in animals. Run both suites before and after, and do it file by file behind the shared setup so coverage does not drop.",
+      "mustFollow": [
+        "Gate helpers and completeness engine (parity-dr1 and EUDPA-617, never ported)",
+        "Obligation-source tidy from EUDPA-617 (cap map rename, alias removal)"
+      ]
+    },
+    {
+      "name": "Organisation context on requests (EUDPA-713 done two ways)",
+      "paths": [
+        "src/server/common/helpers/organisation-id.js",
+        "src/server/common/helpers/organisation-id.test.js",
+        "src/server/common/helpers/actor-helpers.test.js",
+        "test/setup-organisation-context.js",
+        "vitest.config.js",
+        "src/server/auth/controller.js",
+        "src/server/app/one-load-per-request.test.js"
+      ],
+      "story": "Both repos did EUDPA-713 on 2026-11-10 independently (animals ea1d1b79, plants 853d30d). Animals' review rounds removed test fallbacks: sessionOrganisationId reads only credentials.organisationId, tests bind per call with withOrganisationId/actWithSessionOrganisation. Plants kept a currentRelationshipId fallback, exports a test-only enterOrganisationIdForTests (AsyncLocalStorage.enterWith) from production code and binds an organisation in a global vitest setup file. Plants' auth/controller.js also writes a redundant currentRelationshipId and logs three redirect branches animals leaves silent; animals has a local unauthorisedChrome where plants calls kit's serverWideBase.",
+      "direction": "animals-ahead on organisation scoping; plants has extra auth logging",
+      "recommendedAction": "Port animals' shape to plants: drop the fallback and enterOrganisationIdForTests, delete test/setup-organisation-context.js and its vitest.config.js entry, bind per test. Keep plants' redirect log lines if the team wants them and add them to animals. Reconcile vitest.config.js (dev-tools exclusion, env comments) in the same change.",
+      "effort": "M",
+      "risk": "Medium. Removing the global binding will fail every plants test that silently relied on it; each needs a per-test binding.",
+      "mustFollow": []
+    },
+    {
+      "name": "Outbound dependency calls, refusal errors and error logging (EUDPA-674 vs EUDPA-819 hand-port)",
+      "paths": [
+        "src/server/app/services/http/request-dependency.js",
+        "src/server/app/services/http/dependency-error.js",
+        "src/server/app/services/http/dependency-error.test.js",
+        "src/server/app/services/http/organisation-headers.js",
+        "src/server/app/services/http/trace-headers.js",
+        "src/server/app/services/address-book-request.js",
+        "src/server/app/services/address-book/client.js",
+        "src/server/app/services/address-book/index.js",
+        "src/server/app/services/reference-data/request.js",
+        "src/server/app/services/reference-data-unavailable.js",
+        "src/server/app/services/ports/index.js",
+        "src/server/app/services/persistence/records/errors.js",
+        "src/server/app/services/persistence/records/real/http/send.js",
+        "src/server/app/services/persistence/records/real/http/headers.js",
+        "src/server/app/services/persistence/records/real/http/headers.test.js",
+        "src/server/common/helpers/errors.js",
+        "src/server/common/helpers/errors.test.js",
+        "src/server/app/services/_capture/capture.js",
+        "src/server/app/lib/http-status.js"
+      ],
+      "story": "Animals 776218c1 (2026-11-25, EUDPA-674) introduced dot-case dependency metrics; plants hand-ported it two days later as a586ba0, labelled EUDPA-819 (a key animals uses for a different change, e09a93aa, the CDP log-schema fix). The ports took different shapes. Plants built one general services/http/request-dependency.js and a reference-data-unavailable.js that puts the cause on the error. Animals built address-book-request.js, shared trace-headers.js and organisation-headers.js, gave RefusedCallError a readable action, made BackendRequestError take a call, and then e09a93aa made backend refusal lines follow the CDP logging schema (event.reference, no err twice). Plants has no shared trace-header builder (it builds the header by hand in five places) and its catchAll logs fields CDP may drop. Animals' address-book refusals use the notifications-backend error class and are recoverable; plants' are not, so unifying is a behaviour decision. errors.js also differs in where set-less chrome lives (animals errors.js does the set lookup, plants calls kit.chromeFor).",
+      "direction": "both-diverged",
+      "recommendedAction": "Reconcile to one layer: take plants' requestDependency and reference-data-unavailable as the core, add animals' traceHeaders, organisationScopedHeaders (made journey-neutral), RefusedCallError action, BackendRequestError(call) and the e09a93aa CDP-schema refusal logging. Choose one home for ORGANISATION_ID_HEADER. Decide explicitly whether address-book refusals are recoverable. Check both catchAll log shapes against the CDP schema before picking. Drop animals' dead 413 constant.",
+      "effort": "M",
+      "risk": "Medium. Error class and log shape changes affect alerts and recoverableSave; the address-book recoverable flag changes user-visible behaviour in one repo or the other.",
+      "mustFollow": [
+        "Organisation context on requests (EUDPA-713 done two ways)"
+      ]
+    },
+    {
+      "name": "HTTP test doubles: vitest-fetch-mock helpers vs stubbed globals",
+      "paths": [
+        "src/server/common/test-helpers/dependency-answers.js",
+        "src/server/common/test-helpers/reference-data-fetch.js",
+        "src/server/common/test-helpers/run-mode.js",
+        "src/server/common/test-helpers/reset-modules-stub-mode-and-globals.js",
+        "src/server/common/test-helpers/ecs-log-lines.js",
+        "src/server/app/services/address-book/address-book.test.js",
+        "src/server/app/services/ports/client.test.js",
+        "src/server/app/services/countries/client.test.js",
+        "src/server/app/services/dependency-operations.test.js",
+        "src/server/app/services/run-mode.test.js",
+        "src/server/app/services/persistence/records/real/real.requests.test.js",
+        "src/server/app/services/persistence/records/real/real.amend-list.test.js",
+        "src/server/common/helpers/start-server.test.js"
+      ],
+      "story": "The same EUDPA-674/819 pair also split the test plumbing. Plants wrote dependency-answers.js (vitest-fetch-mock over real Requests, okOnlyFor matching path and ordered blocks) and reset-modules-stub-mode-and-globals.js. Animals wrote reference-data-fetch.js (vi.stubGlobal, matches only the blocks param) and run-mode.js (c3183a8e). Animals is ahead on log assertions: ecs-log-lines.js backendRefusalLine and the CDP-schema refusal tests (e09a93aa), the stale-token and missing-token submit tests and organisation scoping in real.requests.test.js. Plants is ahead on some real-adapter cases (amend 409, submittedAt row) and has a Wreck-agent test from its EUDPA-690 port (d66241e) that animals never had. Both repos already depend on vitest-fetch-mock 0.4.5.",
+      "direction": "both-diverged (plants-ahead on fetch doubles, animals-ahead on log assertions and token cases)",
+      "recommendedAction": "Adopt plants' dependency-answers.js and reset helper in animals, retire reference-data-fetch.js and run-mode.js; port animals' ecs-log-lines backendRefusalLine and the extra real.requests and amend-list cases to plants; port the start-server Wreck-agent test to animals. Merge each test file to the union of cases.",
+      "effort": "M",
+      "risk": "Low. Test-only, but the plants refusal-log assertions only pass once the production logging is reconciled.",
+      "mustFollow": [
+        "Outbound dependency calls, refusal errors and error logging (EUDPA-674 vs EUDPA-819 hand-port)"
+      ]
+    },
+    {
+      "name": "Defra ID network test helper (plants rewrite on nock)",
+      "paths": [
+        "src/auth/get-oidc-config-with-retry.js",
+        "src/auth/get-oidc-config-with-retry.test.js",
+        "src/auth/refresh-tokens.js",
+        "src/auth/refresh-tokens.test.js",
+        "src/auth/token-exchange-timer.test.js",
+        "src/auth/verify-token.test.js",
+        "src/plugins/auth.test.js",
+        "src/server/auth/controller.test.js",
+        "src/server/common/test-helpers/defra-id-network.js"
+      ],
+      "story": "Plants a586ba0 (2026-11-27) and 3ae5090 (nock 15) rebuilt defra-id-network.js to derive every recorded call from DEFRA_ID_CALLS, add interceptToken, discovery-retry stepping and a diagnostics_channel attempt recorder, and moved the auth tests off vi.mock('@hapi/wreck') onto it; it exports RETRY_DELAYS_MS and TOKEN_ENDPOINT_TIMEOUT_MS so tests do not repeat the numbers. Animals' 776218c1 kept a cut-down helper and local call literals. Same tests and assertions on both sides; production behaviour is identical. Plants fakes only setTimeout/clearTimeout/Date, which nock needs. Animals' timeout double (an AggregateError) is closer to a real undici timeout.",
+      "direction": "plants-ahead",
+      "recommendedAction": "Port to animals: the helper, the two exported constants and each auth test, keeping animals' AggregateError timeout double and plants' extra unauthorised-page banner test where its page.js exists.",
+      "effort": "M",
+      "risk": "Low. Test-only apart from two added exports. Both repos are on nock 15.0.6.",
+      "mustFollow": []
+    },
+    {
+      "name": "Engine test-support split and composable driveHandler",
+      "paths": [
+        "src/server/app/engine/test-support.js",
+        "src/server/app/engine/address-book-test-support.js",
+        "src/server/app/engine/copy-test-support.js"
+      ],
+      "story": "Both repos grew engine/test-support.js separately. Animals split out address-book and copy helpers (32236d4c EUDPA-696, c944e373 EUDPA-805; the copy helpers were plants' idea first, f6bf287) and made driveHandler take composable starting states, a refusal-level option and uniform response stubs. Plants added useFreshDraftJourney and useEmptyStubStore (a586ba0), which several plants tests and recipe docs rely on. Animals' version imports SET_ID from the live-animals set.",
+      "direction": "both-diverged",
+      "recommendedAction": "Reconcile into one file set: animals' split modules and driveHandler, plus plants' useFreshDraftJourney/useEmptyStubStore, with no set import. Update plants' address-book-picker tests and add-a-page.md imports in the same change.",
+      "effort": "M",
+      "risk": "Low. Test-only, but many tests import it, so move imports in one commit.",
+      "mustFollow": [
+        "HTTP test doubles: vitest-fetch-mock helpers vs stubbed globals"
+      ]
+    },
+    {
+      "name": "Submit only what the trader reviewed: concurrency token (EUDPA-676)",
+      "paths": [
+        "src/server/app/engine/store.js",
+        "src/server/app/engine/write/submit.js",
+        "src/server/app/engine/submit.test.js",
+        "src/server/app/engine/submit-freezes-journey.test.js",
+        "src/server/app/engine/write/write-guard.test.js",
+        "src/server/app/services/persistence/records/real/lifecycle/transition.js",
+        "src/server/app/services/persistence/records/stub/lifecycle/transition.js",
+        "src/server/app/services/persistence/records/stub/lifecycle/mutate.js",
+        "src/server/app/services/persistence/records/stub/store/concurrency.js",
+        "src/server/app/services/persistence/records/records-port.test.js",
+        "src/server/app/services/persistence/records/real/real.integration.test.js",
+        "src/server/app/engine/persistence/records.test.js",
+        "src/server/app/services/persistence/session/real.js",
+        "src/server/app/services/persistence/session/stub.js",
+        "src/server/app/services/persistence/session/real.test.js",
+        "src/server/app/services/persistence/session/session.test.js",
+        "src/server/app/services/persistence/session/real.redis.integration.test.js",
+        "src/server/app/engine/persistence/session.js",
+        "src/server/app/set-completeness.test.js",
+        "src/server/app/services/persistence/records/stub/stub-actor-check.test.js",
+        "src/server/app/services/persistence/records/real/config.js",
+        "src/server/common/constants/status-codes.js"
+      ],
+      "story": "Animals be713f6f (2026-10-13, EUDPA-676 'declare only what the review showed', with an animals-backend change) made submit carry the reviewed concurrency token: the session stores a reviewed token per journey, the stub moves the token on every write and refuses stale (409) or missing (400) tokens like the backend, and submit refuses without one. Plants has none of it: confirmed, plants' write/submit.js calls records.submit(journeyId, actor) and no file in its stub lifecycle or store mentions concurrencyToken; the plants backend submit endpoint takes no token either. The same area carries animals' platform cookies for the INS address hand-off (EUDPA-333/706: addressHandshakeTokens, addedAddressBanner) in engine/persistence/session.js, which set-completeness requires every set to configure. Small extras: animals' Redis test pins RESP2 (EUDPA-668), plants has a conflict constant in status-codes.js. Plants' own real copy() already takes a token, so its stub and real adapters disagree.",
+      "direction": "animals-ahead",
+      "recommendedAction": "Port to plants as a cross-repo change with trade-imports-plants-backend (submit takes concurrencyToken) on one branch name, plus the tests repo: store/submit/transition, stub concurrency.js and mutate, session reviewed-token accessors, and the plants check-answers and declaration pages storing the reviewed token. Decide separately whether the address-handshake cookies are platform defaults or set options before making plants configure them.",
+      "effort": "L",
+      "risk": "High. It needs a backend API change and changes when submit is refused; plants pages must pass the token or every submit fails.",
+      "mustFollow": [
+        "Outbound dependency calls, refusal errors and error logging (EUDPA-674 vs EUDPA-819 hand-port)",
+        "Engine test-support split and composable driveHandler",
+        "lib/object.js shape-guard move (EUDPA-690 inc-256)"
+      ]
+    },
+    {
+      "name": "Amended answers differ from submitted, and one writes-blocked error (EUDPA-696)",
+      "paths": [
+        "src/server/app/services/persistence/records/real/marshal/document.js",
+        "src/server/app/services/persistence/records/real/marshal/document.test.js",
+        "src/server/app/services/persistence/records/stub/marshal/document.js",
+        "src/server/app/engine/resume-self-heal.test.js",
+        "src/server/app/services/persistence/records/writes-blocked-error.js",
+        "src/server/app/services/persistence/records/writes-blocked-error.test.js",
+        "src/server/app/services/persistence/records/real/write-guards/assert-writable.js",
+        "src/server/app/services/persistence/records/stub/store/writable.js"
+      ],
+      "story": "Animals 32236d4c (2026-11-20, EUDPA-696 overview and review) added answersDifferFromSubmitted to the record contract (the backend computes it; the stub recomputes it on each amend save) and one writesBlockedError factory used by both write guards. Plants' same-day port 37b97ba touched neither. Only the reader (live-animals check-answers in AMEND) is journey code; the field and the guard are platform.",
+      "direction": "animals-ahead",
+      "recommendedAction": "Port to plants with a plants-backend change that computes the flag, on one branch name. The writes-blocked factory is a pure refactor and can go first on its own.",
+      "effort": "M",
+      "risk": "Medium for the flag (backend change); none for the error factory.",
+      "mustFollow": [
+        "Submit only what the trader reviewed: concurrency token (EUDPA-676)"
+      ]
+    },
+    {
+      "name": "Copy as new carries trade answers (EUDPA-845 inc-123)",
+      "paths": [
+        "src/server/app/bridge/carried-answers.js",
+        "src/server/app/bridge/carried-answers.test.js",
+        "src/server/app/engine/journey.js",
+        "src/server/app/engine/journey.test.js",
+        "src/server/app/services/persistence/records/stub/lifecycle/create.js"
+      ],
+      "story": "Animals ac10f68e (2026-11-30, EUDPA-845) made copy load the source from the store, carry only trade answers (dropping the set's givenAgainOnCopy list), roll back a half-made copy if the carry fails, copy from the submitted snapshot when amending, and check the token. Plants' port 848294c says it implements inc-123 but adds no carry (confirmed: no givenAgainOnCopy anywhere in plants src); it still checks the session's known journeys and remembers the source in the cookie. carriedFulfilmentsFrom throws for a set that does not declare givenAgainOnCopy.",
+      "direction": "animals-ahead",
+      "recommendedAction": "Port to plants after the token work, and decide with the plants product owner which plants answers belong to one shipment (givenAgainOnCopy). Make the bridge tolerate a set with no list. Move plants' knownJourneysCookie import off engine/journey.js.",
+      "effort": "M",
+      "risk": "Medium. It changes what a plants copy contains, which is visible to users and needs a plants decision.",
+      "mustFollow": [
+        "Submit only what the trader reviewed: concurrency token (EUDPA-676)",
+        "Amended answers differ from submitted, and one writes-blocked error (EUDPA-696)"
+      ]
+    },
+    {
+      "name": "One validation per page read twice (EUDPA-130) and date handling",
+      "paths": [
+        "src/server/app/lib/validate/page-validation.js",
+        "src/server/app/lib/validate/page-validation.test.js",
+        "src/server/app/lib/validate/index.js",
+        "src/server/app/flow/dispatch.js",
+        "src/server/app/docs/validation.md",
+        "src/server/app/lib/validate/calendar.js",
+        "src/server/app/lib/validate/calendar.test.js",
+        "src/server/app/lib/validate/validators.js",
+        "src/server/app/lib/validate/validate.test.js"
+      ],
+      "story": "Animals 77c52076 (2026-09-25, EUDPA-130) added pageValidation, which applies one page's rules to a submit and to stored answers, with dispatch.validationOf, and removed hand-written stale checks. Plants instead added its own stale helpers (EUDPA-573). Animals also added isoDateFromDateParts and zone-independence tests (19bedfbb, EUDPA-664), and changed integerInRange to min/max codes with a finite guard (EUDPA-693) and requiredOneOf messages (EUDPA-760). Plants changed requiredOneOf differently (EUDPA-662, required/unknown).",
+      "direction": "animals-ahead on pageValidation and dates; validators both-diverged",
+      "recommendedAction": "Port pageValidation, validationOf and isoDateFromDateParts to plants together with each plants page's validate.js and the task-list and review consumers, deleting plants' stale helpers in the same change. Reconcile validators.js on one message-code scheme and update both repos' copy. Port the docs last.",
+      "effort": "L",
+      "risk": "Medium. It touches every plants controller and changes error codes users see as messages.",
+      "mustFollow": []
+    },
+    {
+      "name": "Notification list row marshalling",
+      "paths": [
+        "src/server/app/services/persistence/records/stub/marshal/list-item.js",
+        "src/server/app/services/persistence/records/stub/marshal/list-item.test.js",
+        "src/server/app/services/persistence/records/real/marshal/list-item.js",
+        "src/server/app/services/persistence/records/real/marshal/list-item.test.js",
+        "src/server/app/services/persistence/records/stub/lifecycle/read.js"
+      ],
+      "story": "Plants fixed 'Date submitted' in real mode (14bc2ee, EUDPA-472, 2026-09-07); animals still sets submittedAt: null. Animals moved the stub arrival date onto the hardened isoDateFromDateParts and reads the commodity through live-animals code (commodityCode, commodityFieldForListRow); plants has a stub list-item test animals lacks. Animals' stub marshaller is async with nothing to await.",
+      "direction": "both-diverged",
+      "recommendedAction": "Port plants' submittedAt fix and stub test to animals; port the date helper use to plants; take the commodity label out of the shared marshaller into a set hook; drop the stray async.",
+      "effort": "S",
+      "risk": "Low.",
+      "mustFollow": [
+        "One validation per page read twice (EUDPA-130) and date handling",
+        "Live-animals services and mappers in the shared services folder"
+      ]
+    },
+    {
+      "name": "Shared page kit, save actions and layout (Design Release 2.1)",
+      "paths": [
+        "src/server/app/shared/kit.js",
+        "src/server/app/shared/kit.test.js",
+        "src/server/app/shared/layout.njk",
+        "src/server/app/shared/layout.test.js",
+        "src/server/app/shared/save-actions.njk",
+        "src/server/app/shared/save-actions.test.js",
+        "src/config/nunjucks/globals/globals.js",
+        "src/config/nunjucks/globals/globals.test.js",
+        "src/server/app/shared/trail.test.js",
+        "src/server/app/shared/section-caption.test.js"
+      ],
+      "story": "Every DR2.1 ticket was hand-ported, but journey-driven additions to the shared kit landed in one repo only. Animals: save-choice and keep-trail API (requestSaveChoice, nextTargetKeepingTrail, hubEntryReturn; EUDPA-774/805), POST registered only with a handler, base({surface}), success banner, recoverableErrorBody, info-level save fallback, implicit submit button, a secondary submit and uploadPath with withAttributes/withReveals globals. Plants: buttonsAfterPrimary (full govukButton params, so red Delete and Cancel amend fit in saveActions), serverWideBase/chromeFor names and a section-caption test. Many animals additions serve only live-animals pages (uploads, transporters).",
+      "direction": "both-diverged (mostly animals-ahead)",
+      "recommendedAction": "Reconcile one kit: animals' save-choice/trail API, POST-only-with-handler, surface, success banner and log levels; plants' buttonsAfterPrimary replacing animals' single `secondary` (pick one order); one name for the set-less chrome. Keep uploadPath and recoverableErrorBody only if they are generic slots, otherwise move them into the live-animals set.",
+      "effort": "L",
+      "risk": "Medium. Templates in both sets call these macros; render tests must pass in both repos.",
+      "mustFollow": [
+        "Outbound dependency calls, refusal errors and error logging (EUDPA-674 vs EUDPA-819 hand-port)",
+        "One validation per page read twice (EUDPA-130) and date handling"
+      ]
+    },
+    {
+      "name": "Task-row entry: any order (animals) vs locked rows (plants)",
+      "paths": [
+        "src/server/app/flow/navigation.js",
+        "src/server/app/docs/flow-and-gates.md"
+      ],
+      "story": "Animals 0033bcf6 (2026-09-15, parity-dr1 'start any task in any order') removed rowGatePasses and sectionEntry so rowEntry always opens a page and the hub hides only conditional rows. Plants kept rowGatePasses (with its own any-page fix, 615efca) and locks rows in its hub. Both then hand-ported EUDPA-774's core identically.",
+      "direction": "both-diverged (a design difference)",
+      "recommendedAction": "Product decision: should plants let traders start tasks in any order? If yes, port animals' navigation and update plants' hub, check-answers test and docs. If no, make hide-or-lock a set option in the platform.",
+      "effort": "S",
+      "risk": "Medium. It changes the plants hub behaviour users see.",
+      "mustFollow": []
+    },
+    {
+      "name": "Shared copy strings",
+      "paths": [
+        "src/server/app/shared/copy.en.js",
+        "src/server/app/shared/copy.cy.js",
+        "src/server/app/shared/copy.test.js"
+      ],
+      "story": "Animals added shared copy for the address hand-off (EUDPA-333/706), date example and notApplicable, and removed the dead notificationActions.copy success strings. Plants still holds those dead strings, keeps notApplicable feature-local, and has a page-title suffix test (from its EUDPA-691) animals lacks.",
+      "direction": "animals-ahead, with one plants-only test",
+      "recommendedAction": "Port to plants in both locale files together, keep notificationActions.delete, move plants' feature-local notApplicable onto the shared key; port the title-suffix test to animals.",
+      "effort": "S",
+      "risk": "Low.",
+      "mustFollow": [
+        "Engine test-support split and composable driveHandler"
+      ]
+    },
+    {
+      "name": "Plants-only performance and tidy refactors",
+      "paths": [
+        "src/server/app/shared/render-macro.js",
+        "src/server/app/shared/render-macro.test.js",
+        "src/server/app/engine/read.js",
+        "src/server/app/services/persistence/records/real/lifecycle/read.js"
+      ],
+      "story": "Plants improved shared code after porting: templateMacros loads a table's cell macros once instead of compiling per cell (37b97ba; confirmed, animals has no templateMacros), readViewOf drops the storedAnswers alias, and the list query is built with URLSearchParams (a586ba0).",
+      "direction": "plants-ahead",
+      "recommendedAction": "Port to animals, including its six renderMacro call sites in live-animals transporters and party-picker, and the nine live-animals readers of storedAnswers (rename to answers) before removing the alias.",
+      "effort": "S",
+      "risk": "Low, but removing storedAnswers without renaming the readers silently empties checks.",
+      "mustFollow": []
+    },
+    {
+      "name": "Type-ahead and multi-select search components (EUDPA-616, EUDPA-774)",
+      "paths": [
+        "src/client/javascripts/application.js",
+        "src/client/javascripts/components/accessible-autocomplete.js",
+        "src/client/javascripts/components/accessible-autocomplete.test.js",
+        "src/client/javascripts/components/autocomplete-text.js",
+        "src/client/common/helpers/welsh-results-available.js",
+        "src/client/common/helpers/welsh-results-available.test.js",
+        "src/client/javascripts/components/multi-select-search.js",
+        "src/client/javascripts/components/multi-select-search.test.js",
+        "src/server/common/components/multi-select-search",
+        "src/server/common/components/submitted-search/macro.njk",
+        "src/client/stylesheets/components/_index.scss",
+        "src/client/javascripts/components/status-announcer.js",
+        "src/client/common/helpers/search-fold.js",
+        "src/client/common/helpers/search-fold.test.js",
+        "src/server/common/components/accessible-autocomplete/README.md"
+      ],
+      "story": "Animals 80b31aee (EUDPA-616) added a generic in-place multi-select search (client JS, macro, scss, README) and pulled the Welsh results plural into a helper; b9ae05ed (EUDPA-774) added an assistive-hint seam. Only live-animals commodity search uses multi-select today. Plants hand-ported accent-folding (8ef2dc1) with clearer names and a better README. Plants registers status-announcer but no template uses it.",
+      "direction": "animals-ahead on components; plants-ahead on search-fold naming and README",
+      "recommendedAction": "Port the Welsh helper, assistive hint, submitted-search params and autocomplete test fixes to plants. Keep multi-select-search in the shared component library (it is generic) but port it to plants only when a plants page needs it. Port plants' search-fold names and README to animals. Drop status-announcer registration from plants until used.",
+      "effort": "M",
+      "risk": "Low.",
+      "mustFollow": []
+    },
+    {
+      "name": "Stylesheet tokens and stylelint 17 fixes",
+      "paths": [
+        "src/client/stylesheets/components/_date-picker.scss",
+        "src/client/stylesheets/helpers/_icon-button.scss",
+        "src/client/stylesheets/components/_notification-list.scss",
+        "src/client/stylesheets/components/_notifications-pagination.scss",
+        "src/client/stylesheets/application.scss",
+        "src/client/stylesheets/helpers/_index.scss"
+      ],
+      "story": "Plants' govuk-frontend 6.6.0 upgrade (8a8cdd2) applied the inverse-text colour token; animals' same upgrade (8a75829a) did not. Both fixed stylelint 17 separately in EUDPA-668 (nested vs top-level BEM). Quote style differs with no tool enforcing it. Plants ships the notification-list CSS but nothing uses it.",
+      "direction": "plants-ahead on tokens; cosmetic otherwise",
+      "recommendedAction": "Port the inverse-text token to animals (this reaches the date picker, autocomplete and submitted search). Pick one BEM style and quote style and add a stylelint rule for it. Delete dead notification-list CSS from plants.",
+      "effort": "S",
+      "risk": "Very low.",
+      "mustFollow": []
+    },
+    {
+      "name": "INS links and frontend config",
+      "paths": [
+        "src/config/config.js",
+        "src/config/config.test.js",
+        "src/config/nunjucks/context/context.js",
+        "src/config/nunjucks/context/context.test.js",
+        "src/server/common/helpers/ins-address-book-urls.js",
+        "src/server/common/helpers/ins-address-book-urls.test.js",
+        "src/server/common/helpers/frontend-url.js",
+        "src/server/common/helpers/frontend-url.test.js",
+        "src/server/common/helpers/ins-frontend-url.js",
+        "src/server/common/helpers/ins-frontend-url.test.js",
+        "src/server/common/test-helpers/use-ins-frontend-base-url.js"
+      ],
+      "story": "Animals validates the address-book base URL as 'url' (b7c5039b, EUDPA-333) with tests, and gathered INS address-book links in one helper (EUDPA-721); plants builds the link inline in context.js. Animals renamed ins-frontend-url.js to frontend-url.js (EUDPA-781); plants kept the old name and made the base-URL test helper take a fresh config. context.test.js in animals covers a second mounted set. Identity values (port, service name, cookie, backend key) differ by design; block order differs.",
+      "direction": "both-diverged (mostly animals-ahead)",
+      "recommendedAction": "Port the url format, its tests and ins-address-book-urls to plants; settle one file name for the INS URL builder; port plants' use-ins-frontend-base-url to animals; keep the multi-set context tests in both. Leave identity values; put the cdpUploader block with the uploads feature.",
+      "effort": "S",
+      "risk": "Low. A malformed URL now fails at boot, which is intended.",
+      "mustFollow": []
+    },
+    {
+      "name": "Address-book stub data and helpers",
+      "paths": [
+        "src/server/app/services/address-book/stub/test-support.js",
+        "src/server/app/services/address-book/to-wire-address.test.js",
+        "src/server/app/services/address-book/to-wire-address.js"
+      ],
+      "story": "Animals has unit tests for toWireAddress and a shared recordsHoldingRole stub helper (EUDPA-805); plants has the helper inlined in a feature folder and a better one-line JSDoc on toWireAddress.",
+      "direction": "animals-ahead on tests; plants-ahead on the comment",
+      "recommendedAction": "Port the test and helper to plants; take plants' doc comment into animals.",
+      "effort": "S",
+      "risk": "None.",
+      "mustFollow": []
+    },
+    {
+      "name": "Country options and capture fixtures",
+      "paths": [
+        "src/server/app/services/countries/index.js",
+        "src/server/app/services/countries/country-labels.js",
+        "src/server/app/services/_capture/fixtures.js",
+        "src/server/app/services/_capture/fixtures.test.js"
+      ],
+      "story": "Animals EUDPA-720 pulled country-labels.js out, merged origin options into one 'Subdivision (Country)' list, and EUDPA-781 sorted the UK among served countries instead of first. Plants' port f6bf287 took none of this and still has a dead destinationPageCountryEntries export. The UK order is a visible difference in the address-form country list.",
+      "direction": "animals-ahead, with a visible design difference",
+      "recommendedAction": "Port country-labels and the single named-with-country list to plants; decide with design whether the UK goes first in plants (keep it a set option if the services differ); delete the dead plants export.",
+      "effort": "S",
+      "risk": "Low, but it changes country lists plants users see.",
+      "mustFollow": [
+        "Outbound dependency calls, refusal errors and error logging (EUDPA-674 vs EUDPA-819 hand-port)"
+      ]
+    },
+    {
+      "name": "Page maturity banner and unauthorised page",
+      "paths": [
+        "src/server/app/page-maturity/banner.test.js",
+        "src/server/app/page-maturity/copy/copy.test.js",
+        "src/server/app/page-maturity/page-maturity.test.js",
+        "src/server/auth/index.js",
+        "src/server/auth/page.js",
+        "src/server/app/auth/unauthorised.njk",
+        "src/server/app/auth/unauthorised.test.js"
+      ],
+      "story": "Each repo wrote its own EUDPA-698 tests from day one. Plants gave the server-wide unauthorised page a maturity level (41f7289), registers the create-notification route without a page, and has neutral test titles. Animals has stricter exact-text assertions and a helper (trimmedTextOf). Plants keeps a rationale comment in unauthorised.njk that the house rules say goes to docs.",
+      "direction": "both-diverged",
+      "recommendedAction": "Port page.js and the auth route's app.page to animals; port animals' stricter assertions to plants; delete the njk comment; align how the create route is registered first, and let the tests follow.",
+      "effort": "S",
+      "risk": "Low.",
+      "mustFollow": []
+    },
+    {
+      "name": "Multi-set co-residency tests (EUDPA-619 hand-port diverged)",
+      "paths": [
+        "src/server/app/co-residency.test.js",
+        "src/server/app/routes.test.js",
+        "src/server/app/shared/set-context.test.js",
+        "src/server/app/bridge/readiness-config.test.js",
+        "src/server/app/no-set-singletons.test.js",
+        "test/fixtures/second-set.js",
+        "src/server/app/copy-parity.test.js"
+      ],
+      "story": "EUDPA-619 (one frontend serving several sets) landed in both repos the same day with different tests. Plants is stronger in places: a real createServer boot in routes.test.js, totalCalls>0 so seams cannot pass vacuously, server-wide 404 and sign-in pages. Animals is stronger elsewhere: a Hapi integration test of set-context, per-set readiness tests, a placeholder parity test, and its second-set fixture re-enters the set with runInRequestContext (EUDPA-713) and configures all five cookies. Plants' readiness test comment describes a setup it does not have.",
+      "direction": "both-diverged",
+      "recommendedAction": "Merge each file to the union of cases. Port animals' second-set changes to plants first, then tighten plants' entry-guard check. This is the test suite a shared platform hosting both sets would run.",
+      "effort": "M",
+      "risk": "Low.",
+      "mustFollow": [
+        "Organisation context on requests (EUDPA-713 done two ways)",
+        "Submit only what the trader reviewed: concurrency token (EUDPA-676)"
+      ]
+    },
+    {
+      "name": "Set names hard-coded in shared files",
+      "paths": [
+        "src/server/app/routes-high-risk-plants.js",
+        "src/server/app/routes-live-animals.js",
+        "src/server/app/routes.js",
+        "src/server/router.js",
+        "playwright.config.js",
+        "src/server/app/copy-convention.test.js",
+        "webpack.config.js",
+        "scripts/lighthouse/audit-targets.js",
+        "eslint.config.js",
+        "eslint-suppressions.json",
+        "src/server/app/services/persistence/records/stub/reference-number.js",
+        "src/server/common/helpers/backend-client/backend-dependency.js",
+        "src/server/common/helpers/backend-client/backend-fetch.test.js",
+        "src/server/common/helpers/call-counts/call-counts.test.js",
+        "src/server/app/services/address-book/stub/index.js"
+      ],
+      "story": "The set gateways are the same boot sequence with names swapped; router, playwright, webpack, Lighthouse targets, the backend dependency name, the stub reference prefix (GBN-AG vs GBN-HRP) and the address-book stub book each hard-code one set. Animals' eslint config hard-codes 'GBN-AG' into the no-set-vocabulary rule and suppresses three hits; animals' gateway also configures a commodity-reference seam plants lacks. Nothing here is wrong for one repo, but each blocks one platform hosting both sets.",
+      "direction": "journey-specific (neither side ahead)",
+      "recommendedAction": "Make each a set or service setting: a gateway factory taking the set module, router and webpack entries from the mounted sets, reference prefix and backend dependency from set config, address-book stub records per set, the lint rule reading codes from each set. Do this in animals and plants together, canary on plants.",
+      "effort": "M",
+      "risk": "Low per file; this is the work the prototype needs to host animals.",
+      "mustFollow": [
+        "Multi-set co-residency tests (EUDPA-619 hand-port diverged)"
+      ]
+    },
+    {
+      "name": "Live-animals services and mappers in the shared services folder",
+      "paths": [
+        "src/server/app/services/certification-purposes",
+        "src/server/app/services/document-types",
+        "src/server/app/services/import-reason-purpose",
+        "src/server/app/services/transport-reference",
+        "src/server/app/services/transporters",
+        "src/server/app/services/mapper-a-enum-contract.test.js",
+        "src/server/app/services/_capture/fixtures/commodities.json",
+        "src/server/app/services/persistence/records/notification-mapper/commodity-field-for-list-row.js",
+        "src/server/app/services/persistence/records/notification-mapper/commodity-field-for-list-row.test.js",
+        "src/server/app/services/persistence/records/notification-mapper/commodity-reference.js",
+        "src/server/app/services/persistence/records/notification-mapper/index.js",
+        "src/server/app/services/persistence/records/notification-mapper/mapper-a",
+        "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js",
+        "src/server/app/services/persistence/records/notification-mapper/shared",
+        "src/server/app/services/persistence/records/mapper-a-contract.test.js",
+        "src/server/common/helpers/transport-routing.js",
+        "src/server/common/helpers/transport-routing.test.js",
+        "src/server/app/bridge/feature-assembly.golden.test.js",
+        "src/server/app/bridge/fulfilments.characterisation.test.js",
+        "src/server/app/engine/request-view.test.js",
+        "src/server/app/contract.test.js",
+        "src/server/app/services/cdp-uploader",
+        "src/server/app/services/document-uploads",
+        "src/server/server.js"
+      ],
+      "story": "From the EUDPA-288 spike onwards animals put live-animal vocabulary and its backend projection under the shared services/ and records/ folders: certification purposes, document types, import reasons, transport means, transporters, Mapper A and its contract tests, the commodity reference, the characterisation corpus tests, a transport-routing helper in common/, and the document upload pair (cdp-uploader and document-uploads, EUDPA-296) wired into server.js. Plants deliberately deleted or never took these (a810e68; its set README and journey-spec record the exclusions; document upload is out of scope under EUDPA-407) and its notification mapper projects only the reference number.",
+      "direction": "journey-specific (animals leaked journey content into shared code)",
+      "recommendedAction": "Move each into sets/live-animals (services, mapper, corpus tests, transport routing; delete transport-routing if still unused). Give the platform a set-owned mapper and service hook so plants keeps its own. Treat document upload as an optional platform capability a set turns on, not a server.js import. No change to plants.",
+      "effort": "L",
+      "risk": "Medium. Large moves in animals touch imports and docs/services.md; behaviour should not change.",
+      "mustFollow": [
+        "Set names hard-coded in shared files"
+      ]
+    },
+    {
+      "name": "Live-animals UI pieces in shared client and common folders",
+      "paths": [
+        "src/client/javascripts/components/region-code-prefix.js",
+        "src/client/javascripts/components/region-code-prefix.test.js",
+        "src/client/javascripts/components/transporter-filter.js",
+        "src/client/javascripts/components/transporter-filter.test.js",
+        "src/server/common/components/remove-action-button.js",
+        "src/server/common/constants/table-cells.js",
+        "src/server/common/constants/table-cells.test.js",
+        "src/server/common/visually-hidden-text.js",
+        "src/client/stylesheets/components/_table.scss",
+        "src/client/stylesheets/core/_main.scss"
+      ],
+      "story": "Design Release 2.1 (EUDPA-720/693/781) added a region-code prefix for the origin page, a transporter table filter, a link-styled remove button, table-cell helpers and their CSS to shared folders; only live-animals pages use them. Plants' EUDPA-720 port left them out on purpose under its 'stay in the govuk-frontend toolbox' rule and removed .app-link-button.",
+      "direction": "journey-specific",
+      "recommendedAction": "Move the transporter filter and region-code prefix into the live-animals set. For the link button and table cells, decide with design whether they become platform components (then plants may use them) or set-only. Plants: no change.",
+      "effort": "M",
+      "risk": "Low.",
+      "mustFollow": []
+    },
+    {
+      "name": "Lighthouse audit seeding",
+      "paths": [
+        "scripts/lighthouse/seed-address-book.js",
+        "scripts/lighthouse/seed-address-book.test.js",
+        "scripts/lighthouse/seed-notification.js",
+        "scripts/lighthouse/seed-notification.test.js",
+        "scripts/lighthouse/audit-targets.test.js",
+        "fit/seed-fields.js"
+      ],
+      "story": "EUDPA-711 and EUDPA-749 were hand-ported, then the seeds diverged: animals seeds one address per selectable role with tests (EUDPA-805/776) and hand-codes its notification seed; plants drives seeding from its happy-path fixture with a run-time relative date (seed-fields.js) and pins its SKIPPED reasons in tests.",
+      "direction": "both-diverged",
+      "recommendedAction": "Keep one engine with a per-set seed plan: port animals' role-coverage seed and tests to plants, port plants' fixture-driven seeding and seed-fields date helper to animals, union the audit-target tests.",
+      "effort": "M",
+      "risk": "Low. CI tooling only.",
+      "mustFollow": [
+        "Set names hard-coded in shared files"
+      ]
+    },
+    {
+      "name": "FIT journey helpers",
+      "paths": [
+        "fit/high-risk-plants-journey.js",
+        "fit/live-animals-journey.js",
+        "fit/journey-smoke.fit.spec.js",
+        "fit/set-base.js"
+      ],
+      "story": "Each set has its own browser-test helper file at the repo root, mixing journey steps with 27 set-agnostic helpers shared by name. Plants gathered URL matchers in fit/set-base.js; animals' axe filter has an axe 4.14 fix (b0e87be1) plants never took.",
+      "direction": "both-diverged",
+      "recommendedAction": "Pull the shared helpers into one platform FIT module (taking plants' set-base matchers and animals' axe filter), and move each journey's steps into its set folder.",
+      "effort": "M",
+      "risk": "Low.",
+      "mustFollow": [
+        "Set names hard-coded in shared files"
+      ]
+    },
+    {
+      "name": "Comment house rules applied unevenly",
+      "paths": [
+        "src/server/app/services/persistence/records/fulfilment-codec/index.js",
+        "src/server/app/shared/set-context.js",
+        "src/server/app/shared/copy.js",
+        "src/server/app/bridge/flow-only-keys.js",
+        "src/server/app/bridge/fulfilment-registry.js",
+        "src/server/app/flow/section-status.js",
+        "src/server/common/services/mode.js",
+        "src/server/app/bridge/fulfilments/index.js",
+        "src/server/app/bridge/fulfilments/project-answers/index.js",
+        "src/server/app/bridge/status/structure/index.js",
+        "src/server/app/bridge/status/index.js",
+        "src/server/app/bridge/scope.js",
+        "src/server/app/services/persistence/records/stub/store/state.js"
+      ],
+      "story": "Both repos ran a code-quality pass on 18-19 October (animals 853713e3; plants 482b27f, b4927d2, which moved rationale into docs) and each removed different comments. Code is identical in every file here; only comments differ. Sometimes plants is cleaner (set-context, codec header, copy.js stale line, neutral examples), sometimes animals (status/index callers paragraph, scope.js history, flow-only-keys).",
+      "direction": "mixed",
+      "recommendedAction": "Apply .claude/rules/code-quality.md to each file once and copy the result to both repos, moving any rationale into docs first.",
+      "effort": "S",
+      "risk": "None.",
+      "mustFollow": []
+    },
+    {
+      "name": "Platform docs",
+      "paths": [
+        "src/server/app/docs/README.md",
+        "src/server/app/docs/add-a-set.md",
+        "src/server/app/docs/architecture.md",
+        "src/server/app/docs/decisions.md",
+        "src/server/app/docs/engine.md",
+        "src/server/app/docs/limits.md",
+        "src/server/app/docs/persistence.md",
+        "src/server/app/docs/scope-and-wipe.md",
+        "src/server/app/docs/services.md",
+        "src/server/app/docs/test-ownership.md",
+        "src/server/app/docs/testing.md"
+      ],
+      "story": "Each doc follows its own repo's code, so every theme above shows up here: animals documents the token, carry, uploads and its many services; plants documents the codec, the readiness seam, the depcruise seam, test ownership in ins-tests and its exclusions. Both carry stale lines (cookie counts wrong on both sides, plants' 'empty set' paragraph, plants' 'passes vacuously').",
+      "direction": "both-diverged",
+      "recommendedAction": "Rewrite each doc once, after the code themes land, as one platform doc with set-specific content moved into each set's docs.",
+      "effort": "M",
+      "risk": "None.",
+      "mustFollow": [
+        "Gate helpers and completeness engine (parity-dr1 and EUDPA-617, never ported)",
+        "Submit only what the trader reviewed: concurrency token (EUDPA-676)",
+        "Copy as new carries trade answers (EUDPA-845 inc-123)",
+        "Live-animals services and mappers in the shared services folder",
+        "Journey-neutral platform test fixtures (plants design, animals binds tests to live-animals)"
+      ]
+    }
+  ],
+  "hypothesisVerdict": "The guess is partly right. All 374 differing paths are grouped above (I checked: 374 paths, none in two themes, each exists in at least one clone). By record, 128 have animals ahead, 66 plants ahead, 103 diverged both ways, 47 are journey-specific and 29 are equivalent. So 'animals moved on and plants must catch up' explains about a third of the drift.\n\nWhere it holds: most platform behaviour changed in animals only, inside journey tickets whose hand-ports missed it. Examples are the gate helpers and completeness floor, which plants last synced on 2026-09-10; the reviewed concurrency token (EUDPA-676; checked: plants submit sends no token, and its stub never checks one); answersDifferFromSubmitted and the writes-blocked error (EUDPA-696); copy carrying trade answers (EUDPA-845; checked: plants never declares givenAgainOnCopy); pageValidation (EUDPA-130); the lib/object.js move (checked: plants has no lib/object.js); and the pre-push quality gate with the Vortex hook removed. Several of these, the concurrency token and the copy carry above all, need a plants-backend change or a plants product decision, so they are not copy-across jobs.\n\nWhere it does not hold:\n- Plants is ahead on test design. Its journey-neutral fixture set (checked: animals test/fixtures has only index.js and second-set.js) is what a shared platform needs, and animals ties its platform tests to live-animals data.\n- Plants is ahead on several shared pieces: request-dependency.js, the dependency-answers and defra-id-network test helpers, templateMacros (checked), the submittedAt fix and the inverse-text colour token.\n- Many animals changes are not 'right' platform code. About 70 records are live-animals content that animals put in shared folders: services, Mapper A, document upload, transport routing, transporter UI, and a 'GBN-AG' code hard-coded into the shared lint config. Plants left these out on purpose. They should move into the live-animals set, not across to plants.\n- The EUDPA-674 / EUDPA-819 metrics port and the EUDPA-713 organisation context were done two different ways. The task-row hub (any order against locked rows) is a design difference for a person to decide.\n- One cause runs through all of it: platform changes travelled inside journey tickets, and the hand-ports took only part of each.\n\nSo the proposal is to reconcile both ways in the dependency order given. Start with the small mechanical animals-ahead ports. Then adopt plants' fixtures and dependency layer in animals, move animals' journey code into its set, and make the set-name settings configurable so one platform can host both sets."
+}

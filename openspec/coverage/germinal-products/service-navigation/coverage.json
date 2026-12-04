@@ -6,23 +6,60 @@
     {
       "id": "REQ-GERMINAL-NAV-001",
       "name": "Every germinal products page shows the service navigation, the phase banner and the footer",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-NAV-001-A",
           "name": "The navigation shows its four items in order with the dashboard current",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "the germinal list, origin and overview pages show the service navigation Dashboard, Address book, Manage account and Log out, with Dashboard current", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "marks Dashboard as the current item and sends the service name and Dashboard to the germinal products list", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/service-navigation.fit.spec.js",
+              "test": "offers Dashboard, Address book, Manage account and Log out in that order, with Dashboard current on the list and inside a notification",
+              "strength": "full",
+              "notes": "asserts the navigation's items are exactly Dashboard, Address book, Manage account, Log out and Dashboard has aria-current, on the list and on the origin page of a notification; probed: showing Manage account in Address book's place in shared/layout.njk, setting the dashboard item's active to false, and dropping the notification paths from inDashboardSection in shared/paths.js each turn it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "marks Dashboard as the current item and sends the service name and Dashboard to the germinal products list",
+              "strength": "partial",
+              "notes": "asserts on the list only: Dashboard has aria-current; not the items or their order, nor inside a notification; probed: setting the dashboard item's active to false in shared/layout.njk turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "the germinal list, origin and overview pages show the service navigation Dashboard, Address book, Manage account and Log out, with Dashboard current",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the navigation links read Dashboard, Address book, Manage account, Log out and the active item is Dashboard, on the list, the origin page and the overview"
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-NAV-001-B",
           "name": "The phase banner and footer show",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "every germinal page shows the Alpha banner with its feedback link and the footer", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/service-navigation.fit.spec.js",
+              "test": "shows the Alpha banner with its feedback link and the footer on the list and inside a notification",
+              "strength": "full",
+              "notes": "asserts the phase banner holding the feedback link is tagged Alpha with its introduction, and the footer shows its Accessibility statement link, on the list and on the origin page of a notification; probed: tagging the banner Beta, unlinking the feedback text and swapping the footer's Accessibility statement item in shared/layout.njk each turn it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "every germinal page shows the Alpha banner with its feedback link and the footer",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the Alpha phase banner has a feedback link and the footer is visible, on the list, the origin page and the overview"
+            }
           ]
         }
       ]
@@ -30,14 +67,45 @@
     {
       "id": "REQ-GERMINAL-NAV-002",
       "name": "The service name and the dashboard item open the germinal products list",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-NAV-002-A",
           "name": "Following the service name or Dashboard shows the germinal products list",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "the service name and Dashboard link to the germinal list, which shows its own heading and introduction", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/service-navigation.fit.spec.js",
+              "test": "following the service name from inside a notification shows the germinal products list",
+              "strength": "full",
+              "notes": "asserts the service name links to /germinal-products from the origin page, and following it lands on /germinal-products showing the list's heading and introduction; probed: pointing serviceUrl at / in shared/layout.njk turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/service-navigation.fit.spec.js",
+              "test": "following Dashboard from inside a notification shows the germinal products list",
+              "strength": "full",
+              "notes": "asserts Dashboard links to /germinal-products from the origin page, and following it lands on /germinal-products showing the list's heading and introduction; probed: pointing the dashboard item's href at / in shared/layout.njk turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "marks Dashboard as the current item and sends the service name and Dashboard to the germinal products list",
+              "strength": "partial",
+              "notes": "asserts on the list only: the service name and Dashboard link to /germinal-products; follows neither; probed: pointing serviceUrl, then the dashboard item's href, at / in shared/layout.njk each turn it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "the service name and Dashboard link to the germinal list, which shows its own heading and introduction",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the service name and the current navigation link point at the germinal set's base on the origin page, then follows the service name and sees the list's heading and introduction"
+            }
           ]
         }
       ]
@@ -45,22 +113,52 @@
     {
       "id": "REQ-GERMINAL-NAV-003",
       "name": "An address that does not exist shows Page not found in the chrome of where it falls",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-NAV-003-A",
           "name": "A missing address under the set shows Page not found linking to the set",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "an address under the germinal set that does not exist shows Page not found with the service name linking to the set", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/service-navigation.fit.spec.js",
+              "test": "an address under the set that does not exist shows Page not found with the service name linking to the set",
+              "strength": "full",
+              "notes": "asserts /germinal-products/no-such-page shows Page not found and the service name links to /germinal-products; probed: dropping the not found message in common/helpers/errors.js, and resolving no set for the path there, each turn it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "an address under the germinal set that does not exist shows Page not found with the service name linking to the set",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the 404 heading and Page not found at /germinal-products/no-such-page, and the service name links to the germinal set's base"
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-NAV-003-B",
           "name": "An address under no set shows Page not found linking to the service root",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "an address under no set shows Page not found with the service name linking to the service root", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/service-navigation.fit.spec.js",
+              "test": "an address under no set shows Page not found with the service name linking to the service root",
+              "strength": "full",
+              "notes": "asserts /no-such-set shows Page not found and the service name links to /; probed: dropping the not found message in common/helpers/errors.js, and pointing setlessBase's homeUrl elsewhere in shared/kit.js, each turn it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "an address under no set shows Page not found with the service name linking to the service root",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the 404 heading and Page not found at /no-such-set, and the service name links to /"
+            }
           ]
         }
       ]

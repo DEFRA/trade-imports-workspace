@@ -1552,6 +1552,9 @@ opened with `tim build branch --open`: see [`TICKET.md`](TICKET.md). Everything 
 
 ### What it never does
 
+- When a row lands it commits the backlog alone, `record <id> as landed`, on the workspace's branch when git tracks
+  the backlog. The next row's main sync refuses a workspace with an uncommitted change, so a record left uncommitted
+  would stop the run.
 - It raises no ticket and moves no status. No row gets a ticket, so `jiraProject`, `epic`, `jiraInDevStatus`,
   `jiraDoneStatus`, `jiraBoard`, `requireApproval` and `approvalWaitMinutes` are passed as `null`. The loop
   refuses a value in any of them, because a value would suggest it governs the run.

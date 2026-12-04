@@ -5151,9 +5151,16 @@ const markDoneOnBranch = (id, commit) =>
 run has no ticket, and nothing is merged.
 ${guardrails()}
 ${SET_ROW_RULE}
-Run exactly one command: \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
-It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there.
-Report ok:true only when tim exited 0 and its JSON reports ok:true.
+1. \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
+   It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there.
+2. \`git -C ${TILDE} ls-files --error-unmatch ${BACKLOG_TILDE}\`. A non-zero exit means git does not track the
+   backlog: stop here, with nothing to commit.
+3. \`git -C ${TILDE} commit -m "chore(${SCOPE}): record ${id} as landed" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- ${BACKLOG_TILDE}\`
+   The pathspec commits the backlog alone, whatever else is staged or changed. The next row's main sync refuses a
+   workspace with an uncommitted change, so a record left uncommitted here stops the run. Never push: the land stage
+   pushes.
+Report ok:true only when step 1's tim exited 0 and its JSON reports ok:true, and step 3 committed whenever step 2
+found the backlog tracked.
 Return the structured output only.`,
     light({ label: `${id} done`, phase: 'Done', schema: incrementSchema })
   )

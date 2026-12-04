@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
+import { addRepo } from '../../backlog/add-repo.js'
 import { addRow } from '../../backlog/add-row.js'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
 import { mergeRows, repointExternalWaits } from '../../backlog/merge-rows.js'
+import { moveCriteria } from '../../backlog/move-criteria.js'
 import { unmergeRow } from '../../backlog/unmerge-row.js'
 import {
   programmeWorkareasOf,
@@ -144,6 +146,101 @@ export const parseUnmergeOpts = (opts) =>
   parseOptions(unmergeOptsSchema, {
     title: opts.title,
     note: opts.note,
+    write: opts.write
+  })
+
+const GIVE_CRITERIA =
+  'Give --criteria: the criterion numbers to move, counting from 1, such as 2,5.'
+
+const moveCriteriaOptsSchema = z.object({
+  to: rowIdSchema('--to').optional(),
+  toNew: z.string().trim().min(1).optional(),
+  criteria: z.string({ message: GIVE_CRITERIA }).trim().min(1, GIVE_CRITERIA),
+  note: z
+    .string({ message: 'Give --note: why the criteria move.' })
+    .trim()
+    .min(1, 'Give --note: why the criteria move.'),
+  unbuilt: z.boolean().optional().default(false),
+  write: z.boolean().optional().default(false)
+})
+
+const parseCriterionNumbers = (raw) => {
+  const numbers = raw.split(',').map((number) => number.trim())
+  if (numbers.some((number) => !POSITION.test(number))) {
+    throw new TimError(
+      'USAGE',
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,5.'
+    )
+  }
+  return [...new Set(numbers.map(Number))]
+}
+
+/**
+ * Validate `tim backlog move-criteria`'s options before the backlog is read.
+ *
+ * @param {object} opts
+ * @returns {{to?: string, toNew?: string, criteria: number[], note: string, unbuilt: boolean, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseMoveCriteriaOpts = (opts) => {
+  const parsed = parseOptions(moveCriteriaOptsSchema, {
+    to: opts.to,
+    toNew: opts.toNew,
+    criteria: opts.criteria,
+    note: opts.note,
+    unbuilt: opts.unbuilt,
+    write: opts.write
+  })
+  if ((parsed.to === undefined) === (parsed.toNew === undefined)) {
+    throw new TimError(
+      'USAGE',
+      'Give --to, the row that takes the criteria, or --to-new, a JSON file holding a new row to take them. Give one, not both.'
+    )
+  }
+  return { ...parsed, criteria: parseCriterionNumbers(parsed.criteria) }
+}
+
+const REPO_KEY = /^[a-z][a-z0-9]*$/
+const REPO_PATH = /^repos\/[A-Za-z0-9._-]+$/
+const GITHUB_REPO = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/
+
+const repoOptsSchema = z.object({
+  key: z
+    .string()
+    .regex(
+      REPO_KEY,
+      'The repo key must be lower-case letters and digits, such as referencedata.'
+    ),
+  path: z
+    .string({ message: 'Give --path: the repo under repos/.' })
+    .trim()
+    .regex(
+      REPO_PATH,
+      '--path must be a repo under repos/, such as repos/trade-imports-reference-data.'
+    ),
+  github: z
+    .string({ message: 'Give --github: the repo on GitHub.' })
+    .trim()
+    .regex(
+      GITHUB_REPO,
+      '--github must be owner/repo, such as DEFRA/trade-imports-reference-data.'
+    ),
+  write: z.boolean().optional().default(false)
+})
+
+/**
+ * Validate `tim backlog repo`'s key and options before the backlog is read.
+ *
+ * @param {string} key
+ * @param {object} opts
+ * @returns {{key: string, path: string, github: string, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseRepoOpts = (key, opts) =>
+  parseOptions(repoOptsSchema, {
+    key,
+    path: opts.path,
+    github: opts.github,
     write: opts.write
   })
 
@@ -383,6 +480,61 @@ const runUnmerge = ({ workspaceRoot, args }, opts) => {
   }
 }
 
+const renderMoveCriteria = (result) =>
+  [
+    `${result.moved.length} criteria move from ${result.id} to ${result.to}. ${result.id} keeps ${result.fromCriteria}; ${result.to} now holds ${result.toCriteria}.`,
+    writeLine(result)
+  ].join('\n')
+
+const runMoveCriteria = ({ workspaceRoot, args }, opts) => {
+  const workarea = normaliseWorkarea(args[0])
+  const path = backlogPathFor(workspaceRoot, workarea)
+  const id = args[1]
+  const options = parseMoveCriteriaOpts(opts)
+  const result = moveCriteria({
+    backlog: readJsonFile(path),
+    from: id,
+    to: options.to,
+    newRow:
+      options.toNew === undefined ? undefined : readJsonFile(options.toNew),
+    positions: options.criteria,
+    note: options.note,
+    unbuilt: options.unbuilt,
+    schema: loadBacklogSchema(workspaceRoot),
+    readWorkareaBacklog: workareaBacklogReader(workspaceRoot)
+  })
+  return {
+    path,
+    id,
+    to: result.to,
+    moved: result.moved,
+    fromCriteria: result.fromCriteria,
+    toCriteria: result.toCriteria,
+    written: writeIf(options.write, path, result.backlog)
+  }
+}
+
+const renderRepo = (result) =>
+  result.added
+    ? [
+        `${result.key} is declared as ${result.repo.path} (${result.repo.github}).`,
+        writeLine(result)
+      ].join('\n')
+    : `${result.key} is already declared as ${result.repo.path}. Nothing written.`
+
+const runRepo = ({ workspaceRoot, args }, opts) => {
+  const path = backlogPathFor(workspaceRoot, args[0])
+  const { key, write, ...repo } = parseRepoOpts(args[1], opts)
+  const declared = addRepo({ backlog: readJsonFile(path), key, repo })
+  return {
+    path,
+    key,
+    repo,
+    added: declared.added,
+    written: writeIf(write && declared.added, path, declared.backlog)
+  }
+}
+
 const DRY_RUN = 'A dry run unless given --write'
 
 export const register = (backlog, { timVersion }) => {
@@ -512,6 +664,62 @@ export const register = (backlog, { timVersion }) => {
         renderText: renderUnmerge,
         timVersion
       })
+    )
+
+  backlog
+    .command('move-criteria <workarea> <id>')
+    .description(
+      `Move criteria, by their number in one row, to the end of another row's criteria, and add a note to both rows saying why. The other row is one already in the backlog, or with --to-new a new row added straight after the first. Both rows must be still to build, except that with --unbuilt the criteria may leave a landed row whose build left them unbuilt. The row they leave keeps at least one. Refused when the backlog would go out of shape. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "They wait on reference data" --json\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "They wait on reference data" --write --json\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to-new inc-012.json --criteria 2,5 --note "They wait on another theme" --write --json'
+    )
+    .option(
+      '--to <id>',
+      'The row already in the backlog that takes the criteria'
+    )
+    .option(
+      '--to-new <file>',
+      'A JSON file holding a new row to take the criteria, added straight after the row they leave'
+    )
+    .option(
+      '--criteria <numbers>',
+      'The criteria to move, by number, counting from 1, separated by commas'
+    )
+    .option('--note <text>', "Why they move, added to both rows' notes")
+    .option(
+      '--unbuilt',
+      'The criteria were left unbuilt when the row they leave landed, so that row may be done; say why in --note'
+    )
+    .option('--write', 'Write the backlog')
+    .action(
+      makeBacklogAction({
+        run: runMoveCriteria,
+        renderText: renderMoveCriteria,
+        timVersion
+      })
+    )
+
+  backlog
+    .command('repo <workarea> <key>')
+    .description(
+      `Declare one repo in the backlog's envelope under a key, so a row can build it with tim backlog set --repos. A key already declared the same way is left alone; one declared as another repo is refused. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog repo shared/my-programme referencedata --path repos/trade-imports-reference-data --github DEFRA/trade-imports-reference-data --json\n' +
+        '  tim backlog repo shared/my-programme referencedata --path repos/trade-imports-reference-data --github DEFRA/trade-imports-reference-data --write --json'
+    )
+    .option('--path <path>', 'The repo under repos/')
+    .option('--github <repo>', 'The repo on GitHub, as owner/repo')
+    .option('--write', 'Write the envelope to backlog.json')
+    .action(
+      makeBacklogAction({ run: runRepo, renderText: renderRepo, timVersion })
     )
 
   backlog

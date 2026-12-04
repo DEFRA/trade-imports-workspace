@@ -8,7 +8,7 @@ Before any notification exists, the Import Notification Service asks what is bei
 
 ### Requirement: The notification type question asks what is being imported before any notification exists
 **ID**: REQ-INS-NTYPE-001
-The page MUST ask "What are you importing?" with four options and a single "Continue" button, none selected when it is opened to start a new notification, and MUST NOT create a notification, show a Draft tag or show a notification reference. The page MUST NOT offer a germinal products choice.
+The page MUST ask "What are you importing?" with five options and a single "Continue" button, none selected when it is opened to start a new notification, and MUST NOT create a notification, show a Draft tag or show a notification reference.
 
 #### Scenario: The question shows its title, options and single Continue button
 **ID**: SCN-INS-NTYPE-001-A
@@ -16,7 +16,7 @@ The page MUST ask "What are you importing?" with four options and a single "Cont
 - **WHEN** the question is shown
 - **THEN** the browser title is "What are you importing? - Import notification service - GOV.UK"
 - **AND** the heading is "What are you importing?" with the caption "About the consignment"
-- **AND** the options are, in order, Live animals; Plants for planting; Potatoes (seed and ware); Wood products
+- **AND** the options are, in order, Live animals; Germinal products (semen, ova, embryos); Plants for planting; Potatoes (seed and ware); Wood products
 - **AND** no hint is shown and no option is selected
 - **AND** the page ends with a single "Continue" button, with no "Save and return to overview" and no cancel link
 
@@ -48,7 +48,7 @@ The page MUST ask "What are you importing?" with four options and a single "Cont
 
 ### Requirement: Choosing what is being imported hands the user to the journey that notifies it
 **ID**: REQ-INS-NTYPE-002
-The system MUST, when the user chooses a type and continues, hand them to the journey that notifies it, opening the receiving service at the address configured for that environment: Live animals to a new live-animals draft and a plants type to a new high-risk plants draft. It MUST NOT create a live-animals notification for any other choice.
+The system MUST, when the user chooses a type and continues, hand them to the journey that notifies it, opening the receiving service at the address configured for that environment: Live animals to a new live-animals draft, Germinal products to a new germinal products draft and a plants type to a new high-risk plants draft. It MUST NOT create a live-animals notification for any other choice.
 
 #### Scenario: Live animals opens a new live-animals draft
 **ID**: SCN-INS-NTYPE-002-A
@@ -57,6 +57,13 @@ The system MUST, when the user chooses a type and continues, hand them to the jo
 - **THEN** a new live-animals draft is created and its "Origin of the import" page is shown
 - **AND** the page shows the Draft tag and a new GBN-AG reference
 
+#### Scenario: Germinal products opens a new germinal products draft
+**ID**: SCN-INS-NTYPE-002-D
+- **GIVEN** the question is shown
+- **WHEN** the user chooses Germinal products (semen, ova, embryos) and continues
+- **THEN** a new germinal products draft is created and its "Origin of the import" page is shown
+- **AND** the page shows the Draft tag and a new reference
+
 #### Scenario: A plants type opens a new high-risk plants draft
 **ID**: SCN-INS-NTYPE-002-C
 - **GIVEN** the question is shown
@@ -64,9 +71,9 @@ The system MUST, when the user chooses a type and continues, hand them to the jo
 - **THEN** a new high-risk plants draft is created and the high-risk plants journey's first page is shown
 - **AND** no live-animals notification is created
 
-### Requirement: The question picks a live-animals notification back up
+### Requirement: The question picks a live-animals or germinal products notification back up
 **ID**: REQ-INS-NTYPE-005
-The system MUST, when the question is reached from a live-animals notification's origin page, show Live animals selected, and on Continue with it kept MUST return the user to that notification's "Origin of the import" page with the same reference, creating no draft. Choosing another type MUST start that type's journey and leave the notification's reference, Draft status and answers unchanged.
+The system MUST, when the question is reached from a live-animals or germinal products notification's origin page, show that notification's type selected, and on Continue with it kept MUST return the user to that notification's "Origin of the import" page in its own journey with the same reference, creating no draft. Choosing another type MUST start that type's journey and leave the notification's reference, Draft status and answers unchanged.
 
 #### Scenario: The question shows Live animals selected for a notification
 **ID**: SCN-INS-NTYPE-005-A
@@ -87,6 +94,44 @@ The system MUST, when the question is reached from a live-animals notification's
 - **WHEN** the user chooses Plants for planting and continues
 - **THEN** the high-risk plants journey's first page is shown
 - **AND** the live-animals notification still has its reference, its Draft status and every answer it had
+
+#### Scenario: The question shows Germinal products selected for a germinal products notification
+**ID**: SCN-INS-NTYPE-005-D
+- **GIVEN** the user follows Back from a germinal products notification's "Origin of the import" page
+- **WHEN** the question is shown
+- **THEN** Germinal products (semen, ova, embryos) is selected and no other option is
+
+#### Scenario: Keeping Germinal products returns to the same notification
+**ID**: SCN-INS-NTYPE-005-E
+- **GIVEN** the question is shown for a germinal products notification that holds answers
+- **WHEN** the user continues with Germinal products still selected
+- **THEN** that notification's germinal products "Origin of the import" page is shown with the same reference, the Draft tag and the answers already given
+- **AND** the germinal products notifications list holds no additional notification
+
+#### Scenario: Choosing Plants for planting leaves a germinal products notification unchanged
+**ID**: SCN-INS-NTYPE-005-F
+- **GIVEN** the question is shown for a germinal products notification that holds answers
+- **WHEN** the user chooses Plants for planting and continues
+- **THEN** the high-risk plants journey's first page is shown for a new notification with a new reference
+- **AND** the germinal products notification is still listed with its reference, its Draft status and every answer it had
+
+#### Scenario: Choosing Germinal products leaves a live-animals notification unchanged
+**ID**: SCN-INS-NTYPE-005-G
+- **GIVEN** the question is shown for a live-animals notification that holds answers
+- **WHEN** the user chooses Germinal products (semen, ova, embryos) and continues
+- **THEN** a new germinal products draft's "Origin of the import" page is shown with a new reference
+- **AND** the live-animals notification still has its reference, its Draft status and every answer it had
+
+### Requirement: Every string the question shows is shown in Welsh
+**ID**: REQ-INS-NTYPE-006
+The system MUST show every string the notification type question shows in English also in Welsh, the Germinal products option included, with no English string lacking its Welsh and no Welsh string without an English one.
+
+#### Scenario: The Welsh copy matches the English copy string for string
+**ID**: SCN-INS-NTYPE-006-A
+- **GIVEN** the notification type question in English and in Welsh
+- **WHEN** the strings of both are compared
+- **THEN** every English string has a Welsh string and every Welsh string has an English string
+- **AND** each notification type option has a label in both
 
 ### Requirement: Continuing with nothing chosen is refused
 **ID**: REQ-INS-NTYPE-003

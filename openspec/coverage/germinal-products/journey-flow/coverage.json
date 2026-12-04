@@ -1,0 +1,569 @@
+{
+  "capability": "germinal-products/journey-flow",
+  "areaCode": "GERMINAL-FLOW",
+  "specFile": "openspec/specs/germinal-products/journey-flow/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-FLOW-001",
+      "name": "The journey offers origin first, reaches each page at its own address under the germinal products set, and has no additional details, county parish holding number or permanent address page",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-FLOW-001-A",
+          "name": "Origin is offered first",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "opens first, under the new notification in the germinal products set, when a notification is started from the list",
+              "strength": "full",
+              "notes": "asserts the address is /germinal-products/notifications/<reference>/origin and the heading is Origin of the import after Start a new notification; probed: an entry page of commodities turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "starting from the set list creates a draft with a GBN-AG reference and lands on Origin of the import",
+              "strength": "partial",
+              "notes": "asserts the Origin of the import heading, the Draft tag and a GBN-AG reference after starting from the list; does not assert the address"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the Origin of the import heading first after starting from the set start; does not assert the address"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-001-B",
+          "name": "The additional details, county parish holding number and permanent address pages are not offered",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "the additional details, county parish holding number and permanent address pages are not found under a germinal notification",
+              "strength": "partial",
+              "notes": "asserts Page not found at additional-details, cph-number and permanent-address under a germinal notification's address; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts each page heading on the walk, with the consignment addresses page straight after Upload documents; never opens the three addresses"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-001-C",
+          "name": "Each page is reached at its own address under the notification",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
+              "test": "opens at its own address under this notification in the germinal products set",
+              "strength": "full",
+              "notes": "asserts /germinal-products/notifications/<reference>/accompanying-documents stays at that address and shows the Upload documents heading; probed: moving the page's slug turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "opens first, under the new notification in the germinal products set, when a notification is started from the list",
+              "strength": "partial",
+              "notes": "asserts the origin page shows at /germinal-products/notifications/<reference>/origin, reached by starting a notification rather than by opening the address"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-FLOW-002",
+      "name": "The commodity, import reason, Commodity details and Identification details pages follow the origin page and the arrival details page follows them",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-FLOW-002-A",
+          "name": "Saving the origin page opens What are you importing?",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js",
+              "test": "Should go on to the commodity page carrying origin on the trail",
+              "strength": "full",
+              "notes": "asserts a valid origin POST redirects to /germinal-products/notifications/<reference>/commodities carrying origin on the trail; probed: putting import reason before commodities in the flow turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "goes Back to the origin page",
+              "strength": "partial",
+              "notes": "its own assertion is the Back link to origin; saving origin and seeing What are you importing? is checked only in its set-up, which a probe redirecting origin to itself turns red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the What are you importing? heading after the origin page is saved; does not assert the address"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-B",
+          "name": "The party pickers are reached under the germinal notification",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js",
+              "test": "opens the consignor picker under this notification in the germinal products set from Add a consignor",
+              "strength": "full",
+              "notes": "asserts Add a consignor shows the consignor picker heading at /germinal-products/notifications/<reference>/consignors/select; probed: add links without the set base turn it red"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/controller.test.js",
+              "test": "Should carry the germinal set base on every add link",
+              "strength": "partial",
+              "notes": "asserts every add link starts /germinal-products/notifications/, not that the picker is shown; probed: add links without the set base turn it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/addresses/fit/consignment-addresses.fit.spec.js",
+              "test": "opens the party picker from each add link and returns the chosen address with a Change link",
+              "strength": "partial",
+              "notes": "asserts Add a consignor shows the consignor picker heading and the chosen address returns with a Change link; does not assert the picker's address; probed: add links without the set base turn it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "adds all five parties through their pickers and asserts the consignee on the review; does not assert a picker's address"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-C",
+          "name": "Saving a commodity opens the main import reason page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should go on to the main import reason page carrying the commodity page on the trail",
+              "strength": "full",
+              "notes": "asserts saving a chosen species redirects to /germinal-products/notifications/<reference>/import-reason carrying commodities on the trail; probed: taking import reason out of the flow turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "opens Main import reason after the germinal cattle line is chosen and saved",
+              "strength": "partial",
+              "notes": "asserts the Main import reason heading after the germinal cattle line is saved; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the Main import reason heading after the commodity is saved"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-D",
+          "name": "Saving the main import reason opens the Commodity details page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should commit Internal market with its purpose alone and go on to the Commodity details page",
+              "strength": "full",
+              "notes": "asserts the saved answers and the redirect to /germinal-products/notifications/<reference>/consignment-details carrying import-reason on the trail; probed: putting Identification details before Commodity details in the flow turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/import-reason.fit.spec.js",
+              "test": "saves Internal market with a purpose, opens Commodity details, shows the answers again and marks the task Complete",
+              "strength": "full",
+              "notes": "asserts the Commodity details heading after Save and continue, then both answers checked on return; probed: redirecting the import reason save to itself turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/import-reason.spec.ts",
+              "test": "saves Internal market with Breeding, opens Commodity details and marks the task Complete",
+              "strength": "partial",
+              "notes": "asserts the Commodity details heading, the task Complete on the overview and both answers checked on return; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the Commodity details heading after the import reason is saved"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-E",
+          "name": "Saving the Commodity details page opens the Identification details page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save with no temperature and blank packages and weight, then open the Identification details page",
+              "strength": "full",
+              "notes": "asserts the redirect to /germinal-products/notifications/<reference>/commodities/identification carrying consignment-details on the trail, and each species quantity saved; probed: putting Identification details before Commodity details in the flow turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves the answers, opens the Identification details page and shows the answers again",
+              "strength": "full",
+              "notes": "asserts the Identification details heading after Save and continue, then the four answers shown again; probed: redirecting the Commodity details save to itself turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the Identification details page with no error summary",
+              "strength": "partial",
+              "notes": "asserts the Identification details heading and no error summary; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the Identification details heading after Commodity details is saved"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-002-F",
+          "name": "Saving the Identification details page opens the arrival details page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save each species answers, keeping the dates as day, month and year, and open the arrival details page",
+              "strength": "full",
+              "notes": "asserts the redirect to /germinal-products/notifications/<reference>/port-of-entry carrying commodities/identification on the trail, and each species answers saved; probed: taking arrival details out of the flow turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the arrival details heading after Identification details is saved"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-FLOW-003",
+      "name": "The review, declaration and confirmation pages follow the answer pages once the notification is ready",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-FLOW-003-A",
+          "name": "Continuing from a complete review opens the declaration",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.fit.spec.js",
+              "test": "shows nothing unfinished for a complete notification and Continue opens the declaration",
+              "strength": "full",
+              "notes": "asserts the declaration heading after Continue on the review of a complete notification; probed: removing the review's declaration link turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/review.spec.ts",
+              "test": "reads every answer back, shows nothing unfinished and Continue opens the declaration",
+              "strength": "partial",
+              "notes": "asserts every answer read back, no error summary, and the declaration heading after Continue; end-to-end, so read, not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-003-B",
+          "name": "Confirming the declaration opens the confirmation page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/declaration/controller.test.js",
+              "test": "Should submit the notification and redirect to the confirmation page when the declaration is confirmed",
+              "strength": "full",
+              "notes": "asserts a confirmed declaration redirects to /germinal-products/notifications/<reference>/confirmation and the notification is submitted; probed: removing the confirmation redirect turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts",
+              "test": "shows the two transport paragraphs and the ITAHC reminder",
+              "strength": "partial",
+              "notes": "reaches the confirmation page through the declaration in its set-up and asserts the transport paragraphs and the ITAHC reminder there; end-to-end, so read, not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-FLOW-004",
+      "name": "Transit countries are offered only for a rail or road journey, and the transporter list and Upload documents pages follow",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-FLOW-004-A",
+          "name": "Saving arrival details by Rail or Road opens the transit countries page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens transit countries for Rail",
+              "strength": "full",
+              "notes": "asserts the transit countries heading after arrival details are saved by Rail; probed: an empty list of land transport modes turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens transit countries for Road",
+              "strength": "full",
+              "notes": "asserts the transit countries heading after arrival details are saved by Road; probed: an empty list of land transport modes turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens transit countries on Save and continue when the means of transport is Rail",
+              "strength": "partial",
+              "notes": "asserts the transit countries heading after arrival details are saved by Rail; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens transit countries on Save and continue when the means of transport is Road",
+              "strength": "partial",
+              "notes": "asserts the transit countries heading after arrival details are saved by Road; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the transit countries heading after arrival details are saved by Road; not Rail"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-B",
+          "name": "Saving arrival details by Air or Sea opens the transporter list",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list for Air",
+              "strength": "full",
+              "notes": "asserts the transporter list heading after arrival details are saved by Air; probed: counting Air and Sea as land transport turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list for Sea",
+              "strength": "full",
+              "notes": "asserts the transporter list heading after arrival details are saved by Sea; probed: counting Air and Sea as land transport turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens the transporter list on Save and continue when the means of transport is Air",
+              "strength": "partial",
+              "notes": "asserts the transporter list heading after arrival details are saved by Air; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens the transporter list on Save and continue when the means of transport is Sea",
+              "strength": "partial",
+              "notes": "asserts the transporter list heading after arrival details are saved by Sea; end-to-end, so read, not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-C",
+          "name": "Saving the transit countries page opens the transporter list with or without countries added",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list on Save and continue with a country added, and again once it is removed",
+              "strength": "full",
+              "notes": "asserts the transporter list heading after saving with France added, and again after France is removed and the page saved with none; probed: redirecting the transit countries save to itself turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "asserts the transporter list heading after saving with no country added, not with countries added; probed: redirecting the transit countries save to itself turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "asserts the transporter list heading after saving with no country added; end-to-end, so read, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the transporter list heading after saving with Belgium added, not with none"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-D",
+          "name": "Opening the transit countries page for Air shows the overview",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "full",
+              "notes": "asserts opening transit countries with Air saved lands on the notification's overview address; probed: removing the out-of-scope redirect turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "partial",
+              "notes": "asserts the overview heading after opening transit countries with Air saved; end-to-end, so read, not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-E",
+          "name": "Saving the transporter list opens the Upload documents page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "chooses a listed transporter and moves on to the documents page",
+              "strength": "full",
+              "notes": "asserts the Upload documents heading after a listed transporter is chosen and saved; probed: taking Upload documents out of the flow turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the Upload documents heading after the transporter is saved"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-F",
+          "name": "Saving the Upload documents page opens the consignment addresses page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
+              "test": "moves on to Consignment addresses on Save and continue with an untouched form",
+              "strength": "full",
+              "notes": "asserts the address ends /addresses after Save and continue on Upload documents; probed: taking the consignment addresses page out of the flow turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/bovine-semen-journey.spec.ts",
+              "test": "walks a bovine semen notification by road through Belgium from the set start to submitted",
+              "strength": "partial",
+              "notes": "asserts the consignment addresses heading after Upload documents is saved"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-FLOW-004-G",
+          "name": "Saving the transit countries page when it does not apply shows the overview",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries/transit-countries.controller.test.js",
+              "test": "Should redirect to the overview and save nothing when posted with %s",
+              "strength": "full",
+              "notes": "probed: removing the out-of-scope redirect turns it red"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

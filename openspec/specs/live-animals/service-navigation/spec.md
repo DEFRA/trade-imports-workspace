@@ -52,3 +52,14 @@ The system MUST open the Import Notification Service's address book when the use
 - **WHEN** they follow Address book in the navigation
 - **AND** they complete sign-in to the Import Notification Service if it asks
 - **THEN** the Import Notification Service address book is shown
+
+### Requirement: An address under no set shows Page not found with the service name linking to the service root
+**ID**: REQ-NAV-007
+The system MUST show "Page not found" for an address that falls under no set, with the service name linking to the service root.
+
+#### Scenario: A missing address under no set shows Page not found linking to the service root
+**ID**: SCN-NAV-007-A
+- **GIVEN** a signed-in user
+- **WHEN** they open an address that falls under no set
+- **THEN** "Page not found" is shown
+- **AND** the service name links to the service root

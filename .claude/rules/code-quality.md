@@ -55,6 +55,7 @@ Review treats a breach as a defect to fix in the same change. "Taste", "pre-exis
 
 - One rule, one owner: each display or business rule lives in one function, mirrored in each twin repo. Bad: three formatters for one port label.
 - Extend the mechanism that exists. Do not add a second one beside it. When a new class or path mirrors one you are editing, extract the shared part in the same change.
+- Pages belong to their set. Each set (live animals, germinal products, plants) keeps its own full copy of every page it shows: controller, template, copy and validation. Keep the copy even when two sets' pages are identical, so one set's page can change without touching the other. Never extract a page that two sets show into `shared/` with a per-set binding, flag or branch. That grows into one page with a conditional for every flow. `shared/` and `lib/` hold set-neutral helpers only: layout, components, kit, validation rules, the engine. The rule above on extracting a shared part applies inside one set, and to those helpers. Bad: `shared/origin-page/controller.js` bound by each set. Good: `sets/live-animals/…/origin/` and `sets/germinal-products/…/origin/`, each complete.
 - A pipeline whose callbacks branch or take several steps gets named helpers, so the top function reads as a few named steps.
 - Build only what this change makes reachable.
 - A literal value used by one function lives in that function. Module scope is for values the module shares, and for module set-up such as a logger, a template path or a value a test imports.

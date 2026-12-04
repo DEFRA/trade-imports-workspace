@@ -1,0 +1,113 @@
+{
+  "capability": "germinal-products/journey-obligations/import-reason",
+  "areaCode": "GERMINAL-OB-IMPORT-REASON",
+  "specFile": "openspec/specs/germinal-products/journey-obligations/import-reason/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-OB-IMPORT-REASON-001",
+      "name": "The reason decides which further questions apply",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-A",
+          "name": "Internal market applies the purpose alone",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/import-reason.test.js",
+              "test": "Should hold the purpose mandatory and the port of exit and destination country out of scope under Internal market",
+              "strength": "full",
+              "notes": "Evaluates the germinal obligations with Internal market and asserts the purpose is in scope with status mandatory, and the port of exit and destination country are out of scope. Probed red: the purpose's status set to optional, the purpose gated on Transit, and the port of exit or the destination country left in scope outside Transit each fail it."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should commit Internal market with its purpose alone and go on to the Commodity details page",
+              "strength": "partial",
+              "notes": "Posts Internal market with a purpose and asserts the stored answers gain exactly the reason and the purpose, then the redirect to Commodity details. Probed red with the purpose gated on Transit. It does not assert the purpose's mandate: the page's own refusal of a missing purpose is a page rule, and committing every reason's answers stays green because the engine drops out-of-scope answers."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-B",
+          "name": "Transit applies the port of exit and the destination country",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/import-reason.test.js",
+              "test": "Should hold the port of exit and destination country mandatory and the purpose out of scope under Transit",
+              "strength": "full",
+              "notes": "Evaluates the germinal obligations with Transit and asserts the port of exit and destination country are in scope with status mandatory, and the purpose is out of scope. Probed red: the port of exit's or the destination country's status set to optional, and the purpose gated on Transit, each fail it."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should commit Transit with its port of exit and destination country alone and go on to the Commodity details page",
+              "strength": "partial",
+              "notes": "Posts Transit with a port of exit and destination country and asserts the stored answers gain exactly the reason, port of exit and destination country, then the redirect to Commodity details. Probed red with the port of exit's gate branches swapped. It does not assert any question's mandate."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-C",
+          "name": "Changing the reason drops the answers of the reason left behind",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/controller.test.js",
+              "test": "Should drop the port of exit and destination country when the reason changes from Transit to Internal market",
+              "strength": "full",
+              "notes": "Seeds Transit with a port of exit and destination country, posts Internal market with a purpose, and asserts the purpose is stored and the port of exit and destination country are gone. Probed red: leaving the port of exit, or the destination country, in scope outside Transit fails it, and so does gating the purpose on Transit."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-D",
+          "name": "No exit date question applies under either reason",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/import-reason.test.js",
+              "test": "Should put no exit date question in play under Internal market or Transit",
+              "strength": "full",
+              "notes": "Evaluates the germinal obligations under Internal market and under Transit and asserts no question named exitDate is in scope under either. Probed red by adding a mandatory exitDate question to the germinal obligations."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-IMPORT-REASON-001-E",
+          "name": "The main import reason is mandatory",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/obligations/import-reason.test.js",
+              "test": "Should hold the main import reason mandatory and unmet when none is saved",
+              "strength": "partial",
+              "notes": "Evaluates the germinal obligations with nothing saved and asserts the main import reason's status is mandatory; probed red with that status set to optional. Its unmet check reads back the empty input, so it cannot fail, and it does not look at the overview."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
+              "test": "Should tag the import reason task To do until a reason and its purpose are answered, then Complete",
+              "strength": "partial",
+              "notes": "Opens the overview with nothing saved and asserts the Main import reason task is tagged To do, then with Internal market and a purpose saved asserts Complete. Probed red with the To do tag no longer tied to an unfulfilled row. It stays green with the main import reason optional, so it does not witness the mandate."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

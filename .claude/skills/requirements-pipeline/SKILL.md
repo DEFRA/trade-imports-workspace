@@ -159,6 +159,8 @@ tim backlog split <workarea>/themes/<id> --rows <ids> --to <new id> [--branch <n
 tim backlog set <workarea> <id> --status done --commit abc1234   # the loop's only way to write back
 tim backlog merge <workarea> <host> --absorb <ids> --title <text> --note <why> [--write] --json   # combine rows still to build into the host: every criterion, requirement, source, dependency and code area carried, the others merged-into, every wait on them (in any backlog of the programme) moved to the host
 tim backlog unmerge <workarea> <id> --title <text> --note <why> [--write] --json   # take a merged-into row back out of its host: the row builds on its own again with its own criteria and requirements
+tim backlog repo <workarea> <key> --path repos/<repo> --github DEFRA/<repo> [--write] --json   # declare a repo in the envelope, so a row can build it with set --repos
+tim backlog move-criteria <workarea> <id> --to <id> | --to-new <file> --criteria <numbers> --note <why> [--unbuilt] [--write] --json   # move criteria, by number, from one row still to build to another, or to a new row added after it, noting why on both; --unbuilt takes criteria a landed row's plan left unbuilt
 tim backlog set <workarea> <id> --external-depends-on <workarea>:<row>,... --json   # replace the rows an increment waits for in other backlogs of the programme
 tim backlog standards --files <repoKey>:<path> --json            # the standards the planner and implementor apply to a file
 ```

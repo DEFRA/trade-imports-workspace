@@ -1,0 +1,434 @@
+{
+  "capability": "germinal-products/journey-pages/commodity-selection",
+  "areaCode": "GERMINAL-COMMODITY-SELECT",
+  "specFile": "openspec/specs/germinal-products/journey-pages/commodity-selection/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-COMMODITY-SELECT-001",
+      "name": "The page asks what is being imported, with a search box, an inset on health certificates, a search hint for germinal products and help with commodity codes",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-001-A",
+          "name": "The page shows its heading, caption, search box, buttons and Cancel link",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "shows the title, caption, inset, search box, save controls and Cancel link",
+              "strength": "full",
+              "notes": "Asserts the caption About the consignment sits above the What are you importing? heading, the browser title, the inset, the search box labelled Search for a commodity, the Search button, the three save controls in order and the Cancel link. Probed red with the heading removed and with the caption removed."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "keeps the page frame, Back link to the origin page and save controls and words the inset and search hint for germinal products",
+              "strength": "partial",
+              "notes": "Asserts the heading text, the caption, the search box name Search for a commodity, the Search button, the three save controls, the inset, the search hint and the Back link href to the origin page. Does not assert the caption sits above the heading or the browser title."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-001-B",
+          "name": "Back opens the origin page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "goes Back to the origin page",
+              "strength": "full",
+              "notes": "Follows the Back link and asserts the origin of the import heading. Probed red with the page given no Back link."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "Back opens the origin page",
+              "strength": "partial",
+              "notes": "Follows the Back link and asserts the origin of the import heading is visible."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-001-C",
+          "name": "The inset speaks of health certificates",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should word the inset for health certificates and the hint for semen, ova or embryos",
+              "strength": "full",
+              "notes": "Asserts the page hands the template the inset word for word. Probed red with every single health certificate reworded."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "shows the title, caption, inset, search box, save controls and Cancel link",
+              "strength": "full",
+              "notes": "Asserts the inset copy is shown on the page. Probed red with the inset given other copy."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "keeps the page frame, Back link to the origin page and save controls and words the inset and search hint for germinal products",
+              "strength": "partial",
+              "notes": "Asserts the health certificate inset is visible."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-001-D",
+          "name": "The search hint names semen, ova and embryos",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "hints that semen, ova or embryos can be searched for",
+              "strength": "full",
+              "notes": "Asserts the search box is described by the search hint copy. Probed red with the hint removed from the search box."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should word the inset for health certificates and the hint for semen, ova or embryos",
+              "strength": "full",
+              "notes": "Asserts the page hands the template the search hint word for word. Probed red with semen, ova or embryos cut to semen."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "keeps the page frame, Back link to the origin page and save controls and words the inset and search hint for germinal products",
+              "strength": "partial",
+              "notes": "Asserts the search hint is visible."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-001-E",
+          "name": "Help with commodity codes explains the code and links to the Trade Tariff tool",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "opens Help with commodity codes to explain the code and link to the Trade Tariff tool in a new tab, with (opens in a new tab) on its own line",
+              "strength": "full",
+              "notes": "Opens Help with commodity codes and asserts both explanation sentences, a Trade Tariff tool link to https://www.gov.uk/trade-tariff with target _blank, and link text of Trade Tariff tool and (opens in a new tab) on separate lines. Probed red with the first sentence removed, with the new-tab target removed and with the line break replaced by a space."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-SELECT-002",
+      "name": "The page searches germinal commodities only, through its Search button",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-002-A",
+          "name": "Searching for cattle lists germinal commodities and no live animal commodity",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should ask the germinal search path of reference data, not the live one",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "lists the germinal commodities for cattle and no live-animal commodity when Search is pressed",
+              "strength": "full",
+              "notes": "Searches for cattle with the Search button and asserts exactly the two germinal groups 05111000 and 05119985, each holding Bos taurus (Domestic Cattle). Probed red with the live animal commodities added to the germinal search data."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "lists the germinal commodity groups for cattle through the Search button and no live animals group",
+              "strength": "partial",
+              "notes": "Asserts the group count, each germinal group and its cattle species, and no 0102 group."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-002-B",
+          "name": "Each group is headed by its commodity code and each species shows its label",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should list the germinal groups for cattle and no live-animal group",
+              "strength": "partial",
+              "notes": "Asserts the group headings are exactly 05111000 and 05119985. Probed red with a word put before each group code. Does not assert species labels."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "lists the germinal commodities for cattle and no live-animal commodity when Search is pressed",
+              "strength": "full",
+              "notes": "Asserts each group is named exactly by its code and holds a checkbox named exactly Bos taurus (Domestic Cattle). Probed red with a word put before each group code and with each species labelled by its Latin name alone."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-002-C",
+          "name": "Searching works with JavaScript off",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "lists the germinal commodities for cattle when Search is pressed with JavaScript off",
+              "strength": "full",
+              "notes": "With JavaScript off, searches for cattle with the Search button and asserts exactly the two germinal groups, each holding Bos taurus (Domestic Cattle). Probed red with the live animal commodities added to the germinal search data."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "lists the germinal commodity groups for cattle through the Search button",
+              "strength": "partial",
+              "notes": "With JavaScript off, asserts the group count and the cattle species under each germinal group."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-002-D",
+          "name": "The germinal search lists only the commodities the reference data holds under germinal codes",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-reference-data",
+              "file": "src/test/java/uk/gov/defra/trade/imports/integration/CommoditiesControllerIT.java",
+              "test": "searchGerminalCommodities_listsOnlyTheCodesMdmFlagsAsGerminal",
+              "strength": "full",
+              "notes": "Calls /commodities/germinal?q=cattle and asserts the only group is 05111000 with Bos taurus. Probed red with the germinal filter removed from the search service."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-reference-data",
+              "file": "src/test/java/uk/gov/defra/trade/imports/commodities/CommoditySearchServiceTest.java",
+              "test": "search_listsOnlyTheCodesMdmFlagsAsGerminal_forTheGerminalKind",
+              "strength": "full",
+              "notes": "With MDM matching 0102, 05119985 and 05111000 and flagging only the last two germinal, asserts only those two groups are listed. Probed red with the germinal filter removed."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-002-E",
+          "name": "With JavaScript on, typing lists the matching commodities without pressing Search",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "lists the germinal commodities for cattle as the search is typed, without pressing Search",
+              "strength": "full",
+              "notes": "Types cattle without pressing Search and asserts exactly the two germinal groups, each holding Bos taurus (Domestic Cattle). Probed red with the search box no longer refreshing on input and with the live animal commodities added to the germinal search data."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-002-F",
+          "name": "Embryos and ova appear as one combined line",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "lists the germinal commodities for cattle and no live-animal commodity when Search is pressed",
+              "strength": "full",
+              "notes": "Asserts 05119985 holds a single checkbox named Bos taurus (Domestic Cattle). Probed red with each species shown as two lines."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/services/_capture/fixtures.test.js",
+              "test": "Should load the species held under 05111000 and the combined embryos and ova species held under 05119985",
+              "strength": "partial",
+              "notes": "Asserts the commodity data holds one 05119985 group listing each species once. Does not assert what the page shows."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-002-G",
+          "name": "A search matching no germinal commodity says No results found",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "says No results found when Search is pressed for a word no germinal commodity matches",
+              "strength": "full",
+              "notes": "Searches for zebra with the Search button and asserts the results read No results found. Probed red with the No results found line removed and with the live animal commodities added to the germinal search data."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-SELECT-003",
+      "name": "Saving a chosen commodity goes on to the main import reason",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-003-A",
+          "name": "Nothing chosen shows Select a commodity",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should refuse a save with nothing chosen and say Select a commodity",
+              "strength": "full",
+              "notes": "Asserts a 400, the Select a commodity error on the search field and the notification unchanged. Probed red with the nothing-chosen check removed."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "refuses Save and continue with nothing selected and says Select a commodity in the summary and by the search box",
+              "strength": "full",
+              "notes": "Asserts the error summary links Select a commodity and the search box is described by the hint and the error. Probed red with the nothing-chosen check removed."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "refuses Save and continue with nothing selected and shows Select a commodity in the error summary",
+              "strength": "partial",
+              "notes": "Asserts the error summary links read exactly Select a commodity."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-003-B",
+          "name": "A chosen commodity is saved and the main import reason opens",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should save a chosen germinal row as a line of its code, Latin name and common name alone",
+              "strength": "full",
+              "notes": "Asserts the saved commodity lines are exactly the chosen Bos taurus row. Probed red with the chosen rows not saved."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should go on to the main import reason page carrying the commodity page on the trail",
+              "strength": "full",
+              "notes": "Asserts the redirect to the main import reason page with the commodity page on the trail. Probed red with the save sent to the overview."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "opens Main import reason after a germinal commodity is chosen and saved",
+              "strength": "full",
+              "notes": "Searches, chooses Bos taurus under 05111000, saves and asserts the Main import reason heading. Probed red with the save sent to the overview."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodities.spec.ts",
+              "test": "opens Main import reason after the germinal cattle line is chosen and saved",
+              "strength": "partial",
+              "notes": "Chooses the germinal cattle line, saves and asserts the Main import reason heading."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-SELECT-004",
+      "name": "Save and return to overview makes the same checks as Save and continue",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-004-A",
+          "name": "Save and return to overview refuses no commodity chosen",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "refuses Save and return to overview with nothing selected, keeps the search typed and says Select a commodity in the summary and by the search box",
+              "strength": "full",
+              "notes": "Types Bos taurus, presses Save and return to overview and asserts the page stays open, the error summary links Select a commodity, and the search box is described by the hint and the error and still holds Bos taurus. Probed red with the nothing-chosen check removed."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/search.controller.test.js",
+              "test": "Should refuse Save and return to overview with nothing chosen, say Select a commodity and save nothing",
+              "strength": "full",
+              "notes": "Posts Save and return to overview with nothing chosen and asserts a 400, the Select a commodity error and the notification unchanged. Probed red with the nothing-chosen check removed."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
+              "test": "on What are you importing? stays on the page with its refused answer's messages in the summary and inline, keeps what was entered and saves nothing",
+              "strength": "partial",
+              "notes": "Asserts Select a commodity in the summary and inline, no overview heading, the typed Latin name kept, and on reopening an empty search box and no selection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-SELECT-005",
+      "name": "The page lists what has been chosen and lets it be removed or cleared",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-SELECT-005-A",
+          "name": "The selection reports the choice and Clear all empties it",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "reports 1 selected with a Remove control for the chosen species under its commodity code, and Clear all leaves nothing chosen",
+              "strength": "full",
+              "notes": "Chooses Bos taurus under 05111000 and asserts the 1 selected heading, one group labelled 05111000, one chosen species Bos taurus and a Remove Bos taurus from 05111000 control; after Clear all asserts the checkbox is cleared and Save and continue says Select a commodity. Probed red with the count off by one, with the Remove control unnamed and with Clear all ignored."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

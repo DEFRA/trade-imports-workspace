@@ -369,6 +369,24 @@ describe('externalDependsOn', () => {
     ])
   })
 
+  test('names a dropped row that a row still to build waits on', () => {
+    expect(
+      externalDependencyProblems(waiting, () => originWith('dropped'))
+    ).toEqual([
+      'inc-003 depends on inc-002 in shared/hrp/themes/origin, which is dropped, so it can never start. Point the externalDependsOn at the row that replaced it, or remove it.'
+    ])
+  })
+
+  test('passes a dropped row that a built row waited on', () => {
+    const built = {
+      increments: [{ ...waiting.increments[0], status: 'done' }]
+    }
+
+    expect(
+      externalDependencyProblems(built, () => originWith('dropped'))
+    ).toEqual([])
+  })
+
   test('is done only when the other row is done', () => {
     const [row] = waiting.increments
 

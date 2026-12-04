@@ -1,0 +1,842 @@
+{
+  "capability": "germinal-products/journey-pages/commodity-details",
+  "areaCode": "GERMINAL-COMMODITY-DETAILS",
+  "specFile": "openspec/specs/germinal-products/journey-pages/commodity-details/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-001",
+      "name": "The page shows its frame, the Selected commodities table and Add another commodity",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-001-A",
+          "name": "The page is headed Commodity details under its caption with its Back link",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows the caption, heading, Selected commodities table, Add another commodity, the species questions and the Temperature question",
+              "strength": "full",
+              "notes": "Opened from Main import reason, asserts the caption Description of the goods sits above the Commodity details heading and the browser title is Commodity details - Import notification service - GOV.UK. Probed red with the heading removed, with the caption removed and with the page titled from other copy."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "goes back to Main import reason",
+              "strength": "full",
+              "notes": "Follows the Back link and asserts the Main import reason heading. Probed red with the page given no Back link."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "opens from Main import reason headed Commodity details under Description of the goods, with one Selected commodities row listing both species, the three questions for each and the Temperature question",
+              "strength": "partial",
+              "notes": "Asserts the heading and caption are visible after walking from Main import reason. Does not assert the browser title or the Back link."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-001-B",
+          "name": "One Selected commodities row lists every species of a commodity",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should show one Selected commodities row for a commodity, listing both chosen species",
+              "strength": "full",
+              "notes": "With two species of 05111000 chosen, asserts exactly one Selected commodities row, for 05111000, labelled Bos taurus (Domestic Cattle) and Bubalus bubalis (Water Buffalo). Probed red with each row cut to its first species."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should head the commodity group with its code and each chosen species with its own heading",
+              "strength": "full",
+              "notes": "With two species of 05111000 chosen, asserts one group headed 05111000 holding a heading for each species. Probed red with the group heading blanked and with the species heading blanked."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "opens from Main import reason headed Commodity details under Description of the goods, with one Selected commodities row listing both species, the three questions for each and the Temperature question",
+              "strength": "partial",
+              "notes": "Asserts one Selected commodities body row and that the cattle row contains the buffalo's Latin name. Does not assert the group or species headings."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-001-C",
+          "name": "Back opens Main import reason",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "goes back to Main import reason",
+              "strength": "full",
+              "notes": "Follows the Back link and asserts the Main import reason heading. Probed red with the page given no Back link."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-002",
+      "name": "Each species block asks its quantity first",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-A",
+          "name": "Each species is asked its quantity first with no hint",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should ask each species its quantity first, then its packages, then its total gross weight",
+              "strength": "full",
+              "notes": "Asserts each species line asks exactly quantity, numberOfPackages and totalGrossWeight in that order, so quantity is first and no number of animals is asked. Probed red with the weight question put first."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should label the quantity without a hint and the weight with a kg suffix",
+              "strength": "full",
+              "notes": "Asserts the quantity is labelled Quantity (unit/pieces) with no hint and no suffix. Probed red with a hint given to the quantity."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "asks only the quantity, number of packages and total gross weight of each species",
+              "strength": "partial",
+              "notes": "Asserts each species shows its quantity, packages and weight fields and the page has three text fields per species. Does not assert the order or the absence of a hint."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-B",
+          "name": "A blank quantity is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For a blank quantity on the second species, asserts the summary titled There is a problem lists only Enter the quantity linking to #quantity-1, and that field carries the message. Probed red with the blank message swapped for the whole-number one."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a quantity of %j with its message against that species",
+              "strength": "full",
+              "notes": "For a blank quantity, asserts a 400 with the only error Enter the quantity on quantity-1, the blank kept, nothing saved and nothing logged. Probed red with the blank message swapped for the whole-number one."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows each refused answer under There is a problem and after the Error: prefix directly above its field",
+              "strength": "full",
+              "notes": "With the quantity left blank, asserts the message reads Error: Enter the quantity directly above the quantity input, under a summary titled There is a problem. Probed red with the blank message swapped and with no message rendered on the field."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-C",
+          "name": "A quantity that is not a whole number of 1 or more is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For a quantity of x and of 0, asserts the summary lists only Enter a whole number greater than 0 linking to #quantity-1, and that field carries the message and what was typed. Probed red with the whole-number message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a quantity of %j with its message against that species",
+              "strength": "full",
+              "notes": "For x and 0, asserts a 400 with the only error Enter a whole number greater than 0 on quantity-1, what was typed kept and nothing saved. Probed red with the whole-number message swapped."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "links each error to that species field, shows it against the field and keeps what was entered",
+              "strength": "partial",
+              "notes": "For a quantity of x, asserts the summary link points at that field, the inline message reads Error: Enter a whole number greater than 0 and x is kept. Does not cover 0."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-002-D",
+          "name": "A quantity above 1,000 is refused and 1,000 saves",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For a quantity of 1001, asserts the summary lists only Quantity must be 1,000 or less linking to #quantity-1, and that field carries the message. Probed red with the above-max message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a quantity of %j with its message against that species",
+              "strength": "full",
+              "notes": "For 1001, asserts a 400 with the only error Quantity must be 1,000 or less on quantity-1 and nothing saved. Probed red with the above-max message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a quantity of 1,000",
+              "strength": "full",
+              "notes": "Asserts a quantity of 1000 redirects and is stored as 1000. Probed red with the quantity limit lowered to 999."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves a quantity of 1,000 and refuses 1,001 in the error summary and against that species",
+              "strength": "partial",
+              "notes": "Asserts 1001 is listed with Quantity must be 1,000 or less in the summary and inline, and that 1000 opens Identification details."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-003",
+      "name": "A species on the package-count list also asks its number of packages",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-A",
+          "name": "The number of packages is asked after the quantity with no hint",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should ask the packages question of a semen line and of an embryo line",
+              "strength": "full",
+              "notes": "With a 05111000 semen line and a 05119985 embryo and ova line, asserts each asks quantity, then numberOfPackages, then totalGrossWeight. Those two codes are the whole package-count list. Probed red with the packages question applying to no commodity."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should label the quantity without a hint and the weight with a kg suffix",
+              "strength": "full",
+              "notes": "Asserts the packages question is labelled Number of packages with no hint. Probed red with a hint given to the packages question."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-B",
+          "name": "A blank number of packages saves",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a blank number of packages",
+              "strength": "full",
+              "notes": "With valid quantities and a blank number of packages, asserts the post redirects, so no error summary is shown. Probed red with the number of packages made required."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the Identification details page with no error summary",
+              "strength": "partial",
+              "notes": "With every number of packages blank, asserts the Identification details heading and no error summary."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-C",
+          "name": "A number of packages that is not a whole number of 1 or more is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For packages of x and of 0, asserts the summary lists only Number of packages must be a whole number greater than 0 linking to #numberOfPackages-0, and that field carries the message and what was typed. Probed red with the message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse %j packages with its message against that species",
+              "strength": "full",
+              "notes": "For x and 0, asserts the only error is the whole-number message on numberOfPackages-0 and nothing is saved. Probed red with the message swapped."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows each refused answer under There is a problem and after the Error: prefix directly above its field",
+              "strength": "full",
+              "notes": "For packages of x, asserts Error: Number of packages must be a whole number greater than 0 directly above the packages input. Probed red with the message swapped and with no message rendered on the field."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-003-D",
+          "name": "A number of packages above 2,147,483,647 is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For packages of 2147483648, asserts the summary lists only Number of packages must be 2,147,483,647 or fewer linking to #numberOfPackages-0, and that field carries the message. Probed red with the above-max message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse %j packages with its message against that species",
+              "strength": "full",
+              "notes": "For 2147483648, asserts the only error is the above-max message on numberOfPackages-0 and nothing is saved. Probed red with the above-max message swapped."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-004",
+      "name": "Every species block asks its total gross weight in kilograms",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-A",
+          "name": "The total gross weight is asked last with the suffix kg",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should label the quantity without a hint and the weight with a kg suffix",
+              "strength": "full",
+              "notes": "Asserts the weight question is labelled Total gross weight with the suffix kg. Probed red with the suffix removed."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should ask each species its quantity first, then its packages, then its total gross weight",
+              "strength": "full",
+              "notes": "Asserts totalGrossWeight is the last question of each species line. Probed red with the weight question put first."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows the caption, heading, Selected commodities table, Add another commodity, the species questions and the Temperature question",
+              "strength": "partial",
+              "notes": "Asserts the Total gross weight field and the kg suffix are visible. Probed red with the suffix removed. Does not assert the weight comes last."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "shows the kg suffix on each total gross weight field",
+              "strength": "partial",
+              "notes": "Asserts one kg suffix per species. Does not assert the weight comes last."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-B",
+          "name": "A blank total gross weight saves",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight of %j as typed",
+              "strength": "full",
+              "notes": "For a blank weight with valid quantities, asserts the post redirects and stores the weight as blank. Probed red with a blank weight refused: only the blank case failed."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves with only a quantity",
+              "strength": "full",
+              "notes": "With only a quantity of 1000 entered, asserts Identification details opens with no error summary. Probed red with a blank weight refused."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-C",
+          "name": "A figure that is not a number greater than 0 is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For a weight of abc and of 0, asserts the summary titled There is a problem lists only Enter a number greater than 0 linking to #totalGrossWeight-1, and that field carries the message and what was typed. Probed red with the message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a weight of %j with its message, keeping what was typed",
+              "strength": "full",
+              "notes": "For abc and 0, asserts the only error is Enter a number greater than 0 on totalGrossWeight-1, what was typed is kept and nothing is saved. Probed red with the message swapped."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows each refused answer under There is a problem and after the Error: prefix directly above its field",
+              "strength": "full",
+              "notes": "For a weight of 0, asserts a summary titled There is a problem, Error: Enter a number greater than 0 directly above the weight's kg wrapper, and 0 kept in the field. Probed red with the message swapped and with no message rendered on the field."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "lists the quantity, packages and weight errors in that order, links each to its field, keeps what was typed and has no serious or critical axe violations",
+              "strength": "full",
+              "notes": "For a weight of abc, asserts the summary link Enter a number greater than 0 focuses the weight field, the inline message shows it and abc is kept. Probed red with the message swapped."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-D",
+          "name": "Spaces around the figure are ignored",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight with spaces around it without them",
+              "strength": "full",
+              "notes": "For a weight of \" 24.50 \", asserts 24.50 is stored. Probed red with the weight check no longer trimming."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-E",
+          "name": "A figure above 1,000 is refused and 1,000 saves",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For a weight of 1000.01, asserts the summary lists only Total gross weight must be 1,000kg or less linking to #totalGrossWeight-1, and that field carries the message. Probed red with the above-max message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a weight of %j with its message, keeping what was typed",
+              "strength": "full",
+              "notes": "For 1000.01, asserts the only error is the above-max message, the figure is kept and nothing is saved. Probed red with the above-max message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight of %j as typed",
+              "strength": "full",
+              "notes": "For 1000, asserts the post redirects and stores 1000. Probed red with the weight limit lowered to 999."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves a total gross weight of 1,000 and refuses 1.555 for having three decimal places",
+              "strength": "partial",
+              "notes": "Asserts a weight of 1000 opens Identification details. Does not enter 1000.01."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-004-F",
+          "name": "A figure with more than two decimal places is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a %s on line %i of %j under There is a problem, linking to that field and showing the message on it with what was typed",
+              "strength": "full",
+              "notes": "For a weight of 1.555, asserts the summary lists only Total gross weight must have 2 decimal places or fewer linking to #totalGrossWeight-1, and that field carries the message. Probed red with the message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should refuse a weight of %j with its message, keeping what was typed",
+              "strength": "full",
+              "notes": "For 1.555, asserts the only error is the decimal-places message, the figure is kept and nothing is saved. Probed red with the message swapped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save a weight of %j as typed",
+              "strength": "full",
+              "notes": "For 12.5 and 24.50, asserts the post redirects and stores the figure as typed. Probed red with no decimal places allowed."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves a total gross weight of 1,000 and refuses 1.555 for having three decimal places",
+              "strength": "partial",
+              "notes": "Asserts 1.555 lists only Total gross weight must have 2 decimal places or fewer in the summary. Does not enter 12.5 or 24.50."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-005",
+      "name": "The page asks one optional Temperature question after the species groups",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-005-A",
+          "name": "The Temperature question offers three options after the groups",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "asks the species questions, then the Temperature question behind a section break offering Ambient, Chilled and Frozen in that order",
+              "strength": "full",
+              "notes": "Asserts the form's labels read Quantity (unit/pieces), Number of packages, Total gross weight, Temperature, Ambient, Chilled, Frozen in that order, and that the Temperature group directly follows a visible section break. Probed red with the section break removed and with Ambient dropped."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should ask one Temperature question for the page offering Ambient, Chilled and Frozen in that order",
+              "strength": "full",
+              "notes": "Asserts one temperature question with the legend Temperature, the hint How the products will be stored. and the options Ambient, Chilled, Frozen in that order, none checked. Probed red with Ambient dropped."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows the caption, heading, Selected commodities table, Add another commodity, the species questions and the Temperature question",
+              "strength": "partial",
+              "notes": "Asserts the Temperature group, its hint and three radios are visible. Probed red with Ambient dropped. Does not assert the order or the section break."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "opens from Main import reason headed Commodity details under Description of the goods, with one Selected commodities row listing both species, the three questions for each and the Temperature question",
+              "strength": "partial",
+              "notes": "Asserts the Temperature group, its hint and each of the three options are visible. Does not assert the order or the section break."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-005-B",
+          "name": "An unanswered temperature saves",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save with no temperature and blank packages and weight, then open the Identification details page",
+              "strength": "full",
+              "notes": "With valid quantities and no temperature posted, asserts the redirect to Identification details and both quantities stored. Probed red with the temperature made required."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the Identification details page with no error summary",
+              "strength": "partial",
+              "notes": "With the temperature unanswered, asserts the Identification details heading and no error summary."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-006",
+      "name": "The error summary lists errors by question",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-006-A",
+          "name": "Errors are listed quantity, then number of packages, then total gross weight",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should list every quantity error, then every packages error, then every weight error, each linking to its own field",
+              "strength": "full",
+              "notes": "With every question refused on both species, asserts the summary lists both quantity errors, both packages errors, then both weight errors, each linking to its own field. Probed red with the weight question checked first."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "lists every quantity error, then every number of packages error, then every total gross weight error",
+              "strength": "partial",
+              "notes": "Asserts the summary link texts in the order quantity, quantity, packages, packages, weight, weight. Does not assert where each links."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-006-B",
+          "name": "The temperature never adds an error",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should list only quantity, packages and weight messages when the temperature is %j",
+              "strength": "full",
+              "notes": "With every question refused and the temperature blank or frozen, asserts the errors are exactly the six quantity, packages and weight fields. Probed red with the temperature made required."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-006-C",
+          "name": "Save and return to overview lists the same errors as Save and continue",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should show the same errors in the same order as Save and continue, keep what was typed and save nothing",
+              "strength": "full",
+              "notes": "With a blank quantity, a weight of 0 and a weight of 1001, asserts Save and return answers 400 with the same summary as Save and continue, in the order blank quantity, invalid weight, weight above max, keeps what was typed and stores nothing. Probed red with Save and return skipping the checks."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
+              "test": "on Commodity details shows the same errors in the same order for a blank quantity, a weight of 0 and a weight over 1,000",
+              "strength": "partial",
+              "notes": "Asserts both buttons show the summary link texts blank quantity, invalid weight, weight above max in that order. Does not assert nothing is saved."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-007",
+      "name": "A valid save opens the page the journey puts next",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-007-A",
+          "name": "A valid save opens the Identification details page",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should save with no temperature and blank packages and weight, then open the Identification details page",
+              "strength": "full",
+              "notes": "With valid quantities and every other answer blank, asserts the redirect to the Identification details page. Probed red with the save sent to another page and with the temperature made required."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves with only a quantity",
+              "strength": "full",
+              "notes": "With only a quantity entered, asserts Identification details opens with no error summary. Probed red with the save sent to another page."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves with no temperature, blank packages and weight and a valid quantity for every species, and opens the Identification details page with no error summary",
+              "strength": "partial",
+              "notes": "Asserts the Identification details heading and no error summary after saving quantities alone."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-007-B",
+          "name": "No page asks a total gross weight for the whole consignment",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/flow/flow.test.js",
+              "test": "Should hold the dashboard, origin, commodities, import reason, Commodity details, Identification details, arrival details, transit countries, transporters, documents, addresses, review, declaration and confirmation pages and no page asking a total gross weight for the whole consignment",
+              "strength": "full",
+              "notes": "Asserts the journey's page ids are exactly the fourteen named, none of which asks a consignment total gross weight. Probed red with a total-gross-weight page added after Commodity details."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-008",
+      "name": "Saved answers are shown again and held on the notification record",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-008-A",
+          "name": "Saved answers are shown again on reopening",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should show the saved quantity, packages, weight and temperature again",
+              "strength": "full",
+              "notes": "With 40, 2, 24.50 and chilled saved, asserts the page shows each again with Chilled checked. Probed red with the saved line answers not read back."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "saves the answers, opens the Identification details page and shows the answers again",
+              "strength": "full",
+              "notes": "Saves 40, 2, \" 24.50 \" and Chilled, asserts Identification details opens, then on reopening asserts 40, 2, 24.50 and Chilled checked. Probed red with the saved line answers not read back."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves the quantity, packages, weight and temperature, shows them again and holds them on the stored record",
+              "strength": "partial",
+              "notes": "After saving and reopening, asserts the cattle line's quantity, packages and weight and the temperature are shown again."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-008-B",
+          "name": "The record holds the answers",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/commodity-details.spec.ts",
+              "test": "saves the quantity, packages, weight and temperature, shows them again and holds them on the stored record",
+              "strength": "partial",
+              "notes": "Reads the stored record from Mongo and asserts the first commodity's temperature and each species' quantity, the cattle line's packages and weight of 24.50. Runs only on the compose stack. Checks the temperature on the first commodity only."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "post_shouldReadBackAGerminalNotificationsQuantityPackagesWeightAndTemperature",
+              "strength": "partial",
+              "notes": "Posts a germinal notification and asserts the response holds chilled on both commodities and 40, 2 and 24.50 at scale 2 on the first species. Probed red with the weight ignored by the API. It reads the POST response, not the store: it stayed green with the weight left out of what Mongo keeps."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/services/persistence/records/notification-mapper/germinal-notification-mapper.test.js",
+              "test": "maps each species quantity, packages and total gross weight and the one temperature onto every commodity",
+              "strength": "partial",
+              "notes": "Asserts the notification sent for two commodities holds frozen on each commodity and each species' quantity, packages and weight as typed. Probed red with the temperature left off every commodity. It checks what is sent, not what the record holds."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should store the quantity, packages and weight on each species and the one temperature answer",
+              "strength": "partial",
+              "notes": "Asserts the journey answers hold 40, 2 and 24.50 on the first species line and chilled as the one temperature. Probed red with the temperature not stored. Does not read the notification record."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMODITY-DETAILS-009",
+      "name": "Add another commodity returns to Commodity details",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-009-A",
+          "name": "Add another commodity returns to Commodity details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "opens What are you importing? from Add another commodity and returns here with the saved quantity kept",
+              "strength": "full",
+              "notes": "Saves a quantity of 12, follows Add another commodity, asserts What are you importing? opens, saves it and asserts Commodity details opens with 12 kept. Probed red with Add another commodity linking nowhere."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMODITY-DETAILS-009-B",
+          "name": "Removing the last commodity returns to What are you importing?",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/consignment-details.controller.test.js",
+              "test": "Should return to What are you importing? when the last commodity is removed",
+              "strength": "full",
+              "notes": "Removes the only commodity, 05111000, and asserts the redirect to the commodities page. Probed red with the page shown again in place of the redirect."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

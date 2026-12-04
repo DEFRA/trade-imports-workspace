@@ -1,0 +1,33 @@
+{
+  "capability": "germinal-products/journey-pages/declaration",
+  "areaCode": "GERMINAL-DECL",
+  "specFile": "openspec/specs/germinal-products/journey-pages/declaration/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-DECL-001",
+      "name": "The declaration follows the review and submits the notification once confirmed",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DECL-001-A",
+          "name": "Continuing from the review opens the declaration",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "shows nothing unfinished for a complete notification and Continue opens the declaration", "strength": "full", "notes": "Continue on the review of a complete notification shows the level 1 heading \"Declaration\". Probed: the declaration refusing the review's step went red, restored went green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "titles the review and the declaration with their own names", "strength": "full", "notes": "Continue on the review gives the page title \"Declaration - Import notification service - GOV.UK\". Probed: the declaration refusing the review's step went red, restored went green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/review.spec.ts", "test": "reads every answer back, shows nothing unfinished and Continue opens the declaration", "strength": "partial", "notes": "Continue on the review of a notification with every answer shows the declaration heading, after the review shows no error summary. E2E, read only: needs the stack to run" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DECL-001-B",
+          "name": "Confirming the declaration submits the notification",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.fit.spec.js", "test": "titles the page Import notification submitted", "strength": "full", "notes": "Ticking the declaration and continuing shows the level 1 heading \"Import notification submitted\" (set-up) and the page title \"Import notification submitted - Import notification service - GOV.UK\". Probed: the declaration redirecting to the review instead of the confirmation went red, restored went green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts", "test": "shows the two transport paragraphs and the ITAHC reminder", "strength": "partial", "notes": "Its set-up ticks the declaration, continues and waits for the confirmation heading; the test's own asserts are the two transport paragraphs and the ITAHC reminder on that page. E2E, read only: needs the stack to run" }
+          ]
+        }
+      ]
+    }
+  ]
+}

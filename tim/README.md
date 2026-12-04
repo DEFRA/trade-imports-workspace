@@ -1078,6 +1078,9 @@ tim backlog move shared/my-programme inc-009 --before inc-004 --write --json   #
 tim backlog add shared/my-programme --from inc-012.json --after inc-004 --write --json   # add a row; refused if it puts the backlog out of shape
 tim backlog merge shared/my-programme inc-004 --absorb inc-009,inc-012 --title "<new title>" --note "<why>" --write --json   # combine rows still to build: the host carries every criterion, the others become merged-into, and every wait on them, in any backlog of the programme, moves to the host
 tim backlog unmerge shared/my-programme inc-009 --title "<host's title>" --note "<why>" --write --json   # take a merged-into row back out of its host, so it builds on its own with its own criteria
+tim backlog repo shared/my-programme referencedata --path repos/trade-imports-reference-data --github DEFRA/trade-imports-reference-data --write --json   # declare a repo in the envelope, so a row can build it with set --repos
+tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "<why>" --write --json   # move criteria, by number, from one row still to build to another
+tim backlog move-criteria shared/my-programme inc-004 --to-new inc-012.json --criteria 2,5 --note "<why>" --write --json   # or to a new row from a file, added straight after the row they leave; --unbuilt takes criteria a landed row left unbuilt
 tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
 tim backlog notes shared/my-programme inc-004 --json                            # list a row's notes, numbered from 1
 tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --write --json

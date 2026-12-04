@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   backlogPathIn,
@@ -548,6 +548,209 @@ describe('tim backlog unmerge', () => {
     expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
       2,
       'Give --note: why the row comes back out.'
+    ])
+  })
+})
+
+describe('tim backlog repo', () => {
+  const repoArgs = [
+    'repo',
+    WORKAREA,
+    'referencedata',
+    '--path',
+    'repos/trade-imports-reference-data',
+    '--github',
+    'DEFRA/trade-imports-reference-data'
+  ]
+  const declaredRepos = () =>
+    JSON.parse(readFileSync(backlogPath(), 'utf8')).repos ?? {}
+
+  test('reports the repo it would declare, and writes nothing without --write', async () => {
+    writeBacklog([row()])
+
+    const run = await runTim(repoArgs)
+
+    expect([envelopeOf(run).result, declaredRepos()]).toEqual([
+      {
+        path: backlogPath(),
+        key: 'referencedata',
+        repo: {
+          path: 'repos/trade-imports-reference-data',
+          github: 'DEFRA/trade-imports-reference-data'
+        },
+        added: true,
+        written: false
+      },
+      {}
+    ])
+  })
+
+  test('with --write, declares the repo in the envelope', async () => {
+    writeBacklog([row()])
+
+    await runTim([...repoArgs, '--write'])
+
+    expect(declaredRepos().referencedata).toEqual({
+      path: 'repos/trade-imports-reference-data',
+      github: 'DEFRA/trade-imports-reference-data'
+    })
+  })
+
+  test('refuses a path outside repos/', async () => {
+    writeBacklog([row()])
+
+    const run = await runTim([
+      ...repoArgs.slice(0, 3),
+      '--path',
+      'tim',
+      '--github',
+      'DEFRA/x'
+    ])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      '--path must be a repo under repos/, such as repos/trade-imports-reference-data.'
+    ])
+  })
+})
+
+describe('tim backlog move-criteria', () => {
+  const moveArgs = [
+    'move-criteria',
+    WORKAREA,
+    'inc-001',
+    '--to',
+    'inc-002',
+    '--criteria',
+    '2',
+    '--note',
+    'It waits on reference data.'
+  ]
+  const writeTwoRows = () =>
+    writeBacklog([
+      row({
+        acceptanceCriteria: [
+          'The page asks the quantity.',
+          'The payload carries the type code.'
+        ]
+      }),
+      row({
+        id: 'inc-002',
+        acceptanceCriteria: ['The search lists the species.']
+      })
+    ])
+  const criteriaOnDisk = () =>
+    readRows().map((entry) => entry.acceptanceCriteria)
+
+  test('reports the move, and writes nothing without --write', async () => {
+    writeTwoRows()
+
+    const run = await runTim(moveArgs)
+
+    expect([envelopeOf(run).result, criteriaOnDisk()]).toEqual([
+      {
+        path: backlogPath(),
+        id: 'inc-001',
+        to: 'inc-002',
+        moved: ['The payload carries the type code.'],
+        fromCriteria: 1,
+        toCriteria: 2,
+        written: false
+      },
+      [
+        ['The page asks the quantity.', 'The payload carries the type code.'],
+        ['The search lists the species.']
+      ]
+    ])
+  })
+
+  test('with --write, moves the criteria', async () => {
+    writeTwoRows()
+
+    await runTim([...moveArgs, '--write'])
+
+    expect(criteriaOnDisk()).toEqual([
+      ['The page asks the quantity.'],
+      ['The search lists the species.', 'The payload carries the type code.']
+    ])
+  })
+
+  test('refuses criteria that are not numbers', async () => {
+    writeTwoRows()
+
+    const run = await runTim([
+      ...moveArgs.slice(0, 5),
+      '--criteria',
+      'two',
+      '--note',
+      'x'
+    ])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,5.'
+    ])
+  })
+
+  test('with --to-new and --write, adds the new row after the source holding the criteria', async () => {
+    writeTwoRows()
+    const toNew = writeScratch(
+      'new-row.json',
+      JSON.stringify(row({ id: 'inc-003', acceptanceCriteria: [] }))
+    )
+
+    await runTim([
+      ...moveArgs.slice(0, 3),
+      '--to-new',
+      toNew,
+      ...moveArgs.slice(5),
+      '--write'
+    ])
+
+    expect(
+      readRows().map(({ id, acceptanceCriteria }) => [id, acceptanceCriteria])
+    ).toEqual([
+      ['inc-001', ['The page asks the quantity.']],
+      ['inc-003', ['The payload carries the type code.']],
+      ['inc-002', ['The search lists the species.']]
+    ])
+  })
+
+  test('with --unbuilt, moves criteria off a landed row', async () => {
+    writeBacklog([
+      row({
+        status: 'done',
+        acceptanceCriteria: [
+          'The page asks the quantity.',
+          'The payload carries the type code.'
+        ]
+      }),
+      row({
+        id: 'inc-002',
+        acceptanceCriteria: ['The search lists the species.']
+      })
+    ])
+
+    await runTim([...moveArgs, '--unbuilt', '--write'])
+
+    expect(criteriaOnDisk()).toEqual([
+      ['The page asks the quantity.'],
+      ['The search lists the species.', 'The payload carries the type code.']
+    ])
+  })
+
+  test('refuses --to and --to-new together', async () => {
+    writeTwoRows()
+    const toNew = writeScratch(
+      'new-row.json',
+      JSON.stringify(row({ id: 'inc-003', acceptanceCriteria: [] }))
+    )
+
+    const run = await runTim([...moveArgs, '--to-new', toNew])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      'Give --to, the row that takes the criteria, or --to-new, a JSON file holding a new row to take them. Give one, not both.'
     ])
   })
 })

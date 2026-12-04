@@ -84,3 +84,14 @@ A notification event MUST reference each of the notification's accompanying docu
 - **GIVEN** a notification has one document that passed its virus scan and one still being scanned
 - **WHEN** it is submitted
 - **THEN** the submission event references only the scanned document
+
+### Requirement: A species line's number of animals is published as its trade line quantity exactly as entered
+**ID**: REQ-EVENTS-004
+The system MUST publish a species line's number of animals as that line's trade line quantity exactly as entered, including a number above 2,147,483,647.
+
+#### Scenario: A number of animals above 2,147,483,647 is published as entered
+**ID**: SCN-EVENTS-004-A
+- **GIVEN** a notification whose species line holds 3,000,000,000 animals
+- **WHEN** it is saved, submitted and read back
+- **THEN** the species line still holds 3,000,000,000 animals
+- **AND** the submission event's trade line carries the quantity 3,000,000,000

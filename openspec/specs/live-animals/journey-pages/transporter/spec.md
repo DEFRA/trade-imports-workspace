@@ -16,10 +16,9 @@ The system MUST list the organisation's own transporters, held in the address bo
 
 #### Scenario: The list shows every transporter's key facts under the right column
 **ID**: SCN-TRANSPORTER-001-A
-**Signed off**: 2026-11-11
 - **GIVEN** the user has reached the transporter list
 - **WHEN** the page loads
-- **THEN** every known transporter is shown as a row under columns headed Name, Address, Approval number, Type and Status
+- **THEN** every transporter shown is a row under columns headed Name, Address, Approval number, Type and Status
 - **AND** a transporter with no approval number reads "Not applicable" in that column
 
 #### Scenario: An approved transporter is tagged green, a newly added one magenta
@@ -45,10 +44,9 @@ The system MUST, after the user saves a complete transporter from either add for
 
 #### Scenario: The list returns with the added transporter first, checked, and names it in the banner
 **ID**: SCN-TRANSPORTER-007-A
-**Signed off**: 2026-11-11
 - **GIVEN** the user has saved a complete private or commercial transporter from its add form
 - **WHEN** the save lands back on the transporter list
-- **THEN** the added transporter is the first row shown, with its radio checked
+- **THEN** the list opens on its first page with the added transporter as the first row, its radio checked
 - **AND** a success notification banner titled "Success" reads the transporter's name, with only its first letter capitalised, followed by " transporter added"
 
 #### Scenario: Reloading the list, or returning to it later, shows it with no banner
@@ -60,7 +58,7 @@ The system MUST, after the user saves a complete transporter from either add for
 
 ### Requirement: The list can be searched by name, address, approval number, type or status, narrowing as the user types
 **ID**: REQ-TRANSPORTER-002
-The system MUST offer a labelled search over the transporter list, hinted with what it matches and run from a button named "Search". It MUST narrow the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, as the user types when JavaScript is on, and MUST show a message rather than an empty table when nothing matches. The search MUST match every transporter the user can choose, not only the page on screen, and MUST show its matches from the first page, eight a page. A transporter with no approval number MUST be matched by the words its Approval number column shows.
+The system MUST offer a labelled search over the transporter list, hinted with what it matches and run from a button named "Search". It MUST narrow the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, as the user types when JavaScript is on, and MUST show a message rather than an empty table when nothing matches. A transporter with no approval number MUST be matched by the words its Approval number column shows.
 
 #### Scenario: Searching narrows the list by name, address, approval number, type or status
 **ID**: SCN-TRANSPORTER-002-A
@@ -76,7 +74,7 @@ The system MUST offer a labelled search over the transporter list, hinted with w
 - **WHEN** the results are shown
 - **THEN** a message says nothing matched, not an empty table
 
-#### Scenario: Typing narrows the list in place with bold matches and an announced count
+#### Scenario: Typing narrows the list across every page, with no reload, bold matches and an announced count
 **ID**: SCN-TRANSPORTER-002-C
 - **GIVEN** the user is on the transporter list with JavaScript on
 - **WHEN** they type the plain letters "garcia" into the search box

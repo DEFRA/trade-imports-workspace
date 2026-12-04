@@ -19,7 +19,7 @@
               "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
               "test": "asks the five arrival questions in order, from arrival date to document reference",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "Walks to Arrival details and asserts the arrival date, port of entry, means of transport, transport identification and transport document reference fields sit in that visual order. It asserts nothing about the date window, the required means of transport or the 58-character limits. Read, not run: no stack."
             },
             {
               "type": "fit",
@@ -27,79 +27,151 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
               "test": "asks the five arrival questions in order, under the Transport and arrival caption",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "Asserts the five questions' labels sit top to bottom in the spec's order, and the caption above the heading. Probed red with the arrival date question taken out of the template. It asserts nothing about the date window, the required means of transport or the 58-character limits."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry/port-of-entry.controller.test.js",
+              "test": "Should refuse an arrival date after the window and transport answers of 59 characters with their own messages in the summary and inline, keep what was entered and save nothing",
+              "strength": "partial",
+              "notes": "Proves the date window and the 58-character limits: a date a day after the window and 59-character identification and document reference are each refused. Probed red with the limit raised to 59 and with the window stretched to seven months. It does not assert the order of the questions, a date that does not exist or the required means of transport."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry/port-of-entry.controller.test.js",
+              "test": "Should refuse Save and return to overview with an arrival date of 31/02/2026 and no means of transport, showing both messages in the summary and inline, keeping the date entered and saving nothing",
+              "strength": "partial",
+              "notes": "Proves a date that does not exist and a missing means of transport are each refused. Probed red with the real-date message and with the means required message taken out of the page's validation. It does not assert the order of the questions, the date window or the 58-character limits."
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-ARRIVAL-001-B",
           "name": "The page shows the Transport and arrival caption",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
               "test": "asks the five arrival questions in order, under the Transport and arrival caption",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "Asserts the section caption reads Transport and arrival, above the Arrival details heading. Probed red with the caption taken out of the template."
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-ARRIVAL-001-C",
           "name": "The questions carry their hints",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "hints the arrival date, port, transport identification and document reference, and sets the five question labels in the medium size",
+              "strength": "full",
+              "notes": "Asserts the rendered arrival date, port of entry and transport document reference hints word for word, the transport identification hint's lead line and its four list items, and that the five labels in the medium size are the five questions in order. Probed red with each of the four hints taken out, and with the medium size taken off the transport identification label."
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-ARRIVAL-001-D",
           "name": "The port and means of transport offer their options",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "offers Select one, Air, Rail, Road and Sea as the means of transport, shows Select a port in the empty port search and No ports found for text matching no port",
+              "strength": "full",
+              "notes": "Asserts the means of transport options read Select one, Air, Rail, Road, Sea in order, the empty port search shows the Select a port placeholder, and typing text that matches no port shows No ports found. Probed red with the No ports found text and with the placeholder taken out of the template."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry/port-of-entry.controller.test.js",
+              "test": "Should offer Select one, Air, Rail, Road and Sea as the means of transport, and Select a port first in the port list",
+              "strength": "partial",
+              "notes": "Asserts the means of transport items are Select one, Air, Rail, Road, Sea in order and the port list opens with Select a port. Probed red with the Select one item taken out. It does not assert the no-results text, which only the browser search shows."
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-ARRIVAL-001-E",
           "name": "A means of transport alone lets the page go on",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry/port-of-entry.controller.test.js",
+              "test": "Should go on to the transporter list with no error when only a means of transport is chosen, saving the other arrival answers blank",
+              "strength": "full",
+              "notes": "Posts Air with every other answer blank and asserts no page is rendered back, the redirect to the transporter list, and the stored arrival date, port, identification and document reference are blank. Probed red with blank dates refused and with the redirect sent back instead of on."
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-ARRIVAL-001-F",
           "name": "Each refused answer shows its own error message",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry/port-of-entry.controller.test.js",
+              "test": "Should refuse an arrival date after the window and transport answers of 59 characters with their own messages in the summary and inline, keep what was entered and save nothing",
+              "strength": "full",
+              "notes": "With the clock at 12 August 2026, posts 13/2/2027 and 59-character identification and document reference, and asserts a 400, the three messages word for word on their fields and in the error summary in field order, the window named as 5/8/2026 to 12/2/2027, the date field's own message, the entered answers shown back and the stored answers unchanged. Probed red with the limit raised to 59 and with the window stretched to seven months."
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-ARRIVAL-001-G",
           "name": "A saved answer that is no longer allowed is named when the page reopens",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry/port-of-entry.controller.test.js",
+              "test": "Should name a saved arrival date that has left the window and a saved port no longer offered, in the summary and on each field, when the page reopens",
+              "strength": "full",
+              "notes": "With the clock at 12 August 2026, opens the page with 4/8/2026 and a port the list does not hold saved, and asserts both messages word for word on their fields and in the error summary, and on the date field. Probed red with the saved date given the real-date message and with the saved port given no message of its own."
+            }
+          ]
         }
       ]
     },
     {
       "id": "REQ-GERMINAL-ARRIVAL-002",
       "name": "Every string the page shows is shown in Welsh",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-ARRIVAL-002-A",
           "name": "The Welsh copy matches the English copy string for string",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/copy-parity.test.js",
+              "test": "Should give cy the same paths, leaf kinds and function arities as en",
+              "strength": "full",
+              "notes": "Asserts every copy module, the germinal transport copy among them, has the same string paths in Welsh as in English. Probed red with the Welsh No ports found string taken out of the germinal transport copy."
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/copy/copy.test.js",
               "test": "Should hold a non-empty string or copy function at every %s leaf",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "Asserts every English and every Welsh leaf of the germinal transport copy renders non-empty text. Probed red with the Welsh No ports found string blanked. It does not compare the English and Welsh paths, so a missing Welsh string stays green."
             },
             {
               "type": "unit",
@@ -107,7 +179,7 @@
               "file": "src/server/app/copy-parity.test.js",
               "test": "Should translate every string leaf unless allowlisted as identical",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "Asserts each English string's Welsh string differs from it. Probed red with the Welsh No ports found string set to the English. A missing Welsh string reads as different, so it stays green."
             }
           ]
         }
@@ -116,20 +188,28 @@
     {
       "id": "REQ-GERMINAL-ARRIVAL-003",
       "name": "Save and return to overview makes the same checks as Save and continue",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-ARRIVAL-003-A",
           "name": "Save and return to overview refuses an arrival date of 31/02/2026 and no means of transport",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/port-of-entry/port-of-entry.controller.test.js",
+              "test": "Should refuse Save and return to overview with an arrival date of 31/02/2026 and no means of transport, showing both messages in the summary and inline, keeping the date entered and saving nothing",
+              "strength": "full",
+              "notes": "Posts 31/02/2026 and no means of transport with the overview exit, and asserts a 400, Enter a real arrival date and Select a means of transport to the port of entry on their fields and in the error summary, the date field's own message, 31/02/2026 shown back and the stored answers unchanged. Probed red with the real-date message and with the means required message taken out of the page's validation."
+            },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
               "test": "on Arrival details stays on the page with its refused answer's messages in the summary and inline, keeps what was entered and saves nothing",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "Enters an unreal arrival date with no means of transport, presses Save and return to overview, and asserts the error summary links read the real-date and means required messages, each shows once inline, the overview is not shown, the date is kept, and on reopening the date is blank. Read, not run: no stack."
             }
           ]
         }

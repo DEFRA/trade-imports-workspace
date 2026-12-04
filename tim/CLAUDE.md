@@ -54,3 +54,18 @@ Use `/review`, `/code-style`, `/ticket`, `/understanding-check` from the workspa
 - `src/utils/`, `src/config/`, `src/env/`, `src/exec/`, `src/output/`, `src/logging/`, `src/healthcheck/`
 - `src/test-support/http-mock.js` — nock-based HTTP mocking helpers (`installHttpMocks`/`closeHttpMocks`); co-locate response fixtures under `src/test-support/fixtures/<client>/` and load them with a plain `readFileSync` + `JSON.parse`
 - `src/test-support/fixtures/` — co-located JSON response fixtures
+
+## Repo names in fixtures are sample data
+
+A fixture workspace (`src/**/__fixtures__/*-workspace.js` and the `__golden__` files
+beside it) stages its own `repos.json` and its own clones. The repo names in one are
+props: they need not appear in the workspace's real `repos.json`, and a repo leaving the
+roster is not a reason to rename them. Searching for a repo name to find out whether it
+is still live means searching outside `__fixtures__`.
+
+Each `*.golden.test.js` that writes one of those `__golden__` files is
+`test.skipIf(!scriptsExist)`, guarding a recording of bash scripts this repo no longer
+has. So `vitest run -u` does not regenerate them: the frozen file is only ever compared
+against tim's current output by the matching `index.test.js`, and any change to a fixture
+workspace has to be hand-chased through that assertion's diff — including every git
+commit SHA the new content moves.

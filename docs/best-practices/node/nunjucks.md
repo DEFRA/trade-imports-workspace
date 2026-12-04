@@ -1,6 +1,6 @@
 # Nunjucks — Best Practices
 
-Project baseline: Nunjucks with `@hapi/vision`, `autoescape: true`, `trimBlocks: true`, `lstripBlocks: true`. Used in both `trade-imports-animals-frontend` and `trade-imports-animals-admin`.
+Project baseline: Nunjucks with `@hapi/vision`, `autoescape: true`, `trimBlocks: true`, `lstripBlocks: true`. Used in both `trade-imports-animals-frontend` and `trade-imports-ins-administration`.
 
 ---
 

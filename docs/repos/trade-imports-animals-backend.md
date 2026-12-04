@@ -36,7 +36,7 @@ The service does not use Redis. The workspace stack's infrastructure profile run
 | Direction | System | Mechanism | Purpose |
 |-----------|--------|-----------|---------|
 | Inbound | trade-imports-animals-frontend | REST, port 8085, `/notifications` (trader routes require `Trade-Imports-Organisation-Id`) and the document upload routes | Notification CRUD, lifecycle and accompanying documents |
-| Inbound | trade-imports-animals-admin, trade-imports-ins-administration | REST, with `Trade-Imports-Animals-Admin-Secret` on every delete and on replay | List reference numbers and outbox events, delete notifications by reference, delete every notification, replay outbox events |
+| Inbound | trade-imports-ins-administration | REST, with `Trade-Imports-Animals-Admin-Secret` on every delete and on replay | List reference numbers and outbox events, delete notifications by reference, delete every notification, replay outbox events |
 | Inbound | cdp-uploader | `POST /document-uploads/{pathSegment}/scan-results`, unauthenticated | Virus scan result callback |
 | Inbound | trade-imports-ins-tests | HTTP via workspace stack | End-to-end tests (the `animals` domain) |
 | Outbound | cdp-uploader's S3 documents bucket | AWS SDK S3 client | Download a clean accompanying document |

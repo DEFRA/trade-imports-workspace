@@ -248,7 +248,7 @@ git -C repos/{repo} commit -m "Upgrade {package} {current} → {target}
 If the pre-commit hook fails due to Prettier, re-run prettier on
 the offending file, re-add, and create a NEW commit (do NOT --amend).
 
-`trade-imports-animals-admin`'s pre-commit hook also runs
+`trade-imports-ins-administration`'s pre-commit hook also runs
 `npm run security-audit` (and the tests), so a red audit refuses the
 commit there. Never pass `--no-verify`. If the hook refuses the commit
 for anything other than formatting, roll back as in "Rolling back

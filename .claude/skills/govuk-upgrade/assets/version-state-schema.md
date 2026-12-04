@@ -178,7 +178,7 @@ Shape:
   "branch": "chore/EUDPA-XXXXX",
   "repos": [
     "trade-imports-animals-frontend",
-    "trade-imports-animals-admin"
+    "trade-imports-ins-administration"
   ],
   "target_version": "6.1.0",
   "discovered_at": "2026-05-26T10:00:00Z"

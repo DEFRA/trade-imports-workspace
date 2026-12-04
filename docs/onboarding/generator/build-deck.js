@@ -114,7 +114,7 @@ function heading(slide, label, title) {
   const px = 7.3, pw = 5.3;
   s.addShape("rect", { x: px, y: 1.95, w: pw, h: 4.2, fill: { color: C.lightGrey } });
   s.addText("Independent repos", { x: px + 0.25, y: 2.1, w: pw - 0.5, h: 0.35, fontFace: FONT, fontSize: 12, bold: true, color: C.grey, margin: 0 });
-  const chips = ["frontend", "backend", "tests", "admin", "stub", "reference-data", "defra-id-stub", "dynamics-gateway"];
+  const chips = ["frontend", "backend", "tests", "ins-administration", "stub", "reference-data", "defra-id-stub", "dynamics-gateway"];
   chips.forEach((c, i) => {
     const col = i % 2, row = Math.floor(i / 2);
     const cx = px + 0.25 + col * ((pw - 0.5) / 2 + 0.0) + col * 0.0;
@@ -201,7 +201,7 @@ function heading(slide, label, title) {
     const groups = [
       { head: "What you build", hc: C.blue, items: [
         ["frontend", "Public web app", "node"],
-        ["admin", "Internal admin UI", "node"],
+        ["ins-administration", "Internal administration UI", "node"],
         ["backend", "API & business logic", "java"],
         ["reference-data", "Reference data service", "java"],
       ] },

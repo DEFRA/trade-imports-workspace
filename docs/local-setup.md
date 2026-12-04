@@ -12,7 +12,9 @@ Browser
   ├──▶ Animals frontend (3000)  ──▶ Backend API (8085)  ──▶ MongoDB (27017)
   │                                                      ──▶ Floci / AWS (4566)
   │
-  ├──▶ Admin (3001)             ──▶ Backend API (8085)
+  ├──▶ INS administration (3005)──▶ Backend API (8085)
+  │                             ──▶ Plants backend (8091)
+  │                             ──▶ Dynamics gateway (8088)
   │
   └──▶ INS frontend (3002)      ──▶ Address book API (8089)
                                 ──▶ Reference data (8086)
@@ -20,7 +22,7 @@ Browser
 Every Node service ──▶ Redis (6379) for sessions
 Every Node service ──▶ Defra ID stub (3007) for OIDC auth
 
-Playwright tests (no port) ──▶ Animals frontend + Admin
+Playwright tests (no port) ──▶ Animals frontend + INS administration
 ```
 
 ### Key wiring
@@ -28,7 +30,9 @@ Playwright tests (no port) ──▶ Animals frontend + Admin
 | Env var | Set to (in the stack) | Purpose |
 |---------|-----------------------|---------|
 | `TRADE_IMPORTS_ANIMALS_BACKEND_URL` | `http://host.docker.internal:8085` | Animals frontend → Backend |
-| `TRADE_IMPORTS_ANIMALS_BACKEND_URL` | `http://host.docker.internal:8085` | Admin → Backend |
+| `TRADE_IMPORTS_ANIMALS_BACKEND_URL` | `http://host.docker.internal:8085` | INS administration → Animals backend |
+| `TRADE_IMPORTS_PLANTS_BACKEND_URL` | `http://host.docker.internal:8091` | INS administration → Plants backend |
+| `TRADE_IMPORTS_DYNAMICS_GATEWAY_URL` | `http://host.docker.internal:8088` | INS administration → Dynamics gateway (the DLQ page) |
 | `TRADE_IMPORTS_ADDRESS_BOOK_URL` | `http://host.docker.internal:8089` | INS frontend → Address book |
 | `TRADE_IMPORTS_REFERENCE_DATA_URL` | `http://host.docker.internal:8086` | INS frontend → Reference data |
 | `DEFRA_ID_OIDC_CONFIGURATION_URL` | `http://host.docker.internal:3007/...` | OIDC discovery |
@@ -53,7 +57,6 @@ Services started:
 |---------|------|-------|
 | Animals frontend | 3000 | `defradigital/trade-imports-animals-frontend:latest` |
 | Animals backend | 8085 | `defradigital/trade-imports-animals-backend:latest` |
-| Admin | 3001 | `defradigital/trade-imports-animals-admin:latest` |
 | INS administration | 3005 | `defradigital/trade-imports-ins-administration:latest` |
 | INS frontend | 3002 | `defradigital/trade-imports-ins-frontend:latest` |
 | Routing proxy | 3004 | `defradigital/trade-imports-routing-proxy:latest` |
@@ -192,10 +195,10 @@ http://localhost:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/op
 | Service | Port |
 |---------|------|
 | Animals frontend | 3000 |
-| Admin | 3001 |
 | INS frontend | 3002 |
 | Plants frontend | 3003 |
 | Routing proxy | 3004 |
+| INS administration | 3005 |
 | Defra ID stub | 3007 |
 | Plants prototype | 3103 |
 | Animals backend | 8085 |

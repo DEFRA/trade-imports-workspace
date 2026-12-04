@@ -621,7 +621,7 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    estimate here crude, and no amount of narrowing recovers it: the narrowed
    set still names that domain, and the domain still starts the service. The
    DLQ page calls the dynamics gateway, so its specs live in
-   `tests/ins-administration-animals-dlq/`, apart from the other admin specs:
+   `tests/admin-animals-dlq/`, apart from the other admin specs:
    run beside the animals services, the gateway would need the Service Bus
    emulator, mssql and toxiproxy to forward their events, and on its own it
    needs none of them.

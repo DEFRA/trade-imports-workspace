@@ -1126,7 +1126,7 @@ took the unit rung red twice on 5000ms timeouts in files that pass in 2.85s alon
    so it over-reaches, and the ladder is the one gate that knows what it is about to run. One
    restart per row at most. A folder whose specs have different service needs makes every
    estimate crude whatever this does, and narrowing cannot recover it —
-   `tests/ins-administration-animals-dlq/` exists because the DLQ specs reach the dynamics
+   `tests/admin-animals-dlq/` exists because the DLQ specs reach the dynamics
    gateway and the other admin specs do not. See
    BUILD.md on why both the split and the narrowing are needed.
 2. **Every increment reuses it.** The stack stays up across every increment. Every gate

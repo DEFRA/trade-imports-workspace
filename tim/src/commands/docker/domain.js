@@ -106,7 +106,7 @@ export const registerDomain = (docker, timVersion) => {
     )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim docker domain verify plants\n  tim docker domain verify ins-administration --dev\n  tim docker domain verify ins-administration --against-full --workers 2'
+      '\nExamples:\n  tim docker domain verify plants\n  tim docker domain verify admin --dev\n  tim docker domain verify admin-animals --against-full --workers 2'
     )
     .action(async function verifyAction(domainName, options) {
       await runVerify({

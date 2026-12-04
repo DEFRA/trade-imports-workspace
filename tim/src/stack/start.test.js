@@ -176,7 +176,7 @@ describe('tim docker up', () => {
       ]
     ],
     [
-      'ins-administration',
+      'admin',
       [
         'floci',
         'floci-init',
@@ -188,7 +188,7 @@ describe('tim docker up', () => {
       ]
     ],
     [
-      'ins-administration-animals',
+      'admin-animals',
       [
         'animals-frontend-nginx',
         'cdp-uploader',
@@ -206,7 +206,7 @@ describe('tim docker up', () => {
       ]
     ],
     [
-      'ins-administration-plants',
+      'admin-plants',
       [
         'floci',
         'floci-init',
@@ -221,7 +221,7 @@ describe('tim docker up', () => {
       ]
     ],
     [
-      'ins-administration-animals-dlq',
+      'admin-animals-dlq',
       [
         'floci',
         'floci-init',
@@ -286,11 +286,7 @@ describe('tim docker up', () => {
   })
 
   test('Should start a domain with only the profiles holding its services, so the gateway comes up without the Service Bus chain', async () => {
-    const run = await recordTimStackRun([
-      'up',
-      '--domain',
-      'ins-administration-animals-dlq'
-    ])
+    const run = await recordTimStackRun(['up', '--domain', 'admin-animals-dlq'])
 
     expect({
       exitCode: run.exitCode,
@@ -320,9 +316,9 @@ describe('tim docker up', () => {
     const run = await recordTimStackRun([
       'up',
       '--domain',
-      'ins-administration-animals',
+      'admin-animals',
       '--domain',
-      'ins-administration-animals-dlq'
+      'admin-animals-dlq'
     ])
     const stackUp = run.sequence.at(-1).args
 
@@ -356,7 +352,7 @@ describe('tim docker up', () => {
     const run = await recordTimStackRun([
       'up',
       '--domain',
-      'ins-administration-animals-dlq',
+      'admin-animals-dlq',
       ...named.flatMap((profile) => ['--profile', profile])
     ])
 
@@ -365,7 +361,7 @@ describe('tim docker up', () => {
 
   test("Should refuse to start a domain when compose config cannot say each service's profiles, and exit 1", async () => {
     const run = await recordTimStackRun(
-      ['up', '--domain', 'ins-administration-animals-dlq'],
+      ['up', '--domain', 'admin-animals-dlq'],
       {
         fake: {
           composeFailures: [{ command: 'config --format json', times: 1 }]
@@ -384,7 +380,7 @@ describe('tim docker up', () => {
     const run = await recordTimStackRun([
       'up',
       '--domain',
-      'ins-administration',
+      'admin',
       '--profile',
       'database'
     ])
@@ -392,7 +388,7 @@ describe('tim docker up', () => {
     expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: 1,
       stderr:
-        'error: no active profile defines floci, floci-init, redis, trade-imports-address-book, trade-imports-defra-id-stub, trade-imports-ins-administration, which ins-administration needs\n'
+        'error: no active profile defines floci, floci-init, redis, trade-imports-address-book, trade-imports-defra-id-stub, trade-imports-ins-administration, which admin needs\n'
     })
   })
 

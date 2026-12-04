@@ -105,7 +105,7 @@ After the stack is up, run the E2E tests against it:
 ```bash
 cd repos/trade-imports-ins-tests
 npm run test:docker-compose             # every domain
-npm run test:docker-compose:animals     # one domain: animals, ins-administration, ins or plants
+npm run test:docker-compose:animals     # one domain, such as animals, admin, ins or plants
 ```
 
 ### Frontend / admin changes

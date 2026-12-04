@@ -29,7 +29,7 @@ const SCOPE = {
 
 const TAG_DOMAINS = {
   '@plants-frontend': ['ins'],
-  '@animals-frontend': ['ins-administration', 'ins'],
+  '@animals-frontend': ['admin', 'ins'],
   '@address-book': ['animals', 'plants']
 }
 
@@ -67,7 +67,7 @@ describe('#domainsForFolders', () => {
         'trade-imports-plants-backend',
         'trade-imports-animals-frontend'
       ]).domains
-    ).toEqual(['animals', 'ins', 'ins-administration', 'plants'])
+    ).toEqual(['admin', 'animals', 'ins', 'plants'])
   })
 
   test('Should add the domains a repo tag reaches, not only its own suites', () => {
@@ -127,7 +127,7 @@ describe('#domainsForFolders under a targeted run', () => {
       domains: ['animals'],
       everyDomain: false,
       reason:
-        'trade-imports-animals-frontend runs animals; tagged specs in ins, ins-administration run on the pull request'
+        'trade-imports-animals-frontend runs animals; tagged specs in admin, ins run on the pull request'
     })
   })
 
@@ -178,9 +178,9 @@ describe('#domainsForFolders under a targeted run', () => {
 
   test('Should count a repo’s tags when the run is not targeted', () => {
     expect(domainsOf(['trade-imports-animals-frontend']).domains).toEqual([
+      'admin',
       'animals',
-      'ins',
-      'ins-administration'
+      'ins'
     ])
   })
 })
@@ -204,9 +204,9 @@ describe('#domainsOfSpecs', () => {
     expect(
       domainsOfSpecs([
         'tests/animals/e2e/features/amend.spec.ts',
-        'tests/ins-administration/e2e/features/frontend-seed-context.spec.ts'
+        'tests/admin/e2e/features/frontend-seed-context.spec.ts'
       ])
-    ).toEqual(['animals', 'ins-administration'])
+    ).toEqual(['admin', 'animals'])
   })
 
   test('Should ask for every domain when a spec sits in none of them', () => {

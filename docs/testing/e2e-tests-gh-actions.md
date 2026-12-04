@@ -21,12 +21,12 @@ A new push to a workspace pull request cancels that pull request's run still in 
 
 ```json
 "trade-imports-animals-backend": {
-  "suites": ["tests/animals/", "tests/ins-administration-animals/"],
+  "suites": ["tests/animals/", "tests/admin-animals/"],
   "tags": ["@animals-backend"]
 }
 ```
 
-This runs the animals and ins-administration-animals suites, then any other spec tagged `@animals-backend`.
+This runs the animals and admin-animals suites, then any other spec tagged `@animals-backend`.
 
 ### What an entry can do
 

@@ -245,7 +245,7 @@ queue once ASB is reachable again.
 
 This needs the whole stack, or a `--domain` run that puts the gateway beside
 the animals backend. A `--domain` run starts only the profiles holding its
-services, so on its own the `ins-administration-animals-dlq` domain runs the
+services, so on its own the `admin-animals-dlq` domain runs the
 gateway with no Service Bus behind it, because nothing in that domain sends it
 an event to forward.
 See [`docs/analysis/local-stack-domain-subsets.md`](../../docs/analysis/local-stack-domain-subsets.md#the-dlq-domain-without-service-bus).

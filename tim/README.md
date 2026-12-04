@@ -140,7 +140,7 @@ TAGS="@ins-backend @gateway" tim ci tags
   instead. `all` runs every suite and stands alone. It notes where the
   scope came from on stderr.
 - `suites` prints one Playwright path per line, giving a folder a trailing
-  slash so `tests/ins-administration-animals` cannot also select `tests/ins-administration-animals-dlq/`. It
+  slash so `tests/admin-animals` cannot also select `tests/admin-animals-dlq/`. It
   refuses a path outside `tests/`, with `..`, or with characters other than
   letters, digits, `.`, `_`, `-` and `/`.
 - `tags` prints the tags joined by `|`, as one `--grep` pattern. It refuses

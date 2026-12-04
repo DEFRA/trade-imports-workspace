@@ -13,9 +13,9 @@ images (not `--dev`). Apple M3 Pro, 12 cores, 18 GiB, Docker Desktop 8 CPUs
 and 6.77 GiB.
 
 **Since this was measured:** the admin tests run against
-`trade-imports-ins-administration` and are split into `ins-administration`,
-`ins-administration-animals`, `ins-administration-plants` and
-`ins-administration-animals-dlq`. The DLQ domain no longer needs the Service
+`trade-imports-ins-administration` and are split into `admin`,
+`admin-animals`, `admin-plants` and
+`admin-animals-dlq`. The DLQ domain no longer needs the Service
 Bus chain: see [The DLQ domain without Service Bus](#the-dlq-domain-without-service-bus).
 The findings below still hold — it is the same pages against the same
 backends — but the names and counts are of the day they were measured. Run
@@ -163,14 +163,14 @@ event type.
 | Run | Containers | Outcome |
 |---|---|---|
 | Core, `ins-administration` and `dynamics-gateway`, no Service Bus chain | 8 | The gateway reports healthy; both DLQ e2e specs pass |
-| `ins-administration-animals` services and the gateway, no chain, idle for 3 minutes | 14 | No Service Bus warnings |
-| The same stack, running the `ins-administration-animals` and DLQ specs together | 14 | 31 passed, but 5 submitted or amended events reach the gateway. Each send retries for about 4 minutes, logs an error and goes back on the queue; after 3 receives it lands on the dead-letter queue. 50 or more warnings and errors, still growing 6 minutes after the run |
+| `admin-animals` services and the gateway, no chain, idle for 3 minutes | 14 | No Service Bus warnings |
+| The same stack, running the `admin-animals` and DLQ specs together | 14 | 31 passed, but 5 submitted or amended events reach the gateway. Each send retries for about 4 minutes, logs an error and goes back on the queue; after 3 receives it lands on the dead-letter queue. 50 or more warnings and errors, still growing 6 minutes after the run |
 
 **Conclusion.** The chain is only needed to keep the gateway's forwarding
 working while the animals backend publishes events. On their own, the DLQ
 specs need the gateway and nothing behind it, so
-`ins-administration-animals-dlq` starts 8 containers and no mssql. Merging the
-DLQ specs into `ins-administration-animals` would bring back either the chain
+`admin-animals-dlq` starts 8 containers and no mssql. Merging the
+DLQ specs into `admin-animals` would bring back either the chain
 (mssql on every animals admin run) or the errors and dead-letter messages
 above.
 
@@ -185,8 +185,8 @@ profiles holding a service it starts (`profilesHolding` in
 skips the edge. The whole stack, and a run with `--profile`, are unchanged.
 
 **When the chain comes back.** A run whose domains put the gateway beside the
-animals backend, such as `ins-administration-animals` with
-`ins-administration-animals-dlq`, gets the chain added
+animals backend, such as `admin-animals` with
+`admin-animals-dlq`, gets the chain added
 (`servicesForDomains` in `tim/src/stack/definition.js`), so the gateway can
 forward their events. Measured: 17 containers, 31 specs passed, and the
 gateway forwarded events with no warnings or errors.

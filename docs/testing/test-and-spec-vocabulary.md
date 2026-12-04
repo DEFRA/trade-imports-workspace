@@ -4,7 +4,7 @@ What the words mean across the test repo (`trade-imports-ins-tests`), the Behavi
 
 | Term | Meaning | Example |
 |---|---|---|
-| Domain | A user-facing application and the tests that describe what its users see, and the unit of what the stack must start. One per frontend, plus more where some of a frontend's specs belong to one journey or reach a service the rest do not | `animals`, `ins-administration`, `ins-administration-animals`, `ins-administration-animals-dlq`, `ins-administration-plants`, `ins`, `plants` |
+| Domain | A user-facing application and the tests that describe what its users see, and the unit of what the stack must start. One per frontend, plus more where some of a frontend's specs belong to one journey or reach a service the rest do not | `animals`, `admin`, `admin-animals`, `admin-animals-dlq`, `admin-plants`, `ins`, `plants` |
 | Test type | A kind of test within a domain, in its own directory | `e2e`, `a11y`, `security` |
 | Suite | A group of specs you run together, selected by path: a domain's directory, or one test type within it | `tests/animals/`, `tests/animals/e2e/` |
 | Profile | What a CDP Portal run executes, set as `PROFILE` and read by `entrypoint.sh`: a bare profile for every domain, or `<domain>:<suite>` for one. The part after the colon is called a suite there, though it names a profile, not a path | `e2e`, `dynamics`, `animals:e2e` |
@@ -13,17 +13,17 @@ What the words mean across the test repo (`trade-imports-ins-tests`), the Behavi
 | Capability | One folder under `openspec/specs/` holding one `spec.md` | `live-animals/addresses` |
 | Spec prefix | The top-level `openspec/specs/` folder that groups capabilities. OpenSpec's own docs call this grouping a domain | `live-animals` |
 
-A domain's tests live in `tests/<domain>/`, and a test type in `tests/<domain>/<type>/`. A path always ends in `/`, so `tests/animals/` does not also match `tests/ins-administration/`.
+A domain's tests live in `tests/<domain>/`, and a test type in `tests/<domain>/<type>/`. A path always ends in `/`, so `tests/admin/` does not also match `tests/admin-animals/`.
 
 `@dynamics` is a tag, not a test type. Its specs sit inside `e2e/` (for example `tests/animals/e2e/journeys/dynamics/`) and the `dynamics` profile runs them. Pull-request runs exclude them, like `@a11y` and `@active`.
 
 ## Why tests are grouped by domain
 
-The e2e tests describe what a user sees, so each lives with the frontend that shows it: `animals` is animals-frontend, the `ins-administration` domains are the admin app, `ins` is ins-frontend and `plants` is plants-frontend. Backends and the core services have no tests of their own; they are tested through the frontends that use them. So a service's runs cover the domains of the frontends that use it. Within a domain, tests are split by test type.
+The e2e tests describe what a user sees, so each lives with the frontend that shows it: `animals` is animals-frontend, the `admin` domains are the admin app, `ins` is ins-frontend and `plants` is plants-frontend. Backends and the core services have no tests of their own; they are tested through the frontends that use them. So a service's runs cover the domains of the frontends that use it. Within a domain, tests are split by test type.
 
-A domain is also the unit of what the stack must start (`DOMAIN_SERVICES` in `tim/src/stack/definition.js`), so specs that reach a service the rest of their frontend's specs do not get a domain of their own. `ins-administration-animals-dlq` holds the admin app's DLQ specs: the DLQ page calls the dynamics gateway, which no other admin spec needs. The domain runs no animals services, so no notification event reaches the gateway and it needs no Service Bus.
+A domain is also the unit of what the stack must start (`DOMAIN_SERVICES` in `tim/src/stack/definition.js`), so specs that reach a service the rest of their frontend's specs do not get a domain of their own. `admin-animals-dlq` holds the admin app's DLQ specs: the DLQ page calls the dynamics gateway, which no other admin spec needs. On its own the domain runs no animals backend, so no notification event reaches the gateway and it needs no Service Bus.
 
-The admin app serves several journeys, so its specs are split by journey. Each journey's pages are in `ins-administration-<journey>`, which that journey's services run, and `ins-administration` holds sign-in and the dashboard, which only the admin app's own runs need.
+The admin app serves several journeys, so its specs are split by journey. Each journey's pages are in `admin-<journey>`, which that journey's services run, and `admin` holds sign-in and the dashboard, which only the admin app's own runs need.
 
 ## Adding a domain
 
@@ -54,10 +54,10 @@ The test domain and the spec prefix cover the same ground under two names.
 | Test domain | Spec prefix |
 |---|---|
 | `animals` | `live-animals` |
-| `ins-administration` | `admin` |
-| `ins-administration-animals` | `admin`, and `live-animals` for the outbox event specs |
-| `ins-administration-plants` | `admin` |
-| `ins-administration-animals-dlq` | `admin` |
+| `admin` | `admin` |
+| `admin-animals` | `admin`, and `live-animals` for the outbox event specs |
+| `admin-plants` | `admin` |
+| `admin-animals-dlq` | `admin` |
 | `ins` | `ins` |
 | `plants` | `plants` |
 

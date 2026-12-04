@@ -127,10 +127,10 @@ describe('#servicesForDomain', () => {
 
     expect(sizes).toEqual({
       animals: 15,
-      'ins-administration': 7,
-      'ins-administration-animals': 13,
-      'ins-administration-animals-dlq': 8,
-      'ins-administration-plants': 10,
+      admin: 7,
+      'admin-animals': 13,
+      'admin-animals-dlq': 8,
+      'admin-plants': 10,
       ins: 17,
       plants: 10
     })
@@ -144,16 +144,13 @@ describe('#servicesForDomains', () => {
     )
 
   test('Should add the Service Bus chain when the gateway runs beside the animals backend', () => {
-    expect(
-      runsServiceBusChain([
-        'ins-administration-animals',
-        'ins-administration-animals-dlq'
-      ])
-    ).toEqual([true, true, true])
+    expect(runsServiceBusChain(['admin-animals', 'admin-animals-dlq'])).toEqual(
+      [true, true, true]
+    )
   })
 
   test('Should leave the Service Bus chain out for the gateway on its own', () => {
-    expect(runsServiceBusChain(['ins-administration-animals-dlq'])).toEqual([
+    expect(runsServiceBusChain(['admin-animals-dlq'])).toEqual([
       false,
       false,
       false

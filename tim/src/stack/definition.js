@@ -154,12 +154,12 @@ export const CORE_SERVICES = [
  * two ways. A service can be called over HTTP at request time with no
  * `depends_on` edge, as the admin UI's DLQ page calls the dynamics gateway.
  * And a domain's specs can drive another domain's frontend:
- * ins-administration-animals seeds its notifications through the animals
+ * admin-animals seeds its notifications through the animals
  * frontend, and ins drives the animals and plants journeys.
  *
  * A folder is the unit of service requirements, so specs that reach a service
  * the rest of their domain does not get a folder of their own.
- * `ins-administration-animals-dlq` holds the admin specs that drive the DLQ
+ * `admin-animals-dlq` holds the admin specs that drive the DLQ
  * page, which calls the dynamics gateway. On its own it runs no animals
  * backend, so the gateway has no event to forward and needs no Service Bus.
  *
@@ -180,8 +180,8 @@ export const DOMAIN_SERVICES = {
     'trade-imports-ins-frontend',
     'trade-imports-ins-backend'
   ],
-  'ins-administration': ['trade-imports-ins-administration'],
-  'ins-administration-animals': [
+  admin: ['trade-imports-ins-administration'],
+  'admin-animals': [
     'trade-imports-ins-administration',
     'trade-imports-animals-backend',
     'trade-imports-animals-frontend',
@@ -190,11 +190,11 @@ export const DOMAIN_SERVICES = {
     'trade-imports-stub',
     'cdp-uploader'
   ],
-  'ins-administration-animals-dlq': [
+  'admin-animals-dlq': [
     'trade-imports-ins-administration',
     'trade-imports-dynamics-gateway'
   ],
-  'ins-administration-plants': [
+  'admin-plants': [
     'trade-imports-ins-administration',
     'trade-imports-plants-backend',
     'trade-imports-reference-data',

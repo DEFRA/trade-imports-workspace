@@ -6,94 +6,203 @@
     {
       "id": "REQ-GERMINAL-ORIGIN-001",
       "name": "The page asks four origin questions, offers the origin countries and territories, and refuses incomplete or over-long answers",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-ORIGIN-001-A",
           "name": "The page asks the four questions with their hints and options",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "asks for the country, whether there is a region of origin code, the code and an internal reference, each with its hint and options", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "asks the four answers with their hints and options", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "asks the four answers with their hints and options",
+              "strength": "full",
+              "notes": "Asserts the Country of origin field, the region question group described by its health-certificate hint, its Yes and No radios, the internal reference field described by its hint, and, once Yes is chosen, the region of origin code field described by its hint. Probed red with the region code hint removed and with the region question hint removed."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "asks for the country, whether there is a region of origin code, the code and an internal reference, each with its hint and options",
+              "strength": "partial",
+              "notes": "Asserts the heading, every label and legend in order, every hint in order, Select a country as the first option, the two region radios, each field named and described by its hint, and the region code field named and described once Yes is chosen. Runs only against the stack."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-B",
           "name": "The page refuses each mistake with its own error message",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "refuses a missing country, a missing region of origin code, an over-length region code and an over-length internal reference, naming each in the error summary", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "POST /origin — error messages", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js",
+              "test": "POST /origin — error messages",
+              "strength": "full",
+              "notes": "For no country, a region code required but empty, a region code over five characters and an internal reference over 58 characters, asserts the error summary lists that case's message and nothing is saved. Probed red with each message swapped for another, with the error summary built from no errors, and with a refused save committed."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "refuses a missing country, a missing region of origin code, an over-length region code and an over-length internal reference, naming each in the error summary",
+              "strength": "partial",
+              "notes": "Asserts the error summary links read exactly the message for each mistake in turn. Does not assert that nothing is saved. Runs only against the stack."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-C",
           "name": "The page shows the About the consignment section caption",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "shows the About the consignment caption", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "is headed Origin of the import under the About the consignment caption", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "is headed Origin of the import under the About the consignment caption",
+              "strength": "full",
+              "notes": "Asserts the Origin of the import heading, the About the consignment caption and the browser title. Probed red with the section caption removed from the template."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "shows the About the consignment caption",
+              "strength": "partial",
+              "notes": "Asserts the caption reads About the consignment. Runs only against the stack."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-D",
           "name": "The country list holds select text and the origin countries and territories",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "offers Select a country, then every origin country and territory, each territory named with its country",
+              "strength": "full",
+              "notes": "Asserts the country select's options are exactly Select a country, then every captured origin country and territory by code, each territory named with its country, in the service's order. Probed red with the select text entry removed and with territories named without their country."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "offers every captured origin country and territory, each territory named with its country",
+              "strength": "partial",
+              "notes": "Asserts the country options are exactly Select a country followed by every captured country and territory named with its country. Runs only against the compose stack, whose stub serves the captured list."
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-E",
           "name": "The country search invites a search and says when nothing matches",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "invites a search in the empty country box and says No countries found when nothing matches",
+              "strength": "full",
+              "notes": "Asserts the empty country box carries the Search for a country placeholder, and that typing a name matching no country shows No countries found. Probed red with the placeholder emptied and with the no-results text removed."
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-F",
           "name": "The country's code is saved, and the region code is saved joined to it",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "Should save the country, the region code requirement, the region code and the internal reference", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js",
+              "test": "Should save the country, the region code requirement, the region code and the internal reference",
+              "strength": "full",
+              "notes": "Posts France, Yes, 75 and an internal reference, and asserts the saved answers hold FR as the country and FR-75 as the region code. Probed red with the region code saved without its country's code and with another country's code saved."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-G",
           "name": "A country outside the list is refused",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "POST /origin — error messages", "strength": "partial", "notes": "the 'a country outside the list' case; not probed" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js",
+              "test": "POST /origin — error messages",
+              "strength": "full",
+              "notes": "The 'a country outside the list' case asserts the error summary lists Select a country from the list and nothing is saved. Probed red with that message swapped for another and with a refused save committed."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-H",
           "name": "A saved country no longer offered is shown as an error on reopening",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "Should show a saved country that has left the list as no longer available", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js",
+              "test": "Should show a saved country that has left the list as no longer available",
+              "strength": "full",
+              "notes": "Seeds a saved country the list does not offer, opens the page and asserts its errors hold the saved country is no longer available message. Probed red with that message swapped for another."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-I",
           "name": "The page ends with Save and continue alone",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "ends with Save and continue alone",
+              "strength": "full",
+              "notes": "Asserts the journey form's buttons are exactly Save and continue and the form holds no link, so no Save and return to overview or Cancel and return to overview. Probed red with the return controls shown."
+            }
+          ]
         }
       ]
     },
     {
       "id": "REQ-GERMINAL-ORIGIN-002",
       "name": "The page saves its answers against the notification and shows them again",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-ORIGIN-002-A",
           "name": "Saved answers are shown again and the overview task is complete",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "saves all four answers against the notification and shows them again on reopening, with the overview marking the task complete", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "keeps the saved answers when the page is opened again", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "shows all four saved answers again when the page is opened again, and marks the origin task Complete on the overview",
+              "strength": "full",
+              "notes": "Answers France, Yes, 75 and an internal reference, saves, reopens the page and asserts each answer is shown, then asserts the overview marks the origin task Complete. Probed red with the internal reference not saved, with the page opened with no saved values, and with the overview showing a fulfilled task as To do."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "saves all four answers against the notification and shows them again on reopening, with the overview marking the task complete",
+              "strength": "partial",
+              "notes": "Asserts the country, Yes, the region code and the internal reference are shown on reopening and the overview origin task reads Complete. Runs only against the stack."
+            }
           ]
         }
       ]
@@ -101,33 +210,75 @@
     {
       "id": "REQ-GERMINAL-ORIGIN-003",
       "name": "The back link follows where the origin page was opened from",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-ORIGIN-003-A",
           "name": "Back opens the germinal products list when started from the list",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "Back goes to the germinal list when the notification was started from the list", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "goes Back to the germinal list when started from the list", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "goes Back to the germinal list when started from the list",
+              "strength": "full",
+              "notes": "Starts from the list's start button, follows Back and asserts the germinal products list address. Probed red with the list start sending Back to the overview."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "Back goes to the germinal list when the notification was started from the list",
+              "strength": "partial",
+              "notes": "Asserts the germinal products list address and its heading after Back. Runs only against the stack."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-003-B",
           "name": "Back opens the Import Notification Service question when started from the start address",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "Back goes to the INS type question carrying this notification when the notification was started from the start address", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "goes Back to the type question for this notification", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "goes Back to the type question for this notification",
+              "strength": "full",
+              "notes": "Starts at the start address and asserts the Back link opens /notification-type carrying this notification's id and germinal-products as the current type. Probed red with the INS start sending Back to the overview."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "Back goes to the INS type question carrying this notification when the notification was started from the start address",
+              "strength": "partial",
+              "notes": "Follows Back and asserts the INS type question's heading, with this notification's id and germinal-products as the current type in the address. Runs only against the stack."
+            }
           ]
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-003-C",
           "name": "Back opens the overview when the page was opened from the overview, leaving the saved answers as they were",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "Back goes to the overview when origin was opened from the overview, and the saved answers are as they were", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js", "test": "opens origin from the task with Back to the overview", "strength": "partial", "notes": "not probed" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "goes Back to the overview, leaving the saved answers as they were",
+              "strength": "full",
+              "notes": "Saves France and No, opens origin from the overview task, follows Back and asserts the overview heading, then reopens origin and asserts France and No are still shown. Probed red with the overview start sending Back to the list, and with the page opened with no saved values."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/origin.spec.ts",
+              "test": "Back goes to the overview when origin was opened from the overview, and the saved answers are as they were",
+              "strength": "partial",
+              "notes": "Asserts the overview heading after Back and France still in the country field on reopening. Runs only against the stack."
+            }
           ]
         }
       ]
@@ -135,14 +286,21 @@
     {
       "id": "REQ-GERMINAL-ORIGIN-004",
       "name": "Every string the page shows is shown in Welsh",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-ORIGIN-004-A",
           "name": "The Welsh copy matches the English copy string for string",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/copy-parity.test.js", "test": "Should give cy the same paths, leaf kinds and function arities as en", "strength": "partial", "notes": "walks every set's features; not probed" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/copy-parity.test.js",
+              "test": "Should give cy the same paths, leaf kinds and function arities as en",
+              "strength": "full",
+              "notes": "Walks every set's feature copy, this page's included, and asserts the Welsh module has the same string paths and kinds as the English one. Probed red with the Welsh region code hint removed."
+            }
           ]
         }
       ]

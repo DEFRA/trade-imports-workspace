@@ -20,24 +20,6 @@ services:
       start_period: 30s
       retries: 10
 
-  trade-imports-animals-admin:
-    build:
-      context: ../../repos/trade-imports-animals-admin
-      target: development
-    # See the note on trade-imports-animals-frontend above.
-    platform: ${DEV_BUILD_PLATFORM:-linux/amd64}
-    image: ''
-    environment:
-      - NUNJUCKS_NO_CACHE=true
-      - NUNJUCKS_WATCH=false
-    volumes:
-      - ../../repos/trade-imports-animals-admin/src:/home/node/src
-    healthcheck:
-      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3001/health']
-      interval: 5s
-      start_period: 30s
-      retries: 10
-
   trade-imports-animals-backend:
     build:
       context: ../../repos/trade-imports-animals-backend

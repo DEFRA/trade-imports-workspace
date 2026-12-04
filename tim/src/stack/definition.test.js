@@ -126,7 +126,9 @@ describe('#servicesForDomain', () => {
 
     expect(sizes).toEqual({
       animals: 15,
-      'ins-administration': 14,
+      'ins-administration': 7,
+      'ins-administration-animals': 13,
+      'ins-administration-plants': 10,
       'animals-dlq': 17,
       ins: 17,
       plants: 10

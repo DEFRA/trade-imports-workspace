@@ -33,20 +33,22 @@ can't fail the deployment.
 
 | Family | Domains | Services |
 |---|---|---|
-| Animals | ins, animals, ins-administration | ins-administration, animals-backend, animals-frontend |
-| Plants | ins, plants, ins-administration | plants-backend, plants-frontend |
+| Animals | ins, animals, ins-administration-animals | ins-administration, animals-backend, animals-frontend |
+| Plants | ins, plants, ins-administration-plants | plants-backend, plants-frontend |
 | INS | ins, animals, plants | address-book, ins-backend, ins-frontend |
 
 The INS services serve every journey, so their family has every journey's domain.
-It leaves out ins-administration, which no INS service links to.
+It leaves out the admin domains, because no INS service links to the
+administration service.
 
-The administration service manages notifications for both journeys, so the
-ins-administration domain sits in the animals family and the plants family.
-Every service in a family runs every domain in it, so both plants services run
-the admin domain on a deployment. A pull request is narrower, and
+The administration service manages notifications for both journeys. Each
+journey's admin pages have their own domain, which sits in that journey's
+family, so every service in the family runs it on a deployment. The
+`ins-administration` domain holds what both journeys share, and only the
+administration service's own deployment runs it, along with both journeys'
+admin domains. A pull request is narrower, and
 [`config/e2e-tests-pr-scope.json`](../../config/e2e-tests-pr-scope.json) gives
-the admin suite to the backends alone: the administration service calls them,
-and nothing it does reaches either frontend.
+each journey's admin suite to that journey's backend, not its frontend.
 
 The [core services](#core-services), below, have no family.
 
@@ -62,13 +64,12 @@ The [core services](#core-services), below, have no family.
 
 | Repo | dev | test | perf-test | ext-test |
 |---|---|---|---|---|
-| ins-administration | `ins:e2e`, `animals:e2e`, `ins-administration:e2e` | as dev, plus `ins-administration:a11y` | | |
-| animals-admin | `ins:e2e`, `animals:e2e`, `ins-administration:e2e` | as dev, plus `ins-administration:a11y` | | |
-| animals-backend | `ins:e2e`, `animals:e2e`, `ins-administration:e2e` | as dev, plus `animals:dynamics` | | |
-| animals-frontend | `ins:e2e`, `animals:e2e`, `ins-administration:e2e` | as dev, plus `animals:a11y`, `animals:dynamics` | | |
+| ins-administration | `ins:e2e`, `animals:e2e`, `ins-administration:e2e`, `ins-administration-animals:e2e`, `ins-administration-plants:e2e` | as dev | | |
+| animals-backend | `ins:e2e`, `animals:e2e`, `ins-administration-animals:e2e` | as dev, plus `animals:dynamics` | | |
+| animals-frontend | `ins:e2e`, `animals:e2e`, `ins-administration-animals:e2e` | as dev, plus `animals:a11y`, `animals:dynamics` | | |
 
 Both admin services are deployed while the replacement is being proven. The
-`ins-administration` domain's specs run against `trade-imports-ins-administration`,
+admin domains' specs run against `trade-imports-ins-administration`,
 so an `animals-admin` deployment runs them against the service replacing it.
 That is a holding position: `animals-admin`'s rows go when it is decommissioned.
 
@@ -76,8 +77,8 @@ That is a holding position: `animals-admin`'s rows go when it is decommissioned.
 
 | Repo | dev | test | perf-test | ext-test |
 |---|---|---|---|---|
-| plants-backend | `ins:e2e`, `plants:e2e`, `ins-administration:e2e` | as dev, plus `plants:dynamics (TODO)` | | |
-| plants-frontend | `ins:e2e`, `plants:e2e`, `ins-administration:e2e` | as dev, plus `plants:a11y (TODO)`, `plants:dynamics (TODO)` | | |
+| plants-backend | `ins:e2e`, `plants:e2e`, `ins-administration-plants:e2e` | as dev, plus `plants:dynamics (TODO)` | | |
+| plants-frontend | `ins:e2e`, `plants:e2e`, `ins-administration-plants:e2e` | as dev, plus `plants:a11y (TODO)`, `plants:dynamics (TODO)` | | |
 
 #### Core services
 
@@ -101,8 +102,9 @@ compose-only specs included. The `dynamics` run doesn't run on PRs.
 Every e2e run covers fewer specs here than in
 [GitHub Actions](e2e-tests-gh-actions.md#pull-requests), because specs tagged
 `@compose`, and the `@mongodb` specs that skip themselves outside the compose stack,
-do not run on CDP. That includes most of the `ins-administration`
-specs (the `outbox-event-*` specs, DLQ events, the seed specs), the aggregated-notification
+do not run on CDP. That includes most of the `ins-administration-animals`
+specs (the `outbox-event-*` specs and the seed specs), the `animals-dlq` e2e
+specs, the aggregated-notification
 and cross-service-sessions specs under `ins`, the animals add-address handshake
 and address-book navigation, and the promoted and persistence specs under
 `animals`. The `plants` domain has none. The outbox and aggregate flow is
@@ -144,7 +146,7 @@ GitHub Actions. In summer, 01:00 UTC is 02:00 in London.
 A family profile runs every suite for a
 [family](#families) in one run: e2e, a11y, dynamics and security. A service would need
 one run, such as `animals-family`, instead of a run per domain and suite (`ins:e2e`,
-`animals:e2e`, `ins-administration:e2e`, `animals:a11y` and so on). These profiles don't
+`animals:e2e`, `ins-administration-animals:e2e`, `animals:a11y` and so on). These profiles don't
 exist yet and would need adding to `trade-imports-ins-tests`.
 
 | | Separate runs (today) | One family profile |

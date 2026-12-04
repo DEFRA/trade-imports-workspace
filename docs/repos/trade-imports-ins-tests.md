@@ -15,12 +15,15 @@ End-to-end, accessibility and security (OWASP ZAP) test suite for the trade impo
 - The ZAP scan plans the workspace security profile stages (`zap/`).
 - The CDP Portal test suite, where `PROFILE` picks the suite and, optionally, the domain.
 
-| Domain          | Front end                        | Folder                 |
-| --------------- | -------------------------------- | ---------------------- |
-| `animals`       | `trade-imports-animals-frontend` | `tests/animals/`       |
-| `animals-admin` | `trade-imports-animals-admin`    | `tests/animals-admin/` |
-| `ins`           | `trade-imports-ins-frontend`     | `tests/ins/`           |
-| `plants`        | `trade-imports-plants-frontend`  | `tests/plants/`        |
+| Domain                       | Front end                          | Folder                              |
+| ---------------------------- | ---------------------------------- | ----------------------------------- |
+| `animals`                    | `trade-imports-animals-frontend`   | `tests/animals/`                    |
+| `ins-administration`         | `trade-imports-ins-administration` | `tests/ins-administration/`         |
+| `ins-administration-animals` | `trade-imports-ins-administration` | `tests/ins-administration-animals/` |
+| `ins-administration-plants`  | `trade-imports-ins-administration` | `tests/ins-administration-plants/`  |
+| `animals-dlq`                | `trade-imports-ins-administration` | `tests/animals-dlq/`                |
+| `ins`                        | `trade-imports-ins-frontend`       | `tests/ins/`                        |
+| `plants`                     | `trade-imports-plants-frontend`    | `tests/plants/`                     |
 
 Page objects, flows and domain data follow the same split, under `page-objects/`, `flows/` and `domain/`: one folder per domain that needs one, plus `shared/`.
 
@@ -28,7 +31,7 @@ Page objects, flows and domain data follow the same split, under `page-objects/`
 
 | Direction | Other side | How | What |
 |---|---|---|---|
-| Outbound | animals-frontend, animals-admin, ins-frontend, plants-frontend | HTTP (browser) | The journeys under test |
+| Outbound | animals-frontend, ins-administration, ins-frontend, plants-frontend | HTTP (browser) | The journeys under test |
 | Outbound | animals-backend, address-book | HTTP (`adapters/http/`) | Seeding and cleaning up test data |
 | Outbound | reference-data, ins-backend | HTTP (`reference-data-api-client.ts`, `ins-notification-api-client.ts`) | Reference data and the dashboard read model |
 | Outbound | MongoDB | `adapters/db/mongodb-client.ts` | A direct connection to the stack's MongoDB |
@@ -56,14 +59,14 @@ npm install
 npx playwright install chromium          # first time only
 
 npm run test:docker-compose              # every domain, against the local workspace stack
-npm run test:docker-compose:plants       # one domain: animals, animals-admin, ins or plants
+npm run test:docker-compose:plants       # one domain, named as in the table above
 npm run test:docker-compose:a11y         # the accessibility suite
 npm run test:docker-compose:security     # ZAP passive scan (needs --profile security on the stack)
 npm run test:docker-compose:security:active   # ZAP active scan, compose stack only
 npm test                                 # CDP Portal config
 ```
 
-Per-domain scripts are named `test:docker-compose:<domain>[:<suite>]`. `:a11y` is for animals and animals-admin. `:security` and `:security:active` are for animals, animals-admin and ins, and each `:security:active` script sets `ZAP_SCOPE`. `:visual` is for animals and plants, and `:cross-browser` and `:browserstack` are for animals and ins. See the repo's `README.md` for the full table and its `docs/security.md` for the ZAP workflow.
+Per-domain scripts are named `test:docker-compose:<domain>[:<suite>]`. `:a11y` is for animals. `:security` and `:security:active` are for animals, ins-administration, ins-administration-animals and ins, `animals-dlq` has `:security:active` alone, and each `:security:active` script sets `ZAP_SCOPE`. `:visual` is for animals and plants, and `:cross-browser` and `:browserstack` are for animals and ins. See the repo's `README.md` for the full table and its `docs/security.md` for the ZAP workflow.
 
 Other scripts: `reset:e2e-address-book`, `seed:notification` and `probe:cdp-session-reuse`.
 

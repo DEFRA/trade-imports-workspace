@@ -284,7 +284,7 @@ describe('#verifyDomain', () => {
     await expect(
       verifyDomain({ domain: 'germinal', runPhase: () => Promise.resolve({}) })
     ).rejects.toThrow(
-      "unknown domain 'germinal'; valid: animals, ins-administration, animals-dlq, ins, plants"
+      "unknown domain 'germinal'; valid: animals, ins-administration, ins-administration-animals, ins-administration-plants, animals-dlq, ins, plants"
     )
   })
 })

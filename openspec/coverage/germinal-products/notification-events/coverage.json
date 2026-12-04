@@ -19,7 +19,7 @@
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
               "test": "submit_shouldPublishAGerminalNotificationAsAGbnAgSubmittedEventWithEachSpeciesQuantityAsItsTradeLineQuantity",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "Testcontainers integration test: asserts submitting writes a GBN-AG NotificationSubmitted outbox event at aggregate version 2 whose trade line quantities are exactly 40 and 7; not run, as Docker was down"
             },
             {
               "type": "unit",
@@ -27,7 +27,7 @@
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
               "test": "shouldSendOnlyTheTradeLineAndDeliveryKeysTheProfileDefinesForAGerminalNotification",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "probed red when the delivery gains a key; proves only the second Then, that each germinal trade line's keys are within the profile's trade line keys and its delivery holds only productUnitQuantity with content and unitCode; the event being written is the integration test's"
             }
           ]
         }
@@ -36,20 +36,20 @@
     {
       "id": "REQ-GERMINAL-EVENTS-002",
       "name": "Each trade line's quantity is its species line's quantity in units or pieces",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-EVENTS-002-A",
           "name": "The trade line quantity is the species line's quantity",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-backend",
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
               "test": "shouldPublishEachGerminalSpeciesQuantityAsItsTradeLineQuantity",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the Bos taurus and Bubalus bubalis trade lines carry the quantities 40 and 7; red when the quantity is published one higher"
             },
             {
               "type": "unit",
@@ -57,22 +57,30 @@
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
               "test": "submit_shouldPublishAGerminalNotificationAsAGbnAgSubmittedEventWithEachSpeciesQuantityAsItsTradeLineQuantity",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "Testcontainers integration test: asserts submitting writes a GBN-AG NotificationSubmitted outbox event at aggregate version 2 whose trade line quantities are exactly 40 and 7; not run, as Docker was down"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-EVENTS-002-B",
           "name": "The gross weight and the temperature are not published",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
+              "test": "shouldPublishNoGrossWeightOrTemperatureForAGerminalNotification",
+              "strength": "full",
+              "notes": "asserts the serialised event holds neither species line's gross weight (24.50, 3.10) nor the chilled temperature; red when either is carried on a trade line"
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-backend",
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
               "test": "shouldPublishAGerminalTradeLineWithOnlyTheProfilesTradeLineKeys",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts each germinal trade line's keys are exactly the profile's seven, so no gross weight or temperature key; red when the trade line gains a key, but it does not read values"
             }
           ]
         }
@@ -81,35 +89,35 @@
     {
       "id": "REQ-GERMINAL-EVENTS-003",
       "name": "The payload carries only the sections the germinal products journey asks",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-EVENTS-003-A",
           "name": "Answers the germinal journey does not ask are absent",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-backend",
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
               "test": "shouldPublishNoUnweanedFlagDestinationOrPermanentAddressForAGerminalNotification",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts no unweaned flag, no final destination location and no permanent location on any product instance; red when each is published regardless of the answers"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-EVENTS-003-B",
           "name": "The identification answers are not published",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-backend",
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
               "test": "shouldPublishNoGerminalIdentificationAnswerInTheEvent",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the trade line and product instance keys are the profile's and the serialised event holds none of the donor ID, collection date, production date or identification mark; red when the identification mark is published as an identifier"
             }
           ]
         }
@@ -131,7 +139,15 @@
               "file": "tests/animals/e2e/germinal-products/certified-for.spec.ts",
               "test": "publishes Germinal products as the GOODS_CERTIFIED_AS clause of the submitted event",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "walks the germinal journey to confirmation and asserts the NotificationSubmitted event's included clauses hold GOODS_CERTIFIED_AS with content GERMINAL_PRODUCTS and the goods-certified-as list URL; reads the outbox in Mongo, not the admin's outbox events view; compose stack only"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java",
+              "test": "shouldSendEachCertifiedAsAnswerAsItsGoodsCertifiedAsCode",
+              "strength": "partial",
+              "notes": "asserts the germinal-products answer is sent as the GOODS_CERTIFIED_AS clause GERMINAL_PRODUCTS with its list URL; red when the code changes; does not show a germinal notification holds that answer"
             }
           ]
         }
@@ -140,42 +156,82 @@
     {
       "id": "REQ-GERMINAL-EVENTS-005",
       "name": "One outbox event is recorded per germinal products lifecycle transition",
-      "coverage": "none",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-EVENTS-005-A",
           "name": "Creating a germinal products notification records a creation event",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
+              "test": "createNotification_shouldRecordOneCreationEventShowingDraft_forAGerminalNotification",
+              "strength": "full",
+              "notes": "asserts creating a germinal notification appends exactly one NotificationCreated outbox event for its reference, with status DRAFT and category GERMINAL_PRODUCTS; red when the event type or status changes"
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-EVENTS-005-B",
           "name": "Submitting a germinal products notification records a submission event carrying the submitted detail",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
+              "test": "submitNotification_shouldRecordASubmissionEventShowingSubmittedWithTheConsignmentAndTheSubmitter_forAGerminalNotification",
+              "strength": "full",
+              "notes": "asserts submitting a germinal draft appends one NotificationSubmitted event with status SUBMITTED, the germinal commodities and the submitting actor; red when the event type changes or the actor is dropped"
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-EVENTS-005-C",
           "name": "Starting and cancelling an amendment each record their own event",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
+              "test": "amendThenCancelAmend_shouldRecordAnAmendmentStartedEventShowingAmendThenACancelledEventShowingSubmitted_forAGerminalNotification",
+              "strength": "full",
+              "notes": "asserts amending then cancelling appends NotificationAmendmentRequested with status AMEND, then NotificationAmendmentCancelled with status SUBMITTED; red when cancelling records the requested event"
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-EVENTS-005-D",
           "name": "Deleting a draft and deleting a submitted notification record different events",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
+              "test": "softDeleteNotification_shouldRecordADeletionEventForADraftAndASubmissionDeletedEventForASubmittedOne_eachShowingDeleted_forGerminalNotifications",
+              "strength": "full",
+              "notes": "asserts deleting a germinal draft appends NotificationDeleted and deleting a submitted one appends NotificationSubmissionDeleted, each with status DELETED; red when a draft's deletion records the submission-deleted event"
+            }
+          ]
         },
         {
           "id": "SCN-GERMINAL-EVENTS-005-E",
           "name": "Deleting a draft that was never submitted records no withdrawal event",
-          "coverage": "none",
-          "tests": [],
-          "notes": "no test yet"
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
+              "test": "createThenSoftDelete_shouldRecordOnlyACreationAndADeletionEvent_forAGerminalDraftNeverSubmitted",
+              "strength": "full",
+              "notes": "asserts a germinal draft created then deleted appends exactly NotificationCreated then NotificationDeleted, so no submission-deleted (withdrawal) event; red when a draft's deletion records the submission-deleted event"
+            }
+          ]
         }
       ]
     }

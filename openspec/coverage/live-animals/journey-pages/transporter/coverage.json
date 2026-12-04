@@ -233,7 +233,7 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "says so and hides the table when nothing matches",
+              "test": "says so in place of the table when nothing matches",
               "strength": "full",
               "notes": "JavaScript on"
             }
@@ -241,7 +241,7 @@
         },
         {
           "id": "SCN-TRANSPORTER-002-C",
-          "name": "Typing narrows the list in place with bold matches and an announced count",
+          "name": "Typing narrows the list across every page, with no reload, bold matches and an announced count",
           "coverage": "full",
           "tests": [
             {
@@ -273,8 +273,16 @@
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
               "test": "Should show the first eight transporters matching across every page, with the paging links, when a term is typed",
-              "strength": "partial",
-              "notes": "not red-probed yet"
+              "strength": "full",
+              "notes": "red probe: typing a term without sending it to the server turns it red"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/client/javascripts/components/transporter-filter.test.js",
+              "test": "Should ask for the first page, with no search term, when the box is emptied",
+              "strength": "full",
+              "notes": "red probe: leaving the page out of the request when the box is emptied turns it red"
             },
             {
               "type": "fit",
@@ -297,14 +305,14 @@
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "announces how many transporters are shown",
-              "strength": "full",
-              "notes": ""
+              "strength": "partial",
+              "notes": "proves a count is announced for one match; not a count across every page, which the unit test of the announced count proves"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "shows a row hidden by the previous term when a different term is typed after the search button is pressed",
+              "test": "shows a transporter the previous term left off when a different term is typed after the search button is pressed",
               "strength": "full",
               "notes": "JavaScript on; asserts the URL did not change after the button was pressed"
             },
@@ -323,6 +331,14 @@
               "test": "searches the transporters on every page and shows no paging links when eight or fewer match",
               "strength": "partial",
               "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "starts a search at the first page after the trader has paged on",
+              "strength": "partial",
+              "notes": "JavaScript on; not run when written, the ladder's end-to-end rung runs it against the stack"
             }
           ]
         },
@@ -375,7 +391,7 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "saves the transporter ticked before the list was filtered to hide it",
+              "test": "saves the transporter ticked before a search left it off the list",
               "strength": "full",
               "notes": ""
             },
@@ -383,7 +399,7 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "saves a transporter ticked before the list was filtered to hide it",
+              "test": "saves a transporter ticked before a search left it off the list",
               "strength": "partial",
               "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
             }
@@ -536,14 +552,6 @@
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should ask for the first page, with no search term, when the box is emptied",
-              "strength": "full",
-              "notes": "red probe: leaving the page out of the request when the box is emptied turns it red"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
               "test": "Should open a search on its first page, even when the saved transporter is on a later page of the matches",
               "strength": "full",
@@ -577,9 +585,9 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "starts a search at the first page after the trader has paged on",
+              "test": "moves to the next page of a search on the server",
               "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+              "notes": "JavaScript off; not run when written, the ladder's end-to-end rung runs it against the stack"
             }
           ]
         },

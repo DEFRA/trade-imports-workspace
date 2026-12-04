@@ -6,43 +6,75 @@
     {
       "id": "REQ-GERMINAL-OB-ARRIVAL-001",
       "name": "Only an overland means of transport calls for the transited countries, and a change of means clears them",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-OB-ARRIVAL-001-A",
           "name": "Saving arrival by Air clears the transit countries",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "clears the saved transit countries when arrival is saved by air, so the list is empty when road is chosen again",
+              "strength": "full",
+              "notes": "adds France for Road, saves arrival by Air, chooses Road again and asserts the transit countries page opens with no Remove France control; probed: keeping out-of-scope answers in the obligation purge turns the final count assertion red"
+            },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
               "test": "clears the transit countries saved for a road journey when arrival is saved by air, so the list is empty when road is chosen again",
               "strength": "partial",
-              "notes": "not probed"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
-              "test": "clears the saved transit countries when arrival is saved by air, so the list is empty when road is chosen again",
-              "strength": "partial",
-              "notes": "not probed"
+              "notes": "adds France for Road, saves arrival by Air then Road again, and asserts the transit countries heading shows with no added country; read, not run against a stack"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OB-ARRIVAL-001-B",
           "name": "An overland means asks for the countries as an optional answer",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens transit countries for Rail",
+              "strength": "full",
+              "notes": "asserts the transit countries page opens after arrival details are saved by Rail; probed: dropping RAILWAY from the overland modes turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens transit countries for Road",
+              "strength": "full",
+              "notes": "asserts the transit countries page opens after arrival details are saved by Road; probed: dropping ROAD_VEHICLE from the overland modes turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "full",
+              "notes": "asserts Save and continue with an empty list moves on to the transporter list; probed: refusing an empty list in the transit countries check turns it red"
+            },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
               "test": "opens transit countries on Save and continue when the means of transport is Rail",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the transit countries heading after arrival details are saved by Rail; read, not run against a stack"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens transit countries on Save and continue when the means of transport is Road",
+              "strength": "partial",
+              "notes": "asserts the transit countries heading after arrival details are saved by Road; read, not run against a stack"
             },
             {
               "type": "e2e",
@@ -50,69 +82,62 @@
               "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
               "test": "opens the transporter list on Save and continue with no country added",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the transporter heading after Save and continue with no country added; read, not run against a stack"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-OB-ARRIVAL-001-C",
           "name": "A means of transport that is not overland does not ask for the countries",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
-              "test": "opens the transporter list on Save and continue when the means of transport is Air",
-              "strength": "partial",
-              "notes": "not probed"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
-              "test": "lists Arrival details, Transit countries and Transport details in section 3 for a road journey and leaves Transit countries out for an air journey",
-              "strength": "partial",
-              "notes": "not probed"
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list for Air",
+              "strength": "full",
+              "notes": "asserts the transporter list opens after arrival details are saved by Air; probed: adding AIRPLANE to the overland modes turns it red"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
               "test": "opens the transporter list for Sea",
-              "strength": "partial",
-              "notes": "not probed"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
-              "test": "shows the overview when opened with air saved as the means of transport",
-              "strength": "partial",
-              "notes": "not probed"
+              "strength": "full",
+              "notes": "asserts the transporter list opens after arrival details are saved by Sea; probed: adding VESSEL to the overland modes turns it red"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
               "test": "Should leave the Transit countries task off the overview for %s",
-              "strength": "partial",
-              "notes": "not probed"
-            }
-          ]
-        },
-        {
-          "id": "SCN-GERMINAL-OB-ARRIVAL-001-D",
-          "name": "An overland means lists the Transit countries task on the overview",
-          "coverage": "partial",
-          "tests": [
+              "strength": "full",
+              "notes": "asserts the overview rows hold no Transit countries task for Air and for Sea; probed: adding AIRPLANE and VESSEL to the overland modes turns both cases red"
+            },
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
-              "test": "Should list the Transit countries task between Arrival details and Transport details for %s, reading To do with no country added and Complete once one is",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "full",
+              "notes": "saves arrival by Air, opens the transit countries address and asserts the overview URL; probed: skipping the out-of-scope redirect in the transit countries controller turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens the transporter list on Save and continue when the means of transport is Air",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts the transporter heading after arrival details are saved by Air; read, not run against a stack"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "opens the transporter list on Save and continue when the means of transport is Sea",
+              "strength": "partial",
+              "notes": "asserts the transporter heading after arrival details are saved by Sea; read, not run against a stack"
             },
             {
               "type": "e2e",
@@ -120,7 +145,38 @@
               "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
               "test": "lists Arrival details, Transit countries and Transport details in section 3 for a road journey and leaves Transit countries out for an air journey",
               "strength": "partial",
-              "notes": "not probed"
+              "notes": "asserts section 3 lists only Arrival details and Transport details once arrival is saved by Air; read, not run against a stack"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "partial",
+              "notes": "saves arrival by Air, opens transit countries and asserts the overview heading; read, not run against a stack"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-OB-ARRIVAL-001-D",
+          "name": "An overland means lists the Transit countries task on the overview",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/controller.test.js",
+              "test": "Should list the Transit countries task between Arrival details and Transport details for %s, reading To do with no country added and Complete once one is",
+              "strength": "full",
+              "notes": "asserts for Road and Rail that rows 6 to 8 are Arrival details, Transit countries and Transport details, and the task reads To do with no country and Complete with one; probed: an empty overland mode list, a status tag that ignores fulfilment, and one that never completes each turn both cases red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/arrival.spec.ts",
+              "test": "lists Arrival details, Transit countries and Transport details in section 3 for a road journey and leaves Transit countries out for an air journey",
+              "strength": "partial",
+              "notes": "asserts section 3 lists Arrival details, Transit countries and Transport details for Road with Transit countries reading To do; does not check Complete; read, not run against a stack"
             }
           ]
         }

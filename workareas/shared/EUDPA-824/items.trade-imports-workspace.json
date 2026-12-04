@@ -10,8 +10,8 @@
       "issue": "SCN-TRANSPORTER-011-C says the user searches with JavaScript off from a page other than the first, but two of its links witness neither: line 540 links the client unit test 'Should ask for the first page, with no search term, when the box is emptied' as full (transporter-filter.test.js:321, JavaScript on, and it empties the box rather than searching), and line 580 links the e2e 'starts a search at the first page after the trader has paged on' (ins-tests transporter.spec.ts:157, in the JavaScript-on 'Transporter list paging' describe, using searchBox.fill). Read at pinned refs of the PR set.",
       "fix": "Must: every link on SCN-TRANSPORTER-011-C names a test that searches with JavaScript off and asserts the first page and the term in the links; JavaScript-on tests sit on SCN-TRANSPORTER-002-C. One way: move the e2e link to SCN-TRANSPORTER-002-C, drop the emptied-box link (or move it to 002-C as partial), and link the JavaScript-off fit 'starts a search at its first page' as the browser-level witness it already is",
       "file": "openspec/coverage/live-animals/journey-pages/transporter/coverage.json",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -58,9 +58,9 @@
       "issue": "SCN-TRANSPORTER-002-D (lines 94-96) limits 'a chosen transporter stays chosen after paging or searching' to 'with JavaScript on'. The AC has no such limit ('Given the trader has chosen a transporter, When they move to another page, or search, and then save, Then the transporter they chose is the one saved'), and it adds 'Paging and search work with JavaScript off'. With JavaScript off, the frontend builds pagination hrefs on the server from values.selectedId (listHref in list-view-model.js; GET reads request.query.selected or the saved answer). So a radio picked on screen is not carried when a pagination link is followed. REQ-TRANSPORTER-011's 'pagination links MUST keep … the transporter held as chosen' (line 117) covers this up in words, but no scenario states it. The spec quietly narrows the AC to the half the code does.",
       "fix": "Must: either the spec has a scenario saying a transporter chosen with JavaScript off is still the one saved after searching or moving page, and the frontend does that, or the ticket's AC is narrowed to JavaScript on, with a person's agreement, and REQ-011 says plainly what 'held as chosen' means with JavaScript off. One way: render the pagination as submit buttons in the list form (name=page) so the radio posts with them, and drop 'with JavaScript on' from 002-D's GIVEN.",
       "file": "openspec/specs/live-animals/journey-pages/transporter/spec.md",
-      "disposition": null,
-      "status": null,
-      "notes": null
+      "disposition": "Won't Fix",
+      "status": "—",
+      "notes": "With JavaScript off a page link carries only the server-held choice, the same as the address pickers (827); 002-D keeps its 'with JavaScript on' wording."
     },
     {
       "id": 6,
@@ -70,8 +70,8 @@
       "issue": "Two requirements own the 'search pages from page 1, eight a page' rule. REQ-TRANSPORTER-002 (line 63) adds 'The search MUST match every transporter … and MUST show its matches from the first page, eight a page'. REQ-TRANSPORTER-011 (line 117) says 'counted against … every transporter the search matches' and 'on the first page for a search'. SCN-TRANSPORTER-011-C (lines 134-140) and the new WHEN/THEN in 002-C (lines 88-90) each witness it. A later change to page size or search paging has to be made in both places.",
       "fix": "Must: one requirement owns how a search is paged (page size, first page, across every transporter). The other refers to it or stays silent. One way: drop the added sentence from REQ-TRANSPORTER-002 and let REQ-TRANSPORTER-011 own paging for searches, keeping 002-C's JavaScript steps as the typing case of that rule.",
       "file": "openspec/specs/live-animals/journey-pages/transporter/spec.md",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -106,8 +106,8 @@
       "category": "structure",
       "issue": "One rule, 2 findings: #2, #7 — SCN-TRANSPORTER-002-C's coverage says what its tests prove against the changed Then. The carried-over fit link 'announces how many transporters are shown' stays full though it asserts resultsCount(1, 1) on one row, and the scenario stays full though its new paging Then is backed only by partial, not red-probed tests.",
       "fix": "Must: each link's strength and the scenario's level are re-checked against the changed Thens, and the level is no higher than its weakest Then's evidence. One way: set the fit link to partial, red-probe the unit test that asserts resultsCount(8, 12) and the paged-search unit test, then decide 002-C's level from that.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -118,8 +118,8 @@
       "category": "structure",
       "issue": "One rule, 2 findings: #4, #8 — every scenario on the transporter page speaks in paging terms. SCN-TRANSPORTER-001-A still shows every transporter as a row, 007-A says the added transporter is 'the first row shown' rather than first on page 1, checked, under the banner, and 002-C's name says the list narrows 'in place'.",
       "fix": "Must: no scenario says or implies the whole list is on one page or narrowed in the browser; 007-A matches the AC; the changes go through the same sign-off. One way: reword 001-A, 007-A and 002-C's name as the two members suggest, in the same PR as the sign-off.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     }
   ]

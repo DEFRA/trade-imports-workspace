@@ -11,9 +11,9 @@
       "fix": "Must: one owner for fetching server-rendered results by selector, parsing them out of the response, and the typed-search delay; both TransporterFilter and MultiSelectSearch call it, with one delay value. One way: extract fetchResults/resultsIn and typedSearchDelay from multi-select-search.js into src/client/common/helpers (taking method and body as options so the GET here and the POST there both fit), and have both components import them.",
       "best_practice": "node/code-style.md",
       "file": "src/client/javascripts/components/transporter-filter.js",
-      "disposition": null,
-      "status": null,
-      "notes": null
+      "disposition": "Won't Fix",
+      "status": "—",
+      "notes": "Reworking multi-select-search.js is outside what the 824 acceptance criteria ask; a separate refactor ticket."
     },
     {
       "id": 2,
@@ -24,8 +24,8 @@
       "fix": "Must: each name predicts what it holds or returns. The choice getter's name covers a radio checked on this page and a choice carried from another page. The counter's name says it is a sequence number, and the controller's name says it aborts the request. One way: chosenTransporterId(), this.requestCount (or latestRequestNumber), this.inFlightAbort.",
       "best_practice": "node/code-style.md",
       "file": "src/client/javascripts/components/transporter-filter.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -36,8 +36,8 @@
       "issue": "FIRST_PAGE = 1 (line 3) is a second home for the value src/server/app/shared/paging.js already exports as FIRST_PAGE, the one the server's pageAskedFor/servedPageOf use (and the test imports from there). Client and server already share helpers through src/client/common/helpers (rows.js imports search-fold.js from there), so the first-page rule can have one owner. Separately, both FIRST_PAGE (used only in urlForSearch, line 80) and TYPING_PAUSE_MS (used only in listenToTyping, line 148) sit at module scope though each is used by one function, which the house rule on literals forbids.",
       "fix": "Must: the first page number has one owner that the server's paging and this component both read, and every literal used by one function lives in that function. One way: move FIRST_PAGE into a shared helper both sides import (or import the server's paging constant into a common helper), and move TYPING_PAUSE_MS into listenToTyping (or into the shared typing-delay helper raised in the structure finding).",
       "file": "src/client/javascripts/components/transporter-filter.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -49,8 +49,8 @@
       "fix": "Must: the failure tests assert the navigation the browser is asked to make, and no test stubs or spies on a TransporterFilter method. One way: make the navigation observable at the boundary, for example by passing the navigation function in through the component config that createAll already takes (default window.location.assign), and have the test hand in a fake that records the URL. Then assert on the recorded URL, or that no URL was recorded.",
       "best_practice": "node/testing/frontend.md",
       "file": "src/client/javascripts/components/transporter-filter.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -62,8 +62,8 @@
       "fix": "Must: the test fakes fetch with vitest-fetch-mock and reads the requests the component sent from fetchMocker.requests(), with no hand-kept list of URLs. One way: createFetchMock(vi).enableMocks(), mockResponse((request) => listPageHtml(new URL(request.url))) for the server, and mockRejectOnce for the failure cases.",
       "best_practice": "node/testing/frontend.md",
       "file": "src/client/javascripts/components/transporter-filter.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -74,9 +74,9 @@
       "issue": "listPageHtml (lines 50-81) copies the controller's render() wiring from transporters.controller.js: matchingTransporters, then a served page number, then listViewModel with hrefForPage built from listHref, then the same view keys (query, selectedId, page, announcement, pagination, transporterRows, transporterTableRows). The copy has already drifted. With no page in the URL it opens at FIRST_PAGE where the controller uses pageToOpen, and it uses servedPageOf where the controller uses servedPageLoggingClamp. A key the controller adds or renames will not reach the template these tests render, and the tests will not notice.",
       "fix": "Must: one function owns turning (records, search, page, selected) into the transporter list's view context. The controller and this test both call it, so the HTML the fake server returns is the HTML the real route renders. One way: extract the list part of render() into an exported builder beside listViewModel in list-view-model.js, and have listPageHtml call that builder.",
       "file": "src/client/javascripts/components/transporter-filter.test.js",
-      "disposition": null,
-      "status": null,
-      "notes": null
+      "disposition": "Won't Fix",
+      "status": "—",
+      "notes": "The test page must render the real template; a shared render helper with the controller is a test-support refactor beyond the 824 acceptance criteria."
     },
     {
       "id": 7,
@@ -86,8 +86,8 @@
       "issue": "Three tests repeat the same wait-then-find block: type 'beta', vi.waitFor until the first tbody row's name cell bolds 'Beta', then destructure [firstRow] from results().querySelectorAll('tbody tr'). It appears at lines 186-189, 297-300 and 311-314, and the last two query firstRow a second time after the wait.",
       "fix": "Must: the wait for the swapped-in first row has one home in this file, and each test reads the row that home returns. One way: a local async helper such as firstRowAfterSearch(searchBox, term) that types, waits for the bold match and returns the row, used by all three tests.",
       "file": "src/client/javascripts/components/transporter-filter.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -98,8 +98,8 @@
       "issue": "The PR rewrote the bolding into boldMatchesIn (transporter-filter.js:8-13), which still writes into the .govuk-tag inside the status cell through wordsTargetOf. It also deleted the only test of that branch, 'Should bold the status word inside its tag'. Every remaining bold test reads the name cell. If wordsTargetOf were reduced to (cell) => cell, the status cell's innerHTML would overwrite the tag (losing its colour classes) and no test would turn red.",
       "fix": "Must: a test fails when the status cell's tag is lost or left unbolded after a search on a status word. One way: give one record a NEW status and have a test search 'new', then assert the status cell still holds a .govuk-tag whose bold text is ['New'].",
       "file": "src/client/javascripts/components/transporter-filter.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -122,8 +122,8 @@
       "issue": "page-design.md:746-747 says 'one past the last is served as the last', but servedPageOf() in shared/paging.js clamps any page past the last (the controller test asks for page 99), so the doc understates the rule.",
       "fix": "Must: the doc says any page past the last is served as the last. One way: 'and a page past the last is served as the last'.",
       "file": "src/server/app/sets/live-animals/docs/page-design.md",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -171,8 +171,8 @@
       "issue": "The title claims the first page holds 'the first eight addresses', but line 23 only asserts toHaveLength(8): a first page of address-2..address-9 (or any eight) would pass. The diff loosened the earlier exact id assertion to a count.",
       "fix": "Must: the test asserts which addresses the first page holds, so it fails if page 1 holds any eight other than address-1..address-8. One way: assert the ids of addressesOnPage(addresses(9), 1) equal address-1..address-8 (built with addresses(8).map(r => r.id)), as line 24 does for page 2.",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-picker/view-model/pagination.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -232,8 +232,8 @@
       "fix": "Must: each title in this file states only what its assertions prove. One way: retitle line 254 to 'Should word the transporter list heading in both languages', line 316 to 'Should word the transporter type required error in both languages', and line 229 to name the row select prefix and view-details link too (or split those into their own test).",
       "best_practice": "node/testing.md",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -244,8 +244,8 @@
       "issue": "rowsOnThePage (line 692-693) is promoted as the locator for the transporter rows, but the test 'narrows the rows with no new page, keeps focus in the box and bolds the matching letters' still builds the same locator inline at line 562 (page.getByRole('row').filter({ has: page.getByRole('radio') })).",
       "fix": "Must: one locator owns 'the transporter rows on screen' in this spec, and every test that counts rows calls it. One way: move rowsOnThePage up beside transporterRow, and replace the inline copy at line 562 with rowsOnThePage(page).",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -256,8 +256,8 @@
       "issue": "markDocument (line 128) writes the literal 'the document the list opened in' and expectSameDocument (line 133) compares against a second copy of the same literal; changing one without the other turns every same-document check red for a reason unrelated to a reload.",
       "fix": "Must: the marker value has one home that both helpers read. One way: a DOCUMENT_MARKER const beside the two helpers, passed into page.evaluate as its argument in both.",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -268,8 +268,8 @@
       "issue": "addPagedPrivateTransporters (line 705) predicts 'add some private transporters', but it also signs in a fresh organisation (signInWithOwnTransporterStore) and leaves the browser on the transporter list; both beforeEach blocks (paging with and without JavaScript) depend on that hidden sign-in. 'Paged' is also unclear: it means 'enough to spill onto a second page'.",
       "fix": "Must: the helper's name says it signs in and leaves the list holding more transporters than one page shows. One way: rename to signInWithTransportersPastOnePage (and PAGED_TRANSPORTER_NAMES to match, e.g. ADDED_TRANSPORTER_NAMES).",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -280,8 +280,8 @@
       "issue": "In 'opens on the page holding the saved transporter, with its radio checked', const onSecondPage (line 785) holds a radio locator, but the name says only where something is, not what it is; the next lines then read the transporter's name off the DOM by column index (radio.closest('tr').cells[1].textContent) rather than from the radio's own accessible name.",
       "fix": "Must: the local is named for the radio it holds, and the chosen name is read the way the rest of the spec identifies a transporter (by accessible name), not by table column index. One way: const radioOnSecondPage = ...; const chosenName = await rowsOnThePage(page).first().getByRole('cell').nth(1).textContent().",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -304,8 +304,8 @@
       "issue": "The two JSDoc blocks describe things outside the lines below them. Line 20-21 ('when the request names none') describes the caller in transporters.controller.js, which decides that with values.page ?? pageToOpen(...). Line 47-49 ('the words a screen reader hears when the results change') describes the template's data-announcement and the client filter's live region, and 'the transporters a search found' is untrue when no search was made: found is every available transporter then (matchingTransporters with an empty term).",
       "fix": "Must: any doc comment left on these exports states only the function's own contract (inputs and what it returns), true for every call, and says nothing about callers, the template or the screen reader. One way: delete both blocks, or reword pageToOpen's to 'the first page when searched, else the page holding selectedId' and listViewModel's to 'the rows, pagination and results-count text for one page of found'.",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/list-view-model.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -341,8 +341,8 @@
       "fix": "Must: the test fails when any transporter appears on two pages or a page beyond the last is offered, and it never hangs. One way: also assert pages.flat() has length parties().length + ADDED_COUNT (or toEqual its own de-duplicated copy), assert pages has length Math.ceil(total / TRANSPORTERS_A_PAGE), stop idsOfEveryPage after that many pages, and use TRANSPORTERS_A_PAGE on line 594.",
       "best_practice": "node/testing/frontend.md",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -354,8 +354,8 @@
       "fix": "Must: each title states the case its set-up builds and its assertions prove: a chosen transporter filtered out of the search held in selectedId with no row checked (792), and a carried transporter whose row is not on the posted page being saved (812). One way: retitle 792 'Should hold the transporter the page link carried as chosen, with no row checked, when the search leaves it off the list', and post 812 from page '1' (or '3') so García's row really is on another page.",
       "best_practice": "node/testing/frontend.md",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -367,8 +367,8 @@
       "fix": "Must: the title states what the assertions prove, and the assertions prove it: either every transporter is shown when 8 or fewer can be chosen, or the test is removed because 'paging the list' already covers it. One way: retitle 'Should show every transporter, with an empty search box, when eight or fewer can be chosen' and assert idsOf(context) equals parties().map((p) => p.id) and pagination is null.",
       "best_practice": "node/testing/frontend.md",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -379,9 +379,9 @@
       "issue": "The ticket says the transporter list must follow the paging the address pickers (EUDPA-827, Done) already set, but the two diverge on the held choice: _address-picker.njk shows the chosen row when it is off screen ('{% if picker.selected %}{{ govukInsetText({ text: copy.selectedAddress(picker.selected.name) }) }}'), while transporters.njk:85-87 carries the choice only in a hidden 'selected' input. On page 2, or after a search that filters the chosen transporter out, the trader cannot see which transporter Save will store",
       "fix": "Must: the transporter page and the address pickers hold and show an off-screen choice the same way, so a trader on any page or search can see which transporter is held as chosen. One way: have listViewModel return the held record and render a govukInsetText with a copy.selectedTransporter(name) line above the results, inside data-transporter-results so the JS swap refreshes it, mirroring _address-picker.njk",
       "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.njk",
-      "disposition": null,
-      "status": null,
-      "notes": null
+      "disposition": "Won't Fix",
+      "status": "—",
+      "notes": "Showing the held choice is a designer question, not in the 824 acceptance criteria; the hidden input already keeps the choice."
     },
     {
       "id": 32,
@@ -416,8 +416,8 @@
       "fix": "Must: paging.test.js uses the shared recordingLogger from engine/test-support.js and has no local copy; the logging assertions include the level the line is written at. One way: import recordingLogger from '../engine/test-support.js', delete lines 47-53, and add level: 'info' to each expected entry.",
       "best_practice": "node/testing/frontend.md",
       "file": "src/server/app/shared/paging.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -428,8 +428,8 @@
       "issue": "Test titles claim more than, or something other than, their assertions prove. :291 'Should stand an ellipsis in for a gap of a single page, as the address book list does' names another module (the address book list) that this test never touches, so the clause is a claim nothing asserts. :253 'Should word the paging links in the language the page is in' asserts only that the links carry the labels passed in; paginationLinks knows nothing of the page's language. :211 'Should name the first page when no item is wanted' sets up a wanted item (item-99) that is not in the list.",
       "fix": "Must: each title states only what its assertions prove, with no reference to another module. One way: :291 'Should stand an ellipsis in for a gap of a single page'; :253 'Should word the previous and next links with the labels it is given'; :211 'Should name the first page when no item matches'.",
       "file": "src/server/app/shared/paging.test.js",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -476,8 +476,8 @@
       "category": "duplication",
       "issue": "TRANSPORTERS_A_PAGE = 8 is typed again in transporters.fit.spec.js:689 and transporters.controller.test.js instead of imported from list-view-model.js, where it is exported. The peer addresses/fit/hub-picker.fit.spec.js:38 imports ADDRESSES_A_PAGE from its module.",
       "fix": "Must: both tests import the page size from its home. One way: import { TRANSPORTERS_A_PAGE } from '../transporters/list-view-model.js' in both files and delete the local constants.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -488,8 +488,8 @@
       "category": "duplication",
       "issue": "The paging rules (page clamp, page count, numbered items with ellipses, the two 'Address picker page is ...' logs) now live in shared/paging.js here, but the plants twin (trade-imports-plants-frontend address-book-picker/pagination.js, render.js:85-94, picker-routes.js:18-30 on origin/main) keeps its own copies. The code-quality rule asks for one owner mirrored in each twin repo.",
       "fix": "Must: the twin mirrors the shared paging module, in this change or in a follow-up ticket named in the PR. One way: raise a plants follow-up that moves its picker onto a matching shared/paging.js; plants is outside this ticket's scope.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -500,8 +500,8 @@
       "category": "comments",
       "issue": "Three fit test titles still describe rows hidden in the page, which no longer happens (the search fetches a new results region and the tick travels in selected): 606 'shows a row hidden by the previous term when ...', 641 'says so and hides the table when nothing matches' (no table is rendered), 668 'saves the transporter ticked before the list was filtered to hide it'.",
       "fix": "Must: each title states the new behaviour. One way: 606 'shows a transporter the previous term left off when a different term is typed after the search button is pressed'; 641 'says so in place of the table when nothing matches'; 668 'saves the transporter ticked before a search left it off the list'.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -512,8 +512,8 @@
       "category": "structure",
       "issue": "One rule, 5 findings: #33, #26, #11, #9, #27 — an invalid page number serves the first page. pageAskedForLoggingInvalid logs 'serving the first page' but returns undefined, so each caller supplies the fallback: the party picker with ?? FIRST_PAGE, the transporter controller with ?? pageToOpen(...), which opens the saved transporter's page. With a saved transporter on page 2, ?page=two serves page 2 while the log says page 1, against the AC and page-design.md:746. The controller test at transporters.controller.test.js:699 seeds no saved transporter so stays green.",
       "fix": "Must: one owner holds the invalid-page rule: the function that logs the served page for an invalid page is the one that chooses it, every caller uses it, and its name says it logs. A request with no page still falls through to pageToOpen. One way: pageAskedForLoggingInvalid returns FIRST_PAGE for a page given but not a whole number and undefined only when none is given; drop the party picker's ?? FIRST_PAGE; rename askedPageOf to say it logs; add a controller test with a saved transporter on page 2 and ?page=two expecting page 1.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -524,8 +524,8 @@
       "category": "structure",
       "issue": "One rule, 6 findings: #12, #13, #24, #36, #37, #38 — a paged picker list pages one way. The ticket asks the transporter list to share one way of paging with the address pickers (EUDPA-827), but the transporter list calls shared/paging.js directly with its own size while the party picker wraps it (pageCountOf aliased as pageCountFor and re-exported under the same name with one argument), and the page-link builder exists twice (listHref and resultsHref) under two search keys (search and q).",
       "fix": "Must: one owner holds how a paged picker list pages and links: every paged list calls shared/paging.js the same way, passing only its page size, one href builder serves both, one name per function and one search key. One way: delete the picker's pagination.js wrappers and have view-model/index.js call the shared helpers with ADDRESSES_A_PAGE; move resultsHref to shared/ as the one builder and delete listHref; settle on search as the key.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -536,9 +536,9 @@
       "category": "duplication",
       "issue": "One rule, 4 findings: #15, #16, #17, #18 — the paged list's results-count and Previous/Next copy. The same text is written in transport, addresses and dashboard copy files in English and Welsh; resultsCount has no singular ('Showing 1 out of 1 results', also in addresses/copy/copy.en.js:74); and the count-versus-range wording ('Showing 1 to 8 of 23', ticket design question 2) is still open, with the dashboard already using the range form.",
       "fix": "Must: one owner per language holds the paging copy, every paged list reads it, it reads right for one result as well as many, and its count-or-range wording is the one design agreed. One way: shared/copy.{en,cy}.js holding resultsCount and pagination labels with a singular form; ask the designer question 2 and apply the answer there once.",
-      "disposition": null,
-      "status": null,
-      "notes": null
+      "disposition": "Won't Fix",
+      "status": "—",
+      "notes": "Count versus range wording is an open designer question; shared paging copy across addresses and dashboard is outside the 824 acceptance criteria."
     },
     {
       "id": 45,
@@ -548,9 +548,9 @@
       "category": "structure",
       "issue": "One rule, 2 findings: #32 (frontend) and trade-imports-workspace #5 — a chosen transporter is the one saved after paging or searching, with JavaScript on or off. With JavaScript off the pagination links are plain GET links built from the server's selectedId, so a radio ticked but not saved is lost on a page change; the spec's SCN-TRANSPORTER-002-D narrows the rule to 'with JavaScript on', while the AC has no limit and requires paging to work with JavaScript off.",
       "fix": "Must: one rule, stated once in the spec and met by the frontend: either the choice survives a page change with JavaScript off and 002-D drops its 'with JavaScript on', or a person agrees to narrow the AC and the ticket, REQ-011 and 002-D all say so. One way: render pagination as submit buttons in the list form (name=page) so the ticked radio posts with them, then drop the limit from 002-D.",
-      "disposition": null,
-      "status": null,
-      "notes": null
+      "disposition": "Won't Fix",
+      "status": "—",
+      "notes": "With JavaScript off a page link carries only the server-held choice, the same as the address pickers (827); agreed."
     }
   ]
 }

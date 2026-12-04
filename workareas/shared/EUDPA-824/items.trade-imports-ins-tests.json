@@ -124,8 +124,8 @@
       "issue": "The title claims the row shows 'its approval number', but line 18 asserts the cell equals created.approvalNumber ?? '' - the value the address book echoes back. If the address book stopped storing the approval number, created.approvalNumber is undefined, the cell is empty, and the assertion still passes.",
       "fix": "Must: the approval-number assertion fails when the row does not show the approval number the test sent. One way: assert toHaveText(addressBookCommercialTransporter.approvalNumber) and drop the ?? '' fallback and the created binding.",
       "file": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -150,8 +150,8 @@
       "fix": "Must: the search matches more than eight transporters, so the test proves the results start at page 1 of several (Previous absent, Next present, the first eight shown). One way: create TRANSPORTERS_A_PAGE + 1 under the prefix and assert the page-1 rows and the Next link after the search.",
       "best_practice": "playwright/BEST_PRACTICES.md",
       "file": "tests/animals/e2e/pages/transporter.spec.ts",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -163,8 +163,8 @@
       "fix": "Must: the title states what the assertions prove, and the next page is checked with an exact, web-first assertion of the rows left over. One way: once the data is owned by the test, assert await expect(transporter.listedTransporters).toHaveCount(<left over>) and retitle to e.g. 'shows the first eight transporters with pagination, and the rest on the next page without reloading'.",
       "best_practice": "playwright/BEST_PRACTICES.md",
       "file": "tests/animals/e2e/pages/transporter.spec.ts",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -175,8 +175,8 @@
       "issue": "The no-reload check is now written out twice: the marker is set by the same page.evaluate at lines 64-66 and 134-136 and read back by the same expect(await pages.page.evaluate(...)).toBe(true) at lines 72 and 146, with the MarkedWindow type at line 10 shared only by copy.",
       "fix": "Must: one helper marks the window and one helper reads the mark, and both tests call them. One way: add markWindow(page) and expectNoReloadSince(page) beside the transporter page object (or a shared page-objects helper), and delete the inline copies.",
       "file": "tests/animals/e2e/pages/transporter.spec.ts",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -199,8 +199,8 @@
       "category": "comments",
       "issue": "Test title 'saves a transporter ticked before the list was filtered to hide it' describes in-page hiding; the browser no longer hides rows, a search fetches a new results region and the tick travels in the selected field.",
       "fix": "Must: the title states the new behaviour. One way: 'saves a transporter ticked before a search left it off the list' (matching the fit twin).",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -211,8 +211,8 @@
       "category": "structure",
       "issue": "One rule, 7 findings: #3, #4, #5, #6, #7, #8, #15 — how page objects find pagination. BasePage owns role-based pagination locators; the PR adds govuk-pagination.ts with a CSS-class locator and Next/Previous helpers whose names suggest GOV.UK defaults, and copies the same three overrides into the dashboard and transporter page objects, while the animals address picker pages still inherit 'Next page'.",
       "fix": "Must: one owner, BasePage, finds pagination by role, and the animals 'Next'/'Previous' link names are set in one place every animals page with pagination takes from; no CSS-class locator and no per-page copies. One way: a paginationLinkNames property on BasePage (default Next page / Previous page) read by the getters, set to Next / Previous for the animals pages; delete govuk-pagination.ts and the six overrides.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -223,8 +223,8 @@
       "category": "structure",
       "issue": "One rule, 2 findings: #11, #9 — what an e2e test sees on the paged transporter list depends only on records it owns. addressBookApi writes to the shared E2E organisation, tests run fully parallel and partiesFor lists address-book transporters first, so transporters created by other tests push rows (García, Aberdeen, Finnish, and the address-book spec's own created transporter) off page 1 and tests time out.",
       "fix": "Must: every transporter e2e test finds its rows whatever other tests have added to the organisation. One way: create records under a unique token and search for it before asserting, as addresses-picker.spec.ts:132 does, or sign in as an organisation used only by these tests; apply it in transporter.spec.ts and transporter-added-via-address-book.spec.ts.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     },
     {
@@ -235,8 +235,8 @@
       "category": "duplication",
       "issue": "One rule, 2 findings: #1, #2 — the address-book commercial transporter request has one home. The new addressBookCommercialTransporter copies commercialTransporter in tests/ins/e2e/features/transporters/transporter-record.spec.ts:17-27 and carries a comment that restates its type and describes its callers.",
       "fix": "Must: one shared builder for the address-book commercial transporter request, named so it needs no comment, used by the animals and INS transporter specs with no local copy. One way: addressBookCommercialTransporterRequest(name) in domain/ins/constants, called from transporter.spec.ts, transporter-added-via-address-book.spec.ts and transporter-record.spec.ts.",
-      "disposition": null,
-      "status": null,
+      "disposition": "Fix",
+      "status": "Not Done",
       "notes": null
     }
   ]

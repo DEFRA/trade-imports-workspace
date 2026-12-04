@@ -114,7 +114,7 @@ The system MUST offer a labelled search over the transporter list, hinted with w
 
 ### Requirement: The list shows eight transporters a page, under GOV.UK pagination when more than eight can be chosen
 **ID**: REQ-TRANSPORTER-011
-The system MUST show eight transporters a page, counted against every transporter the user can choose or, when they search, every transporter the search matches. It MUST show the GOV.UK pagination component under the list when more than eight are counted and no pagination otherwise. The pagination links MUST keep the search term and the transporter held as chosen. It MUST open the list on the page holding the transporter already on the notification, with its radio checked, and on the first page for a search. A page number below 1 or not a number MUST show the first page, and one above the last page MUST show the last page. Paging and search MUST work with JavaScript off.
+The system MUST show eight transporters a page, counted against every transporter the user can choose or, when they search, every transporter the search matches. It MUST show the GOV.UK pagination component under the list when more than eight are counted and no pagination otherwise. The pagination links MUST keep the search term and the transporter held as chosen. It MUST open the list on the page holding the transporter already on the notification, with its radio checked, and on the first page for a search. A page number below 1 or not a number MUST show the first page, and one above the last page MUST show the last page. Paging and search MUST work with JavaScript off. With JavaScript off, a pagination link carries only the transporter already held as chosen, which is the saved one or one ticked before a search, so a radio ticked since then is not carried across a page move, as on the address pickers.
 
 #### Scenario: More than eight transporters show the first eight with pagination, and the next page shows the others
 **ID**: SCN-TRANSPORTER-011-A
@@ -151,6 +151,12 @@ The system MUST show eight transporters a page, counted against every transporte
 - **WHEN** the list is shown
 - **THEN** it shows the first page when the number is below 1 or not a number
 - **AND** it shows the last page when the number is above the last page
+
+#### Scenario: Without JavaScript a page move keeps the transporter ticked before the search
+**ID**: SCN-TRANSPORTER-011-F
+- **GIVEN** the user has JavaScript off, has ticked a transporter and then searched the list
+- **WHEN** they follow a pagination link and save
+- **THEN** the transporter they ticked before searching is the one saved
 
 ### Requirement: The page explains that only a DAERA-authorised transporter is valid, not an EU-authorised one
 **ID**: REQ-TRANSPORTER-003

@@ -6,9 +6,9 @@ Which pages the germinal products journey offers and how its pages are reached.
 
 ## Requirements
 
-### Requirement: The journey offers origin first and omits the live animals pages the data specification keeps to that journey
+### Requirement: The journey offers origin first, reaches each page at its own address under the germinal products set, and has no additional details, county parish holding number or permanent address page
 **ID**: REQ-GERMINAL-FLOW-001
-The system MUST reach a germinal products notification's pages at the notification's own address under the germinal products set, under the slugs the live animals journey uses, MUST offer the origin of the import page first, and MUST NOT offer the additional details page, the county parish holding number page or the permanent address page, showing "Page not found" for each.
+The system MUST reach each page of a germinal products notification at `/germinal-products/notifications/<reference>/` followed by the page's own address: `origin` for the origin of the import page, `commodities` for "What are you importing?", `import-reason` for the main import reason page, `consignment-details` for the Commodity details page, `identification` under `commodities` for the Identification details page, `port-of-entry` for the arrival details page, `transit-countries` for the transit countries page, `transporters` for the transporter list, `accompanying-documents` for the Upload documents page, `addresses` for the consignment addresses page, `notification-view` for the review page, `declaration` for the declaration page and `confirmation` for the confirmation page. The system MUST offer the origin of the import page first. The system MUST show "Page not found" at `additional-details`, `cph-number` and `permanent-address` under the notification's address, because a germinal products notification has no additional details, county parish holding number or permanent address page.
 
 #### Scenario: Origin is offered first
 **ID**: SCN-GERMINAL-FLOW-001-A
@@ -21,6 +21,12 @@ The system MUST reach a germinal products notification's pages at the notificati
 - **GIVEN** a germinal products notification
 - **WHEN** the trader opens the additional details page, the county parish holding number page or the permanent address page
 - **THEN** "Page not found" is shown
+
+#### Scenario: Each page is reached at its own address under the notification
+**ID**: SCN-GERMINAL-FLOW-001-C
+- **GIVEN** a germinal products notification
+- **WHEN** the trader opens `/germinal-products/notifications/<reference>/` followed by a page's own address, such as `origin` or `accompanying-documents`
+- **THEN** that page of the notification is shown
 
 ### Requirement: The commodity, import reason, Commodity details and Identification details pages follow the origin page and the arrival details page follows them
 **ID**: REQ-GERMINAL-FLOW-002

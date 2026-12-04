@@ -5,7 +5,7 @@
   "requirements": [
     {
       "id": "REQ-GERMINAL-TRANSIT-001",
-      "name": "The page asks for countries one at a time by search under the live animals wording",
+      "name": "The page asks for countries one at a time by search",
       "coverage": "partial",
       "scenarios": [
         {
@@ -83,6 +83,13 @@
               "notes": "not probed"
             }
           ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-002-B",
+          "name": "Removing a country takes only that row away",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
         }
       ]
     },
@@ -128,6 +135,13 @@
               "notes": "probed: raising the cap turns it red"
             }
           ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-003-C",
+          "name": "Removing a country at the limit brings the search back",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
         }
       ]
     },
@@ -184,6 +198,64 @@
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/copy-parity.test.js",
               "test": "Should translate every string leaf unless allowlisted as identical",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-006",
+      "name": "Adding a country is refused when nothing is chosen, it is not offered or it is already added",
+      "coverage": "none",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-006-A",
+          "name": "Pressing Add country with nothing chosen is refused",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-006-B",
+          "name": "An entry that is not offered is refused",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-006-C",
+          "name": "A country already added is refused by name",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-007",
+      "name": "The page is shown only when the consignment arrives by Rail or Road",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-007-A",
+          "name": "Opening the page with Air saved shows Overview",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the overview when opened with air saved as the means of transport",
               "strength": "partial",
               "notes": "not probed"
             }

@@ -5,12 +5,12 @@
   "requirements": [
     {
       "id": "REQ-GERMINAL-ORIGIN-001",
-      "name": "The page asks the four origin questions the live animals origin page asks",
+      "name": "The page asks four origin questions, offers the origin countries and territories, and refuses incomplete or over-long answers",
       "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-ORIGIN-001-A",
-          "name": "The page asks the same questions with the same hints and options as the live animals page",
+          "name": "The page asks the four questions with their hints and options",
           "coverage": "partial",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "asks the questions the live animals origin page asks, with the same hints, options and error messages", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
@@ -19,7 +19,7 @@
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-B",
-          "name": "The page refuses the same mistakes with the same error messages",
+          "name": "The page refuses each mistake with its own error message",
           "coverage": "partial",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "asks the questions the live animals origin page asks, with the same hints, options and error messages", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
@@ -28,12 +28,57 @@
         },
         {
           "id": "SCN-GERMINAL-ORIGIN-001-C",
-          "name": "The page shows the live animals section caption",
+          "name": "The page shows the About the consignment section caption",
           "coverage": "partial",
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/origin.spec.ts", "test": "shows the caption the live animals origin page shows", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "is headed Origin of the import under the About the consignment caption", "strength": "partial", "notes": "not probed" }
           ]
+        },
+        {
+          "id": "SCN-GERMINAL-ORIGIN-001-D",
+          "name": "The country list holds select text and the origin countries and territories",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
+        },
+        {
+          "id": "SCN-GERMINAL-ORIGIN-001-E",
+          "name": "The country search invites a search and says when nothing matches",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
+        },
+        {
+          "id": "SCN-GERMINAL-ORIGIN-001-F",
+          "name": "The country's code is saved, and the region code is saved joined to it",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "Should save the country, the region code requirement, the region code and the internal reference", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ORIGIN-001-G",
+          "name": "A country outside the list is refused",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "POST /origin — error messages", "strength": "partial", "notes": "the 'a country outside the list' case; not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ORIGIN-001-H",
+          "name": "A saved country no longer offered is shown as an error on reopening",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/controller.test.js", "test": "Should show a saved country that has left the list as no longer available", "strength": "partial", "notes": "not probed" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-ORIGIN-001-I",
+          "name": "The page ends with Save and continue alone",
+          "coverage": "none",
+          "tests": [],
+          "notes": "no test yet"
         }
       ]
     },

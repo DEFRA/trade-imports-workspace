@@ -10,9 +10,9 @@ The germinal products journey's second page, asking what is being imported. The 
 
 ## Requirements
 
-### Requirement: The page keeps the live animals page's frame and words its inset and search hint for germinal products
+### Requirement: The page asks what is being imported, with a search box, an inset on health certificates, a search hint for germinal products and help with commodity codes
 **ID**: REQ-GERMINAL-COMMODITY-SELECT-001
-The system MUST show the page headed "What are you importing?" under the caption "About the consignment", with a search box labelled "Search for a commodity", a "Search" button, the three save controls "Save and continue", "Save and return to overview" and "Cancel and return to overview", and a Back link to the origin of the import page. It MUST show the inset "You must submit a separate notification for every single health certificate. You must also submit a notification for goods that do not need an health certificate." and the search hint "You can search for semen, ova or embryos, or by common name (for example, cattle), Latin name (Bos taurus) or commodity code (05119985).".
+The system MUST show the page headed "What are you importing?" under the caption "About the consignment", with a search box labelled "Search for a commodity", a "Search" button, the three save controls "Save and continue", "Save and return to overview" and "Cancel and return to overview", and a Back link to the origin of the import page. It MUST offer "Help with commodity codes", which explains that a commodity code is an internationally recognised reference number describing a specific product, and links to the Trade Tariff tool in a new tab, the link reading "Trade Tariff tool" with "(opens in a new tab)" on its own line after it. It MUST show the inset "You must submit a separate notification for every single health certificate. You must also submit a notification for goods that do not need an health certificate." and the search hint "You can search for semen, ova or embryos, or by common name (for example, cattle), Latin name (Bos taurus) or commodity code (05119985).".
 
 #### Scenario: The page shows its heading, caption, search box, buttons and Cancel link
 **ID**: SCN-GERMINAL-COMMODITY-SELECT-001-A
@@ -39,9 +39,16 @@ The system MUST show the page headed "What are you importing?" under the caption
 - **WHEN** the page loads
 - **THEN** the search hint reads "You can search for semen, ova or embryos, or by common name (for example, cattle), Latin name (Bos taurus) or commodity code (05119985)."
 
+#### Scenario: Help with commodity codes explains the code and links to the Trade Tariff tool
+**ID**: SCN-GERMINAL-COMMODITY-SELECT-001-E
+- **GIVEN** the user is on the germinal products "What are you importing?" page
+- **WHEN** they open "Help with commodity codes"
+- **THEN** it reads "Commodity codes are internationally recognised reference numbers." and "A commodity code describes a specific product when importing or exporting goods."
+- **AND** it offers a link that opens the Trade Tariff tool in a new tab, reading "Trade Tariff tool" with "(opens in a new tab)" on its own line after it
+
 ### Requirement: The page searches germinal commodities only, through its Search button
 **ID**: REQ-GERMINAL-COMMODITY-SELECT-002
-The system MUST list only germinal product commodities when the user searches, never a live animal commodity, MUST list the commodities the central reference data holds under each germinal code with the names and codes it carries, MUST head each group with its commodity code and show each species by its label, and MUST list the matching commodities when the user presses the Search button, with JavaScript on or off.
+The system MUST list only germinal product commodities when the user searches, never a live animal commodity, MUST list the commodities the central reference data holds under each germinal code with the names and codes it carries, MUST head each group with its commodity code and show each species by its label, MUST list the matching commodities when the user presses the Search button, with JavaScript on or off, and MUST show "No results found" when a search matches no germinal commodity.
 
 #### Scenario: Searching for cattle lists germinal commodities and no live animal commodity
 **ID**: SCN-GERMINAL-COMMODITY-SELECT-002-A
@@ -83,6 +90,12 @@ The system MUST list only germinal product commodities when the user searches, n
 - **THEN** embryos and ova appear as one combined line under that code
 - **AND** not as separate lines for embryos and for ova
 
+#### Scenario: A search matching no germinal commodity says No results found
+**ID**: SCN-GERMINAL-COMMODITY-SELECT-002-G
+- **GIVEN** the user is on the germinal products "What are you importing?" page
+- **WHEN** they search for a word no germinal commodity matches and press "Search"
+- **THEN** the results read "No results found"
+
 ### Requirement: Saving a chosen commodity goes on to the main import reason
 **ID**: REQ-GERMINAL-COMMODITY-SELECT-003
 The system MUST refuse Save and continue with no commodity chosen, showing "Select a commodity" in the error summary, and MUST save each chosen germinal commodity against the notification and open the main import reason page.
@@ -111,3 +124,14 @@ The system MUST, when "Save and return to overview" is pressed with no commodity
 - **WHEN** the trader presses Save and return to overview with no commodity chosen
 - **THEN** the page stays open and the error summary and the field show "Select a commodity"
 - **AND** what was entered is kept and nothing is saved
+
+### Requirement: The page lists what has been chosen and lets it be removed or cleared
+**ID**: REQ-GERMINAL-COMMODITY-SELECT-005
+The system MUST, once a commodity is chosen, report how many species are chosen as "<number> selected", list each chosen species under its commodity with a control named "Remove", the species, "from" and its commodity, and offer "Clear all" to empty the selection.
+
+#### Scenario: The selection reports the choice and Clear all empties it
+**ID**: SCN-GERMINAL-COMMODITY-SELECT-005-A
+- **GIVEN** the user has searched for "cattle" and chosen "Bos taurus (Domestic Cattle)" under a germinal code
+- **WHEN** the selection is shown
+- **THEN** it reads "1 selected" and lists the chosen species under its commodity code with a control to remove it
+- **AND** pressing "Clear all" leaves nothing chosen

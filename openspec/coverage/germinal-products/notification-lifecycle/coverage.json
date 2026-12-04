@@ -178,12 +178,27 @@
     },
     {
       "id": "REQ-GERMINAL-LIFECYCLE-004",
-      "name": "The events published for a germinal products notification carry the same envelope",
+      "name": "The events published for a germinal products notification carry the full envelope",
       "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-LIFECYCLE-004-A",
-          "name": "A germinal products create event has the live animals envelope",
+          "name": "A germinal products create event carries every envelope field",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "post_shouldWriteTheSameCreatedEventEnvelopeForEachCategory",
+              "strength": "partial",
+              "notes": "not probed red; asserts the key set by comparison with a live animals event, not field by field"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-LIFECYCLE-004-B",
+          "name": "A germinal products create event names the notification, GBN-AG and version 1",
           "coverage": "partial",
           "tests": [
             {

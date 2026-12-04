@@ -6,15 +6,15 @@ The chrome every germinal products page shows: the service navigation and which 
 
 ## Requirements
 
-### Requirement: Every germinal products page shows the live animals service navigation
+### Requirement: Every germinal products page shows the service navigation, the phase banner and the footer
 **ID**: REQ-GERMINAL-NAV-001
-The system MUST show every germinal products page the "Import notification service" navigation with the same items, in the same order, as a live animals page, MUST mark the dashboard item current on the list and on every page of a notification, and MUST show the Alpha phase banner with its feedback link and the footer.
+The system MUST show a signed-in trader, on every germinal products page, the "Import notification service" navigation with the items "Dashboard", "Address book", "Manage account" and "Log out", in that order, MUST mark the dashboard item current on the list and on every page of a notification, and MUST show the Alpha phase banner with its feedback link and the footer.
 
-#### Scenario: The navigation items match the live animals order with the dashboard current
+#### Scenario: The navigation shows its four items in order with the dashboard current
 **ID**: SCN-GERMINAL-NAV-001-A
 - **GIVEN** a signed-in trader on a germinal products page
 - **WHEN** they read the navigation
-- **THEN** its items are the live animals items in the same order
+- **THEN** its items are "Dashboard", "Address book", "Manage account" and "Log out", in that order
 - **AND** the dashboard item is marked current, on the list and inside a notification
 
 #### Scenario: The phase banner and footer show

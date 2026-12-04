@@ -2,19 +2,19 @@
 
 ## Purpose
 
-The outbox events recorded for a germinal products notification. The events follow the lifecycle of `live-animals/notification-events`, with the trade line quantity and the answers published stated here.
+The outbox events recorded for a germinal products notification as it moves through its lifecycle, the trade line quantity they carry and the answers they publish: the contract downstream consumers read.
 
 ## Requirements
 
-### Requirement: A submitted germinal products notification is published on the same events as a live animals one
+### Requirement: A submitted germinal products notification is published as a GBN-AG submission event
 **ID**: REQ-GERMINAL-EVENTS-001
-The system MUST publish a submitted germinal products notification on the same GBN-AG events as a live animals one, with a payload that validates against the gbn-ag-pims v0.2.0 profile.
+The system MUST publish a submitted germinal products notification as a GBN-AG submission event, with a payload that validates against the gbn-ag-pims v0.2.0 profile.
 
-#### Scenario: A germinal products submission writes the same submission event
+#### Scenario: A germinal products submission writes a GBN-AG submission event
 **ID**: SCN-GERMINAL-EVENTS-001-A
 - **GIVEN** a germinal products notification with a quantity on each species line
 - **WHEN** the notification is submitted
-- **THEN** the same submission event is written as for a live animals notification
+- **THEN** a GBN-AG submission event is written for the notification
 - **AND** the event's trade line and delivery carry only fields the gbn-ag-pims v0.2.0 profile defines
 
 ### Requirement: Each trade line's quantity is its species line's quantity in units or pieces
@@ -35,7 +35,7 @@ The system MUST publish each germinal trade line's quantity as that species line
 
 ### Requirement: The payload carries only the sections the germinal products journey asks
 **ID**: REQ-GERMINAL-EVENTS-003
-The system MUST leave out of a germinal products payload the unweaned answer, the CPH number, per-animal permanent addresses and the donor name or ID, the collection date, the production date and the identification number or mark of a species line, as it leaves out any unanswered section of a live animals notification.
+The system MUST leave out of a germinal products payload the unweaned answer, the CPH number, per-animal permanent addresses and the donor name or ID, the collection date, the production date and the identification number or mark of a species line, and MUST leave out any section the notification does not answer.
 
 #### Scenario: Answers the germinal journey does not ask are absent
 **ID**: SCN-GERMINAL-EVENTS-003-A
@@ -58,3 +58,37 @@ The event published when a germinal products notification is submitted MUST carr
 - **GIVEN** a germinal products notification
 - **WHEN** it is submitted
 - **THEN** the admin's outbox events view shows the event's GOODS_CERTIFIED_AS declaration clause reading Germinal products
+
+### Requirement: One outbox event is recorded per germinal products lifecycle transition
+**ID**: REQ-GERMINAL-EVENTS-005
+The system MUST record a distinctly named outbox event for each of these germinal products notification transitions: creation, submission, starting an amendment, cancelling an amendment, and deleting a draft or a submitted notification, each carrying the notification's status at that point. It MUST NOT record a withdrawal event when a draft that was never submitted is deleted.
+
+#### Scenario: Creating a germinal products notification records a creation event
+**ID**: SCN-GERMINAL-EVENTS-005-A
+- **GIVEN** a trader starts a new germinal products notification
+- **WHEN** the outbox is checked
+- **THEN** a creation event exists for that notification, showing its status as draft
+
+#### Scenario: Submitting a germinal products notification records a submission event carrying the submitted detail
+**ID**: SCN-GERMINAL-EVENTS-005-B
+- **GIVEN** a trader submits a germinal products notification through the full journey
+- **WHEN** the outbox is checked
+- **THEN** a submission event exists for that notification, showing its status as submitted and carrying the submitted consignment detail, along with the identity of who submitted it
+
+#### Scenario: Starting and cancelling an amendment each record their own event
+**ID**: SCN-GERMINAL-EVENTS-005-C
+- **GIVEN** a submitted germinal products notification has an amendment started on it, which is then cancelled
+- **WHEN** the outbox is checked
+- **THEN** an amendment-started event exists showing the notification's status as amending, and an amendment-cancelled event exists showing it back as submitted
+
+#### Scenario: Deleting a draft and deleting a submitted notification record different events
+**ID**: SCN-GERMINAL-EVENTS-005-D
+- **GIVEN** one germinal products notification is still a draft and another has been submitted
+- **WHEN** each is deleted
+- **THEN** the draft's deletion records a deletion event, and the submitted one's deletion records a distinctly named "submission deleted" event, each showing a status of deleted
+
+#### Scenario: Deleting a draft that was never submitted records no withdrawal event
+**ID**: SCN-GERMINAL-EVENTS-005-E
+- **GIVEN** a trader starts a germinal products notification and deletes it while it is still a draft
+- **WHEN** the outbox is checked
+- **THEN** no withdrawal event exists for it

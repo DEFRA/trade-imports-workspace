@@ -8,7 +8,7 @@ The germinal products notifications list, served at the germinal products set's 
 
 ### Requirement: The germinal products set root shows its own notification list
 **ID**: REQ-GERMINAL-DASH-001
-The system MUST show a signed-in trader the germinal products notification list at the germinal products set's root, with the caption "Dashboard", a heading and an introduction naming germinal products, a start button, a search by keyword or reference, a sort with an "Update sort" button, the results count, a summary card for each notification with its facts, status tag and status-driven actions, "Previous" and "Next" paging, the empty-list text and the deletion banner, each as the live animals list has it.
+The system MUST show a signed-in trader the germinal products notification list at the germinal products set's root. The list MUST carry the caption "Dashboard", the heading "Import notification service", an introduction saying the service is for telling the authorities about germinal products being imported, a "Start a new notification" button, a "Filter notifications" search by keyword or reference, and a "Sort by" choice of four orders with an "Update sort" button, ordered by arrival with the newest first until the trader chooses otherwise. It MUST show the results count and, under the heading "Your notifications", a card for each notification giving its reference, commodity, origin, arrival at destination, consignee, consignor, status tag, date created and date submitted, with the actions its status allows: Resume, Copy as new and Delete on a draft; View, Amend, Copy as new and Delete on a submitted notification; Resume, Copy as new, Cancel amendment and Delete on one being amended. It MUST page the list with "Previous" and "Next" links that keep the chosen sort, and MUST show "You have not started any notifications in this session." when the trader has started none, "No notifications found" when a search matches none, and a banner saying the notification has been deleted straight after a deletion.
 
 #### Scenario: The list shows its parts and names germinal products in its introduction
 **ID**: SCN-GERMINAL-DASH-001-A
@@ -26,7 +26,9 @@ The system MUST show a signed-in trader the germinal products notification list 
 **ID**: SCN-GERMINAL-DASH-001-C
 - **GIVEN** the trader has more notifications than one page holds
 - **WHEN** they open the list and move between pages or change the sort
-- **THEN** the results count, the "Previous" and "Next" links and the sort order follow as they do on the live animals list
+- **THEN** the results count reads "Showing <first> to <last> of <total> Results" for the page shown, or "Showing <item> of <total> Results" when the page holds one notification
+- **AND** a "Next" link opens the next page and a "Previous" link opens the one before
+- **AND** both links keep the sort order the trader chose
 
 #### Scenario: A search with no match and an empty list say so
 **ID**: SCN-GERMINAL-DASH-001-D
@@ -39,6 +41,25 @@ The system MUST show a signed-in trader the germinal products notification list 
 - **GIVEN** the trader has just deleted a notification
 - **WHEN** the list is shown
 - **THEN** a banner says the notification has been deleted
+
+#### Scenario: A submitted notification's card offers view, amend, copy and delete
+**ID**: SCN-GERMINAL-DASH-001-F
+- **GIVEN** the trader has submitted a germinal products notification
+- **WHEN** they open the list
+- **THEN** its card shows the status tag "Submitted", its date submitted and the actions View, Amend, Copy as new and Delete
+
+#### Scenario: A notification being amended offers resume and cancel amendment
+**ID**: SCN-GERMINAL-DASH-001-G
+- **GIVEN** the trader has started an amendment on a submitted germinal products notification
+- **WHEN** they open the list
+- **THEN** its card shows the status tag "Amend" and the actions Resume, Copy as new, Cancel amendment and Delete
+
+#### Scenario: The list is ordered four ways, newest arrival first by default
+**ID**: SCN-GERMINAL-DASH-001-H
+- **GIVEN** a signed-in trader
+- **WHEN** they open the list and open the "Sort by" choice
+- **THEN** it offers, in order, "Arrival (newest to oldest)", "Arrival (oldest to newest)", "Date created (newest to oldest)" and "Date created (oldest to newest)"
+- **AND** "Arrival (newest to oldest)" is chosen until the trader picks another
 
 ### Requirement: The start button starts a germinal products notification
 **ID**: REQ-GERMINAL-DASH-002

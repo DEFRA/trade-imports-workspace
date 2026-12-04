@@ -62,7 +62,7 @@ The system MUST, when the trader chooses an address in a party's picker and save
 
 ### Requirement: Adding a new address opens the INS address book and returns to the germinal notification
 **ID**: REQ-GERMINAL-ADDR-003
-The system MUST open the INS address book's add-address page from a party picker's "Add a new address" control, carrying the germinal products journey type, and MUST return, when the trader saves or cancels there, to the germinal products notification and never to a live animals notification. A saved address MUST have the same record and rules as one added from live animals.
+The system MUST open the INS address book's add-address page from a party picker's "Add a new address" control, carrying the germinal products journey type, and MUST return, when the trader saves or cancels there, to the germinal products notification and never to a live animals notification. A saved address MUST be held in the trader's organisation's address book with the details entered on the add-address page and with the role of the party whose picker it was added from: place of origin, consignor, consignee, importer or place of destination. The add-address page MUST offer the other roles on that party's side, none ticked, and a saved address MUST also hold each of them the trader ticked.
 
 #### Scenario: Saving and selecting returns to the germinal consignment addresses page with the address
 **ID**: SCN-GERMINAL-ADDR-003-A
@@ -82,6 +82,14 @@ The system MUST open the INS address book's add-address page from a party picker
 - **GIVEN** the consignor picker of a germinal products notification
 - **WHEN** the trader follows "Add a new address"
 - **THEN** the INS add-address page opens carrying the germinal products journey type and the notification
+
+#### Scenario: An address added from each party's picker is saved with that party's role
+**ID**: SCN-GERMINAL-ADDR-003-D
+- **GIVEN** the trader has opened the INS add-address page from the picker of any of the five parties of a germinal products notification
+- **WHEN** the page is shown
+- **THEN** it offers the other roles on that party's side, none ticked
+- **WHEN** they save a new address with none of those roles ticked
+- **THEN** the address book holds the address with the details entered and exactly that party's role
 
 ### Requirement: Each party's picker is available in Welsh and has no serious accessibility violations
 **ID**: REQ-GERMINAL-ADDR-004

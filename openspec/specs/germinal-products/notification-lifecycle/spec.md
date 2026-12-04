@@ -67,15 +67,22 @@ The system MUST show "Page not found" and change nothing when a notification is 
 - **THEN** it opens, saves and submits in the live animals set
 - **AND** "Page not found" is shown through the germinal products page
 
-### Requirement: The events published for a germinal products notification carry the same envelope
+### Requirement: The events published for a germinal products notification carry the full envelope
 **ID**: REQ-GERMINAL-LIFECYCLE-004
-The system MUST publish events for a germinal products notification that carry the same envelope fields as those for a live animals notification: id, aggregate id and type, sub-type, version, event type, timestamp, data, actor, status changes and metadata.
+The system MUST publish every event for a germinal products notification with these envelope fields: id, aggregate id and type, sub-type, version, event type, timestamp, data, actor, status changes and metadata. It MUST publish the event for a new germinal products notification with the aggregate type "Notification", the sub-type "GBN-AG", the version 1 and one status change.
 
-#### Scenario: A germinal products create event has the live animals envelope
+#### Scenario: A germinal products create event carries every envelope field
 **ID**: SCN-GERMINAL-LIFECYCLE-004-A
-- **GIVEN** a germinal products notification and a live animals notification have been created
-- **WHEN** their created events are compared
-- **THEN** both carry the same envelope fields
+- **GIVEN** a germinal products notification has been created
+- **WHEN** its created event is read
+- **THEN** it carries an id, an aggregate id and type, a sub-type, a version, an event type, a timestamp, data, an actor, status changes and metadata
+
+#### Scenario: A germinal products create event names the notification, GBN-AG and version 1
+**ID**: SCN-GERMINAL-LIFECYCLE-004-B
+- **GIVEN** a germinal products notification has been created
+- **WHEN** its created event is read
+- **THEN** its aggregate type is "Notification", its sub-type is "GBN-AG" and its version is 1
+- **AND** it carries one status change
 
 ### Requirement: A new germinal products notification is created holding Germinal products as what it is certified for
 **ID**: REQ-GERMINAL-LIFECYCLE-005

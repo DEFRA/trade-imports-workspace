@@ -199,9 +199,9 @@ The system MUST make the "Your commodities" block, the task list and each number
 - **WHEN** the page's regions are read
 - **THEN** regions named "Your commodities", "Notification task list" and each of "1. About the consignment", "2. Description of the goods", "3. Transport and arrival", "4. Documents" and "5. Addresses" are present
 
-### Requirement: The overview lists the same tasks in the same sections as the live animals overview, without an Additional details task
+### Requirement: The overview lists its tasks in five numbered sections, without an Additional details task
 **ID**: REQ-GERMINAL-OVERVIEW-009
-The system MUST list the same tasks in the same numbered sections and the same order as the live animals overview, and MUST NOT list an "Additional details" task.
+The system MUST list its tasks in five numbered sections, in this order: "1. About the consignment" holding "Where is this consignment coming from?", "What are you importing?" and "Main import reason"; "2. Description of the goods" holding "Commodity details", then "Identification details" while it is listed; "3. Transport and arrival" holding "Arrival details", then "Transit countries" while it is listed, then "Transport details"; "4. Documents" holding "Upload documents"; and "5. Addresses" holding "Consignment addresses". The system MUST NOT list an "Additional details" task.
 
 #### Scenario: The overview lists the five sections and their tasks
 **ID**: SCN-GERMINAL-OVERVIEW-009-A
@@ -209,6 +209,13 @@ The system MUST list the same tasks in the same numbered sections and the same o
 - **WHEN** the trader opens the overview
 - **THEN** the sections read "1. About the consignment", "2. Description of the goods", "3. Transport and arrival", "4. Documents" and "5. Addresses"
 - **AND** the tasks run "Where is this consignment coming from?", "What are you importing?", "Main import reason", "Commodity details", "Identification details", "Arrival details", "Transport details", "Upload documents" and "Consignment addresses"
+
+#### Scenario: The overview lists no Additional details task
+**ID**: SCN-GERMINAL-OVERVIEW-009-B
+- **GIVEN** a new germinal products notification
+- **WHEN** the trader opens the overview
+- **THEN** the tasks run "Where is this consignment coming from?", "What are you importing?", "Main import reason", "Commodity details", "Arrival details", "Transport details", "Upload documents" and "Consignment addresses"
+- **AND** no task "Additional details" is listed
 
 ### Requirement: The overview lists a Transit countries task only while the saved means of transport is Rail or Road
 **ID**: REQ-GERMINAL-OVERVIEW-010

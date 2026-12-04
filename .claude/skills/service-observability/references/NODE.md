@@ -74,8 +74,11 @@ The action is the operation id read as words unless the call gives one
 records client's `BackendRequestError`
 (`src/server/app/services/persistence/records/errors.js`) extends it.
 The line that logs a refusal carries `err` and the journey id as
-`event.reference`, and no other field (`LOGGING.md` → "Other lines
-about a call").
+`event.reference`, and no other field. Every other line the service
+writes keeps to the same schema, with the journey id in
+`event.reference` through `journeyEventFields`
+(`src/server/common/helpers/logging/log-fields.js`; `LOGGING.md` →
+"Every other line").
 
 Rules that held:
 

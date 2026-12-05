@@ -42,7 +42,8 @@ land stage commits them.
 - Read the increment before you start: its `acceptanceCriteria` are the contract every fix serves, and
   `<plan>` is how it was built.
 - Read `<workspace>/.claude/rules/code-quality.md` in full before your first edit. Its house rules bind
-  every line of code, comment, name, test title and log line you write, and they win over any guide,
+  every line of code, comment, name, test title and log line you write (a log line puts its context in the
+  fields `docs/best-practices/logging.md` maps), and they win over any guide,
   exemplar or neighbouring file that says otherwise. The prompt that pointed you here repeats them. A
   code-quality fix is delete, rename or extract. For a comment finding, delete the comment; where it explains
   a name, rename and delete the comment. Never reword it. Where a fix names the same change in a twin repo,

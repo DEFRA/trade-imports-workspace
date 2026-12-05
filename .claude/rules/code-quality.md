@@ -79,7 +79,8 @@ Review treats a breach as a defect to fix in the same change. "Taste", "pre-exis
 **Logging and errors**
 
 - Every branch that changes an outcome (refusal, redirect, retry, fallback, state switch) logs once, with the ids support searches by. A user's own input error shown back on the form is not one: do not log it. Another service refusing what this one accepted is: log it at warn.
-- Log the throwable (Java) or `{ err }` (pino), never only its message. Bad: `log.warn("Retryable error, message left for retry: {}", classified.getMessage())`. Good: `log.warn("Retryable error, message {} left for retry", messageId, classified)`.
+- The message is fixed text. Put the context in the fields `docs/best-practices/logging.md` maps: `event.reference`, `event.reason`, `tenant.id`, `user.id`, and anything else in `tenant.message`. CDP drops every other field. Bad: `log.warn("Message {} left for retry", messageId)`. Good: a fixed "Message left for retry" with the message id in `tenant.message`.
+- Log the throwable (Java) or `{ err }` (pino), never only its message. Bad: `log.warn("Retryable error, message left for retry", classified.getMessage())`. Good: `log.atWarn().addKeyValue("tenant.message", NamedValuesText.of("messageId", messageId)).setCause(classified).log("Retryable error, message left for retry")`.
 - No request or response bodies at INFO.
 - No empty catch. `.catch(() => undefined)` hides the failure it swallows.
 <!-- house-rules:end -->
@@ -89,7 +90,7 @@ Review treats a breach as a defect to fix in the same change. "Taste", "pre-exis
 - Names, nesting and comments in Node: `docs/best-practices/node/code-style.md` §6, §10 and §15.
 - Names and comments in Java: `docs/best-practices/java/modern-java.md` §18.
 - Doc comments: `docs/best-practices/doc-comments/BEST_PRACTICES.md`, then `docs/best-practices/doc-comments/jsdoc.md` or `docs/best-practices/doc-comments/javadoc.md`.
-- Logging: `docs/best-practices/node/pino-logging.md` §4a and `docs/best-practices/java/spring-boot.md` §15.
+- Logging: `docs/best-practices/logging.md` first (which field holds which context), then `docs/best-practices/node/pino-logging.md` §4a and `docs/best-practices/java/spring-boot.md` §15.
 - Node tests and test support: `docs/best-practices/node/testing/frontend.md`.
 - Java tests: `docs/best-practices/java/testing/unit.md`.
 - Playwright specs, seeding and test data: `docs/best-practices/playwright/BEST_PRACTICES.md`.

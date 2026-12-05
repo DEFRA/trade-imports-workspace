@@ -63,7 +63,8 @@ untrue; a departure it does not list, or a doc the change still leaves untrue, i
 a finding whose substance is that the increment was underspecified.
 
 Read `<workspace>/.claude/rules/code-quality.md` in full. Its house rules bind every line of code, comment,
-name, test title and log line in the change, and they win over any guide, exemplar, recipe, plan or
+name, test title and log line in the change (a log line puts its context in the fields
+`docs/best-practices/logging.md` maps), and they win over any guide, exemplar, recipe, plan or
 neighbouring file that says otherwise. A breach is a finding: "taste", "pre-existing", "out of scope" and "a
 nearby file does it" are never reasons to drop one. The prompt that pointed you here repeats them.
 

@@ -265,13 +265,13 @@ One value keeps one name from the request header to the repository, and across t
 headers['User-Id']
 const { userId } = request.auth
 notification.ownerId
-// "actor id" in a log line
+// "actor id" in a log line (fields: ../logging.md)
 
 // good — one name everywhere
 headers['User-Id']
 const { userId } = request.auth
 notification.userId
-logger.info(messageNaming('Notification saved', { userId }))
+logger.info(userFields({ userId }), 'Notification saved')
 ```
 
 ---

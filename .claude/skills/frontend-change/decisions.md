@@ -112,7 +112,8 @@ free" holds, the plumbing half did not.
 
 **Choice:** "follow the recipe verbatim" covers files, seams, order and
 tests. Comments, names, test titles and log lines follow
-`.claude/rules/code-quality.md`, which Step 1 reads in full. Exemplars
+`.claude/rules/code-quality.md`, which Step 1 reads in full, and a log line
+puts its context in the fields `docs/best-practices/logging.md` maps. Exemplars
 define structure only.
 
 **Why:** the exemplars were written by agents and carry comments, ids and

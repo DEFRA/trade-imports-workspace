@@ -471,9 +471,11 @@ try {
     s3Client.putObject(request, body);
 } catch (S3Exception e) {
     // Service returned an error response
-    log.error("S3 error: statusCode={}, code={}, message={}",
-            e.statusCode(), e.awsErrorDetails().errorCode(),
-            e.awsErrorDetails().errorMessage(), e);
+    log.atError()
+            .addKeyValue("http.response.status_code", e.statusCode())
+            .addKeyValue("tenant.message", NamedValuesText.of("errorCode", e.awsErrorDetails().errorCode()))
+            .setCause(e)
+            .log("S3 error");
     throw new StorageException("Upload failed", e);
 } catch (SdkClientException e) {
     // Network, config, or serialisation error (no response from AWS)

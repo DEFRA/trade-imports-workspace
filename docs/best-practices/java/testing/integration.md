@@ -188,7 +188,7 @@ Use `TestRestTemplate` (not `WebTestClient`) when testing actuator endpoints. Mo
 
 ### When to use `MockMvc` instead
 
-Use `MockMvc` (with `@AutoConfigureMockMvc` on the class) when you need to verify behaviour that requires capturing side effects like log output. See `EcsLoggingIT` for the pattern.
+Use `MockMvc` (with `@AutoConfigureMockMvc` on the class) when you need to verify behaviour that requires capturing side effects like log output (fields: [`../../logging.md`](../../logging.md)). See `EcsLoggingIT` for the pattern.
 
 ---
 

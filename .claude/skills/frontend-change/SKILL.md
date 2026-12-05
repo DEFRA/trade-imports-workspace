@@ -197,8 +197,9 @@ Standing constraints the recipes assume (violating any is a defect even if
 tests pass):
 
 - **The house rules bind.** `.claude/rules/code-quality.md` (read in Step 1)
-  governs every comment, name, test title and log line you write. The
-  exemplars and recipes do not override it.
+  governs every comment, name, test title and log line you write, and a log
+  line puts its context in the fields `docs/best-practices/logging.md` maps.
+  The exemplars and recipes do not override it.
 - **No display logic in the model or obligations** — copy lives in the feature
   (`copy.en.js` + `copy.cy.js`, both, structure-identical; the copy-parity
   convention test enforces it). GDS plain English. Never add `label`, `title`,

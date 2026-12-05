@@ -69,7 +69,7 @@ code-quality dimensions defined in `references/FILE_REVIEWER.md`:
 |---|---|
 | Naming | A name that does not predict what the code returns and changes (predict, then compare) |
 | Structure | One rule with two homes, logic in the wrong layer, a second mechanism beside an existing one |
-| Logging | An outcome-changing branch that logs nothing, or a log line without the ids support searches by |
+| Logging | An outcome-changing branch that logs nothing, a log line without the ids support searches by, or context outside the fields `docs/best-practices/logging.md` maps |
 | Test truth | A title that claims more than its assertions prove, or a test that cannot fail |
 
 The house rules in `.claude/rules/code-quality.md` apply to every file.

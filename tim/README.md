@@ -2102,6 +2102,33 @@ tim sonar gate trade-imports-animals-frontend            # the main branch
 - Giving both `--pull-request` and `--branch`, or a PR that is not a number,
   fails with `USAGE` before any request is sent.
 
+### `tim sonar coverage` — which files fail a coverage condition
+
+A failed `new_coverage` condition gives one number for the whole change. This
+lists the files behind it.
+
+```bash
+tim sonar coverage trade-imports-animals-backend --pull-request 161 [--json]
+tim sonar coverage trade-imports-animals-backend --branch main [--json]
+tim sonar coverage trade-imports-animals-backend            # the main branch
+```
+
+- The first line gives the totals the condition weighs: uncovered new lines and
+  new conditions, out of all of them.
+- Then one line per file that has uncovered new code, most uncovered first:
+  `.github/scripts/src/check-logs.js  43 of 43 new lines uncovered, 0 of 0 new conditions`.
+- It counts every file SonarCloud analysed, so a file a coverage report does
+  not reach, such as a script outside the build, shows here with none of its
+  lines covered.
+- It reports and exits 0 whatever it finds.
+- `--json` puts `{project, pullRequest, branch, linesToCover, uncoveredLines,
+conditionsToCover, uncoveredConditions, files, url}` in `result`, where each
+  file is `{file, linesToCover, uncoveredLines, conditionsToCover,
+uncoveredConditions}`.
+- A public project needs no token. `SONAR_TOKEN` is sent when set.
+- Giving both `--pull-request` and `--branch`, or a PR that is not a number,
+  fails with `USAGE` before any request is sent.
+
 ### `tim sonar issues` — the issues a gate counted
 
 List the open SonarCloud issues on a pull request, a branch or the main

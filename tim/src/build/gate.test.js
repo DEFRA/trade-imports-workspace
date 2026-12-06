@@ -1855,7 +1855,7 @@ describe('runGate — a narrowed e2e run', () => {
     const env = workspaceWith(narrowedGates)
     await commitBaseIn('frontend')
     const testsDir = await commitBaseIn('tests')
-    specIn(testsDir, 'tests/ins-administration/seed.spec.ts')
+    specIn(testsDir, 'tests/admin/seed.spec.ts')
     writeFileSync(stackStatePath(), 'up\n')
     writeLease({ holder: GATE_HOLDER, domains: ['animals', 'plants'] })
 
@@ -1872,7 +1872,7 @@ describe('runGate — a narrowed e2e run', () => {
     }).toEqual({
       green: true,
       calls: ['docker compose down', 'tim docker dev'],
-      domains: ['ins-administration']
+      domains: ['admin']
     })
   })
 

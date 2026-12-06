@@ -32,7 +32,7 @@ Centralised gateway that forwards notification events to Azure Service Bus (ASB)
 | Inbound | AWS SNS FIFO to SQS FIFO queue (`*_notifications_gateway.fifo`); produced by trade-imports-animals-backend | SQS listener (Spring Cloud AWS) | Primary pipeline: receive outbox notification events |
 | Outbound | Azure Service Bus (session queue) | Azure SDK `azure-messaging-servicebus`, SAS send-only connection string | Deliver PIMS-mapped events downstream |
 | Inbound | Any caller (diagnostic) | REST `POST /events` (needs `aggregateId`) | Secondary path: forward a JSON body to ASB |
-| Inbound | trade-imports-animals-admin (`TRADE_IMPORTS_DYNAMICS_GATEWAY_URL`) | REST `/dlq/notifications` | List, replay-all and delete-all DLQ messages |
+| Inbound | trade-imports-ins-administration (`TRADE_IMPORTS_DYNAMICS_GATEWAY_URL`) | REST `/dlq/notifications` | List, replay-all and delete-all DLQ messages |
 | Inbound | Any caller (diagnostic) | REST `GET /queue/notifications` | Source queue depth |
 | Outbound | AWS SQS dead-letter queue | SQS `ReceiveMessage`, `StartMessageMoveTask`, `PurgeQueue` | Implement the DLQ API |
 | Outbound | AWS CloudWatch | Embedded metrics (EMF) | Metrics |

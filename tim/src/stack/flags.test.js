@@ -42,7 +42,7 @@ describe('#parseStartFlags', () => {
         ['--domain', 'plants', '--domain', 'animals'],
         { domains: ['plants', 'animals'] }
       ],
-      [['--domain=ins-administration'], { domains: ['ins-administration'] }],
+      [['--domain=admin'], { domains: ['admin'] }],
       [
         ['--domain', 'ins', '-d', '-e', 'routing-proxy'],
         { domains: ['ins'], dev: true, excluded: ['routing-proxy'] }
@@ -93,7 +93,7 @@ describe('#parseStartFlags', () => {
       ],
       [
         ['-e', 'nope'],
-        "error: unknown --exclude label 'nope'; valid: frontend, backend, admin, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend",
+        "error: unknown --exclude label 'nope'; valid: frontend, backend, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend",
         false
       ],
       [
@@ -104,7 +104,7 @@ describe('#parseStartFlags', () => {
       [['--domain'], 'error: --domain requires a value', false],
       [
         ['--domain', 'germinal'],
-        "error: unknown --domain name 'germinal'; valid: animals, ins-administration, animals-dlq, ins, plants",
+        "error: unknown --domain name 'germinal'; valid: animals, admin, admin-animals, admin-animals-dlq, admin-plants, ins, plants",
         false
       ]
     ])('Should refuse %j with "%s"', (args, message, showUsage) => {
@@ -128,7 +128,7 @@ describe('START_USAGE', () => {
   test('Should name every service label and profile the flags take', () => {
     expect([
       START_USAGE.includes(
-        'Labels: frontend, backend, admin, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend.'
+        'Labels: frontend, backend, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend.'
       ),
       START_USAGE.includes(
         'Profiles: database, infrastructure, servicebus, stubs, backend, frontend, security, monitoring.'

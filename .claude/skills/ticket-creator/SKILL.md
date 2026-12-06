@@ -144,7 +144,7 @@ introduce other named conventions in this skill.
 - Who is it for? Offer "a trader" as the default and ask the user to
   confirm it. Almost every EUDPA story is written for a trader. Use
   another actor only when the user names one, such as an internal user
-  of the animals admin service. See "Who a story is for" in
+  of the INS administration service. See "Who a story is for" in
   `ticket-conventions.md`.
 - What is the trader trying to do, and why?
 - Feature flag?

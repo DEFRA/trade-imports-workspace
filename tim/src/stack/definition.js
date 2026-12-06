@@ -20,11 +20,6 @@ export const SERVICES = [
     tagVariable: 'TRADE_IMPORTS_ANIMALS_BACKEND'
   },
   {
-    label: 'admin',
-    composeName: 'trade-imports-animals-admin',
-    tagVariable: 'TRADE_IMPORTS_ANIMALS_ADMIN'
-  },
-  {
     label: 'ins-frontend',
     composeName: 'trade-imports-ins-frontend',
     tagVariable: 'TRADE_IMPORTS_INS_FRONTEND'
@@ -158,17 +153,15 @@ export const CORE_SERVICES = [
  * resolves through `depends_on`, and not only its own. The graphs differ in
  * two ways. A service can be called over HTTP at request time with no
  * `depends_on` edge, as the admin UI's DLQ page calls the dynamics gateway.
- * And a domain's specs can drive another domain's frontend: ins-administration
- * seeds its notifications through the animals frontend, and ins drives the
- * animals and plants journeys. Only plants stays within itself.
+ * And a domain's specs can drive another domain's frontend:
+ * admin-animals seeds its notifications through the animals
+ * frontend, and ins drives the animals and plants journeys.
  *
  * A folder is the unit of service requirements, so specs that reach a service
- * the rest of their domain does not get a folder of their own. `animals-dlq`
- * holds the two admin specs that drive the DLQ page, which is what calls the
- * dynamics gateway, and with it the Service Bus emulator, mssql and
- * toxiproxy. Without that split a row touching the animals backend started
- * those four for specs that never reach them, because the backend owns the
- * admin suites.
+ * the rest of their domain does not get a folder of their own.
+ * `admin-animals-dlq` holds the admin specs that drive the DLQ
+ * page, which calls the dynamics gateway. On its own it runs no animals
+ * backend, so the gateway has no event to forward and needs no Service Bus.
  *
  * Each of those was found by running a suite without a service, never by
  * reading the compose files. See
@@ -187,28 +180,25 @@ export const DOMAIN_SERVICES = {
     'trade-imports-ins-frontend',
     'trade-imports-ins-backend'
   ],
-  'ins-administration': [
+  admin: ['trade-imports-ins-administration'],
+  'admin-animals': [
     'trade-imports-ins-administration',
     'trade-imports-animals-backend',
-    'trade-imports-plants-backend',
     'trade-imports-animals-frontend',
     'animals-frontend-nginx',
     'trade-imports-reference-data',
     'trade-imports-stub',
     'cdp-uploader'
   ],
-  'animals-dlq': [
+  'admin-animals-dlq': [
     'trade-imports-ins-administration',
-    'trade-imports-animals-backend',
-    'trade-imports-dynamics-gateway',
-    'toxiproxy',
-    'servicebus-emulator',
-    'mssql',
-    'trade-imports-animals-frontend',
-    'animals-frontend-nginx',
+    'trade-imports-dynamics-gateway'
+  ],
+  'admin-plants': [
+    'trade-imports-ins-administration',
+    'trade-imports-plants-backend',
     'trade-imports-reference-data',
-    'trade-imports-stub',
-    'cdp-uploader'
+    'trade-imports-stub'
   ],
   ins: [
     'trade-imports-ins-frontend',
@@ -243,16 +233,30 @@ export const DOMAIN_NAMES = Object.keys(DOMAIN_SERVICES)
 export const servicesForDomain = (domain) =>
   [...CORE_SERVICES, ...(DOMAIN_SERVICES[domain] ?? [])].sort()
 
+const SERVICE_BUS_CHAIN = ['mssql', 'servicebus-emulator', 'toxiproxy']
+
+const gatewayForwardsEvents = (services) =>
+  services.includes('trade-imports-dynamics-gateway') &&
+  services.includes('trade-imports-animals-backend')
+
 /**
  * Every compose service a stack for these domains runs, with no repeats.
- * Naming every domain gives the whole stack.
+ * When the dynamics gateway runs beside the animals backend, the Service Bus
+ * chain it forwards their events to runs too. Naming every domain gives the
+ * whole stack.
  *
  * @param {string[]} domains - Any of {@link DOMAIN_NAMES}
  * @returns {string[]} Compose service names, sorted
  */
-export const servicesForDomains = (domains) => [
-  ...new Set(domains.flatMap((domain) => servicesForDomain(domain)).sort())
-]
+export const servicesForDomains = (domains) => {
+  const services = [
+    ...new Set(domains.flatMap((domain) => servicesForDomain(domain)))
+  ]
+  const withChain = gatewayForwardsEvents(services)
+    ? [...services, ...SERVICE_BUS_CHAIN]
+    : services
+  return withChain.sort()
+}
 
 /**
  * The folder holding the stack's compose files.

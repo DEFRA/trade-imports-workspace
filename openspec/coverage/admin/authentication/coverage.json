@@ -13,8 +13,8 @@
           "name": "Opening the admin dashboard unauthenticated requires signing in first",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "lands on the sign in page when opening the admin dashboard", "strength": "full", "notes": "" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "allows signing into the admin dashboard", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin/e2e/features/admin-auth.spec.ts", "test": "lands on the sign in page when opening the admin dashboard", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin/e2e/features/admin-auth.spec.ts", "test": "allows signing into the admin dashboard", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/plugins/auth.test.js", "test": "redirectTo builds /auth/sign-in redirect including pathname and search", "strength": "partial", "notes": "proves the unauthenticated redirect URL carries the requested path, not the post-sign-in landing" }
           ]
         },
@@ -23,8 +23,8 @@
           "name": "Opening a deeper admin page unauthenticated requires signing in first",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "lands on the sign in page when opening a page further in the journey", "strength": "full", "notes": "opens notifications while unauthenticated" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "allows signing into a page further in the journey", "strength": "full", "notes": "asserts return to notifications, not the dashboard" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/admin-notifications-auth.spec.ts", "test": "lands on the sign in page when opening a page further in the journey", "strength": "full", "notes": "opens notifications while unauthenticated" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/admin-notifications-auth.spec.ts", "test": "allows signing into a page further in the journey", "strength": "full", "notes": "asserts return to notifications, not the dashboard" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/auth/safe-redirect-path.test.js", "test": "Should keep a path on this host", "strength": "partial", "notes": "allows deep-link return paths" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/plugins/auth.test.js", "test": "location stores the safe redirect and returns redirectUrl", "strength": "partial", "notes": "stores the requested path for post-sign-in return" }
           ]
@@ -41,8 +41,8 @@
           "name": "Empty credentials, or an empty password alone, are both rejected the same way",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "displays an error message when signing in with empty credentials", "strength": "full", "notes": "" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "displays an error message when signing in with empty password", "strength": "full", "notes": "asserts the identical error text as the empty-credentials test" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin/e2e/features/admin-auth.spec.ts", "test": "displays an error message when signing in with empty credentials", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin/e2e/features/admin-auth.spec.ts", "test": "displays an error message when signing in with empty password", "strength": "full", "notes": "asserts the identical error text as the empty-credentials test" }
           ]
         }
       ]
@@ -57,8 +57,8 @@
           "name": "Signing out shows a confirmation and locks the admin dashboard again",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "allows signing out after signing in", "strength": "full", "notes": "asserts the sign-out confirmation page" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "lands on the sign in page when reopening the admin dashboard after sign out", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin/e2e/features/admin-auth.spec.ts", "test": "allows signing out after signing in", "strength": "full", "notes": "asserts the sign-out confirmation page" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin/e2e/features/admin-auth.spec.ts", "test": "lands on the sign in page when reopening the admin dashboard after sign out", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/signout/controller.test.js", "test": "clears auth and yar cookies before redirecting", "strength": "partial", "notes": "proves session cookies are cleared on sign-out; does not assert the confirmation page" }
           ]
         }
@@ -74,7 +74,7 @@
           "name": "The admin dashboard shows who is signed in",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-auth.spec.ts", "test": "displays signed in user after signing in", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin/e2e/features/admin-auth.spec.ts", "test": "displays signed in user after signing in", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/config/nunjucks/context/context.test.js", "test": "Should name the operator from their session", "strength": "partial", "notes": "builds userSession.displayName for templates; does not assert the dashboard markup" }
           ]
         }

@@ -60,9 +60,8 @@ never stashes, resets or deletes someone else's work.
 - Edit a test assertion.
 - Merge a pull request a person raised. A job merges only pull requests that
   Dependabot or a nightly job raised (see "Marking a nightly pull request").
-- Add an audit allowlist entry: it drafts one for a person instead (see "An
-  advisory whose fix is in the cooldown").
-- Merge an audit allowlist entry.
+- Add an audit allowlist entry other than as "An advisory the Security audit
+  fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
 - Create, delete or edit the stop file.
@@ -106,6 +105,8 @@ A job may only make mechanical changes. A mechanical change is one of:
 - a test's set-up (a mock, a fixture or a test-support helper) changed so the
   test sets up the case its title names under the new version, with every
   assertion left as it was
+- writing or renewing an audit allowlist entry as "An advisory the Security
+  audit fails on" says
 - removing an audit allowlist entry with `tim npm audit remove`, in the
   change that takes the fix
 
@@ -174,42 +175,54 @@ for each hold:
    request merged first, then each repo's.
 3. Otherwise it closes the draft pull request and leaves the hold.
 
-## An advisory whose fix is in the cooldown
+## An advisory the Security audit fails on
 
 The repos install nothing published in the last `defaults.cooldownDays` of
 `config/dependency-sets.json` (npm's `min-release-age`). When an advisory's
-fix is that new, the Security audit goes red and no bump can turn it green
-until the fix clears the cooldown.
+fix is that new, or there is no fix the repo can take, the Security audit
+goes red and no bump can turn it green.
 
-An allowlist entry is signed off in a person's name, so a job never adds or
-merges one. It drafts the entries for a person:
+The job does not wait for a person. Sam Farrington has signed off in
+advance every entry this section writes, so the job writes each one with
+`--owner "Sam Farrington"` and merges it on green. The entry lasts only
+until the job can take the fix:
+
+| What blocks the fix | The entry |
+|---|---|
+| The fix is published but inside the cooldown | `--until-installable`. It expires on the day after the day the fix becomes installable: a fix installable on 7 December gives 8 December |
+| No fixed release, or a parent package pins the vulnerable range | `--expiry-days 7`, with `--blocked-by "<parent> pins <range>"` when a fixed release exists. The job renews it for 7 days more each time it is about to expire, while the fix still cannot be taken |
 
 1. In each affected repo, on one branch name such as
    `chore/EUDPA-802-audit-allow-cross-spawn`, it:
    1. creates the branch from `origin/main`
-   2. makes an empty commit that names the advisory, since the job writes no
-      entry itself:
-      `git commit --allow-empty -m "chore(EUDPA-802): allowlist <GHSA> (<package>) until its fix clears the npm cooldown"`
-   3. pushes the branch
-   4. opens a draft pull request with `gh pr create --draft --label nightly`,
-      marked as in "Marking a nightly pull request". The body gives the
-      command the person runs on that branch to write the entry, with the
-      owner left for them:
+   2. writes the entry:
 
       ```bash
-      tim npm audit allow --run-id EUDPA-802 --repo <repo> --ghsa <GHSA> --reason "<package> <title>; fix inside the npm cooldown" --owner "<your name>" --until-installable
+      tim npm audit allow --run-id EUDPA-802 --repo <repo> --ghsa <GHSA> --reason "<package> <title>; fix inside the npm cooldown" --owner "Sam Farrington" --until-installable
       ```
 
-   The command sets the expiry to 3 days after the fix clears the cooldown
-   and refuses when the fix can already be installed.
-2. It lists each draft under "Needs you" in the digest.
-3. Once the cooldown has passed, it bumps the package and removes the entry
-   with `tim npm audit remove`, on one branch name across the repos. Both
-   are mechanical, so that pull request merges on green under the merge
-   policy.
-4. Once that pull request has merged, it closes each of its drafts from
-   step 1 that is still open, with a comment linking the pull request that
-   took the fix.
+      or, with no installable date:
+
+      ```bash
+      tim npm audit allow --run-id EUDPA-802 --repo <repo> --ghsa <GHSA> --reason "<package> <title>; no fix the repo can take" --owner "Sam Farrington" --expiry-days 7 [--blocked-by "<parent> pins <range>"]
+      ```
+
+   3. runs the repo's Security audit script, commits `audit-ci.jsonc` and
+      pushes the branch
+   4. opens a pull request with `gh pr create --label nightly`, marked as in
+      "Marking a nightly pull request"
+2. Writing, renewing or removing an entry this way is mechanical, so the
+   pull request merges on green under the merge policy, ahead of the
+   Dependabot pull requests the advisory turned red. The digest lists it
+   under "Merged" and the entry under "Waiting".
+3. Once the fix can be taken, the job bumps the package and removes the
+   entry with `tim npm audit remove`, on one branch name across the repos.
+   That pull request merges on green under the merge policy too.
+4. An entry with no installable date that expires within a day, and whose
+   fix still cannot be taken, is renewed the same way: `tim npm audit allow
+   ... --expiry-days 7` on `chore/EUDPA-802-audit-renew-<package>`, merged on
+   green. When a fix can be taken but taking it fails, the job renews for 7
+   days with `--blocked-by` naming why, and lists it under "Needs you".
 
 ## Merge policy
 

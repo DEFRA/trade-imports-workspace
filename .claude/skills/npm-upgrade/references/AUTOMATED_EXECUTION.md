@@ -43,7 +43,7 @@ again after the tests pass:
   `package.json`, `package-lock.json` and `audit-ci.jsonc`, and demote
   to manual with the GHSA as the reason.
 
-A commit the repo's pre-commit hook refuses (animals-admin's runs the
+A commit the repo's pre-commit hook refuses (ins-administration's runs the
 audit and the tests) also rolls back and demotes, with the hook's
 output as the reason.
 

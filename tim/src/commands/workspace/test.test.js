@@ -50,7 +50,7 @@ describe('tim workspace test CLI', () => {
     seedNodeRepo('trade-imports-animals-frontend', {
       test: 'node -e "process.exit(0)"'
     })
-    seedNodeRepo('trade-imports-animals-admin', {
+    seedNodeRepo('trade-imports-ins-administration', {
       test: 'node -e "process.exit(3)"'
     })
     seedNodeRepo('trade-imports-ins-frontend', {
@@ -64,7 +64,7 @@ describe('tim workspace test CLI', () => {
     expect(exitCode).toBe(5)
     const payload = JSON.parse(stdout.trim())
     const byRepo = Object.fromEntries(payload.result.map((r) => [r.repo, r]))
-    expect(byRepo['trade-imports-animals-admin'].ok).toBe(false)
+    expect(byRepo['trade-imports-ins-administration'].ok).toBe(false)
     // ins-frontend still ran after admin failed — serial, not short-circuit
     expect(byRepo['trade-imports-ins-frontend'].ok).toBe(true)
   }, 30_000)

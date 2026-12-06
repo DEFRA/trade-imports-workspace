@@ -104,7 +104,7 @@ describe('tim workspace clean CLI', () => {
   })
 
   test('--json emits a structured object with one entry per Node.js repo', async () => {
-    seedNodeModules('trade-imports-animals-admin')
+    seedNodeModules('trade-imports-ins-administration')
     const { stdout, exitCode } = await execa(
       'node',
       [cliPath, 'workspace', 'clean', '--workspace', workspace, '--json'],
@@ -115,7 +115,7 @@ describe('tim workspace clean CLI', () => {
     expect(payload.ok).toBe(true)
     expect(payload.result).toHaveLength(NODE_REPOS.length)
     const admin = payload.result.find(
-      (r) => r.repo === 'trade-imports-animals-admin'
+      (r) => r.repo === 'trade-imports-ins-administration'
     )
     expect(admin.removed).toBe(true)
   })

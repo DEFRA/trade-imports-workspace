@@ -2,6 +2,12 @@ import { execa } from 'execa'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { recordTimStackRun } from '../../test-support/fake-docker.js'
+
+const composeCallsIn = ({ sequence, concurrent }) =>
+  [...sequence, ...concurrent]
+    .filter(({ tool, args }) => tool === 'docker' && args[0] === 'compose')
+    .map(({ args }) => args)
 
 const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
@@ -17,8 +23,10 @@ describe('tim docker domain list', () => {
       run.stdout.split('\n').filter((line) => !line.startsWith(' '))
     ).toEqual([
       'animals (15)',
-      'ins-administration (14)',
-      'animals-dlq (17)',
+      'admin (7)',
+      'admin-animals (13)',
+      'admin-animals-dlq (8)',
+      'admin-plants (10)',
       'ins (17)',
       'plants (10)'
     ])
@@ -62,9 +70,34 @@ describe('tim docker domain verify', () => {
     })
   })
 
+  test('Should refuse to start while a stack is already up, and start nothing', async () => {
+    const run = await recordTimStackRun(['domain', 'verify', 'plants'], {
+      fake: {
+        runningContainers: ['trade-imports-mongodb-1', 'trade-imports-mssql-1']
+      }
+    })
+
+    expect({
+      exitCode: run.exitCode,
+      stderr: run.stderr,
+      composeCalls: composeCallsIn(run)
+    }).toEqual({
+      exitCode: 1,
+      stderr:
+        'error: The workspace stack is already up (2 running containers). Services outside the domain would answer its specs, so the run would prove nothing. Run tim docker down, which wipes its data, then verify again.\n',
+      composeCalls: []
+    })
+  })
+
+  test('Should start the domain stack when no stack is up', async () => {
+    const run = await recordTimStackRun(['domain', 'verify', 'plants'])
+
+    expect(composeCallsIn(run).some((args) => args.includes('up'))).toBe(true)
+  })
+
   test('Should say in --help that it takes the stack up and down itself', async () => {
     const run = await runTim(['docker', 'domain', 'verify', '--help'])
 
-    expect(run.stdout).toContain('no lease may be held')
+    expect(run.stdout.replace(/\s+/g, ' ')).toContain('no lease may be held')
   })
 })

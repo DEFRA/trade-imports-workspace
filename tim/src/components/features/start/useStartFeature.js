@@ -6,14 +6,14 @@ import MenuScreen from '../../common/screens/MenuScreen.js'
 const START_ITEMS = [
   { label: 'Frontend (npm run dev)', value: 'frontend' },
   { label: 'Backend (mvn spring-boot:run)', value: 'backend' },
-  { label: 'Admin (npm run dev)', value: 'admin' },
+  { label: 'INS administration (npm run dev)', value: 'ins-administration' },
   { label: 'Back', value: 'back' }
 ]
 
 const SERVICE_LABELS = {
   frontend: 'frontend dev server',
   backend: 'backend (Spring Boot)',
-  admin: 'admin dev server'
+  'ins-administration': 'INS administration dev server'
 }
 
 const defaultLaunchService = async ({ workspaceRoot, service }) => {

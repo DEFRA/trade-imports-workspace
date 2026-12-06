@@ -149,7 +149,7 @@ Two separate mappings, and they answer different questions.
 
 **Scenarios and spec files** are attributed by their path under
 `openspec/specs/` — `live-animals/` is animals, `plants/` is plants, `ins/` is
-the front door, `admin/` is animals admin. This is what decides which domains
+the front door, `admin/` is INS administration. This is what decides which domains
 get a ticket. An area with no mapping stops the run rather than being dropped
 silently; add it to `SPEC_AREA_DOMAIN` in `tim/src/theme-ticket/derive.js`.
 
@@ -167,8 +167,9 @@ Two names the bare rule gets wrong, both checked first:
   here. Any repo ending `-tests` is skipped — which also avoids reading
   `trade-imports-ins-tests` as the front door's, when it holds every domain's
   suites.
-- **`ins-administration` is its own domain**, not part of animals, so the longer word
-  wins.
+- **`ins-administration` is its own domain**, not part of the front door, so the
+  longer word wins. Its behaviour is the `admin` spec prefix, so a row that
+  changed it belongs on the admin ticket and not the front door's.
 
 That gives three outcomes for a row:
 

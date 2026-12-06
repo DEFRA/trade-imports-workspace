@@ -22,7 +22,7 @@ is observable behaviour for an end user, **Task** otherwise.
 Write a story for **a trader**: the person using the service to raise
 an import notification. Almost every EUDPA story does. Confirm it with
 the person raising the ticket, and use another actor only when they
-name one, such as an internal user of the animals admin service.
+name one, such as an internal user of the INS administration service.
 
 Use the same word all the way through: the user story, the
 background and every acceptance criterion. Not "the user", "the

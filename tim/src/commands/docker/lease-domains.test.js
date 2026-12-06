@@ -34,7 +34,7 @@ const givenTaggedAdminSpec = () => {
     'repos',
     'trade-imports-ins-tests',
     'tests',
-    'ins-administration',
+    'admin',
     'seed.spec.ts'
   )
   mkdirSync(dirname(path), { recursive: true })
@@ -98,8 +98,8 @@ describe('#domainsToStart', () => {
     )
 
     expect(domainsFor({ forWorkarea: 'shared/theme', e2e: 'local' })).toEqual([
-      'animals',
-      'ins-administration'
+      'admin',
+      'animals'
     ])
   })
 

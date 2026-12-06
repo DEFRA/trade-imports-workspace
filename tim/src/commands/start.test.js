@@ -80,7 +80,7 @@ describe('tim start CLI', () => {
   }, 30_000)
 
   test.each([
-    ['admin', 'trade-imports-animals-admin', '3001'],
+    ['ins-administration', 'trade-imports-ins-administration', '3005'],
     ['plants-frontend', 'trade-imports-plants-frontend', '3003']
   ])(
     '%s runs `npm run dev` in %s with PORT=%s',
@@ -129,7 +129,6 @@ describe('tim start CLI', () => {
       'backend',
       'Start the animals backend from source with the local Spring profile, on its own default port'
     ],
-    ['admin', 'Start the animals admin dev server from source, on port 3001'],
     [
       'gateway',
       'Start the dynamics gateway from source with the local Spring profile, on its own default port'
@@ -149,6 +148,10 @@ describe('tim start CLI', () => {
     [
       'plants-backend',
       'Start the plants backend API from source, on port 8091 (needs Java 25 and MongoDB on port 27017)'
+    ],
+    [
+      'ins-administration',
+      'Start the INS administration dev server from source, on port 3005'
     ]
   ])('help for %s says "%s"', async (service, description) => {
     const { stdout } = await execa('node', [cliPath, 'start', '--help'])

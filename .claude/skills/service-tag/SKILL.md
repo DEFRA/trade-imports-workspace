@@ -124,7 +124,7 @@ Step 0 (the services that call it directly), plus any "Also exercised from" rows
 in the decisions file, **minus** the domains it already runs by path
 (`domains_run_by_path`). Only direct callers count — a caller of a caller is not related.
 **State the list before searching, naming each domain and why** (for example
-"animals-frontend: ins — caller ins-frontend; ins-administration — also exercised from"), and
+"animals-frontend: ins — caller ins-frontend; admin-animals — also exercised from"), and
 search every one on it; none may be skipped. No domains left: nothing to search, so say so
 in one line and go on to the next service.
 

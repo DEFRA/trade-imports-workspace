@@ -13,7 +13,7 @@
           "name": "Searching by reference number shows that notification's outbox events",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-outbox-events.spec.ts", "test": "shows the outbox event for a submitted notification", "strength": "full", "notes": "asserts event type, non-empty timestamp, and View JSON detail with reference and SUBMITTED status" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/admin-outbox-events.spec.ts", "test": "shows the outbox event for a submitted notification", "strength": "full", "notes": "asserts event type, non-empty timestamp, and View JSON detail with reference and SUBMITTED status" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/animals/outbox-events/controller.test.js", "test": "Should ask the backend for the notification events and render them", "strength": "full", "notes": "renders table with event type and View JSON" }
           ]
         },
@@ -22,7 +22,7 @@
           "name": "An unknown reference number shows an empty state",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/admin-outbox-events.spec.ts", "test": "shows the empty state for an unknown reference number", "strength": "full", "notes": "" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/admin-outbox-events.spec.ts", "test": "shows the empty state for an unknown reference number", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/animals/outbox-events/controller.test.js", "test": "Should render the empty state, naming the reference number, when the notification has no events", "strength": "full", "notes": "asserts empty-state copy names the searched reference" }
           ]
         }
@@ -38,8 +38,8 @@
           "name": "Replaying a notification's events shows a success banner and does not change what is recorded",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/outbox-event-replay.spec.ts", "test": "replays outbox events and shows success banner", "strength": "full", "notes": "asserts success banner and same three events still listed after replay" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/ins-administration/e2e/features/outbox-event-replay.spec.ts", "test": "writes a REPLAY_EVENTS audit record covering every replayed event", "strength": "full", "notes": "asserts SUCCESS audit with notification reference and numberOfEvents equal to the computed replayed-event count" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-replay.spec.ts", "test": "replays outbox events and shows success banner", "strength": "full", "notes": "asserts success banner and same three events still listed after replay" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-replay.spec.ts", "test": "writes a REPLAY_EVENTS audit record covering every replayed event", "strength": "full", "notes": "asserts SUCCESS audit with notification reference and numberOfEvents equal to the computed replayed-event count" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/animals/outbox-events/controller.test.js", "test": "Should ask the backend to replay, then redirect back to the notification with the replay confirmed", "strength": "partial", "notes": "server redirect only" },
             { "type": "unit", "repo": "trade-imports-ins-administration", "file": "src/server/routes/animals/outbox-events/controller.test.js", "test": "Should confirm the replay after a replayed redirect", "strength": "partial", "notes": "banner render on ?replayed=1; does not assert list unchanged or audit" }
           ]

@@ -13,7 +13,7 @@ repos/trade-imports-ins-tests/
 ├── utils/playwright/shared-config.ts    ← the `chromium` project, reporters, retries shared by both
 ├── tests/
 │   └── <domain>/                        ← one domain per directory:
-│       ├── a11y/                        ←   animals, animals-admin, ins, plants
+│       ├── a11y/                        ←   animals, ins, plants
 │       ├── e2e/
 │       │   ├── features/
 │       │   ├── journeys/

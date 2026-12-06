@@ -9,7 +9,6 @@ import {
 
 const SONAR_PROJECT_BY_REPO = {
   'trade-imports-animals-frontend': 'DEFRA_trade-imports-animals-frontend',
-  'trade-imports-animals-admin': 'DEFRA_trade-imports-animals-admin',
   'trade-imports-animals-backend': 'DEFRA_trade-imports-animals-backend',
   'trade-imports-dynamics-gateway': 'DEFRA_trade-imports-dynamics-gateway'
 }

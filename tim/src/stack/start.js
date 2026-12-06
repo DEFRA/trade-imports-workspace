@@ -148,13 +148,36 @@ const servicesFromConfig = async ({ compose, env, output }) => {
   return null
 }
 
-/**
- * The services a domain run starts: those the domain names and the compose
- * files define. A service the domain names but no active profile defines is
- * reported, because the stack it leaves is missing something the suite
- * reaches, and that shows up as a confusing test failure rather than a
- * stack that refuses to start.
- */
+const composeServicesIn = (configJson) => {
+  try {
+    return JSON.parse(configJson)?.services ?? null
+  } catch (error) {
+    if (error instanceof SyntaxError) return null
+    throw error
+  }
+}
+
+const profilesHolding = async ({ compose, env, services, output }) => {
+  const config = await run(
+    'docker',
+    [...compose, 'config', '--format', 'json'],
+    { env, extendEnv: false }
+  )
+  const defined =
+    config.exitCode === 0 ? composeServicesIn(config.stdout) : null
+  if (!defined) {
+    output.error(
+      "error: could not read the services' profiles from compose config"
+    )
+    const reason = config.stderr.replace(/\n+$/, '')
+    if (reason) output.error(reason)
+    return null
+  }
+  return ALL_PROFILES.filter((profile) =>
+    services.some((service) => defined[service]?.profiles?.includes(profile))
+  )
+}
+
 const narrowToDomains = ({ active, domains, output }) => {
   if (domains.length === 0) return active
   const wanted = servicesForDomains(domains)
@@ -343,20 +366,37 @@ const bringUp = async ({ workspaceRoot, flags, output, env, repoUrl }) => {
     env
   })
   if (!staged) return 1
-  const profiles = flags.profiles.length > 0 ? flags.profiles : ALL_PROFILES
+  const namedProfiles = flags.profiles.length > 0
+  const profilesToRead = namedProfiles ? flags.profiles : ALL_PROFILES
   const stackEnv = flags.dev
     ? { ...env, DEV_BUILD_PLATFORM: await devBuildPlatform({ env }) }
     : env
-  const compose = composeArgs({
-    workspaceRoot,
-    dev: flags.dev,
-    perf: flags.perf,
-    profiles
+  const composeFor = (profiles) =>
+    composeArgs({
+      workspaceRoot,
+      dev: flags.dev,
+      perf: flags.perf,
+      profiles
+    })
+  const active = await servicesFromConfig({
+    compose: composeFor(profilesToRead),
+    env: stackEnv,
+    output
   })
-  const active = await servicesFromConfig({ compose, env: stackEnv, output })
   if (!active) return 1
   const inDomain = narrowToDomains({ active, domains: flags.domains, output })
   if (!inDomain) return 1
+  const profiles =
+    flags.domains.length > 0 && !namedProfiles
+      ? await profilesHolding({
+          compose: composeFor(profilesToRead),
+          env: stackEnv,
+          services: inDomain,
+          output
+        })
+      : profilesToRead
+  if (!profiles) return 1
+  const compose = composeFor(profiles)
   const plan = planServices({ active: inDomain, excluded: flags.excluded })
   const tag = flags.branch ? sanitiseBranch(flags.branch) : ''
   printHeadings({

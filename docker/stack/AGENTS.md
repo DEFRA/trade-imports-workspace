@@ -120,7 +120,7 @@ name anchor. `tim docker up` `-f`-stacks all of them automatically.
 | `infrastructure.compose.yml` | `mssql`, `servicebus-emulator` (Azure Service Bus emulator the dynamics-gateway talks to), `toxiproxy` (sits in front of servicebus-emulator; lets you sever/restore the gateway's ASB connection for DLQ testing) | `servicebus` |
 | `stubs.compose.yml` | `trade-imports-defra-id-stub`, `trade-imports-stub` | `stubs` |
 | `backend.compose.yml` | `trade-imports-animals-backend`, `trade-imports-dynamics-gateway`, `trade-imports-reference-data`, `trade-imports-address-book`, `trade-imports-ins-backend`, `trade-imports-plants-backend` | `backend` |
-| `frontend.compose.yml` | `trade-imports-animals-frontend`, `trade-imports-animals-admin`, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-plants-frontend`, `animals-frontend-nginx` | `frontend` |
+| `frontend.compose.yml` | `trade-imports-animals-frontend`, `trade-imports-ins-administration`, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-plants-frontend`, `animals-frontend-nginx` | `frontend` |
 | `security.compose.yml` | `zap` (OWASP ZAP daemon for the tests repo's `security`/`security:active` Playwright profiles) | `security` (opt-in, see below) |
 | `monitoring.compose.yml` | `prometheus` (:9090), `grafana` (:3030) — local view of Micrometer meters | `monitoring` (opt-in, see below) |
 | `dev.compose.yml` (--dev only) | build/target/volumes overlay for the locally-built services — every repo-backed service except `trade-imports-defra-id-stub`, which always runs from its published image | — |
@@ -243,6 +243,13 @@ messages — call `POST /dlq/notifications/replay-all` (guarded by the
 `Trade-Imports-Animals-Admin-Secret` header) to move them back onto the source
 queue once ASB is reachable again.
 
+This needs the whole stack, or a `--domain` run that puts the gateway beside
+the animals backend. A `--domain` run starts only the profiles holding its
+services, so on its own the `admin-animals-dlq` domain runs the
+gateway with no Service Bus behind it, because nothing in that domain sends it
+an event to forward.
+See [`docs/analysis/local-stack-domain-subsets.md`](../../docs/analysis/local-stack-domain-subsets.md#the-dlq-domain-without-service-bus).
+
 ## Running the local ZAP security profile
 
 ```bash
@@ -308,7 +315,7 @@ runs.
 tim docker dev                          # local changes under repos/; tim docker up for published images only
 cd repos/trade-imports-ins-tests
 npm run test:docker-compose             # every domain
-npm run test:docker-compose:plants      # one domain: animals, animals-admin, ins or plants
+npm run test:docker-compose:plants      # one domain; tim docker domain list names them
 ```
 To run what a repo's PR runs, look up its entry in [`config/e2e-tests-pr-scope.json`](../../config/e2e-tests-pr-scope.json). How the suites and tags are applied: [`docs/testing/e2e-tests-gh-actions.md`](../../docs/testing/e2e-tests-gh-actions.md).
 

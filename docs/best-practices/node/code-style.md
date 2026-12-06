@@ -271,7 +271,7 @@ notification.ownerId
 headers['User-Id']
 const { userId } = request.auth
 notification.userId
-logger.info({ userId }, 'Notification saved')
+logger.info(messageNaming('Notification saved', { userId }))
 ```
 
 ---

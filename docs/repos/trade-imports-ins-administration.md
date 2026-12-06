@@ -6,8 +6,6 @@
 
 Internal administration interface for the Import Notification Service. It lets internal users list notifications, delete them by reference or by checkbox, clear every notification of a journey at once behind a typed confirmation, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each route carries the journey it acts on and no journey is the implicit default.
 
-It replaces [`trade-imports-animals-admin`](trade-imports-animals-admin.md), which goes on running until this service is live in CDP test.
-
 | Page | What it does |
 |------|--------------|
 | `/` | The dashboard: the areas an operator works in, by journey |
@@ -73,4 +71,4 @@ The template ties both asset decisions to `NODE_ENV`, taking "not production" to
 
 ## Tests
 
-Its pages are covered end to end by the `ins-administration` domain in [`trade-imports-ins-tests`](trade-imports-ins-tests.md), and the dead-letter queue pages by the `animals-dlq` domain. Both run against this service.
+Its pages are covered end to end in [`trade-imports-ins-tests`](trade-imports-ins-tests.md): sign-in and the dashboard by the `admin` domain, each journey's pages by `admin-animals` and `admin-plants`, and the dead-letter queue page by `admin-animals-dlq`. All run against this service.

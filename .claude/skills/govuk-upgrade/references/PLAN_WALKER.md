@@ -49,7 +49,7 @@ Stop.
 |---|---|---|---|---|---|
 | 1 | trade-imports-animals-frontend | 5.5.0 | todo | 2 | New header pattern — serviceName → service.name |
 | 2 | trade-imports-animals-frontend | 5.6.0 | todo | 0 | _empty plan — re-classify or skip_ |
-| 3 | trade-imports-animals-admin    | 5.5.0 | unplanned | 0 | _Phase 2 incomplete_ |
+| 3 | trade-imports-ins-administration | 5.5.0 | unplanned | 0 | _Phase 2 incomplete_ |
 ...
 
 **Triage:** type one character per row, in order.

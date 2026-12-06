@@ -566,11 +566,8 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    runs. Under `local` the gate runs those too, so their services are needed.
    Under `targeted` the gate runs only the specs the row changed, so those
    tagged specs are the pull request's alone and their domains are left out.
-   On Design Release 2.1's manage-notifications theme that was the difference
-   between four domains and two for `inc-121`: two `@mongodb` specs in
-   `tests/ins-administration/` carry `@animals-frontend`, which pulled in the
-   dynamics gateway, toxiproxy, the Service Bus emulator and mssql — none of
-   which either spec touches, and none of which a targeted rung runs.
+   A tag on a couple of specs in another domain is enough to bring that
+   domain's every service into a `local` stack.
 
    **You choose nothing here, and pass no `--domain`.** The loop works the
    domains out itself from the same plan, under the run's own `e2e`
@@ -622,16 +619,12 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    too.** A `tests/<domain>/` folder is the unit of service requirements, so a
    folder holding specs that reach a service the rest do not makes every
    estimate here crude, and no amount of narrowing recovers it: the narrowed
-   set still names that domain, and the domain still starts the service. Two
-   of the 21 specs that were in `tests/ins-administration/` drove the DLQ page,
-   which is what calls the dynamics gateway, and with it the Service Bus
-   emulator, mssql and toxiproxy; the other nineteen touch none of them. They
-   now live in `tests/animals-dlq/`, so `ins-administration` starts 13 services
-   rather than 17, proved with `tim docker domain verify ins-administration
-   --against-full`. Only with both changes does a row that touches the animals
-   backend stop starting mssql: the launch estimate still names
-   `animals-dlq`, because the backend's pull request runs those specs, and the
-   ladder is what narrows it away.
+   set still names that domain, and the domain still starts the service. The
+   DLQ page calls the dynamics gateway, so its specs live in
+   `tests/admin-animals-dlq/`, apart from the other admin specs:
+   run beside the animals services, the gateway would need the Service Bus
+   emulator, mssql and toxiproxy to forward their events, and on its own it
+   needs none of them.
 
    **A stack the gate re-ups keeps the lease's domains.** When
    `docker/stack` or `tim/src/stack` has changed since the stack started, no

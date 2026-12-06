@@ -8,7 +8,6 @@ import { parseOptions } from '../backlog/shared.js'
 
 const DEFAULT_SERVICES = [
   'trade-imports-animals-frontend',
-  'trade-imports-animals-admin',
   'trade-imports-ins-administration',
   'trade-imports-animals-backend'
 ]

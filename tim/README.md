@@ -63,7 +63,7 @@ Arrow keys navigate, Enter selects, Enter on an empty input goes back. Every top
 | Docker → Bounce backend (tim docker bounce-backend)         | `tim docker bounce-backend`       |
 | Start → Frontend (npm run dev)                              | `tim start frontend`              |
 | Start → Backend (mvn spring-boot:run)                       | `tim start backend`               |
-| Start → Admin (npm run dev)                                 | `tim start admin`                 |
+| Start → INS administration (npm run dev)                    | `tim start ins-administration`    |
 | Auth                                                        | `tim auth`                        |
 | Jira → Look up a ticket                                     | `tim jira ticket <id>`            |
 | Jira → Read comments on a ticket                            | `tim jira comments <id>`          |
@@ -140,7 +140,7 @@ TAGS="@ins-backend @gateway" tim ci tags
   instead. `all` runs every suite and stands alone. It notes where the
   scope came from on stderr.
 - `suites` prints one Playwright path per line, giving a folder a trailing
-  slash so `tests/animals` cannot also select `tests/animals-admin/`. It
+  slash so `tests/admin-animals` cannot also select `tests/admin-animals-dlq/`. It
   refuses a path outside `tests/`, with `..`, or with characters other than
   letters, digits, `.`, `_`, `-` and `/`.
 - `tags` prints the tags joined by `|`, as one `--grep` pattern. It refuses
@@ -614,7 +614,7 @@ tim npm context prebake --run-id EUDPA-500 --repo trade-imports-animals-frontend
 ### `tim npm audit` and `tim npm exec` — audit a repo, keep its allowlist and run npm in it
 
 ```bash
-tim npm audit baseline --run-id EUDPA-500 --repo trade-imports-animals-admin --label before-upgrade
+tim npm audit baseline --run-id EUDPA-500 --repo trade-imports-ins-administration --label before-upgrade
 tim npm audit allow --run-id EUDPA-500 --repo trade-imports-animals-frontend --ghsa GHSA-c475-qrg2-pj4r --reason "Dev only" --owner "Sam Farrington" --expiry-days 30
 tim npm audit allow --run-id EUDPA-802 --repo trade-imports-animals-frontend --ghsa GHSA-ghv9-86vm-4v8m --reason "cross-spawn ReDoS; fix inside the npm cooldown" --owner "Sam Farrington" --until-installable
 tim npm audit remove --run-id EUDPA-802 --repo trade-imports-animals-frontend --ghsa GHSA-ghv9-86vm-4v8m
@@ -641,10 +641,10 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
   public registry). For each vulnerable version the lockfile installs, the
   fix is the earliest published stable release outside every vulnerable
   range, in the fixed version's major and no lower than it. The entry
-  expires 3 days after the last of those fixes clears the cooldown,
-  rounded up to a whole UTC day, and its notes name the cooldown and when
-  the fix installs, after `Fix blocked upstream:`. It refuses a fix that
-  has cleared the cooldown (bump the package instead), an advisory with
+  expires on the UTC day after the day the last of those fixes clears the
+  cooldown: a fix installable on 7 December gives 8 December. Its notes
+  name the cooldown and when the fix installs, after
+  `Fix blocked upstream:`. It refuses a fix that has cleared the cooldown (bump the package instead), an advisory with
   no fixed release above every vulnerable version the lockfile installs,
   an existing entry it would extend, and an expiry more than 3 months
   away.

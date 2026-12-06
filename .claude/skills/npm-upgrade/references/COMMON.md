@@ -86,7 +86,7 @@ gate.
 | Audit could not run after an upgrade | Registry offline, `npm view` failing, audit-ci missing | Roll back, mark failed without demoting, stop the repo's batch (`stopped`). Rerun when the registry is back |
 | Advisory with fix available | The audit after an upgrade fails on an advisory that has a fixed version, or an allowlisted advisory now has one (`fixable_allowlisted`) | Roll back, auto-demote with the GHSA as the reason. Take the fix; never allowlist it |
 | New advisory with no fix | The audit after an upgrade fails only on advisories with no fixed version | `tim npm audit allow` writes the entries and they go in the upgrade's commit (needs `--allowlist-owner` and `--expiry-days`; without them, treated as above) |
-| Commit refused | The repo's pre-commit hook (animals-admin runs the audit and the tests) rejects the commit | Roll back, auto-demote, failure_reason holds the hook output. Never `--no-verify` |
+| Commit refused | The repo's pre-commit hook (ins-administration runs the audit and the tests) rejects the commit | Roll back, auto-demote, failure_reason holds the hook output. Never `--no-verify` |
 
 ## Audit allowlist
 

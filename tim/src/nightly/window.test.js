@@ -52,6 +52,16 @@ describe('#nightlyWindowAt', () => {
       })
     })
 
+    test('Should say the window open on Wednesday morning opened at 21:00 on Tuesday', () => {
+      expect(windowAt('2026-12-09T00:30').openedAt).toBe(
+        '2026-12-08T21:00:00+00:00'
+      )
+    })
+
+    test('Should give no opening time when the window is closed', () => {
+      expect(windowAt('2026-12-08T14:00').openedAt).toBeNull()
+    })
+
     test('Should date the digest today when closed on Tuesday morning before midday', () => {
       expect(windowAt('2026-12-08T11:59').digestDate).toBe('2026-12-08')
     })
@@ -110,6 +120,12 @@ describe('#nightlyWindowAt', () => {
         minutesLeft: 2580,
         digestDate: '2026-12-14'
       })
+    })
+
+    test('Should say the window open on Saturday opened at 21:00 on Friday', () => {
+      expect(windowAt('2026-12-12T12:00').openedAt).toBe(
+        '2026-12-11T21:00:00+00:00'
+      )
     })
 
     test('Should be open late on Sunday night', () => {

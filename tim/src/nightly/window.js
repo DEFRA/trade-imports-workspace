@@ -214,7 +214,7 @@ const hasMarginOf = (minutesLeft, margin) =>
  * @param {Date} args.now
  * @param {string} args.timeZone - An IANA zone name
  * @param {number|null} [args.margin] - Minutes the caller needs left
- * @returns {{open: boolean, now: string, opensAt: string|null, closesAt: string, minutesLeft: number, margin: number|null, hasMargin: boolean|null, digestDate: string, timeZone: string, window: object}}
+ * @returns {{open: boolean, now: string, openedAt: string|null, opensAt: string|null, closesAt: string, minutesLeft: number, margin: number|null, hasMargin: boolean|null, digestDate: string, timeZone: string, window: object}}
  */
 export const nightlyWindowAt = ({ window, now, timeZone, margin = null }) => {
   const openings = openingsAround(now, window, timeZone)
@@ -230,6 +230,7 @@ export const nightlyWindowAt = ({ window, now, timeZone, margin = null }) => {
     return {
       open: true,
       ...shared,
+      openedAt: localIsoOf(current.opensAt, timeZone),
       opensAt: null,
       closesAt: localIsoOf(current.closesAt, timeZone),
       minutesLeft,
@@ -241,6 +242,7 @@ export const nightlyWindowAt = ({ window, now, timeZone, margin = null }) => {
   return {
     open: false,
     ...shared,
+    openedAt: null,
     opensAt: localIsoOf(next.opensAt, timeZone),
     closesAt: localIsoOf(next.closesAt, timeZone),
     minutesLeft: 0,

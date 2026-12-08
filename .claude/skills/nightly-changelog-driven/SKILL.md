@@ -135,8 +135,8 @@ this job, and never touches this job's own. "One merge at a time in a repo
 that deploys" holds across jobs, so before each merge in a repo that
 deploys, do the cross-job check that section gives, whichever job made the
 last merge. That check also finds a failed Publish run or a missing
-deployment from an earlier run, and then this run merges nothing in the
-repos that deploy.
+deployment from an earlier run in the same window, and then this run
+merges nothing in the repos that deploy until the window closes.
 
 ## Before you switch a checkout's branch
 
@@ -561,7 +561,7 @@ When "One merge at a time in a repo that deploys" says to merge nothing
 more in those repos, stop merging in them and say so in the digest. Every
 wait this run starts it also finishes, so nothing is handed to another
 job: the cross-job check in that section finds a failed Publish run or a
-missing deployment for every later run.
+missing deployment for every later run in the same window.
 
 Once a pull request merges, Dependabot closes its own pull request for
 that package by itself. Never close or push to Dependabot's.

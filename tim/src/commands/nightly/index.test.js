@@ -88,6 +88,7 @@ describe('tim nightly window', () => {
         result: {
           open: true,
           now: '2026-12-11T21:00:00+00:00',
+          openedAt: '2026-12-11T21:00:00+00:00',
           opensAt: null,
           closesAt: '2026-12-14T07:00:00+00:00',
           minutesLeft: 3480,

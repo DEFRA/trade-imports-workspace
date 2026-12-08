@@ -34,8 +34,8 @@ digest").
 Inside the window the jobs work their queues until the queues are empty or
 the window closes. There is no limit on how many pull requests, upgrades or
 merges they make. The limits that stay are for safety and for this machine:
-one merge at a time in the repos that deploy, at most 3 workers or fixers
-at once, and 3 push-and-watch cycles on one pull request.
+one merge at a time in the repos that deploy, at most 3 Maven workers at
+once, and 3 push-and-watch cycles on one pull request.
 
 - **A merge in a repo that deploys** starts only when
   `tim nightly window --margin 80 --json` says `result.hasMargin` is true.
@@ -404,9 +404,9 @@ closes. It starts a merge here only when the window has the margin "The
 window" gives.
 
 When the Publish run fails, or the deployment has not appeared 40 minutes
-after the merge, the job merges nothing more in those repos and reports it in
-the digest. No job merges in them again until a person has seen to it: the
-check below finds the failure each time.
+after the merge, the job merges nothing more in those repos for the rest of the window, and
+reports it under "Needs you" in the digest. The next window merges in them
+again: the check below only counts a failure from the window that is open.
 
 One merge at a time holds across every job, not just within one. Before a
 merge in a repo that deploys, a job reads the latest Publish run on `main` in
@@ -414,9 +414,12 @@ each repo that deploys, and the latest commit to each one's file under
 `environments/dev/`. While a Publish run is still running, a deployment is
 less than 20 minutes old, or `main` has a commit from the last 10 minutes
 with no Publish run yet, it waits as if it had made that merge itself. When
-the latest Publish run on `main` in any of them failed, or it succeeded but
-no deployment of that commit has appeared 40 minutes after it, the job
-merges nothing in those repos and reports it in the digest.
+the latest Publish run on `main` in any of them started after
+`result.openedAt` from `tim nightly window --json` and failed, or succeeded
+but no deployment of that commit has appeared 40 minutes after it, the job
+merges nothing more in those repos for the rest of the window and reports it
+in the digest. A failure from before the window opened is already in an
+earlier digest, so it does not stop this window's merges.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),

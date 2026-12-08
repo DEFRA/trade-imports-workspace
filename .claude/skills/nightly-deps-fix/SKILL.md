@@ -210,7 +210,7 @@ These are the waits this skill needs:
 
   Then read its `conclusion` with `gh run list`, as above. A run that never
   appeared, did not complete or did not conclude `success` is a failed
-  Publish run: merge nothing more in the repos that deploy.
+  Publish run: merge nothing more in the repos that deploy for the rest of the window.
 
 - **The dev deployment has appeared**: a commit to the service's file dated
   after the pull request's `mergedAt`. The 40 minutes in "One merge at a
@@ -222,7 +222,7 @@ These are the waits this skill needs:
   ```
 
   If it ends at its deadline with no newer commit, the deployment has not
-  appeared: merge nothing more in the repos that deploy.
+  appeared: merge nothing more in the repos that deploy for the rest of the window.
 
 - **The 20-minute settle**: a background `sleep 1200`.
 
@@ -365,10 +365,8 @@ per pull request with its repo, number, link, packages and queue.
 
 ### 5. Start the fixers for the red ones
 
-Start one fixer subagent per service repo that has red pull requests, so
-they work while step 6 merges. Run at most 3 fixers at once, since each
-installs and tests on this machine: start the next as one returns, while
-the window is open. Each fixer follows
+Start one fixer subagent per service repo that has red pull requests, all
+at once, so they work while step 6 merges. Each fixer follows
 [`references/REPO_FIXER.md`](references/REPO_FIXER.md) and works only in
 its own `repos/<repo>` checkout. Never run two fixers in one repo at once.
 Start it as a `general-purpose` Task, with a prompt that begins:

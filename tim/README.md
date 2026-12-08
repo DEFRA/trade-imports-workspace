@@ -2654,6 +2654,7 @@ this command rather than reading a clock.
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `open`        | Whether the window is open now                                                                                                                |
 | `now`         | The time asked about, as local ISO with its offset, such as `2026-12-11T21:00:00+00:00`                                                       |
+| `openedAt`    | When open, when this window opened (Friday's for the whole weekend). `null` when closed                                                       |
 | `opensAt`     | When closed, when the window next opens. `null` when open                                                                                     |
 | `closesAt`    | When open, when it closes. When closed, when the next window closes                                                                           |
 | `minutesLeft` | Whole minutes until it closes. 0 when closed                                                                                                  |

@@ -106,6 +106,62 @@ describe('findNewTestClones', () => {
     )
   })
 
+  test('does not report Java test files that share only their package and import lines', async () => {
+    const javaImports = [
+      'package uk.gov.defra.trade.imports.animals.integration.outbox;',
+      '',
+      'import static org.assertj.core.api.Assertions.assertThat;',
+      'import static uk.gov.defra.trade.imports.logging.CapturedLogs.encoded;',
+      'import static uk.gov.defra.trade.imports.logging.CapturedLogs.loggedBy;',
+      'import static uk.gov.defra.trade.imports.logging.CapturedLogs.onlyLine;',
+      'import ch.qos.logback.classic.Level;',
+      'import ch.qos.logback.classic.Logger;',
+      'import java.util.List;',
+      'import java.util.Map;',
+      'import org.junit.jupiter.api.Test;',
+      'import org.slf4j.LoggerFactory;',
+      ''
+    ].join('\n')
+    await branchedRepoWith({
+      'src/test/java/FirstTest.java': `${javaImports}/**\n * End-to-end integration test for the outbox relay against Floci.\n */\nclass FirstTest {\n  @Test\n  void first() {\n    assertThat(1).isEqualTo(1);\n  }\n}\n`
+    })
+    writeFiles(root, {
+      'src/test/java/SecondTest.java': `${javaImports}/**\n * End-to-end integration test for the replay endpoint against Floci.\n */\nclass SecondTest {\n  @Test\n  void second() {\n    assertThat(List.of(2)).hasSize(1);\n  }\n}\n`
+    })
+    await commitAll(root, 'add a test sharing the imports')
+
+    const outcome = await findNewTestClones({ repoPath: root })
+
+    expect(outcome.clones).toEqual([])
+  })
+
+  test('does not report JavaScript test files that share only their import statements', async () => {
+    const javaScriptImports = [
+      "import { describe, test, expect, afterEach, beforeEach } from 'vitest'",
+      "import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'",
+      "import { join, relative, dirname } from 'node:path'",
+      "import { tmpdir, homedir } from 'node:os'",
+      'import {',
+      '  recordEcsLogLines,',
+      '  ECS_PLATFORM_FIELDS',
+      "} from '../test-helpers/ecs-log-lines.js'",
+      "import { createServer } from '../../server.js'",
+      "import { config } from '../../../config/config.js'",
+      ''
+    ].join('\n')
+    await branchedRepoWith({
+      'src/a.test.js': `${javaScriptImports}test('first', () => expect(1).toBe(1))\n`
+    })
+    writeFiles(root, {
+      'src/b.test.js': `${javaScriptImports}test('second', () => expect([2]).toHaveLength(1))\n`
+    })
+    await commitAll(root, 'add a test sharing the imports')
+
+    const outcome = await findNewTestClones({ repoPath: root })
+
+    expect(outcome.clones).toEqual([])
+  })
+
   test('refuses a base the repo does not have', async () => {
     await branchedRepoWith({ 'README.md': '# repo\n' })
 

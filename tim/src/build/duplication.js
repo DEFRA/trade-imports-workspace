@@ -89,9 +89,17 @@ const testFilesOnDisk = async (repoPath) =>
     .filter(isTestFile)
     .filter((file) => existsSync(join(repoPath, file)))
 
+const PACKAGE_AND_IMPORT_STATEMENT_PATTERNS = [
+  String.raw`\bpackage\s+[\w.]+\s*;`,
+  String.raw`\bimport\s+(static\s+)?[\w.]+(\.\*)?\s*;`,
+  String.raw`\bimport\s[^;]*?\sfrom\s+['"][^'"]+['"]`
+]
+
 const jscpdArgs = ({ base, outputDir, files }) => [
   jscpdLauncher,
   '--absolute',
+  '--ignore-pattern',
+  PACKAGE_AND_IMPORT_STATEMENT_PATTERNS.join(','),
   '--min-lines',
   String(MIN_CLONE_LINES),
   '--min-tokens',

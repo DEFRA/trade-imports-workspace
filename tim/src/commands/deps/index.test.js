@@ -10,7 +10,7 @@ const helpOf = async (...command) => {
 }
 
 describe('tim deps --help', () => {
-  test('lists the dependabot, policy, evidence, hold, holds, lift, drift and versions subcommands', async () => {
+  test('lists the dependabot, policy, evidence, hold, holds, lift, drift, versions and source subcommands', async () => {
     const stdout = await helpOf('deps')
 
     expect(stdout).toContain('dependabot [options] <repo>')
@@ -21,13 +21,16 @@ describe('tim deps --help', () => {
     expect(stdout).toMatch(/^ {2}lift (\[options\] )?<package>/m)
     expect(stdout).toMatch(/^ {2}drift \[options\]/m)
     expect(stdout).toMatch(/^ {2}versions (\[options\] )?<package>/m)
+    expect(stdout).toMatch(/^ {2}source (\[options\] )?<package>/m)
     expect(stdout).toContain('config/dependency-sets.json')
   })
 
-  test('lists the count, check and render evidence subcommands', async () => {
+  test('lists the count, add, recount, check and render evidence subcommands', async () => {
     const stdout = await helpOf('deps', 'evidence')
 
     expect(stdout).toContain('count <repo> <pattern>')
+    expect(stdout).toContain('add [options]')
+    expect(stdout).toContain('recount [options]')
     expect(stdout).toContain('check [options]')
     expect(stdout).toContain('render [options]')
   })

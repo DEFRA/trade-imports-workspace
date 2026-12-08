@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did overnight. It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix job), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did overnight. It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -60,8 +60,12 @@ for tim and the GitHub Actions, so every read below includes it. Below,
 For each repo, Dependabot's open pull requests:
 
 ```bash
-gh pr list --repo DEFRA/<repo> --app dependabot --state open --json number,title,url,isDraft,updatedAt
+gh pr list --repo DEFRA/<repo> --app dependabot --state open --json number,title,url,isDraft,updatedAt,body
 ```
+
+The body's `Bumps <package> from <old> to <new>` line, or its
+`Updates <package> from <old> to <new>` lines for a group, say which
+packages it moves.
 
 And the nightly jobs' own, which carry the `nightly` label:
 
@@ -83,12 +87,13 @@ gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link
 
 `bucket` is `pass`, `fail`, `pending`, `skipping` or `cancel`.
 
-Sort each one into the digest:
+Sort each one into the digest. Take the first row that matches:
 
 | What you see | Where it goes |
 |---|---|
+| A Dependabot pull request for a package an open changelog-driven pull request moves in the same repo | "Waiting", with the link of the changelog-driven pull request: Dependabot closes its own once that one merges |
 | A draft | "Needs you", with the one thing its description says a person must decide |
-| Ready, every check green | "Waiting", as ready to merge for the deps-fix job, once that job is on |
+| Ready, every check green | "Waiting", as ready to merge for the job that owns it: the changelog-driven job for its own pull requests, the deps-fix job for `ci-is-enough` Dependabot ones and its own. No job merges a Dependabot pull request with a `changelog-driven` package: the changelog-driven job raises its own for that package |
 | Ready, a check red or failing | "Needs you", naming the red check and its link |
 | Ready, checks still running | "Waiting" |
 | Open more than 7 days with no update | "Needs you", as stale |
@@ -264,7 +269,10 @@ cat workareas/nightly/<date>/digest.md
 
 Each other job appended a section headed with its name (`## deps-fix` and
 so on). Take every pull request those sections say merged into "Merged",
-and every draft, stop or ticket into "Needs you". A job that wrote no
+and every draft, stop, ticket or parked upgrade into "Needs you". The
+changelog-driven job's parked upgrades have no pull request: list each
+with the reason it gives, and the Dependabot group it blocks when it
+names one. A job that wrote no
 section did not run: say so in one line, unless `config/nightly-jobs.json`
 has it turned off.
 

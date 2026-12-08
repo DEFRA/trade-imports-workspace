@@ -75,9 +75,14 @@ nothing new and go to step 11.
 
 ### The other nightly jobs
 
-The changelog-driven job runs first, at 00:17, and makes no new merge or
-upgrade at or after 01:30. If it is still running at 01:13, this run's
-prompt queues behind it and starts when it ends. The crons for
+The changelog-driven job runs first, at 23:17 the evening before, and
+ends by 01:05. Its last merge in a repo that deploys is before 00:05, so
+its Publish run and deployment deadlines end by 01:05. When one of its
+merges' waits was still running at 01:05, or its Publish run failed or its
+deployment never appeared, it writes the merge to
+`workareas/nightly/<date>/deploy-pending.json` (see step 6). If it is
+somehow still running at 01:13, this run's prompt queues behind it and
+starts when it ends. The crons for
 cross-repo-sets (03:23) and docs
 (04:41) are off today. They share this session, so once they are on, a
 prompt that fires while deps-fix runs queues behind it and starts when it
@@ -304,13 +309,16 @@ tim deps policy <package> --from <old> --to <new> --repo <repo> --json
 A GitHub Actions pull request is classified the same way, by the action's
 name.
 
+Take the first row that matches:
+
 | What you see | What to do |
 |---|---|
 | A diff that adds an `audit-ci.jsonc` entry, without both nightly marks | Leave it, draft or not. A person merges it, and the digest lists it |
 | A draft | Leave it. A person decides it, and the digest lists it |
-| Any package `changelog-driven` | Leave it for the changelog-driven job. One digest line |
 | Any package `held` | Comment `@dependabot recreate` once, so Dependabot rebuilds it without the held version. One digest line |
-| A security update for a cross-repo set member | Leave it: the set moves in every repo on one branch name. The digest lists it |
+| A group whose every `changelog-driven` package is in `parked` in `workareas/nightly/changelog-driven/state.json` at the version the group moves it to | The changelog-driven job will not take it until a person acts, so the group's `ci-is-enough` members are stuck. Follow "Hold back one package" in `nightly.md` for each parked package, with the parked major as the range (`13.x` for npm, `'[13.0.0,14.0.0)'` for Maven), the reason the parked entry gives, `--clashes-with` when it names one, and no failing test. Comment `@dependabot recreate` once the hold's pull requests merge. One digest line |
+| Any package `changelog-driven`, or govuk-frontend at any version | Leave it for the changelog-driven job, which takes that package on its own branch and recreates the group once it merges. One digest line |
+| A security update for any other cross-repo set member | Leave it: the set moves in every repo on one branch name. The digest lists it |
 | Every package `ci-is-enough` | Into the queue, sorted by its checks below |
 
 Then read the state and checks of each queued pull request, and of each of
@@ -401,6 +409,16 @@ needs it next.
 Merge under "Merge policy" in `nightly.md`. Every change on a
 `ci-is-enough` pull request was mechanical, so it merges when every check is
 green, "E2E Tests" included.
+
+Before the first merge in a repo that deploys, read
+`workareas/nightly/<date>/deploy-pending.json` with the Read tool, if it
+exists. The changelog-driven job writes it as a list of
+`{"repo", "folder", "mergeSha", "mergedAt", "status"}`:
+
+| `status` | What to do |
+|---|---|
+| `failed` | Its Publish run failed or its deployment never appeared. Merge nothing tonight in the repos that deploy, and say so in the digest |
+| `pending` | Its waits were still running when that job ended. Finish them first, as step 6 sub-step 3 says, from its `mergeSha` and `mergedAt`. A failure is the same as `failed` |
 
 Before each merge, check the time and the kill switch (see "One piece of
 work for this job"). Before each merge in a repo that deploys, do the

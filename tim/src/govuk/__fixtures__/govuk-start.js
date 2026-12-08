@@ -13,6 +13,7 @@ import {
   recordFolderFiles,
   stageBashWorkspace
 } from '../../test-support/bash-golden-harness.js'
+import { fixtureDependencySetsText } from '../../test-support/deps-workspace.js'
 import { applyEnv } from './govuk-apply.js'
 
 export const START_SCRIPTS = [
@@ -80,6 +81,30 @@ export const readGovukStartGolden = () =>
   )
 
 const jsonText = (value) => `${JSON.stringify(value, null, 2)}\n`
+
+const rosterText = (repos) =>
+  jsonText({
+    reposDir: 'repos',
+    githubOrg: 'DEFRA',
+    repos: repos.map((name) => ({
+      name,
+      stack: 'node',
+      npmUpgradeDefault: true
+    }))
+  })
+
+/**
+ * Puts more repos in the roster of a workspace from
+ * {@link stageStartWorkspace}, each in scope for the dependency sets.
+ *
+ * @param {{root: string}} staged
+ * @param {string[]} repos
+ */
+export const addToRoster = ({ root }, repos) =>
+  writeFileSync(
+    join(root, 'repos.json'),
+    rosterText([ADMIN, FRONTEND, INS, STUB, PLANTS, ...repos])
+  )
 
 const packageJsons = {
   [ADMIN]: {
@@ -218,8 +243,8 @@ export const stageStartWorkspace = ({ scripts = [] } = {}) => {
   const staged = stageBashWorkspace({
     scripts,
     files: {
-      'repos.json':
-        '{ "reposDir": "repos", "githubOrg": "DEFRA", "repos": [] }\n',
+      'repos.json': rosterText([ADMIN, FRONTEND, INS, STUB, PLANTS]),
+      'config/dependency-sets.json': fixtureDependencySetsText(),
       'docs/best-practices/node/govuk-frontend.md':
         '# govuk-frontend\n\nUse the Nunjucks macros.\n',
       'docs/best-practices/gds/components.md':

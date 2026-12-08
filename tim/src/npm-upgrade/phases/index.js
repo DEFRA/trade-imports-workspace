@@ -59,6 +59,21 @@ const runIdFor = async ({ unattended, ...request }) => {
   return request.ticket
 }
 
+const DISCOVERS = '1'
+
+const refuseMisusedTarget = async ({ to, phase, packages, warn }) => {
+  if (to === undefined) return
+  if (phase !== DISCOVERS) {
+    await stopWith(warn, '--to is for --phase 1 only.')
+  }
+  if (packages.length !== 1 || packages[0].includes('*')) {
+    await stopWith(
+      warn,
+      '--to needs exactly one --package, with no * in it: the package to move to that version.'
+    )
+  }
+}
+
 /**
  * Run one phase of an npm upgrade run across its repos. Text mode prints
  * `text`; `--json` puts `result` in the envelope.
@@ -75,6 +90,7 @@ const runIdFor = async ({ unattended, ...request }) => {
  * @param {string[]} [request.repos] - Defaults to the roster's npmUpgradeDefault repos
  * @param {string} [request.strategy='latest']
  * @param {string[]} [request.packages] - Phase 1 discovers only these packages, with * as a wildcard
+ * @param {string} [request.to] - Phase 1 with exactly one package: move it to this version, not what npm-check-updates proposes
  * @param {string} [request.branch=''] - Refuse unless every repo is on it
  * @param {boolean} [request.unattended=false]
  * @param {string} [request.allowlistOwner]
@@ -90,6 +106,7 @@ export const runUpgradePhase = async ({
   repos = [],
   strategy = 'latest',
   packages = [],
+  to,
   branch = '',
   unattended = false,
   ...request
@@ -97,6 +114,7 @@ export const runUpgradePhase = async ({
   const { warn } = request
   const ticket = await ticketOf(operands, warn)
   if (!ticket || !phase) await stopWith(warn, UPGRADE_USAGE)
+  await refuseMisusedTarget({ to, phase, packages, warn })
   const runId = await runIdFor({ ...request, ticket, branch, unattended })
   const npmRepos = await selectNpmRepos({
     workspaceRoot: request.workspaceRoot,
@@ -132,6 +150,7 @@ export const runUpgradePhase = async ({
     repos: npmRepos,
     strategy,
     packages,
+    to,
     branch,
     unattended
   })

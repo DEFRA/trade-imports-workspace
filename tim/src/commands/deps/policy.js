@@ -50,8 +50,11 @@ export const register = (program, { timVersion }) => {
     )
     .addHelpText(
       'after',
-      '\nA version a hold covers is held: do not move to it. Otherwise a prerelease target and a 0.x minor are changelog-driven, a major takes the policy for majors, and anything else takes the policy of the set the package is in, or ci-is-enough when it is in none.\n' +
+      '\nA version a hold covers is held: do not move to it. Otherwise a prerelease target, a step to another Spring Cloud release train (such as 2025.0 to 2025.1) and a 0.x minor are changelog-driven, a major takes the policy for majors, and anything else takes the policy of the set the package is in, or ci-is-enough when it is in none.\n' +
+        "\nVersions can be semver, with or without a leading v, a Maven version with a fourth number such as 5.9.0.7382, or a GitHub Action's major such as v4, which counts as 4.0.0.\n" +
         '\nExamples:\n' +
+        '  tim deps policy actions/checkout --from v4 --to v7\n' +
+        '  tim deps policy org.sonarsource.scanner.maven:sonar-maven-plugin --from 5.9.0.7382 --to 5.10.0.1\n' +
         '  tim deps policy vitest --from 4.1.0 --to 4.2.0\n' +
         '  tim deps policy govuk-frontend --from 6.5.0 --to 6.6.0 --json\n' +
         '  tim deps policy @axe-core/playwright --from 4.13.0 --to 4.14.0 --repo trade-imports-animals-frontend'

@@ -211,6 +211,24 @@ describe('#renderRunEvidence', () => {
     ])
   })
 
+  test('Should not call a repo or its run clean when the repo records no packages, and say why', () => {
+    const root = stageRun({ packages: [] })
+
+    const rendered = render(root)
+
+    expect({
+      clean: rendered.clean,
+      repoClean: rendered.repos[0].clean,
+      reason: rendered.repos[0].reason,
+      lastLine: rendered.markdown.split('\n').at(-1)
+    }).toEqual({
+      clean: false,
+      repoClean: false,
+      reason: 'No packages are recorded for this repo.',
+      lastLine: '**No packages are recorded for this repo.**'
+    })
+  })
+
   test('Should refuse a run with no packages file for the repo asked for', () => {
     const root = stageRun({ packages: [] })
 

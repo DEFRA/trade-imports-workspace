@@ -150,6 +150,93 @@ describe('tim npm packages add-evidence', () => {
     })
   })
 
+  test("Should replace the item's needs-a-person row with one a person accepted, on the day given", async () => {
+    const { root } = await stageRun()
+    const item = 'Stricter default rules'
+    await timNpmPackages(root, [
+      'add-evidence',
+      ...packageIds,
+      '--item',
+      item,
+      '--outcome',
+      'needs-a-person',
+      '--reason',
+      'Decide whether to take the new defaults.'
+    ])
+
+    const run = await timNpmPackages(root, [
+      'add-evidence',
+      ...packageIds,
+      '--item',
+      item,
+      '--outcome',
+      'applied',
+      '--accepted-by',
+      'Sam Farrington',
+      '--accepted-on',
+      '2026-12-08',
+      '--reason',
+      'The new defaults are taken as they come.',
+      '--replace'
+    ])
+    const check = await timNpmPackages(root, [
+      'check-evidence',
+      ...packageIds,
+      '--json'
+    ])
+
+    expect({
+      stdout: run.stdout.trim(),
+      check: checkSchema.parse(envelopeOf(check)).result.rows
+    }).toEqual({
+      stdout: `Replaced evidence for eslint in ${REPO}: applied, accepted by Sam Farrington on 2026-12-08.`,
+      check: [{ item, clean: true }]
+    })
+  })
+
+  test('Should refuse --replace for an item with no row', async () => {
+    const { root } = await stageRun()
+
+    const run = await timNpmPackages(root, [
+      'add-evidence',
+      ...packageIds,
+      '--item',
+      'No such item',
+      '--outcome',
+      'needs-a-person',
+      '--reason',
+      'Decide.',
+      '--replace'
+    ])
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+      exitCode: 2,
+      stderr: `Can't find an evidence row for "No such item" in the evidence for eslint in ${REPO}. Give the item exactly as its row has it, or leave out --replace to add a row.`
+    })
+  })
+
+  test('Should exit 2 on an --accepted-on that is not a date', async () => {
+    const { root } = await stageRun()
+
+    const run = await timNpmPackages(root, [
+      'add-evidence',
+      ...packageIds,
+      '--item',
+      'Anything',
+      '--outcome',
+      'applied',
+      '--accepted-by',
+      'Sam Farrington',
+      '--accepted-on',
+      '8 December'
+    ])
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+      exitCode: 2,
+      stderr: 'Give --accepted-on as YYYY-MM-DD.'
+    })
+  })
+
   test('Should exit 2 on an outcome tim does not know', async () => {
     const { root } = await stageRun()
 

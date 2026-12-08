@@ -58,7 +58,7 @@ fallback, puts each value in the field
 maps. That guide is the one list of which field holds which context.
 
 The Node frontends put each value in its field through one helper, in
-`src/server/common/helpers/logging/log-fields.js`: `journeyEventFields`
+`src/server/common/helpers/logging/log-fields.js`: `eventFields`
 (the journey id and the reason), `responseStatusFields`,
 `tenantFields` (the organisation and every other value) and `userFields`.
 

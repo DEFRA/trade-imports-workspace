@@ -275,7 +275,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleValidationException(
             MethodArgumentNotValidException ex) {
-        var traceId = MDC.get("trace.id");
+        var traceId = MDC.get(LogFields.TRACE_ID);
         var errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
@@ -294,7 +294,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleNotFoundException(NotFoundException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setType(URI.create("/problems/not-found"));
-        problem.setProperty("traceId", MDC.get("trace.id"));
+        problem.setProperty("traceId", MDC.get(LogFields.TRACE_ID));
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
 
@@ -302,7 +302,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleConflictException(ConflictException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setType(URI.create("/problems/conflict"));
-        problem.setProperty("traceId", MDC.get("trace.id"));
+        problem.setProperty("traceId", MDC.get(LogFields.TRACE_ID));
         return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
     }
 
@@ -312,7 +312,7 @@ public class GlobalExceptionHandler {
         var problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
         problem.setType(URI.create("/problems/internal-error"));
-        problem.setProperty("traceId", MDC.get("trace.id"));
+        problem.setProperty("traceId", MDC.get(LogFields.TRACE_ID));
         return ResponseEntity.internalServerError().body(problem);
     }
 }
@@ -657,26 +657,27 @@ public class AdminSecretFilter extends OncePerRequestFilter {
         String provided = request.getHeader(HEADER_NAME);
 
         String adminSecret = appConfig.adminSecret();
+        if (adminSecret.isBlank()) {
+            refuse(response, "admin-secret-not-configured");
+            return;
+        }
         if (provided == null) {
-            refuse(request, response, "the admin secret header is absent");
+            refuse(response, "admin-secret-header-absent");
             return;
         }
         if (!MessageDigest.isEqual(
                 adminSecret.getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8))) {
-            refuse(request, response, "the admin secret header does not match");
+            refuse(response, "admin-secret-mismatch");
             return;
         }
 
         chain.doFilter(request, response);
     }
 
-    private void refuse(HttpServletRequest request, HttpServletResponse response,
-            String reason) {
+    private void refuse(HttpServletResponse response, String reason) {
         log.atWarn()
-                .addKeyValue("event.reason", reason)
-                .addKeyValue("http.request.method", request.getMethod())
-                .addKeyValue("url.path", request.getRequestURI())
+                .addKeyValue(LogFields.EVENT_REASON, reason)
                 .log("Refused privileged request");
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
     }
@@ -704,8 +705,8 @@ Four things in that example are load-bearing:
   everyone. Start-up validation owns that case, so the filter needs no blank check
   of its own.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
-  The line carries `event.reason`, and the method and path from the request as
-  `http.request.method` and `url.path`. The trace id is in the MDC as `trace.id`,
+  The line carries a kebab-case code in `event.reason` through `LogFields`. Method,
+  path and trace id reach the line from the MDC under the keys `LogFields` owns,
   which `RequestTracingFilter` (section 13) puts there. It never carries the
   secret, or the value offered for it.
 
@@ -726,7 +727,7 @@ public class RequestTracingFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var traceId = request.getHeader(TRACE_HEADER);
         if (traceId != null && !traceId.isBlank()) {
-            MDC.put("trace.id", traceId);
+            MDC.put(LogFields.TRACE_ID, traceId);
         }
         try {
             chain.doFilter(request, response);
@@ -746,7 +747,7 @@ public class TraceIdPropagationInterceptor implements ClientHttpRequestIntercept
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body,
             ClientHttpRequestExecution execution) throws IOException {
-        var traceId = MDC.get("trace.id");
+        var traceId = MDC.get(LogFields.TRACE_ID);
         if (traceId != null && !traceId.isBlank()) {
             request.getHeaders().add(RequestTracingFilter.TRACE_HEADER, traceId);
         }
@@ -897,7 +898,7 @@ Good:
 }
 ```
 
-**The message is fixed, and the context goes in mapped fields.** [`../logging.md`](../logging.md) says which field holds which context. `EcsEventEncoder` writes `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*` and `trace.*` key-value pairs and MDC keys as nested objects, which CDP keeps, and drops what it does not list. `NamedValuesText.of("uploadId", id, "status", status)` writes the `name value, name value` text for `tenant.message`; `LogFields.withContext` adds the reference and that text to a line.
+**The message is fixed, and the context goes in mapped fields.** [`../logging.md`](../logging.md) says which field holds which context. `EcsEventEncoder` writes `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*` and `trace.*` key-value pairs and MDC keys as nested objects, which CDP keeps, and drops what it does not list. `NamedValuesText.of("uploadId", id, "status", status)` writes the `name value, name value` text for `tenant.message`; `LogFields.withReference` adds the notification reference to a line, and `LogFields.withTenantMessage` adds that text; nest them as `LogFields.withTenantMessage(LogFields.withReference(log.atInfo(), reference), NamedValuesText.of(...))`. A key-value pair whose key has no prefix CDP keeps is not written, and `EcsEventEncoder` reports a warning naming the key through the logback status manager.
 
 **A failure line says why it failed.** `ExternalCallMetrics.measure` catches the exception, records the call as failed and rethrows. The log line it writes has a fixed message, `External call failed`, with the dependency, operation and duration in `event.*` fields, and no cause and no status. Support sees a failure and cannot tell a timeout from a refusal. Carry the HTTP status, or the exception type when there is no status, into the failure line. If the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well. `ExternalCallRecorder` in `trade-imports-address-book` does this: its failure line carries the cause's class name and message as the key-value pairs `error.type` and `error.message`, with no throwable attached (service-observability's `references/LOGGING.md`).
 

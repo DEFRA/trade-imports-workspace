@@ -107,16 +107,16 @@ level: process.env.LOG_LEVEL ?? 'info'
 
 Log an **object of fields CDP keeps** first, then a **fixed message**.
 
-CDP's OpenSearch pipeline keeps only the fields it lists and drops any other field without an error. [`../logging.md`](../logging.md) says which field holds which context. The message is fixed text with no value in it. The journey id goes in `event.reference` and the refusal reason in `event.reason` through `journeyEventFields`, the organisation and every other value in `tenant` through `tenantFields` (`tenant.id`, and the rest as `name value, name value` in `tenant.message`), the user in `user.id` through `userFields`, and a dependency's status through `responseStatusFields`. All are in `src/server/common/helpers/logging/log-fields.js`. Spread them into one object: `mergeLineFields` joins an `http` or `url` object a line already has.
+CDP's OpenSearch pipeline keeps only the fields it lists and drops any other field without an error. [`../logging.md`](../logging.md) says which field holds which context. The message is fixed text with no value in it. The journey id goes in `event.reference` and the refusal reason in `event.reason` through `eventFields`, the organisation and every other value in `tenant` through `tenantFields` (`tenant.id`, and the rest as `name value, name value` in `tenant.message`), the user in `user.id` through `userFields`, and a dependency's status through `responseStatusFields`. All are in `src/server/common/helpers/logging/log-fields.js`. Spread them into one object: `mergeLineFields` joins an `http` or `url` object a line already has.
 
 ```js
 // Correct — kept by CDP, searchable by field and by fixed message
 request.logger.info(
-  journeyEventFields({ journeyId: referenceNumber }),
+  eventFields({ journeyId: referenceNumber }),
   'Notification saved'
 )
 request.logger.error(
-  { err, ...journeyEventFields({ journeyId: referenceNumber }) },
+  { err, ...eventFields({ journeyId: referenceNumber }) },
   'Failed to save notification'
 )
 
@@ -139,13 +139,13 @@ server.route({
     try {
       const result = await notificationClient.save(request, journeyId)
       request.logger.info(
-        journeyEventFields({ journeyId: result.referenceNumber }),
+        eventFields({ journeyId: result.referenceNumber }),
         'Notification saved'
       )
       return h.redirect('/confirmation')
     } catch (err) {
       request.logger.error(
-        { err, ...journeyEventFields({ journeyId }) },
+        { err, ...eventFields({ journeyId }) },
         'Failed to save notification'
       )
       return h.redirect('/error')
@@ -166,8 +166,8 @@ Logging fails here more often by silence than by noise. Support must be able to 
 
 | Id                      | Where it goes                                                          |
 | ----------------------- | ---------------------------------------------------------------------- |
-| Journey                 | `event.reference`, through `journeyEventFields`                        |
-| Why it was refused      | `event.reason`, through `journeyEventFields`                           |
+| Journey                 | `event.reference`, through `eventFields`                        |
+| Why it was refused      | `event.reason`, through `eventFields`                           |
 | Request                 | `http.request.id` and `trace.id`, set on every line by the mixin       |
 | Organisation            | `tenant.id`, through `tenantFields({ organisationId })`                |
 | User                    | `user.id`, through `userFields`                                        |
@@ -229,7 +229,7 @@ logger.warn('Unknown port type, using default')
 
 // Good
 logger.warn(
-  { ...journeyEventFields({ journeyId }), ...tenantFields({ portCode }) },
+  { ...eventFields({ journeyId }), ...tenantFields({ portCode }) },
   'Unknown port type, using default'
 )
 ```
@@ -242,7 +242,7 @@ request.logger.error(`Failed to save notification: ${err.message}`)
 
 // Good
 request.logger.error(
-  { err, ...journeyEventFields({ journeyId }) },
+  { err, ...eventFields({ journeyId }) },
   'Failed to save notification'
 )
 ```
@@ -270,7 +270,7 @@ With `hapi-pino`, `request.logger` is **already a child logger**. The request fi
 ```js
 handler: async (request, h) => {
   // Use request.logger — not the module-level logger
-  request.logger.info(journeyEventFields({ journeyId }), 'Processing')
+  request.logger.info(eventFields({ journeyId }), 'Processing')
 }
 ```
 
@@ -431,9 +431,9 @@ Inside route handlers:
 ```js
 handler: async (request, h) => {
   // url.path, http.request.method, http.request.id and trace.id come from the logger's mixin
-  request.logger.info(journeyEventFields({ journeyId }), 'Handler called')
+  request.logger.info(eventFields({ journeyId }), 'Handler called')
   request.logger.error(
-    { err, ...journeyEventFields({ journeyId }) },
+    { err, ...eventFields({ journeyId }) },
     'Handler failed'
   )
 }
@@ -480,7 +480,7 @@ const response = await fetch(backendUrl, {
 ```js
 // Correct — pass Error as `err` key so the serialiser handles it
 request.logger.error(
-  { err, ...journeyEventFields({ journeyId }) },
+  { err, ...eventFields({ journeyId }) },
   'Failed to fetch notification'
 )
 // Logs: { "error": { "type": "Error", "message": "...", "stack_trace": "..." }, "event": { "reference": "..." }, "message": "Failed to fetch notification" }
@@ -576,7 +576,7 @@ logger.info('Saving notification ' + referenceNumber + ' for user ' + userId)
 logger.info({ referenceNumber, userId }, 'Saving notification')
 // Correct
 logger.info(
-  { ...userFields({ userId }), ...journeyEventFields({ journeyId: referenceNumber }) },
+  { ...userFields({ userId }), ...eventFields({ journeyId: referenceNumber }) },
   'Saving notification'
 )
 ```
@@ -589,7 +589,7 @@ logger.error('Failed: ' + err.message)
 logger.error({ message: err.message })
 // Correct
 logger.error(
-  { err, ...journeyEventFields({ journeyId }) },
+  { err, ...eventFields({ journeyId }) },
   'Failed to save notification'
 )
 ```
@@ -621,7 +621,7 @@ handler: async (request, h) => {
 }
 // Correct — use request.logger (pre-bound by hapi-pino)
 handler: async (request, h) => {
-  request.logger.info(journeyEventFields({ journeyId }), 'Handler called')
+  request.logger.info(eventFields({ journeyId }), 'Handler called')
 }
 ```
 
@@ -629,10 +629,10 @@ handler: async (request, h) => {
 
 ```js
 // Wrong — 404s are expected, not errors
-logger.error(journeyEventFields({ journeyId }), 'Notification not found')
+logger.error(eventFields({ journeyId }), 'Notification not found')
 // Correct
 logger.info(
-  journeyEventFields({ journeyId, reason: 'not-found' }),
+  eventFields({ journeyId, reason: 'not-found' }),
   'Notification not found — returning 404'
 )
 ```

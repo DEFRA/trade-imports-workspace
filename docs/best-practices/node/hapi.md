@@ -588,7 +588,7 @@ Log the error once, where the outcome is decided, as `{ err }` with the ids. Do 
 // Good
 } catch (err) {
   request.logger.error(
-    { err, ...responseStatusFields(err.status), ...journeyEventFields({ journeyId: referenceNumber }), ...tenantFields({ uploadId }) },
+    { err, ...responseStatusFields(err.status), ...eventFields({ journeyId: referenceNumber }), ...tenantFields({ uploadId }) },
     'Failed to fetch document'
   )
   return h.redirect(documentsPath(referenceNumber))
@@ -741,8 +741,8 @@ Usage inside handlers:
 ```js
 handler: async (request, h) => {
   // url.path, http.request.method, http.request.id and trace.id come from the logger's mixin
-  request.logger.info(journeyEventFields({ journeyId: referenceNumber }), 'Saving notification')
-  request.logger.error({ err, ...journeyEventFields({ journeyId: referenceNumber }) }, 'Save failed')
+  request.logger.info(eventFields({ journeyId: referenceNumber }), 'Saving notification')
+  request.logger.error({ err, ...eventFields({ journeyId: referenceNumber }) }, 'Save failed')
 }
 ```
 

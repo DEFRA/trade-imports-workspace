@@ -98,7 +98,7 @@ the bottom:
 
 | # | Severity | File:Line | Category | Issue | Must | One way | Cite |
 |---|---|---|---|---|---|---|---|
-| 1 | 🔴 Critical | `frontend/notification-client.js:42` | logging | Save failure logs `err.message` only | The failure log carries the error and the reference | `logger.error({ err, ...journeyEventFields({ journeyId }) }, 'Failed to save notification')` | docs/best-practices/logging.md, node/pino-logging.md |
+| 1 | 🔴 Critical | `frontend/notification-client.js:42` | logging | Save failure logs `err.message` only | The failure log carries the error and the reference | `logger.error({ err, ...eventFields({ journeyId }) }, 'Failed to save notification')` | docs/best-practices/logging.md, node/pino-logging.md |
 | 2 | 🟡 Major | `backend/Mapper.java:15` | correctness | Null check missing on `notification.consignor` | A missing consignor fails at the boundary | `Objects.requireNonNull` in the record | — |
 | 3 | 🟡 Major | `frontend/check-answers/controller.js:148` | naming | `holdsSilently` needs its comment to be read | The name says what the flag does in every state | Rename to `hidesAnswerErrors`; delete the comment | — |
 ...

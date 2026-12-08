@@ -67,6 +67,7 @@ Services started:
 | Address book | 8089 | `defradigital/trade-imports-address-book:latest` |
 | Dynamics gateway | 8088 | `defradigital/trade-imports-dynamics-gateway:latest` |
 | Defra ID stub | 3007 | `defradigital/trade-imports-defra-id-stub` |
+| IDM stub (`--profile idm` only) | 3200 | Built from `DEFRA/customer-identity-performance-stub` at a pinned commit |
 | Trade imports stub | 8087 | `defradigital/trade-imports-stub` |
 | Reference data | 8086 | `defradigital/trade-imports-reference-data` |
 | cdp-uploader | 7337 | `defradigital/cdp-uploader` |
@@ -188,6 +189,13 @@ The OIDC discovery URL is:
 http://localhost:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/openid-configuration
 ```
 
+The IDM (Defra Customer Identity) team's own stub runs on port 3200 when you
+start it with `tim docker up --profile idm`. Nothing signs in through it by
+default. Its test users, starting with Luke Skywalker
+(`luke.skywalker@example.com`), are in
+[`docker/stack/AGENTS.md`](../docker/stack/AGENTS.md) under "Signing in
+through the IDM stub".
+
 ---
 
 ## Ports summary
@@ -201,6 +209,7 @@ http://localhost:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/op
 | INS administration | 3005 |
 | Defra ID stub | 3007 |
 | Plants prototype | 3103 |
+| IDM stub (`--profile idm` only) | 3200 |
 | Animals backend | 8085 |
 | Reference data | 8086 |
 | Trade imports stub | 8087 |

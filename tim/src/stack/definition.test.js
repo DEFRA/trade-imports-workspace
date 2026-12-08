@@ -85,6 +85,17 @@ describe('the stack definition matches the compose files', () => {
 
     expect(unknown).toEqual([])
   })
+
+  test('Should hold only the IDM stub in the idm profile', async (context) => {
+    if (!(await dockerComposeAnswers())) context.skip()
+    const { stdout } = await execa('docker', [
+      ...composeArgs({ workspaceRoot, profiles: ['idm'] }),
+      'config',
+      '--services'
+    ])
+
+    expect(stdout.split('\n')).toEqual(['customer-identity-performance-stub'])
+  })
 })
 
 describe('#servicesForDomain', () => {

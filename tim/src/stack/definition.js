@@ -121,12 +121,8 @@ export const ALL_PROFILES = [
   'frontend'
 ]
 
-/**
- * Profiles that start only when named. Nothing in the default stack needs
- * ZAP (security), and Prometheus with Grafana (monitoring) is only for
- * looking at meters locally.
- */
-export const OPT_IN_PROFILES = ['security', 'monitoring']
+/** Profiles that start only when named. */
+export const OPT_IN_PROFILES = ['security', 'monitoring', 'idm']
 
 /** The values STUB_PROFILE may take in a performance run. */
 export const STUB_LATENCY_PROFILES = ['zero-delay', 'sla']

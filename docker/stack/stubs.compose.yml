@@ -19,6 +19,34 @@ services:
     image: defradigital/trade-imports-defra-id-stub:${TRADE_IMPORTS_DEFRA_ID_STUB:-latest}
     ports:
       - '3007:3007'
+  customer-identity-performance-stub:
+    profiles: [idm]
+    # No published image yet, so it is built from source. Pinned to the commit
+    # trade-imports-ins-frontend's IDM contract tests use (IDM_STUB_COMMIT).
+    build:
+      context: https://github.com/DEFRA/customer-identity-performance-stub.git#bd74cc0dc333f4c5806fcd05dedd41a59fe488a3
+      target: production
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - PORT=3200
+      - PUBLIC_URL=http://localhost:3200
+      - ADMIN_API_KEY=stack-idm-admin-key
+      - MONGO_URL=mongodb://host.docker.internal:27017/?directConnection=true
+      # Read once at start-up and insert-only: an account already in Mongo is not updated.
+      - SEED_FILE_PATH=/seed/accounts.json
+    volumes:
+      - ./idm/accounts.json:/seed/accounts.json:ro
+    # Replaces the image's own healthcheck, whose node one-liner keeps its
+    # connection open and never exits, so it always times out.
+    healthcheck:
+      interval: 5s
+      retries: 10
+      start_period: 10s
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3200/health/ready']
+      timeout: 5s
+    ports:
+      - '3200:3200'
   trade-imports-stub:
     profiles: [stubs]
     extra_hosts:

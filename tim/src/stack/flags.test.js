@@ -98,7 +98,7 @@ describe('#parseStartFlags', () => {
       ],
       [
         ['--profile', 'nope'],
-        "error: unknown --profile name 'nope'; valid: database, infrastructure, servicebus, stubs, backend, frontend, security, monitoring",
+        "error: unknown --profile name 'nope'; valid: database, infrastructure, servicebus, stubs, backend, frontend, security, monitoring, idm",
         false
       ],
       [['--domain'], 'error: --domain requires a value', false],
@@ -131,7 +131,7 @@ describe('START_USAGE', () => {
         'Labels: frontend, backend, ins-frontend, routing-proxy, stub, defra-id-stub, reference-data, address-book, gateway, ins-backend, ins-administration, plants-frontend, plants-backend.'
       ),
       START_USAGE.includes(
-        'Profiles: database, infrastructure, servicebus, stubs, backend, frontend, security, monitoring.'
+        'Profiles: database, infrastructure, servicebus, stubs, backend, frontend, security, monitoring, idm.'
       )
     ]).toEqual([true, true])
   })

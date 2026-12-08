@@ -247,6 +247,21 @@ of it can appear to pass when the stub has done nothing.
 2. After a user picks another organisation through `forceReselection`, does the token hold both relationships, with `currentRelationshipId` set to the one just picked? Does `roles` then cover both?
 3. Does the picker show organisations the user has already selected in the session?
 
+### Our suggestion
+
+A picker in the stub would be the closest match to IDM: a second step on the
+stub's login page, after the account lookup, listing the account's
+relationships for the requested service and passing the chosen one on as
+the `relationshipId` the stub already honours. `forceReselection=true` would
+show the same step again. The stub is public, so we can offer a pull request
+if the IDM team would like one.
+
+Until then, the INS front door will show a page of its own, only when it is
+configured for the stub: each test user's email with each of their
+organisations, from the stub's Admin API. Choosing one starts sign-in with
+that relationship's `relationshipId`, and the user pastes the email into the
+stub's login page. The page goes when the stub has a picker.
+
 ### Answer
 
 None yet.
@@ -282,6 +297,77 @@ reaches the stub's token.
 1. Does the picker list only organisations where the user has an approved role for the service, or also those whose roles are Pending, Rejected, Blocked or Access Removed?
 2. Can an organisation where the user has no role for the service, only an enrolment request, be picked and appear in the token?
 3. What does IDM do with a `relationshipId` the user does not have, or one with no role for the service: show the picker, or return an error to the callback?
+
+### Answer
+
+None yet.
+
+## Q8. Will the stub accept `login_hint`?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 8 December 2026
+
+### What we found
+
+The stub's login page has one field, "Email address or CRN", and no
+password (`src/views/interaction/login.njk`). It looks the account up by
+email, ignoring case, or by CRN. It does not read `login_hint`, the
+standard OpenID Connect parameter that pre-fills that field: nothing in
+its source mentions it.
+
+### Why it matters
+
+Until the stub has a picker, the INS front door's stub-only page (Q6) tells
+the user which email to paste into the stub's login page. With `login_hint`
+the stub could fill it in, and the user would only press Sign in.
+
+### What we would like to know
+
+1. Will the stub pre-fill its login field from `login_hint`?
+2. Does IDM read `login_hint`, and if so, which field does it fill?
+
+### Answer
+
+None yet.
+
+## Q9. What is a `relationshipId`, and how far is it unique?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 8 December 2026
+
+### What we found
+
+IDM's guide (section 7.1.1) calls `relationshipId` the "Unique ID of a
+relationship the user has selected", separate from `organisationId`, the
+"Unique ID of the organisation linked to the relationship". So it names one
+user's link to one organisation: two users at one organisation share the
+`organisationId` and hold different `relationshipId`s.
+
+The Customer Sync Data Model has a `Connection` entity, linking a contact
+to an account, with its own `connectionid`. Neither document says whether
+`relationshipId` is that `connectionid`.
+
+The stub does not check that a `relationshipId` on the authorize request
+belongs to the user who signs in. If it does not, the token holds no
+relationships and no roles, but `currentRelationshipId` is still the
+`relationshipId` sent (`src/oidc/claim-factory.js`).
+
+### Why it matters
+
+The INS session service stores the organisation by `organisationId`, and
+keeps `currentRelationshipId` as IDM's handle for the user's link, to send
+back as `relationshipId` when the user returns to an organisation. It
+refuses a sign-in whose `currentRelationshipId` is not one of the token's
+`relationships`.
+
+### What we would like to know
+
+1. Is `relationshipId` the Dynamics `connectionid`, or another ID?
+2. Is it unique across all users, or only within one user's relationships?
+3. Does it change if a user's relationship with an organisation is removed and added again?
+4. Can IDM ever issue a token whose `currentRelationshipId` is not in its `relationships`? Should the stub refuse a `relationshipId` that does not belong to the user?
 
 ### Answer
 

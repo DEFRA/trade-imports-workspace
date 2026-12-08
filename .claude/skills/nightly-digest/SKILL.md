@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did overnight. It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, and write it to workareas/nightly/<yyyy-mm-dd>/digest.md, then send one push notification. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -10,9 +10,13 @@ merges no pull request, and pushes nothing, so it is the job that proves
 the session and its crons work before any job that merges is turned on.
 
 It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md), which
-sets the digest's format and the push notification. It runs last each night
-(see [`config/nightly-jobs.json`](../../../config/nightly-jobs.json)), after
-the other jobs have appended their sections.
+sets the window, the digest's format and the push notification. It runs on
+weekday mornings, just after the window closes (see
+[`config/nightly-jobs.json`](../../../config/nightly-jobs.json)), once the
+other jobs have appended their sections. It only reads, so it is the one
+job that runs outside the window. It does not run at the weekend, when the
+window is open and nobody reads it: Monday's digest covers everything from
+Friday evening.
 
 ## Path conventions
 
@@ -21,21 +25,33 @@ Every path here is relative to the workspace root. Run Bash from there.
 **Bash call hygiene** — one command per Bash call. Full rule table:
 [`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
 
-The digest date is the date the run starts, in the local time zone: the
-morning it is read. Below, `<date>` is that date as `yyyy-mm-dd`, and
-`workareas/nightly/<date>/` is the night's folder. Write anything you need
-to keep between steps there, never in a repo.
+The digest date comes from `tim nightly window --json`, read in step 1.
+When `result.open` is true, `<date>` is `result.digestDate`, the morning
+the open window closes. When it is false, `<date>` is the date part of
+`result.now`: today, the morning the last window closed, which is the date
+every run in that window wrote to (see "The digest" in `nightly.md`).
+`workareas/nightly/<date>/` is the window's folder.
+Write anything you need to keep between steps there, never in a repo.
 
 ## When to use
 
 | Trigger | What to do |
 |---|---|
 | A cron prompt starting `[nightly:digest]` | Steps 1 to 11, unattended. Ask nothing |
-| "run the nightly digest" in an attended session | Steps 2 to 10. Skip the push notification in step 11 unless asked |
+| "run the nightly digest" in an attended session | Steps 1 to 10, reading the window in step 1 but not the kill switch. Skip the push notification in step 11 unless asked |
 
 ## Steps
 
-### 1. Check the kill switch
+### 1. Read the window and check the kill switch
+
+Read the window first, for `<date>` (see "Path conventions") and so the
+digest can say which window it covers:
+
+```bash
+tim nightly window --json
+```
+
+Then the kill switch:
 
 ```bash
 tim nightly stopped --json
@@ -43,6 +59,20 @@ tim nightly stopped --json
 
 If `result.stopped` is true, write one line to the digest saying the
 digest did not run and the reason from `result.reason`, then end the run.
+
+And the window's times, from `window` in the jobs config:
+
+```bash
+cat config/nightly-jobs.json
+```
+
+On a weekday morning `result.open` is false, and the window that has just
+closed ran from `window.start` the evening before to `window.end` today. On
+a Monday, with `window.weekends` true, it ran from `window.start` on
+Friday. Note it as, for example, "Friday 21:00 to Monday 07:00". If
+`result.open` is true, the digest was run by hand inside the window: say at
+the top that the window is still open until `result.closesAt`, so the jobs
+may not have finished.
 
 ### 2. List the repos to read
 
@@ -261,32 +291,39 @@ One GHSA across several repos is one line, naming each repo.
 
 ### 9. What the other jobs did
 
-Read the night's digest if it exists:
+Read the window's digest if it exists:
 
 ```bash
 cat workareas/nightly/<date>/digest.md
 ```
 
-Each other job appended a section headed with its name (`## deps-fix` and
-so on). Take every pull request those sections say merged into "Merged",
-and every draft, stop, ticket or parked upgrade into "Needs you". The
+Each run of another job appended a section headed with the job's name and
+when the run started (`## deps-fix, Tuesday 21:13` and so on). Every
+window holds several runs of each job, so read every section. Take every
+pull request those sections say merged into "Merged", and every draft,
+stop, ticket or parked upgrade into "Needs you". When one pull request
+appears in several runs' sections, its latest outcome counts. The
 changelog-driven job's parked upgrades have no pull request: list each
 with the reason it gives, and the Dependabot group it blocks when it
-names one. A job that wrote no
-section did not run: say so in one line, unless `config/nightly-jobs.json`
-has it turned off.
+names one. A govuk-frontend run cut short goes in "Needs you", naming
+which frontends are on which version. A job that wrote no section did not
+run in the window: say so in one line, unless `config/nightly-jobs.json`
+has it turned off. A run that found the window closed writes nothing, so
+the weekday-morning runs of the work jobs leave no section.
 
 ### 10. Write the digest
 
 Write `workareas/nightly/<date>/digest.md` in the format
 [`.claude/rules/nightly.md`](../../rules/nightly.md) gives: the heading
-with the date written out, then "Needs you", "Merged" and "Waiting", then
+with the date written out, a line naming the window it covers from step 1
+(such as "Window: Friday 21:00 to Monday 07:00"), then "Needs you",
+"Merged" and "Waiting", then
 "Drift", then every job's own section as it stands. Keep the other jobs'
 sections word for word below yours. Create the folder if it does not exist.
 
 Each line names the repo, the pull request or run number, what it is, and
 its link. "Needs you" lines end with the one thing a person must decide.
-A night with nothing to report still gets a digest that says so under each
+A window with nothing to report still gets a digest that says so under each
 heading.
 
 ### 11. Send the push notification

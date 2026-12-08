@@ -12,14 +12,72 @@ The plan they come from is
 [`workareas/shared/nightly-maintenance/plan.md`](../../workareas/shared/nightly-maintenance/plan.md),
 under ticket EUDPA-802.
 
+## The window
+
+The jobs work only out of hours, so nothing changes on its own during the
+working day. The window is set once, as `window` in
+[`config/nightly-jobs.json`](../../config/nightly-jobs.json): 21:00 to 07:00
+local time on weekdays, and the whole weekend, from Friday at 21:00 straight
+through to Monday at 07:00. The always-on Mac keeps London time. A job never
+writes a clock time into its own steps. It asks tim:
+
+```bash
+tim nightly window --json
+```
+
+`result.open` says whether the window is open, `result.closesAt` when it
+closes and `result.minutesLeft` how long is left. With `--margin <minutes>`,
+`result.hasMargin` says whether at least that long is left.
+`result.digestDate` is the date of the digest a run writes to (see "The
+digest").
+
+Inside the window the jobs work their queues until the queues are empty or
+the window closes. There is no limit on how many pull requests, upgrades or
+merges they make. The limits that stay are for safety and for this machine:
+one merge at a time in the repos that deploy, at most 3 workers or fixers
+at once, and 3 push-and-watch cycles on one pull request.
+
+- **A merge in a repo that deploys** starts only when
+  `tim nightly window --margin 80 --json` says `result.hasMargin` is true.
+  80 minutes is the Publish run's 60-minute deadline plus the 20-minute
+  settle that follows it, and the deployment's 40-minute deadline falls
+  inside it, so the merge's waits end before the window closes. A merge
+  usually settles in about 30 minutes.
+- **A merge in a repo that does not deploy** may start until the window
+  closes.
+- **Once the window closes**, a job starts nothing new: no merge, fix,
+  new upgrade, worker, fixer, hold or allowlist entry. It finishes any wait
+  already running, and any upgrade it has already started (its pull
+  requests opened, nothing merged), puts the checkouts back, writes its
+  digest section and ends. What it did not reach waits for the next window.
+- **The jobs take turns.** The work jobs fire every hour (see
+  `config/nightly-jobs.json`), and the session runs one prompt at a time: a
+  cron that fires while another job runs waits, and starts once that job
+  ends. When the only work a job has left is merges in the repos that
+  deploy, it makes one, finishes its waits and ends its run, listing the
+  rest as `waiting`. Its next firing takes them up. So one job's queue of
+  merges never keeps the other job out for the whole window.
+- **A job never ends its turn while one of its waits is running.** A
+  session with no turn running is idle, and the next cron prompt starts in
+  it straight away, in the middle of the first job's run. When a job has
+  nothing else to do during a wait, it waits in the foreground: the same
+  loop, with a deadline at most 9 minutes ahead, run again until the
+  wait's own deadline.
+
 ## First, every run
 
-1. Run `tim nightly stopped --json`. If `result.stopped` is true, write one
-   digest line saying the job did not run and why, then end the run. Do
-   nothing else.
-2. Read this file and the job's own skill.
-3. Do one piece of work per run, as the job's skill says. Leave the rest for
-   the next night.
+1. Run `tim nightly window --json`. If `result.open` is false, end the run
+   and write nothing: the work jobs fire every hour so they can work
+   through the weekend, and outside the window they find it closed. The
+   digest job is the exception: it only reads, so it runs after the window
+   closes.
+2. Run `tim nightly stopped --json`. If `result.stopped` is true, write one
+   line to the digest dated `result.digestDate` from step 1, saying the job
+   did not run and why, then end the run. Do nothing else.
+3. Read this file and the job's own skill.
+4. Work the job's queue, as its skill says, until the queue is empty, the
+   window closes or it is the other job's turn (see "The window"). Check
+   the window again before each new piece of work.
 
 ## The kill switch
 
@@ -52,6 +110,7 @@ never stashes, resets or deletes someone else's work.
 
 ## What a job never does
 
+- Start new work while the window is closed (see "The window").
 - Start the app's Docker Compose stack: no `tim docker`, no
   `npm run test:docker-compose`. End-to-end proof is CI's "E2E Tests" check,
   watched with `gh pr checks`.
@@ -78,6 +137,13 @@ names the change:
 A change across repos uses the same branch name in every repo it touches
 (CLAUDE.md rule 2). A job that fixes a Dependabot pull request pushes to
 Dependabot's own branch rather than making a new one.
+
+The changelog-driven job is the exception. It raises its own branch,
+`chore/EUDPA-802-<slug>-<target>`, such as
+`chore/EUDPA-802-govuk-frontend-6.7.0`, because its target is the newest
+installable release in the next major, not always Dependabot's. It leaves
+Dependabot's pull request open: Dependabot closes it once the job's own
+merges.
 
 ## Marking a nightly pull request
 
@@ -109,6 +175,10 @@ A job may only make mechanical changes. A mechanical change is one of:
   audit fails on" says
 - removing an audit allowlist entry with `tim npm audit remove`, in the
   change that takes the fix
+- merging `main` into a nightly branch whose only conflicts are in
+  `package.json` and `package-lock.json`, or in `pom.xml` lines the
+  branch did not move: keeping `main`'s side of every line the branch did
+  not move, and regenerating the lockfile
 
 It does not change what the code does at runtime.
 
@@ -124,11 +194,17 @@ digest when any of these is true:
 - a fix would change runtime behaviour
 - a fix would edit a test assertion
 - the change has grown past about 10 files
-- the job has used 3 push-and-watch cycles on this pull request
+- the job has used 3 push-and-watch cycles on this pull request, counted
+  across every run, not only this one
 - an install only passes with a flag this file bans
 - a member of a coupled set is not ready: its peer dependencies do not accept
   the other members' new versions
 - a Dependabot group pull request is red and no single package explains it
+
+When the local build is red, the pre-push gate refuses the push, so there is
+no branch to leave a draft pull request on. The job puts the checkout back
+clean, keeps the log, records the change as parked in its state and lists it
+under "Needs you" in the digest.
 
 ## Hold back one package
 
@@ -154,12 +230,18 @@ change (see "A mechanical change"). The job works in this order:
    for the hold.
 6. It lists the hold under "Waiting" in the digest.
 
+A Dependabot group is held back the same way when its only
+`changelog-driven` members are ones the changelog-driven job has parked:
+that job will not take them until a person acts, so the group's other
+members would wait with them. The range held is the parked major, and the
+reason is the one the parked entry gives.
+
 `tim npm upgrade --unattended` leaves a held package out of its run, and
 `tim deps policy <package> --repo <repo>` reports a held version as `held`.
 
 The hold's `versions` range stops Dependabot proposing any release in it,
-patches included, so the job checks for a fix itself, at most once a night
-for each hold:
+patches included, so the job checks for a fix itself, at most once a run
+for each hold, and only against a release it has not tried before:
 
 1. When `tim deps versions <package>` lists a release the hold has not been
    tried against, or the package it clashes with has a new release, the job
@@ -233,7 +315,7 @@ major.
 | Policy | Covers | A job merges when |
 |---|---|---|
 | `ci-is-enough` | minors and patches of most packages | every change was mechanical and every CI check is green, "E2E Tests" included |
-| `changelog-driven` | govuk-frontend at every version, and every major of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
+| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
 
 For `changelog-driven`, a green CI is needed but not enough. The pull request
 description carries an evidence table with a row for every changelog item
@@ -271,6 +353,26 @@ pull request.
 A job that cannot merge leaves the pull request as a draft, with the reason in
 its description, and reports it in the digest.
 
+### A govuk-frontend upgrade moves together
+
+The frontends share one design system, so a govuk-frontend upgrade merges in
+every repo it moves in the same window, or in none. The changelog-driven job
+merges none of its pull requests until every one is ready, clean and green at
+once. It then starts the first merge only when the window has room for them
+all: `tim nightly window --margin <minutes> --json`, with the 80 minutes "The
+window" gives each merge, for each repo that deploys, says
+`result.hasMargin`. It merges them one after another in that run, as "One
+merge at a time in a repo that deploys" says, and does not hand the turn to
+the other job until the last has merged.
+
+If a run is cut short after its first merge, because the window closes
+sooner than planned, a Publish run fails or a deployment never appears, or a
+pull request goes red, the merged repos stay merged. The job merges the rest
+first in the next window it can, after updating each with `main` and
+counting its evidence again, and the digest lists under "Needs you" which
+frontends are on which version until then. A pull request that becomes a
+draft stops the rest of that run, and a person decides it.
+
 ### One merge at a time in a repo that deploys
 
 A repo deploys on merge when `DEFRA/cdp-app-deployments` has a file for it
@@ -297,16 +399,24 @@ merges the next one, in any of them, it waits for:
    [`docs/testing/e2e-tests-cdp.md`](../../docs/testing/e2e-tests-cdp.md),
    such as the routing proxy and the plants prototype, skips this wait
 
+A job finishes these waits once it has started them, even after the window
+closes. It starts a merge here only when the window has the margin "The
+window" gives.
+
 When the Publish run fails, or the deployment has not appeared 40 minutes
-after the merge, the job merges nothing more in those repos that night and
-reports it in the digest.
+after the merge, the job merges nothing more in those repos and reports it in
+the digest. No job merges in them again until a person has seen to it: the
+check below finds the failure each time.
 
 One merge at a time holds across every job, not just within one. Before a
 merge in a repo that deploys, a job reads the latest Publish run on `main` in
 each repo that deploys, and the latest commit to each one's file under
 `environments/dev/`. While a Publish run is still running, a deployment is
 less than 20 minutes old, or `main` has a commit from the last 10 minutes
-with no Publish run yet, it waits as if it had made that merge itself.
+with no Publish run yet, it waits as if it had made that merge itself. When
+the latest Publish run on `main` in any of them failed, or it succeeded but
+no deployment of that commit has appeared 40 minutes after it, the job
+merges nothing in those repos and reports it in the digest.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),
@@ -324,15 +434,23 @@ the digest.
 
 ## The digest
 
-Each night's runs write to one file:
-`workareas/nightly/<yyyy-mm-dd>/digest.md`,
-dated for the morning it is read. `workareas/` is not committed.
+Each window's runs write to one file:
+`workareas/nightly/<yyyy-mm-dd>/digest.md`, dated for the morning the window
+closes, which is the morning a person reads it. Every run takes the date
+from `result.digestDate` in `tim nightly window --json`, read when the run
+starts: the morning an open window closes, or, for a run outside the
+window, today before midday and the morning the next window closes from
+midday. So a weekday night's runs write to the next morning's digest, every
+run from Friday evening to Monday morning writes to Monday's, and the
+07:13 digest job reads today's. `workareas/` is not committed.
 
-Each job appends its own section. The `digest` job runs last and writes the
-summary at the top.
+Each run of a job appends its own section, headed with the job's name and
+when the run started, such as `## deps-fix, Saturday 09:13`: a window
+holds several runs of each job. The `digest` job runs on weekday mornings,
+once the window has closed, and writes the summary at the top.
 
 ```markdown
-# Nightly digest, 14 November 2026
+# Nightly digest, 18 November 2026
 
 ## Needs you
 
@@ -346,13 +464,13 @@ summary at the top.
 
 - Playwright 1.65: @playwright/test is ready, playwright-core is not.
 
-## deps-fix
+## deps-fix, Tuesday 21:13
 
 What the job did, one line per pull request, with its link and outcome.
 ```
 
-"Needs you" lists every draft pull request, ticket and stop the night left,
-each with its link and the one thing a person must decide. A night with
+"Needs you" lists every draft pull request, ticket and stop the window left,
+each with its link and the one thing a person must decide. A window with
 nothing to report still gets a digest that says so.
 
 ## The push notification
@@ -362,7 +480,7 @@ when it has written the digest. One line, under 200 characters, leading with
 what needs a person:
 
 ```text
-Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. workareas/nightly/2026-11-14/digest.md
+Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. workareas/nightly/2026-11-18/digest.md
 ```
 
 No other job sends one.

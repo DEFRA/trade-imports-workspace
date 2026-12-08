@@ -2613,18 +2613,21 @@ packages add-evidence`. A row with the same item and pattern is
   is not.
 - A file that is missing or not a valid list of rows exits 2.
 
-### `tim nightly check|stopped` — the nightly jobs' deterministic checks
+### `tim nightly check|stopped|window` — the nightly jobs' deterministic checks
 
 The `/nightly-start` skill and every nightly job use these. What the jobs may
 do is in `.claude/rules/nightly.md`.
 
 ```bash
-tim nightly check --fetch --json  # is this session ready to run the jobs unattended
-tim nightly stopped --json        # is the kill switch on
+tim nightly check --fetch --json   # is this session ready to run the jobs unattended
+tim nightly stopped --json         # is the kill switch on
+tim nightly window --json          # is the out-of-hours window open, and until when
+tim nightly window --json --margin 80   # and are at least 80 minutes of it left
 ```
 
 `check` passes when `SONAR_TOKEN` is set, `ANTHROPIC_API_KEY` is not,
-`workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid and the
+`workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid (its
+`window` included) and the
 workspace and every cloned repo are clean. Changes under the workspace's
 `workareas/`, tracked or untracked, do not count. `--fetch` fetches origin in each
 first. It lists every job with the `cronPrompt` to register, which starts
@@ -2633,6 +2636,37 @@ GitHub: run `gh auth status` for that.
 
 `stopped` reports whether `workareas/nightly/STOP` exists, with the text inside
 it as the reason. It exits 0 either way.
+
+`window` reports whether the out-of-hours window is open. The window is set
+once, in `config/nightly-jobs.json`:
+
+```json
+"window": { "start": "21:00", "end": "07:00", "weekends": true }
+```
+
+It opens each day at `start` and closes at `end`, the next morning when `end`
+is earlier than `start`. With `weekends`, Friday's window stays open until
+Monday at `end`. Times are local to the machine, as `TZ` or the system sets
+them, so the window keeps to the wall clock across a clock change. Jobs ask
+this command rather than reading a clock.
+
+| Field         | Meaning                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`        | Whether the window is open now                                                                                                                |
+| `now`         | The time asked about, as local ISO with its offset, such as `2026-12-11T21:00:00+00:00`                                                       |
+| `opensAt`     | When closed, when the window next opens. `null` when open                                                                                     |
+| `closesAt`    | When open, when it closes. When closed, when the next window closes                                                                           |
+| `minutesLeft` | Whole minutes until it closes. 0 when closed                                                                                                  |
+| `margin`      | The `--margin` asked for, or `null`                                                                                                           |
+| `hasMargin`   | With `--margin`, whether at least that many minutes are left (false when closed). `null` without it                                           |
+| `digestDate`  | The morning a run's digest is dated for: the day an open window closes. When closed, today before midday, else the day the next window closes |
+| `timeZone`    | The time zone it read the clock in                                                                                                            |
+| `window`      | The window from the config                                                                                                                    |
+
+`--at <time>` answers for a local date and time instead of now, such as
+`2026-12-11T21:00`. It exits 0 whether the window is open or closed, 2 for an
+`--at` or `--margin` it cannot read or a missing `config/nightly-jobs.json`,
+and 1 when that file is not valid.
 
 ### Bypassing the interactive menu
 

@@ -1,13 +1,13 @@
 ---
 name: nightly-changelog-driven
-description: 'The nightly changelog-driven job: every night from 23:17 it brings its own open pull requests up to date with main, checks their evidence again, fixes red ones with mechanical changes only and merges the clean, green ones (at most 2 in the repos that deploy, none there at or after 00:05, one at a time across jobs), then starts one new changelog-driven upgrade on one branch name in every repo it is behind in: govuk-frontend up one version, an npm major (a whole repo-scoped set when the package is in one), or a Maven major in the Java services, with an evidence row for every changelog item. It drives the unattended modes of govuk-upgrade and npm-upgrade and its own Maven procedure, marks each pull request as a nightly one, keeps its state across nights in workareas/nightly/changelog-driven/state.json, ends by 01:05 so deps-fix starts on time, and appends a "## changelog-driven" section to the night''s digest. Triggers: "[nightly:changelog-driven]", "run the nightly changelog-driven job". NOT for minors and patches (nightly-deps-fix), NOT for a set that spans repos other than govuk-frontend, such as Playwright or Node (the cross-repo-sets job), NOT for a held package or for re-checking a hold (nightly-deps-fix), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly changelog-driven job: inside the out-of-hours window tim nightly window gives, taking turns with deps-fix, it brings its own open pull requests up to date with main, checks their evidence again, fixes red ones with mechanical changes only and merges the clean, green ones (one at a time across jobs in the repos that deploy, there only while the window has 80 minutes left), then starts changelog-driven upgrades one after another until none is left or the window closes, each on one branch name in every repo it is behind in: govuk-frontend up one version, an npm major (a whole repo-scoped set when the package is in one), or a Maven major in the Java services, with an evidence row for every changelog item. It drives the unattended modes of govuk-upgrade and npm-upgrade and its own Maven procedure, marks each pull request as a nightly one, keeps its state across runs in workareas/nightly/changelog-driven/state.json, and appends a "## changelog-driven" section to the window''s digest. Triggers: "[nightly:changelog-driven]", "run the nightly changelog-driven job". NOT for minors and patches (nightly-deps-fix), NOT for a set that spans repos other than govuk-frontend, such as Playwright or Node (the cross-repo-sets job), NOT for a held package or for re-checking a hold (nightly-deps-fix), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 govuk-frontend at any version, and every major, 0.x minor and prerelease
 of any package, is `changelog-driven`: green CI is needed but not enough,
 and every changelog item between the old version and the new one needs a
-clean evidence row. This job does that work overnight, one upgrade a
-night, so a person only sees the rows that need them.
+clean evidence row. This job does that work out of hours, one upgrade
+after another, so a person only sees the rows that need them.
 
 It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md). That
 file says what a job may and may never do, how a nightly pull request is
@@ -24,42 +24,6 @@ The upgrade itself is done by:
 | any other npm package, or a repo-scoped set | [`npm-upgrade`](../npm-upgrade/SKILL.md) "Unattended mode", with the changes in step 9 |
 | a Maven package in a Java service | [`references/MAVEN_UPGRADE.md`](references/MAVEN_UPGRADE.md), with its workers [`references/MAVEN_PLANNER.md`](references/MAVEN_PLANNER.md) and [`references/MAVEN_REPO_WORKER.md`](references/MAVEN_REPO_WORKER.md) |
 
-## Before this job is turned on
-
-`config/nightly-jobs.json` has this job `enabled: false`. A person turns
-it on, in an attended session, once `.claude/rules/nightly.md` says what
-this skill does. A nightly job never edits that file. These are the edits
-it needs, each on the branch `chore/EUDPA-802-nightly-changelog-driven`:
-
-1. **Branches.** The changelog-driven job raises its own branch,
-   `chore/EUDPA-802-<slug>-<target>`, in place of pushing to Dependabot's,
-   and leaves Dependabot's pull request open until its own merges.
-2. **Merge policy.** `changelog-driven` covers govuk-frontend at every
-   version and, as `tim deps policy` says, every major, 0.x minor,
-   prerelease target and Spring Cloud release-train step.
-3. **When to stop.** The 3 push-and-watch cycles count across nights, in
-   the job's state file. When the pre-push gate refuses a push because the
-   local build is red, the job cannot leave a draft pull request: it
-   parks the upgrade with its log and lists it under "Needs you".
-4. **Cross-repo runs.** A govuk-frontend run merges only once every repo
-   in it has been ready, clean and green on one night, then one repo at a
-   time over as many nights as the merge limit needs. A person signs off
-   that the frontends may sit on mixed govuk-frontend versions for those
-   nights.
-5. **One merge at a time.** The changelog-driven job merges at most 2 pull
-   requests a night in the repos that deploy, none at or after 00:05.
-   When one of its merges' waits is still running when it ends, or failed,
-   it writes the merge to `workareas/nightly/<date>/deploy-pending.json`,
-   and the next job to merge in a repo that deploys finishes those waits
-   first, treating a failure as "merge nothing more tonight".
-6. **Hold back one package.** A Dependabot group whose only
-   `changelog-driven` members are parked by the changelog-driven job may be
-   held back the same way as a group one package turns red.
-7. **A mechanical change.** Merging `main` into a nightly branch whose
-   only conflicts are in `package.json` and `package-lock.json`, or in
-   `pom.xml` lines the run did not move, keeping `main`'s side of every
-   line the run did not move and regenerating the lockfile.
-
 ## Path conventions
 
 Every path here is relative to the workspace root. Run Bash from there.
@@ -69,38 +33,20 @@ Every path here is relative to the workspace root. Run Bash from there.
 The waits are the one exception: they use the loops in
 [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Waiting".
 
-This job starts before midnight, so the digest date is not the date it
-starts. `<date>` is the morning the digest is read, as `yyyy-mm-dd`: the
-next day when the run starts at or after 12:00, else today. Read the hour:
-
-```bash
-date +%H
-```
-
-At 12 or later, the date is tomorrow's:
-
-```bash
-date -v+1d +%Y-%m-%d
-```
-
-Otherwise it is today's:
-
-```bash
-date +%Y-%m-%d
-```
-
-`workareas/nightly/<date>/` is the night's folder. Write logs and
-anything you need only tonight under
-`workareas/nightly/<date>/changelog-driven/`. What must last from one
-night to the next lives under `workareas/nightly/changelog-driven/` (see
-"State across nights"). Never write either into a repo.
+`<date>` is `result.digestDate` from `tim nightly window --json`, read when
+the run starts (step 1), as "The digest" in `nightly.md` says.
+`workareas/nightly/<date>/` is the window's folder. Write logs and
+anything you need only in this run under
+`workareas/nightly/<date>/changelog-driven/`. What must last from one run
+to the next lives under `workareas/nightly/changelog-driven/` (see "State
+across runs"). Never write either into a repo.
 
 ## When to use
 
 | Trigger | What to do |
 |---|---|
 | A cron prompt starting `[nightly:changelog-driven]` | Steps 1 to 12, unattended. Ask nothing |
-| "run the nightly changelog-driven job" in an attended session | Steps 1 to 12, but stop before each merge and before step 9, and ask |
+| "run the nightly changelog-driven job" in an attended session | Steps 1 to 12, but stop before each merge and before step 9, and ask. The window does not apply: a person is there |
 
 ## What this job owns
 
@@ -119,71 +65,78 @@ someone else:
 | A GitHub Actions major | A person, for now: no evidence procedure exists for an action major yet. One digest line |
 | A Maven artifact renamed upstream, such as `bcprov-jdk15on` to `bcprov-jdk18on` | A person: no version check sees it. One digest line, once |
 
-## One piece of work for this job
+## The queue
 
-`nightly.md` says a job does one piece of work per run. For this job the
-piece of work is the night's queue: first this job's own open pull
-requests from earlier nights, then one new upgrade. Work it in the order of
-the steps until it is empty or the stop times below come.
+`nightly.md` says a job works its queue until the queue is empty or the
+window closes. For this job the queue is first its own open pull requests
+from earlier runs, then new upgrades, one after another, until step 8
+finds no candidate left. Work it in the order of the steps. There is no
+limit on how many upgrades it starts or how many pull requests it merges.
 
-## When it runs, and its stop times
+Run one upgrade at a time: step 9 switches the checkouts of the run's
+repos, so start the next only once every repo of the last one has pushed,
+parked or stopped and its checkouts are clean. Its pull requests' checks
+run in the background meanwhile.
 
-The jobs share one session, and a cron that fires while another job runs
-waits until that job ends. This job runs first, at 23:17, and ends by
-01:05, before deps-fix's prompt at 01:13.
+The jobs take turns, as "The window" in `nightly.md` says. When the only
+work left is merges in the repos that deploy (no upgrade to start, nothing
+to fix and nothing to merge in a repo that does not deploy), make one,
+finish its waits and end the run: write every other green pull request in
+a repo that deploys as `waiting`. The next firing takes them up. A
+govuk-frontend run is the exception: merge every repo of it in this run,
+as step 7 says.
 
-The crons run in local time on the always-on Mac, which keeps London time.
-The run crosses midnight, so never compare `HH:MM` as text. Read the
-night's clock as minutes since the noon before:
+## The window and the kill switch
+
+Before each merge, each push of a fix (step 6) or a conflict merge (step
+5), each new upgrade (steps 8 and 9) and each new Maven worker, read the
+window and the kill switch:
 
 ```bash
-echo $(( ( $(date +%-H) < 12 ? $(date +%-H) + 24 : $(date +%-H) ) * 60 + $(date +%-M) ))
+tim nightly window --json
 ```
-
-23:17 is 1397. Compare the number with these:
-
-| Time | Clock | What stops |
-|---|---|---|
-| 00:05 | 1445 | No new merge in a repo that deploys. Its Publish run (60 minutes) and deployment (40 minutes) deadlines then end by 01:05 |
-| 00:15 | 1455 | No new upgrade: no step 8 or 9, and no new Maven worker |
-| 00:55 | 1495 | No new merge anywhere, no new push and no new fix |
-| 01:05 | 1505 | End. Stop any wait still running, write it to `deploy-pending.json` (step 7) and go to step 11 |
-
-A run that starts late, because the session was busy, keeps the same
-times and does only these steps:
-
-| Clock at step 1 | Steps |
-|---|---|
-| 1505 or more | 1 and 12 only: one digest line saying it started too late |
-| 1495 to 1504 | 1 to 4, 11 and 12 |
-| 1455 to 1494 | 1 to 7, 10 to 12 |
-
-Check the clock and the kill switch before each merge, each push, each fix
-and step 9:
 
 ```bash
 tim nightly stopped --json
 ```
 
-If `result.stopped` turns true mid-run, finish any wait in progress, start
-nothing new and go to step 11.
+Before a merge in a repo that deploys, read the window with the margin
+"The window" in `nightly.md` gives instead:
 
-### At most 2 merges a night in the repos that deploy
+```bash
+tim nightly window --margin 80 --json
+```
 
-A merge in a repo that deploys costs about 30 minutes before the next one
-anywhere (Publish, deployment, 20-minute settle), and deps-fix needs the
-rest of the night. This job merges at most 2 pull requests a night in the
-repos that deploy, none at or after 00:05. It merges in the repos that do
-not deploy without a limit until 00:55.
+| What you read | What to do |
+|---|---|
+| `result.stopped` is true | Finish any wait in progress, start nothing new and go to step 11 |
+| `result.open` is false | The same: the window has closed |
+| `result.hasMargin` is false, before a merge in a repo that deploys | Merge nothing more in the repos that deploy in this run. Carry on with everything else until the window closes |
+| Otherwise | Carry on |
+
+A wait already running when the window closes is finished, not cut short,
+and so is an upgrade step 9 has started (see step 9). What the run did not
+reach waits for the next window.
 
 ### The other nightly jobs
 
-deps-fix runs at 01:13 and works the `ci-is-enough` pull requests. It
-leaves every pull request with a `changelog-driven` package to this job,
-and never touches this job's own. "One merge at a time in a repo that
-deploys" holds across jobs, so before each merge in a repo that deploys,
-do the cross-job check that section gives, whichever job made the last
-merge.
+The jobs share this session, and a prompt that fires while another job
+runs waits and starts when that job ends. deps-fix fires every hour and
+works the `ci-is-enough` pull requests. This job fires a few minutes after
+it, as `config/nightly-jobs.json` sets, so it usually waits for deps-fix's
+run to end. A firing outside the window finds it closed and ends. Inside
+it, the two take turns, so the window and the weekend are shared between
+them. The digest job fires on weekday mornings, once the window has
+closed. Each run takes up what the last one left, from GitHub and the
+state file.
+
+deps-fix leaves every pull request with a `changelog-driven` package to
+this job, and never touches this job's own. "One merge at a time in a repo
+that deploys" holds across jobs, so before each merge in a repo that
+deploys, do the cross-job check that section gives, whichever job made the
+last merge. That check also finds a failed Publish run or a missing
+deployment from an earlier run, and then this run merges nothing in the
+repos that deploy.
 
 ## Before you switch a checkout's branch
 
@@ -222,8 +175,10 @@ Use the wait loops in [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md)
 "Waiting", deadlines included: new checks after a push or
 `gh pr update-branch`, the Publish run, the dev deployment and the
 20-minute settle. Run each with `run_in_background`, or the Monitor tool,
-and do other work while it runs. No loop's deadline may pass 01:05: cut
-the deadline to 01:05 when it would.
+and do other work while it runs. When there is none, wait in the
+foreground, as "The window" in `nightly.md` says, so the session never
+goes idle in the middle of a run. A wait keeps its own deadline, even when
+that passes the window's close.
 
 Two more:
 
@@ -246,9 +201,9 @@ Two more:
 
   More than 0 means behind.
 
-## State across nights
+## State across runs
 
-`workareas/nightly/changelog-driven/state.json` holds what one night hands
+`workareas/nightly/changelog-driven/state.json` holds what one run hands
 the next. `workareas/` is not committed, so it lives only on the always-on
 Mac. Read it with the Read tool and write it with the Write tool, after
 every change to a run. Create it as `{"runs": {}, "parked": []}` when it
@@ -301,7 +256,7 @@ does not exist.
   Maven every coordinate that shares the version property it moves.
 - The run id is the branch without `chore/`. The upgrade tools key their
   own state by it.
-- `pushes` counts push-and-watch cycles across nights. The first push
+- `pushes` counts push-and-watch cycles across runs. The first push
   counts as one. A `gh pr update-branch` does not count.
 - A repo's `outcome` is `open`, `merged`, `draft`, `parked` (no pull
   request: see step 9) or `closed` (a person closed its pull request).
@@ -310,8 +265,10 @@ does not exist.
   `@dependabot recreate` on it (step 7).
 - `localBranch` is true when a worker left the run's branch in the
   checkout with no remote: step 11 deletes it.
-- `allPassed`, for a `cross-repo` run, turns true on the night every repo
-  in the run has a ready, clean, green pull request at once (step 7).
+- `allPassed`, for a `cross-repo` run, turns true when every repo in the
+  run has a ready, clean, green pull request at once (step 7). It stays
+  true if the window closes part-way through the run's merges, so the next
+  window merges the rest first.
 - `parked` lists upgrades that need a person and have no open pull
   request. `to` is a version, or `<major>.x` for a whole major (a Maven
   target that needs a held Spring Boot). Step 8 does not pick a parked
@@ -329,12 +286,13 @@ every repo is `merged`, `closed` or `parked`.
 
 ### 1. First steps
 
-Do "First, every run" in `nightly.md`: the kill switch, then read
-`nightly.md` and this skill. If the kill switch is on, write the one digest
-line under `## changelog-driven` and end the run.
+Do "First, every run" in `nightly.md`: the window, then the kill switch,
+then read `nightly.md` and this skill. In an unattended run, if the window
+is closed, end the run and write nothing. An attended run skips the window
+checks throughout. If the kill switch is on, write the one digest line
+under this run's `## changelog-driven` heading (step 12) and end the run.
 
-Work out `<date>` (see "Path conventions") and read the clock. Choose the
-steps from the late-start table.
+Take `<date>` from the window you read (see "Path conventions").
 
 ### 2. List the repos and how each merges
 
@@ -365,8 +323,9 @@ gh pr view <pr> --repo DEFRA/<repo> --json state,mergedAt,isDraft
 | `CLOSED` | A person refused it. Record `closed`, and add a `parked` entry for the package at this target and repo, with the reason "closed by a person". Delete the local branch if step 11's rule allows |
 | Open and a draft | A person decides it. Record `draft`, one digest line naming the reason its description gives |
 | Open, not a draft, recorded `draft` | A person took it out of draft. Record `open` |
+| `open` with no `pr` | The upgrade never pushed here. Remove the repo from the run (drop the run if none is left), delete its local branch if step 11's rule allows, and write one digest line. Step 8 may choose it again |
 
-Drop each run that is now done (see "State across nights").
+Drop each run that is now done (see "State across runs").
 
 Then, for each repo, plus `trade-imports-workspace`:
 
@@ -401,12 +360,12 @@ any checkout. Earlier work first: it is closest to merging.
    GitHub makes the merge commit later. Run the first loop of the "New
    checks" wait in the foreground (it ends within 10 minutes), until
    `headRefOid` differs from the one you noted. If it has not moved by its
-   deadline, the pull request is `waiting` tonight: skip to the next one.
+   deadline, the pull request is `waiting` in this run: skip to the next one.
    Then start the rest of the "New checks" wait in the background.
 
 2. **Check its evidence again, at the new head**, in the checkout. Do
    "Before you switch a checkout's branch". If the checkout is not clean,
-   do not recount: the pull request is `waiting` tonight and does not join
+   do not recount: the pull request is `waiting` in this run and does not join
    step 7's queue. One digest line. Otherwise:
 
    ```bash
@@ -470,12 +429,14 @@ any checkout. Earlier work first: it is closest to merging.
    | `mergeable` is `CONFLICTING` | "Resolve a conflict" below |
    | Evidence not clean | Make it a draft, naming the rows that need a person |
    | A check `fail` or `cancel` | Red: step 6 |
-   | Checks still pending at the wait's deadline | Waiting: leave it for the next night |
+   | Checks still pending at the wait's deadline | Waiting: a later run sorts it again |
    | Evidence clean, at least one check listed, every check `pass` or `skipping`, "E2E Tests" among them in a repo that has it | Green: into step 7's queue |
 
-**Resolve a conflict.** deps-fix merges minors into these repos every
-night, so an open pull request often conflicts on the lockfile or the pom.
-Before 00:55, and when the next push would not be the fourth:
+**Resolve a conflict.** deps-fix merges minors into these repos in every
+window, so an open pull request often conflicts on the lockfile or the pom.
+This is the mechanical conflict resolution "A mechanical change" in
+`nightly.md` allows. Do it while the window is open, and when the next push
+would not be the fourth:
 
 1. In the checkout, on the run's branch, merge `main`:
 
@@ -510,8 +471,8 @@ Before 00:55, and when the next push would not be the fourth:
 
 ### 6. Fix the red ones
 
-One pull request at a time, in its `repos/<repo>` checkout, before 00:55.
-Read why it is red from each failing check's link:
+One pull request at a time, in its `repos/<repo>` checkout, while the
+window is open. Read why it is red from each failing check's link:
 
 | The link has | Read it with |
 |---|---|
@@ -550,57 +511,69 @@ Merge under "Merge policy" in `nightly.md`. A pull request merges only
 when every change was mechanical, every check is green, "E2E Tests"
 included, and every evidence row is clean (step 5).
 
-**A govuk-frontend run moves together.** `allPassed` turns true on the
-night every repo in the run has a ready, clean, green pull request at
-once. Until then, merge none of them. Any repo that is parked, stopped or
-made a draft before `allPassed` turns every pull request in the run into a
-draft, with a reason naming that repo: that frees the open pull request
-cap and stops the nightly re-runs. The digest says the whole run waits on
-that repo. Once `allPassed` is true, its pull requests merge one at a
-time, over as many nights as the limit of 2 needs, each checked as step 5
-says straight before its merge. If one becomes a draft after `allPassed`,
-merge no more of that run, and say in the digest which repos moved and
-which did not. Each repo of any other run stands on its own.
+**A govuk-frontend run moves together**, as "A govuk-frontend upgrade
+moves together" in `nightly.md` says: every repo merges in the same
+window, or none does. `allPassed` turns true when every repo in the run
+has a ready, clean, green pull request at once. Until then, merge none of
+them. Any repo that is parked, stopped or made a draft before `allPassed`
+turns every pull request in the run into a draft, with a reason naming
+that repo, so no later run works them again. The digest says the whole run
+waits on that repo.
 
-Merge in the repos that do not deploy first. Then, while the clock is
-before 00:05 and fewer than 2 have merged tonight, take the repos that
-deploy in the order the runs opened. For each pull request:
+Once `allPassed` is true, start the run's first merge only when
+`tim nightly window --margin <minutes> --json` says `result.hasMargin`,
+with 80 minutes for each of the run's repos that deploy, the margin "The
+window" in `nightly.md` gives one merge. Then merge them one at a time in
+this run, without handing the turn to deps-fix, each checked as step 5 says
+straight before its merge, and each merge in a repo that deploys still
+checked with `--margin 80`. Without the margin, merge none of them in this
+run, and say so in the digest.
+
+If the run is cut short after its first merge (the window closes sooner
+than planned, a Publish run fails, a deployment never appears, or a pull
+request goes red), the merged repos stay merged. The next run merges the
+rest before any other pull request of this job, after step 5 has updated
+and recounted each. The digest lists under "Needs you" which frontends are
+on which govuk-frontend version until then. If one becomes a draft after
+`allPassed`, merge no more of that run, and say in the digest which repos
+moved and which did not. Each repo of any other run stands on its own.
+
+Merge in the repos that do not deploy first, while the window is open.
+Then take the repos that deploy in the order the runs opened, a govuk-frontend
+run that is part-way through first, while `--margin 80` says there is room.
+For each pull request:
 
 1. Check it is still up to date (see "Waiting"). `main` may have moved
    since step 5, from deps-fix or this job's own last merge. If it is
    behind, do step 5.1 to 5.3 again, then come back.
-2. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
+2. Read the window and the kill switch (see "The window and the kill
+   switch"), with `--margin 80` in a repo that deploys.
+3. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
    sub-steps 2 and 3: the cross-job check, `gh pr checks` straight before
    the merge, `gh pr merge <number> --repo DEFRA/<repo> --squash --delete-branch`,
    the empty-commit rule when the merge is refused with "the base branch
    policy prohibits the merge", and the waits before the next merge in any
    repo that deploys.
-3. Record `merged`. If the repo has a `group`, comment
+4. Record `merged`. If the repo has a `group`, comment
    `@dependabot recreate` on it once.
 
 When "One merge at a time in a repo that deploys" says to merge nothing
-more in those repos tonight, stop merging in them and say so in the
-digest.
-
-**Hand over any wait you cannot finish.** At 01:05, or when a merge's
-Publish run failed or its deployment never appeared, append the merge to
-`workareas/nightly/<date>/deploy-pending.json` with the Write tool, as a
-list of `{"repo", "folder", "mergeSha", "mergedAt", "status"}`: `status`
-is `pending` for a wait cut short and `failed` for a failure. deps-fix
-reads it before its first merge in a repo that deploys.
+more in those repos, stop merging in them and say so in the digest. Every
+wait this run starts it also finishes, so nothing is handed to another
+job: the cross-job check in that section finds a failed Publish run or a
+missing deployment for every later run.
 
 Once a pull request merges, Dependabot closes its own pull request for
 that package by itself. Never close or push to Dependabot's.
 
-### 8. Choose tonight's upgrade
+### 8. Choose the next upgrade
 
-Only while the clock is before 00:15. Do not wait for step 5 to 7 to
-finish: once step 5.2 has recounted every carried-over pull request, their
-waits run in the background. Do steps 8 and 9 now, and handle steps 6 and
-7 as each wait ends.
-
-Skip to step 10 when this job already has 4 or more open pull requests
-that are not drafts in repos that deploy: they need the merge slots first.
+Only while the window is open (see "The window and the kill switch"). Do
+not wait for step 5 to 7 to finish: once step 5.2 has recounted every
+carried-over pull request, their waits run in the background. Do steps 8
+and 9 now, and handle steps 6 and 7 as each wait ends. Once step 9 has
+finished one upgrade (see "The queue"), come back here and choose the
+next, until no candidate is left or the window closes.
 
 List the candidates.
 
@@ -650,7 +623,7 @@ List the candidates.
      as a Spring Boot-managed `testcontainers.version` that Dependabot
      cannot see. Its rows carry a `policy`: keep those whose `policy` is
      `changelog-driven` or `held`, since both are worked out against the
-     newest release, not tonight's target. `result.repos[].repo` is the
+     newest release, not this upgrade's target. `result.repos[].repo` is the
      list of Java repos.
 
      Coordinates that share one version (the same `source.property`, or
@@ -698,6 +671,11 @@ Drop a repo from a candidate when any of these is true:
 - a `parked` entry has the package and this repo, and its `to` is the
   target or a `<major>.x` that holds the target
 - the target is not installable yet
+- this run has already chosen the package once, whatever came of it
+
+Drop govuk-frontend as a whole while any govuk-frontend run is in the
+state: its repos move together, so the next version waits until the last
+has merged everywhere, been closed or been parked.
 
 Choose one, in this order:
 
@@ -711,7 +689,7 @@ If none is left, write a digest line saying so and go to step 10.
 The run's repos are every repo left for the package, never
 `trade-imports-plants-prototype`.
 
-Write the choice to `workareas/nightly/<date>/changelog-driven/choice.md`:
+Append the choice to `workareas/nightly/<date>/changelog-driven/choice.md`:
 the package or set, the current version in each repo, the target, the
 repos and the Dependabot pull requests it supersedes.
 
@@ -725,8 +703,12 @@ The branch is `chore/EUDPA-802-<slug>-<target>`:
 | npm | the package in lower case, `@` dropped, `/` as `-`; for a set, the set's name, with the target of the package that set is named after | `chore/EUDPA-802-cssnano-10.0.0`, `chore/EUDPA-802-eslint-10.0.0` |
 | maven | the candidate's artifactId exactly as `tim deps drift --maven` reports it, since a branch cannot hold a colon | `chore/EUDPA-802-testcontainers-bom-2.0.5` |
 
-Add the run to `state.json` before you start, with every repo `open` and
-`pushes` 0. Then:
+Read the window and the kill switch first (see "The window and the kill
+switch"). Add the run to `state.json` before you start, with every repo
+`open` and `pushes` 0. Once the upgrade has started, finish it in every
+repo of the run (tests, commit, push and pull request) even if the window
+closes meanwhile: opening a pull request merges and deploys nothing. Read
+the window again only before choosing the next upgrade. Then:
 
 **govuk-frontend.** Follow `govuk-upgrade` "Unattended mode" U1 to U5,
 with one `--repo` for each repo of the run:
@@ -736,7 +718,7 @@ tim govuk start --unattended --ticket EUDPA-802 --target <target> --repo <repo> 
 ```
 
 When `start` refuses with `DIRTY_TREE` (a checkout has uncommitted
-changes), tonight's choice ends there: one digest line naming the
+changes), this choice ends there: one digest line naming the
 checkout, then fall through to the next candidate in step 8's order.
 
 **Any other npm package or set.** Follow `npm-upgrade` "Unattended mode"
@@ -781,15 +763,21 @@ All three, with these changes:
   of this skill watch, merge and write the digest instead. Their merge
   steps have no one-merge-at-a-time wait.
 
-### 10. Watch tonight's pull requests
+### 10. Watch this run's pull requests
 
-While the clock is before 00:55, start the "New checks" wait for each
-pull request step 9 opened. As each concludes, sort it as step 5.3 does. A
-green one in a repo that does not deploy merges tonight (step 7). A green
-one in a repo that deploys merges tonight only while the clock is before
-00:05 and the limit of 2 allows, and for govuk-frontend only once
-`allPassed` is true. A red one gets one fix (step 6) while there is time.
-Everything else waits for the next night's step 5.
+While the window is open, start the "New checks" wait for each pull
+request step 9 opened. As each concludes, sort it as step 5.3 does. A
+green one merges in this run (step 7): in a repo that does not deploy
+until the window closes, in a repo that deploys while `--margin 80` says
+there is room, and for govuk-frontend only once `allPassed` is true and
+the run's margin allows. A red one goes to step 6, while the window is
+open and the push cycles allow. Everything else waits for a later run's
+step 5.
+
+The run ends when step 8 finds no candidate left and every wait has
+ended, when it is deps-fix's turn (see "The queue") and the current
+merge's waits have ended, or when the window closes and every wait and
+upgrade already running has ended. Then go to step 11.
 
 ### 11. Put the checkouts back
 
@@ -803,29 +791,32 @@ Never touch the workspace checkout. Write `state.json` one last time.
 ### 12. Write the digest section
 
 Append to `workareas/nightly/<date>/digest.md`, creating the folder and
-file if they do not exist:
+file if they do not exist. Head the section with the job's name and the
+weekday and time the run started, as "The digest" in `nightly.md` says:
 
 ```markdown
-## changelog-driven
+## changelog-driven, Tuesday 23:41
 
 - trade-imports-ins-administration #15: cssnano 10.0.0, evidence clean, merged; deployed to dev 23:58. <link>
 - trade-imports-defra-id-stub #33: cssnano 10.0.0, red: "Run Pull Request Checks", fixed (2 of 3 cycles), waiting. <link>
 - trade-imports-dynamics-gateway #52: testcontainers-bom 1.21.4 to 2.0.5, draft. "MSSQLServerContainer moved package" needs a person: the module has no 2.x artifact for the azure emulator. <link>
-- Tonight's upgrade: puppeteer 25.19.0 to 26.0.0 in trade-imports-animals-frontend, -ins-frontend and -plants-frontend, on chore/EUDPA-802-puppeteer-26.0.0. Evidence clean in all three, pull requests open: <links>. Supersedes Dependabot's <links>.
+- Upgrade started: puppeteer 25.19.0 to 26.0.0 in trade-imports-animals-frontend, -ins-frontend and -plants-frontend, on chore/EUDPA-802-puppeteer-26.0.0. Evidence clean in all three, pull requests open: <links>. Supersedes Dependabot's <links>.
 - Parked: @ministryofjustice/frontend 13.0.0 in trade-imports-animals-frontend, "header markup changes" needs a person. It blocks Dependabot's group <link>, whose ci-is-enough members are govuk-frontend-extra 2.1.0. Evidence: tim npm packages render-evidence --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --repo trade-imports-animals-frontend.
 - Left for a person: actions/checkout 7 in trade-imports-workspace #420, no evidence procedure for an action major yet. <link>
-- Stopped at 00:05 for the repos that deploy, 2 merged, 1 left: <link>
+- Too little of the window left for another merge in the repos that deploy, 1 left: <link>
 ```
 
 One line per pull request the run touched or opened, with its repo,
 number, package and versions, outcome and link. The outcome is one of:
 merged; draft, with the rows or reason a person must decide; red, with
 the check, what the job did and the cycles used; waiting (checks running,
-a dirty checkout, or left at a stop time); parked, with the reason, the
-log or evidence to read, and the group it blocks. Add a line for tonight's
-choice, or for why there was none, one for each candidate left for a
-person, and one if the run stopped early for the time, the kill switch or
-a failed Publish run.
+a dirty checkout, or left when the window closed); parked, with the
+reason, the log or evidence to read, and the group it blocks. Add a line
+for each upgrade the run started, or for why there was none, one for each
+candidate left for a person, one for a govuk-frontend run cut short,
+naming which frontends are on which version, and one if the run stopped
+early because the window closed or had too little margin, the kill switch
+or a failed Publish run.
 
 Leave the other jobs' sections as they are. The digest job writes the
 summary at the top, and lists every draft and parked upgrade under "Needs
@@ -837,19 +828,20 @@ Everything `nightly.md` bans, and also:
 
 - merge a pull request whose evidence is not clean at its current head,
   or without reading `gh pr checks` straight before it
-- merge one repo of a govuk-frontend run before `allPassed` is true
-- start more than one upgrade a night, move a package more than one major
-  at a time, more than one major in a run outside one repo-scoped set, or
-  govuk-frontend more than one version a night
+- merge one repo of a govuk-frontend run before `allPassed` is true, or
+  start its merges without the margin for them all
+- run two upgrades at once, move a package more than one major at a time,
+  more than one major in a run outside one repo-scoped set, or
+  govuk-frontend more than one version in a run
 - upgrade a held package, a cross-repo set member other than
   govuk-frontend, or anything in `trade-imports-plants-prototype`
 - take a release still inside the cooldown, npm or Maven
 - re-run `tim npm upgrade --phase 0` or `--phase 1`, or
   `tim govuk start --force`, on a run that already has pull requests
 - merge in a repo that deploys while an earlier merge's wait is still
-  running, this job's or another's, at or after 00:05, or more than twice
-  a night
-- push a fourth time to one pull request, across all nights
+  running, this job's or another's, or when `tim nightly window --margin 80`
+  says `result.hasMargin` is false
+- push a fourth time to one pull request, across all runs
 - take a pull request out of draft
 - pass `--accepted-by` or `--accepted-on` to `tim deps evidence add`: only
   a person accepts a row
@@ -857,5 +849,5 @@ Everything `nightly.md` bans, and also:
   merges, Dependabot closes its own
 - treat a pull request as its own by its author
 - switch the workspace checkout
-- run past 01:05
-- send a push notification (the digest job sends the night's one)
+- start anything new once the window has closed
+- send a push notification (the digest job sends the only one)

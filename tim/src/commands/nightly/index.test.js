@@ -1,13 +1,17 @@
 import { describe, test, expect } from 'vitest'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { MISSING_DEP, OK } from '../../constants/exitCodes.js'
+import { MISSING_DEP, OK, USAGE } from '../../constants/exitCodes.js'
 import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
 import {
   createNightlyWorkspace,
   writeStopFile
 } from '../../test-support/nightly-workspace.js'
-import { renderCheckText, renderStoppedText } from './index.js'
+import {
+  renderCheckText,
+  renderStoppedText,
+  renderWindowText
+} from './index.js'
 
 const readyEnv = {
   SONAR_TOKEN: 'sonar-test-token',
@@ -57,6 +61,129 @@ describe('tim nightly stopped', () => {
   })
 })
 
+describe('tim nightly window', () => {
+  const londonEnv = { TZ: 'Europe/London' }
+
+  test('Should report the weekend window open from Friday evening with the margin and exit 0', async () => {
+    const root = await createNightlyWorkspace()
+
+    const run = await runTimInWorkspace(
+      root,
+      [
+        'nightly',
+        'window',
+        '--json',
+        '--at',
+        '2026-12-11T21:00',
+        '--margin',
+        '40'
+      ],
+      { env: londonEnv }
+    )
+
+    expect(run.exitCode).toBe(OK)
+    expect(envelopeOf(run)).toEqual(
+      expect.objectContaining({
+        ok: true,
+        result: {
+          open: true,
+          now: '2026-12-11T21:00:00+00:00',
+          opensAt: null,
+          closesAt: '2026-12-14T07:00:00+00:00',
+          minutesLeft: 3480,
+          margin: 40,
+          hasMargin: true,
+          digestDate: '2026-12-14',
+          timeZone: 'Europe/London',
+          window: { start: '21:00', end: '07:00', weekends: true }
+        }
+      })
+    )
+  })
+
+  test('Should report the window closed on a weekday afternoon and still exit 0', async () => {
+    const root = await createNightlyWorkspace()
+
+    const run = await runTimInWorkspace(
+      root,
+      ['nightly', 'window', '--at', '2026-12-08T14:00'],
+      { env: londonEnv }
+    )
+
+    expect(run.exitCode).toBe(OK)
+    expect(run.stdout).toBe(
+      'Closed. The window opens at 21:00 on Tuesday 8 December 2026.'
+    )
+  })
+
+  test('Should exit 2 when --at is not a date and time', async () => {
+    const root = await createNightlyWorkspace()
+
+    const run = await runTimInWorkspace(
+      root,
+      ['nightly', 'window', '--json', '--at', 'tonight'],
+      { env: londonEnv }
+    )
+
+    expect(run.exitCode).toBe(USAGE)
+    expect(envelopeOf(run).ok).toBe(false)
+  })
+
+  test('Should exit 2 when --margin is not a whole number', async () => {
+    const root = await createNightlyWorkspace()
+
+    const run = await runTimInWorkspace(root, [
+      'nightly',
+      'window',
+      '--margin',
+      'forty'
+    ])
+
+    expect(run.exitCode).toBe(USAGE)
+    expect(run.stderr).toContain(
+      '--margin must be a whole number of minutes, such as 80'
+    )
+  })
+})
+
+describe('#renderWindowText', () => {
+  test('Should say when an open window closes, the minutes left and the margin', () => {
+    const text = renderWindowText({
+      open: true,
+      opensAt: null,
+      closesAt: '2026-12-14T07:00:00+00:00',
+      minutesLeft: 39,
+      margin: 40,
+      hasMargin: false
+    })
+
+    expect(text).toBe(
+      [
+        'Open. The window closes at 07:00 on Monday 14 December 2026, in 39 minutes.',
+        'Fewer than 40 minutes are left.'
+      ].join('\n')
+    )
+  })
+
+  test('Should say at least the margin is left when it is', () => {
+    const text = renderWindowText({
+      open: true,
+      opensAt: null,
+      closesAt: '2026-12-09T07:00:00+00:00',
+      minutesLeft: 465,
+      margin: 40,
+      hasMargin: true
+    })
+
+    expect(text).toBe(
+      [
+        'Open. The window closes at 07:00 on Wednesday 9 December 2026, in 465 minutes.',
+        'At least 40 minutes are left.'
+      ].join('\n')
+    )
+  })
+})
+
 describe('#renderCheckText', () => {
   test('Should print each check, each job and the verdict', () => {
     const text = renderCheckText({
@@ -69,7 +196,7 @@ describe('#renderCheckText', () => {
           detail: 'workareas/nightly/STOP exists'
         }
       ],
-      jobs: [{ name: 'digest', cron: '53 5 * * *', enabled: false }]
+      jobs: [{ name: 'digest', cron: '13 7 * * 1-5', enabled: false }]
     })
 
     expect(text).toBe(
@@ -77,7 +204,7 @@ describe('#renderCheckText', () => {
         'sonar-token: OK — SONAR_TOKEN is set',
         'stop-file: FAILED — workareas/nightly/STOP exists',
         'Jobs:',
-        '  digest: off, cron 53 5 * * *',
+        '  digest: off, cron 13 7 * * 1-5',
         'Not ready. Fix each FAILED line, then run this again.'
       ].join('\n')
     )

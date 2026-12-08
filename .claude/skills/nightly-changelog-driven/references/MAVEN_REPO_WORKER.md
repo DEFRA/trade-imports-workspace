@@ -10,7 +10,7 @@ everything below.
 Your prompt gives the repo, the package (`groupId:artifactId`) and any
 other coordinates that share its version, From, To, where the repo sets
 the version, Dependabot's pull request in this repo if there is one, the
-branch, the run folder, the commit trailers and the stop time. The planner
+branch, the run folder and the commit trailers. The planner
 has already written `<run folder>/changelog-items.json`.
 
 Work in `repos/<repo>` only. Run Bash from the workspace root, one command
@@ -37,13 +37,14 @@ rather than `cd`. `<evidence>` below is
 - foreground `sleep`
 - leave the checkout dirty, whatever you return (step 8)
 
-## The clock and the kill switch
+## The window and the kill switch
 
-Before step 1, each verify round and the push, read the night's clock
-(minutes since the noon before):
+Before step 1 only, read the out-of-hours window. Once you have started,
+finish the upgrade (verify, commit and push) even if the window closes:
+opening a pull request merges and deploys nothing.
 
 ```bash
-echo $(( ( $(date +%-H) < 12 ? $(date +%-H) + 24 : $(date +%-H) ) * 60 + $(date +%-M) ))
+tim nightly window --json
 ```
 
 and the kill switch:
@@ -52,8 +53,8 @@ and the kill switch:
 tim nightly stopped --json
 ```
 
-The stop time 00:55 is 1495. At or after it, or when `result.stopped` is
-true, go to step 8 and return `waiting`.
+When `result.open` is false or `result.stopped` is true, go to step 8 and
+return `waiting`.
 
 ## 1. Check the checkout and make the branch
 
@@ -222,8 +223,7 @@ so the pull request opens as a draft.
 
 Commit `pom.xml` and the files step 4 changed, with the message
 `chore(EUDPA-802): upgrade <artifactId> to <To>`, a line for each applied
-row, and the trailers from your prompt after a blank line. Check the clock
-and the kill switch, then push:
+row, and the trailers from your prompt after a blank line. Then push:
 
 ```bash
 git -C repos/<repo> push -u origin <branch>

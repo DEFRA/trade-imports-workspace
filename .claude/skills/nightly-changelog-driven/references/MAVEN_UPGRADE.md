@@ -13,7 +13,7 @@ moves, one pull request in each, and each merges when its own evidence is
 clean and its own checks are green.
 
 `<run-id>`, `<branch>`, `<repo>`, `<package>` (the `groupId:artifactId`),
-`<artifactId>`, `<from>`, `<target>`, `<date>` (the night's digest date,
+`<artifactId>`, `<from>`, `<target>`, `<date>` (the window's digest date,
 as `SKILL.md` works it out), `<model>` and `<session link>` are
 placeholders you fill in. The last two come from the session's commit
 attribution lines.
@@ -28,7 +28,7 @@ holds:
 | `<repo>/verify.log` | the repo worker | the output of `mvn verify` |
 | `<repo>/pr-body.md` | this run (M5) | the pull request body |
 
-The folder must outlive the night: the next night's step 5 recounts the
+The folder must outlive the run: a later run's step 5 recounts the
 rows in it before any merge.
 
 ## M1. Find where each repo sets the version
@@ -92,7 +92,10 @@ It writes `changelog-items.json` and returns one JSON line:
 
 ## M3. Move the version in each repo
 
-Start no worker at or after 00:15 (clock 1455, see `SKILL.md`).
+Start the canary only while the window is open: read it first, as "The
+window and the kill switch" in `SKILL.md` says. Once the canary has
+pushed, the upgrade has started, so start every other repo's worker even
+if the window closes meanwhile, as `SKILL.md` step 9 says.
 
 **Canary first** (CLAUDE.md rule 7). Pick the repo with the most hits of
 the planner's old forms, counted with `tim deps evidence count <repo>
@@ -120,7 +123,6 @@ Follow the instructions in .claude/skills/nightly-changelog-driven/references/MA
 **Branch:** <branch>
 **Run folder:** workareas/nightly/changelog-driven/<run-id>/
 **Trailers:** Co-Authored-By: <model> <noreply@anthropic.com> | Claude-Session: <session link>
-**Stop time:** 00:55 local
 ```
 
 A worker never raises, comments on or merges a pull request, and never
@@ -134,7 +136,7 @@ says.
 | `pushed` | M5 and M6. The pull request opens as a draft when the evidence is not clean or the worker gives a `draftReason` |
 | `parked` | Nothing could be pushed: `mvn verify` or the pre-push gate stays red for a reason no mechanical change fixes, so the gate refuses the push. The worker has put the checkout back clean. Record the repo as `parked` with the worker's reason and log path, and add a `parked` entry (with the group, when the package came out of one) |
 | `stop` | The worker stopped before it changed anything, for the reason it gives, such as uncommitted changes in the checkout or a branch already there. One digest line. Leave the repo out of the run |
-| `waiting` | The stop time or the kill switch came first, and the worker has put the checkout back clean. Leave the repo out of the run. Step 8 picks the package again on a later night |
+| `waiting` | The window closed or the kill switch came on first, and the worker has put the checkout back clean. Leave the repo out of the run. Step 8 picks the package again in a later run |
 
 ## M5. Write the pull request body
 

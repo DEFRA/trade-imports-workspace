@@ -1,4 +1,5 @@
 import { TimError } from '../../errors.js'
+import { localDateOf } from '../holds.js'
 import { countPatternHits } from './count.js'
 import { EVIDENCE_OUTCOMES, hitsPhrase } from './row.js'
 
@@ -69,6 +70,19 @@ const hitsBeforeOf = async (repoPath, pattern, countedBefore) => {
   if (!pattern) return null
   return countedBefore ?? countPatternHits(repoPath, pattern)
 }
+
+/**
+ * The day to record a person's acceptance on: the day given, else today
+ * when someone accepted the row, else nothing.
+ *
+ * @param {{acceptedBy?: string, acceptedOn?: string}} options
+ * @param {Date} [now]
+ * @returns {string|undefined} YYYY-MM-DD
+ */
+export const acceptanceDateOf = (
+  { acceptedBy, acceptedOn },
+  now = new Date()
+) => (acceptedBy ? (acceptedOn ?? localDateOf(now)) : acceptedOn)
 
 const acceptanceOf = ({ acceptedBy, acceptedOn }) =>
   acceptedBy ? { acceptedBy, acceptedOn } : {}

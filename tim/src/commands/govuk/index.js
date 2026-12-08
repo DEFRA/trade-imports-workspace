@@ -328,7 +328,7 @@ const registerStart = (govuk, { timVersion }) =>
   govuk
     .command('start')
     .description(
-      "Start a govuk-frontend upgrade run. Finds every repo under repos/ whose package.json depends on govuk-frontend, puts each on the run's branch, seeds each repo's versions file with every stable version after the one its package-lock.json installs up to the target, caches each version's changelog section and the best-practices bundle, prints the run's plans and reports each repo's critical and high npm advisories."
+      "Start a govuk-frontend upgrade run. Finds every repo in scope for the dependency sets in config/dependency-sets.json whose package.json under repos/ depends on govuk-frontend, puts each on the run's branch, seeds each repo's versions file with every stable version after the one its package-lock.json installs up to the target, caches each version's changelog section and the best-practices bundle, prints the run's plans and reports each repo's critical and high npm advisories."
     )
     .option(
       '--ticket <key>',
@@ -350,9 +350,15 @@ const registerStart = (govuk, { timVersion }) =>
       '--unattended',
       'Start a run for a nightly job: takes --ticket only, as a key or NO_JIRA, and names its own branch'
     )
+    .option(
+      '--repo <name>',
+      'Only this repo. Give it again for more. Each must be in scope and depend on govuk-frontend',
+      (value, previous = []) => [...previous, value]
+    )
     .addHelpText(
       'after',
-      '\nThe ticket must be a key of JIRA_PROJECT_KEY, else EUDPA. npm versions come from npm_config_registry when set, else the public npm registry.\n\nWith --unattended the ticket can also be NO_JIRA. The run id is <ticket>-govuk-frontend-<target> and the branch chore/<run id>, the same in every repo, created from origin/main after a fetch. The target defaults to the latest govuk-frontend release and must be X.Y.Z. The run stops before switching any branch if a repo has uncommitted changes.\n\nExamples:\n  tim govuk start --ticket EUDPA-264\n  tim govuk start --branch chore/EUDPA-264-govuk-6 --target 6.1.0\n  tim govuk start --ticket EUDPA-264 --force --json\n  tim govuk start --unattended --ticket NO_JIRA --target 6.6.0'
+      '\nThe repos are those in scope for the dependency sets (defaults.repos in config/dependency-sets.json, less its exclude list) that are cloned under repos/ and list govuk-frontend in package.json. Any other folder under repos/ is left out. A --repo outside them is refused.\n' +
+        '\nThe ticket must be a key of JIRA_PROJECT_KEY, else EUDPA. npm versions come from npm_config_registry when set, else the public npm registry.\n\nWith --unattended the ticket can also be NO_JIRA. The run id is <ticket>-govuk-frontend-<target> and the branch chore/<run id>, the same in every repo, created from origin/main after a fetch. The target defaults to the latest govuk-frontend release and must be X.Y.Z. The run stops before switching any branch if a repo has uncommitted changes.\n\nExamples:\n  tim govuk start --ticket EUDPA-264\n  tim govuk start --branch chore/EUDPA-264-govuk-6 --target 6.1.0\n  tim govuk start --ticket EUDPA-264 --force --json\n  tim govuk start --unattended --ticket NO_JIRA --target 6.6.0\n  tim govuk start --unattended --ticket EUDPA-802 --target 6.6.0 --repo trade-imports-animals-frontend --repo trade-imports-plants-frontend'
     )
     .action(function startAction(...positional) {
       const { json } = this.optsWithGlobals()
@@ -365,7 +371,8 @@ const registerStart = (govuk, { timVersion }) =>
           branch: opts.branch,
           target: opts.target,
           force: opts.force === true,
-          unattended: opts.unattended === true
+          unattended: opts.unattended === true,
+          repos: opts.repo
         }),
         run: (_context, parsed) =>
           startUpgrade({

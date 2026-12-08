@@ -33,7 +33,26 @@ const jobSchema = z.object({
   purpose: z.string().trim().min(1)
 })
 
+const clockTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'must be a 24-hour time such as 21:00')
+
+const windowSchema = z
+  .object(
+    {
+      start: clockTimeSchema,
+      end: clockTimeSchema,
+      weekends: z.boolean()
+    },
+    { error: 'must be an object with start, end and weekends' }
+  )
+  .refine(({ start, end }) => start !== end, {
+    message: 'must close at a different time from when it opens',
+    path: ['end']
+  })
+
 const registrySchema = z.object({
+  window: windowSchema,
   jobs: z.array(jobSchema)
 })
 
@@ -72,15 +91,16 @@ const withCronPrompt = (job) => ({
 })
 
 /**
- * The jobs in `config/nightly-jobs.json`, each with the `cronPrompt` to
- * register: the job's prompt behind its `[nightly:<name>]` marker.
+ * `config/nightly-jobs.json`: the window the jobs work in, and the jobs, each
+ * with the `cronPrompt` to register: the job's prompt behind its
+ * `[nightly:<name>]` marker.
  *
  * @param {string} workspaceRoot
- * @returns {{name: string, skill: string, prompt: string, cron: string, enabled: boolean, purpose: string, cronPrompt: string}[]}
+ * @returns {{window: {start: string, end: string, weekends: boolean}, jobs: {name: string, skill: string, prompt: string, cron: string, enabled: boolean, purpose: string, cronPrompt: string}[]}}
  * @throws {TimError} NOT_FOUND when the file is missing; PARSE when it is not
  *   valid JSON, breaks the schema or names a job twice
  */
-export const readNightlyJobs = (workspaceRoot) => {
+export const readNightlyRegistry = (workspaceRoot) => {
   const path = join(workspaceRoot, NIGHTLY_JOBS_FILE)
   if (!existsSync(path)) {
     throw new TimError('NOT_FOUND', `Cannot find ${NIGHTLY_JOBS_FILE}.`)
@@ -99,5 +119,8 @@ export const readNightlyJobs = (workspaceRoot) => {
       `${NIGHTLY_JOBS_FILE}: the job ${repeated} is named twice.`
     )
   }
-  return result.data.jobs.map(withCronPrompt)
+  return {
+    window: result.data.window,
+    jobs: result.data.jobs.map(withCronPrompt)
+  }
 }

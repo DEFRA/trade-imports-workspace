@@ -7,6 +7,11 @@ import {
   recountEvidenceRows
 } from '../../deps/evidence/record.js'
 import {
+  hitsBeforeKeptFrom,
+  replacedRowIndexOf,
+  rowsWithEvidenceRow
+} from '../../deps/evidence/replace.js'
+import {
   evidenceRowSchema,
   evidenceRowsVerdict,
   hitsPhrase
@@ -90,17 +95,22 @@ const refuseEvidenceForAnotherTarget = (evidence, row, path) => {
   }
 }
 
-const addedMessage = (
-  { packageName, repo },
-  { outcome, pattern, hitsBefore }
-) =>
-  pattern
-    ? `Added evidence for ${packageName} in ${repo}: ${outcome}, pattern "${pattern}" has ${hitsPhrase(hitsBefore)}.`
-    : `Added evidence for ${packageName} in ${repo}: ${outcome}, no pattern.`
+const rowNote = ({ pattern, hitsBefore, acceptedBy, acceptedOn }) => {
+  if (acceptedBy) return `accepted by ${acceptedBy} on ${acceptedOn}`
+  if (pattern) return `pattern "${pattern}" has ${hitsPhrase(hitsBefore)}`
+  return 'no pattern'
+}
+
+const addedMessage = ({ packageName, repo, replaced }, row) =>
+  `${replaced ? 'Replaced' : 'Added'} evidence for ${packageName} in ${repo}: ${row.outcome}, ${rowNote(row)}.`
 
 /**
  * Records one changelog item's evidence row for a package of an npm upgrade
- * run, counting the pattern's hits in the repo now as `hitsBefore`.
+ * run, counting the pattern's hits in the repo now as `hitsBefore`. With
+ * `replace`, puts the row in place of the package's row for the same item,
+ * keeping that row's `hitsBefore` when the pattern is the same. With
+ * `acceptedBy`, records an applied row with no pattern that the person
+ * accepted on `acceptedOn`.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -111,8 +121,11 @@ const addedMessage = (
  * @param {string} args.outcome - applied, not-applicable or needs-a-person
  * @param {string} [args.pattern] - A fixed string; required when applied
  * @param {string} [args.reason]
- * @returns {Promise<{path: string, row: object, message: string}>}
- * @throws {TimError} NOT_FOUND for a missing packages file, package or checkout; USAGE when the outcome does not fit the pattern's hits, or the evidence is for another target
+ * @param {string} [args.acceptedBy] - Who accepted an applied row with no code change
+ * @param {string} [args.acceptedOn] - YYYY-MM-DD; required with `acceptedBy`
+ * @param {boolean} [args.replace=false]
+ * @returns {Promise<{path: string, row: object, replaced: object|null, message: string}>}
+ * @throws {TimError} NOT_FOUND for a missing packages file, package or checkout, or, with `replace`, the item's row; USAGE when the outcome does not fit the pattern's hits, the acceptance or the reason, or the evidence is for another target
  */
 export const addPackageEvidence = async ({
   workspaceRoot,
@@ -122,26 +135,46 @@ export const addPackageEvidence = async ({
   item,
   outcome,
   pattern,
-  reason = ''
+  reason = '',
+  acceptedBy,
+  acceptedOn,
+  replace = false
 }) => {
   const packageRow = packageRowOf({ workspaceRoot, runId, repo, packageName })
   const path = evidencePath({ workspaceRoot, runId, repo, packageName })
   const evidence = readPackageEvidence(path)
   refuseEvidenceForAnotherTarget(evidence, packageRow, path)
+  const rows = evidence?.rows ?? []
+  const replacedIndex = replace
+    ? replacedRowIndexOf(
+        rows,
+        item,
+        `the evidence for ${packageName} in ${repo}`
+      )
+    : null
+  const replaced = replacedIndex === null ? null : rows[replacedIndex]
   const row = await recordEvidenceRow({
     repoPath: evidenceRepoPath(workspaceRoot, repo),
     item,
     outcome,
     pattern,
-    reason
+    reason,
+    acceptedBy,
+    acceptedOn,
+    countedBefore: hitsBeforeKeptFrom(replaced, pattern)
   })
   writeJsonAtomic(path, {
     package: packageName,
     target: packageRow.target,
     checked_at: null,
-    rows: [...(evidence?.rows ?? []), row]
+    rows: rowsWithEvidenceRow(rows, row, replacedIndex)
   })
-  return { path, row, message: addedMessage({ packageName, repo }, row) }
+  return {
+    path,
+    row,
+    replaced,
+    message: addedMessage({ packageName, repo, replaced }, row)
+  }
 }
 
 /**

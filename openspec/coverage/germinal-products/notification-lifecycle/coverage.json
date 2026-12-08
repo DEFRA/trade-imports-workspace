@@ -186,36 +186,37 @@
     },
     {
       "id": "REQ-GERMINAL-LIFECYCLE-004",
-      "name": "The events published for a germinal products notification carry the full envelope",
+      "name": "A germinal products notification stores every answer its journey captures",
       "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-LIFECYCLE-004-A",
-          "name": "A germinal products create event carries every envelope field",
+          "name": "A submitted germinal products notification holds each answer as entered",
           "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-backend",
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "post_shouldWriteTheSameCreatedEventEnvelopeForEachCategory",
+              "test": "post_shouldReadBackAGerminalNotificationsCommodityCodeTemperatureSpeciesQuantityPackagesAndWeight",
               "strength": "partial",
-              "notes": "Testcontainers integration test: asserts the germinal and live created events have the same envelope keys and each has an event id, aggregate id, timestamp and metadata; the event type, data and actor are compared by key with the live event, not field by field; not run, as Docker was down"
-            }
-          ]
-        },
-        {
-          "id": "SCN-GERMINAL-LIFECYCLE-004-B",
-          "name": "A germinal products create event names the notification, GBN-AG and version 1",
-          "coverage": "partial",
-          "tests": [
+              "notes": "Testcontainers integration test: asserts the commodity code and temperature read back on each commodity and the species, quantity, packages and gross weight read back on its species line; not probed"
+            },
             {
               "type": "fit",
               "repo": "trade-imports-animals-backend",
               "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
-              "test": "post_shouldWriteTheSameCreatedEventEnvelopeForEachCategory",
+              "test": "save_shouldKeepAGerminalSpeciesIdentificationAnswersWithDateOnlyDates",
               "strength": "partial",
-              "notes": "Testcontainers integration test: asserts each created event has the aggregate type Notification, the sub-type GBN-AG, aggregate version 1 and one status change; not run, as Docker was down"
+              "notes": "Testcontainers integration test: asserts the donor, identification mark and both dates read back, the dates stored as YYYY-MM-DD strings; not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "stores every answer the journey captures, the commodity code and temperature on the commodity and the rest on its species line, and writes no outbox event",
+              "strength": "partial",
+              "notes": "walks the journey to the submitted view and asserts the stored commodity and species line hold each answer entered; compose stack only; not probed"
             }
           ]
         }

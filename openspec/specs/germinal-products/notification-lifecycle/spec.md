@@ -67,22 +67,16 @@ The system MUST show "Page not found" and change nothing when a notification is 
 - **THEN** it opens, saves and submits in the live animals set
 - **AND** "Page not found" is shown through the germinal products page
 
-### Requirement: The events published for a germinal products notification carry the full envelope
+### Requirement: A germinal products notification stores every answer its journey captures
 **ID**: REQ-GERMINAL-LIFECYCLE-004
-The system MUST publish every event for a germinal products notification with these envelope fields: id, aggregate id and type, sub-type, version, event type, timestamp, data, actor, status changes and metadata. It MUST publish the event for a new germinal products notification with the aggregate type "Notification", the sub-type "GBN-AG", the version 1 and one status change.
+The system MUST store every answer the germinal products journey captures on the notification and read each back unchanged: the commodity code, species, quantity, number of packages, total gross weight, temperature, donor name or ID, collection date, production date and identification number or mark.
 
-#### Scenario: A germinal products create event carries every envelope field
+#### Scenario: A submitted germinal products notification holds each answer as entered
 **ID**: SCN-GERMINAL-LIFECYCLE-004-A
-- **GIVEN** a germinal products notification has been created
-- **WHEN** its created event is read
-- **THEN** it carries an id, an aggregate id and type, a sub-type, a version, an event type, a timestamp, data, an actor, status changes and metadata
-
-#### Scenario: A germinal products create event names the notification, GBN-AG and version 1
-**ID**: SCN-GERMINAL-LIFECYCLE-004-B
-- **GIVEN** a germinal products notification has been created
-- **WHEN** its created event is read
-- **THEN** its aggregate type is "Notification", its sub-type is "GBN-AG" and its version is 1
-- **AND** it carries one status change
+- **GIVEN** a germinal products notification with every answer its journey captures, submitted
+- **WHEN** the stored notification is read
+- **THEN** it holds each answer as it was entered
+- **AND** the collection date and the production date are held as day, month and year
 
 ### Requirement: A new germinal products notification is created holding Germinal products as what it is certified for
 **ID**: REQ-GERMINAL-LIFECYCLE-005

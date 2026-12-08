@@ -60,6 +60,9 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 | Access token lifetime | 3600 seconds (`expires_in` 3600) | 1200 seconds by default (`ACCESS_TOKEN_TTL_SECONDS`) |
 | `aal` claim | string `"1"`, where IDM's guide describes "a numeric value" | whatever the seed holds; the seed data holds number `1` |
 | User with several organisations | the picker; the token holds the relationships selected in the session, per IDM's guide (not yet tested) | no picker; every relationship holding a role for the service, or only the one named by `relationshipId` ([questions.md](questions.md) Q4) |
+| `forceReselection=true` | sends the user back to the picker to select an additional organisation, per IDM's guide (not yet tested) | ignored: the token is the same as without it ([questions.md](questions.md) Q6, [probe](force-reselection-probe.md)) |
+| Organisation with no role for the service | not yet known whether it can be picked or appear in the token ([questions.md](questions.md) Q7) | left out of the token |
+| Role `status` | 1 to 7; 3 is Complete (approved), per IDM's guide section 7.1.2; `roles` lists every status | whatever the seed holds, unfiltered; the seed data holds 3 |
 | Token response fields | adds `not_before`, `expires_on`, `resource`, `id_token_expires_in`, `profile_info`, `refresh_token_expires_in` | not yet compared; oidc-provider's standard set |
 | Token response `scope` | `<clientId> offline_access openid` | `openid offline_access` (the stub's own test asserts this) |
 | ID token claims | adds `nbf`, `ver`, `at_hash` | not yet compared |
@@ -81,5 +84,6 @@ sends `code_verifier` on the token exchange when it is set.
 
 ## Open questions
 
-- For the IDM team: [questions.md](questions.md) Q1 (PKCE in the stub), Q2 (`response_mode`), Q3 (`scope` on the token exchange), Q4 (the organisation picker), Q5 (the stub's access token).
+- For the IDM team: [questions.md](questions.md) Q1 (PKCE in the stub), Q2 (`response_mode`), Q3 (`scope` on the token exchange), Q4 (the organisation picker), Q5 (the stub's access token), Q6 (`forceReselection`), Q7 (which organisations can be picked and reach the token).
+- Testing organisation choice against cpdev needs a test account with two organisations. We cannot set one up until we have `defra.dev` email addresses for test accounts.
 - Whether Defra ID offer a supported route for automated tests to sign in.

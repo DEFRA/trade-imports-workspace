@@ -160,7 +160,10 @@ what IDM returns, and the stub may need to change to match.
 1. Does a sign-in with `relationshipId` still show the picker, with that organisation pre-selected, or does it skip the picker?
 2. After the user picks one organisation, does the token hold only that relationship and its roles?
 3. Is returning every organisation, as the stub does without `relationshipId`, something IDM ever does? If not, should the stub show a picker or require `relationshipId`?
-4. Can you set up a cpdev test account with two organisations, both holding the `Notifier` role for our service?
+4. Can you set up a cpdev test account with two organisations, both holding the `Notifier` role for our service? We cannot set one up ourselves until we have `defra.dev` email addresses for test accounts.
+
+Q6 and Q7 follow on from this question: reselecting an organisation, and
+which organisations reach the picker and the token.
 
 ### Answer
 
@@ -193,6 +196,92 @@ against IDM.
 
 1. Can the stub issue a JWT access token, with the claims IDM puts in one?
 2. If not, should services treat IDM's access token as opaque, rather than reading claims from it?
+
+### Answer
+
+None yet.
+
+## Q6. Will the stub support `forceReselection`, and what does reselection return in IDM?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 8 December 2026
+
+### What we found
+
+IDM's guide says `forceReselection=true` on the authorize request "prompts a
+user that has multiple organisations associated with the service to select
+an additional organisation", so the user can be "authenticated as a
+representative of multiple organisations". IDM's FAQ gives an example where
+the newly picked organisation is added to the token's `relationships`.
+
+The stub ignores `forceReselection`: it appears nowhere in its source. A
+throwaway contract test, run against the stub at the commit the suite pins
+and then deleted, compared each sign-in with and without
+`forceReselection=true`:
+
+| Sign-in | With `forceReselection=true` |
+|---|---|
+| Fresh sign-in, no `relationshipId` | the same token: every organisation holding a role for the service, the first as current |
+| Fresh sign-in with `relationshipId` | the same token: only that organisation |
+| Second sign-in in the same browser, after signing in for one organisation | the same token. Both sign in straight away, with no login page and no picker |
+
+The second sign-in in the same browser returns both organisations. That
+looks like reselection adding one, but the same request without
+`forceReselection` returns the same token: it is the stub returning every
+organisation when no `relationshipId` is sent (Q4).
+
+The test, its output and how to run it again are in
+[`force-reselection-probe.md`](force-reselection-probe.md).
+
+### Why it matters
+
+The INS sign-in design (EUDPA-879) sends a user who has no approved role at
+the organisation they picked back to IDM with `forceReselection=true`, so
+they can pick another. Against the stub, that step does nothing, and a test
+of it can appear to pass when the stub has done nothing.
+
+### What we would like to know
+
+1. Will the stub support the picker and `forceReselection`?
+2. After a user picks another organisation through `forceReselection`, does the token hold both relationships, with `currentRelationshipId` set to the one just picked? Does `roles` then cover both?
+3. Does the picker show organisations the user has already selected in the session?
+
+### Answer
+
+None yet.
+
+## Q7. Which organisations can a user pick, and which reach the token?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 8 December 2026
+
+### What we found
+
+IDM's guide (section 7.1.2) gives a role's `status` as 1 Incomplete,
+2 Pending, 3 Complete (approved), 4 Complete (Rejected), 5 Blocked,
+6 Access Removed and 7 Offboarded. It says `roles` holds the enrolments for
+"all the relationships a user has selected in the Picker", so a token can
+carry roles of any status.
+
+The stub's token holds only relationships that have at least one role for
+the requested `serviceId`, whatever that role's status. A relationship with
+no role for the service is left out entirely (`src/oidc/claim-factory.js`).
+
+### Why it matters
+
+The INS sign-in design refuses a user who picks an organisation where none
+of their roles is approved (`access-refused`). That can happen only if the
+picker offers such an organisation. To test it against the stub we seed a
+role with status 2 (Pending), because an organisation with no role never
+reaches the stub's token.
+
+### What we would like to know
+
+1. Does the picker list only organisations where the user has an approved role for the service, or also those whose roles are Pending, Rejected, Blocked or Access Removed?
+2. Can an organisation where the user has no role for the service, only an enrolment request, be picked and appear in the token?
+3. What does IDM do with a `relationshipId` the user does not have, or one with no role for the service: show the picker, or return an error to the callback?
 
 ### Answer
 

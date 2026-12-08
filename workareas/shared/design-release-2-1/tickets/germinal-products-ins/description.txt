@@ -1,0 +1,93 @@
+h3. Background
+
+Design Release 2.1 gives germinal products (semen, ova and embryos) a journey of its own in the live animals service, beside live animals. This ticket covers the one place the Import notification service front door changes for it: the "What are you importing?" type question.
+
+The type question offers Germinal products (semen, ova, embryos) again. Choosing it starts a germinal products notification and opens that journey's first page, "Origin of the import". Going Back from that page shows the question with Germinal products selected, and keeping that choice returns the trader to the same notification rather than starting another.
+
+Choosing a different type never changes a notification the trader already has: a germinal products notification stays as it was when the trader picks Plants for planting, and a live animals notification stays as it was when they pick Germinal products.
+
+*Germinal products notifications send nothing to INS yet.* By the ruling of 8 December 2026, a germinal products notification is stored in the live animals service with its category, and sends no event. INS and PIMS receive nothing for a germinal products notification until EUDPA-882 designs the germinal event and sends it. So no INS view that is built from events shows a germinal products notification yet.
+
+*Transporters are not done.* Choosing a transporter for a germinal products notification from the front door's address book waits on the prototype catch-up theme's transporter work. It is listed below as to do.
+
+The germinal products journey itself has its own ticket, EUDPA-854. This work is on the branch feat/EUDPA-854-design-release-2-1-germinal-products and is not yet merged to main.
+
+h3. What changes for the user
+
+h4. Starting a germinal products notification
+
+On "What are you importing?", the trader can choose Germinal products (semen, ova, embryos) and continue. A new germinal products draft is created with its own reference, and its "Origin of the import" page opens with the Draft tag.
+
+h4. Going back to the question
+
+From a germinal products notification's "Origin of the import" page, Back shows the type question with Germinal products already selected. Continuing with it still selected returns to the same notification, with its reference and its answers. Choosing another type starts a new notification of that type and leaves the germinal products one untouched.
+
+h4. Welsh
+
+Every string on the type question, including the Germinal products option, has a Welsh version. The Welsh is a machine draft waiting for sign-off under the Welsh Language Standards.
+
+h3. Acceptance criteria
+
+Copied from the service's behaviour specification. All 6 scenarios for the Import notification service front door are listed in full.
+
+h4. The notification type question
+
+h5. Germinal products opens a new germinal products draft
+
+* *GIVEN* the question is shown
+* *WHEN* the user chooses Germinal products (semen, ova, embryos) and continues
+* *THEN* a new germinal products draft is created and its "Origin of the import" page is shown
+* *AND* the page shows the Draft tag and a new reference
+
+h5. The question shows Germinal products selected for a germinal products notification
+
+* *GIVEN* the user follows Back from a germinal products notification's "Origin of the import" page
+* *WHEN* the question is shown
+* *THEN* Germinal products (semen, ova, embryos) is selected and no other option is
+
+h5. Keeping Germinal products returns to the same notification
+
+* *GIVEN* the question is shown for a germinal products notification that holds answers
+* *WHEN* the user continues with Germinal products still selected
+* *THEN* that notification's germinal products "Origin of the import" page is shown with the same reference, the Draft tag and the answers already given
+* *AND* the germinal products notifications list holds no additional notification
+
+h5. Choosing Plants for planting leaves a germinal products notification unchanged
+
+* *GIVEN* the question is shown for a germinal products notification that holds answers
+* *WHEN* the user chooses Plants for planting and continues
+* *THEN* the high-risk plants journey's first page is shown for a new notification with a new reference
+* *AND* the germinal products notification is still listed with its reference, its Draft status and every answer it had
+
+h5. Choosing Germinal products leaves a live-animals notification unchanged
+
+* *GIVEN* the question is shown for a live-animals notification that holds answers
+* *WHEN* the user chooses Germinal products (semen, ova, embryos) and continues
+* *THEN* a new germinal products draft's "Origin of the import" page is shown with a new reference
+* *AND* the live-animals notification still has its reference, its Draft status and every answer it had
+
+h5. The Welsh copy matches the English copy string for string
+
+* *GIVEN* the notification type question in English and in Welsh
+* *WHEN* the strings of both are compared
+* *THEN* every English string has a Welsh string and every Welsh string has an English string
+* *AND* each notification type option has a label in both
+
+h3. The work behind this change
+
+The table holds one row that is done and one that is still to do.
+
+||Row||What it changed||State||
+|inc-264|The INS type question takes a germinal products notification back to its own journey|Done|
+|inc-178|A germinal products notification picks its transporter from the germinal set's own transporter list, which needs the front door to take a transporter back to a germinal notification|To do: waits on the prototype catch-up theme's transporter rows|
+
+inc-178 also changes the germinal products journey, so it appears on EUDPA-854 too. That is the programme's design, not duplication. The theme has 27 rows in all: the rest changed only the germinal products journey in the live animals service, or only the test suite.
+
+h3. Where this is specified
+
+The full behaviour lives in the service's behaviour specification, in the workspace repository. Each link opens the file as it stands on the theme's branch.
+
+||Specification||New scenarios||
+|[Notification type question|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/ins/notification-type/spec.md]|6|
+
+The front door gained 6 scenarios in 1 file. Across the theme's two tickets that is 287 scenarios in 34 files: 6 here and 281 for the germinal products journey on EUDPA-854. This description is generated from that specification. If it changes, this ticket is regenerated to match.

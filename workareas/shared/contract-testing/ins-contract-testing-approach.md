@@ -6,8 +6,8 @@
 |---|---|---|---|
 | Outside providers | IDM, MDM | consumer | IDM in place. MDM not started |
 | Outside consumers | PIMS, TDS | provider | No check of what we send against the schema |
-| Messages between our services | animals backend → gateway, → ins-backend | provider and consumer | Frozen copies |
-| HTTP calls between our services | frontends → backends, address book, reference data | provider and consumer | No contract tests. Covered by end-to-end tests |
+| Messages between our services | animals backend → gateway, → ins-backend | provider and consumer | No contract tests. Consumers test against frozen copies |
+| HTTP calls between our services | frontends → backends, address book, reference data | provider and consumer | No contract tests. Partly covered by end-to-end tests |
 
 A **frozen copy** is test input kept in the consumer's repo, standing in for what the
 provider sends. Nothing ties it to the provider or to the schema when the tests run,
@@ -71,8 +71,9 @@ What we should do:
 3. **Outside consumers get the release.** Whether TDS and PIMS validate against it is
    up to them.
 
-The event and PIMS schemas list required fields but stay open to new ones (the
-envelope is strict), so adding a field doesn't break a consumer that validates
+The event and PIMS schemas should list as required every field the provider always
+sends, so a consumer can rely on those fields. The schemas stay open to new fields
+(the envelope is strict), so adding a field doesn't break a consumer that validates
 against the schema. Our provider tests start against the open schema. Later, they
 should also fail on any field the schema doesn't declare. That catches a renamed
 optional field before a consumer does.
@@ -111,43 +112,51 @@ don't cover the gap between deploys, when one side is newer than the other, or
 responses the journeys never reach. To cover the gap between deploys, backend changes
 should stay backward compatible and deploy before the frontends that need them.
 
-Every backend already generates an OpenAPI description. Next, each backend should save
-it, fail its build on a breaking change, and check its real responses against it in
-its own tests. Its frontends should check their requests and stubs against the saved
-file in the backend's repo.
+Every backend already generates an OpenAPI description. Next, each backend should mark
+as required every field it always returns, save the description, fail its build on a
+breaking change, and check its real responses against it in its own tests. Its
+frontends should check their requests and stubs against the saved file in the
+backend's repo.
 
 ## Why we don't use Pact
 
-Pact needs both sides to take part: the consumer writes a contract from its own
-tests, and the provider runs it against its code. A broker usually shares the
-contracts between repos and runs a deploy check, which stops a version that would
-break the other side from being deployed.
+Pact is a tool for consumer-driven contract testing. Both sides take part: the
+consumer writes a Pact file from its own tests, and the provider runs it against its
+code. A broker usually shares the Pact files between repos and runs a deploy check,
+which stops a version that would break the other side from being deployed.
 
 **Where it stands in DEFRA.** DEFRA's tech radar lists Pact as Adopt for testing
 between services within the organisation
 ([TR-135](https://eaflood.atlassian.net/browse/TR-135)), though the entry is old.
-Neither DEFRA nor CDP provides a shared broker, and CDP has no way to run the deploy
-check when it deploys. A few teams use a broker on DEFRA's older FCP Platform, which
-is winding down, and contract testing has seen little use across DEFRA. A broker
-would be ours to host and support, either the free open-source one or the paid
-PactFlow service, so we shouldn't run one. Pact can work without a broker, by passing
-contract files between repos, but that brings its own coordination across repos (see
-below).
+Neither DEFRA nor CDP provides a shared broker. CDP can't run the deploy check or tell
+a broker what it deployed, so the check could only compare against the other side's
+`main`, which the provider's own tests already cover. A few teams use a broker on
+DEFRA's older FCP Platform, which is winding down, and contract testing has seen
+little use across DEFRA. A broker would be ours to host and support, either the free
+open-source one or the paid PactFlow service, so we shouldn't run one. Pact can work
+without a broker, by passing Pact files between repos, but that brings its own
+coordination across repos (see below).
 
-**How it fits our boundaries:**
+**How it fits our boundaries.** Pact fits only one of our boundaries, HTTP calls
+between our services:
 
-- **Outside providers (IDM, MDM):** we could write the contracts, but their teams
+- **Outside providers (IDM, MDM):** we could write the Pact files, but their teams
   would have to run them.
-- **Outside consumers (PIMS, TDS):** they would have to write the contracts, and we
+- **Outside consumers (PIMS, TDS):** they would have to write the Pact files, and we
   can't require them to.
 - **Messages between our services:** the schema release already gives both sides one
   contract, so Pact would add a second, which isn't worth it for two consumers of our
-  own.
-- **HTTP calls between our services:** Pact would show which fields each frontend
-  uses, but without a broker it adds coordination across repos that isn't worth it
-  while one team owns both sides. Instead, the OpenAPI step fails a backend's build on
-  a breaking change, and checks the backend's real responses and the frontends' stubs
-  against the same description.
+  own (the gateway and ins-backend).
+- **HTTP calls between our services:** Pact fits here, but without a broker it means
+  a Pact file committed in each frontend's repo, a daily check in the backend and a
+  rule on which side merges first.
 
-We'd revisit this if a break gets past our other checks, another team starts calling
-our backends, or DEFRA provides a broker.
+For HTTP calls between our services, Pact would add three things on top of the
+OpenAPI step. It would show which fields each frontend uses, so a backend could
+remove one no frontend reads. It would catch a frontend relying on a field the
+description marks optional. And it would check the response a backend gives in a
+given state, such as a 404 for a missing notification. While one team owns both
+sides, these gains aren't worth the coordination across repos that Pact needs.
+
+We'd revisit Pact for HTTP calls between our services if a break gets past our other
+checks, another team starts calling our backends, or DEFRA provides a broker.

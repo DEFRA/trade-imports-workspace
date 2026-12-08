@@ -42,7 +42,8 @@
     "ruling:paul-2026-10-14",
     "ruling:ian-2026-11-25",
     "ruling:ian-2026-11-25b",
-    "ruling:sam-2026-11-27"
+    "ruling:sam-2026-11-27",
+    "ruling:sam-2026-12-08"
   ],
   "invariants": [
     "Every new or changed English string gets a Welsh draft beside it in the same change, as the service's other copy does.",
@@ -3520,15 +3521,11 @@
     },
     {
       "id": "inc-191",
-      "title": "Germinal selections read as live-animal ones do, and each germinal trade line carries the code for its own product type",
-      "detail": "Choosing a germinal species shows the same selected panel a live-animal choice shows, with a count, a line naming the commodity and its code, and a remove button per species, because the germinal commodity page is a copy of its live-animals twin. What a germinal line is published as follows the product type stored on the line: semen as semen, embryos as embryos and ova as ova, and a notification holding an embryos commodity and an ova commodity publishes two trade lines rather than one combined line.",
+      "title": "Germinal selections read as live-animal ones do",
+      "detail": "Choosing a germinal species shows the same selected panel a live-animal choice shows, with a count, a line naming the commodity and its code, and a remove button per species, because the germinal commodity page is a copy of its live-animals twin.",
       "acceptanceCriteria": [
         "Ticking a germinal species, such as Domestic cattle (Bos taurus) under Cattle, Semen, shows '1 selected' with a 'Cattle, Semen (05111000):' line and a remove button named 'Remove Domestic cattle (Bos taurus)', as the live-animal search does. (prototype:dr2-1-specs prototype-dr2-1-specs-p1-112; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-006, -p1-014; c-282)",
-        "In the published payload a germinal trade line whose stored product type is semen carries the type code SEMEN, one whose product type is embryos carries EMBRYO, and one whose product type is ova carries OVA. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-036, -p1-037, -p1-038, -p1-039; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-029; c-273)",
-        "A notification holding an embryos commodity and an ova commodity publishes them as two trade lines, each carrying its own type code. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-036, -p1-037, -p1-038; c-282)",
-        "A germinal commodity has one Selected commodities row listing all its chosen species, such as '05111000 | Cattle, Semen | Bos taurus'; its block is headed by the commodity's name followed by its code in brackets, such as 'Cattle, Semen (05111000)', and its species sections are separated by section breaks. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, -p1-110; ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002)",
-        "In that published payload a semen trade line carries the type code SEMEN and a combined embryos-and-ova trade line carries EMBRYO, taken from the product type stored on the line. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-036; ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p2-026, -p2-027, -p2-028; c-273, c-282)",
-        "In the published GBN-AG payload every live-animal trade line carries the type code LIVE_ANIMAL. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-039; repo:backend repo-backend-p1-092, repo-backend-p4-177; c-273)"
+        "A germinal commodity has one Selected commodities row listing all its chosen species, such as '05111000 | Cattle, Semen | Bos taurus'; its block is headed by the commodity's name followed by its code in brackets, such as 'Cattle, Semen (05111000)', and its species sections are separated by section breaks. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-014, -p1-110; ruling:sam-2026-11-10 ruling-sam-2026-11-10-p1-002)"
       ],
       "requirements": [
         "req-1783",
@@ -3549,7 +3546,6 @@
         }
       ],
       "repos": [
-        "backend",
         "frontend",
         "tests"
       ],
@@ -3570,11 +3566,11 @@
         "Re-distil 27 November: req-1783 now names the selected panel's remove button, 'Remove Domestic cattle (Bos taurus)', from the 26 November prototype, so the first criterion states it in place of the chip.",
         "Publishing is observed in the backend's own tests of the published payload and on the local stack's outbox; a notification holding an ova line is set up directly, so the criteria do not wait on the commodity data offering a separate ova commodity.",
         "Split 1 December: the Commodity details planner refused the row. A germinal line holds no product type and no commodity name, because reference data serves neither (MDM holds the product type per species, not per code), and the gbn-ag-pims v0.2.0 profile leaves typeCode out of the trade line. The page, its checks and its storage build now; the type codes and the commodity name wait in inc-191 until reference data serves them and the typeCode question is settled. Planner's reasons: plans/inc-017.md. inc-191's wait on commodities-and-reason inc-012 is dropped: that row was dropped on 2 November and nothing replaced it.",
-        "Moved 1 December with inc-191's own criteria: the commodity-name heading and the type codes need a product type and a commodity name on each germinal line, which reference data does not serve (MDM holds the product type per species, not per code, and serves no trader-facing name). LIVE_ANIMAL on every live trade line goes with them, because the gbn-ag-pims v0.2.0 profile leaves typeCode out of the trade line, which conflicts with Commodity details' criterion that the payload carries only fields the profile defines."
+        "Moved 1 December with inc-191's own criteria: the commodity-name heading and the type codes need a product type and a commodity name on each germinal line, which reference data does not serve (MDM holds the product type per species, not per code, and serves no trader-facing name). LIVE_ANIMAL on every live trade line goes with them, because the gbn-ag-pims v0.2.0 profile leaves typeCode out of the trade line, which conflicts with Commodity details' criterion that the payload carries only fields the profile defines.",
+        "Ruling 8 December: this theme stops at the database and sends no germinal event, so the four criteria on type codes in the published payload move to EUDPA-882, which designs the germinal event. The two selected-panel criteria stay here, still blocked on reference data serving a commodity name per germinal line."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/commodities/search",
-        "backend:src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/TradeLineItem.java",
         "tests:tests/animals/e2e/germinal-products/commodities.spec.ts"
       ]
     },
@@ -3704,6 +3700,50 @@
           "repo": "trade-imports-ins-tests",
           "number": 168
         }
+      ]
+    },
+    {
+      "id": "inc-358",
+      "title": "A germinal products notification is stored with its category and sends no outbox event, while live animals events are unchanged",
+      "detail": "The animals backend stores germinal products notifications in the same collection as live animals ones, told apart by the category the frontend sends; the backend never works the category out from the commodity code. A germinal notification's event needs its own schema, which an architect is designing under EUDPA-882, so until then the backend writes no outbox event for a germinal notification at any step of its life. A live animals notification, and a record with no category, writes exactly the events it writes on main. Event mapping that only a germinal notification reached becomes unreachable and comes out, to return with EUDPA-882.",
+      "acceptanceCriteria": [
+        "Creating, saving, submitting, requesting an amendment to, cancelling an amendment to, copying or deleting a germinal products notification stores the change in the notification collection with the category germinal-products and writes no outbox event for its reference number. (ruling:sam-2026-12-08 points 1, 3 and 4)",
+        "Each skipped outbox write logs once at INFO with the reference number, the category and the event type that was not written. (ruling:sam-2026-12-08 point 4)",
+        "A live animals notification, and a record stored with no category, writes the same outbox events with the same payloads as on main at every one of those steps. (ruling:sam-2026-12-08 point 4)",
+        "The category stored is the one the frontend sends; no backend code reads the commodity code to choose or check it. (ruling:sam-2026-12-08 point 2)",
+        "GBN-AG event mapping that only a germinal notification reached, such as publishing a species' quantity in units or pieces where it has no number of animals, is removed with its tests, and the backend design notes say germinal notifications are stored and not published until their own event is designed. (ruling:sam-2026-12-08 points 3 and 4)",
+        "The end-to-end specs that read a germinal notification's submitted outbox event instead assert the stored record holds the answers and that no outbox event exists for its reference number. (ruling:sam-2026-12-08 point 4)"
+      ],
+      "requirements": [],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-08",
+          "ref": "points 1 to 4: one collection with a frontend-supplied category; germinal events need their own schema, designed by an architect under EUDPA-882; this theme stops at the database, keeping live animals events and sending none for germinal"
+        }
+      ],
+      "repos": [
+        "backend",
+        "tests"
+      ],
+      "kind": "feat",
+      "status": "todo",
+      "gate": null,
+      "openQuestions": [],
+      "dependsOn": [
+        "inc-176"
+      ],
+      "externalDependsOn": [],
+      "theme": "germinal-products",
+      "notes": [
+        "Ruling 8 December, after the backend design meeting: one collection, category supplied by the frontend; the germinal event is a separate ticket (EUDPA-882) with its own schema; this theme forks the outbox so live animals events carry on and germinal notifications send none.",
+        "Every outbox write goes through NotificationService.saveWithStatusAndOutboxEvent, so the fork is one gate there. The germinal specs that read the outbox today are certified-for.spec.ts and identification.spec.ts.",
+        "Lost until EUDPA-882 lands: INS and PIMS receive nothing for a germinal notification, so it appears in no INS view built from events."
+      ],
+      "touches": [
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java",
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag",
+        "backend:docs/design-notes.md",
+        "tests:tests/animals/e2e/germinal-products"
       ]
     }
   ]

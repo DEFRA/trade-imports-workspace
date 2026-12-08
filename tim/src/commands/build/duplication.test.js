@@ -62,8 +62,10 @@ describe('tim build duplication', () => {
       )
     })
     writeFiles(repoPath, {
-      'src/sets/germinal-products/origin/controller.test.js':
-        testFileWithSetUp('second', 'b')
+      'src/sets/germinal-products/origin/controller.test.js': testFileWithSetUp(
+        'second',
+        'b'
+      )
     })
     await commitAll(repoPath, 'copy the page into the second set')
 

@@ -156,17 +156,19 @@ describe('#checkPageMaturityMatchesFrontend', () => {
     })
 
     test('Should match a germinal spec to the germinal page with the same id as a live page', () => {
-      const capability = capabilityAt('germinal-products/journey-pages/origin', [
-        '**Maturity**: detailing'
-      ])
+      const capability = capabilityAt(
+        'germinal-products/journey-pages/origin',
+        ['**Maturity**: detailing']
+      )
 
       expect(checked(capability)).toEqual({ findings: [], uncheckedRepos: [] })
     })
 
     test('Should report a germinal spec whose Maturity differs from the germinal page', () => {
-      const capability = capabilityAt('germinal-products/journey-pages/origin', [
-        '**Maturity**: agreed'
-      ])
+      const capability = capabilityAt(
+        'germinal-products/journey-pages/origin',
+        ['**Maturity**: agreed']
+      )
 
       expect(
         checked(capability).findings.map(({ message }) => message)

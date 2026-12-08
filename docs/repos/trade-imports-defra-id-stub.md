@@ -26,7 +26,7 @@ Stub of the Defra Identity (Defra ID, Azure B2C style OIDC) sign-in service for 
 
 | Direction | System | Mechanism | Purpose |
 |-----------|--------|-----------|---------|
-| Inbound | trade-imports-animals-frontend, trade-imports-ins-administration, trade-imports-ins-frontend, trade-imports-plants-frontend, trade-imports-routing-proxy | OIDC (browser redirects plus server-side token and JWKS calls) | Sign-in. In the workspace stack (`docker/stack/frontend.compose.yml`) each one's `DEFRA_ID_OIDC_CONFIGURATION_URL` is `http://host.docker.internal:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/openid-configuration`. |
+| Inbound | trade-imports-animals-frontend, trade-imports-ins-administration, trade-imports-ins-frontend, trade-imports-plants-frontend | OIDC (browser redirects plus server-side token and JWKS calls) | Sign-in. In the workspace stack (`docker/stack/frontend.compose.yml`) each one's `DEFRA_ID_OIDC_CONFIGURATION_URL` is `http://host.docker.internal:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/openid-configuration`. |
 | Inbound | trade-imports-performance-tests | HTTP: sign-in through the journeys, and `/latency-profiles` and `/faults` | Signs in its sessions, and slows or breaks the identity provider for resilience runs. Its `compose.yml` also runs its own copy (`defra-id-stub-ceiling`) to measure the stub's ceiling. |
 | Outbound | Redis | ioredis (catbox) | Session cache when `REDIS_HOST` is set; otherwise not used (default host is null). Single-instance fallback is implied by `USE_SINGLE_INSTANCE_CACHE`. |
 | Outbound (optional) | AWS S3 (Floci locally) | AWS SDK v3 | Dataset files for the `/s3` admin routes, when `AWS_S3_ENABLED`. |

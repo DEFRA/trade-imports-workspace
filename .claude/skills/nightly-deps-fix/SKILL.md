@@ -75,7 +75,10 @@ nothing new and go to step 11.
 
 ### The other nightly jobs
 
-The crons for changelog-driven (02:17), cross-repo-sets (03:23) and docs
+The changelog-driven job runs first, at 00:17, and makes no new merge or
+upgrade at or after 01:30. If it is still running at 01:13, this run's
+prompt queues behind it and starts when it ends. The crons for
+cross-repo-sets (03:23) and docs
 (04:41) are off today. They share this session, so once they are on, a
 prompt that fires while deps-fix runs queues behind it and starts when it
 ends. "One merge at a time in a repo that deploys" holds across jobs, so

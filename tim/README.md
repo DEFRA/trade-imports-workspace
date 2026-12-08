@@ -1582,7 +1582,14 @@ not) and `--base` does not already have the copy. So a clone already on
 `origin/main` never fails a branch. Set-up used by two tests belongs in the
 shared test helper.
 
-The result is `{base, minLines, minTokens, changedTestFiles, clones}`. Each
+A block whose two sides sit at the same path under two different
+`sets/<set>/` folders is a set copy, and does not fail the run: the set rule in
+[`.claude/rules/code-quality.md`](../.claude/rules/code-quality.md) has each set
+keep its own full copy of every page and its tests. The run counts them in
+`setCopies` and says how many there are. Any other copy, such as one between a
+set and `shared/`, still fails.
+
+The result is `{base, minLines, minTokens, changedTestFiles, setCopies, clones}`. Each
 clone is `{lines, tokens, first, second}`, and `first` and `second` are
 `{file, startLine, endLine}`. It exits 1 with `DUPLICATION_FOUND` when it
 finds a clone, and 2 when `--base` does not exist.

@@ -539,7 +539,9 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    Every repo's unit phase has a `duplication` rung, `tim build duplication`. It
    fails when a changed test file holds a block of 10 lines or more that also
    appears elsewhere in the repo's tests, where `origin/main` has no such copy. A stage repairs it by
-   moving the set-up into the shared test helper. A branch-lifecycle branch whose
+   moving the set-up into the shared test helper. A copy at the same path under two different
+   `sets/<set>/` folders does not fail it: the set rule keeps a full copy of every page and its
+   tests in each set, so the rung only counts those. A branch-lifecycle branch whose
    earlier rows copied set-up goes `baseline-red` on that rung: a person moves
    the set-up into the helper on the branch, then launches again.
 

@@ -587,7 +587,8 @@ rungs `references/gates.json` lists for each backlog repo — format check, lint
 unit, `mvn verify`, the duplication check on changed test files (`tim build duplication`), the new-code coverage check
 (`tim build coverage`), FIT on the first free port from its planned one,
 and the tests repo's local-stack E2E. A red duplication rung is repaired by moving the copied set-up into the shared
-test helper and deleting the copies. The coverage rung runs straight after the rung that writes the report it reads —
+test helper and deleting the copies. A copy at the same path under two different `sets/<set>/` folders never turns it
+red: the set rule keeps a full copy of every page and its tests in each set. The coverage rung runs straight after the rung that writes the report it reads —
 `npm test` or `mvn verify` — and measures what a SonarCloud `new_coverage` condition measures: every line and condition
 the branch added that the repo's own report knows about, under the project's own `sonar.sources`, `sonar.exclusions` and
 `sonar.coverage.exclusions`, against a floor of 90%. It is the quality gate's coverage half, read locally before the

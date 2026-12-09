@@ -7,9 +7,16 @@ import {
   evidenceRepoPath
 } from '../../deps/evidence/count.js'
 import {
+  EVIDENCE_OUTCOMES,
   evidenceRowsVerdict,
+  hitsPhrase,
   loadEvidenceRows
 } from '../../deps/evidence/row.js'
+import {
+  addEvidenceRowToFile,
+  recountEvidenceFile
+} from '../../deps/evidence/rows-file.js'
+import { acceptanceDateOf } from '../../deps/evidence/record.js'
 import {
   evidenceVerdictText,
   renderEvidenceTable
@@ -115,13 +122,123 @@ const registerRender = (evidence, { timVersion }) => {
     )
 }
 
+const requiredText = (message) => z.string({ error: message }).min(1, message)
+
+const repoFileOptionsSchema = fileOptionsSchema.extend({
+  repo: requiredText('Give the repo with --repo.')
+})
+
+const addOptionsSchema = repoFileOptionsSchema.extend({
+  item: requiredText('Give the changelog item with --item.'),
+  outcome: z.enum(EVIDENCE_OUTCOMES, {
+    error: `Give --outcome as one of ${EVIDENCE_OUTCOMES.join(', ')}.`
+  }),
+  pattern: z.string().min(1).optional(),
+  reason: z.string().optional(),
+  acceptedBy: z.string().min(1).optional(),
+  acceptedOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Give --accepted-on as YYYY-MM-DD.')
+    .optional()
+})
+
+const addedText = ({ file, row, replaced }) =>
+  `${replaced ? 'Replaced' : 'Added'} the row for "${row.item}" in ${file}: ${row.outcome}${row.pattern ? `, pattern "${row.pattern}" has ${hitsPhrase(row.hitsBefore)}` : ''}.`
+
+const registerAdd = (evidence, { timVersion }) => {
+  evidence
+    .command('add')
+    .description(
+      "Record one changelog item's evidence row in a JSON file of rows, with the number of lines of the repo's tracked files that hold --pattern now. Creates the file and its folder when they are missing. A row with the same item and pattern is replaced; any other row is added at the end."
+    )
+    .option('--file <path>', 'The JSON file of evidence rows')
+    .option(
+      '--repo <name>',
+      'The repo to count in: a clone under repos/, or tim'
+    )
+    .option('--item <text>', 'The changelog item the row covers')
+    .option('--outcome <outcome>', 'applied, not-applicable or needs-a-person')
+    .option(
+      '--pattern <text>',
+      'The old form the change removes, as a fixed string. Needed for applied, unless a person accepted it'
+    )
+    .option(
+      '--reason <text>',
+      'Why the repo is not affected, what a person has to decide, or what they accepted'
+    )
+    .option(
+      '--accepted-by <name>',
+      'For an applied row with no code change: the person who accepted it'
+    )
+    .option(
+      '--accepted-on <yyyy-mm-dd>',
+      'The day they accepted it. Defaults to today'
+    )
+    .addHelpText(
+      'after',
+      '\nRecord each row before the change, so the hits before are the old form. When you replace a row with the same pattern, it keeps the hits counted before the change.\n' +
+        '\nOutcomes:\n  applied         the pattern must have hits now; or, with no pattern, --accepted-by and a reason saying what was accepted\n  not-applicable  needs a reason; a pattern, if given, must have no hits\n  needs-a-person  needs a reason: what the person has to decide\n' +
+        '\nExamples:\n' +
+        '  tim deps evidence add --file workareas/nightly/changelog-driven/testcontainers/trade-imports-dynamics-gateway.json --repo trade-imports-dynamics-gateway --item "Remove JUnit 4 support" --outcome applied --pattern org.testcontainers.containers.GenericContainer\n' +
+        '  tim deps evidence add --file rows.json --repo tim --item "New option" --outcome not-applicable --reason "tim sets no options." --json'
+    )
+    .action(
+      makeRunAction({
+        parseOptions: zodOptionsParser(addOptionsSchema),
+        run: async (_context, { workspace, ...options }) =>
+          addEvidenceRowToFile({
+            ...options,
+            workspaceRoot: resolveWorkspaceRoot({ explicit: workspace }),
+            acceptedOn: acceptanceDateOf(options)
+          }),
+        renderText: addedText,
+        timVersion
+      })
+    )
+}
+
+const registerRecount = (evidence, { timVersion }) => {
+  evidence
+    .command('recount')
+    .description(
+      "Count every row's pattern in the repo again, write it to the file as the hits after the change, and check every row is clean. Exits 0 when every row is clean and 1 when any row is not, or the file holds no rows."
+    )
+    .option('--file <path>', 'The JSON file of evidence rows')
+    .option(
+      '--repo <name>',
+      'The repo to count in: a clone under repos/, or tim'
+    )
+    .addHelpText(
+      'after',
+      '\nRun it after the change and before the commit. Uncommitted edits count.\n' +
+        '\nExamples:\n' +
+        '  tim deps evidence recount --file rows.json --repo trade-imports-dynamics-gateway\n' +
+        '  tim deps evidence recount --file rows.json --repo tim --json'
+    )
+    .action(
+      makeRunAction({
+        parseOptions: zodOptionsParser(repoFileOptionsSchema),
+        run: async (_context, { workspace, ...options }) =>
+          recountEvidenceFile({
+            ...options,
+            workspaceRoot: resolveWorkspaceRoot({ explicit: workspace })
+          }),
+        renderText: (verdict) => evidenceVerdictText(verdict, 'in the file'),
+        exitCodeForResult: exitCodeForClean,
+        timVersion
+      })
+    )
+}
+
 export const register = (program, { timVersion }) => {
   const evidence = program
     .command('evidence')
     .description(
-      'Changelog evidence for an upgrade: count a pattern in a repo, check that evidence rows are clean, and render them as a pull request table'
+      'Changelog evidence for an upgrade: count a pattern in a repo, record evidence rows in a file and count them again, check that they are clean, and render them as a pull request table'
     )
   registerCount(evidence, { timVersion })
+  registerAdd(evidence, { timVersion })
+  registerRecount(evidence, { timVersion })
   registerCheck(evidence, { timVersion })
   registerRender(evidence, { timVersion })
 }

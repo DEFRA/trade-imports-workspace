@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { repoPath, rosterOf } from '../constants/repos.js'
 import { isTimError } from '../errors.js'
 import { readRepoStates } from '../commands/workspace/repo-state.js'
-import { readNightlyJobs, NIGHTLY_JOBS_FILE } from './jobs.js'
+import { readNightlyRegistry, NIGHTLY_JOBS_FILE } from './jobs.js'
 
 export const STOP_FILE = join('workareas', 'nightly', 'STOP')
 
@@ -56,20 +56,25 @@ const stopFileCheck = (stop) =>
       }
     : { name: 'stop-file', ok: true, detail: `${STOP_FILE} is absent` }
 
-const loadJobs = (workspaceRoot) => {
+const describeWindow = ({ start, end, weekends }) =>
+  `The window runs from ${start} to ${end}${weekends ? ', and all weekend' : ''}.`
+
+const loadRegistry = (workspaceRoot) => {
   try {
-    const jobs = readNightlyJobs(workspaceRoot)
+    const { window, jobs } = readNightlyRegistry(workspaceRoot)
     return {
+      window,
       jobs,
       check: {
         name: 'jobs-config',
         ok: true,
-        detail: `${NIGHTLY_JOBS_FILE} lists ${jobs.length} jobs, ${jobs.filter(({ enabled }) => enabled).length} turned on`
+        detail: `${NIGHTLY_JOBS_FILE} lists ${jobs.length} jobs, ${jobs.filter(({ enabled }) => enabled).length} turned on. ${describeWindow(window)}`
       }
     }
   } catch (error) {
     if (!isTimError(error)) throw error
     return {
+      window: null,
       jobs: [],
       check: { name: 'jobs-config', ok: false, detail: error.message }
     }
@@ -149,13 +154,13 @@ const repoSummaryOf = ({ key, cloned, branch = null, dirty = false }) => ({
  * @param {object} [options]
  * @param {Record<string, string|undefined>} [options.env]
  * @param {boolean} [options.fetch]
- * @returns {Promise<{ready: boolean, checks: {name: string, ok: boolean, detail: string}[], jobs: object[], repos: object[]}>}
+ * @returns {Promise<{ready: boolean, checks: {name: string, ok: boolean, detail: string}[], window: object|null, jobs: object[], repos: object[]}>}
  */
 export const checkNightlyReadiness = async (
   workspaceRoot,
   { env = process.env, fetch = false } = {}
 ) => {
-  const { jobs, check: jobsCheck } = loadJobs(workspaceRoot)
+  const { window, jobs, check: jobsCheck } = loadRegistry(workspaceRoot)
   const { repos } = await readRepoStates({
     repos: checkoutsOf(workspaceRoot),
     fetch
@@ -172,6 +177,7 @@ export const checkNightlyReadiness = async (
   return {
     ready: checks.every(({ ok }) => ok),
     checks,
+    window,
     jobs,
     repos: states.map(repoSummaryOf)
   }

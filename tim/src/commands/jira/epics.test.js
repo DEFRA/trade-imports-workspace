@@ -1,18 +1,13 @@
 import { describe, test, expect, beforeEach } from 'vitest'
-import { execa } from 'execa'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   mockJiraForEachTest,
   loadJiraFixture
 } from '../../test-support/jira-mock.js'
 import { runRegisteredCommand } from '../../test-support/process-output.js'
 import { bundledRoster, timWorkspaceRoot } from '../../test-support/roster.js'
+import { runTim as runTimProcess } from '../../test-support/tim-cli.js'
 import { register } from './index.js'
 import { runEpics, renderEpics, parseEpicsOptions } from './epics.js'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const cliPath = join(here, '..', '..', 'cli.js')
 
 const jira = mockJiraForEachTest()
 
@@ -82,13 +77,10 @@ describe('renderEpics', () => {
 
 describe('tim jira epics --json (spawn)', () => {
   test('emits an ok:false envelope with an AUTH error when no Jira credentials are set', async () => {
-    const { stdout, exitCode } = await execa(
-      'node',
-      [cliPath, 'jira', 'epics', '--project', 'EUDPA', '--json'],
+    const { stdout, exitCode } = await runTimProcess(
+      ['jira', 'epics', '--project', 'EUDPA', '--json'],
       {
-        reject: false,
         env: {
-          ...process.env,
           JIRA_USER: '',
           JIRA_TOKEN: '',
           JIRA_BASE_URL: '',

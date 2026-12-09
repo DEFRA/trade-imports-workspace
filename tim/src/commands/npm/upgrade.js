@@ -298,6 +298,10 @@ const registerUpgradeRun = (npm, { timVersion }) =>
         []
       )
       .option(
+        '--to <version>',
+        "Phase 1 with exactly one --package and no *: record that version as its target, not npm-check-updates' proposal. Refused when it is not newer than the repo's version or not published"
+      )
+      .option(
         '--branch <name>',
         'Refuse to run unless every repo is checked out on this branch'
       )
@@ -323,6 +327,7 @@ const registerUpgradeRun = (npm, { timVersion }) =>
           'upgrade EUDPA-500 --phase 2 --branch chore/EUDPA-500-npm --allowlist-owner "Sam Farrington" --expiry-days 30',
           'upgrade EUDPA-500 --phase 3 --repo trade-imports-animals-frontend --json',
           'upgrade EUDPA-802 --unattended --branch chore/EUDPA-802-vitest-4.2 --phase 1 --package vitest --package "@vitest/*"',
+          'upgrade EUDPA-802 --unattended --branch chore/EUDPA-802-cssnano-8 --phase 1 --package cssnano --to 8.0.1',
           'upgrade EUDPA-500 --phase 2 --branch chore/EUDPA-500-npm --trailer "Co-Authored-By: Claude <noreply@anthropic.com>"'
         ])
       ].join('\n')
@@ -337,6 +342,7 @@ const registerUpgradeRun = (npm, { timVersion }) =>
           repos: opts.repo,
           strategy: opts.strategy,
           packages: opts.package,
+          to: opts.to,
           branch: opts.branch ?? '',
           unattended: opts.unattended === true,
           allowlistOwner: opts.allowlistOwner,

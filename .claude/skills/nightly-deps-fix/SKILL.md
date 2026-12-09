@@ -224,6 +224,33 @@ These are the waits this skill needs:
   If it ends at its deadline with no newer commit, the deployment has not
   appeared: merge nothing more in the repos that deploy for the rest of the window.
 
+- **A partner's branch image has published**: the "Publish Branch Image"
+  run on the partner's new head has completed, at most 30 minutes, in the
+  background:
+
+  ```bash
+  end=$(( $(date +%s) + 1800 )); until [ "$(gh run list --repo DEFRA/<repo> --workflow publish-branch.yml --commit <new headRefOid> --json status --jq '.[0].status // ""')" = completed ] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  ```
+
+  Then read its `conclusion`:
+
+  ```bash
+  gh run list --repo DEFRA/<repo> --workflow publish-branch.yml --commit <new headRefOid> --json conclusion --jq '.[0].conclusion // ""'
+  ```
+
+  A run that never appeared, did not complete or did not conclude
+  `success` means the image did not publish.
+
+- **A rerun E2E run has finished**: the run's attempt is past the one you
+  noted and its status is `completed`, at most 60 minutes, in the
+  background:
+
+  ```bash
+  end=$(( $(date +%s) + 3600 )); until [ "$(gh run view <run id> --repo DEFRA/<repo> --json attempt,status --jq 'if .attempt > <old attempt> and .status == "completed" then "done" else "" end')" = done ] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  ```
+
+  If it ends at its deadline, the pull request is `waiting`.
+
 - **The 20-minute settle**: a background `sleep 1200`.
 
 ## Steps
@@ -365,6 +392,114 @@ per pull request with its repo, number, link, packages and queue.
 
 ### 5. Start the fixers for the red ones
 
+#### First, a red "E2E Tests" with a same-named partner
+
+The E2E run tests each service on its branch image when that service's repo
+has a branch of the same name and an image tagged with it, and on `:latest`
+otherwise. Dependabot often gives a group the same branch name in several
+repos, so a red "E2E Tests" may come from another repo's stale branch image,
+not from this pull request. The run also checks out the workspace (tim)
+and the performance tests at a branch of the same name when one exists.
+Before a red "E2E Tests" on a Dependabot pull request goes to a fixer, do
+this once per pull request in a run:
+
+1. Find its partners: every other repo in step 2's list with an open
+   Dependabot pull request on the same branch name.
+
+   ```bash
+   gh pr list --repo DEFRA/<other repo> --head <headRefName> --state open --app dependabot --json number,headRefOid,isDraft
+   ```
+
+   Sort each partner by how E2E reads its repo:
+
+   | Partner | What E2E reads | What to wait for |
+   |---|---|---|
+   | A draft | Nothing changes: a person decides it | Leave it. One digest line naming it as a possible stale image |
+   | A repo with `.github/workflows/publish-branch.yml` on `main`: the services and the tests repo | Its branch image | Its new head, then its "Publish Branch Image" run |
+   | `trade-imports-workspace` or `trade-imports-performance-tests` | Its branch's source | Its new head only |
+   | Any other repo, such as `trade-imports-schemas` or `trade-imports-plants-prototype` | Nothing by branch name | Leave it |
+
+   Check for the workflow with:
+
+   ```bash
+   gh api repos/DEFRA/<other repo>/contents/.github/workflows/publish-branch.yml --jq .name
+   ```
+
+   With no partner left to act on, the failure is this pull request's own:
+   on to the fixers.
+2. For each partner left, read how far its head is behind `main`:
+
+   ```bash
+   gh api repos/DEFRA/<repo>/compare/main...<headRefName> --jq .behind_by
+   ```
+
+   If none is behind, the partners are current: on to the fixers. On each
+   one more than 0 behind, read the window and the kill switch, note its
+   `headRefOid`, then update it as "Updating a Dependabot branch" below
+   says.
+3. Wait for each updated partner's new head with the first loop of "New
+   checks after a push" under "Waiting". For an image partner, then wait
+   for its image with "A partner's branch image has published". A partner
+   whose head never changes, or whose image did not publish green, leaves
+   this pull request's failure unexplained: on to the fixers, with a digest
+   line naming the partner.
+4. Only now, with the partners current, act on this pull request. Read how
+   far it is behind `main`, as in step 2. If it is behind, update it as
+   "Updating a Dependabot branch" says: its new head starts its own
+   "Publish Branch Image" and "E2E Tests", so watch its checks as "New
+   checks after a push" says. Otherwise rerun its failed E2E run once. Find
+   the run id in the check's summary, because the check's link is the
+   Playwright report when the tests ran:
+
+   ```bash
+   gh api "repos/DEFRA/<repo>/commits/<headRefOid>/check-runs?check_name=E2E%20Tests&filter=latest" --jq '.check_runs[0].output.summary | capture("actions/runs/(?<id>[0-9]+)").id'
+   ```
+
+   Note its attempt:
+
+   ```bash
+   gh run view <run id> --repo DEFRA/<repo> --json attempt --jq .attempt
+   ```
+
+   Then rerun it:
+
+   ```bash
+   gh run rerun <run id> --repo DEFRA/<repo> --failed
+   ```
+
+   A rerun leaves the "E2E Tests" check red until the run finishes, so do
+   not wait on `gh pr checks`. Wait with "A rerun E2E run has finished",
+   then read the checks again with step 4's `gh pr checks`.
+5. Green: the pull request joins step 6's queue. Still red: the failure is
+   real, so it goes to a fixer with the new failing links.
+
+The job commits nothing here, so this uses none of the pull request's 3
+push-and-watch cycles. It runs once per pull request in a run: a second red
+E2E goes straight to a fixer. Write one digest line for each partner
+updated.
+
+**Updating a Dependabot branch.** Dependabot does not rebase a branch
+someone else has pushed to, so decide before asking. List the branch's
+commit authors:
+
+```bash
+gh pr view <number> --repo DEFRA/<repo> --json commits --jq '[.commits[].authors[].login] | unique'
+```
+
+If every author is `dependabot[bot]`, comment once:
+
+```bash
+gh pr comment <number> --repo DEFRA/<repo> --body "@dependabot rebase"
+```
+
+Otherwise update it from `main`:
+
+```bash
+gh pr update-branch <number> --repo DEFRA/<repo>
+```
+
+#### Then start the fixers
+
 Start one fixer subagent per service repo that has red pull requests, all
 at once, so they work while step 6 merges. Each fixer follows
 [`references/REPO_FIXER.md`](references/REPO_FIXER.md) and works only in
@@ -382,7 +517,11 @@ Follow the instructions in .claude/skills/nightly-deps-fix/references/REPO_FIXER
 ```
 
 Each failing check's link comes from step 4's `gh pr checks` and holds the
-Actions run id the fixer reads the log from.
+Actions run id the fixer reads the log from. A red "E2E Tests" check links
+to the Playwright report instead, so pass the run's link
+(`https://github.com/DEFRA/<repo>/actions/runs/<run id>`), with the run id
+read from the check's summary as the partner check above does before a
+rerun.
 
 A fixer never merges, never comments on or raises a pull request and never
 touches the workspace checkout. It returns one JSON line per pull request,

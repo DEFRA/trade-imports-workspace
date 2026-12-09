@@ -1,6 +1,11 @@
 import semver from 'semver'
 import { TimError } from '../errors.js'
 import { holdEcosystemOf } from './dependency-sets.js'
+import {
+  compareExactVersions,
+  exactVersionOf,
+  jumpBetweenExactVersions
+} from './exact-version.js'
 import { mavenRangeIncludes } from './maven-range.js'
 
 const CHANGELOG_DRIVEN = 'changelog-driven'
@@ -26,27 +31,30 @@ export const setOfPackage = (sets, packageName) =>
   )
 
 const exactVersion = (label, version) => {
-  const cleaned = semver.clean(version ?? '')
-  if (!cleaned) {
+  const read = exactVersionOf(version)
+  if (!read) {
     throw new TimError(
       'USAGE',
-      `${label} must be an exact version, such as 4.2.0. You gave "${version}".`
+      `${label} must be an exact version, such as 4.2.0, 5.9.0.7382 or an action's v4. You gave "${version}".`
     )
   }
-  return cleaned
+  return read
 }
 
-const jumpOf = (from, to) => {
-  if (semver.prerelease(to)) return 'prerelease'
-  if (semver.major(from) !== semver.major(to)) return 'major'
-  if (semver.minor(from) !== semver.minor(to)) return 'minor'
-  return 'patch'
-}
+const SPRING_CLOUD_GROUP = 'org.springframework.cloud:'
+const FIRST_CALENDAR_YEAR = 2020
+
+const isReleaseTrainStep = (packageName, from, to, jump) =>
+  packageName.startsWith(SPRING_CLOUD_GROUP) &&
+  semver.major(from.core) >= FIRST_CALENDAR_YEAR &&
+  (jump === 'major' || jump === 'minor')
+
+const trainOf = ({ core }) => `${semver.major(core)}.${semver.minor(core)}`
 
 const holdCoversVersion = (hold, version) =>
   holdEcosystemOf(hold.package) === 'maven'
-    ? mavenRangeIncludes(hold.versions, version)
-    : semver.satisfies(version, hold.versions)
+    ? mavenRangeIncludes(hold.versions, version.text)
+    : semver.satisfies(version.core, hold.versions)
 
 const holdOn = ({ holds, packageName, version, repo }) =>
   holds.find(
@@ -61,25 +69,32 @@ const heldPolicy = ({ package: packageName, versions, since, reason }, to) => ({
   reason: `${packageName} ${to} is in the range ${versions} held since ${since}. ${reason} Run tim deps holds to see the hold.`
 })
 
-const isZeroMinor = (from, jump) => jump === 'minor' && semver.major(from) === 0
+const isZeroMinor = (from, jump) =>
+  jump === 'minor' && semver.major(from.core) === 0
 
 const policyOfJump = ({ packageName, from, to, jump, set, majorPolicy }) => {
   if (jump === 'prerelease') {
     return {
       policy: CHANGELOG_DRIVEN,
-      reason: `${to} is a prerelease, so read its changelog before you merge it.`
+      reason: `${to.text} is a prerelease, so read its changelog before you merge it.`
+    }
+  }
+  if (isReleaseTrainStep(packageName, from, to, jump)) {
+    return {
+      policy: CHANGELOG_DRIVEN,
+      reason: `${from.text} to ${to.text} moves Spring Cloud from the ${trainOf(from)} release train to ${trainOf(to)}. Each train is a new set of Spring Cloud projects, so read its release notes before you merge it.`
     }
   }
   if (jump === 'major') {
     return {
       policy: majorPolicy,
-      reason: `${from} to ${to} is a major upgrade, which takes the policy for majors in config/dependency-sets.json.`
+      reason: `${from.text} to ${to.text} is a major upgrade, which takes the policy for majors in config/dependency-sets.json.`
     }
   }
   if (isZeroMinor(from, jump)) {
     return {
       policy: CHANGELOG_DRIVEN,
-      reason: `${from} to ${to} moves the minor version of a 0.x package, which can break things like a major.`
+      reason: `${from.text} to ${to.text} moves the minor version of a 0.x package, which can break things like a major.`
     }
   }
   if (set) {
@@ -97,14 +112,15 @@ const policyOfJump = ({ packageName, from, to, jump, set, majorPolicy }) => {
 /**
  * The merge policy for moving one package from one version to another.
  * A target in a hold's `versions` range is `held`. Otherwise a prerelease
- * target and a 0.x minor are `changelog-driven`, a major takes
+ * target, a step to another Spring Cloud release train (such as 2025.0 to
+ * 2025.1) and a 0.x minor are `changelog-driven`, a major takes
  * `defaults.majorPolicy`, anything else takes its set's policy, and a
  * package in no set is `ci-is-enough`.
  *
  * @param {object} args
  * @param {{defaults: {majorPolicy: string}, sets: object[], holds: object[]}} args.dependencySets - From `loadDependencySets`
  * @param {string} args.packageName
- * @param {string} args.from - An exact version, with or without a leading v
+ * @param {string} args.from - An exact version, with or without a leading v: semver, a four-part Maven version such as 5.9.0.7382, or an action's major such as v4
  * @param {string} args.to - An exact version later than `from`
  * @param {string} [args.repo] - Only the holds covering this repo count; every hold counts when it is left out
  * @returns {{package: string, from: string, to: string, jump: 'major'|'minor'|'patch'|'prerelease', set: string|null, scope: string|null, hold: object|null, policy: 'ci-is-enough'|'changelog-driven'|'held', reason: string}}
@@ -119,13 +135,13 @@ export const mergePolicyFor = ({
 }) => {
   const fromVersion = exactVersion('--from', from)
   const toVersion = exactVersion('--to', to)
-  if (!semver.gt(toVersion, fromVersion)) {
+  if (compareExactVersions(toVersion, fromVersion) <= 0) {
     throw new TimError(
       'USAGE',
-      `--to must be a later version than --from. You gave ${fromVersion} to ${toVersion}.`
+      `--to must be a later version than --from. You gave ${fromVersion.text} to ${toVersion.text}.`
     )
   }
-  const jump = jumpOf(fromVersion, toVersion)
+  const jump = jumpBetweenExactVersions(fromVersion, toVersion)
   const set = setOfPackage(dependencySets.sets, packageName)
   const hold = holdOn({
     holds: dependencySets.holds,
@@ -134,7 +150,7 @@ export const mergePolicyFor = ({
     repo
   })
   const { policy, reason } = hold
-    ? heldPolicy(hold, toVersion)
+    ? heldPolicy(hold, toVersion.text)
     : policyOfJump({
         packageName,
         from: fromVersion,
@@ -145,8 +161,8 @@ export const mergePolicyFor = ({
       })
   return {
     package: packageName,
-    from: fromVersion,
-    to: toVersion,
+    from: fromVersion.text,
+    to: toVersion.text,
     jump,
     set: set?.name ?? null,
     scope: set?.scope ?? null,

@@ -57,7 +57,7 @@ then checks:
 | `sonar-token` | `SONAR_TOKEN` is not set, so the Sonar push gate would skip |
 | `no-anthropic-api-key` | `ANTHROPIC_API_KEY` is set, so the session would bill the API |
 | `stop-file` | `workareas/nightly/STOP` exists |
-| `jobs-config` | `config/nightly-jobs.json` is missing or invalid |
+| `jobs-config` | `config/nightly-jobs.json` is missing or invalid, its `window` included |
 | `clean-checkouts` | the workspace or a cloned repo has uncommitted changes. Changes under the workspace's `workareas/`, tracked or untracked, do not count |
 | `fetch` | fetching origin failed in the workspace or a repo |
 
@@ -109,19 +109,33 @@ Call `CronList` again and print a table with a row for each nightly cron:
 Take "Next run" from `CronList`, not from the cron expression: the scheduler
 can run a job a little late.
 
+Then read the out-of-hours window the jobs work in:
+
+```bash
+tim nightly window --json
+```
+
 Then say:
 
+- the jobs work only inside the window `config/nightly-jobs.json` sets
+  (`window`), and whether it is open now: until `result.closesAt` when
+  `result.open` is true, or from `result.opensAt` when it is not. A work
+  job that fires while the window is closed ends at once and does nothing
 - the crons expire 7 days from now, on the date (for example
   "21 November 2026"), so run `/nightly-start` again before then
 - the jobs fire only while this session is idle, so leave it open with no
-  prompt running, and keep the Mac awake. Each job works in this window, so
-  you can watch it
-- the digest for each morning will be at
-  `workareas/nightly/<yyyy-mm-dd>/digest.md`
+  prompt running, and keep the Mac awake. A job that fires while another
+  runs starts once that one ends, and the work jobs take turns inside the
+  window. Each job works in this terminal, so you can watch it
+- the digest for each weekday morning will be at
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`. Monday's covers the whole
+  weekend
 
 Then offer to run one job now, so the person can watch it work without
 waiting for its cron. List the jobs from step 3 by name and ask which one to
-run, or none. If they name one, call `CronCreate` with:
+run, or none. When the window is closed, say that a work job would end at
+once, so only the digest job does anything now. If they name one, call
+`CronCreate` with:
 
 - `cron`: the next minute, in local time
 - `prompt`: that job's `cronPrompt` from step 1, exactly as written, so it

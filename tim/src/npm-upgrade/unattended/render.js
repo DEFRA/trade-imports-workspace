@@ -74,13 +74,17 @@ const packageEvidenceOf = (request, row) => {
   }
 }
 
+const NO_PACKAGES_REASON = 'No packages are recorded for this repo.'
+
 const repoEvidenceOf = (request, packagesFile) => {
   const packages = (packagesFile.packages ?? []).map((row) =>
     packageEvidenceOf({ ...request, repo: packagesFile.repo }, row)
   )
+  const recordsNoPackages = packages.length === 0
   return {
     repo: packagesFile.repo,
-    clean: packages.every(({ clean }) => clean),
+    clean: !recordsNoPackages && packages.every(({ clean }) => clean),
+    reason: recordsNoPackages ? NO_PACKAGES_REASON : null,
     packages
   }
 }
@@ -105,7 +109,8 @@ const problemsSection = (packages) => {
   return lines.length === 0 ? [] : ['**Needs a person:**', '', ...lines, '']
 }
 
-const repoSummaryLine = ({ clean, packages }) => {
+const repoSummaryLine = ({ clean, reason, packages }) => {
+  if (reason) return `**${reason}**`
   if (clean) return 'Every package is clean.'
   const notClean = packages.filter((entry) => !entry.clean).length
   return `**${notClean} of ${packages.length} packages are not clean.**`
@@ -131,8 +136,9 @@ const repoMarkdown = (repoEvidence) => [
  * the markdown for a pull request description. A package is clean when it
  * is classified, has a policy recorded and is upgraded, and every evidence
  * row is clean. A `changelog-driven` package with no evidence is not
- * clean. A repo is clean when every package is, and the run when every
- * repo is.
+ * clean. A repo is clean when it records at least one package and every
+ * package is clean, and the run when every repo is. A repo that records no
+ * packages carries a `reason` saying so.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot

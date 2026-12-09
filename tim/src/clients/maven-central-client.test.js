@@ -92,3 +92,156 @@ describe('#publishedVersions', () => {
     })
   })
 })
+
+const SEARCH = 'https://search.maven.org'
+const searchAnswer = JSON.parse(
+  readFileSync(
+    new URL(
+      '../test-support/fixtures/maven-central/springdoc-webmvc-ui-search.json',
+      import.meta.url
+    ),
+    'utf8'
+  )
+)
+
+const searchQuery = (start) => ({
+  q: 'g:org.springdoc AND a:springdoc-openapi-starter-webmvc-ui',
+  core: 'gav',
+  rows: '200',
+  start: String(start),
+  wt: 'json'
+})
+
+describe('#publishTimes', () => {
+  test('Should give when each version was published, from Maven Central search', async () => {
+    mockPool(SEARCH)
+      .get('/solrsearch/select')
+      .query(searchQuery(0))
+      .reply(200, searchAnswer)
+    mockPool(CENTRAL).get(METADATA_PATH).reply(200, metadata)
+
+    const times = await createMavenCentralClient().publishTimes(COORDINATE)
+
+    expect(times).toEqual({
+      '3.0.0': '2025-12-06T00:00:00.000Z',
+      '3.0.0-RC1': '2025-11-03T00:00:00.000Z',
+      '2.8.14': '2025-10-24T00:00:00.000Z',
+      '2.8.13': '2025-09-26T00:00:00.000Z'
+    })
+  })
+
+  test('Should read every page when search finds more versions than one page holds', async () => {
+    const [first, ...rest] = searchAnswer.response.docs
+    const page = (docs, start) => ({
+      response: { numFound: 4, start, docs }
+    })
+    mockPool(SEARCH)
+      .get('/solrsearch/select')
+      .query(searchQuery(0))
+      .reply(200, page([first], 0))
+      .get('/solrsearch/select')
+      .query(searchQuery(1))
+      .reply(200, page(rest, 1))
+    mockPool(CENTRAL).get(METADATA_PATH).reply(200, metadata)
+
+    const times = await createMavenCentralClient().publishTimes(COORDINATE)
+
+    expect(Object.keys(times)).toEqual([
+      '3.0.0',
+      '3.0.0-RC1',
+      '2.8.14',
+      '2.8.13'
+    ])
+  })
+
+  test('Should take a version search has not indexed yet from when its POM was uploaded, and leave out one with no POM', async () => {
+    const [newest, ...indexed] = searchAnswer.response.docs
+    mockPool(SEARCH)
+      .get('/solrsearch/select')
+      .query(searchQuery(0))
+      .reply(200, {
+        response: { numFound: 2, start: 0, docs: indexed.slice(1) }
+      })
+    mockPool(CENTRAL)
+      .get(METADATA_PATH)
+      .reply(200, metadata)
+      .head(
+        `/maven2/org/springdoc/springdoc-openapi-starter-webmvc-ui/${newest.v}/springdoc-openapi-starter-webmvc-ui-${newest.v}.pom`
+      )
+      .reply(200, '', { 'Last-Modified': 'Sat, 06 Dec 2025 09:30:00 GMT' })
+      .head(
+        '/maven2/org/springdoc/springdoc-openapi-starter-webmvc-ui/3.0.0-RC1/springdoc-openapi-starter-webmvc-ui-3.0.0-RC1.pom'
+      )
+      .reply(404, '')
+
+    const times = await createMavenCentralClient().publishTimes(COORDINATE)
+
+    expect(times).toEqual({
+      '2.8.14': '2025-10-24T00:00:00.000Z',
+      '2.8.13': '2025-09-26T00:00:00.000Z',
+      '3.0.0': '2025-12-06T09:30:00.000Z'
+    })
+  })
+
+  test('Should refuse an answer that is not a search result as PARSE', async () => {
+    mockPool(SEARCH)
+      .get('/solrsearch/select')
+      .query(searchQuery(0))
+      .reply(200, '<html>Maintenance</html>')
+
+    await expect(
+      createMavenCentralClient().publishTimes(COORDINATE)
+    ).rejects.toMatchObject({
+      code: 'PARSE',
+      message: `publishTimes(${COORDINATE}): Maven Central search gave an answer tim cannot read.`
+    })
+  })
+
+  test('Should map a 429 from search to RATE_LIMIT', async () => {
+    mockPool(SEARCH).get('/solrsearch/select').query(true).reply(429, '')
+
+    await expect(
+      createMavenCentralClient().publishTimes(COORDINATE)
+    ).rejects.toMatchObject({ code: 'RATE_LIMIT' })
+  })
+})
+
+describe('#pom', () => {
+  test("Should give the text of one version's POM", async () => {
+    const pomText =
+      '<project><artifactId>mockserver-netty</artifactId></project>'
+    mockPool(CENTRAL)
+      .get(
+        '/maven2/org/mock-server/mockserver-netty/5.15.0/mockserver-netty-5.15.0.pom'
+      )
+      .reply(200, pomText)
+
+    const pom = await createMavenCentralClient().pom(
+      'org.mock-server',
+      'mockserver-netty',
+      '5.15.0'
+    )
+
+    expect(pom).toBe(pomText)
+  })
+
+  test('Should refuse a version with no POM as NOT_FOUND', async () => {
+    mockPool(CENTRAL)
+      .get(
+        '/maven2/org/mock-server/mockserver-netty/9.9.9/mockserver-netty-9.9.9.pom'
+      )
+      .reply(404, '')
+
+    await expect(
+      createMavenCentralClient().pom(
+        'org.mock-server',
+        'mockserver-netty',
+        '9.9.9'
+      )
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message:
+        'pom(org.mock-server:mockserver-netty:9.9.9): Maven Central has no POM for that version.'
+    })
+  })
+})

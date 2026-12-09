@@ -7,7 +7,8 @@ before you start: "A mechanical change", "When to stop", "Hold back one
 package" and "An advisory the Security audit fails on" decide everything
 below.
 
-Your prompt gives the repo, a mode, the night folder and the stop time:
+Your prompt gives the repo, a mode and the night folder. You work only
+while the out-of-hours window is open: see "The window" below.
 
 | Mode | What you do |
 |---|---|
@@ -32,6 +33,24 @@ repos/<repo>` and `npm --prefix repos/<repo>` rather than `cd`.
   the deadline wait loops under "Waiting" in SKILL.md with `run_in_background`, or wait with the Monitor
   tool
 
+## The window
+
+Before each pull request, each fix round and each push, read the window
+and the kill switch:
+
+```bash
+tim nightly window --json
+```
+
+```bash
+tim nightly stopped --json
+```
+
+When `result.open` is false or `result.stopped` is true, start nothing
+new: put the checkout back clean and return `waiting` for this and every
+pull request left (or the allowlist fix). A wait already running, such as
+the checks of a commit you pushed, is finished first.
+
 ## Steps
 
 ### 1. Check the checkout is clean
@@ -55,8 +74,7 @@ git -C repos/<repo> branch --show-current
 
 ### 2. Red mode: for each pull request in turn
 
-Check the time first (`date +%H:%M`). At or after the stop time, return
-`waiting` for this and every pull request left.
+Read the window first (see "The window").
 
 1. Read why it is red, from each failing check's link in your prompt. The
    run id is the number after `/runs/`:
@@ -112,9 +130,17 @@ Check the time first (`date +%H:%M`). At or after the stop time, return
    | `npm ci` fails on a peer range, and the group does not explain it by one package | `stop` |
    | Anything on "When to stop" | `stop` |
 
-5. Commit on Dependabot's branch. The message says what changed and why,
-   ending with the attribution lines this session gives for commits.
-   Push:
+5. Count the push-and-watch cycles earlier runs used on this pull
+   request: each was a commit carrying the attribution lines.
+
+   ```bash
+   git -C repos/<repo> log --oneline --grep '^Claude-Session:' origin/main..origin/<headRefName>
+   ```
+
+   With 3 lines or more, this push would be the fourth: it is `stop`.
+   Otherwise commit on Dependabot's branch. The message says what changed
+   and why, ending with the attribution lines this session gives for
+   commits. Push:
 
    ```bash
    git -C repos/<repo> push origin <headRefName>
@@ -128,12 +154,14 @@ Check the time first (`date +%H:%M`). At or after the stop time, return
    listed, so you do not read the old commit's checks. Use the
    `headRefOid` wait loops under "Waiting" in
    [`SKILL.md`](../SKILL.md#waiting), deadlines included, then its
-   "no check pending" loop. A check still pending at that loop's deadline,
-   or past 05:30, is `waiting`.
+   "no check pending" loop. A check still pending at that loop's deadline
+   is `waiting`.
 
-   Green is `fixed`. Red again starts another round from 2.1, with the new
+   Green is `fixed`. Red again starts another round from 2.1, once you
+   have read the window again, with the new
    failing links from `gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link`.
-   After 3 push-and-watch cycles on one pull request, it is `stop`.
+   After 3 push-and-watch cycles on one pull request, counted across
+   runs as 2.5 says, it is `stop`.
 
 7. For `stop`, mark the pull request a draft and put the reason in its
    description, where the digest and a person will read it:
@@ -152,7 +180,7 @@ Check the time first (`date +%H:%M`). At or after the stop time, return
 
 ### 3. Allowlist mode: take the fix and remove the entry
 
-Check the time first. At or after the stop time, return `waiting`.
+Read the window first (see "The window").
 
 1. After step 1's check, branch from `main`:
 

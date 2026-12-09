@@ -227,9 +227,94 @@ describe('#mergePolicyFor', () => {
       expect.objectContaining({
         code: 'USAGE',
         message:
-          '--from must be an exact version, such as 4.2.0. You gave "^4.17.20".'
+          '--from must be an exact version, such as 4.2.0, 5.9.0.7382 or an action\'s v4. You gave "^4.17.20".'
       })
     )
+  })
+
+  test('Should read a Maven version with a fourth number, comparing it after the first three', () => {
+    const { from, to, jump, policy } = policyOf(
+      'org.sonarsource.scanner.maven:sonar-maven-plugin',
+      '5.9.0.7382',
+      '5.10.0.1234'
+    )
+
+    expect({ from, to, jump, policy }).toEqual({
+      from: '5.9.0.7382',
+      to: '5.10.0.1234',
+      jump: 'minor',
+      policy: 'ci-is-enough'
+    })
+  })
+
+  test('Should call a move in the fourth number alone a patch', () => {
+    expect(
+      policyOf(
+        'org.sonarsource.scanner.maven:sonar-maven-plugin',
+        '5.9.0.7382',
+        '5.9.0.7390'
+      ).jump
+    ).toBe('patch')
+  })
+
+  test("Should make an action's move from v4 to v7 a changelog-driven major", () => {
+    const { from, to, jump, policy } = policyOf('actions/checkout', 'v4', '7')
+
+    expect({ from, to, jump, policy }).toEqual({
+      from: '4',
+      to: '7',
+      jump: 'major',
+      policy: 'changelog-driven'
+    })
+  })
+
+  test('Should make a step to the next Spring Cloud release train in the same year changelog-driven', () => {
+    const { jump, policy, reason } = policyOf(
+      'org.springframework.cloud:spring-cloud-dependencies',
+      '2025.0.1',
+      '2025.1.0'
+    )
+
+    expect({ jump, policy, reason }).toEqual({
+      jump: 'minor',
+      policy: 'changelog-driven',
+      reason:
+        '2025.0.1 to 2025.1.0 moves Spring Cloud from the 2025.0 release train to 2025.1. Each train is a new set of Spring Cloud projects, so read its release notes before you merge it.'
+    })
+  })
+
+  test("Should make a step to a new year's Spring Cloud release train changelog-driven whatever the policy for majors", () => {
+    const dependencySets = fixtureDependencySets()
+    dependencySets.defaults.majorPolicy = 'ci-is-enough'
+
+    const { policy } = mergePolicyFor({
+      dependencySets,
+      packageName: 'org.springframework.cloud:spring-cloud-dependencies',
+      from: '2025.1.2',
+      to: '2026.0.0'
+    })
+
+    expect(policy).toBe('changelog-driven')
+  })
+
+  test('Should leave a patch within a Spring Cloud release train ci-is-enough', () => {
+    expect(
+      policyOf(
+        'org.springframework.cloud:spring-cloud-dependencies',
+        '2025.0.0',
+        '2025.0.1'
+      ).policy
+    ).toBe('ci-is-enough')
+  })
+
+  test('Should treat a semver Spring Cloud minor before the calendar trains as an ordinary minor', () => {
+    expect(
+      policyOf(
+        'org.springframework.cloud:spring-cloud-starter-openfeign',
+        '4.1.0',
+        '4.2.0'
+      ).policy
+    ).toBe('ci-is-enough')
   })
 
   test('Should refuse a target that is not later as a usage error', () => {

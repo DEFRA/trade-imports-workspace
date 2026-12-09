@@ -372,3 +372,41 @@ refuses a sign-in whose `currentRelationshipId` is not one of the token's
 ### Answer
 
 None yet.
+
+## Q10. Can the stub's Docker healthcheck exit once it has an answer?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 9 December 2026
+
+### What we found
+
+The stub's `production` image checks its health with:
+
+```dockerfile
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:${PORT}/health/ready', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
+```
+
+On the image's Node 24, `/health/ready` answers 200, but the command never
+exits: Node's HTTP agent keeps the connection open by default, so the
+process waits until Docker's 5-second timeout stops it. Docker records
+"Health check exceeded timeout (5s)", and after 3 tries marks the container
+unhealthy, so `docker compose up --wait` fails.
+
+The INS workspace stack runs the stub and replaces the healthcheck with
+`wget -q --spider http://127.0.0.1:3200/health/ready`, which the image has.
+
+### Why it matters
+
+Anyone running the published image, or the `production` target, with
+Docker's healthcheck sees a healthy stub marked unhealthy, and anything
+that waits for it to be healthy never starts.
+
+### What we would like to know
+
+1. Can the healthcheck exit once it has the status, for example by calling `process.exit` with 0 for a 200 and 1 for anything else? We can offer a pull request.
+
+### Answer
+
+None yet.

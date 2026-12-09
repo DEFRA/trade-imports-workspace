@@ -65,6 +65,7 @@ Over plain HTTP, steps 1 to 4 need a browser User-Agent and Accept, cookies kept
 | `relationshipId` the user does not have | not yet known ([questions.md](questions.md) Q7, Q9) | accepted, by its source (`src/oidc/claim-factory.js`), not yet run: the token holds no relationships or roles, and `currentRelationshipId` is the `relationshipId` sent |
 | Pre-filling the login field (`login_hint`) | not yet known ([questions.md](questions.md) Q8) | not read; the login page has one field, email or CRN, and no password |
 | Role `status` | 1 to 7; 3 is Complete (approved), per IDM's guide section 7.1.2; `roles` lists every status | whatever the seed holds, unfiltered; the seed data holds 3 |
+| Docker healthcheck | not applicable | the `production` image's `node -e` healthcheck never exits on Node 24, so it always times out and the container is marked unhealthy ([questions.md](questions.md) Q10) |
 | Token response fields | adds `not_before`, `expires_on`, `resource`, `id_token_expires_in`, `profile_info`, `refresh_token_expires_in` | not yet compared; oidc-provider's standard set |
 | Token response `scope` | `<clientId> offline_access openid` | `openid offline_access` (the stub's own test asserts this) |
 | ID token claims | adds `nbf`, `ver`, `at_hash` | not yet compared |
@@ -86,6 +87,6 @@ sends `code_verifier` on the token exchange when it is set.
 
 ## Open questions
 
-- For the IDM team: [questions.md](questions.md) Q1 (PKCE in the stub), Q2 (`response_mode`), Q3 (`scope` on the token exchange), Q4 (the organisation picker), Q5 (the stub's access token), Q6 (`forceReselection`), Q7 (which organisations can be picked and reach the token), Q8 (`login_hint` in the stub), Q9 (what a `relationshipId` is, and how far it is unique).
+- For the IDM team: [questions.md](questions.md) Q1 (PKCE in the stub), Q2 (`response_mode`), Q3 (`scope` on the token exchange), Q4 (the organisation picker), Q5 (the stub's access token), Q6 (`forceReselection`), Q7 (which organisations can be picked and reach the token), Q8 (`login_hint` in the stub), Q9 (what a `relationshipId` is, and how far it is unique), Q10 (the image's healthcheck never exits).
 - Testing organisation choice against cpdev needs a test account with two organisations. We cannot set one up until we have `defra.dev` email addresses for test accounts.
 - Whether Defra ID offer a supported route for automated tests to sign in.

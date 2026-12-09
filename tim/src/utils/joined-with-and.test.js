@@ -16,6 +16,7 @@ describe('#joinedWithAnd', () => {
     expect(joinedWithAnd(['security', 'monitoring', 'idm'])).toBe(
       'security, monitoring and idm'
     )
+    expect(joinedWithAnd(['a', 'b', 'c', 'd'])).toBe('a, b, c and d')
   })
 
   test('Should write numbers as text', () => {

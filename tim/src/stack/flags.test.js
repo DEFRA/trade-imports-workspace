@@ -135,4 +135,12 @@ describe('START_USAGE', () => {
       )
     ]).toEqual([true, true])
   })
+
+  test('Should name the opt-in profiles as one plain-English list', () => {
+    expect(
+      START_USAGE.includes(
+        'security, monitoring and idm start only when named.'
+      )
+    ).toBe(true)
+  })
 })

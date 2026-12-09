@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach } from 'vitest'
-import { rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { runTimInWorkspace, envelopeOf } from '../../test-support/tim-cli.js'
@@ -7,7 +7,9 @@ import {
   EVIDENCE_REPO,
   OLD_HEADER_CLASS,
   createDepsWorkspace,
-  createHeaderEvidenceWorkspace
+  createHeaderEvidenceWorkspace,
+  editEvidenceRepo,
+  layoutUsing
 } from '../../test-support/deps-workspace.js'
 
 const okEnvelope = (result) =>
@@ -265,5 +267,115 @@ describe('tim deps evidence check as text', () => {
         '- Header layout changes: A person needs to decide this item.'
       ].join('\n')
     )
+  })
+})
+
+const addRowArgs = (file) => [
+  'add',
+  '--file',
+  file,
+  '--repo',
+  EVIDENCE_REPO,
+  '--item',
+  'Remove the header link class',
+  '--outcome',
+  'applied',
+  '--pattern',
+  OLD_HEADER_CLASS
+]
+
+describe('tim deps evidence add', () => {
+  test('Should create the rows file in a new folder and say what it recorded', async () => {
+    root = (await createHeaderEvidenceWorkspace()).root
+    const file = join(root, 'workareas', 'rows', 'frontend.json')
+
+    const run = await runTimInWorkspace(root, [
+      'deps',
+      'evidence',
+      ...addRowArgs(file)
+    ])
+
+    expect({
+      exitCode: run.exitCode,
+      stdout: run.stdout.trim(),
+      rows: JSON.parse(readFileSync(file, 'utf8')).map(
+        ({ item, hitsBefore }) => ({ item, hitsBefore })
+      )
+    }).toEqual({
+      exitCode: 0,
+      stdout: `Added the row for "Remove the header link class" in ${file}: applied, pattern "${OLD_HEADER_CLASS}" has 2 hits.`,
+      rows: [{ item: 'Remove the header link class', hitsBefore: 2 }]
+    })
+  })
+
+  test('Should exit 2 and say what is missing with no --repo', async () => {
+    root = (await createHeaderEvidenceWorkspace()).root
+
+    const run = await runTimInWorkspace(root, [
+      'deps',
+      'evidence',
+      'add',
+      '--file',
+      join(root, 'rows.json'),
+      '--item',
+      'x',
+      '--outcome',
+      'applied'
+    ])
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+      exitCode: 2,
+      stderr: 'Give the repo with --repo.'
+    })
+  })
+})
+
+describe('tim deps evidence recount', () => {
+  test('Should write the hits after the change and exit 0 once every row is clean', async () => {
+    const workspace = await createHeaderEvidenceWorkspace()
+    root = workspace.root
+    const file = join(root, 'rows.json')
+    await runEvidence(...addRowArgs(file))
+    editEvidenceRepo(workspace.repoPath, {
+      'src/layout.njk': layoutUsing('govuk-header__service-name')
+    })
+
+    const run = await runEvidence(
+      'recount',
+      '--file',
+      file,
+      '--repo',
+      EVIDENCE_REPO
+    )
+
+    expect({
+      exitCode: run.exitCode,
+      allClean: envelopeOf(run).result.allClean,
+      hitsAfter: JSON.parse(readFileSync(file, 'utf8'))[0].hitsAfter
+    }).toEqual({ exitCode: 0, allClean: true, hitsAfter: 0 })
+  })
+
+  test('Should exit 1 while a pattern still has hits', async () => {
+    root = (await createHeaderEvidenceWorkspace()).root
+    const file = join(root, 'rows.json')
+    await runEvidence(...addRowArgs(file))
+
+    const run = await runTimInWorkspace(root, [
+      'deps',
+      'evidence',
+      'recount',
+      '--file',
+      file,
+      '--repo',
+      EVIDENCE_REPO
+    ])
+
+    expect({ exitCode: run.exitCode, stdout: run.stdout.trim() }).toEqual({
+      exitCode: 1,
+      stdout: [
+        '1 of 1 evidence rows in the file are not clean:',
+        '- Remove the header link class: The pattern still has 2 hits.'
+      ].join('\n')
+    })
   })
 })

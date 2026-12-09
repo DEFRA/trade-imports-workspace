@@ -6,6 +6,7 @@ import {
   createNightlyRepo,
   createNightlyWorkspace,
   nightlyJob,
+  nightlyWindow,
   writeNightlyJobs,
   writeStopFile,
   writeWorkspaceFile
@@ -36,7 +37,7 @@ describe('#checkNightlyReadiness', () => {
   test('Should list every job with its cron prompt', async () => {
     const root = await createNightlyWorkspace([
       nightlyJob(),
-      nightlyJob({ name: 'deps-fix', cron: '13 1 * * *', enabled: false })
+      nightlyJob({ name: 'deps-fix', cron: '13 9,21 * * *', enabled: false })
     ])
 
     const { jobs } = await checkNightlyReadiness(root, { env: readyEnv })
@@ -106,7 +107,10 @@ describe('#checkNightlyReadiness', () => {
 
   test('Should fail the jobs-config check when the registry is invalid', async () => {
     const root = await createNightlyWorkspace()
-    writeNightlyJobs(root, { jobs: [nightlyJob({ cron: '0 5 * * *' })] })
+    writeNightlyJobs(root, {
+      window: nightlyWindow(),
+      jobs: [nightlyJob({ cron: '0 5 * * *' })]
+    })
 
     const readiness = await checkNightlyReadiness(root, { env: readyEnv })
 
@@ -117,6 +121,39 @@ describe('#checkNightlyReadiness', () => {
         'config/nightly-jobs.json: jobs.0.cron must start at a fixed minute that is not 0 or 30'
     })
     expect(readiness.jobs).toEqual([])
+  })
+
+  test('Should fail the jobs-config check when the window opens and closes at one time', async () => {
+    const root = await createNightlyWorkspace()
+    writeNightlyJobs(root, {
+      window: nightlyWindow({ start: '21:00', end: '21:00' }),
+      jobs: [nightlyJob()]
+    })
+
+    const readiness = await checkNightlyReadiness(root, { env: readyEnv })
+
+    expect(checkNamed(readiness, 'jobs-config')).toEqual({
+      name: 'jobs-config',
+      ok: false,
+      detail:
+        'config/nightly-jobs.json: window.end must close at a different time from when it opens'
+    })
+    expect(readiness.window).toBeNull()
+  })
+
+  test('Should describe the window in the jobs-config check and return it', async () => {
+    const root = await createNightlyWorkspace()
+
+    const readiness = await checkNightlyReadiness(root, { env: readyEnv })
+
+    expect(checkNamed(readiness, 'jobs-config').detail).toBe(
+      'config/nightly-jobs.json lists 1 jobs, 1 turned on. The window runs from 21:00 to 07:00, and all weekend.'
+    )
+    expect(readiness.window).toEqual({
+      start: '21:00',
+      end: '07:00',
+      weekends: true
+    })
   })
 
   test('Should name the workspace when it has uncommitted changes', async () => {

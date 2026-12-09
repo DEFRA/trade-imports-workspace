@@ -2,6 +2,11 @@ import {
   recordEvidenceRow,
   recountEvidenceRows
 } from '../deps/evidence/record.js'
+import {
+  hitsBeforeKeptFrom,
+  replacedRowIndexOf,
+  rowsWithEvidenceRow
+} from '../deps/evidence/replace.js'
 import { evidenceRowsVerdict, hitsPhrase } from '../deps/evidence/row.js'
 import { evidenceVerdictText } from '../deps/evidence/render.js'
 import { loadDependencySets } from '../deps/dependency-sets.js'
@@ -28,25 +33,6 @@ const acceptanceNote = ({ acceptedBy, acceptedOn }) =>
   acceptedBy ? `accepted by ${acceptedBy} on ${acceptedOn}` : null
 
 const rowNote = (row) => acceptanceNote(row) ?? patternNote(row)
-
-const replacedIndexOf = (rows, { item, repo, version }) => {
-  const index = rows.findIndex((row) => row.item === item)
-  if (index === -1) {
-    throw new TimError(
-      'NOT_FOUND',
-      `Can't find an evidence row for "${item}" in ${repo}@${version}. Give the item exactly as its row has it, or leave out --replace to add a row.`
-    )
-  }
-  return index
-}
-
-const keptHitsBefore = (replaced, pattern) =>
-  replaced && pattern && replaced.pattern === pattern
-    ? replaced.hitsBefore
-    : undefined
-
-const rowsWith = (rows, row, replacedIndex) =>
-  replacedIndex === null ? [...rows, row] : rows.with(replacedIndex, row)
 
 /**
  * Adds an evidence row for one changelog item to the end of a version's
@@ -88,7 +74,7 @@ export const addVersionEvidence = async ({
   const found = findVersion({ workspaceRoot, runId, repo, version })
   const rows = versionEvidence(found)
   const replacedIndex = replace
-    ? replacedIndexOf(rows, { item, repo, version })
+    ? replacedRowIndexOf(rows, item, `${repo}@${version}`)
     : null
   const replaced = replacedIndex === null ? null : rows[replacedIndex]
   const row = await recordEvidenceRow({
@@ -99,11 +85,11 @@ export const addVersionEvidence = async ({
     reason,
     acceptedBy,
     acceptedOn: acceptedBy ? today : undefined,
-    countedBefore: keptHitsBefore(replaced, pattern)
+    countedBefore: hitsBeforeKeptFrom(replaced, pattern)
   })
   const entry = writeVersion(found, version, (current) => ({
     ...current,
-    evidence: rowsWith(rows, row, replacedIndex)
+    evidence: rowsWithEvidenceRow(rows, row, replacedIndex)
   }))
   return {
     message: `${replaced ? 'Replaced' : 'Added'} evidence for ${repo}@${version}: ${outcome}, ${rowNote(row)}`,

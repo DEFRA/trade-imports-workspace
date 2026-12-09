@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import semver from 'semver'
 import { TimError } from '../errors.js'
 import { writeJsonAtomic } from '../review/store.js'
 import { looksLikeRunId } from './unattended/run.js'
@@ -248,6 +249,62 @@ const askNcu = async ({ runNcu, repoPath, strategy, packages, log }) => {
   return upgrades
 }
 
+const declaredRangeOf = (packageJson, name) =>
+  packageJson.dependencies?.[name] ?? packageJson.devDependencies?.[name]
+
+const refuseUnpublishedTarget = async ({ pin, publishedVersions }) => {
+  const published = await publishedVersions(pin.package)
+  if (!published.includes(pin.version)) {
+    throw new TimError(
+      'NOT_FOUND',
+      `The npm registry has no ${pin.package} ${pin.version}. Give a published version with --to.`
+    )
+  }
+}
+
+const refuseTargetNotNewer = (pin, declared) => {
+  const current = semver.minVersion(declared)
+  if (current && !semver.gt(pin.version, current)) {
+    throw new TimError(
+      'USAGE',
+      `--to ${pin.version} is not newer than ${pin.package} ${current.version} in package.json. Give a later version.`
+    )
+  }
+}
+
+/**
+ * The one upgrade a pinned target gives: the package moved to exactly the
+ * version asked for, in place of what npm-check-updates proposes. A repo
+ * whose package.json does not list the package gives none.
+ *
+ * @param {object} opts
+ * @param {{package: string, version: string}} opts.pin
+ * @param {object} opts.packageJson
+ * @param {(name: string) => Promise<string[]>} opts.publishedVersions - From `createNpmRegistryClient`
+ * @returns {Promise<Record<string, string>>}
+ * @throws {TimError} USAGE when the version is not exact or not newer than the repo's; NOT_FOUND when the registry has not published it
+ */
+export const pinnedUpgrade = async ({
+  pin,
+  packageJson,
+  publishedVersions
+}) => {
+  if (!semver.valid(pin.version)) {
+    throw new TimError(
+      'USAGE',
+      `--to must be an exact version, such as 10.0.2. You gave "${pin.version}".`
+    )
+  }
+  const declared = declaredRangeOf(packageJson, pin.package)
+  if (declared === undefined) return {}
+  refuseTargetNotNewer(pin, declared)
+  await refuseUnpublishedTarget({ pin, publishedVersions })
+  return { [pin.package]: pin.version }
+}
+
+const upgradesFor = ({ pin, packageJson, publishedVersions, ...request }) =>
+  pin ? pinnedUpgrade({ pin, packageJson, publishedVersions }) : askNcu(request)
+
 const prepareRepoFolder = ({ repoFolder, force, log }) => {
   if (isFolder(repoFolder) && !force) {
     log(`Updating existing workspace: ${repoFolder}`)
@@ -270,11 +327,13 @@ const prepareRepoFolder = ({ repoFolder, force, log }) => {
  * @param {string} opts.strategy - latest, minor or patch
  * @param {boolean} [opts.force]
  * @param {string[]} [opts.packages] - Only these packages, with * as a wildcard; every package when empty
+ * @param {{package: string, version: string}} [opts.pin] - Record this one package with this target instead of asking npm-check-updates
+ * @param {(name: string) => Promise<string[]>} [opts.publishedVersions] - Needed with `pin`; from `createNpmRegistryClient`
  * @param {(request: {cwd: string, target: string, packages: string[]}) => Promise<Record<string, string> | undefined>} opts.runNcu
  * @param {string} opts.ncuVersion
  * @param {(line: string) => void} opts.log - Progress lines
  * @returns {Promise<{repoName: string, repoFolder: string, packagesFile: string, counts: object, state: object}>}
- * @throws {TimError} NOT_FOUND when the repo or its package.json is missing; UNKNOWN when ncu fails
+ * @throws {TimError} NOT_FOUND when the repo or its package.json is missing, or the pinned version is not published; USAGE when the pinned version is not newer than the repo's; UNKNOWN when ncu fails
  */
 export const discoverUpgrades = async ({
   workspaceRoot,
@@ -283,6 +342,8 @@ export const discoverUpgrades = async ({
   strategy,
   force = false,
   packages = [],
+  pin,
+  publishedVersions,
   runNcu,
   ncuVersion,
   log
@@ -293,7 +354,16 @@ export const discoverUpgrades = async ({
   const repoFolder = join(runFolder(workspaceRoot, runId), repoName)
   prepareRepoFolder({ repoFolder, force, log })
   log('Discovering outdated dependencies...')
-  const upgrades = await askNcu({ runNcu, repoPath, strategy, packages, log })
+  const upgrades = await upgradesFor({
+    pin,
+    packageJson,
+    publishedVersions,
+    runNcu,
+    repoPath,
+    strategy,
+    packages,
+    log
+  })
   log(`Writing packages.${repoName}.json...`)
   const packagesFile = packagesPath(runFolder(workspaceRoot, runId), repoName)
   const state = writePackagesFile({

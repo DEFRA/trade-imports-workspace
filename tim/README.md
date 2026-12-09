@@ -439,6 +439,7 @@ tim govuk mark-done --run-id EUDPA-264 --repo trade-imports-animals-frontend --g
 tim govuk mark-failed --run-id EUDPA-264 --repo trade-imports-animals-frontend --govuk-version 5.9.1 --reason "npm test failed"
 tim govuk apply --run-id EUDPA-264 --repo trade-imports-animals-frontend --govuk-version 5.9.1
 tim govuk start --unattended --ticket NO_JIRA --target 6.6.0
+tim govuk start --unattended --ticket NO_JIRA --target 6.6.0 --repo trade-imports-animals-frontend
 tim govuk add-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-animals-frontend --govuk-version 6.6.0 --item "Remove the service name link class" --outcome applied --pattern govuk-header__link--service-name
 tim govuk add-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-plants-prototype --govuk-version 6.4.0 --item "Give date input items an error state" --outcome applied --accepted-by "Sam Farrington" --reason "The red border is taken as it comes" --replace
 tim govuk check-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-animals-frontend --govuk-version 6.6.0
@@ -446,8 +447,12 @@ tim govuk apply --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-ani
 tim govuk render-evidence --run-id EUDPA-802-govuk-frontend-6.6.0 --repo trade-imports-animals-frontend --json
 ```
 
-- `start` finds every repo under `repos/` whose `package.json` lists
-  govuk-frontend, writes `.run-meta.json`, puts each repo on the branch
+- `start` finds every repo in scope for the dependency sets
+  (`defaults.repos` in `config/dependency-sets.json`, `exclude` honoured)
+  that is cloned under `repos/` and whose `package.json` lists
+  govuk-frontend. `--repo` (repeatable) narrows the run to those repos,
+  recorded as `repos_given`; a repo out of scope, or not using
+  govuk-frontend, exits 2. It writes `.run-meta.json`, puts each repo on the branch
   (`chore/<ticket>`, or `--branch` as given), seeds each repo's state with
   every stable version up to `--target` (else npm's latest, from
   `npm_config_registry` when set), caches govuk-frontend's CHANGELOG.md
@@ -573,14 +578,19 @@ npm upgrade --unattended` runs it in phase 1, then takes each `held`
   packages file, so planners can record at once. The file keeps the
   package's target, and `add-evidence` and `check-evidence` refuse
   evidence recorded for another target. The outcome rules are those of
-  `tim govuk add-evidence`. A bad option exits 2.
+  `tim govuk add-evidence`. `--accepted-by <name>` records an `applied`
+  row with no pattern that a person accepted, on `--accepted-on
+<YYYY-MM-DD>` (today by default). `--replace` puts the row in place of
+  the package's row for the same item, keeping its `hitsBefore` when the
+  pattern is the same; with no such row it exits 2. A bad option exits 2.
 - `check-evidence` counts a package's rows again and records
   `hitsAfter`. It exits 0 when every row is clean and 1 when any is not.
 - `render-evidence` prints, per repo, the run's packages and their
   evidence as the markdown for a pull request. A package is clean when
   it is classified, has a policy recorded and is upgraded, and every
   evidence row is clean; a `changelog-driven` package needs evidence.
-  It exits 0 either way; `--json` gives `clean` for the run, each repo
+  A repo with no packages recorded is not clean, and says so. It exits 0
+  either way; `--json` gives `clean` for the run, each repo
   and each package.
 
 ### `tim npm discover` and `tim npm context` — seed a run and prepare its planners
@@ -703,6 +713,7 @@ tim npm upgrade EUDPA-500 --phase 1 --branch chore/EUDPA-500-npm --json
 tim npm upgrade EUDPA-500 --phase 2 --branch chore/EUDPA-500-npm --allowlist-owner "Sam Farrington" --expiry-days 30
 tim npm upgrade EUDPA-500 --phase 3 --repo trade-imports-animals-frontend --json
 tim npm upgrade EUDPA-802 --unattended --branch chore/EUDPA-802-vitest-4.2 --phase 1 --package vitest --package "@vitest/*"
+tim npm upgrade EUDPA-802 --unattended --branch chore/EUDPA-802-cssnano-8 --phase 1 --package cssnano --to 8.0.1
 ```
 
 - Without `--repo` it runs on every repo `repos.json` flags
@@ -726,6 +737,12 @@ best-practices` and `context prebake`, and lists one PACKAGE_PLANNER
   error envelope and exits 1.
 - `--package <name>` (repeatable, `*` as a wildcard) narrows phase 1's
   discovery on any run.
+- `--to <version>` with phase 1 and exactly one `--package`, with no `*`,
+  records that exact version as the package's target instead of what
+  npm-check-updates proposes. A repo whose `package.json` does not list
+  the package gets no row. A version that is not newer than the repo's
+  exits with a usage refusal, and one the npm registry has not published
+  is refused as not found.
 - `--unattended` is for the nightly jobs (the npm-upgrade skill's
   "Unattended mode"). The ticket can be `NO_JIRA`. It needs a `--branch`
   of the form `chore|fix|feat/<ticket>-<lower-case slug>`, and the run id
@@ -2440,12 +2457,40 @@ it for npm drift and for the cross-repo sets that are waiting.
 - `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind}`,
   with `fetched` on each repo under `--fetch`.
 
+With `--maven`, it reads each Java service's `pom.xml` at the ref instead,
+for every repo in `maven.repos` (`--repo` narrows it; a repo out of that
+scope exits 2), and compares each versioned coordinate with its newest
+stable release on Maven Central (`MAVEN_CENTRAL_URL` when set):
+
+```bash
+tim deps drift --maven --fetch --json
+tim deps drift --maven --repo trade-imports-dynamics-gateway
+```
+
+- It reads the `<parent>`, each BOM imported in `<dependencyManagement>`,
+  each dependency, annotation processor path and plugin with a
+  `<version>`, resolving `${property}` versions from `<properties>`.
+- Under a Spring Boot parent or BOM, a property that overrides a version
+  Spring Boot manages, such as `testcontainers.version` or
+  `httpcore5.version`, is reported against the coordinate it moves.
+  Dependabot cannot see these.
+- Each package gives `{package: 'groupId:artifactId', current, proposed,
+jump, policy, held, source: {kind, property?, line}}`. `policy` is as
+  `tim deps policy --repo` decides it, so `held` when a hold covering that
+  repo covers the version. `kind` is `parent`, `bom`, `dependency`,
+  `plugin` or `managed-override`; `line` is the `pom.xml` line that sets
+  the version, the property's line when a property sets it.
+- A coordinate Maven Central has no answer for, such as an internal one,
+  is listed under `notChecked` with the reason.
+
 ### `tim deps versions` — every published version of a package
 
 ```bash
 tim deps versions @axe-core/playwright
 tim deps versions org.springdoc:springdoc-openapi-starter-webmvc-ui
 tim deps versions org.springframework.boot:spring-boot-starter-parent --json
+tim deps versions cssnano --installable
+tim deps versions org.testcontainers:testcontainers-bom --installable --json
 ```
 
 Lists every version a package has published, one a line, prereleases
@@ -2459,8 +2504,32 @@ uses it to find a release a hold has not been tried against.
   `https://repo1.maven.org/maven2`.
 - A name that is neither, such as a wildcard, exits 2 before any registry
   is asked.
-- `--json` gives `{package, ecosystem, versions}`, with `ecosystem` `npm`
-  or `maven`.
+- `--json` gives `{package, ecosystem, versions, published}`, with
+  `ecosystem` `npm` or `maven` and `published` the ISO time each version
+  was published. Maven times come from Maven Central search
+  (`MAVEN_CENTRAL_SEARCH_URL` when set), else from when the version's POM
+  was uploaded.
+- `--installable` keeps only the stable versions published before the
+  cooldown (`defaults.cooldownDays` in `config/dependency-sets.json`),
+  so the ones the repos can install today. It writes the cut-off to
+  stderr, and `--json` gives it as `installableBefore`.
+
+### `tim deps source` — where a package's changelog lives
+
+```bash
+tim deps source cssnano
+tim deps source org.springdoc:springdoc-openapi-starter-webmvc-ui --release 2.8.14 --json
+```
+
+Names the source repository of a package's release, so a job can read its
+changelog. An npm package reads the version's `repository` from the
+registry record. A Maven coordinate reads the POM's `<scm><url>`, else
+its `<url>`, walking up to 5 parent POMs. Without `--release` it takes
+the latest release (Maven: the newest stable). `--json` gives `{package,
+version, repository, github, changelogFiles}`, where `github` is
+`owner/name` when the repository is on GitHub, else null, and
+`changelogFiles` lists the file names to look for. A release that is not
+published exits 2.
 
 ### `tim deps policy` — can an upgrade merge on green CI
 
@@ -2486,20 +2555,28 @@ to it), from `config/dependency-sets.json`, in this order:
    `ci-is-enough` when it is in none.
 
 `--json` gives `{package, from, to, jump, set, scope, hold, policy,
-reason}`, where `hold` is the hold that applies, or null. `tim govuk apply
+reason}`, where `hold` is the hold that applies, or null.
+
+Versions may be semver, four-part Maven versions such as `5.9.0.7382`
+(the fourth part is a patch), Maven qualifiers such as `.Final` or
+`.RELEASE`, or a GitHub Action's `v4` or `v4.2`. A major or minor move of
+a Spring Cloud release train (`org.springframework.cloud:*` from 2020 on,
+such as `2025.0.3` to `2025.1.0`) is `changelog-driven`. `tim govuk apply
 --unattended` and `tim npm packages set-policy` use the same rules for the
 repo they work on: `tim govuk apply --unattended` refuses a held version,
 and `tim npm upgrade --unattended` leaves a held package out of its run in
 phase 1, printing a `Skipping` line for it. `--from` and `--to` are
 required.
 
-### `tim deps evidence count|check|render` — changelog evidence
+### `tim deps evidence count|check|render|add|recount` — changelog evidence
 
 ```bash
 tim deps evidence count trade-imports-animals-frontend govuk-header__link--service-name
 tim deps evidence count tim "from 'vitest'" --json
 tim deps evidence check --file rows.json
 tim deps evidence render --file rows.json --json
+tim deps evidence add --file rows.json --repo trade-imports-dynamics-gateway --item "Rename spring.foo" --outcome applied --pattern spring.foo
+tim deps evidence recount --file rows.json --repo trade-imports-dynamics-gateway
 ```
 
 A `changelog-driven` upgrade records an evidence row for each changelog
@@ -2525,20 +2602,32 @@ rules underneath.
   that is not clean has its outcome in bold and its problem in the
   Evidence cell. It exits 0 either way; `--json` gives
   `{markdown, allClean, rowCount, notCleanCount}`.
+- `add` records one row in the rows file `--file` (created when missing)
+  for a repo with no run of its own, such as a Maven upgrade, counting
+  the pattern in `--repo` now as `hitsBefore`. The outcome rules,
+  `--accepted-by`, `--accepted-on` and `--reason` are those of `tim npm
+packages add-evidence`. A row with the same item and pattern is
+  replaced, keeping its `hitsBefore`.
+- `recount` counts each row's pattern in `--repo` again as `hitsAfter`,
+  writes the rows back and exits 0 when every row is clean, 1 when any
+  is not.
 - A file that is missing or not a valid list of rows exits 2.
 
-### `tim nightly check|stopped` — the nightly jobs' deterministic checks
+### `tim nightly check|stopped|window` — the nightly jobs' deterministic checks
 
 The `/nightly-start` skill and every nightly job use these. What the jobs may
 do is in `.claude/rules/nightly.md`.
 
 ```bash
-tim nightly check --fetch --json  # is this session ready to run the jobs unattended
-tim nightly stopped --json        # is the kill switch on
+tim nightly check --fetch --json   # is this session ready to run the jobs unattended
+tim nightly stopped --json         # is the kill switch on
+tim nightly window --json          # is the out-of-hours window open, and until when
+tim nightly window --json --margin 80   # and are at least 80 minutes of it left
 ```
 
 `check` passes when `SONAR_TOKEN` is set, `ANTHROPIC_API_KEY` is not,
-`workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid and the
+`workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid (its
+`window` included) and the
 workspace and every cloned repo are clean. Changes under the workspace's
 `workareas/`, tracked or untracked, do not count. `--fetch` fetches origin in each
 first. It lists every job with the `cronPrompt` to register, which starts
@@ -2547,6 +2636,38 @@ GitHub: run `gh auth status` for that.
 
 `stopped` reports whether `workareas/nightly/STOP` exists, with the text inside
 it as the reason. It exits 0 either way.
+
+`window` reports whether the out-of-hours window is open. The window is set
+once, in `config/nightly-jobs.json`:
+
+```json
+"window": { "start": "21:00", "end": "07:00", "weekends": true }
+```
+
+It opens each day at `start` and closes at `end`, the next morning when `end`
+is earlier than `start`. With `weekends`, Friday's window stays open until
+Monday at `end`. Times are local to the machine, as `TZ` or the system sets
+them, so the window keeps to the wall clock across a clock change. Jobs ask
+this command rather than reading a clock.
+
+| Field         | Meaning                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`        | Whether the window is open now                                                                                                                |
+| `now`         | The time asked about, as local ISO with its offset, such as `2026-12-11T21:00:00+00:00`                                                       |
+| `openedAt`    | When open, when this window opened (Friday's for the whole weekend). `null` when closed                                                       |
+| `opensAt`     | When closed, when the window next opens. `null` when open                                                                                     |
+| `closesAt`    | When open, when it closes. When closed, when the next window closes                                                                           |
+| `minutesLeft` | Whole minutes until it closes. 0 when closed                                                                                                  |
+| `margin`      | The `--margin` asked for, or `null`                                                                                                           |
+| `hasMargin`   | With `--margin`, whether at least that many minutes are left (false when closed). `null` without it                                           |
+| `digestDate`  | The morning a run's digest is dated for: the day an open window closes. When closed, today before midday, else the day the next window closes |
+| `timeZone`    | The time zone it read the clock in                                                                                                            |
+| `window`      | The window from the config                                                                                                                    |
+
+`--at <time>` answers for a local date and time instead of now, such as
+`2026-12-11T21:00`. It exits 0 whether the window is open or closed, 2 for an
+`--at` or `--margin` it cannot read or a missing `config/nightly-jobs.json`,
+and 1 when that file is not valid.
 
 ### Bypassing the interactive menu
 

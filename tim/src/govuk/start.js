@@ -61,7 +61,7 @@ const NEXT_STEP = {
 
 /**
  * Starts a govuk-frontend upgrade run: writes `.run-meta.json` naming every
- * repo that depends on govuk-frontend, puts each on the run's branch,
+ * repo in scope for the dependency sets that depends on govuk-frontend, puts each on the run's branch,
  * seeds each repo's state and changelog sections, prints the run's plans
  * and reports each repo's critical and high npm advisories.
  *
@@ -78,6 +78,7 @@ const NEXT_STEP = {
  * @param {string} [args.target] - Defaults to the registry's latest
  * @param {boolean} [args.force=false]
  * @param {boolean} [args.unattended=false]
+ * @param {string[]} [args.repos] - Only these of the repos in scope
  * @param {object} args.registry - From `createNpmRegistryClient`
  * @param {object} args.changelogs - From `createGovukChangelogClient`
  * @param {(line: string) => void | Promise<void>} [args.say]
@@ -92,6 +93,7 @@ export const startUpgrade = async ({
   target: givenTarget,
   force = false,
   unattended = false,
+  repos: givenRepos,
   registry,
   changelogs,
   say = silent,
@@ -110,7 +112,8 @@ export const startUpgrade = async ({
     ticket: run.ticket,
     unattended,
     branch,
-    target
+    target,
+    repos: givenRepos
   })
   await say(runMetaLines(written).join('\n'))
   const { repos } = written.meta

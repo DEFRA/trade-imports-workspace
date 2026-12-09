@@ -138,3 +138,29 @@ describe('#publishTimes', () => {
     })
   })
 })
+
+describe('#packageRecord', () => {
+  test("Should give the package's whole registry record", async () => {
+    mockPool(PUBLIC).get('/govuk-frontend').reply(200, packageDocument)
+
+    const record = await createNpmRegistryClient({
+      registry: `${PUBLIC}/`
+    }).packageRecord('govuk-frontend')
+
+    expect(record).toEqual(packageDocument)
+  })
+
+  test('Should map a 404 to NOT_FOUND', async () => {
+    mockPool(PUBLIC).get('/no-such-package').reply(404, '')
+
+    await expect(
+      createNpmRegistryClient({ registry: `${PUBLIC}/` }).packageRecord(
+        'no-such-package'
+      )
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message:
+        'packageRecord(no-such-package): the npm registry has no such package.'
+    })
+  })
+})

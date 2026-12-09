@@ -702,8 +702,7 @@ Four things in that example are load-bearing:
 - **The secret comes from `AppConfig`, like every other setting.** `@NotBlank` on
   `adminSecret` fails start-up when the secret is missing, empty or whitespace-only,
   so a service deployed without its secret never starts, rather than admitting
-  everyone. Start-up validation owns that case, so the filter needs no blank check
-  of its own.
+  everyone.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
   The line carries a kebab-case code in `event.reason` through `LogFields`. Method,
   path and trace id reach the line from the MDC under the keys `LogFields` owns,

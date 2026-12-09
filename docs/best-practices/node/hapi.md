@@ -244,9 +244,18 @@ server.ext('onPreResponse', (request, h) => {
   const statusCode = response.output.statusCode
 
   if (statusCode >= statusCodes.internalServerError) {
-    request.logger.error(
-      { ...errFieldUnlessLogged(response), ...responseStatusFields(statusCode) },
+    const err = response.data?.cause ?? response
+    const [fields, message] = journeyLogArguments(
+      {
+        journeyId: request.params?.journeyId,
+        err,
+        dataset: response.data?.dataset
+      },
       'Request failed'
+    )
+    request.logger.error(
+      { ...fields, ...responseStatusFields(statusCode) },
+      message
     )
   }
 

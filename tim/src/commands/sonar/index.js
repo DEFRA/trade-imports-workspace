@@ -87,38 +87,6 @@ export const renderGate = ({
   ].join('\n')
 }
 
-const uncoveredFileLine = ({
-  file,
-  uncoveredLines,
-  linesToCover,
-  uncoveredConditions,
-  conditionsToCover
-}) =>
-  `${file}  ${uncoveredLines} of ${linesToCover} new lines uncovered, ${uncoveredConditions} of ${conditionsToCover} new conditions`
-
-export const renderCoverage = ({
-  project,
-  pullRequest,
-  branch,
-  linesToCover,
-  uncoveredLines,
-  conditionsToCover,
-  uncoveredConditions,
-  files,
-  url
-}) => {
-  const where = pullRequest ? `PR ${pullRequest}` : (branch ?? 'main branch')
-  const totals = `${uncoveredLines} of ${linesToCover} new lines and ${uncoveredConditions} of ${conditionsToCover} new conditions uncovered`
-  if (files.length === 0) {
-    return `${project} ${where}: ${totals}\n${url}`
-  }
-  return [
-    `${project} ${where}: ${totals}, in ${files.length} ${files.length === 1 ? 'file' : 'files'}`,
-    ...files.map(uncoveredFileLine),
-    url
-  ].join('\n')
-}
-
 const nowInEpochSeconds = () => Math.floor(Date.now() / 1000)
 
 const workspaceRootOf = (command) =>
@@ -251,27 +219,6 @@ export const register = (program, { timVersion }) => {
         client: () => createSonarClient(),
         call: async (client) => client.qualityGate(project, scopeOf(options)),
         renderText: renderGate,
-        timVersion
-      }).call(this, project, options, command)
-    })
-
-  sonar
-    .command('coverage <project>')
-    .description(
-      'Which files hold the new code SonarCloud counts as not covered by tests, on a pull request, a branch or the main branch: each file with its uncovered new lines and conditions, most uncovered first, and the totals the new_coverage condition weighs. The project is the repo name, with or without the DEFRA_ prefix.'
-    )
-    .option('--pull-request <number>', "The pull request's new code")
-    .option('--branch <name>', "That branch's new code")
-    .addHelpText(
-      'after',
-      '\nExample:\n  tim sonar coverage trade-imports-animals-backend --pull-request 161\n\nIt reports and exits 0 whatever it finds. A public project needs no token; set SONAR_TOKEN for a private one.'
-    )
-    .action(function coverageAction(project, options, command) {
-      return makeClientAction({
-        client: () => createSonarClient(),
-        call: async (client) =>
-          client.uncoveredNewCode(project, scopeOf(options)),
-        renderText: renderCoverage,
         timVersion
       }).call(this, project, options, command)
     })

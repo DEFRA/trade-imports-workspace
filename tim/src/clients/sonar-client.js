@@ -59,34 +59,6 @@ const pullRequestSummary = ({ key, branch, base, commit }) => ({
   sha: commit?.sha ?? null
 })
 
-const NEW_CODE_COVERAGE_METRICS = [
-  'new_lines_to_cover',
-  'new_uncovered_lines',
-  'new_conditions_to_cover',
-  'new_uncovered_conditions'
-]
-
-const newCodeMeasure = (measures, metric) => {
-  const measure = measures.find((candidate) => candidate.metric === metric)
-  return Number(measure?.periods?.[0]?.value ?? 0)
-}
-
-const fileCoverage = ({ path, measures = [] }) => ({
-  file: path,
-  linesToCover: newCodeMeasure(measures, 'new_lines_to_cover'),
-  uncoveredLines: newCodeMeasure(measures, 'new_uncovered_lines'),
-  conditionsToCover: newCodeMeasure(measures, 'new_conditions_to_cover'),
-  uncoveredConditions: newCodeMeasure(measures, 'new_uncovered_conditions')
-})
-
-const hasUncoveredNewCode = ({ uncoveredLines, uncoveredConditions }) =>
-  uncoveredLines + uncoveredConditions > 0
-
-const byMostUncovered = (first, second) =>
-  second.uncoveredLines +
-  second.uncoveredConditions -
-  (first.uncoveredLines + first.uncoveredConditions)
-
 const issueSummary = (baseUrl, projectKey, scope) => (issue) => ({
   key: issue.key,
   rule: issue.rule,
@@ -105,7 +77,7 @@ const issueSummary = (baseUrl, projectKey, scope) => (issue) => ({
  * @param {object} [opts]
  * @param {string} [opts.token]
  * @param {string} [opts.baseUrl]
- * @returns {object} client with listIssues, listPullRequests, qualityGate and uncoveredNewCode
+ * @returns {object} client with listIssues, listPullRequests and qualityGate
  */
 export const createSonarClient = ({
   token = process.env.SONAR_TOKEN,
@@ -215,46 +187,6 @@ export const createSonarClient = ({
           conditionSummary
         ),
         url: `${root}/summary/new_code?id=${projectKey}${scope ? `&${scope}` : ''}`
-      }
-    },
-
-    /**
-     * Each file whose new code SonarCloud counts as not covered by tests,
-     * most uncovered first, with the totals the coverage condition weighs.
-     *
-     * @param {string} project - repo name, with or without the DEFRA_ prefix
-     * @param {object} [scope]
-     * @param {string|number} [scope.pullRequest]
-     * @param {string} [scope.branch]
-     */
-    uncoveredNewCode: async (project, { pullRequest, branch } = {}) => {
-      const projectKey = projectKeyOf(project)
-      const scopeParams = scopeParamsOf({ pullRequest, branch })
-      const query = new URLSearchParams({
-        component: projectKey,
-        metricKeys: NEW_CODE_COVERAGE_METRICS.join(','),
-        qualifiers: 'FIL',
-        strategy: 'leaves',
-        ps: String(PAGE_SIZE)
-      })
-      for (const [name, value] of scopeParams) query.set(name, value)
-      const data = await get(
-        `/api/measures/component_tree?${query}`,
-        `uncoveredNewCode(${projectKey})`
-      )
-      const files = (data.components ?? []).map(fileCoverage)
-      const sum = (key) => files.reduce((total, file) => total + file[key], 0)
-      const scope = scopeParams.toString()
-      return {
-        project: projectKey,
-        pullRequest: pullRequest === undefined ? null : String(pullRequest),
-        branch: branch ?? null,
-        linesToCover: sum('linesToCover'),
-        uncoveredLines: sum('uncoveredLines'),
-        conditionsToCover: sum('conditionsToCover'),
-        uncoveredConditions: sum('uncoveredConditions'),
-        files: files.filter(hasUncoveredNewCode).sort(byMostUncovered),
-        url: `${root}/component_measures?id=${projectKey}&metric=new_coverage&view=list${scope ? `&${scope}` : ''}`
       }
     }
   }

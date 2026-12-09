@@ -9,7 +9,7 @@ import {
   TIM_CLI_PATH
 } from '../../test-support/tim-cli.js'
 import { stagePushedRepos } from '../../sonar/__fixtures__/sonar-hooks.js'
-import { renderIssues, renderGate, renderCoverage } from './index.js'
+import { renderIssues, renderGate } from './index.js'
 
 const PROJECT = 'DEFRA_trade-imports-plants-frontend'
 
@@ -251,102 +251,6 @@ describe('tim sonar gate', () => {
     const run = await runSonar([
       'gate',
       'trade-imports-plants-frontend',
-      '--pull-request',
-      'abc'
-    ])
-
-    expect(run.exitCode).toBe(2)
-    expect(JSON.parse(run.stdout).errors).toEqual([
-      { code: 'USAGE', message: '--pull-request must be a PR number.' }
-    ])
-  })
-})
-
-describe('renderCoverage', () => {
-  const BACKEND = 'DEFRA_trade-imports-animals-backend'
-  const uncovered = {
-    project: BACKEND,
-    pullRequest: '161',
-    branch: null,
-    linesToCover: 483,
-    uncoveredLines: 131,
-    conditionsToCover: 64,
-    uncoveredConditions: 3,
-    files: [
-      {
-        file: '.github/scripts/src/check-logs.js',
-        linesToCover: 43,
-        uncoveredLines: 43,
-        conditionsToCover: 0,
-        uncoveredConditions: 0
-      },
-      {
-        file: 'src/main/java/EcsEventEncoder.java',
-        linesToCover: 67,
-        uncoveredLines: 0,
-        conditionsToCover: 40,
-        uncoveredConditions: 3
-      }
-    ],
-    url: `https://sonarcloud.io/component_measures?id=${BACKEND}&metric=new_coverage&view=list&pullRequest=161`
-  }
-
-  test('heads the list with the totals, then one line per file with its uncovered lines and conditions', () => {
-    expect(renderCoverage(uncovered)).toBe(
-      [
-        `${BACKEND} PR 161: 131 of 483 new lines and 3 of 64 new conditions uncovered, in 2 files`,
-        '.github/scripts/src/check-logs.js  43 of 43 new lines uncovered, 0 of 0 new conditions',
-        'src/main/java/EcsEventEncoder.java  0 of 67 new lines uncovered, 3 of 40 new conditions',
-        uncovered.url
-      ].join('\n')
-    )
-  })
-
-  test('gives only the totals and the link when every new line is covered, naming the branch', () => {
-    const text = renderCoverage({
-      ...uncovered,
-      pullRequest: null,
-      branch: 'main',
-      uncoveredLines: 0,
-      uncoveredConditions: 0,
-      files: []
-    })
-
-    expect(text).toBe(
-      `${BACKEND} main: 0 of 483 new lines and 0 of 64 new conditions uncovered\n${uncovered.url}`
-    )
-  })
-
-  test('uses the singular for one file', () => {
-    const text = renderCoverage({ ...uncovered, files: [uncovered.files[0]] })
-
-    expect(text.split('\n')[0]).toBe(
-      `${BACKEND} PR 161: 131 of 483 new lines and 3 of 64 new conditions uncovered, in 1 file`
-    )
-  })
-})
-
-describe('tim sonar coverage', () => {
-  test('exits 2 with a USAGE error when given both a PR and a branch', async () => {
-    const run = await runSonar([
-      'coverage',
-      'trade-imports-animals-backend',
-      '--pull-request',
-      '161',
-      '--branch',
-      'main'
-    ])
-
-    expect(run.exitCode).toBe(2)
-    expect(JSON.parse(run.stdout).errors).toEqual([
-      { code: 'USAGE', message: 'Give --pull-request or --branch, not both.' }
-    ])
-  })
-
-  test('exits 2 with a USAGE error for a PR that is not a number', async () => {
-    const run = await runSonar([
-      'coverage',
-      'trade-imports-animals-backend',
       '--pull-request',
       'abc'
     ])

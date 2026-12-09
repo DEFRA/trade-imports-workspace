@@ -1,11 +1,10 @@
 import { joinedWithAnd } from '../utils/joined-with-and.js'
 
 const servicesAndSuitesIn = (row, envelope) => {
-  const testSuitePath = /-tests$/
   const keys = Array.isArray(row.repos)
     ? row.repos
     : Object.keys(envelope ?? {})
-  const isTestSuite = (key) => testSuitePath.test(envelope?.[key]?.path ?? key)
+  const isTestSuite = (key) => /-tests$/.test(envelope?.[key]?.path ?? key)
   return {
     services: keys.filter((key) => !isTestSuite(key)),
     suites: keys.filter(isTestSuite)

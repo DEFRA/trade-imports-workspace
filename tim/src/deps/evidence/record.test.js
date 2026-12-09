@@ -1,6 +1,10 @@
 import { describe, test, expect, afterEach } from 'vitest'
 import { rmSync } from 'node:fs'
-import { recordEvidenceRow, recountEvidenceRows } from './record.js'
+import {
+  acceptanceDateOf,
+  recordEvidenceRow,
+  recountEvidenceRows
+} from './record.js'
 import {
   OLD_HEADER_CLASS,
   createHeaderEvidenceWorkspace,
@@ -283,5 +287,28 @@ describe('#recountEvidenceRows', () => {
       hitsBefore: 2,
       hitsAfter: 0
     })
+  })
+})
+
+describe('#acceptanceDateOf', () => {
+  const now = new Date(2026, 11, 8, 9, 30)
+
+  test('Should keep the day given', () => {
+    expect(
+      acceptanceDateOf(
+        { acceptedBy: 'Sam Farrington', acceptedOn: '2026-12-01' },
+        now
+      )
+    ).toBe('2026-12-01')
+  })
+
+  test('Should give today when someone accepted the row and no day is given', () => {
+    expect(acceptanceDateOf({ acceptedBy: 'Sam Farrington' }, now)).toBe(
+      '2026-12-08'
+    )
+  })
+
+  test('Should give nothing when no one accepted the row', () => {
+    expect(acceptanceDateOf({}, now)).toBeUndefined()
   })
 })

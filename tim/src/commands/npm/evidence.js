@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ERROR, OK } from '../../constants/exitCodes.js'
 import { EVIDENCE_OUTCOMES } from '../../deps/evidence/row.js'
+import { acceptanceDateOf } from '../../deps/evidence/record.js'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { zodOptionsParser } from '../_parse-options.js'
 import {
@@ -36,7 +37,13 @@ const addEvidenceSchema = packageSchema.extend({
     error: `Give --outcome as one of ${EVIDENCE_OUTCOMES.join(', ')}.`
   }),
   pattern: z.string().min(1).optional(),
-  reason: z.string().optional()
+  reason: z.string().optional(),
+  acceptedBy: z.string().min(1).optional(),
+  acceptedOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Give --accepted-on as YYYY-MM-DD.')
+    .optional(),
+  replace: z.boolean().default(false)
 })
 
 const optionsParser = (schema) => (opts) => {
@@ -93,21 +100,39 @@ const registerAddEvidence = (packages, { timVersion }) =>
     )
     .option(
       '--reason <text>',
-      'Why it does not apply, or what a person has to decide; needed for not-applicable and needs-a-person'
+      'Why it does not apply, what a person has to decide, or what they accepted; needed for not-applicable, needs-a-person and an accepted row'
+    )
+    .option(
+      '--accepted-by <name>',
+      'For an applied row with no code change: the person who accepted it'
+    )
+    .option(
+      '--accepted-on <yyyy-mm-dd>',
+      'The day they accepted it. Defaults to today'
+    )
+    .option(
+      '--replace',
+      "Put the row in place of the package's row for the same item, instead of adding one"
     )
     .addHelpText(
       'after',
-      '\napplied needs a --pattern the repo holds now. not-applicable needs a --reason, and any --pattern must have no hits. needs-a-person needs a --reason.\n' +
+      '\napplied needs a --pattern the repo holds now, or, with no pattern, --accepted-by and a --reason saying what was accepted. not-applicable needs a --reason, and any --pattern must have no hits. needs-a-person needs a --reason.\n' +
+        '\nWith --replace, --item must match the row exactly. When the pattern is the same as the row it replaces, the row keeps the hits counted before the change.\n' +
         examplesText([
           'add-evidence --run-id EUDPA-802-eslint-10 --repo trade-imports-animals-frontend --package eslint --item "Remove the no-old-rule rule" --outcome applied --pattern no-old-rule',
-          'add-evidence --run-id EUDPA-802-eslint-10 --repo trade-imports-animals-frontend --package eslint --item "New flat config option" --outcome not-applicable --reason "The repo sets no flat config options."'
+          'add-evidence --run-id EUDPA-802-eslint-10 --repo trade-imports-animals-frontend --package eslint --item "New flat config option" --outcome not-applicable --reason "The repo sets no flat config options."',
+          'add-evidence --run-id EUDPA-802-eslint-10 --repo trade-imports-animals-frontend --package eslint --item "Stricter default rules" --outcome applied --accepted-by "Sam Farrington" --accepted-on 2026-12-08 --reason "The new defaults are taken as they come" --replace'
         ])
     )
     .action(
       makeRunAction({
         parseOptions: optionsParser(addEvidenceSchema),
         run: (_context, { package: packageName, ...parsed }) =>
-          addPackageEvidence({ ...parsed, packageName }),
+          addPackageEvidence({
+            ...parsed,
+            packageName,
+            acceptedOn: acceptanceDateOf(parsed)
+          }),
         renderText: ({ message }) => message,
         timVersion
       })

@@ -175,7 +175,8 @@ tim govuk start --unattended --ticket EUDPA-802 --target <target>
 - The ticket is the job's standing key, EUDPA-802, or `NO_JIRA`. Never
   ask for one and never raise one.
 - Leave out `--target` to take the latest release. A nightly job moves
-  one version per night, so it normally passes the next one.
+  govuk-frontend one version at a time, and the next only once the last
+  has merged in every repo, so it normally passes the next one.
 - The run id is `<ticket>-govuk-frontend-<target>` and the branch is
   `chore/<run-id>`, the same in every in-scope repo (CLAUDE.md rule 2).
   `start` fetches origin and makes the branch from `origin/main`, or

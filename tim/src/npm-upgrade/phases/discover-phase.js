@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from 'node:fs'
+import { createNpmRegistryClient } from '../../clients/npm-registry-client.js'
 import { bakeBestPractices } from '../best-practices.js'
 import { checkDiscoverOptions, discoverUpgrades } from '../discover.js'
 import { ncuVersion, runNcu } from '../ncu.js'
@@ -27,6 +28,7 @@ const discoverOne = async ({
   repo,
   strategy,
   packages = [],
+  to,
   warn
 }) => {
   const request = {
@@ -40,6 +42,8 @@ const discoverOne = async ({
     checkDiscoverOptions({ ...request, warn })
     await discoverUpgrades({
       ...request,
+      pin: to ? { package: packages[0], version: to } : undefined,
+      publishedVersions: createNpmRegistryClient().publishedVersions,
       runNcu,
       ncuVersion: ncuVersion(),
       log: ignoreLine
@@ -115,6 +119,7 @@ const plannerTaskOf =
  * @param {string[]} request.repos
  * @param {string} request.strategy - latest, minor or patch
  * @param {string[]} [request.packages] - Only these packages, with * as a wildcard
+ * @param {string} [request.to] - With exactly one package and no wildcard: its target, in place of what npm-check-updates proposes
  * @param {boolean} [request.unattended]
  * @param {(line: string) => Promise<void>} request.warn
  * @returns {Promise<{exitCode: number, result: object[], text: string}>}

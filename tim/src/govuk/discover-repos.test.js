@@ -1,10 +1,12 @@
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
+import { TimError } from '../errors.js'
 import {
   ADMIN,
   FRONTEND,
   INS,
+  addToRoster,
   stageStartWorkspace
 } from './__fixtures__/govuk-start.js'
 import {
@@ -14,12 +16,25 @@ import {
   writeRunMeta
 } from './discover-repos.js'
 
+const STUB = 'trade-imports-stub'
+const PLANTS = 'trade-imports-plants-frontend'
+const PROTOTYPE = 'trade-imports-plants-prototype'
+
 let staged
 
 afterEach(() => {
   staged?.remove()
   staged = undefined
 })
+
+const cloneUsingGovuk = (repo) => {
+  const folder = join(staged.root, 'repos', repo)
+  mkdirSync(folder)
+  writeFileSync(
+    join(folder, 'package.json'),
+    '{ "dependencies": { "govuk-frontend": "5.0.0" } }\n'
+  )
+}
 
 describe('#reposUsingGovuk', () => {
   test('Should list the repos depending on govuk-frontend in dependencies or devDependencies', () => {
@@ -30,12 +45,8 @@ describe('#reposUsingGovuk', () => {
 
   test('Should sort by package.json path, so a name that extends another with a hyphen comes first', () => {
     staged = stageStartWorkspace()
-    const extended = join(staged.root, 'repos', `${ADMIN}-v2`)
-    mkdirSync(extended)
-    writeFileSync(
-      join(extended, 'package.json'),
-      '{ "dependencies": { "govuk-frontend": "5.0.0" } }\n'
-    )
+    cloneUsingGovuk(`${ADMIN}-v2`)
+    addToRoster(staged, [`${ADMIN}-v2`])
 
     expect(reposUsingGovuk(staged.root)).toEqual([
       `${ADMIN}-v2`,
@@ -43,6 +54,56 @@ describe('#reposUsingGovuk', () => {
       FRONTEND,
       INS
     ])
+  })
+
+  test('Should leave out a checkout under repos/ that repos.json does not list', () => {
+    staged = stageStartWorkspace()
+    cloneUsingGovuk('trade-imports-animals-admin-old')
+
+    expect(reposUsingGovuk(staged.root)).toEqual([ADMIN, FRONTEND, INS])
+  })
+
+  test('Should leave out a repo the dependency sets exclude', () => {
+    staged = stageStartWorkspace()
+    cloneUsingGovuk(PROTOTYPE)
+    addToRoster(staged, [PROTOTYPE])
+
+    expect(reposUsingGovuk(staged.root)).toEqual([ADMIN, FRONTEND, INS])
+  })
+
+  test('Should narrow to the repos given', () => {
+    staged = stageStartWorkspace()
+
+    expect(reposUsingGovuk(staged.root, { repos: [INS, ADMIN] })).toEqual([
+      ADMIN,
+      INS
+    ])
+  })
+
+  test('Should refuse a repo given that the dependency sets leave out', () => {
+    staged = stageStartWorkspace()
+    cloneUsingGovuk(PROTOTYPE)
+    addToRoster(staged, [PROTOTYPE])
+
+    expect(() =>
+      reposUsingGovuk(staged.root, { repos: [FRONTEND, PROTOTYPE] })
+    ).toThrow(
+      new TimError(
+        'USAGE',
+        `${PROTOTYPE} is not in scope for the dependency sets. Repos in scope: tim, ${ADMIN}, ${FRONTEND}, ${INS}, ${PLANTS}, ${STUB}.`
+      )
+    )
+  })
+
+  test('Should refuse a repo given that does not depend on govuk-frontend', () => {
+    staged = stageStartWorkspace()
+
+    expect(() => reposUsingGovuk(staged.root, { repos: [STUB] })).toThrow(
+      new TimError(
+        'USAGE',
+        `${STUB} is not cloned under repos/ with govuk-frontend in package.json. Repos that are: ${ADMIN}, ${FRONTEND}, ${INS}.`
+      )
+    )
   })
 
   test('Should leave out a repo reached through a symlink', () => {
@@ -104,6 +165,23 @@ describe('#writeRunMeta', () => {
         target_version: '5.10.0'
       })
     )
+  })
+})
+
+describe('#writeRunMeta with repos given', () => {
+  test('Should record the repos given beside the repos the run covers', () => {
+    staged = stageStartWorkspace()
+
+    const { meta } = writeRunMeta({
+      workspaceRoot: staged.root,
+      runId: 'EUDPA-500',
+      repos: [FRONTEND]
+    })
+
+    expect({ given: meta.repos_given, repos: meta.repos }).toEqual({
+      given: [FRONTEND],
+      repos: [FRONTEND]
+    })
   })
 })
 

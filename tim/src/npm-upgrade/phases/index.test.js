@@ -6,6 +6,8 @@ import {
   startFixtureRegistry,
   timPhase
 } from '../__fixtures__/npm-start-upgrade-workspace.js'
+import { runUpgradePhase } from './index.js'
+import { PhaseStopped } from './run-repos.js'
 
 const BASH_USAGE_NAME =
   '<HOME>/git/defra/trade-imports-workspace/tools/npm/start-upgrade.sh'
@@ -103,4 +105,52 @@ describe('#runUpgradePhase with --trailer', () => {
     expect(log).toMatch(/^<COMMIT> Remove overrides\nRemoved: /)
     expect(log.slice(-ending.length)).toBe(ending)
   }, 180_000)
+})
+
+describe('#runUpgradePhase with --to', () => {
+  const refusalOf = async (request) => {
+    const lines = []
+    const running = runUpgradePhase({
+      workspaceRoot: '/no/workspace/needed',
+      operands: ['EUDPA-500'],
+      warn: async (line) => lines.push(line),
+      ...request
+    })
+    await expect(running).rejects.toBeInstanceOf(PhaseStopped)
+    return lines
+  }
+
+  test('Should refuse --to with more than one --package', async () => {
+    const lines = await refusalOf({
+      phase: '1',
+      packages: ['vitest', '@vitest/coverage-v8'],
+      to: '4.2.0'
+    })
+
+    expect(lines).toEqual([
+      '--to needs exactly one --package, with no * in it: the package to move to that version.'
+    ])
+  })
+
+  test('Should refuse --to with a wildcard --package', async () => {
+    const lines = await refusalOf({
+      phase: '1',
+      packages: ['@vitest/*'],
+      to: '4.2.0'
+    })
+
+    expect(lines).toEqual([
+      '--to needs exactly one --package, with no * in it: the package to move to that version.'
+    ])
+  })
+
+  test('Should refuse --to outside phase 1', async () => {
+    const lines = await refusalOf({
+      phase: '2',
+      packages: ['vitest'],
+      to: '4.2.0'
+    })
+
+    expect(lines).toEqual(['--to is for --phase 1 only.'])
+  })
 })

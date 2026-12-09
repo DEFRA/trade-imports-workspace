@@ -715,7 +715,7 @@ Four things in that example are load-bearing:
 
 ```java
 @Component
-@Order(1)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestTracingFilter extends OncePerRequestFilter {
 
     public static final String TRACE_HEADER = "x-cdp-request-id";
@@ -728,6 +728,8 @@ public class RequestTracingFilter extends OncePerRequestFilter {
         if (traceId != null && !traceId.isBlank()) {
             MDC.put(LogFields.TRACE_ID, traceId);
         }
+        MDC.put(LogFields.HTTP_REQUEST_METHOD, request.getMethod());
+        MDC.put(LogFields.URL_PATH, request.getRequestURI());
         try {
             chain.doFilter(request, response);
         } finally {

@@ -172,7 +172,8 @@ them yourself; the rest of the stack reaches them via
 `host.docker.internal:<port>`.
 
 **Excluding a service also removes its sidecar**, so one label can take two
-services out. `SIDECARS` in `tim/src/stack/definition.js` holds the pairings and the run
+services out. Left in, the sidecar would hold the port the natively-run service
+binds and forward to a container that is no longer up. `SIDECARS` in `tim/src/stack/definition.js` holds the pairings and the run
 prints each removal in its startup summary.
 
 | Service label | Sidecar removed with it | What a host-side run loses |

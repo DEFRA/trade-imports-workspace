@@ -144,7 +144,7 @@
           "name": "A commodity calling for particular identifiers asks only for those",
           "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/animal-identifiers-conditional.spec.ts", "test": "a domestic cat's unit form asks for microchip, passport and tattoo, and its saved-animals table heads only those identifiers", "strength": "partial", "notes": "for a domestic cat asserts microchip, passport and tattoo shown together, ear tag and horse name hidden — the spec's microchip + passport + tattoo example is now read in one place; not probed red/green, so held at partial rather than full (e2e needs the workspace stack, run on each repo's pull request)" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/animal-identifiers-conditional.spec.ts", "test": "a domestic cat's unit form asks for passport, microchip and tattoo, and its saved-animals table heads only those identifiers", "strength": "partial", "notes": "for a domestic cat asserts microchip, passport and tattoo shown together, ear tag and horse name hidden — the spec's microchip + passport + tattoo example is now read in one place; not probed red/green, so held at partial rather than full (e2e needs the workspace stack, run on each repo's pull request)" }
           ],
           "notes": "spec text uses the microchip+passport+tattoo example (Cat/Dog) because that is the pet code's own identifier set, distinct from cattle's ear-tag+passport+tattoo set, which a sibling commodity (0102) now also produces — the scenario's example names the pet code specifically rather than any commodity calling for exactly three identifiers. identification.fit.spec.js's 'shows the identifier fields that apply to each commodity' test only exercises Horse/Cattle/Ostriches, not Cat — no direct fit citation for the new example yet."
         },
@@ -173,7 +173,7 @@
           "name": "A commodity that lists one identifier asks for that one alone",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a sheep line and a pig line each for an ear tag and no other identifier, and heads each saved-animals table with Animal, Ear tag and a Remove action", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a sheep line and a pig line each for an ear tag then an identification number, and heads each saved-animals table with those two and a Remove action", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give each code its identifiers in the order it asks for them", "strength": "full", "notes": "asserts identifiersFor(SHEEP_CODE) and identifiersFor(GOAT_CODE) are each exactly ['animalIdentifierEarTag']; probed by removing the SHEEP_CODE or GOAT_CODE entry from COMMODITY_FIELDS" }
           ]
         }
@@ -213,7 +213,7 @@
           "name": "A commodity with no identifier of its own is asked for the two free-text answers",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/animal-identifiers-conditional.spec.ts", "test": "a commodity with no identifier type of its own asks for identification details then description, refuses an over-long identification details value, and shows both saved values when the notification is reopened, while a cattle line keeps its ear tag, passport and tattoo", "strength": "partial", "notes": "not probed locally — the e2e rung runs on each repo's pull request" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/animal-identifiers-conditional.spec.ts", "test": "a commodity asked for additional details asks for description then identification details after its own identifier, refuses an over-long identification details value, and shows both saved values when the notification is reopened, while a cattle line keeps its passport and ear tag", "strength": "partial", "notes": "not probed locally — the e2e rung runs on each repo's pull request" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks an unidentified commodity for description then identification details, each a labelled text input the same width as a typed identifier field with no hint", "strength": "full", "notes": "red when identifier/fields.js's fallbackIdentifierFields is emptied, restored green" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should put identificationDetails in scope for a unit under commodityCode = '01063300'", "strength": "full", "notes": "and the sibling description case; both pinned by the identified-code list → identificationDetails, description describe block" }
           ]
@@ -292,7 +292,7 @@
     },
     {
       "id": "REQ-OB-COMMODITY-007",
-      "name": "The commodities asked for an ear tag are cattle, pigs, sheep and goats, and no other served code",
+      "name": "The commodities asked for an ear tag and an identification number are cattle, pigs, sheep and goats, and no other served code",
       "coverage": "full",
       "scenarios": [
         {
@@ -301,8 +301,8 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/applicability.test.js", "test": "Should apply the ear tag for pigs, sheep and goats as well as cattle", "strength": "full", "notes": "probed by removing the SWINE_CODE/SHEEP_CODE/GOAT_CODE entries from COMMODITY_FIELDS" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a goat line for a microchip then an ear tag, and heads its saved-animals table with Animal, Microchip, Ear tag and a Remove action", "strength": "full", "notes": "" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a sheep line and a pig line each for an ear tag and no other identifier, and heads each saved-animals table with Animal, Ear tag and a Remove action", "strength": "full", "notes": "" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a goat line for a microchip, an ear tag then an identification number, and heads its saved-animals table with those three and a Remove action", "strength": "full", "notes": "" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a sheep line and a pig line each for an ear tag then an identification number, and heads each saved-animals table with those two and a Remove action", "strength": "full", "notes": "" }
           ]
         },
         {
@@ -311,6 +311,81 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the ear-tag list anti-drift pin: exactly 0102, 0103, 010410 and 010420" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-009",
+      "name": "The commodities asked for a flock ID are poultry and game birds, and no other served code",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-009-A",
+          "name": "A poultry line and a game-bird line are each asked for a flock ID",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should put animalIdentifierFlockId in scope for a unit under commodityCode = '01051111'", "strength": "full", "notes": "the flock-id describe block loops over every code on the list, the game-bird code included" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should list only codes that carry the flock ID", "strength": "full", "notes": "asserts the eleven poultry and game-bird codes, and that identifiersFor each one carries the flock ID" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-009-B",
+          "name": "A line of a code not on the flock-ID list is not asked for one",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should not put animalIdentifierFlockId in scope for a control value", "strength": "full", "notes": "a commodity code on no list at all" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the flock-id list anti-drift pin: exactly the ten poultry codes and 01063980" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-010",
+      "name": "The commodities asked for a leg ring or band are birds of prey, psittaciformes and ratites, and no other served code",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-010-A",
+          "name": "A bird-of-prey, psittaciformes or ratite line is asked for a leg ring or band",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should put animalIdentifierLegRing in scope for a unit under commodityCode = '01063100'", "strength": "full", "notes": "the leg-ring describe block loops over 01063100, 01063200 and 01063300" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should give an ostrich line a card asking for its four identifiers then both free-text answers, and keep it in the summary", "strength": "full", "notes": "the ratite card shows the leg ring between its microchip and its mark or clip" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-010-B",
+          "name": "A line of a code not on the leg-ring list is not asked for one",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should not put animalIdentifierLegRing in scope for a control value", "strength": "full", "notes": "a commodity code on no list at all" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the leg-ring list anti-drift pin: exactly 01063100, 01063200 and 01063300" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-011",
+      "name": "The only commodity asked for a mark or clip and a unique code is ostriches and emus",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-011-A",
+          "name": "A ratite line is asked for a mark or clip and a unique code",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should put animalIdentifierMarkClip in scope for a unit under commodityCode = '01063300'", "strength": "full", "notes": "the mark-clip and unique-code describe blocks each loop over their own one-code list" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should give an ostrich line a card asking for its four identifiers then both free-text answers, and keep it in the summary", "strength": "full", "notes": "the ratite card's field ids read microchip, leg ring, mark or clip, unique code, then both free-text answers" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-011-B",
+          "name": "A line of any other code is asked for neither",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should not put animalIdentifierMarkClip in scope for a control value", "strength": "full", "notes": "run for the unique code too, each in its own describe block" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the mark-clip and unique-code list anti-drift pins: exactly 01063300 each" }
           ]
         }
       ]

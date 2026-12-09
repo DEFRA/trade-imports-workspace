@@ -118,7 +118,7 @@ The system MUST accept an identifier record once a valid identifier has been ent
 
 ### Requirement: The fields offered for an animal depend on its commodity and its species, and a commodity asked for additional details is offered a description and identification details alongside any identifiers of its own
 **ID**: REQ-IDENT-006
-The system MUST show only the fields that a given commodity and species are asked for, in the order that commodity asks for them: its identifiers first, then "Description" and "Identification details" where the commodity is asked for those. A commodity with no identifier of its own is asked for the two free-text answers alone, and so is a commodity the mapping does not cover, so that no identification card is ever left with no field on it.
+The system MUST show only the fields that a given commodity and species are asked for, in the order that commodity asks for them: its identifiers first, then its classification, then "Description" and "Identification details", then its hatching date, each where the commodity is asked for it. A commodity with no identifier of its own is asked for the two free-text answers alone, and so is a commodity the mapping does not cover, so that no identification card is ever left with no field on it.
 
 #### Scenario: A commodity with typed identifiers shows only its own identifier fields
 **ID**: SCN-IDENT-006-A
@@ -152,6 +152,28 @@ The system MUST show only the fields that a given commodity and species are aske
 - **WHEN** they view the entry form
 - **THEN** the fields are shown in the order Passport, then Ear tag
 
+#### Scenario: A day-old-chick card asks for every kind of field, in the mapping's order
+**ID**: SCN-IDENT-006-F
+- **GIVEN** the user is entering identifier details for a day-old-chick line
+- **WHEN** they view the entry form
+- **THEN** the fields are shown in the order Flock ID, Classification, Description, Identification details, Hatching date
+
+### Requirement: A field is asked in the form its kind calls for, and a date must be a real calendar date
+**ID**: REQ-IDENT-024
+The system MUST ask a typed identifier as a text box, a classification as a dropdown of its commodity's own values led by a prompt to choose one, and a hatching date as a date field in DD/MM/YYYY with an example hint. It MUST refuse a hatching date that is not a real calendar date, showing back what was typed, and MUST read a saved classification back by its label and a saved hatching date back as DD/MM/YYYY text, on the entry card's saved-animals table and on the review alike.
+
+#### Scenario: A hatching date that is not a real calendar date is refused
+**ID**: SCN-IDENT-024-A
+- **GIVEN** the user is entering identifier details for a day-old-chick line
+- **WHEN** they enter a hatching date that is not a real calendar date and save
+- **THEN** the save is refused with an error naming the hatching date, the typed value is shown back, and no record is saved
+
+#### Scenario: A saved classification and hatching date are read back as the user would say them
+**ID**: SCN-IDENT-024-B
+- **GIVEN** an animal on a day-old-chick line has been saved with a classification chosen and a real hatching date entered
+- **WHEN** the user reopens the identification details page
+- **THEN** the saved-animals table shows the classification by its label, not its stored code, and the hatching date as DD/MM/YYYY text
+
 ### Requirement: Identifier records for a species are capped at its declared animal count
 **ID**: REQ-IDENT-007
 The system MUST let the user add identifier records up to the declared number of animals for a species, MUST leave only the saved-animals table on its card once that count is reached — no entry form, no card button and no completion message — keeping the saved records removable, MUST keep an over-count message on the card when its records exceed a lowered count, and MUST block lowering the declared count below the number of identifier records already entered.
@@ -175,7 +197,7 @@ The system MUST let the user add identifier records up to the declared number of
 
 ### Requirement: Every animal record must carry at least one identifier
 **ID**: REQ-IDENT-008
-The system MUST require each animal record to carry at least one of the answers open to it — a microchip, passport, tattoo, ear tag or horse name, where its commodity asks for one, and a description or identification details, where its commodity asks for those — and MUST leave the Identification details task on Overview reading "To do" while any record carries none.
+The system MUST require each animal record to carry at least one of the identifying answers open to it — a microchip, passport, tattoo, ear tag, identification number, flock ID, leg ring or band, mark or clip, unique code or horse name, where its commodity asks for one, and a description or identification details, where its commodity asks for those — and MUST leave the Identification details task on Overview reading "To do" while any record carries none. A classification or a hatching date on its own does not satisfy this floor.
 
 #### Scenario: A record carrying no identifier leaves the Identification details task To do
 **ID**: SCN-IDENT-008-A
@@ -188,6 +210,12 @@ The system MUST require each animal record to carry at least one of the answers 
 - **GIVEN** a notification holds an animal record on a commodity with no identifier of its own, carrying neither Identification details nor Description
 - **WHEN** the user opens Overview
 - **THEN** the Identification details task reads "To do"
+
+#### Scenario: A classification or a hatching date on its own does not satisfy the floor
+**ID**: SCN-IDENT-008-C
+- **GIVEN** a notification holds an animal record carrying only a classification, or only a hatching date
+- **WHEN** the floor is applied to that record
+- **THEN** the record counts as carrying no identifier
 
 ### Requirement: Saving a record with no identifier given at all is refused, focusing the species' first identifier field
 **ID**: REQ-IDENT-009

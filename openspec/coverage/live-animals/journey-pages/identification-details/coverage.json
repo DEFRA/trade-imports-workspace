@@ -212,6 +212,45 @@
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a Bos taurus line for its passport before its ear tag, and an Equus cabalus line for its passport first", "strength": "full", "notes": "cattle card's label list reads Ear tag, Passport, Tattoo in that order" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should order each commodity's entry fields by that commodity's own identifier list", "strength": "full", "notes": "cattle field ids read animalIdentifierPassport-0 then animalIdentifierEarTag-0 in that order; probed by swapping the cattle row's identifier order in COMMODITY_FIELDS" }
           ]
+        },
+        {
+          "id": "SCN-IDENT-006-F",
+          "name": "A day-old-chick card asks for every kind of field, in the mapping's order",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should order a code’s fields identifiers, classification, additional details, dates", "strength": "full", "notes": "identificationFieldsFor(01051111) reads flock ID, classification, description, identificationDetails, hatching date in that order" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should render $fieldIds and head $columnHeadings for $commodityCode $speciesLatinName", "strength": "full", "notes": "the 01051111 Gallus gallus row pins both the entry field ids and the saved-animals column headings in that order" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a poultry line for its classification as a dropdown of the six poultry values, after its flock ID and before its free-text answers, and reads the chosen one back by its label", "strength": "full", "notes": "the rendered card's label list, in order, ending with the hatching date" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/animal-identifiers-conditional.spec.ts", "test": "a day-old-chick card asks for a flock ID, a classification dropdown of the six poultry values and a hatching date, and reads the classification back by its label and the date as d/m/yyyy text", "strength": "partial", "notes": "not probed locally — the e2e rung runs on each repo's pull request" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-IDENT-024",
+      "name": "A field is asked in the form its kind calls for, and a date must be a real calendar date",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-IDENT-024-A",
+          "name": "A hatching date that is not a real calendar date is refused",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should refuse a hatching date that is not a real calendar date, showing back what was typed", "strength": "full", "notes": "31/2/2026 on a day-old-chick line: the error, the 400, the typed value echoed, and no record saved" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a day-old-chick line for its hatching date last, refuses a date that is not real and reads a real one back", "strength": "full", "notes": "the rendered refusal on the page, then a real date accepted" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-024-B",
+          "name": "A saved classification and hatching date are read back as the user would say them",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should read a saved hatching date back in the saved-animals table as d/m/yyyy text", "strength": "full", "notes": "a stored day, month and year read back as 27/3/2026" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should read a saved classification back in the saved-animals table by its label, not its stored code", "strength": "full", "notes": "PURE_LINE read back as its label and the stored code absent from the row" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should read a day-old-chick line's classification by its label and its hatching date as d/m/yyyy text", "strength": "full", "notes": "the review's species block reads both through the same owner as the page" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should offer the date picker with the hatching-date label and the example hint", "strength": "full", "notes": "the date field's name, label and hint" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should offer the select its commodity’s own values, led by the prompt, with the chosen one marked", "strength": "full", "notes": "the dropdown's option values, the prompt first, and the chosen one's label" }
+          ]
         }
       ]
     },
@@ -261,6 +300,15 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/model/obligations/evaluator.test.js", "test": "reads a record on an ostrich line as incomplete when it holds neither fallback answer", "strength": "full", "notes": "red without the two new ids in unitRecord.requires.anyOfIds" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-008-C",
+          "name": "A classification or a hatching date on its own does not satisfy the floor",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should count neither the classification nor the hatching date towards the floor", "strength": "full", "notes": "both ids absent from unitRecord.requires.anyOfIds" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should count every typed identifier and both free-text answers towards the floor", "strength": "full", "notes": "the floor's whole list, pinned against the manifest" }
           ]
         }
       ]

@@ -276,3 +276,25 @@ The system MUST ask each animal on a commodity line to choose one classification
 - **GIVEN** the user is entering identification details for an animal on a poultry line
 - **WHEN** a classification not on the poultry list is submitted for it
 - **THEN** the save is refused and the field carries the refusal
+
+### Requirement: Only the day-old-chick and game-bird commodities are asked for a hatching date
+**ID**: REQ-OB-COMMODITY-013
+The system MUST ask each animal on a commodity line for a hatching date when that line's commodity code is one of the day-old-chick codes (01051111, 01051200, 01051300, 01051400, 01051500) or the game-bird code 01063980, as an optional answer, and MUST NOT ask for a hatching date on any other served code, the adult-poultry codes included.
+
+#### Scenario: A day-old-chick line and a game-bird line are each asked for a hatching date
+**ID**: SCN-OB-COMMODITY-013-A
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is day-old chicks or game birds
+- **THEN** the hatching date is asked for, as an optional answer
+
+#### Scenario: An adult-poultry line is asked for no hatching date
+**ID**: SCN-OB-COMMODITY-013-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is adult poultry
+- **THEN** no hatching date is asked for that animal
+
+#### Scenario: A line of any code off the hatching-date list is asked for none
+**ID**: SCN-OB-COMMODITY-013-C
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is on no day-old-chick or game-bird code
+- **THEN** no hatching date is asked for that animal

@@ -431,6 +431,41 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-013",
+      "name": "Only the day-old-chick and game-bird commodities are asked for a hatching date",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-013-A",
+          "name": "A day-old-chick line and a game-bird line are each asked for a hatching date",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should put animalIdentifierHatchingDate in scope for a unit under commodityCode = '01051111'", "strength": "full", "notes": "the hatching-date describe loops over every code on the list, the game-bird code included" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a day-old-chick line for its hatching date last, refuses a date that is not real and reads a real one back", "strength": "full", "notes": "the date field on a day-old-chick card, with its example hint" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-013-B",
+          "name": "An adult-poultry line is asked for no hatching date",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give a day-old-chick code the hatching date and a breeding code none", "strength": "full", "notes": "01051111 against 01059400, which shares every other field" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should list exactly the codes the mapping asks a hatching date of", "strength": "full", "notes": "the five day-old-chick codes and the game-bird code, and no adult-poultry code" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-013-C",
+          "name": "A line of any code off the hatching-date list is asked for none",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should not put animalIdentifierHatchingDate in scope for a control value", "strength": "full", "notes": "a commodity code on no list at all" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the hatching-date list anti-drift pin: the five day-old-chick codes and 01063980" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a ratite line for no hatching date", "strength": "full", "notes": "a ratite card, which is asked for a classification and both free-text answers but no date" }
+          ]
+        }
+      ]
     }
   ]
 }

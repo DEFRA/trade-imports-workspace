@@ -46,17 +46,24 @@ describe('the stack definition matches the compose files', () => {
     }
   }
 
+  const composeConfigLines = async (profiles, listFlag) => {
+    const { stdout } = await execa('docker', [
+      ...composeArgs({ workspaceRoot, profiles }),
+      'config',
+      listFlag
+    ])
+    return stdout.split('\n')
+  }
+
+  const servicesDefinedFor = (profiles) =>
+    composeConfigLines(profiles, '--services')
+
   test('Should name only services and sidecars the compose files define', async (context) => {
     if (!(await dockerComposeAnswers())) context.skip()
-    const { stdout } = await execa('docker', [
-      ...composeArgs({
-        workspaceRoot,
-        profiles: [...ALL_PROFILES, ...OPT_IN_PROFILES]
-      }),
-      'config',
-      '--services'
+    const defined = await servicesDefinedFor([
+      ...ALL_PROFILES,
+      ...OPT_IN_PROFILES
     ])
-    const defined = stdout.split('\n')
 
     const unknown = [...SERVICES, ...SIDECARS]
       .map(({ composeName }) => composeName)
@@ -67,15 +74,10 @@ describe('the stack definition matches the compose files', () => {
 
   test('Should name only services the compose files define in every domain', async (context) => {
     if (!(await dockerComposeAnswers())) context.skip()
-    const { stdout } = await execa('docker', [
-      ...composeArgs({
-        workspaceRoot,
-        profiles: [...ALL_PROFILES, ...OPT_IN_PROFILES]
-      }),
-      'config',
-      '--services'
+    const defined = await servicesDefinedFor([
+      ...ALL_PROFILES,
+      ...OPT_IN_PROFILES
     ])
-    const defined = stdout.split('\n')
 
     const unknown = DOMAIN_NAMES.flatMap((domain) =>
       servicesForDomain(domain)
@@ -86,15 +88,21 @@ describe('the stack definition matches the compose files', () => {
     expect(unknown).toEqual([])
   })
 
-  test('Should hold only the IDM stub in the idm profile', async (context) => {
+  test('Should declare exactly the default and opt-in profiles in the compose files', async (context) => {
     if (!(await dockerComposeAnswers())) context.skip()
-    const { stdout } = await execa('docker', [
-      ...composeArgs({ workspaceRoot, profiles: ['idm'] }),
-      'config',
-      '--services'
-    ])
+    const declared = await composeConfigLines([], '--profiles')
 
-    expect(stdout.split('\n')).toEqual(['customer-identity-performance-stub'])
+    expect(declared.toSorted()).toEqual(
+      [...ALL_PROFILES, ...OPT_IN_PROFILES].toSorted()
+    )
+  })
+
+  test('Should hold only the IDM stub in the opt-in idm profile', async (context) => {
+    if (!(await dockerComposeAnswers())) context.skip()
+    const idmServices = await servicesDefinedFor(['idm'])
+
+    expect(OPT_IN_PROFILES).toContain('idm')
+    expect(idmServices).toEqual(['customer-identity-performance-stub'])
   })
 })
 

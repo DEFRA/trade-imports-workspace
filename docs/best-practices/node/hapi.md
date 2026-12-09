@@ -263,7 +263,7 @@ server.ext('onPreResponse', (request, h) => {
 })
 ```
 
-Bad (`src/server/common/helpers/errors.js` in the animals frontend): two lines for one failure, the first a bare stack string with no status, the second a message built from the cause.
+Bad: two lines for one failure, the first a bare stack string with no status, the second a message built from the cause.
 
 ```js
 request.logger.error(response?.stack)

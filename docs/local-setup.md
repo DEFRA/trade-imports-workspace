@@ -67,7 +67,6 @@ Services started:
 | Address book | 8089 | `defradigital/trade-imports-address-book:latest` |
 | Dynamics gateway | 8088 | `defradigital/trade-imports-dynamics-gateway:latest` |
 | Defra ID stub | 3007 | `defradigital/trade-imports-defra-id-stub` |
-| IDM stub (`--profile idm` only) | 3200 | Built from `DEFRA/customer-identity-performance-stub` at a pinned commit |
 | Trade imports stub | 8087 | `defradigital/trade-imports-stub` |
 | Reference data | 8086 | `defradigital/trade-imports-reference-data` |
 | cdp-uploader | 7337 | `defradigital/cdp-uploader` |

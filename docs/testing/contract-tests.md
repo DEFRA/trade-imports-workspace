@@ -31,6 +31,18 @@ status codes and errors it handles. It doesn't check values, which change over t
 for reasons that don't matter to our code. Data a stub holds for our own tests is
 test data, not part of the contract.
 
+### Where contract tests live and run
+
+| The contract is | Tests live | They run |
+|---|---|---|
+| A live outside service that GitHub Actions can reach (it's on the internet) | in the consumer's repo | on pull requests against a stub, and on a schedule against the real service, in GitHub Actions |
+| A live outside service that GitHub Actions can't reach (only from CDP, or locally over AWS OpenVPN or Defra's corporate VPN) | in `trade-imports-contract-tests` (planned) | on pull requests against a stub in GitHub Actions, and on a schedule against the real service on CDP |
+| A versioned file we publish, such as a schema or OpenAPI description | in the provider's repo (the service that sends the message or serves the API), and in each consumer's repo that checks against it | on every pull request. A pinned file doesn't change on its own, so there's no schedule |
+
+When and how each contract test runs will be in `contract-tests-gh-actions.md` and
+`contract-tests-cdp.md` (both planned). The GitHub Actions runs that post to Slack are
+in [gh-actions-slack.md](gh-actions-slack.md).
+
 ## The boundaries
 
 | Boundary | Examples | Our role | The contract |
@@ -49,7 +61,7 @@ Status is **In place** or **Planned**.
 | Contract test | Repo | What it checks | Status |
 |---|---|---|---|
 | IDM sign-in | `trade-imports-ins-frontend` | Signing in by direct HTTP requests gives the same answers from the stub and from real IDM in cpdev | In place |
-| MDM | `trade-imports-reference-data` | The stub reference data tests against gives the same answers as real MDM | Planned |
+| MDM | `trade-imports-contract-tests` | The stub reference data tests against gives the same answers as real MDM | Planned |
 
 The IDM contract tests (`npm run test:contract`,
 [workflow](../../repos/trade-imports-ins-frontend/.github/workflows/idm-contract-tests.yml))

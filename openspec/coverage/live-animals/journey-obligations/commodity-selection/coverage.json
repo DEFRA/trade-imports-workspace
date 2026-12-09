@@ -389,6 +389,48 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-012",
+      "name": "A commodity the mapping gives a classification is asked to choose one from its own list",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-012-A",
+          "name": "A poultry line is offered the poultry list and one value can be chosen",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give the poultry set to a poultry, ratite or pigeon code", "strength": "full", "notes": "the six values in the mapping's order, shared by the poultry, ratite and pigeon codes" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a poultry line for its classification as a dropdown of the six poultry values, after its flock ID and before its free-text answers, and reads the chosen one back by its label", "strength": "full", "notes": "the select's options, the field order on the card, choosing one, saving, and the saved-animals table reading the label rather than the stored code" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-012-B",
+          "name": "A game-bird line is offered its own longer list",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give the game-bird set, nineteen values long, to the game-bird code alone", "strength": "full", "notes": "nineteen values, holding a value the poultry set does not, and not equal to the poultry set" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "offers a game-bird line its own nineteen-value classification list", "strength": "full", "notes": "nineteen options plus the select prompt, and the game-bird-only value among them" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-012-C",
+          "name": "A commodity the mapping gives no classification is not asked for one",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give a code with no classification none, whatever else it is asked for", "strength": "full", "notes": "cattle, which carries identifiers, and reptiles, which carry none" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should not put animalIdentifierClassification in scope for a control value", "strength": "full", "notes": "a commodity code on no list at all" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-012-D",
+          "name": "A classification outside the commodity's own list is refused",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should refuse a classification that is not on the commodity's own list", "strength": "full", "notes": "a game-bird-only value submitted on a poultry line" }
+          ]
+        }
+      ]
     }
   ]
 }

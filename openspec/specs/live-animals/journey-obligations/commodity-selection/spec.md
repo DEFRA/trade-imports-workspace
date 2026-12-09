@@ -248,3 +248,31 @@ The system MUST ask each animal on a commodity line for a mark or clip and a uni
 - **GIVEN** the user is entering identification details for an animal on a commodity line
 - **WHEN** that line's commodity code is not 01063300
 - **THEN** neither the mark or clip nor the unique code is asked for
+
+### Requirement: A commodity the mapping gives a classification is asked to choose one from its own list
+**ID**: REQ-OB-COMMODITY-012
+The system MUST ask each animal on a commodity line to choose one classification from the list its commodity is given, as an optional answer, MUST offer the poultry list of six values to the poultry, ratite and pigeon codes and the game-bird list of nineteen to the game-bird code, MUST refuse a value that is not on that commodity's own list, and MUST NOT ask for a classification on a commodity the mapping gives none.
+
+#### Scenario: A poultry line is offered the poultry list and one value can be chosen
+**ID**: SCN-OB-COMMODITY-012-A
+- **GIVEN** the user is entering identification details for an animal on a poultry line
+- **WHEN** they view the entry form
+- **THEN** a classification is asked for, offering the six poultry values, and one of them can be chosen
+
+#### Scenario: A game-bird line is offered its own longer list
+**ID**: SCN-OB-COMMODITY-012-B
+- **GIVEN** the user is entering identification details for an animal on a game-bird line
+- **WHEN** they view the entry form
+- **THEN** the classification offers the nineteen game-bird values, not the six poultry ones
+
+#### Scenario: A commodity the mapping gives no classification is not asked for one
+**ID**: SCN-OB-COMMODITY-012-C
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** the mapping gives that commodity no classification
+- **THEN** no classification is asked for that animal
+
+#### Scenario: A classification outside the commodity's own list is refused
+**ID**: SCN-OB-COMMODITY-012-D
+- **GIVEN** the user is entering identification details for an animal on a poultry line
+- **WHEN** a classification not on the poultry list is submitted for it
+- **THEN** the save is refused and the field carries the refusal

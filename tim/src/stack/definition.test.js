@@ -1,5 +1,5 @@
 import { execa } from 'execa'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
@@ -17,6 +17,36 @@ import {
 } from './definition.js'
 
 const workspaceRoot = fileURLToPath(new URL('../../../', import.meta.url))
+
+describe('the IDM stub the stack builds', () => {
+  const idmContractTestsWorkflow = join(
+    workspaceRoot,
+    'repos/trade-imports-ins-frontend/.github/workflows/idm-contract-tests.yml'
+  )
+
+  const commitMatching = (pattern, text) => text.match(pattern)?.[1]
+
+  test("Should be built at the commit ins-frontend's IDM contract tests pin", (context) => {
+    if (!existsSync(idmContractTestsWorkflow)) context.skip()
+    const stubsCompose = readFileSync(
+      join(stackDir(workspaceRoot), 'stubs.compose.yml'),
+      'utf8'
+    )
+    const workflow = readFileSync(idmContractTestsWorkflow, 'utf8')
+
+    const builtCommit = commitMatching(
+      /customer-identity-performance-stub\.git#([0-9a-f]{40})/,
+      stubsCompose
+    )
+    const pinnedCommit = commitMatching(
+      /IDM_STUB_COMMIT:\s*([0-9a-f]{40})/,
+      workflow
+    )
+
+    expect(builtCommit).toMatch(/^[0-9a-f]{40}$/)
+    expect(builtCommit).toBe(pinnedCommit)
+  })
+})
 
 describe('the stack definition matches the compose files', () => {
   test('Should name an image tag variable for each service in its compose file', () => {

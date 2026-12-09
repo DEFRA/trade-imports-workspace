@@ -309,7 +309,9 @@ tim docker up --profile database --profile idm
 
 - **Built, not pulled.** The stub publishes no image yet, so compose builds
   it from GitHub at the commit `trade-imports-ins-frontend`'s IDM contract
-  tests pin (`IDM_STUB_COMMIT`). The first start takes a minute or two;
+  tests pin (`IDM_STUB_COMMIT`), which owns it: bump that first, then
+  `stubs.compose.yml`. `tim/src/stack/definition.test.js` fails while they
+  differ and `repos/trade-imports-ins-frontend` is cloned. The first start takes a minute or two;
   later ones use the built image. When the IDM team publish an image,
   `build:` becomes `image:` and nothing else changes.
 - **Our own healthcheck.** The image's own healthcheck never exits on

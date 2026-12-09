@@ -28,6 +28,10 @@ services:
       target: production
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+        required: false
     environment:
       - PORT=3200
       - PUBLIC_URL=http://localhost:3200

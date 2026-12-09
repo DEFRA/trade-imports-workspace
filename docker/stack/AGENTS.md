@@ -298,8 +298,13 @@ leaves it out. Start it beside a running stack:
 tim docker up --profile idm
 ```
 
-It uses the stack's MongoDB, in its own `cidm-stub` database, so on its
-own it also needs `--profile database`.
+It uses the stack's MongoDB, in its own `cidm-stub` database, and waits for
+it to be healthy before it starts. On a machine with no stack running, start
+both together:
+
+```bash
+tim docker up --profile database --profile idm
+```
 
 - **Built, not pulled.** The stub publishes no image yet, so compose builds
   it from GitHub at the commit `trade-imports-ins-frontend`'s IDM contract

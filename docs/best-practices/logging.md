@@ -107,10 +107,9 @@ red test, not a surprise in OpenSearch.
 The exceptions are `event.dataset` in both languages, a field the log format
 writes and the service cannot stop, and `temp_log/logger` in the Java check.
 The pipeline drops `temp_log/logger`, a copy it makes of the nested
-`log.logger` that the animals backend's `EcsEventEncoder` writes as this guide
-requires. A path joins the list
-only when the first pipeline run shows the formatter writes it and the service
-cannot stop it. Record it here.
+`log.logger` each Java `EcsEventEncoder` writes as this guide requires. A path
+joins the list only when the first pipeline run shows the formatter writes it
+and the service cannot stop it. Record it here.
 
 Run the same check locally: `npm --prefix repos/<repo>/.github/scripts run
 check` after `mvn verify`, and `npm --prefix repos/<repo> test` for Node.

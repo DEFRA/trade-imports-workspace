@@ -56,7 +56,9 @@ once, and 3 push-and-watch cycles on one pull request.
   ends. When the only work a job has left is merges in the repos that
   deploy, it makes one, finishes its waits and ends its run, listing the
   rest as `waiting`. Its next firing takes them up. So one job's queue of
-  merges never keeps the other job out for the whole window.
+  merges never keeps the other jobs out for the whole window. A cross-repo
+  set is the exception: it merges every repo in one run (see "A cross-repo
+  set moves together").
 - **A job never ends its turn while one of its waits is running.** A
   session with no turn running is idle, and the next cron prompt starts in
   it straight away, in the middle of the first job's run. When a job has
@@ -76,7 +78,7 @@ once, and 3 push-and-watch cycles on one pull request.
    did not run and why, then end the run. Do nothing else.
 3. Read this file and the job's own skill.
 4. Work the job's queue, as its skill says, until the queue is empty, the
-   window closes or it is the other job's turn (see "The window"). Check
+   window closes or it is another job's turn (see "The window"). Check
    the window again before each new piece of work.
 
 ## The kill switch
@@ -166,6 +168,9 @@ A job may only make mechanical changes. A mechanical change is one of:
 - an import path
 - a config file moving to a new format with the same settings
 - a type fix
+- a cross-repo set member's version written outside `package.json`, such
+  as a Docker image tag or a script's default image, moved to the version
+  the set moves to, when that image is published
 - keeping one package of a Dependabot group at its current version, in
   `package.json` and the lockfile, with a hold recorded by `tim deps hold`
 - a test's set-up (a mock, a fixture or a test-support helper) changed so the
@@ -353,25 +358,31 @@ pull request.
 A job that cannot merge leaves the pull request as a draft, with the reason in
 its description, and reports it in the digest.
 
-### A govuk-frontend upgrade moves together
+### A cross-repo set moves together
 
-The frontends share one design system, so a govuk-frontend upgrade merges in
-every repo it moves in the same window, or in none. The changelog-driven job
-merges none of its pull requests until every one is ready, clean and green at
-once. It then starts the first merge only when the window has room for them
-all: `tim nightly window --margin <minutes> --json`, with the 80 minutes "The
+A set whose `scope` is `cross-repo` in `config/dependency-sets.json` moves in
+every repo on one version: the frontends share one design system
+(govuk-frontend), and a Playwright trace opens only in the version that
+recorded it. So a move of a cross-repo set merges in every repo it moves in
+the same window, or in none. The changelog-driven job moves govuk-frontend
+and the cross-repo-sets job moves every other set.
+
+The job merges none of a move's pull requests until every one is ready,
+green and, for a `changelog-driven` set, clean, at once. It then starts the
+first merge only when the window has room for them all:
+`tim nightly window --margin <minutes> --json`, with the 80 minutes "The
 window" gives each merge, for each repo that deploys, says
-`result.hasMargin`. It merges them one after another in that run, as "One
-merge at a time in a repo that deploys" says, and does not hand the turn to
-the other job until the last has merged.
+`result.hasMargin`. It merges them one after another in that run, the repos
+that do not deploy first, as "One merge at a time in a repo that deploys"
+says, and does not hand the turn to another job until the last has merged.
 
 If a run is cut short after its first merge, because the window closes
 sooner than planned, a Publish run fails or a deployment never appears, or a
 pull request goes red, the merged repos stay merged. The job merges the rest
-first in the next window it can, after updating each with `main` and
-counting its evidence again, and the digest lists under "Needs you" which
-frontends are on which version until then. A pull request that becomes a
-draft stops the rest of that run, and a person decides it.
+first in the next window it can, after updating each with `main` (and, for a
+`changelog-driven` set, counting its evidence again), and the digest lists
+under "Needs you" which repos are on which version until then. A pull request
+that becomes a draft stops the rest of that run, and a person decides it.
 
 ### One merge at a time in a repo that deploys
 

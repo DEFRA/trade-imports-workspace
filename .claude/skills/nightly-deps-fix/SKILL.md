@@ -90,13 +90,13 @@ as `waiting` in the digest. The next window takes it.
 
 The jobs share this session, and a prompt that fires while another job
 runs waits and starts when that job ends. This job fires every hour, and
-the changelog-driven job a few minutes after it, as
+the changelog-driven and cross-repo-sets jobs a few minutes after it, as
 `config/nightly-jobs.json` sets. A firing outside the window finds it
-closed and ends. Inside it, the two take turns, so the window and the
+closed and ends. Inside it, the three take turns, so the window and the
 weekend are shared between them. The digest job fires on weekday mornings,
 once the window has closed. Each run starts from what GitHub shows, so a
-later run takes up whatever an earlier one left. The crons for
-cross-repo-sets and docs are off today.
+later run takes up whatever an earlier one left. The cron for docs is off
+today.
 
 "One merge at a time in a repo that deploys" holds across jobs, so before
 each merge in a repo that deploys, do the cross-job check that section

@@ -1,5 +1,6 @@
 import { DISTIL_SCHEMA_FILES } from './files.js'
 import { schemaProblems } from './problems.js'
+import { joinedWithAnd } from '../utils/joined-with-and.js'
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 const isObject = (value) =>
@@ -186,7 +187,7 @@ export const crossPartProblems = (slug, parts) => {
     .filter(([, partNumbers]) => partNumbers.length > 1)
     .map(
       ([id, partNumbers]) =>
-        `${partNumbers.map((part) => extractPartLabelOf(slug, part)).join(' and ')} both have claim ${id}. A claim belongs to one part.`
+        `${joinedWithAnd(partNumbers.map((part) => extractPartLabelOf(slug, part)))} both have claim ${id}. A claim belongs to one part.`
     )
 }
 

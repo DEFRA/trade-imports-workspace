@@ -42,9 +42,7 @@
           "id": "SCN-IDENT-001-D",
           "name": "Adding a commodity from a summary row's Change returns to identification details listing it",
           "coverage": "full",
-          "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/animal-identification.spec.ts", "test": "returns from a summary row Change to Identification details listing the commodity added there", "strength": "full", "notes": "red then green with no opener honoured, against the dev-mode stack (workareas/shared/eudpa-774/logs/inc-027-probe-detour-openers-e2e)" }
-          ]
+          "tests": [{ "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/animal-identification.spec.ts", "test": "returns from a summary row Change to Identification details listing the commodity added there", "strength": "full", "notes": "red then green with no opener honoured, against the dev-mode stack (workareas/shared/eudpa-774/logs/inc-027-probe-detour-openers-e2e)" }]
         },
         {
           "id": "SCN-IDENT-001-E",
@@ -85,9 +83,7 @@
           "id": "SCN-IDENT-002-C",
           "name": "A card ends with the identifier fields and its save control, asking nothing else",
           "coverage": "full",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks only for the three identifier fields a Felis catus line needs, ending with its save control", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks only for the three identifier fields a Felis catus line needs, ending with its save control", "strength": "full", "notes": "" }]
         }
       ]
     },
@@ -125,9 +121,7 @@
           "id": "SCN-IDENT-004-A",
           "name": "A new identifier record opens with empty fields",
           "coverage": "full",
-          "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/animal-identification.spec.ts", "test": "leaves the ear tag and the passport number empty on load", "strength": "full", "notes": "red then green with a new record's identifier values pre-filled, against the dev-mode stack (workareas/shared/eudpa-774/logs/inc-028-probe-ident-blank-form-e2e)" }
-          ]
+          "tests": [{ "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/animal-identification.spec.ts", "test": "leaves the ear tag and the passport number empty on load", "strength": "full", "notes": "red then green with a new record's identifier values pre-filled, against the dev-mode stack (workareas/shared/eudpa-774/logs/inc-028-probe-ident-blank-form-e2e)" }]
         },
         {
           "id": "SCN-IDENT-004-B",
@@ -233,8 +227,8 @@
     },
     {
       "id": "REQ-IDENT-008",
-      "name": "Every animal record must carry at least one identifier",
-      "coverage": "full",
+      "name": "Every animal a line declares must have a record carrying at least one identifier",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-IDENT-008-A",
@@ -249,8 +243,42 @@
           "id": "SCN-IDENT-008-B",
           "name": "A record on a commodity with no identifier of its own, carrying neither free-text answer, leaves the task To do",
           "coverage": "full",
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/model/obligations/evaluator.test.js", "test": "reads a record on an ostrich line as incomplete when it holds neither fallback answer", "strength": "full", "notes": "red without the two new ids in unitRecord.requires.anyOfIds" }]
+        },
+        {
+          "id": "SCN-IDENT-008-C",
+          "name": "A line with fewer animals identified than declared leaves the task To do",
+          "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/model/obligations/evaluator.test.js", "test": "reads a record on an ostrich line as incomplete when it holds neither fallback answer", "strength": "full", "notes": "red without the two new ids in unitRecord.requires.anyOfIds" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row in-progress for a cattle line declaring 3 animals with a record count of 1", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read Identification details To do for a cattle line declaring 3 animals with an ear-tagged record count of 1", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read Identification details To do for a cattle line declaring 3 animals with an ear-tagged record count of 0", "strength": "full", "notes": "probe: standing the identifier floor down turned this test red, restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/animal-identification.spec.ts", "test": "Identification details reads To do with 0 and 1 of 3 animals identified, and Complete once all 3 are identified", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-008-D",
+          "name": "A line with every declared animal identified completes the task",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row fulfilled for a cattle line declaring 3 animals with a record count of 3", "strength": "partial", "notes": "positive case" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read Identification details Complete for a cattle line declaring 3 animals with an ear-tagged record count of 3", "strength": "partial", "notes": "positive case" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/animal-identification.spec.ts", "test": "Identification details reads To do with 0 and 1 of 3 animals identified, and Complete once all 3 are identified", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-008-E",
+          "name": "A line of a commodity with no identifiers of its own is not asked for records",
+          "coverage": "partial",
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read Completed for a consignment whose only commodity declares no identifier of its own", "strength": "partial", "notes": "positive case" }]
+        },
+        {
+          "id": "SCN-IDENT-008-F",
+          "name": "A line holding more identified records than animals declared completes the task",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row fulfilled for a cattle line declaring 2 animals with a record count of 3", "strength": "full", "notes": "probe: comparing for equality in the minimum rule turned this test red, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read Identification details Complete for a cattle line declaring 2 animals with an ear-tagged record count of 3", "strength": "full", "notes": "probe: comparing for equality in the minimum rule turned this test red, restored green" }
           ]
         }
       ]
@@ -294,9 +322,7 @@
           "id": "SCN-IDENT-009-D",
           "name": "A blank save on a species' last animal still to enter is refused and that animal stays to enter",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should reject a blank Save and finish on a line's last animal without appending it", "strength": "full", "notes": "one line of two animals with one record saved, the card offering Save and finish, refused on a blank post with the saved record intact; red when withEmptyFormGuard's anyData is forced true" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should reject a blank Save and finish on a line's last animal without appending it", "strength": "full", "notes": "one line of two animals with one record saved, the card offering Save and finish, refused on a blank post with the saved record intact; red when withEmptyFormGuard's anyData is forced true" }]
         }
       ]
     },
@@ -321,9 +347,7 @@
           "id": "SCN-IDENT-010-B",
           "name": "A 58-character value typed with surrounding spaces saves without them",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should save a 58-character identifier typed with spaces around it without them", "strength": "full", "notes": "red when the trim is removed" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should save a 58-character identifier typed with spaces around it without them", "strength": "full", "notes": "red when the trim is removed" }]
         },
         {
           "id": "SCN-IDENT-010-C",
@@ -357,9 +381,7 @@
           "id": "SCN-IDENT-014-B",
           "name": "The saved-animals table sits below the entry form and the card button",
           "coverage": "full",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "puts the entry form and its button above the saved animals while animals remain", "strength": "full", "notes": "red when the table is moved above the form" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "puts the entry form and its button above the saved animals while animals remain", "strength": "full", "notes": "red when the table is moved above the form" }]
         },
         {
           "id": "SCN-IDENT-014-C",
@@ -450,25 +472,19 @@
           "id": "SCN-IDENT-018-A",
           "name": "After Save and continue, the back link opens the page before",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should go to the page Save and continue was pressed on", "strength": "full", "notes": "Probed: the page's trail dropped from kit.trailBackLink turns this case red and restoring it turns it green" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should go to the page Save and continue was pressed on", "strength": "full", "notes": "Probed: the page's trail dropped from kit.trailBackLink turns this case red and restoring it turns it green" }]
         },
         {
           "id": "SCN-IDENT-018-B",
           "name": "The back link opens Overview when the page was opened from Overview",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should go to Overview when opened from Overview", "strength": "full", "notes": "Probed: the Overview start entry resolved to the dashboard in trail.js turns this case red and restoring it turns it green" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should go to Overview when opened from Overview", "strength": "full", "notes": "Probed: the Overview start entry resolved to the dashboard in trail.js turns this case red and restoring it turns it green" }]
         },
         {
           "id": "SCN-IDENT-018-C",
           "name": "The back link opens the review when the page was opened from a Change link",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should go to the review when opened from a Change link", "strength": "full", "notes": "Probed: the page's trail dropped from kit.trailBackLink turns this case red and restoring it turns it green" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should go to the review when opened from a Change link", "strength": "full", "notes": "Probed: the page's trail dropped from kit.trailBackLink turns this case red and restoring it turns it green" }]
         }
       ]
     },
@@ -508,9 +524,7 @@
           "id": "SCN-IDENT-020-B",
           "name": "A species with no number of animals has no card",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should give a line with identifier fields and no number of animals no card while the summary still lists it", "strength": "full", "notes": "red when a line without a count is given a card" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should give a line with identifier fields and no number of animals no card while the summary still lists it", "strength": "full", "notes": "red when a line without a count is given a card" }]
         }
       ]
     },
@@ -551,9 +565,7 @@
           "id": "SCN-IDENT-021-D",
           "name": "Enter with an over-length identifier in a species of several animals is blocked and keeps the value",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should refuse an over-long value typed into a multi-animal line, keep it in the field and save nothing", "strength": "full", "notes": "red when Enter reads only one-animal lines" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should refuse an over-long value typed into a multi-animal line, keep it in the field and save nothing", "strength": "full", "notes": "red when Enter reads only one-animal lines" }]
         },
         {
           "id": "SCN-IDENT-021-E",
@@ -595,9 +607,7 @@
           "id": "SCN-IDENT-022-B",
           "name": "The free-text fallback fields carry their names and no hint",
           "coverage": "full",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks an unidentified commodity for identification details then description, each a labelled text input the same width as a typed identifier field with no hint", "strength": "full", "notes": "red when identifier/fields.js's fallbackIdentifierFields is emptied, restored green" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks an unidentified commodity for identification details then description, each a labelled text input the same width as a typed identifier field with no hint", "strength": "full", "notes": "red when identifier/fields.js's fallbackIdentifierFields is emptied, restored green" }]
         }
       ]
     },
@@ -610,9 +620,7 @@
           "id": "SCN-IDENT-023-A",
           "name": "Filling Identification details alone saves the animal",
           "coverage": "partial",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "saves identification details alone, or description alone, and heads the saved-animals table with Animal, Identification details, Description and a Remove action", "strength": "partial", "notes": "not probed" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "saves identification details alone, or description alone, and heads the saved-animals table with Animal, Identification details, Description and a Remove action", "strength": "partial", "notes": "not probed" }]
         },
         {
           "id": "SCN-IDENT-023-B",

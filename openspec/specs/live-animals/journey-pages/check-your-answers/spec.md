@@ -222,9 +222,21 @@ The system MUST take the user from a draft notification's check-your-answers to 
 - **THEN** no "Complete transit countries" message or transit error is shown
 - **AND** the declaration page opens
 
+#### Scenario: A line declaring 3 animals, each identified, opens the declaration
+**ID**: SCN-CYA-006-C
+- **GIVEN** a draft notification whose line declares 3 animals, each with an identifier, with every other task ready
+- **WHEN** the user continues
+- **THEN** the declaration page opens
+
+#### Scenario: A line holding more identified records than animals declared opens the declaration
+**ID**: SCN-CYA-006-D
+- **GIVEN** a draft notification whose line declares 2 animals and holds 3 records, each with an identifier, with every other task ready
+- **WHEN** the user continues
+- **THEN** the declaration page opens
+
 ### Requirement: A draft notification that is not yet ready is refused on the review page, named card by card
 **ID**: REQ-CYA-007
-The system MUST refuse to continue from the review of a draft while any card still holds outstanding answers, MUST keep the user on the review page, and MUST show an error summary titled "There is a problem" naming every unfinished card and every species short of a count or an identifier, linking each entry to where the answer is shown: the card, or that species' block. The summary MUST stand as soon as the page is opened, and MUST take focus after a refused attempt.
+The system MUST refuse to continue from the review of a draft while any card still holds outstanding answers, MUST keep the user on the review page, and MUST show an error summary titled "There is a problem" naming every unfinished card, one "Complete identification details" entry while any animal declared on a line whose commodity has identifiers of its own has no record carrying an identifier, or while such a line has no number of animals and no record carrying an identifier, and every species short of a count, linking each entry to where the answer is shown: the card, the Identification details page, or that species' block. A line holding more identified records than its count is not named. The summary MUST stand as soon as the page is opened, and MUST take focus after a refused attempt.
 
 #### Scenario: An unfinished review names every outstanding card and links to it
 **ID**: SCN-CYA-007-A
@@ -266,19 +278,31 @@ The system MUST refuse to continue from the review of a draft while any card sti
 - **THEN** the error summary reads "Enter the number of animals for <species>", the species name in lower case
 - **AND** the entry links to that species' block, which shows no message of its own
 
-#### Scenario: A species with a count and no identifier is named and linked to its block
+#### Scenario: Unidentified animals are named once and linked to the Identification details page
 **ID**: SCN-CYA-007-G
 - **GIVEN** a notification with two species selected under identified commodities, each with a count and no animal identified
 - **WHEN** the user views the review
-- **THEN** the error summary reads "Enter at least 1 animal identifier for <species>" for each, the species name in lower case
-- **AND** each entry links to that species' block
-- **AND** following the entry for bos taurus moves focus to that species' block, whose heading reads "Bos taurus"
+- **THEN** the error summary holds one entry reading "Complete identification details"
+- **AND** following the entry opens the Identification details page
 
-#### Scenario: A single identified species with no identifier is not named
+#### Scenario: A single species with a count and no animal identified is refused with identification details named
 **ID**: SCN-CYA-007-H
-- **GIVEN** a notification with one species selected under an identified commodity, with a count and no animal identified
+- **GIVEN** a draft notification complete except that one species under an identified commodity has a count and no animal identified
+- **WHEN** the user continues
+- **THEN** they remain on the review, and the error summary titled "There is a problem" holds "Complete identification details"
+- **AND** following the entry opens the Identification details page
+
+#### Scenario: A line with fewer animals identified than declared is refused
+**ID**: SCN-CYA-007-K
+- **GIVEN** a draft notification complete except that one line declares 3 animals and 1 is identified
+- **WHEN** the user continues
+- **THEN** they remain on the review, and the error summary holds the single entry "Complete identification details"
+
+#### Scenario: A single species with no count and no animal identified names three entries in order
+**ID**: SCN-CYA-007-L
+- **GIVEN** a draft notification complete except that one species under an identified commodity has no number of animals and no animal identified
 - **WHEN** the user views the review
-- **THEN** the error summary names no species
+- **THEN** the error summary holds exactly "Complete commodity details", "Complete identification details" and "Enter the number of animals for <species>", in that order
 
 #### Scenario: A role never answered gives one error summary entry for the Consignment addresses card and none for the role
 **ID**: SCN-CYA-007-I

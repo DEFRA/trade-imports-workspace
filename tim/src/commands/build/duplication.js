@@ -96,7 +96,7 @@ export const registerDuplication = (build, timVersion) =>
       DEFAULT_BASE
     )
     .description(
-      `Find blocks of test code copied between test files (${TEST_FILE_GLOBS.join(', ')}) that the branch adds: blocks of ${MIN_CLONE_LINES} lines or more, found with jscpd across every test file in the repo, where one side is a test file changed since --base (committed or not) and --base does not already have the copy. Package and import statements are not counted: two files that share only those are not a copy. Set-up used by two tests belongs in the shared test helper. Exits 1 when it finds one.`
+      `Find blocks of test code copied between test files (${TEST_FILE_GLOBS.join(', ')}) that the branch adds: blocks of ${MIN_CLONE_LINES} lines or more, found with jscpd across every test file in the repo, where one side is a test file changed since --base (committed or not) and --base does not already have the copy. Set-up used by two tests belongs in the shared test helper. Exits 1 when it finds one.`
     )
     .addHelpText(
       'after',

@@ -84,3 +84,25 @@ A notification event MUST reference each of the notification's accompanying docu
 - **GIVEN** a notification has one document that passed its virus scan and one still being scanned
 - **WHEN** it is submitted
 - **THEN** the submission event references only the scanned document
+
+### Requirement: Every event carries each animal's own answers, one entry per answer, coded by what kind of answer it is
+**ID**: REQ-EVENTS-004
+A notification event MUST carry one entry per animal on each commodity line, and within it one entry per answer that animal holds: its identifiers, its classification, its description and identification details, and its hatching date. Each entry MUST give the kind of answer as a code from the GBN-AG animal-identifier-types codelist, a reference naming that codelist, and the answer itself — a stored classification code rather than its label, and a hatching date as `YYYY-MM-DD`. An answer the user left blank MUST NOT be carried, and an animal holding no answer at all MUST carry no entries rather than an empty list.
+
+#### Scenario: Every identifier an animal holds is carried, each under its own code
+**ID**: SCN-EVENTS-004-A
+- **GIVEN** an animal holds several of the identifiers its commodity asks for
+- **WHEN** the outbox is checked
+- **THEN** that animal carries one entry per identifier, each giving the identifier's kind as a code, the codelist it comes from, and the value entered
+
+#### Scenario: The classification, the free-text answers and the hatching date are carried the same way
+**ID**: SCN-EVENTS-004-B
+- **GIVEN** an animal on a day-old-chick line holds a classification, a description, identification details and a hatching date
+- **WHEN** the outbox is checked
+- **THEN** that animal carries one entry for each, the classification as its stored code and the hatching date as `YYYY-MM-DD`
+
+#### Scenario: An answer left blank is not carried
+**ID**: SCN-EVENTS-004-C
+- **GIVEN** an animal holds one answer and leaves another blank
+- **WHEN** the outbox is checked
+- **THEN** that animal carries only the answer it holds

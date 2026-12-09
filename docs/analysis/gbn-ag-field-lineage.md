@@ -194,6 +194,16 @@ page, including its own "Out of Scope Data Elements" table, while scoping EUDPA-
   four that are actually emitted (`EAR_TAG`, `PASSPORT`, `MICROCHIP`, `TATTOO`). Either
   implement it or strike it from that row — today a PIMS reader of the mapping doc would
   reasonably expect it.
+
+  **Correction (2026-12-09): the `LEG_RING` half is now stale too.** EUDPA-811 made the
+  commodity mapping the single source of which fields each commodity asks for. Leg ring or
+  band joined it, alongside an identification number, a flock ID, a mark or clip and a
+  unique code, and the backend emits all five as typeCodes
+  (`TradeProductInstance.java`, `identifiersOf`). The free-text pair is emitted as
+  `IDENTIFICATION_DETAILS` and `DESCRIPTION`, and the classification and hatching date
+  share the same slot as `CLASSIFICATION` and `HATCHING_DATE`. Every one of them is in
+  `schemas/codelists/gbn-ag-animal-identifier-types.json`, and `pims-data-mapping.md`
+  says so. Nothing on this row is owed any more.
 - **`exchangedDocument.issuer` / "Person Responsible for Load"** (superseded 2026-11-20,
   EUDPA-776: `issuer` was removed rather than filled) — refines the §2
   correction below: this field *is* on the V4 page, explicitly marked "Consumed on
@@ -651,8 +661,10 @@ fields. **Establish which `schemaVersion` a complaint refers to before investiga
 - **Backend population of `exchangedDocument.referenceDocument[]`** — the new §2 gap. Not
   covered by EUDPA-310 / 380 / 429 / 430, all of which assume the array is already
   populated. See §2's ticket-landscape table for who to talk to and why it stayed hidden.
-- **`LEG_RING`** — either implement it or strike it from `pims-data-mapping.md`'s
-  "established typeCodes" list (§1 correction).
+- ~~**`LEG_RING`** — either implement it or strike it from `pims-data-mapping.md`'s
+  "established typeCodes" list (§1 correction).~~ Closed 2026-12-09 by EUDPA-811:
+  implemented, along with four more typeCodes, the free-text pair, the classification
+  and the hatching date, all listed in the codelist file.
 - **Responsible Person for Load + Contact Address** (`exchangedDocument.issuer`) —
   Update (2026-11-20, EUDPA-776): the contact page and `issuer` were removed from the
   journey, the internal schema and PIMS v0.4.0, so nothing is owed here. The 2026-09-14
@@ -857,6 +869,12 @@ characters, with no format check for any type.
 by EUDPA-500), with an outstanding action to add them to a codelist. The mapping doc says
 permanent address applies to ferrets as well; the commodity catalogue has no ferret.
 
+**Correction (2026-12-09, EUDPA-811): nothing on this list is documented-but-unsent any
+more.** The commodity mapping now gives each commodity its own fields, `LEG_RING`,
+`IDENTIFICATION_DETAILS` and `DESCRIPTION` are all emitted, and the codelist file lists
+every typeCode the backend sends. Ferrets are in the catalogue, and the mapping gives
+them the same fields as cats and dogs.
+
 **`urlId`.** The generic schema pins `urlId` to a `const`
 (`https://codelists.tbc.defra.gov.uk/animal_identifier_types`), but the backend always sends
 `null`, and the record has no `@JsonInclude(NON_NULL)`. The gateway drops the null, so PIMS
@@ -934,7 +952,9 @@ stays a consumer-side concern; not added to the schema", which this request reve
    EUDPA-429 ownership question) (items 1–3, 5, 6).
 4. Person responsible: Update (2026-11-20, EUDPA-776): removed rather than mapped, so confirm that no named
    person is acceptable (item 4).
-5. `LEG_RING`: implement it or strike it (item 6).
+5. ~~`LEG_RING`: implement it or strike it (item 6).~~ Closed 2026-12-09 by EUDPA-811:
+   implemented. What is still owed on item 6 is PIMS's agreement that `identifier[]` is
+   the right home for the classification and the hatching date.
 6. Document URL: who builds it, and where caseworkers open documents (item 7). The route is
    probably separate work, so v0.3.0 may need to carry only the id or `uri` slot.
 7. Subdivision: one object or an array in v0.3.0.

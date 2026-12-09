@@ -116,9 +116,9 @@ The system MUST accept an identifier record once a valid identifier has been ent
 - **WHEN** they enter a valid identifier and save, with Save and continue on a line of one animal or the card's save-and-finish on the last of several
 - **THEN** the record is saved and no error summary is shown
 
-### Requirement: The identifier fields offered for an animal depend on its commodity and its species, and a commodity with none of its own is asked for identification details and a description
+### Requirement: The fields offered for an animal depend on its commodity and its species, and a commodity asked for additional details is offered a description and identification details alongside any identifiers of its own
 **ID**: REQ-IDENT-006
-The system MUST show only the identifier fields that a given commodity and species support, in the order that commodity asks for them, and MUST show "Identification details" then "Description" instead for a commodity with none of its own.
+The system MUST show only the fields that a given commodity and species are asked for, in the order that commodity asks for them: its identifiers first, then "Description" and "Identification details" where the commodity is asked for those. A commodity with no identifier of its own is asked for the two free-text answers alone, and so is a commodity the mapping does not cover, so that no identification card is ever left with no field on it.
 
 #### Scenario: A commodity with typed identifiers shows only its own identifier fields
 **ID**: SCN-IDENT-006-A
@@ -127,11 +127,17 @@ The system MUST show only the identifier fields that a given commodity and speci
 - **THEN** only that commodity's identifier fields are shown
 - **AND** identifier fields belonging to other commodities are not shown
 
-#### Scenario: A commodity with no identifier of its own is asked for identification details then description
+#### Scenario: A commodity with no identifier of its own is asked for description then identification details
 **ID**: SCN-IDENT-006-B
-- **GIVEN** a commodity line whose commodity carries no identifier of its own (for example, ostriches)
+- **GIVEN** a commodity line whose commodity carries no identifier of its own (for example, snakes)
 - **WHEN** the user views the identification details page
-- **THEN** that line has an identification card asking for "Identification details" then "Description"
+- **THEN** that line has an identification card asking for "Description" then "Identification details"
+
+#### Scenario: A commodity asked for additional details is offered them after its own identifiers
+**ID**: SCN-IDENT-006-E
+- **GIVEN** a commodity line whose commodity carries an identifier of its own and is also asked for additional details (for example, ostriches)
+- **WHEN** the user views the identification details page
+- **THEN** that line has an identification card asking for its identifier first, then "Description" then "Identification details"
 
 #### Scenario: Two species under one commodity code are offered different identifier fields
 **ID**: SCN-IDENT-006-C
@@ -144,7 +150,7 @@ The system MUST show only the identifier fields that a given commodity and speci
 **ID**: SCN-IDENT-006-D
 - **GIVEN** the user is entering identifier details for a cattle line
 - **WHEN** they view the entry form
-- **THEN** the fields are shown in the order Ear tag, then Passport, then Tattoo
+- **THEN** the fields are shown in the order Passport, then Ear tag
 
 ### Requirement: Identifier records for a species are capped at its declared animal count
 **ID**: REQ-IDENT-007
@@ -169,7 +175,7 @@ The system MUST let the user add identifier records up to the declared number of
 
 ### Requirement: Every animal record must carry at least one identifier
 **ID**: REQ-IDENT-008
-The system MUST require each animal record to carry at least one of the identifiers open to it — a microchip, passport, tattoo, ear tag or horse name, or for a commodity with none of its own, identification details or description — and MUST leave the Identification details task on Overview reading "To do" while any record carries none.
+The system MUST require each animal record to carry at least one of the answers open to it — a microchip, passport, tattoo, ear tag or horse name, where its commodity asks for one, and a description or identification details, where its commodity asks for those — and MUST leave the Identification details task on Overview reading "To do" while any record carries none.
 
 #### Scenario: A record carrying no identifier leaves the Identification details task To do
 **ID**: SCN-IDENT-008-A
@@ -268,11 +274,11 @@ The system MUST head the saved-animals table with a column for every identifier 
 - **WHEN** the user saves a record for it
 - **THEN** its saved-animals table is headed by the animal column, each identifier the pair is asked for, and a Remove action
 
-#### Scenario: A commodity with no identifier of its own has a saved-animals table of identification details and description
+#### Scenario: A commodity with no identifier of its own has a saved-animals table of description and identification details
 **ID**: SCN-IDENT-014-E
 - **GIVEN** a commodity line with no identifier of its own
 - **WHEN** the user saves a record for it
-- **THEN** its saved-animals table is headed by the animal column, Identification details, Description and a Remove action
+- **THEN** its saved-animals table is headed by the animal column, Description, Identification details and a Remove action
 
 ### Requirement: A record can be removed from the saved-animals table
 **ID**: REQ-IDENT-015
@@ -408,16 +414,16 @@ The system MUST label the identifier fields Microchip, Passport, Tattoo, Ear tag
 
 #### Scenario: The identifier fields carry their names and no hint
 **ID**: SCN-IDENT-022-A
-- **GIVEN** the user is entering identifier details for a species whose commodity declares an identifier (for example, cats)
+- **GIVEN** the user is entering identifier details for a species whose commodity declares an identifier (for example, cattle)
 - **WHEN** they view the entry form
-- **THEN** the fields are labelled "Microchip", "Passport" and "Tattoo"
+- **THEN** the fields are labelled "Passport" and "Ear tag"
 - **AND** none of them shows hint text
 
-#### Scenario: The free-text fallback fields carry their names and no hint
+#### Scenario: The free-text fields carry their names and no hint
 **ID**: SCN-IDENT-022-B
 - **GIVEN** the user is entering identifier details for a commodity with no identifier of its own
 - **WHEN** they view the entry form
-- **THEN** the fields are labelled "Identification details" and "Description"
+- **THEN** the fields are labelled "Description" and "Identification details"
 - **AND** neither shows hint text
 
 ### Requirement: Identification details and Description are each optional

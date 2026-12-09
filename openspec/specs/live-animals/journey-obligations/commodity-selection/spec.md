@@ -111,22 +111,34 @@ The system MUST ask each animal on a commodity line only for the identifiers its
 - **THEN** the ear tag is asked for
 - **AND** no other identifier is asked for
 
-### Requirement: A commodity with no identifier of its own is asked for identification details and a description instead
+### Requirement: The commodities asked for a description and identification details are the ones the mapping asks them of, and every commodity the mapping does not cover
 **ID**: REQ-OB-COMMODITY-005
-The system MUST ask for two free-text answers, "Identification details" and "Description", each optional and at most 58 characters, for an animal whose commodity calls for none of the microchip, passport, tattoo, ear tag or horse name, and MUST NOT ask for them of an animal whose commodity declares one of those typed identifiers.
+The system MUST ask for two free-text answers, "Description" and "Identification details", each optional and at most 58 characters, for an animal whose commodity the mapping asks them of — whether or not that commodity also calls for identifiers of its own — and for an animal on a commodity the mapping does not cover, so that no animal is left with nothing to identify it by. The system MUST NOT ask for them of an animal whose commodity the mapping asks neither of.
 
-#### Scenario: A commodity with no specific identifier is asked for the two free-text answers
+#### Scenario: A commodity with no identifier of its own is asked for the two free-text answers
 **ID**: SCN-OB-COMMODITY-005-A
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity calls for none of the specific identifiers
-- **THEN** "Identification details" and "Description" are asked for that animal, each optional and at most 58 characters
+- **WHEN** that line's commodity calls for no identifier of its own (for example, snakes)
+- **THEN** "Description" and "Identification details" are asked for that animal, each optional and at most 58 characters
 - **AND** no typed identifier is asked for that animal
 
-#### Scenario: A commodity declaring its own identifiers is not asked for the two free-text answers
+#### Scenario: A commodity with identifiers of its own is still asked for the two free-text answers when the mapping asks them of it
+**ID**: SCN-OB-COMMODITY-005-C
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity calls for an identifier of its own and the mapping also asks it for additional details (for example, ostriches)
+- **THEN** that identifier, "Description" and "Identification details" are all asked for that animal
+
+#### Scenario: A commodity the mapping asks neither answer of is not asked for them
 **ID**: SCN-OB-COMMODITY-005-B
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity declares one of the specific identifiers
-- **THEN** neither "Identification details" nor "Description" is asked for that animal
+- **WHEN** the mapping asks that line's commodity for neither free-text answer (for example, cattle)
+- **THEN** neither "Description" nor "Identification details" is asked for that animal
+
+#### Scenario: A commodity the mapping does not cover is asked for the two free-text answers
+**ID**: SCN-OB-COMMODITY-005-D
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** the mapping does not cover that line's commodity code at all
+- **THEN** "Description" and "Identification details" are asked for that animal
 
 ### Requirement: A commodity that requires a permanent address asks for one per animal
 **ID**: REQ-OB-COMMODITY-006
@@ -172,19 +184,19 @@ The system MUST ask each animal on a commodity line for an ear tag when that lin
 - **WHEN** that line's commodity code is not 0102, 0103, 010410 or 010420
 - **THEN** the ear tag is not asked for
 
-### Requirement: The commodities asked for a tattoo are cattle, pigs, and cats, dogs, ferrets and other live mammals, and no other served code
+### Requirement: The only commodity asked for a tattoo is cats, dogs, ferrets and other live mammals
 **ID**: REQ-OB-COMMODITY-008
-The system MUST ask each animal on a commodity line for a tattoo when that line's commodity code is 0102 (cattle), 0103 (pigs) or 01061900 (cats, dogs, ferrets and other live mammals), as an optional answer, and MUST NOT ask for a tattoo on any other served code.
+The system MUST ask each animal on a commodity line for a tattoo when that line's commodity code is 01061900 (cats, dogs, ferrets and other live mammals), as an optional answer, and MUST NOT ask for a tattoo on any other served code.
 
-#### Scenario: A cattle line and a pig line are each asked for a tattoo
+#### Scenario: A cats, dogs and ferrets line is asked for a tattoo
 **ID**: SCN-OB-COMMODITY-008-A
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity is cattle (0102) or pigs (0103)
+- **WHEN** that line's commodity code is 01061900
 - **THEN** the tattoo is asked for, as an optional answer
 
 #### Scenario: A line of a code not on the tattoo list is not asked for a tattoo
 **ID**: SCN-OB-COMMODITY-008-B
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity code is not 0102, 0103 or 01061900
+- **WHEN** that line's commodity code is not 01061900 — cattle (0102) and pigs (0103) among them
 - **THEN** the tattoo is not asked for
 

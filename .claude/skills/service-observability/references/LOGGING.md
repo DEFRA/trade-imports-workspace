@@ -114,11 +114,9 @@ Two pieces, the first in address-book and the second in animals-backend
 (address-book's encoder still has the guard step 2 leaves out):
 
 1. **Set the fields as SLF4J key-value pairs**, with the duration as a
-   `long`. A successful call logs at INFO. A failed call logs at WARN,
-   with the cause's class name and message as `error.type` and
-   `error.message`, and no stack trace. The cause is not attached: the
-   exception is rethrown, and the handler that receives it logs its
-   stack trace once.
+   `long`. A successful call logs at INFO. A failed call logs at WARN
+   and attaches the throwable with `setCause(cause)` so the ECS encoder
+   writes `error.type`, `error.message` and `error.stack_trace`.
 
    ```java
    LoggingEventBuilder line =
@@ -128,8 +126,7 @@ Two pieces, the first in address-book and the second in animals-backend
            .addKeyValue("event.outcome", outcome)
            .addKeyValue("event.duration", elapsed.toNanos());
    if (cause != null) {
-     line.addKeyValue("error.type", cause.getClass().getName())
-         .addKeyValue("error.message", cause.getMessage());
+     line.setCause(cause);
    }
    line.log("External call completed");
    ```

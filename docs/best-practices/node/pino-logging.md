@@ -1,6 +1,6 @@
 # Pino Logging — Best Practices
 
-Project baseline: Pino with `@elastic/ecs-pino-format` for ECS output, `hapi-pino` plugin, `@defra/hapi-tracing` for trace ID propagation. Used in `trade-imports-animals-frontend`, `trade-imports-plants-frontend` and `trade-imports-ins-administration`.
+Project baseline: Pino with `@elastic/ecs-pino-format` for ECS output, `hapi-pino` plugin, `@defra/hapi-tracing` for trace ID propagation. Used in `trade-imports-animals-frontend`, `trade-imports-plants-frontend`, `trade-imports-ins-frontend` and `trade-imports-ins-administration`.
 
 ---
 
@@ -176,7 +176,7 @@ Logging fails here more often by silence than by noise. Support must be able to 
 
 If the branch does not have the id in scope, pass it in. Do not log without it.
 
-**Never a field of its own.** CDP drops every field outside its schema, such as `journeyId`, `organisationId` or `route`, without an error. An animals, plants or ins frontend test that records a line with such a field fails: `recordingLogger` and `recordEcsLogLines` (`src/server/common/test-helpers/ecs-log-lines.js`) run every line through CDP's own pipeline (`@defra/cdp-log-pipeline`) and reject a dropped path (other than `event.dataset`) or a repeated top-level key. Where each value goes is in [`../logging.md`](../logging.md).
+**Never a field of its own.** CDP drops every field outside its schema, such as `journeyId`, `organisationId` or `route`, without an error. A `trade-imports-animals-frontend`, `trade-imports-plants-frontend`, `trade-imports-ins-frontend` or `trade-imports-ins-administration` test that records a line with such a field fails: `recordingLogger` and `recordEcsLogLines` (`src/server/common/test-helpers/ecs-log-lines.js`) run every line through CDP's own pipeline (`@defra/cdp-log-pipeline`) and reject a dropped path (other than `event.dataset`) or a repeated top-level key. Where each value goes is in [`../logging.md`](../logging.md).
 
 **Log the error as `{ err }`.** Never `err.message` alone, and never a template string. The `err` serialiser keeps the type, the stack and the `cause` chain.
 

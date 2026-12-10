@@ -6,13 +6,6 @@ This page records the contract tests for the Import Notification Service (INS):
 the boundaries they cover, how we test each one, and which tests exist. For the
 general theory, see [Contract testing](theory/contract-testing.md).
 
-INS has no consumers in production yet, and our contracts still change often. A
-break costs only a red dev environment, because we change both sides together. So
-we keep contract tests light: accurate contracts and honest stubs, with no releases
-to manage. Outside providers are the exception. They change on their own schedule,
-so we check them against the real service now. Once a contract has consumers in
-production, we tighten it.
-
 ## The approach
 
 How we test a boundary depends on who controls the other side.

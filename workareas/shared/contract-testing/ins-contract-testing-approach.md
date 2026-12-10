@@ -26,8 +26,11 @@ against a stub, and check regularly that the stub still behaves like the real se
 making the HTTP requests directly, without a browser, and check what comes back. They
 run:
 
-- **on pull requests that change the tests or the stub version,** against a pinned
-  stub. These block the merge, so a failure points at our change.
+- **on pull requests that change the tests or the stub,** against the workspace
+  stack's IDM stub, at the one commit `docker/stack/stubs.compose.yml` pins.
+  ins-frontend's pull requests run them when they change the tests, and the
+  workspace's pull requests run them when they change the stub or how tim starts
+  it. These block the merge, so a failure points at our change.
 - **daily and on demand,** against the stub and real IDM in its test environment
   (cpdev). These don't block, so a failure points at IDM or a lapsed test account.
 

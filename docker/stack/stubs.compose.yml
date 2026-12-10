@@ -21,9 +21,9 @@ services:
       - '3007:3007'
   customer-identity-performance-stub:
     profiles: [idm]
-    # No published image yet, so it is built from source. Keep the commit equal
-    # to IDM_STUB_COMMIT in trade-imports-ins-frontend; a tim stack test fails
-    # when they differ.
+    # No published image yet, so it is built from source. This commit is the one
+    # IDM stub version, for the stack and for trade-imports-ins-frontend's IDM
+    # contract tests; a pull request that changes it runs those tests.
     build:
       context: https://github.com/DEFRA/customer-identity-performance-stub.git#bd74cc0dc333f4c5806fcd05dedd41a59fe488a3
       target: production
@@ -38,6 +38,8 @@ services:
       - PUBLIC_URL=http://localhost:3200
       - ADMIN_API_KEY=stack-idm-admin-key
       - MONGO_URL=mongodb://host.docker.internal:27017/?directConnection=true
+      # trade-imports-ins-frontend's IDM contract tests sign in as this client.
+      - 'OIDC_CLIENTS=[{"client_id":"ins-frontend-contract","client_secret":"ins-frontend-contract-secret","redirect_uris":["http://localhost:3002/auth/callback"]}]'
       # Read once at start-up and insert-only: an account already in Mongo is not updated.
       - SEED_FILE_PATH=/seed/accounts.json
     volumes:

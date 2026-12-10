@@ -308,17 +308,23 @@ tim docker up --profile database --profile idm
 ```
 
 - **Built, not pulled.** The stub publishes no image yet, so compose builds
-  it from GitHub at the commit `trade-imports-ins-frontend`'s IDM contract
-  tests pin (`IDM_STUB_COMMIT`), which owns it: bump that first, then
-  `stubs.compose.yml`. `tim/src/stack/definition.test.js` fails while they
-  differ and `repos/trade-imports-ins-frontend` is cloned. The first start takes a minute or two;
-  later ones use the built image. When the IDM team publish an image,
-  `build:` becomes `image:` and nothing else changes.
+  it from GitHub at the commit in `stubs.compose.yml`. That commit is the one
+  IDM stub version: `trade-imports-ins-frontend`'s IDM contract tests run
+  against this stack's stub, locally and in their CI. The first start takes a
+  minute or two; later ones use the built image. When the IDM team publish an
+  image, `build:` becomes `image:` and nothing else changes.
+- **A stub change runs the contract tests.** A pull request here that changes
+  `stubs.compose.yml`, `idm/`, `tim/src/stack/` or the workflow itself runs
+  `.github/workflows/idm-contract-tests.yml`: it starts this stub through tim
+  and runs `trade-imports-ins-frontend`'s `npm run test:contract` against it,
+  checking that repo out on the same branch name, or `main` when it has none.
+  Its `IDM contract tests` check reports on every pull request, passing when
+  nothing needed running.
 - **Our own healthcheck.** The image's own healthcheck never exits on
   Node 24, so the compose file replaces it with a `wget` of `/health/ready`,
   which answers only once the stub has reached Mongo.
-- **No OIDC client yet.** The first service to sign in through it registers
-  one.
+- **OIDC clients.** It registers `ins-frontend-contract`, the contract tests'
+  client, whose redirect is `http://localhost:3002/auth/callback`.
 - **Signing in.** The stub's login page asks only for an email address or
   CRN, with no password. Discovery is at
   `http://localhost:3200/b2c_1a_signupsignin/.well-known/openid-configuration`

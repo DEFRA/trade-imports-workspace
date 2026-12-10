@@ -72,6 +72,17 @@ const isWithin = (path, prefix) =>
   prefix === WHOLE_REPO || path === prefix || path.startsWith(`${prefix}/`)
 
 /**
+ * Whether one code area holds another: the same repo, and the inner path the
+ * same as, or inside, the outer one.
+ *
+ * @param {{repoKey: string, path: string}} outer
+ * @param {{repoKey: string, path: string}} inner
+ * @returns {boolean}
+ */
+export const touchCovers = (outer, inner) =>
+  outer.repoKey === inner.repoKey && isWithin(inner.path, outer.path)
+
+/**
  * Whether two code areas overlap: the same repo, and one path the same as,
  * or inside, the other.
  *

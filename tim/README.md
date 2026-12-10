@@ -1136,6 +1136,29 @@ parent, keeping the ticket, branch, commit, pull requests, notes and open
 questions written on the split copy. It refuses, writing nothing, when the
 parent now puts a built row in another theme or in none.
 
+Given a theme's split backlog, `--rows` moves rows out of it. `--to` starts a
+new theme backlog beside it for a second machine. `--into` hands the rows to a
+theme whose split backlog is already there, so that theme finishes them on its
+own branch:
+
+```bash
+tim backlog split shared/my-programme/themes/catch-up --rows inc-304,inc-312 --into germinal --json          # a dry run
+tim backlog split shared/my-programme/themes/catch-up --rows inc-304,inc-312 --into germinal --write --json  # move them
+```
+
+With `--into`, each row keeps every field and its status, takes the target's
+theme, and goes before the target's first row that waits for it. A wait
+between the two backlogs becomes a `dependsOn`. A moved row keeps waiting,
+through `externalDependsOn`, for every row left behind it waited for, done or
+not, because the target's branch is not cut from the old one. The target's
+envelope gains the repos and the code areas (`touches`) the moved rows name
+that it does not hold yet. The old envelope gives up each code area that only
+the moved rows named, and keeps a pointer to them in `movedOut`. Both themes
+keep their wave in `themes.json`; their row counts and code areas update. It
+refuses, writing nothing, a theme with no split backlog, a row that is not
+`todo` or `blocked`, a row id the target already has, or a result that fails
+`tim backlog check`.
+
 A programme is registered in `tools/backlog/registry.json` — including
 `fixture-requirements`, the tracked fixture this file's own tests re-ingest on
 every run. `tim backlog registry list` reports what it holds.

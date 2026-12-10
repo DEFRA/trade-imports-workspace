@@ -9,6 +9,7 @@ import {
   landingWaves,
   parseTouch,
   themeProblems,
+  touchCovers,
   touchesOverlap
 } from './themes.js'
 
@@ -290,6 +291,21 @@ describe('parseTouch and touchesOverlap', () => {
     expect(
       touchesOverlap(parseTouch('frontend:src'), parseTouch('backend:src'))
     ).toBe(false)
+  })
+})
+
+describe('touchCovers', () => {
+  test('holds the same path and every path inside it, in the same repo only', () => {
+    const outer = parseTouch('frontend:src/server/origin')
+
+    expect([
+      touchCovers(outer, parseTouch('frontend:src/server/origin')),
+      touchCovers(outer, parseTouch('frontend:src/server/origin/copy')),
+      touchCovers(outer, parseTouch('frontend:src/server/origins')),
+      touchCovers(outer, parseTouch('frontend:src/server')),
+      touchCovers(outer, parseTouch('backend:src/server/origin/copy')),
+      touchCovers(parseTouch('tests:.'), parseTouch('tests:any/path'))
+    ]).toEqual([true, true, false, false, false, true])
   })
 })
 

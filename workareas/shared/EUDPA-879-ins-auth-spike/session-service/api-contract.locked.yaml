@@ -43,7 +43,8 @@ paths:
 
         The authorize URL asks for `openid offline_access` and
         `response_mode=query`, carries the S256 PKCE challenge, and, when the
-        request names one, the `relationshipId` IDM pre-selects.
+        request names one, the `relationshipId` IDM pre-selects. With
+        `forceReselection` true it carries `forceReselection=true`.
       operationId: begin-sign-in
       requestBody:
         required: true
@@ -146,6 +147,13 @@ components:
             already knows one.
           maxLength: 64
           example: 0000000c-0000-4000-8000-000000000011
+        forceReselection:
+          type: boolean
+          description: |
+            True to have IDM show its organisation picker again, so the user can
+            choose another organisation. The front door sends it from the page
+            that refuses access at an organisation with no approved role.
+          default: false
     BeginSignInResponse:
       type: object
       required:

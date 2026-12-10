@@ -12,7 +12,7 @@ Lists the transporters a germinal products consignment may travel with, the orga
 
 ### Requirement: The page lists the transporters and offers a new one to add
 **ID**: REQ-GERMINAL-TRANSPORTER-001
-The system MUST show the section caption "Transport and arrival" above the heading "Transporter details", and MUST list, under the heading "Select a transporter", the organisation's own transporters held in the address book followed by the ones the service ships. Each row MUST carry a radio to choose it and show the transporter's name, address, approval number ("Not applicable" for a transporter with none), type ("Commercial" or "Private") and a status tag (green "Approved" or magenta "New"), under columns headed Name, Address, Approval number, Type and Status, and MUST end with a "View details" link. The system MUST offer a search labelled "Search", hinted "Name, address or approval number" and run from a "Search" button, that narrows the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, and MUST show "No transporters match your search." in place of the table when nothing matches. The system MUST offer an "Add a transporter" button that opens "Choose a transporter type".
+The system MUST show the section caption "Transport and arrival" above the heading "Transporter details", and MUST list, under the heading "Select a transporter", the organisation's own transporters held in the address book followed by the ones the service ships. Each row MUST carry a radio to choose it and show the transporter's name, address, approval number ("Not applicable" for a transporter with none), type ("Commercial" or "Private") and a status tag (green "Approved" or magenta "New"), under columns headed Name, Address, Approval number, Type and Status, and MUST end with a "View details" link. The system MUST offer a search labelled "Search", hinted "Name, address or approval number" and run from a "Search" button, that narrows the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, and MUST show "No transporters match your search." in place of the table when nothing matches. The system MUST show one row for each transporter name the organisation has added, the newest record of that name, and MUST show an added transporter in place of a shipped one of the same name. The system MUST offer an "Add a transporter" button that opens "Choose a transporter type".
 
 #### Scenario: The page is headed and offers Add a new transporter
 **ID**: SCN-GERMINAL-TRANSPORTER-001-A
@@ -52,6 +52,19 @@ The system MUST show the section caption "Transport and arrival" above the headi
 - **GIVEN** the trader is on the transporter list of a germinal products notification
 - **WHEN** they choose "Add a transporter"
 - **THEN** the "Choose a transporter type" page opens
+
+#### Scenario: Two transporters added under one name show as one row, the newest, checked for a transporter saved under that name
+**ID**: SCN-GERMINAL-TRANSPORTER-001-G
+- **GIVEN** the organisation has added two transporters under one name, with different addresses
+- **AND** the notification holds a transporter saved under that name
+- **WHEN** the trader opens the transporter list
+- **THEN** the list shows one row of that name, the newest, with its radio checked
+
+#### Scenario: An added transporter is shown in place of a shipped one of the same name
+**ID**: SCN-GERMINAL-TRANSPORTER-001-H
+- **GIVEN** the organisation has added a transporter with the name of one the service ships
+- **WHEN** the trader opens the transporter list
+- **THEN** the added transporter is shown under that name and the shipped one is not
 
 ### Requirement: A chosen transporter is saved and the Upload documents page follows
 **ID**: REQ-GERMINAL-TRANSPORTER-002

@@ -6,13 +6,13 @@
 
 **Page**: transporters
 
-Lists the organisation's own transporters, held in the address book, followed by the ones the service ships, letting the user choose one for the consignment or add a new one. The page is titled "Transporter details". Which transporter is required, and what adding one asks, is governed by `live-animals/journey-obligations/transporter`.
+Lists the organisation's own transporters, held in the address book, followed by the ones the service ships, letting the user choose one for the consignment or add a new one. Once a transporter is saved, the page shows it on its own with Change and Remove. The page is titled "Transporter details". Which transporter is required, and what adding one asks, is governed by `live-animals/journey-obligations/transporter`.
 
 ## Requirements
 
 ### Requirement: The list shows the organisation's own transporters ahead of the ones the service ships, in headed columns, with a status tag
 **ID**: REQ-TRANSPORTER-001
-The system MUST list the organisation's own transporters, held in the address book, followed by the ones the service ships, each row showing its name, address, approval number ("Not applicable" for a transporter with none), type, and a status tag — green for "Approved", magenta for "New" — under columns headed to match, alongside a radio to choose it.
+The system MUST list every transporter the organisation added in the address book, newest first and including two added under one name, followed by the ones the service ships whose name none of those carries, each row showing its name, address, approval number ("Not applicable" for a transporter with none), type, and a status tag — green for "Approved", magenta for "New" — under columns headed to match, alongside a radio to choose it.
 
 #### Scenario: The list shows every transporter's key facts under the right column
 **ID**: SCN-TRANSPORTER-001-A
@@ -38,23 +38,46 @@ The system MUST list the organisation's own transporters, held in the address bo
 - **THEN** that transporter is shown as a row, tagged "New"
 - **AND** the user can choose it and save
 
-### Requirement: After adding a transporter, the list shows it as the first row, already chosen, under a one-time success banner
-**ID**: REQ-TRANSPORTER-007
-The system MUST, after the user saves a complete transporter from either add form, return them to the transporter list with the added transporter as its first row and its radio already checked, under a notification banner titled "Success" reading the transporter's name — with only its first letter capitalised — followed by " transporter added". The system MUST show that banner on that one view of the list only: reloading the list, or returning to it later, MUST show the list without it.
+#### Scenario: Two transporters added under one name are both listed, newest first
+**ID**: SCN-TRANSPORTER-001-D
+- **GIVEN** the organisation has added two transporters under one name, with different addresses
+- **WHEN** the user opens the transporter list
+- **THEN** both are shown as rows of that name, the newest first
 
-#### Scenario: The list returns with the added transporter first, checked, and names it in the banner
+#### Scenario: A shipped transporter is hidden by an added one of the same name
+**ID**: SCN-TRANSPORTER-001-E
+- **GIVEN** the organisation has added a transporter with the name of one the service ships
+- **WHEN** the user opens the transporter list
+- **THEN** only the added transporter is shown under that name
+
+### Requirement: After adding a transporter, the page shows it under "Selected transporter" under a one-time success banner, and Change shows it as the first row, already chosen
+**ID**: REQ-TRANSPORTER-007
+The system MUST, after the user saves a complete transporter from either add form, return them to the transporter page showing the added transporter under "Selected transporter", under a notification banner titled "Success" reading the transporter's name — with only its first letter capitalised — followed by " transporter added". Choosing Change MUST show the list with the added transporter as its first row and its radio already checked. The system MUST show that banner on that one view of the page only: reloading the page, or returning to it later, MUST show the page without it. When the added transporter is saved to the address book but the notification cannot record which address book record it is, the system MUST show the list with the added transporter's radio checked and the error "Select a transporter from the list. The one you chose is no longer available.", with no banner.
+
+#### Scenario: The page returns showing the added transporter, and names it in the banner
 **ID**: SCN-TRANSPORTER-007-A
 - **GIVEN** the user has saved a complete private or commercial transporter from its add form
-- **WHEN** the save lands back on the transporter list
-- **THEN** the list opens on its first page with the added transporter as the first row, its radio checked
+- **WHEN** the save lands back on the transporter page
+- **THEN** the added transporter is shown under "Selected transporter"
 - **AND** a success notification banner titled "Success" reads the transporter's name, with only its first letter capitalised, followed by " transporter added"
+- **WHEN** the user chooses Change
+- **THEN** the list opens on its first page with the added transporter as the first row, its radio checked
 
-#### Scenario: Reloading the list, or returning to it later, shows it with no banner
+#### Scenario: Reloading the page, or returning to it later, shows it with no banner
 **ID**: SCN-TRANSPORTER-007-B
 **Signed off**: 2026-11-11
-- **GIVEN** the transporter list has just shown the added-transporter banner
-- **WHEN** the user reloads the list, or leaves and comes back to it later
-- **THEN** the list is shown with no banner
+- **GIVEN** the transporter page has just shown the added-transporter banner
+- **WHEN** the user reloads the page, or leaves and comes back to it later
+- **THEN** the page is shown with no banner
+
+#### Scenario: An added transporter the notification could not record shows the list with it checked and an error
+**ID**: SCN-TRANSPORTER-007-C
+- **GIVEN** the user has saved a complete transporter from its add form
+- **AND** the transporter is saved to the address book but the notification cannot record which address book record it is
+- **WHEN** the save lands back on the transporter page
+- **THEN** the list is shown with the added transporter's radio checked
+- **AND** "Select a transporter from the list. The one you chose is no longer available." is shown in a "There is a problem" summary
+- **AND** no success banner is shown
 
 ### Requirement: The list can be searched by name, address, approval number, type or status, narrowing as the user types
 **ID**: REQ-TRANSPORTER-002
@@ -112,7 +135,7 @@ The system MUST offer a labelled search over the transporter list, hinted with w
 
 ### Requirement: The list shows eight transporters a page, under GOV.UK pagination when more than eight can be chosen
 **ID**: REQ-TRANSPORTER-011
-The system MUST show eight transporters a page, counted against every transporter the user can choose or, when they search, every transporter the search matches. It MUST show the GOV.UK pagination component under the list when more than eight are counted and no pagination otherwise. The pagination links MUST keep the search term and the transporter held as chosen. It MUST open the list on the page holding the transporter already on the notification, with its radio checked, and on the first page for a search. A page number below 1 or not a number MUST show the first page, and one above the last page MUST show the last page. Paging and search MUST work with JavaScript off. With JavaScript off, a pagination link carries only the transporter already held as chosen, which is the saved one or one ticked before a search, so a radio ticked since then is not carried across a page move, as on the address pickers.
+The system MUST show eight transporters a page, counted against every transporter the user can choose or, when they search, every transporter the search matches. It MUST show the GOV.UK pagination component under the list when more than eight are counted and no pagination otherwise. The pagination links MUST keep the search term and the transporter held as chosen. When the user chooses Change, it MUST open the list on the page holding the transporter already on the notification, with its radio checked, and on the first page for a search. A page number below 1 or not a number MUST show the first page, and one above the last page MUST show the last page. Paging and search MUST work with JavaScript off. With JavaScript off, a pagination link carries only the transporter already held as chosen, which is the saved one or one ticked before a search, so a radio ticked since then is not carried across a page move, as on the address pickers.
 
 #### Scenario: More than eight transporters show the first eight with pagination, and the next page shows the others
 **ID**: SCN-TRANSPORTER-011-A
@@ -140,7 +163,7 @@ The system MUST show eight transporters a page, counted against every transporte
 #### Scenario: The list opens on the page holding the saved transporter
 **ID**: SCN-TRANSPORTER-011-D
 - **GIVEN** the notification already has a transporter saved that is not on the first page
-- **WHEN** the user opens the transporter list
+- **WHEN** the user chooses Change on the "Selected transporter" summary
 - **THEN** the list opens at the page holding that transporter, with its radio checked
 
 #### Scenario: A page number outside the list shows the first or last page
@@ -175,7 +198,7 @@ The system MUST offer "Add a transporter" on the same row as the search, above t
 #### Scenario: Add a transporter sits beside the search and opens the transporter type question
 **ID**: SCN-TRANSPORTER-004-A
 **Signed off**: 2026-11-11
-- **GIVEN** the user is on the transporter list
+- **GIVEN** the user is on the transporter list, with nothing saved or after choosing Change
 - **WHEN** the page loads
 - **THEN** "Add a transporter" is shown on the search row, above the list of transporters
 - **AND** pressing Tab from the search box reaches the "Search" button, then "Add a transporter", then the transporter choices
@@ -194,9 +217,9 @@ The system MUST show a heading "Select a transporter" above the search box and t
 - **THEN** "Select a transporter" is shown once as a heading above the search box and the table
 - **AND** the transporter choices are offered as one group named "Select a transporter"
 
-### Requirement: The page has no serious or critical accessibility violations, in its plain state, with paging shown and with a refused pick
+### Requirement: The page has no serious or critical accessibility violations, in its plain state, with paging shown, with a refused pick, with the selected transporter shown, after Change and after Remove
 **ID**: REQ-TRANSPORTER-006
-The system MUST show the transporter list with no serious or critical accessibility violations against the WCAG 2.0, 2.1 and 2.2 A and AA rules, with nothing chosen, with the pagination shown and with a submitted pick that is not on the list refused.
+The system MUST show the transporter page with no serious or critical accessibility violations against the WCAG 2.0, 2.1 and 2.2 A and AA rules, with nothing chosen, with the pagination shown, with a submitted pick that is not on the list refused, with the "Selected transporter" summary shown, after Change and after Remove.
 
 #### Scenario: The list has no serious or critical accessibility violations, plain or with a refused pick
 **ID**: SCN-TRANSPORTER-006-A
@@ -212,6 +235,16 @@ The system MUST show the transporter list with no serious or critical accessibil
 - **GIVEN** the user has more than eight transporters to choose from
 - **WHEN** they open the transporter list
 - **THEN** the page, with the pagination shown, has no serious or critical accessibility violations
+
+#### Scenario: The page has no serious or critical accessibility violations with the summary shown, after Change and after Remove
+**ID**: SCN-TRANSPORTER-006-C
+- **GIVEN** the notification holds a transporter
+- **WHEN** the page shows it under "Selected transporter"
+- **THEN** the page has no serious or critical accessibility violations
+- **WHEN** the user chooses Change
+- **THEN** the page, with the list shown, has no serious or critical accessibility violations
+- **WHEN** the user returns to the summary and chooses Remove
+- **THEN** the page, with the list shown, has no serious or critical accessibility violations
 
 ### Requirement: Each row ends with a "View details" link to that transporter's record, whose Back returns to this list
 **ID**: REQ-TRANSPORTER-008
@@ -279,6 +312,115 @@ The system MUST return the user, when they follow the back link from the transpo
 #### Scenario: Adding a transporter keeps the list's back link
 **ID**: SCN-TRANSPORTER-010-D
 **Signed off**: 2026-11-11
-- **GIVEN** the user opened the transporter list from a Change link on the review and chose "Add a transporter"
+- **GIVEN** the user opened the transporter list from a Change link on the review, with nothing saved or after choosing Change on the summary, and chose "Add a transporter"
 - **WHEN** they follow the back link on the type question and then the back link on the list
 - **THEN** the review is shown
+
+### Requirement: With a transporter saved, the page shows it on its own under "Selected transporter"
+**ID**: REQ-TRANSPORTER-012
+The system MUST, when the notification holds a transporter, show a sub-heading "Selected transporter" and, as GOV.UK inset text, the transporter's name, then its address when it has one, "Approval number: <approval number>" ("Not applicable" for a transporter with none) and its type, in place of "Select a transporter", the search box, "Add a transporter" and the transporter table. The system MUST show the search box, "Add a transporter" and the table, with no "Selected transporter" summary, when the notification holds no transporter, after the user chooses Change, after the user searches and when the page shows an error. "Save and continue" from the summary MUST go on in the journey and keep the same transporter on the notification.
+
+#### Scenario: A saved commercial transporter is shown with its address, approval number and type
+**ID**: SCN-TRANSPORTER-012-A
+- **GIVEN** the notification holds a commercial transporter
+- **WHEN** the user opens the transporter page
+- **THEN** "Selected transporter" is shown as a sub-heading
+- **AND** inset text reads the transporter's name, its address, "Approval number:" followed by its approval number, and "Commercial"
+- **AND** the search box, "Add a transporter" and the transporter table are not shown
+
+#### Scenario: A saved private transporter with no approval number reads Not applicable
+**ID**: SCN-TRANSPORTER-012-B
+- **GIVEN** the notification holds a private transporter with no approval number
+- **WHEN** the user opens the transporter page
+- **THEN** the inset text reads "Approval number: Not applicable" and "Private"
+
+#### Scenario: With nothing saved the list is shown and no summary
+**ID**: SCN-TRANSPORTER-012-C
+- **GIVEN** the notification holds no transporter
+- **WHEN** the user opens the transporter page
+- **THEN** the search box, "Add a transporter" and the transporter table are shown
+- **AND** no "Selected transporter" summary is shown
+
+#### Scenario: After Change the list is shown and no summary
+**ID**: SCN-TRANSPORTER-012-D
+- **GIVEN** the notification holds a transporter and the page shows it under "Selected transporter"
+- **WHEN** the user chooses Change
+- **THEN** the search box, "Add a transporter" and the transporter table are shown
+- **AND** no "Selected transporter" summary is shown
+
+#### Scenario: After a search without JavaScript the list is shown and no summary
+**ID**: SCN-TRANSPORTER-012-E
+- **GIVEN** the notification holds a transporter, the user has chosen Change and JavaScript is off
+- **WHEN** they search the list
+- **THEN** the narrowed list is shown with no "Selected transporter" summary
+
+#### Scenario: A page that shows an error shows the list and no summary
+**ID**: SCN-TRANSPORTER-012-F
+- **GIVEN** the notification holds a transporter
+- **WHEN** the page shows an error, for a pick that is not on the list
+- **THEN** the search box, "Add a transporter" and the transporter table are shown
+- **AND** no "Selected transporter" summary is shown
+
+#### Scenario: Save and continue from the summary keeps the same transporter
+**ID**: SCN-TRANSPORTER-012-G
+- **GIVEN** the page shows the notification's transporter under "Selected transporter"
+- **WHEN** the user selects "Save and continue"
+- **THEN** the journey goes on to the next page
+- **AND** the transporter page shows the same transporter under "Selected transporter" when it is reopened
+
+### Requirement: Change shows the list with the saved transporter checked and Remove clears it at once
+**ID**: REQ-TRANSPORTER-013
+The system MUST offer, on the "Selected transporter" summary, a "Change" link that reads "Change transporter" to a screen reader and a "Remove" button, styled as a link, that reads "Remove transporter" to a screen reader. Choosing Change MUST show the list with the saved transporter's radio checked, on the page holding it. Choosing Remove MUST clear the notification's transporter straight away and show the list with no radio checked, with no confirmation page and no banner, and MUST leave the transporter task not complete and refuse "Save and continue" with "Select a transporter from the list". The checked radio MUST be the saved transporter's own, even when the organisation added another transporter under the same name. Back from a row's "View details" MUST return to the list the user left, on the same page with the same transporter checked. Change and Remove MUST work with JavaScript off.
+
+#### Scenario: Change shows the list with the saved transporter checked
+**ID**: SCN-TRANSPORTER-013-A
+- **GIVEN** the notification holds a transporter
+- **WHEN** the user chooses Change
+- **THEN** the list is shown with the saved transporter's radio checked
+
+#### Scenario: Remove clears the transporter and shows the list with nothing checked
+**ID**: SCN-TRANSPORTER-013-B
+- **GIVEN** the page shows the notification's transporter under "Selected transporter"
+- **WHEN** the user chooses Remove
+- **THEN** the list is shown with no radio checked
+- **AND** no confirmation page and no success banner are shown
+
+#### Scenario: After Remove the task is not complete and a transporter is required
+**ID**: SCN-TRANSPORTER-013-C
+- **GIVEN** the user has removed the notification's transporter
+- **WHEN** they open Overview
+- **THEN** the transporter task is not complete
+- **WHEN** they open the transporter page and select "Save and continue" with nothing chosen
+- **THEN** they stay on the page with "Select a transporter from the list" in a "There is a problem" summary
+
+#### Scenario: Of two transporters with one name, the saved one is checked
+**ID**: SCN-TRANSPORTER-013-D
+- **GIVEN** the organisation has added two transporters under one name, with different addresses
+- **AND** the user has saved one of them on the notification
+- **WHEN** the user chooses Change
+- **THEN** the saved transporter's radio is checked and the other's is not
+
+#### Scenario: Back from View details returns to the list the user left
+**ID**: SCN-TRANSPORTER-013-E
+- **GIVEN** the user has chosen Change and followed a row's "View details" link
+- **WHEN** they follow Back on that transporter's record
+- **THEN** the list is shown on the same page, with the saved transporter's radio checked
+
+#### Scenario: Change and Remove work with JavaScript off
+**ID**: SCN-TRANSPORTER-013-F
+- **GIVEN** JavaScript is off and the page shows the notification's transporter under "Selected transporter"
+- **WHEN** the user chooses Change
+- **THEN** the list is shown with the saved transporter's radio checked
+- **WHEN** the user returns to the summary and chooses Remove
+- **THEN** the list is shown with no radio checked
+
+### Requirement: A save that fails recoverably keeps the transporter the notification held
+**ID**: REQ-TRANSPORTER-014
+The system MUST, when saving the chosen transporter fails in a recoverable way, show the transporter page again at HTTP 500 with the recoverable-error message, the user's pick and search term kept and no success banner, and MUST leave the notification holding the transporter it held before the save.
+
+#### Scenario: A failed save shows the page again and the notification keeps its transporter
+**ID**: SCN-TRANSPORTER-014-A
+- **GIVEN** the notification holds a private transporter and the user has chosen a commercial one
+- **WHEN** saving fails in a recoverable way
+- **THEN** the page is shown again with the recoverable-error message, the commercial transporter still chosen and no success banner
+- **AND** the notification still holds the private transporter

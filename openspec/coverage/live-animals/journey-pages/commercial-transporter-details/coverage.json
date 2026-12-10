@@ -23,15 +23,15 @@
     {
       "id": "REQ-COMMERCIAL-TRANS-002",
       "name": "A complete set of commercial transporter details is saved as one record and reloads into the form",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-COMMERCIAL-TRANS-002-A",
           "name": "Completing the details saves them and returns to the transporter list, chosen",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js", "test": "Should save a hand-entered transporter in Northern Ireland and redirect to the transporter list", "strength": "partial", "notes": "witnesses the redirect destination only; the chosen row is decided by the transporter list's own handler; red then green with the save landing on Upload documents (workareas/shared/eudpa-774/logs/inc-030-probe-commercial-save-landing-unit)" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "saves a hand-entered commercial transporter, lands on the transporter list first and checked under the named banner, and persists every value", "strength": "full", "notes": "red probe: inverting the newest-first ordering/selected-row choice turns this spec red" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "saves a hand-entered commercial transporter, lands on its summary under the named banner, shows it first and checked after Change, and persists every value", "strength": "partial", "notes": "not probed since the test body changed" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/commercial-transporter-scope.spec.ts", "test": "commercial transporter is owed only for the commercial type and is wiped when the type changes", "strength": "partial", "notes": "no red probe run against this assertion" }
           ]
         },
@@ -40,7 +40,7 @@
           "name": "Returning to the page shows the saved details in the form",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "saves a hand-entered commercial transporter, lands on the transporter list first and checked under the named banner, and persists every value", "strength": "full", "notes": "reopens the page directly and confirms every field, including the fixed country, still holds its saved value" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "saves a hand-entered commercial transporter, lands on its summary under the named banner, shows it first and checked after Change, and persists every value", "strength": "partial", "notes": "not probed since the test body changed" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/commercial-transporter-scope.spec.ts", "test": "commercial transporter is owed only for the commercial type and is wiped when the type changes", "strength": "full", "notes": "re-enters via the add route and confirms approvalNumber and nameOrOrganisationName are pre-filled" }
           ]
         }
@@ -132,7 +132,7 @@
           "name": "The save puts the trader straight on the list with the new transporter checked, surviving the list's own save",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "a transporter the trader added is on the list, checked, and saving the list again leaves it alone", "strength": "full", "notes": "the save lands on the list directly; red then green with the save landing on Upload documents (workareas/shared/eudpa-774/logs/inc-030-probe-commercial-add-lands-on-list-fit)" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "a transporter the trader added is shown in the summary, and saving the page again leaves it alone", "strength": "full", "notes": "the save lands on the list directly; red then green with the save landing on Upload documents (workareas/shared/eudpa-774/logs/inc-030-probe-commercial-add-lands-on-list-fit)" }
           ]
         }
       ]
@@ -157,7 +157,7 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js", "test": "Should add no transporter, commit nothing, show no error and redirect to the dashboard, logging once", "strength": "full", "notes": "driven by the shared itCancelsTheAddForEveryStoredType registrar, for the form's own type stored, the other type stored and no type stored" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "cancelling leaves the commercial transporter already chosen still checked, adds no row and returns to the dashboard with no error", "strength": "partial", "notes": "no red probe run at the FIT level — the cancel branch it exercises is probed at unit level above" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "cancelling leaves the commercial transporter already chosen still checked after Change, adds no row and returns to the dashboard with no error", "strength": "partial", "notes": "no red probe run at the FIT level — the cancel branch it exercises is probed at unit level above" }
           ]
         }
       ]

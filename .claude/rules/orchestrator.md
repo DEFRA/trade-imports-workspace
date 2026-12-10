@@ -52,8 +52,8 @@ session launches one without asking first.
 A subagent starts with no context. Every brief names:
 
 - the workspace root, so the agent runs Bash from there (CLAUDE.md rule 1)
-- the files to read first, such as this file, `code-quality.md` and the
-  skill or doc being changed
+- the files to read first, such as this file,
+  `.claude/rules/code-quality.md` and the skill or doc being changed
 - the branch, and whether the agent may commit or push
 - what to return: the files changed, a summary and anything unverified
 

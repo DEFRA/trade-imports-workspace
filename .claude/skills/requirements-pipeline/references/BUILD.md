@@ -1583,6 +1583,22 @@ opened with `tim build branch --open`: see [`TICKET.md`](TICKET.md). Everything 
   one in the tests repo) is saved as `<id>-preserve-<repoKey>.commits.patch`, moved back off the branch with
   `reset --soft`, and stashed with the rest, so the next run's baseline does not build on it.
 
+### The workspace branch reaches GitHub
+
+CI builds every pull request's stack from the workspace's branch of the same name on GitHub, not from this
+machine. A workspace commit left only here runs every pull request on a stale stack. One main merge left unpushed
+once switched the upload service's store, and about 50 E2E tests failed until someone pushed the workspace by hand.
+So the loop pushes the workspace branch at three points:
+
+| Stage | What it does |
+| --- | --- |
+| Main sync | After merging `origin/main` into every repo, it pushes the workspace when it holds commits GitHub lacks, even when main was already in. A push that does not go stops the row at `sync-failed` |
+| Pull request | Before CI is watched, it pushes the workspace when it is ahead, so the spec commit the land stage made is there too. A workspace GitHub is ahead of, or a rejected push, fails the stage |
+| CI fixer | First, before it reads a failure, it checks GitHub holds the workspace HEAD. When it had to push, it re-runs the failed jobs and changes no code, because every red check ran on the old stack |
+
+Each push is `git -C <workspace> push origin refs/heads/<branch>:refs/heads/<branch>`, never forced. When GitHub
+holds workspace commits this machine lacks, the loop pushes nothing and reports it: a person reconciles it.
+
 It runs on either executor. The Codex briefs take the configured repos, whatever their keys, and a Codex stage is
 told about a merge in progress, a row that changes no backlog repo and a row whose `gatePhases` leave out unit,
 exactly as a Claude stage is.
@@ -1635,8 +1651,8 @@ session does these steps in this order, with the commands in [`TICKET.md`](TICKE
 1. Commit the run's `leftUncommitted` workspace files by explicit path. Never use `add -A`, `commit -a` or a commit
    without a pathspec.
 2. Push the workspace branch with the fully qualified refspec
-   (`git -C . push origin refs/heads/<branch>:refs/heads/<branch>`). Without this the workspace pull request holds
-   only its opening commit, and the ticket comment's spec links point at files GitHub does not have.
+   (`git -C . push origin refs/heads/<branch>:refs/heads/<branch>`). The loop pushed its own workspace commits, but
+   not the ones step 1 made, and the ticket comment's spec links may point at those.
 3. Write each pull request's description with `gh pr edit`, as `docs/best-practices/pull-requests.md` says.
 4. Take each pull request out of draft with `gh pr ready`. If the signed-off check made them drafts, report the hold
    and stop.

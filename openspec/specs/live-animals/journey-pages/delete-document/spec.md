@@ -41,7 +41,7 @@ The system MUST return the user to Upload documents, with the document still lis
 
 ### Requirement: Confirming deletes the document and its uploaded file
 **ID**: REQ-DEL-DOC-003
-The system MUST remove the document and its uploaded file when the user chooses "Yes, delete", and return them to Upload documents with an empty add form and no success banner. Where the notification holds no such document, the system MUST show Upload documents instead of the page. Where the document was already deleted in another browser tab, choosing "Yes, delete" MUST return the user to Upload documents with the remaining documents listed and no error.
+The system MUST remove the document and its uploaded file when the user chooses "Yes, delete", and return them to Upload documents with an empty add form and no success banner. Where the notification holds no such document, the system MUST show Upload documents instead of the page. Where the document was already deleted in another browser tab, choosing "Yes, delete" MUST return the user to Upload documents with the remaining documents listed and no error. Where the notification was changed elsewhere after the page was shown, choosing "Yes, delete" MUST delete neither the document nor its uploaded file, and MUST return the user to Upload documents with the "The notification has been updated" message.
 
 #### Scenario: Yes, delete removes the document for good
 **ID**: SCN-DEL-DOC-003-A
@@ -64,6 +64,13 @@ The system MUST remove the document and its uploaded file when the user chooses 
 - **WHEN** they choose "Yes, delete"
 - **THEN** Upload documents is shown with the remaining documents listed
 - **AND** no error is shown
+
+#### Scenario: A delete posted after the notification changed elsewhere keeps the document and says so
+**ID**: SCN-DEL-DOC-003-D
+- **GIVEN** the user is on a document's "Delete this document?" page, and the notification has since been changed in another browser tab
+- **WHEN** they choose "Yes, delete"
+- **THEN** Upload documents is shown with the message "The notification has been updated"
+- **AND** the document is still listed, and its uploaded file is still held
 
 ### Requirement: Every way back leaves Upload documents going back to where the user came from
 **ID**: REQ-DEL-DOC-004

@@ -77,6 +77,14 @@
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "shows the documents page, with the remaining documents and no error, when the document was already deleted in another tab", "strength": "partial", "notes": "not probed red/restored green" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.test.js", "test": "Should return to the documents page and log once when the upload id is not held, deleting nothing", "strength": "partial", "notes": "not probed red/restored green" }
           ]
+        },
+        {
+          "id": "SCN-DEL-DOC-003-D",
+          "name": "A delete posted after the notification changed elsewhere keeps the document and says so",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.test.js", "test": "Should return to the documents page with the stale-action message, keeping the document and its upload and logging once, when the notification changed after the delete page was shown", "strength": "partial", "notes": "drives the documents POST with an older concurrency token: the redirect carries staleAction=1, the document and its upload stay, one stale line is logged; probed red without the token check (removed the document and its upload, no staleAction) and restored green; the banner text itself is the layout's, not asserted here" }
+          ]
         }
       ]
     },

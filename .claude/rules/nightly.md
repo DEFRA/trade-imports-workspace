@@ -64,7 +64,11 @@ once, and 3 push-and-watch cycles on one pull request.
   it straight away, in the middle of the first job's run. When a job has
   nothing else to do during a wait, it waits in the foreground: the same
   loop, with a deadline at most 9 minutes ahead, run again until the
-  wait's own deadline.
+  wait's own deadline. It never hands that wait to the Monitor tool or a
+  background call, which end the turn. Every loop is written inline, with
+  no `&&`, as
+  [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting"
+  writes them: the hooks refuse a loop with `&&` and any wait script.
 
 ## First, every run
 
@@ -125,6 +129,9 @@ never stashes, resets or deletes someone else's work.
   fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
+- Run a command the hooks refuse, or write a script to get round one.
+  [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Commands the
+  hooks refuse" gives the form to use instead.
 - Create, delete or edit the stop file.
 
 ## Branches
@@ -398,7 +405,9 @@ merges the next one, in any of them, it waits for:
 
 1. the merge's Publish run to finish green:
    `gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha>`,
-   then `gh run watch <run id> --repo DEFRA/<repo>`
+   then the Publish wait in
+   [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting",
+   which ends 60 minutes after the merge at the latest
 2. the dev deployment to appear: a commit to the service's file, dated after
    the merge, in
    `gh api "repos/DEFRA/cdp-app-deployments/commits?path=environments/dev/<public or protected>/<repo>.json&per_page=1"`.
@@ -462,6 +471,12 @@ Each run of a job appends its own section, headed with the job's name and
 when the run started, such as `## deps-fix, Saturday 09:13`: a window
 holds several runs of each job. The `digest` job runs on weekday mornings,
 once the window has closed, and writes the summary at the top.
+
+A run writes to the digest with the Read, Edit and Write tools, in the main
+session, as
+[`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Writing to the
+digest" says: never through Bash, and never from a subagent. The one-line
+note a run writes when the kill switch is on goes the same way.
 
 ```markdown
 # Nightly digest, 18 November 2026

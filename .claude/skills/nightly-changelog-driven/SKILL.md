@@ -31,7 +31,9 @@ Every path here is relative to the workspace root. Run Bash from there.
 **Bash call hygiene**: one command per Bash call. Full rule table:
 [`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
 The waits are the one exception: they use the loops in
-[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Waiting".
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Waiting". The hooks
+refuse some commands outright: use the forms in `nightly-deps-fix`
+"Commands the hooks refuse", in this run and in every worker.
 
 `<date>` is `result.digestDate` from `tim nightly window --json`, read when
 the run starts (step 1), as "The digest" in `nightly.md` says.
@@ -175,10 +177,12 @@ Open it with `--draft` when the evidence is not clean.
 Use the wait loops in [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md)
 "Waiting", deadlines included: new checks after a push or
 `gh pr update-branch`, the Publish run, the dev deployment and the
-20-minute settle. Run each with `run_in_background`, or the Monitor tool,
-and do other work while it runs. When there is none, wait in the
-foreground, as "The window" in `nightly.md` says, so the session never
-goes idle in the middle of a run. A wait keeps its own deadline, even when
+20-minute settle. Copy each loop as it is written there, inline and with
+no `&&`, changing only its deadline for a foreground wait as that section
+says, and never move one into a script. Run each with
+`run_in_background`, or the Monitor tool, and do other work while it
+runs. When there is none, wait in the foreground, as "The window" in
+`nightly.md` says, so the session never goes idle in the middle of a run. A wait keeps its own deadline, even when
 that passes the window's close.
 
 Two more:
@@ -690,9 +694,12 @@ If none is left, write a digest line saying so and go to step 10.
 The run's repos are every repo left for the package, never
 `trade-imports-plants-prototype`.
 
-Append the choice to `workareas/nightly/<date>/changelog-driven/choice.md`:
+Add the choice to `workareas/nightly/<date>/changelog-driven/choice.md`:
 the package or set, the current version in each repo, the target, the
-repos and the Dependabot pull requests it supersedes.
+repos and the Dependabot pull requests it supersedes. Write it the way
+`nightly-deps-fix` "Writing to the digest" writes the digest: the Read
+tool, then the Edit tool to add it at the end, or the Write tool when the
+file does not exist. Never through Bash.
 
 ### 9. Run the upgrade
 
@@ -791,9 +798,12 @@ Never touch the workspace checkout. Write `state.json` one last time.
 
 ### 12. Write the digest section
 
-Append to `workareas/nightly/<date>/digest.md`, creating the folder and
-file if they do not exist. Head the section with the job's name and the
-weekday and time the run started, as "The digest" in `nightly.md` says:
+Add the section to `workareas/nightly/<date>/digest.md` as
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Writing to the digest"
+says: the Read tool, then the Edit tool, or the Write tool when the file
+does not exist, in the main session. Head the section with the job's name
+and the weekday and time the run started, as "The digest" in `nightly.md`
+says:
 
 ```markdown
 ## changelog-driven, Tuesday 23:41
@@ -852,3 +862,5 @@ Everything `nightly.md` bans, and also:
 - switch the workspace checkout
 - start anything new once the window has closed
 - send a push notification (the digest job sends the only one)
+- run a command `nightly-deps-fix` "Commands the hooks refuse" lists, or
+  write a script to get round one

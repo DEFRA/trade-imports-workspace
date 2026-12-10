@@ -530,16 +530,22 @@ The system MUST show the exit rows on the review only for the import reasons tha
 - **WHEN** the user views the review
 - **THEN** no Destination country, Exit date or Port of exit row is shown
 
-### Requirement: A species block's Identification details table heads only the identifiers asked of that line's species
+### Requirement: A species block's Identification details table heads only the fields asked of that line's species
 **ID**: REQ-CYA-017
-The system MUST head a species block's identifier table "Identification details", with an Animal column and a column for each identifier asked of that line's species that some saved animal on the line filled in, and one row per saved animal labelled with the species name and the animal's number. On an editable review the table MUST have its own Change link to the animal identification page.
+The system MUST head a species block's identifier table "Identification details", with an Animal column and a column for each field asked of that line's species that some saved animal on the line filled in, and one row per saved animal labelled with the species name and the animal's number. It MUST read a saved classification back by its label and a saved hatching date back as d/m/yyyy text, as the identification details page does. On an editable review the table MUST have its own Change link to the animal identification page.
 
 #### Scenario: The identifier table heads only the columns a line's species was asked for and some animal filled in
 **ID**: SCN-CYA-017-A
-- **GIVEN** a line of a species asked for a microchip, a passport and a horse name, with all three filled in for its one saved animal
+- **GIVEN** a line of a species asked for a passport, a microchip and a horse name, with all three filled in for its one saved animal
 - **WHEN** the user views that species' block on the review
-- **THEN** its table, headed "Identification details", has columns Animal, Microchip, Passport and Horse name, with that animal's values in its one row
+- **THEN** its table, headed "Identification details", has columns Animal, Passport, "Microchip or transponder" and Horse name, in that order, with that animal's values in its one row
 - **AND** a species under the same commodity code that is not asked for the horse name never heads a Horse name column in its own block
+
+#### Scenario: The review reads a saved classification and hatching date back as the user would say them
+**ID**: SCN-CYA-017-E
+- **GIVEN** a day-old-chick line with a saved animal holding a classification and a hatching date
+- **WHEN** the user views that species' block on the review
+- **THEN** its Identification details table shows the classification by its label, not its stored code, and the hatching date as d/m/yyyy text
 
 #### Scenario: Each animal's row is labelled with its species name and number
 **ID**: SCN-CYA-017-B

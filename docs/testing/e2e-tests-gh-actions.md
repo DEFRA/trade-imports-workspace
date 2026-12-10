@@ -77,6 +77,24 @@ It reads which services call the service directly from the stack's compose wirin
 
 A pull request runs the `@cross-browser` tests in Chromium, with the rest of the e2e specs. The Firefox, WebKit and iPhone runs are not part of a pull request: they run on [CDP](e2e-tests-cdp.md#scheduled-runs).
 
+### The first run of a cross-repo branch can pair old tests with new services
+
+The workflow picks its images by branch tag and falls back to `latest` for each one the branch does not have. It probes Dockerhub three times, so an image that is still building when the job starts is not always lost:
+
+- the `Resolve branch tag` step probes for the tests image, near the top of the job;
+- `tim docker up --branch` probes for every service image when it starts the stack;
+- `tim docker up` probes for them **again** once the stack is healthy, and recreates any service whose branch image has appeared since, logging `switched to branch (<tag>)` (`tim/src/stack/start.js`, `recheckBranchImages`).
+
+Raise pull requests across several repos on one branch and every repo starts building its branch image at once. The service side recovers by itself: the post-health re-check picks up any branch image published while the stack came up. The tests image is the one to watch, because it is the only one with no second probe. So the failure this produces is always the same shape — `main`'s tests against the branch's services. Those tests assert the behaviour the branch changed, so they fail, and the failures read as though the change is broken.
+
+Tell the two apart by the test titles in the run log. The titles come from the image that ran, so a failure quoting wording the branch rewrote is `main`'s tests, not the branch's. The job also logs its choice, in one of three forms:
+
+- `Tests image: branch (<tag>)` — the branch's own tests ran.
+- `Tests image: latest (no branch tag)` — the branch exists in `trade-imports-ins-tests` but its image was not published yet. This is the race.
+- `Tests image: latest (no branch <branch> in trade-imports-ins-tests)` — the branch has no tests-repo counterpart at all, so `main`'s tests are the right ones. This is the usual line on a workspace-only or service-only pull request, and it is not the race.
+
+Check that line before reading any failure on the first run of a cross-repo branch. The fix for the middle case is a rerun once the tests repo's `Publish branch-tagged index` is green, not a change to the code. Nothing merges on that first run anyway.
+
 ### Dependabot branches with the same name
 
 A PR run tests each service on its branch image when that service's repo has a branch of the same name and an image tagged with it, and on `:latest` otherwise. Dependabot often gives a group the same branch name in several repos, such as `dependabot/npm_and_yarn/<group>`. So one repo's Dependabot pull request can run against another repo's branch image built from an old `main`, and go red for a reason that is not its own. When that happens, comment `@dependabot rebase` on each same-named pull request that is behind its `main` and wait for its "Publish Branch Image" run. Then rebase the red pull request, or rerun its failed E2E if it is not behind. The run also checks out the workspace (tim) and the performance tests at a branch of the same name. A stale same-named Dependabot branch there is fixed by rebasing it alone, with no image to wait for. The nightly deps-fix job does this before it treats a red E2E as real.

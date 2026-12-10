@@ -81,7 +81,7 @@ The system MUST optionally ask a line for a number of packages when its code is 
 
 ### Requirement: A line's commodity and species decide which identifiers its animals are asked for, and a commodity can call for more than one
 **ID**: REQ-OB-COMMODITY-004
-The system MUST ask each animal on a commodity line only for the identifiers its commodity and species call for — a microchip, a passport, a tattoo, an ear tag or a horse name — each as an optional answer, MUST NOT ask for an identifier the commodity and species do not call for, and MUST ask for every identifier a commodity calls for where it calls for more than one.
+The system MUST ask each animal on a commodity line only for the identifiers its commodity and species call for — a passport, a microchip or transponder, a horse name, an ear tag, an identification number, a flock ID, a tattoo, a leg ring or band, a mark or clip, or a unique code — each as an optional answer and at most 58 characters, MUST NOT ask for an identifier the commodity and species do not call for, and MUST ask for every identifier a commodity calls for where it calls for more than one.
 
 #### Scenario: A commodity calling for particular identifiers asks only for those
 **ID**: SCN-OB-COMMODITY-004-A
@@ -107,26 +107,38 @@ The system MUST ask each animal on a commodity line only for the identifiers its
 #### Scenario: A commodity that lists one identifier asks for that one alone
 **ID**: SCN-OB-COMMODITY-004-D
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity calls for an ear tag and no other identifier
-- **THEN** the ear tag is asked for
+- **WHEN** that line's commodity calls for one identifier and no other (for example, day-old chicks, which call for a flock ID alone)
+- **THEN** that identifier is asked for
 - **AND** no other identifier is asked for
 
-### Requirement: A commodity with no identifier of its own is asked for identification details and a description instead
+### Requirement: The commodities asked for a description and identification details are the ones the mapping asks them of, and every commodity the mapping does not cover
 **ID**: REQ-OB-COMMODITY-005
-The system MUST ask for two free-text answers, "Identification details" and "Description", each optional and at most 58 characters, for an animal whose commodity calls for none of the microchip, passport, tattoo, ear tag or horse name, and MUST NOT ask for them of an animal whose commodity declares one of those typed identifiers.
+The system MUST ask for "Description" and for "Identification details", each an optional free-text answer of at most 58 characters, for an animal whose commodity the mapping asks that answer of — whether or not that commodity also calls for identifiers of its own — and for both on an animal whose commodity the mapping does not cover, so that no animal is left with nothing to identify it by. Each follows its own list rather than the two moving together: the hatching-egg codes are asked for a description and an identification mark, and no identification details. The system MUST NOT ask for an answer of an animal whose commodity the mapping does not ask it of.
 
-#### Scenario: A commodity with no specific identifier is asked for the two free-text answers
+#### Scenario: A commodity with no identifier of its own is asked for the two free-text answers
 **ID**: SCN-OB-COMMODITY-005-A
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity calls for none of the specific identifiers
-- **THEN** "Identification details" and "Description" are asked for that animal, each optional and at most 58 characters
+- **WHEN** that line's commodity calls for no identifier of its own (for example, snakes)
+- **THEN** "Description" and "Identification details" are asked for that animal, each optional and at most 58 characters
 - **AND** no typed identifier is asked for that animal
 
-#### Scenario: A commodity declaring its own identifiers is not asked for the two free-text answers
+#### Scenario: A commodity with identifiers of its own is still asked for the two free-text answers when the mapping asks them of it
+**ID**: SCN-OB-COMMODITY-005-C
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity calls for an identifier of its own and the mapping also asks it for additional details (for example, ostriches)
+- **THEN** that identifier, "Description" and "Identification details" are all asked for that animal
+
+#### Scenario: A commodity the mapping asks neither answer of is not asked for them
 **ID**: SCN-OB-COMMODITY-005-B
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity declares one of the specific identifiers
-- **THEN** neither "Identification details" nor "Description" is asked for that animal
+- **WHEN** the mapping asks that line's commodity for neither free-text answer (for example, cattle)
+- **THEN** neither "Description" nor "Identification details" is asked for that animal
+
+#### Scenario: A commodity the mapping does not cover is asked for the two free-text answers
+**ID**: SCN-OB-COMMODITY-005-D
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** the mapping does not cover that line's commodity code at all
+- **THEN** "Description" and "Identification details" are asked for that animal
 
 ### Requirement: A commodity that requires a permanent address asks for one per animal
 **ID**: REQ-OB-COMMODITY-006
@@ -156,35 +168,198 @@ The system MUST ask for a permanent address for each animal on a line whose comm
 - **WHEN** the line's commodity or species changes to one that does not
 - **THEN** the permanent address and the choice of where the animal lives both leave scope
 
-### Requirement: The commodities asked for an ear tag are cattle, pigs, sheep and goats, and no other served code
+### Requirement: The commodities asked for an ear tag and an identification number are cattle, pigs, sheep and goats, and no other served code
 **ID**: REQ-OB-COMMODITY-007
-The system MUST ask each animal on a commodity line for an ear tag when that line's commodity code is 0102 (cattle), 0103 (pigs), 010410 (sheep) or 010420 (goats), as an optional answer, and MUST NOT ask for an ear tag on any other served code.
+The system MUST ask each animal on a commodity line for an ear tag and an identification number when that line's commodity code is 0102 (cattle), 0103 (pigs), 010410 (sheep) or 010420 (goats), each as an optional answer, and MUST NOT ask for either on any other served code.
 
-#### Scenario: A pig, sheep or goat line is asked for an ear tag
+#### Scenario: A pig, sheep or goat line is asked for an ear tag and an identification number
 **ID**: SCN-OB-COMMODITY-007-A
 - **GIVEN** the user is entering identification details for an animal on a commodity line
 - **WHEN** that line's commodity is pigs (0103), sheep (010410) or goats (010420)
-- **THEN** the ear tag is asked for, as an optional answer
+- **THEN** the ear tag and the identification number are both asked for, each as an optional answer
 
-#### Scenario: A line of a code not on the ear-tag list is not asked for an ear tag
+#### Scenario: A line of a code not on the ear-tag list is asked for neither
 **ID**: SCN-OB-COMMODITY-007-B
 - **GIVEN** the user is entering identification details for an animal on a commodity line
 - **WHEN** that line's commodity code is not 0102, 0103, 010410 or 010420
-- **THEN** the ear tag is not asked for
+- **THEN** neither the ear tag nor the identification number is asked for
 
-### Requirement: The commodities asked for a tattoo are cattle, pigs, and cats, dogs, ferrets and other live mammals, and no other served code
+### Requirement: The only commodity asked for a tattoo is cats, dogs, ferrets and other live mammals
 **ID**: REQ-OB-COMMODITY-008
-The system MUST ask each animal on a commodity line for a tattoo when that line's commodity code is 0102 (cattle), 0103 (pigs) or 01061900 (cats, dogs, ferrets and other live mammals), as an optional answer, and MUST NOT ask for a tattoo on any other served code.
+The system MUST ask each animal on a commodity line for a tattoo when that line's commodity code is 01061900 (cats, dogs, ferrets and other live mammals), as an optional answer, and MUST NOT ask for a tattoo on any other served code.
 
-#### Scenario: A cattle line and a pig line are each asked for a tattoo
+#### Scenario: A cats, dogs and ferrets line is asked for a tattoo
 **ID**: SCN-OB-COMMODITY-008-A
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity is cattle (0102) or pigs (0103)
+- **WHEN** that line's commodity code is 01061900
 - **THEN** the tattoo is asked for, as an optional answer
 
 #### Scenario: A line of a code not on the tattoo list is not asked for a tattoo
 **ID**: SCN-OB-COMMODITY-008-B
 - **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity code is not 0102, 0103 or 01061900
+- **WHEN** that line's commodity code is not 01061900 — cattle (0102) and pigs (0103) among them
 - **THEN** the tattoo is not asked for
 
+
+### Requirement: The commodities asked for a microchip or transponder are equines, goats, rabbits, other live mammals, birds of prey, parrots and ratites, and no other served code
+**ID**: REQ-OB-COMMODITY-014
+The system MUST ask each animal on a commodity line for a microchip or transponder when that line's commodity code is 0101 (equines), 010420 (goats), 01061410 (domestic rabbits), 01061490 (other rabbits and hares), 01061900 (other live mammals), 01063100 (birds of prey), 01063200 (parrots) or 01063300 (ostriches and emus), as an optional answer, and MUST NOT ask for one on any other served code.
+
+#### Scenario: A line of a code on the microchip list is asked for a microchip or transponder
+**ID**: SCN-OB-COMMODITY-014-A
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is 0101, 010420, 01061410, 01061490, 01061900, 01063100, 01063200 or 01063300
+- **THEN** the microchip or transponder is asked for, as an optional answer
+
+#### Scenario: A line of a code not on the microchip list is not asked for one
+**ID**: SCN-OB-COMMODITY-014-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is on none of those codes — cattle (0102) and pigs (0103) among them
+- **THEN** the microchip or transponder is not asked for
+
+### Requirement: The commodities asked for a passport are equines, cattle and other live mammals, and no other served code
+**ID**: REQ-OB-COMMODITY-015
+The system MUST ask each animal on a commodity line for a passport when that line's commodity code is 0101 (equines), 0102 (cattle) or 01061900 (other live mammals), as an optional answer, and MUST NOT ask for one on any other served code. Where a commodity calls for a passport it is the first identifier asked for.
+
+#### Scenario: An equine, cattle or other-live-mammal line is asked for a passport first
+**ID**: SCN-OB-COMMODITY-015-A
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is 0101, 0102 or 01061900
+- **THEN** the passport is asked for, as an optional answer, before any other identifier that commodity calls for
+
+#### Scenario: A line of a code not on the passport list is not asked for one
+**ID**: SCN-OB-COMMODITY-015-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is not 0101, 0102 or 01061900
+- **THEN** the passport is not asked for
+
+### Requirement: The commodities asked for a flock ID are poultry and game birds, and no other served code
+**ID**: REQ-OB-COMMODITY-009
+The system MUST ask each animal on a commodity line for a flock ID when that line's commodity code is one of the poultry codes — day-old chicks (01051111, 01051200, 01051300, 01051400, 01051500) or adult birds (01059400, 01059910, 01059920, 01059930, 01059950) — or the game-bird code 01063980, as an optional answer, and MUST NOT ask for a flock ID on any other served code.
+
+#### Scenario: A poultry line and a game-bird line are each asked for a flock ID
+**ID**: SCN-OB-COMMODITY-009-A
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is poultry or a game bird
+- **THEN** the flock ID is asked for, as an optional answer
+
+#### Scenario: A line of a code not on the flock-ID list is not asked for one
+**ID**: SCN-OB-COMMODITY-009-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is on no poultry or game-bird code
+- **THEN** the flock ID is not asked for
+
+### Requirement: The commodities asked for a leg ring or band are birds of prey, psittaciformes and ratites, and no other served code
+**ID**: REQ-OB-COMMODITY-010
+The system MUST ask each animal on a commodity line for a leg ring or band when that line's commodity code is 01063100 (birds of prey), 01063200 (psittaciformes) or 01063300 (ostriches and emus), as an optional answer, and MUST NOT ask for one on any other served code.
+
+#### Scenario: A bird-of-prey, psittaciformes or ratite line is asked for a leg ring or band
+**ID**: SCN-OB-COMMODITY-010-A
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is 01063100, 01063200 or 01063300
+- **THEN** the leg ring or band is asked for, as an optional answer
+
+#### Scenario: A line of a code not on the leg-ring list is not asked for one
+**ID**: SCN-OB-COMMODITY-010-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is not 01063100, 01063200 or 01063300
+- **THEN** the leg ring or band is not asked for
+
+### Requirement: The only commodity asked for a mark or clip and a unique code is ostriches and emus
+**ID**: REQ-OB-COMMODITY-011
+The system MUST ask each animal on a commodity line for a mark or clip and a unique code when that line's commodity code is 01063300 (ostriches and emus), each as an optional answer, and MUST NOT ask for either on any other served code.
+
+#### Scenario: A ratite line is asked for a mark or clip and a unique code
+**ID**: SCN-OB-COMMODITY-011-A
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is 01063300
+- **THEN** the mark or clip and the unique code are both asked for, each as an optional answer
+
+#### Scenario: A line of any other code is asked for neither
+**ID**: SCN-OB-COMMODITY-011-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is not 01063300
+- **THEN** neither the mark or clip nor the unique code is asked for
+
+### Requirement: A commodity the mapping gives a classification is asked to choose one from its own list
+**ID**: REQ-OB-COMMODITY-012
+The system MUST ask each animal on a commodity line to choose one classification from the list its commodity is given, as an optional answer, MUST offer the poultry list of six values to the poultry, ratite and pigeon codes and the game-bird list of nineteen to the game-bird code and the three hatching-egg codes, MUST refuse a value that is not on that commodity's own list, and MUST NOT ask for a classification on a commodity the mapping gives none.
+
+#### Scenario: A poultry line is offered the poultry list and one value can be chosen
+**ID**: SCN-OB-COMMODITY-012-A
+- **GIVEN** the user is entering identification details for an animal on a poultry line
+- **WHEN** they view the entry form
+- **THEN** a classification is asked for, offering the six poultry values, and one of them can be chosen
+
+#### Scenario: A game-bird line is offered its own longer list
+**ID**: SCN-OB-COMMODITY-012-B
+- **GIVEN** the user is entering identification details for an animal on a game-bird line
+- **WHEN** they view the entry form
+- **THEN** the classification offers the nineteen game-bird values, not the six poultry ones
+
+#### Scenario: A commodity the mapping gives no classification is not asked for one
+**ID**: SCN-OB-COMMODITY-012-C
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** the mapping gives that commodity no classification
+- **THEN** no classification is asked for that animal
+
+#### Scenario: A classification outside the commodity's own list is refused
+**ID**: SCN-OB-COMMODITY-012-D
+- **GIVEN** the user is entering identification details for an animal on a poultry line
+- **WHEN** a classification not on the poultry list is submitted for it
+- **THEN** the save is refused and the field carries the refusal
+
+### Requirement: Only the day-old-chick and game-bird commodities are asked for a hatching date
+**ID**: REQ-OB-COMMODITY-013
+The system MUST ask each animal on a commodity line for a hatching date when that line's commodity code is one of the day-old-chick codes (01051111, 01051200, 01051300, 01051400, 01051500), the game-bird code 01063980 or one of the hatching-egg codes (04071100, 04071911, 04071919), as an optional answer, and MUST NOT ask for a hatching date on any other served code, the adult-poultry codes included.
+
+#### Scenario: A day-old-chick line and a game-bird line are each asked for a hatching date
+**ID**: SCN-OB-COMMODITY-013-A
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is day-old chicks or game birds
+- **THEN** the hatching date is asked for, as an optional answer
+
+#### Scenario: An adult-poultry line is asked for no hatching date
+**ID**: SCN-OB-COMMODITY-013-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is adult poultry
+- **THEN** no hatching date is asked for that animal
+
+#### Scenario: A line of any code off the hatching-date list is asked for none
+**ID**: SCN-OB-COMMODITY-013-C
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity is on no day-old-chick, game-bird or hatching-egg code
+- **THEN** no hatching date is asked for that animal
+
+### Requirement: The hatching-egg codes are asked for an egg mark, an identification mark, a batch number, a collection date and a production date, and no other served code is
+**ID**: REQ-OB-COMMODITY-016
+The system MUST ask each animal on a commodity line for an egg mark, an identification mark and a batch number, each an optional free-text answer of at most 58 characters, and for a collection date and a production date, each an optional date, when that line's commodity code is one of the hatching-egg codes 04071100, 04071911 or 04071919, and MUST NOT ask for any of the five on any other served code. The hatching-egg codes carry no identifier of their own, so the egg mark, the identification mark, the batch number and the description are the answers that identify the consignment.
+
+#### Scenario: A hatching-egg line is asked for all five, and for no identifier
+**ID**: SCN-OB-COMMODITY-016-A
+- **GIVEN** the user is entering identification details for an animal on a hatching-egg line
+- **WHEN** they view the entry form
+- **THEN** an egg mark, an identification mark, a batch number, a collection date and a production date are all asked for, each as an optional answer
+- **AND** no typed identifier is asked for that animal
+
+#### Scenario: A line of any other code is asked for none of the five
+**ID**: SCN-OB-COMMODITY-016-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is not 04071100, 04071911 or 04071919
+- **THEN** no egg mark, identification mark, batch number, collection date or production date is asked for
+
+### Requirement: The only commodity asked for a bird breed is Psittaciformes
+**ID**: REQ-OB-COMMODITY-017
+The system MUST ask each animal on a commodity line for a bird breed, as an optional free-text answer of at most 58 characters, when that line's commodity code is 01063200 (parrots and related birds), and MUST NOT ask for a bird breed on any other served code. The bird breed is free text rather than a list, because the breeds it may hold have not been agreed.
+
+#### Scenario: A Psittaciformes line is asked for a bird breed as free text
+**ID**: SCN-OB-COMMODITY-017-A
+- **GIVEN** the user is entering identification details for an animal on a Psittaciformes line
+- **WHEN** they view the entry form
+- **THEN** a bird breed is asked for as a text box, after the microchip and the leg ring or band
+
+#### Scenario: A line of any other code is not asked for a bird breed
+**ID**: SCN-OB-COMMODITY-017-B
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** that line's commodity code is not 01063200
+- **THEN** no bird breed is asked for

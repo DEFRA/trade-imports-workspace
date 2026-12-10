@@ -778,7 +778,7 @@
     },
     {
       "id": "REQ-CYA-017",
-      "name": "A species block's Identification details table heads only the identifiers asked of that line's species",
+      "name": "A species block's Identification details table heads only the fields asked of that line's species",
       "coverage": "partial",
       "scenarios": [
         {
@@ -786,11 +786,19 @@
           "name": "The identifier table heads only the columns a line's species was asked for and some animal filled in",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should head a horse line's identification details table with the horse name, and never with the ear tag it was not asked for", "strength": "full", "notes": "a horse line's microchip, passport and horse name head the table in order; probed by reverting identifier-table.js's identifierTable to pass only the commodity code to filledIdentifierColumns" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should head a cattle line's identification details table with the tattoo when a unit carries one", "strength": "full", "notes": "a cattle line's ear tag, passport and tattoo head the table in order, with that animal's values in its one row; probed by removing the cattle entry's tattoo from COMMODITY_IDENTIFIERS" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts", "test": "after completing every section the check-your-answers page renders the answered rows", "strength": "partial", "notes": "asserts the cattle species card's Tattoo columnheader and cell; not probed locally, the e2e rung runs on each repo's pull request" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should head a cat line’s identification details table with the identifiers the species was asked for alone, while its animals hold saved permanent addresses", "strength": "full", "notes": "pins the head list while the removed permanent address column's data (a saved address on every unit) is present but must not reappear as a column" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should head a horse line's identification details table with the horse name, and never with the ear tag it was not asked for", "strength": "full", "notes": "a horse line's passport, microchip and horse name head the table in order; probed by reverting identifier-table.js's identifierTable to pass only the commodity code to filledIdentifierColumns" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should head a cattle line's identification details table with its passport and ear tag alone, while its animals hold a saved tattoo", "strength": "full", "notes": "a cattle line's passport and ear tag head the table in that order, with that animal's values in its one row, and a stored tattoo heads no column; probed by removing the passport from the cattle row of COMMODITY_FIELDS" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts", "test": "after completing every section the check-your-answers page renders the answered rows", "strength": "partial", "notes": "asserts the cattle species card's Passport and Ear tag columnheaders, its animal-labelled cell and its ear tag and passport cells, and that no Tattoo columnheader is present; not probed locally, the e2e rung runs on each repo's pull request" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should head a cat line’s identification details table with the identifiers the species was asked for alone, while its animals hold saved permanent addresses", "strength": "full", "notes": "pins the head list while every unit holds a saved permanent address" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "renders one entry per cat in the Consignment addresses card Permanent address subsection, keyed by its common name and number, and heads its identification details with a small heading one level under the species heading, over the identifiers alone", "strength": "partial", "notes": "not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-CYA-017-E",
+          "name": "The review reads a saved classification and hatching date back as the user would say them",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should read a day-old-chick line's classification by its label and its hatching date as d/m/yyyy text", "strength": "full", "notes": "the review's species block reads both through the same owner as the identification details page" }
           ]
         },
         {

@@ -77,10 +77,8 @@ export const SERVICES = [
 ]
 
 /**
- * A sidecar publishes its service's host port and proxies to that service,
- * so excluding the service takes the sidecar with it. Left in, the sidecar
- * holds the port the natively-run service binds and forwards to a container
- * that is no longer up. `loss` is what a host-side run of the service loses.
+ * Sidecars excluded with the service they proxy to. `loss` is what a
+ * host-side run of the service loses.
  */
 export const SIDECARS = [
   {
@@ -105,10 +103,7 @@ export const COMPOSE_FILES = [
 /** Builds the repo-backed services from local source under repos/. */
 export const DEV_COMPOSE_FILE = 'dev.compose.yml'
 
-/**
- * Puts both stubs on a latency profile. Only a performance run adds it: the
- * build gate's stack must stay on zero delay.
- */
+/** Puts both stubs on a latency profile. */
 export const PERF_COMPOSE_FILE = 'perf.compose.yml'
 
 /** The profiles a stack starts with when none is named. */
@@ -121,21 +116,13 @@ export const ALL_PROFILES = [
   'frontend'
 ]
 
-/**
- * Profiles that start only when named. Nothing in the default stack needs
- * ZAP (security), and Prometheus with Grafana (monitoring) is only for
- * looking at meters locally.
- */
-export const OPT_IN_PROFILES = ['security', 'monitoring']
+/** Profiles that start only when named. */
+export const OPT_IN_PROFILES = ['security', 'monitoring', 'idm']
 
 /** The values STUB_PROFILE may take in a performance run. */
 export const STUB_LATENCY_PROFILES = ['zero-delay', 'sla']
 
-/**
- * The services every domain needs, whichever one you start: the databases
- * and queues each backend writes to and specs read from, the session cache
- * every frontend uses, and the sign-in stub all four UIs go through.
- */
+/** Services every domain's stack runs. */
 export const CORE_SERVICES = [
   'mongodb',
   'redis',
@@ -145,29 +132,7 @@ export const CORE_SERVICES = [
   'trade-imports-address-book'
 ]
 
-/**
- * What each test domain in trade-imports-ins-tests needs on top of the core,
- * so `--domain` can start one domain's suite instead of the whole stack.
- *
- * A domain lists every service its specs reach, not only the ones compose
- * resolves through `depends_on`, and not only its own. The graphs differ in
- * two ways. A service can be called over HTTP at request time with no
- * `depends_on` edge, as the admin UI's DLQ page calls the dynamics gateway.
- * And a domain's specs can drive another domain's frontend:
- * admin-animals seeds its notifications through the animals
- * frontend, and ins drives the animals and plants journeys.
- *
- * A folder is the unit of service requirements, so specs that reach a service
- * the rest of their domain does not get a folder of their own.
- * `admin-animals-dlq` holds the admin specs that drive the DLQ
- * page, which calls the dynamics gateway. On its own it runs no animals
- * backend, so the gateway has no event to forward and needs no Service Bus.
- *
- * Each of those was found by running a suite without a service, never by
- * reading the compose files. See
- * docs/analysis/local-stack-domain-subsets.md, and prove a change here with
- * `tim docker domain verify <name>`.
- */
+/** Services each test domain needs on top of {@link CORE_SERVICES}. */
 export const DOMAIN_SERVICES = {
   animals: [
     'trade-imports-animals-frontend',

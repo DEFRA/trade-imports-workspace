@@ -19,6 +19,39 @@ services:
     image: defradigital/trade-imports-defra-id-stub:${TRADE_IMPORTS_DEFRA_ID_STUB:-latest}
     ports:
       - '3007:3007'
+  customer-identity-performance-stub:
+    profiles: [idm]
+    # No published image yet, so it is built from source. Keep the commit equal
+    # to IDM_STUB_COMMIT in trade-imports-ins-frontend; a tim stack test fails
+    # when they differ.
+    build:
+      context: https://github.com/DEFRA/customer-identity-performance-stub.git#bd74cc0dc333f4c5806fcd05dedd41a59fe488a3
+      target: production
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+        required: false
+    environment:
+      - PORT=3200
+      - PUBLIC_URL=http://localhost:3200
+      - ADMIN_API_KEY=stack-idm-admin-key
+      - MONGO_URL=mongodb://host.docker.internal:27017/?directConnection=true
+      # Read once at start-up and insert-only: an account already in Mongo is not updated.
+      - SEED_FILE_PATH=/seed/accounts.json
+    volumes:
+      - ./idm/accounts.json:/seed/accounts.json:ro
+    # Replaces the image's own healthcheck, whose node one-liner keeps its
+    # connection open and never exits, so it always times out.
+    healthcheck:
+      interval: 5s
+      retries: 10
+      start_period: 10s
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3200/health/ready']
+      timeout: 5s
+    ports:
+      - '3200:3200'
   trade-imports-stub:
     profiles: [stubs]
     extra_hosts:
@@ -49,6 +82,6 @@ services:
     mem_limit: 1g
     ports:
       - '8087:8087'
-      # EUDPA-390 — the STS simulator's dedicated port (StsSimulatorPortConfig); must be
-      # published so ins-backend can reach it via host.docker.internal.
+      # The STS simulator listens on its own port; published so services reach it
+      # via host.docker.internal.
       - '8098:8098'

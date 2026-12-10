@@ -56,13 +56,19 @@ once, and 3 push-and-watch cycles on one pull request.
   ends. When the only work a job has left is merges in the repos that
   deploy, it makes one, finishes its waits and ends its run, listing the
   rest as `waiting`. Its next firing takes them up. So one job's queue of
-  merges never keeps the other job out for the whole window.
+  merges never keeps the other jobs out for the whole window. A cross-repo
+  set is the exception: it merges every repo in one run (see "A cross-repo
+  set moves together").
 - **A job never ends its turn while one of its waits is running.** A
   session with no turn running is idle, and the next cron prompt starts in
   it straight away, in the middle of the first job's run. When a job has
   nothing else to do during a wait, it waits in the foreground: the same
   loop, with a deadline at most 9 minutes ahead, run again until the
-  wait's own deadline.
+  wait's own deadline. It never hands that wait to the Monitor tool or a
+  background call, which end the turn. Every loop is written inline, with
+  no `&&`, as
+  [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting"
+  writes them: the hooks refuse a loop with `&&` and any wait script.
 
 ## First, every run
 
@@ -76,7 +82,7 @@ once, and 3 push-and-watch cycles on one pull request.
    did not run and why, then end the run. Do nothing else.
 3. Read this file and the job's own skill.
 4. Work the job's queue, as its skill says, until the queue is empty, the
-   window closes or it is the other job's turn (see "The window"). Check
+   window closes or it is another job's turn (see "The window"). Check
    the window again before each new piece of work.
 
 ## The kill switch
@@ -103,6 +109,8 @@ The jobs own this machine, so a job may, without asking:
 - create the `nightly` label in a repo that does not have it
 - merge a pull request when the merge policy below allows it
 - write to `workareas/nightly/`
+- publish the digest page and send the push notification (the `digest`
+  job only: see "The digest page" and "The push notification")
 
 Before switching a repo's branch, a job checks it has no uncommitted changes.
 If it has, the job leaves that repo alone and reports it in the digest. It
@@ -123,6 +131,9 @@ never stashes, resets or deletes someone else's work.
   fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
+- Run a command the hooks refuse, or write a script to get round one.
+  [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Commands the
+  hooks refuse" gives the form to use instead.
 - Create, delete or edit the stop file.
 
 ## Branches
@@ -166,6 +177,9 @@ A job may only make mechanical changes. A mechanical change is one of:
 - an import path
 - a config file moving to a new format with the same settings
 - a type fix
+- a cross-repo set member's version written outside `package.json`, such
+  as a Docker image tag or a script's default image, moved to the version
+  the set moves to, when that image is published
 - keeping one package of a Dependabot group at its current version, in
   `package.json` and the lockfile, with a hold recorded by `tim deps hold`
 - a test's set-up (a mock, a fixture or a test-support helper) changed so the
@@ -353,25 +367,31 @@ pull request.
 A job that cannot merge leaves the pull request as a draft, with the reason in
 its description, and reports it in the digest.
 
-### A govuk-frontend upgrade moves together
+### A cross-repo set moves together
 
-The frontends share one design system, so a govuk-frontend upgrade merges in
-every repo it moves in the same window, or in none. The changelog-driven job
-merges none of its pull requests until every one is ready, clean and green at
-once. It then starts the first merge only when the window has room for them
-all: `tim nightly window --margin <minutes> --json`, with the 80 minutes "The
+A set whose `scope` is `cross-repo` in `config/dependency-sets.json` moves in
+every repo on one version: the frontends share one design system
+(govuk-frontend), and a Playwright trace opens only in the version that
+recorded it. So a move of a cross-repo set merges in every repo it moves in
+the same window, or in none. The changelog-driven job moves govuk-frontend
+and the cross-repo-sets job moves every other set.
+
+The job merges none of a move's pull requests until every one is ready,
+green and, for a `changelog-driven` set, clean, at once. It then starts the
+first merge only when the window has room for them all:
+`tim nightly window --margin <minutes> --json`, with the 80 minutes "The
 window" gives each merge, for each repo that deploys, says
-`result.hasMargin`. It merges them one after another in that run, as "One
-merge at a time in a repo that deploys" says, and does not hand the turn to
-the other job until the last has merged.
+`result.hasMargin`. It merges them one after another in that run, the repos
+that do not deploy first, as "One merge at a time in a repo that deploys"
+says, and does not hand the turn to another job until the last has merged.
 
 If a run is cut short after its first merge, because the window closes
 sooner than planned, a Publish run fails or a deployment never appears, or a
 pull request goes red, the merged repos stay merged. The job merges the rest
-first in the next window it can, after updating each with `main` and
-counting its evidence again, and the digest lists under "Needs you" which
-frontends are on which version until then. A pull request that becomes a
-draft stops the rest of that run, and a person decides it.
+first in the next window it can, after updating each with `main` (and, for a
+`changelog-driven` set, counting its evidence again), and the digest lists
+under "Needs you" which repos are on which version until then. A pull request
+that becomes a draft stops the rest of that run, and a person decides it.
 
 ### One merge at a time in a repo that deploys
 
@@ -387,7 +407,9 @@ merges the next one, in any of them, it waits for:
 
 1. the merge's Publish run to finish green:
    `gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha>`,
-   then `gh run watch <run id> --repo DEFRA/<repo>`
+   then the Publish wait in
+   [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting",
+   which ends 60 minutes after the merge at the latest
 2. the dev deployment to appear: a commit to the service's file, dated after
    the merge, in
    `gh api "repos/DEFRA/cdp-app-deployments/commits?path=environments/dev/<public or protected>/<repo>.json&per_page=1"`.
@@ -452,6 +474,12 @@ when the run started, such as `## deps-fix, Saturday 09:13`: a window
 holds several runs of each job. The `digest` job runs on weekday mornings,
 once the window has closed, and writes the summary at the top.
 
+A run writes to the digest with the Read, Edit and Write tools, in the main
+session, as
+[`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Writing to the
+digest" says: never through Bash, and never from a subagent. The one-line
+note a run writes when the kill switch is on goes the same way.
+
 ```markdown
 # Nightly digest, 18 November 2026
 
@@ -476,14 +504,69 @@ What the job did, one line per pull request, with its link and outcome.
 each with its link and the one thing a person must decide. A window with
 nothing to report still gets a digest that says so.
 
+### The digest page
+
+`digest.md` is the record the jobs append to. The person reads a Claude
+artifact page instead. Each morning, once it has written `digest.md`, the
+`digest` job publishes it as one private artifact page, titled "Nightly
+digest", updated in place at the same URL every morning, so the link never
+changes:
+
+- The URL is kept between runs in
+  `workareas/nightly/digest-artifact.json`, with the page file the job
+  rebuilds, `workareas/nightly/digest-page/index.html`. Neither is
+  committed.
+- The page is built only from that morning's
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`, with the last
+  published page as its layout. Nothing on it comes from anywhere else, and
+  nothing in the digest is left off.
+- The page follows the artifact-design guidance, loaded through the
+  Artifact tool's `quickstart`.
+- When the URL file is missing, or the artifact is gone, the job publishes
+  a new page and records its URL there. The notification says the link is
+  new.
+- When the publish is refused, the job says so in the notification line,
+  with the reason, and links `workareas/nightly/<yyyy-mm-dd>/digest.md`
+  instead. It never fails silently.
+- The page stays private. A job never shares it, pins it or deletes it.
+
+[`nightly-digest`](../skills/nightly-digest/SKILL.md) step 11 has the
+steps.
+
 ## The push notification
 
 The `digest` job sends one push notification with the `PushNotification` tool
-when it has written the digest. One line, under 200 characters, leading with
-what needs a person:
+when it has published the digest page. One line, under 200 characters,
+leading with what needs a person, ending with the page's link:
 
 ```text
-Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. workareas/nightly/2026-11-18/digest.md
+Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. https://claude.ai/artifact/9S2qFJNULijiUXTWJs4c4e
 ```
 
 No other job sends one.
+
+The person is never at the always-on Mac, so the notification must reach
+their phone. A phone push goes only through Remote Control: the tool sends
+a desktop notification otherwise, which a headless Mac never shows. So:
+
+- The always-on session runs with Remote Control on and the presence check
+  off, and the phone has the Claude app signed in to the same account.
+  [`nightly-start`](../skills/nightly-start/SKILL.md) checks this and sends
+  a test push each time it registers the jobs.
+- The digest job runs in the main session, from its own cron prompt. A
+  subagent may not have the `PushNotification` tool, its push is not tied
+  to the session's Remote Control, and its Write of the digest can be
+  refused as a report file, so a missed firing is run in the main session
+  too, never handed to a subagent.
+- The job reads the tool's result. Only a result containing "Mobile push
+  requested" means the push went to the phone. Every other result is not
+  sent, "Terminal notification sent" included: that is the desktop
+  notification a headless Mac never shows. The results that are not sent
+  are "Mobile push not sent (Remote Control inactive)", "Push not sent —
+  mobile push is disabled in /config", "Not sent — this terminal is
+  active" and an error. On those, the job waits 2 minutes in the
+  foreground and tries once more. When the tool is missing, it does not
+  retry. When the push is still not sent, it writes
+  `Push not delivered: <result>` as the first line under the digest's
+  heading, in the digest file and on the page, and ends. It never retries in a
+  loop, and never treats an unsent notification as sent.

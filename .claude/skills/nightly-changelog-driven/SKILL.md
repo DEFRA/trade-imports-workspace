@@ -31,7 +31,9 @@ Every path here is relative to the workspace root. Run Bash from there.
 **Bash call hygiene**: one command per Bash call. Full rule table:
 [`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
 The waits are the one exception: they use the loops in
-[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Waiting".
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Waiting". The hooks
+refuse some commands outright: use the forms in `nightly-deps-fix`
+"Commands the hooks refuse", in this run and in every worker.
 
 `<date>` is `result.digestDate` from `tim nightly window --json`, read when
 the run starts (step 1), as "The digest" in `nightly.md` says.
@@ -60,7 +62,7 @@ someone else:
 | An npm major, 0.x minor or prerelease, on its own or inside a Dependabot group | This job, repo by repo. When the package is in a `scope: "repo"` set in `config/dependency-sets.json` (eslint, vitest), the whole set moves together |
 | A Maven major, 0.x minor, prerelease or release-train step in a Java service, on its own, inside a Dependabot group, or one Dependabot cannot see | This job, repo by repo. The Java services are the repos `tim deps drift --maven` reads: `maven.repos` in `config/dependency-sets.json` |
 | A version a hold covers (`held`) | Nobody: it waits on its hold. deps-fix re-checks holds |
-| A member of a `cross-repo` set other than govuk-frontend (Playwright, Node) | The cross-repo-sets job |
+| A member of a `cross-repo` set other than govuk-frontend | Playwright: the cross-repo-sets job. Node: a person, for now |
 | Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency through `sync:upstream` |
 | A GitHub Actions major | A person, for now: no evidence procedure exists for an action major yet. One digest line |
 | A Maven artifact renamed upstream, such as `bcprov-jdk15on` to `bcprov-jdk18on` | A person: no version check sees it. One digest line, once |
@@ -124,9 +126,10 @@ The jobs share this session, and a prompt that fires while another job
 runs waits and starts when that job ends. deps-fix fires every hour and
 works the `ci-is-enough` pull requests. This job fires a few minutes after
 it, as `config/nightly-jobs.json` sets, so it usually waits for deps-fix's
-run to end. A firing outside the window finds it closed and ends. Inside
-it, the two take turns, so the window and the weekend are shared between
-them. The digest job fires on weekday mornings, once the window has
+run to end, and the cross-repo-sets job fires a few minutes after this one.
+A firing outside the window finds it closed and ends. Inside it, the three
+take turns, so the window and the weekend are shared between them. The
+digest job fires on weekday mornings, once the window has
 closed. Each run takes up what the last one left, from GitHub and the
 state file.
 
@@ -174,10 +177,12 @@ Open it with `--draft` when the evidence is not clean.
 Use the wait loops in [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md)
 "Waiting", deadlines included: new checks after a push or
 `gh pr update-branch`, the Publish run, the dev deployment and the
-20-minute settle. Run each with `run_in_background`, or the Monitor tool,
-and do other work while it runs. When there is none, wait in the
-foreground, as "The window" in `nightly.md` says, so the session never
-goes idle in the middle of a run. A wait keeps its own deadline, even when
+20-minute settle. Copy each loop as it is written there, inline and with
+no `&&`, changing only its deadline for a foreground wait as that section
+says, and never move one into a script. Run each with
+`run_in_background`, or the Monitor tool, and do other work while it
+runs. When there is none, wait in the foreground, as "The window" in
+`nightly.md` says, so the session never goes idle in the middle of a run. A wait keeps its own deadline, even when
 that passes the window's close.
 
 Two more:
@@ -511,8 +516,8 @@ Merge under "Merge policy" in `nightly.md`. A pull request merges only
 when every change was mechanical, every check is green, "E2E Tests"
 included, and every evidence row is clean (step 5).
 
-**A govuk-frontend run moves together**, as "A govuk-frontend upgrade
-moves together" in `nightly.md` says: every repo merges in the same
+**A govuk-frontend run moves together**, as "A cross-repo set moves
+together" in `nightly.md` says: every repo merges in the same
 window, or none does. `allPassed` turns true when every repo in the run
 has a ready, clean, green pull request at once. Until then, merge none of
 them. Any repo that is parked, stopped or made a draft before `allPassed`
@@ -689,9 +694,12 @@ If none is left, write a digest line saying so and go to step 10.
 The run's repos are every repo left for the package, never
 `trade-imports-plants-prototype`.
 
-Append the choice to `workareas/nightly/<date>/changelog-driven/choice.md`:
+Add the choice to `workareas/nightly/<date>/changelog-driven/choice.md`:
 the package or set, the current version in each repo, the target, the
-repos and the Dependabot pull requests it supersedes.
+repos and the Dependabot pull requests it supersedes. Write it the way
+`nightly-deps-fix` "Writing to the digest" writes the digest: the Read
+tool, then the Edit tool to add it at the end, or the Write tool when the
+file does not exist. Never through Bash.
 
 ### 9. Run the upgrade
 
@@ -790,9 +798,12 @@ Never touch the workspace checkout. Write `state.json` one last time.
 
 ### 12. Write the digest section
 
-Append to `workareas/nightly/<date>/digest.md`, creating the folder and
-file if they do not exist. Head the section with the job's name and the
-weekday and time the run started, as "The digest" in `nightly.md` says:
+Add the section to `workareas/nightly/<date>/digest.md` as
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Writing to the digest"
+says: the Read tool, then the Edit tool, or the Write tool when the file
+does not exist, in the main session. Head the section with the job's name
+and the weekday and time the run started, as "The digest" in `nightly.md`
+says:
 
 ```markdown
 ## changelog-driven, Tuesday 23:41
@@ -851,3 +862,5 @@ Everything `nightly.md` bans, and also:
 - switch the workspace checkout
 - start anything new once the window has closed
 - send a push notification (the digest job sends the only one)
+- run a command `nightly-deps-fix` "Commands the hooks refuse" lists, or
+  write a script to get round one

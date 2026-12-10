@@ -4,6 +4,7 @@ import { createJiraClient } from '../../clients/jira-client.js'
 import { TimError } from '../../errors.js'
 import { issueKeySchema, parseIssueKey } from './shared.js'
 import { makeRunAction } from '../_run-action.js'
+import { joinedWithAnd } from '../../utils/joined-with-and.js'
 
 const PRIORITIES = ['Lowest', 'Low', 'Medium', 'High', 'Highest']
 const NO_PARENT = 'none'
@@ -144,7 +145,7 @@ const confirmUpdateLanded = async (client, key, changes) => {
   if (stale.length > 0) {
     throw new TimError(
       'UNKNOWN',
-      `Jira accepted the update, but ${key} still shows the old ${stale.join(' and ')}. Check the ticket in Jira.`
+      `Jira accepted the update, but ${key} still shows the old ${joinedWithAnd(stale)}. Check the ticket in Jira.`
     )
   }
   return after
@@ -228,7 +229,7 @@ export const runUpdate = async ({
   }
 }
 
-const fieldNames = (fields) => Object.keys(fields).join(' and ')
+const fieldNames = (fields) => joinedWithAnd(Object.keys(fields))
 
 const shownValue = (value) => {
   if (value === null) return NO_PARENT

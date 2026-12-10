@@ -6,7 +6,7 @@
 
 The public entry point for the Import Notification Service (INS). It will serve the public INS URLs and forward each request to the INS service the path addresses, for example `/gbn-ag/...` to the animals journey frontend and `/auth/...` to the INS front door, setting `X-Forwarded-Prefix` on the way. See [02 INS Auth: Scenario 0](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6619005520).
 
-Today it forwards one path set, `/auth/next/*`, to the INS front door in `trade-imports-ins-frontend`, for the INS sign-in spike (EUDPA-879). It also serves the pages of the CDP Node.js frontend template it is built from. It signs no one in and holds no session: in the INS auth design, the session service signs users in and the routing proxy only forwards.
+Today it forwards one path set, `/auth/next/*`, to the INS front door in `trade-imports-ins-frontend`, for the INS sign-in spike (EUDPA-879). It also serves the pages of the CDP Node.js frontend template it is built from. It signs no one in and holds no session: in the INS auth design, the auth service, `trade-imports-auth`, signs users in and the routing proxy only forwards.
 
 ## Responsibilities
 

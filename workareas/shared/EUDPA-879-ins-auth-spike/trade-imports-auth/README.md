@@ -1,13 +1,13 @@
-# INS session service: API contract (draft)
+# trade-imports-auth: API contract (draft)
 
-[`api-contract.locked.yaml`](api-contract.locked.yaml) is the API the INS session
-service will offer the INS front door, for [EUDPA-879](https://eaflood.atlassian.net/browse/EUDPA-879).
+[`api-contract.locked.yaml`](api-contract.locked.yaml) is the API the INS auth service,
+`trade-imports-auth`, will offer the INS front door, for [EUDPA-879](https://eaflood.atlassian.net/browse/EUDPA-879).
 It is written before the service exists, so the front door, the routing proxy and
 their tests can be built against it while the service's repo is set up.
 
 It follows the INS contract-testing approach for HTTP calls between our services
 ([`ins-contract-testing-approach.md`](../../contract-testing/ins-contract-testing-approach.md)):
-the backend's saved OpenAPI description is the contract. When the session service
+the backend's saved OpenAPI description is the contract. When `trade-imports-auth`
 exists, this file moves into its repo as `docs/openapi/api-contract.locked.yaml`,
 as `trade-imports-address-book` keeps its own, and its tests check its responses
 against it. This copy is then deleted.

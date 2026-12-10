@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
-  title: INS session service
+  title: INS auth service (trade-imports-auth)
   version: 0.1.0
   description: |
-    The INS session service's API, as the INS front door calls it to sign a user in.
+    The INS auth service's API, as the INS front door calls it to sign a user in.
 
-    The session service is the only OpenID Connect client of IDM (Defra Customer
+    The auth service is the only OpenID Connect client of IDM (Defra Customer
     Identity). The front door never talks to IDM: it begins a sign-in here, sends
     the browser to the authorize URL this answers with, and completes the sign-in
     here when IDM sends the browser back.
@@ -18,7 +18,7 @@ info:
     in `Authorization`; this version does not check it.
 
     **Secrets on the wire:** the binding value and the sealed session value are
-    secrets. The session service never logs them, nor `code` or `state`; it logs
+    secrets. The auth service never logs them, nor `code` or `state`; it logs
     a hash of `state` where it needs to name a sign-in.
 
     **Round trip:** a begun sign-in can be completed once, within 10 minutes of

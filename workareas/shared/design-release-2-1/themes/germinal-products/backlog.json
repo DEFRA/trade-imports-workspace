@@ -125,7 +125,40 @@
     "tests:tests/animals/security/germinal-products",
     "insfrontend:src/server/app/features/notification-type",
     "tests:tests/ins/e2e/features/notification-type",
-    "tests:domain/ins/constants/notification-types.ts"
+    "tests:domain/ins/constants/notification-types.ts",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit",
+    "tests:page-objects/animals/transporter-page.ts",
+    "tests:tests/animals/e2e/pages/transporter.spec.ts",
+    "tests:tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts",
+    "insfrontend:src/server/app/features/address-book/transporter-navigation.js",
+    "insfrontend:src/server/app/features/address-book/transporter-save.js",
+    "insfrontend:src/server/app/features/address-book/transporter-in-progress.js",
+    "insfrontend:src/server/app/features/address-book/transporter/transporter-return.js",
+    "insfrontend:src/server/app/features/address-book/transporter/edit.controller.js",
+    "insfrontend:src/server/app/features/address-book/transporter/delete.controller.js",
+    "insfrontend:src/server/app/features/address-book/transporter/private-transporter.controller.js",
+    "insfrontend:src/server/app/features/address-book/transporter/commercial-transporter.controller.js",
+    "insfrontend:src/server/app/features/address-book/transporter/transporter-type.controller.js",
+    "insfrontend:src/server/app/features/address-book/fit/transporter-view.fit.spec.js",
+    "insfrontend:src/server/app/features/address-book/fit/transporter-delete.fit.spec.js",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-add",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-add-session.js",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+    "tests:page-objects/animals/transporter-add-page.ts",
+    "tests:page-objects/animals/private-transporter-page.ts",
+    "tests:page-objects/animals/commercial-transporter-page.ts",
+    "tests:tests/animals/e2e/pages/transporter-add.spec.ts",
+    "tests:tests/ins/e2e/features/transporters/transporter-record.spec.ts",
+    "frontend:src/server/app/sets/live-animals/journeys/linear/features/documents",
+    "tests:page-objects/animals/accompanying-documents-page.ts",
+    "tests:tests/animals/e2e/features/promoted-documents.spec.ts",
+    "tests:tests/animals/e2e/features/documents-delete.spec.ts",
+    "tests:tests/animals/a11y/documents-delete.spec.ts"
   ],
   "increments": [
     {
@@ -2036,6 +2069,352 @@
       ]
     },
     {
+      "id": "inc-304",
+      "title": "Show the chosen transporter on its own, with Change and Remove, and keep one transporter on the notification",
+      "detail": "Once a notification has a transporter, the transporter page shows that transporter on its own under 'Selected transporter' instead of the search and table, so the trader sees what is saved without reading a table. A Change link brings the list back with the saved transporter ticked, and a Remove button clears it. The saved transporter is matched back to the address book record it came from, not to its name, the notification holds only the chosen type's transporter record, and a failed save leaves the notification as it was.",
+      "acceptanceCriteria": [
+        "With a transporter saved on the notification, the transporter page shows the sub-heading 'Selected transporter' and, as GOV.UK inset text, the transporter's name, then its address, 'Approval number: <approval number>' and its type, each of those three only when it has a value, in place of the search box, 'Add a transporter' and the transporter table (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:75-80; prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js:155-156)",
+        "A saved private transporter with no approval number shows 'Approval number: Not applicable' in the 'Selected transporter' summary (prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js:155-156; trace:prototype-dr2-1 transporter)",
+        "The transporter page shows the search box, 'Add a transporter' and the transporter table, and no 'Selected transporter' summary, when the notification has no transporter saved, when the trader has chosen Change, when the trader has searched, and when the page shows an error (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:75-80; app/routes.js:3817-3819)",
+        "Selecting 'Save and continue' with the 'Selected transporter' summary showing moves on in the journey and keeps the same transporter saved on the notification (prototype:dr2-1-source app/views/design-release-2.1/transporter.html; trace:prototype-dr2-1 transporter)",
+        "The summary's 'Change' link reads 'Change transporter' to a screen reader, and selecting it shows the search box, 'Add a transporter' and the transporter table with the saved transporter's radio checked (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:96; prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js)",
+        "The summary's 'Remove' control is a button styled as a link that reads 'Remove transporter' to a screen reader; selecting it clears the notification's transporter straight away and shows the transporter page with the search box, 'Add a transporter', the transporter table and no radio checked, with no confirmation page and no success banner (prototype:dr2-1-source app/views/design-release-2.1/transporter.html:97-102; prototype:dr2-1-specs e2e/transport-and-arrival.fit.spec.js)",
+        "After Remove, the hub shows the transporter task as not complete, and 'Save and continue' with no transporter chosen keeps the trader on the transporter page with 'Select a transporter from the list' in a 'There is a problem' summary (prototype:dr2-1-source app/routes.js remove-transporter; repo:frontend transporters/validate.js)",
+        "With two transporters of the same name in the organisation's address book, saving one and reopening the transporter page and choosing Change shows that same transporter's radio checked and the other unchecked (repo:frontend transporters/transporters.controller.js:92-103; repo:tests tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts:33-39)",
+        "Saving a private transporter on a notification that held a commercial one leaves the notification holding the private transporter's details alone: the 'Selected transporter' summary and the review page show only the private transporter, with type 'Private' (confluence:6497338582 §Transporter; repo:frontend transporters/transporters.controller.js:32-36)",
+        "If saving the chosen transporter fails in a recoverable way, the transporter page is shown again at HTTP 500 with the recoverable-error message, the trader's pick and search term kept and no success banner, and the notification still holds the transporter it held before the save (repo:frontend transporters/transporters.controller.js:196-214; transport/transporter-details-save.js:85-107)",
+        "Change and Remove each work with JavaScript switched off, ending where they do with JavaScript on (repo:frontend transport/fit/transporters.fit.spec.js:677-775; ruling:sam-2026-10-09-pm §JavaScript)",
+        "The transporter page has no serious or critical axe violations against WCAG 2.0, 2.1 and 2.2 A and AA rules with the 'Selected transporter' summary showing, after Change and after Remove (repo:frontend transport/fit/transporters.fit.spec.js:570-578)"
+      ],
+      "requirements": [
+        "req-2634",
+        "req-2635",
+        "req-2636",
+        "req-2272",
+        "req-2170",
+        "req-466"
+      ],
+      "sources": [
+        {
+          "source": "prototype:dr2-1-source",
+          "ref": "app/views/design-release-2.1/transporter.html:75-102; app/routes.js:3817-3819"
+        },
+        {
+          "source": "prototype:dr2-1-specs",
+          "ref": "e2e/transport-and-arrival.fit.spec.js:155-156"
+        },
+        {
+          "source": "trace:prototype-dr2-1",
+          "ref": "transporter pages, part 9"
+        },
+        {
+          "source": "repo:frontend",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters; transport/transporter-details-save.js"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts:30-39"
+        },
+        {
+          "source": "confluence:6497338582",
+          "ref": "Live Animals and Germinals Data Fields, transporter records"
+        },
+        {
+          "source": "ruling:ian-2026-11-06",
+          "ref": "transporters held by the address book with ids of their own"
+        }
+      ],
+      "repos": [
+        "frontend",
+        "tests"
+      ],
+      "kind": "feat",
+      "status": "todo",
+      "dependsOn": [],
+      "theme": "germinal-products",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit",
+        "tests:page-objects/animals/transporter-page.ts",
+        "tests:tests/animals/e2e/pages/transporter.spec.ts",
+        "tests:tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts"
+      ],
+      "gate": null,
+      "openQuestions": [],
+      "notes": [
+        "Combines four thin slices that all change the transporter list page's GET and its save: the selected-transporter summary with Change and Remove (req-2634, req-2635, req-2636), matching the saved pick to its address book record id (req-2272), holding only the chosen type's record on save (req-2170) and keeping the notification unchanged on a failed save (req-466). They share the controller, view and fit set-up, so building them apart would repeat it. The prototype's '?change=1' is not used; how Change carries its state is the service's own (req-2635 delta note). The add forms' part of req-466 sits with the address book's add pages, which become the one route (req-2264, transporter-records). req-2170's add-form half goes with those pages too; on the list it is the save that keeps one record. Both animals frontend details pages are signed off, but this row changes only the transporter list.",
+        "Combine review 30 November: stands alone from inc-305, inc-306 and inc-309: too much for one plan, together 20, 22 and 16 criteria.",
+        "Moved from prototype catch-up on 10 December 2026 so germinal can finish; Sam approves the signed-off changes at theme end."
+      ]
+    },
+    {
+      "id": "inc-305",
+      "title": "Page the transporter list at eight, with the chosen transporter named above the table",
+      "detail": "The transporter list is a picker over the organisation's address book records, which grow, so it pages at eight like every other picker and the INS address book list. Because the chosen transporter can be on another page, an inset above the table names it. The approved commercial transporter register page stays gone from the journey.",
+      "acceptanceCriteria": [
+        "The transporter table shows at most eight transporters a page (ruling:ian-2026-11-25 points 2 and 35; ruling:ian-2026-11-23 point 2)",
+        "When more than eight transporters match, GOV.UK pagination shows below the table, and each of its links keeps the search term and the chosen transporter (ruling:ian-2026-11-25; ruling:paul-2026-11-05)",
+        "When eight or fewer transporters match, the table shows them all with no pagination below it (ruling:ian-2026-11-25)",
+        "With a transporter chosen, an inset between the search box and the table names the chosen transporter on every page of results, including a page that does not hold its row (ruling:ian-2026-11-25 point 35)",
+        "A transporter chosen on one page stays chosen after moving to another page or searching, and 'Save and continue' saves it (repo:frontend transporters/transporters.njk:34-36; transport/fit/transporters.fit.spec.js:661-674)",
+        "With JavaScript switched off, the trader can move between pages of transporters and save a transporter chosen on any page (repo:frontend transport/fit/transporters.fit.spec.js:677-775; repo:tests tests/animals/e2e/pages/transporter.spec.ts:93-105)",
+        "The transporter page has no serious or critical axe violations against WCAG 2.0, 2.1 and 2.2 A and AA rules on a second page of results with the chosen-transporter inset showing (repo:frontend transport/fit/transporters.fit.spec.js:570-578)",
+        "A request for the address of the former approved commercial transporter register page, 'Search for an approved commercial transporter', answers with the service's page not found page at HTTP 404 (trace:e2e transporter-selection.spec.ts call@1230; trace:animals-fit call@5413; ruling:sam-2026-10-09 inc-044)"
+      ],
+      "requirements": [
+        "req-2268",
+        "req-472"
+      ],
+      "sources": [
+        {
+          "source": "ruling:ian-2026-11-25",
+          "ref": "points 2, 3, 7, 8, 22, 25, 35"
+        },
+        {
+          "source": "ruling:ian-2026-11-23",
+          "ref": "points 1, 3, 4, 10, 11, 12"
+        },
+        {
+          "source": "ruling:paul-2026-11-05",
+          "ref": "points 13 to 16 and 44"
+        },
+        {
+          "source": "repo:frontend",
+          "ref": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters"
+        },
+        {
+          "source": "trace:e2e",
+          "ref": "part 11, transporter-selection.spec.ts"
+        },
+        {
+          "source": "trace:animals-fit",
+          "ref": "part 18, register page"
+        },
+        {
+          "source": "ruling:sam-2026-10-09",
+          "ref": "claim 112, register page removal kept"
+        }
+      ],
+      "repos": [
+        "frontend",
+        "tests"
+      ],
+      "kind": "feat",
+      "status": "todo",
+      "dependsOn": [
+        "inc-304"
+      ],
+      "theme": "germinal-products",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit",
+        "tests:page-objects/animals/transporter-page.ts",
+        "tests:tests/animals/e2e/pages/transporter.spec.ts"
+      ],
+      "gate": null,
+      "openQuestions": [],
+      "notes": [
+        "Kept apart from the selected-transporter summary row: paging is its own ticket (EUDPA-824, ruling:ian-2026-11-23 point 2) and its own set-up (more than eight transporters in the organisation's address book), and adding it to that row would take it past 15 criteria. The two rows change the same list page, so build the summary row first and this one after it; the inset shows whenever the table shows with a transporter chosen. req-472's removal is already on main (EUDPA-739, inc-044) and nothing in the animals frontend or the tests repo still names the page, so its one criterion proves the page is gone; it rides here because it changes the same feature folder. c-386 sets the one-table rendering aside.",
+        "Combiner: lands after inc-304, which reshapes the same transporter list page; together they would carry 20 criteria, past about 15.",
+        "Combine review 30 November: stands alone from inc-306: too much for one plan, together 18 criteria.",
+        "Moved from prototype catch-up on 10 December 2026 so germinal can finish; Sam approves the signed-off changes at theme end."
+      ]
+    },
+    {
+      "id": "inc-306",
+      "title": "Adding a transporter mid journey opens the address book's transporter pages and returns to the transporter list",
+      "detail": "The address book is the system of record for transporters and its add pages are the one route to adding one. 'Add a transporter' on the journey's transporter list hands the trader to the address book's transporter type question in journey mode, through the hand-off the journey already uses to add an address, and brings them back to the transporter list on save or on cancel. The animals frontend stops serving its own transporter type question and details forms. A transporter's page opened from a journey also returns the trader to that journey after an edit is saved or a delete confirmed.",
+      "acceptanceCriteria": [
+        "Choosing 'Add a transporter' on the journey's transporter list opens the address book's 'Choose a transporter type' question in journey mode (ruling:ian-2026-11-06 p1-012, p1-013, p1-055; repo:tests repo-tests-p15-001)",
+        "Choosing 'Private transporter' or 'Commercial transporter' and continuing in journey mode opens the address book's private or commercial transporter form in journey mode (repo:tests repo-tests-p15-013, -p15-032; ruling:ian-2026-11-06 p1-057)",
+        "In journey mode the private and commercial transporter forms show the same save buttons and cancel link that the address book's add-address form shows in journey mode (ruling:ian-2026-11-06 p1-013; repo:insfrontend repo-insfrontend-p7-045, -p7-049)",
+        "Saving a valid transporter form in journey mode adds the transporter to the organisation's transporters in the address book and lands the trader on the journey's transporter list, where the new transporter is listed (ruling:ian-2026-11-06 p1-013; repo:insfrontend repo-insfrontend-p7-049; repo:tests repo-tests-p15-026)",
+        "Cancelling a transporter form in journey mode lands the trader on the journey's transporter list and adds no transporter to the address book (ruling:ian-2026-11-06 p1-013; repo:insfrontend repo-insfrontend-p7-045)",
+        "Adding a transporter started from the address book's own 'Choose an address type' question still saves to the address book and lands on the address book filtered to transporters under the banner '<name> added to your address book' (repo:insfrontend repo-insfrontend-p7-049; repo:tests repo-tests-p15-026)",
+        "The animals frontend's own transporter type question and private and commercial transporter details pages answer 404 (ruling:ian-2026-11-06 p1-055, p1-056; c-385 outcome)",
+        "Saving an edit to a transporter whose page was opened with a return destination that is not one of that transporter's own pages lands the trader on that destination (repo:insfrontend repo-insfrontend-p7-061, -p7-073; ruling:ian-2026-11-06 p1-013)",
+        "Confirming the delete of a transporter whose page was opened with a return destination that is not one of that transporter's own pages lands the trader on that destination (repo:insfrontend repo-insfrontend-p7-061, -p7-081; ruling:ian-2026-11-06 p1-013)",
+        "Saving an edit or confirming a delete of a transporter opened with no return destination, or with one that is that transporter's own page, lands the trader on the address book filtered to transporters (repo:insfrontend repo-insfrontend-p7-073, -p7-081)"
+      ],
+      "requirements": [
+        "req-2264",
+        "req-2691"
+      ],
+      "sources": [
+        {
+          "source": "ruling:ian-2026-11-06",
+          "ref": "ruling-ian-2026-11-06-p1-003, -p1-012, -p1-013, -p1-055, -p1-056, -p1-057 (c-285, c-385)"
+        },
+        {
+          "source": "repo:insfrontend",
+          "ref": "repo-insfrontend-p7-001, -p7-045, -p7-049, -p7-061, -p7-073, -p7-081"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "repo-tests-p15-001, -p15-013, -p15-026, -p15-032"
+        }
+      ],
+      "repos": [
+        "insfrontend",
+        "frontend",
+        "tests"
+      ],
+      "kind": "feat",
+      "status": "todo",
+      "dependsOn": [],
+      "theme": "germinal-products",
+      "touches": [
+        "insfrontend:src/server/app/features/address-book/transporter-navigation.js",
+        "insfrontend:src/server/app/features/address-book/transporter-save.js",
+        "insfrontend:src/server/app/features/address-book/transporter-in-progress.js",
+        "insfrontend:src/server/app/features/address-book/transporter/transporter-return.js",
+        "insfrontend:src/server/app/features/address-book/transporter/edit.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/delete.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/private-transporter.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/commercial-transporter.controller.js",
+        "insfrontend:src/server/app/features/address-book/transporter/transporter-type.controller.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-view.fit.spec.js",
+        "insfrontend:src/server/app/features/address-book/fit/transporter-delete.fit.spec.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-add",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-add-session.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+        "tests:page-objects/animals/transporter-add-page.ts",
+        "tests:page-objects/animals/private-transporter-page.ts",
+        "tests:page-objects/animals/commercial-transporter-page.ts",
+        "tests:tests/animals/e2e/pages/transporter-add.spec.ts",
+        "tests:tests/animals/e2e/pages/transporter.spec.ts",
+        "tests:tests/ins/e2e/features/transporters/transporter-record.spec.ts"
+      ],
+      "gate": "Look at adding a transporter from the journey end to end, save and cancel, with and without JavaScript, and at the journey's transporter list afterwards: it is the first transporter hand-off and the germinal set's transporter list will copy it.",
+      "openQuestions": [],
+      "notes": [
+        "Combines the journey hand-off slice (req-2264) with the return-after-edit-or-delete slice (req-2691): both carry a journey's return destination through the address book's transporter pages, using the hand-off already built for addresses, so they share the hand-off context, journey registry and return handling and one end-to-end set-up. Should wait for the address book transporter validation row in this area (the row before this one in this draft), so the pages that remain carry the design's validation before the journey's own forms go (c-385). Removes the animals frontend's transporter-add, private-transporter-details and commercial-transporter-details feature folders with their routes, fit specs and copy keys; the journey's two details pages are signed off (maturity 'agreed', repo-frontend-p13-003), so this row goes through the signed-off check, and their spec scenarios come out with them. The address book's transporter pages are all at maturity 'exploring' (repo-insfrontend-p7-001), so changing them trips nothing. The transport fit test data for a Northern Ireland haulier and a French private transporter (repo-frontend-p13-116) goes with the add-page fit specs, unless the transporter list's specs still add one through the hand-off. Code lies in the closed transporters theme's touches; the brief's closed-theme rule puts the row here, in a theme in themes, not in splitOff.",
+        "Combine review 30 November: stands alone from inc-307, inc-308 and inc-330: too much for one plan, together 20, 18 and 24 criteria.",
+        "Moved from prototype catch-up on 10 December 2026 so germinal can finish; Sam approves the signed-off changes at theme end."
+      ]
+    },
+    {
+      "id": "inc-312",
+      "title": "Removing a document asks for confirmation on its own 'Delete this document?' page",
+      "detail": "On Upload documents a trader can remove a document with one press and nothing asks them first. The design sends each row's Remove link to a confirmation page that shows the document being deleted, so the trader can check it is the right one, and only 'Yes, delete' removes it, with its uploaded file. The Remove link names the document by its reference for screen reader users. The page's opening sentence now names a health certificate, and the date of issue hint gives the design's own example. The confirmation page keeps where the trader came to Upload documents from, works without JavaScript and refuses a forged post.",
+      "acceptanceCriteria": [
+        "Upload documents opens with 'You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages.' (prototype:dr2-1-source prototype-dr2-1-source-p10-015, -p10-016; prototype:dr2-1-specs prototype-dr2-1-specs-p3-104; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-005)",
+        "The Date of issue field's hint reads 'For example, 27/3/2026'. (prototype:dr2-1-source prototype-dr2-1-source-p10-032; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-015)",
+        "Each listed document's last cell holds a 'Remove' link whose accessible name is 'Remove' followed by that document's reference, such as 'Remove ITAHC-001'; the link is shown while the document's status is 'Scanning for virus', and the row offers no Change action. (prototype:dr2-1-source prototype-dr2-1-source-p10-083, -p10-084; prototype:dr2-1-specs prototype-dr2-1-specs-p3-127; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-055)",
+        "Following a document's 'Remove' link opens a page whose browser title is 'Delete this document? - Import notification service - GOV.UK' and whose heading is 'Delete this document?', with the inset text 'This will remove the document from this notification.' below the heading. (prototype:dr2-1-source prototype-dr2-1-source-p10-093, -p10-094; prototype:dr2-1-specs prototype-dr2-1-specs-p3-128, -p3-129, -p3-139; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-061, -p10-062)",
+        "The 'Delete this document?' page shows a summary list with four rows, in order: 'Document reference' with the reference, 'Document type' with the type's name, 'Date of issue' as day/month/year, and 'File' with the attached file's name; no row has a change link. (prototype:dr2-1-source prototype-dr2-1-source-p10-095, -p10-096; prototype:dr2-1-specs prototype-dr2-1-specs-p3-130; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-063)",
+        "For a document saved with no date of issue, the 'Delete this document?' page's Date of issue row reads 'Not applicable'. (prototype:dr2-1-source prototype-dr2-1-source-p10-097)",
+        "Below the summary list the 'Delete this document?' page says 'This action cannot be undone.', then shows a red warning button 'Yes, delete' and, beside it in a button group, a 'No, cancel' link. (prototype:dr2-1-source prototype-dr2-1-source-p10-098, -p10-099, -p10-100; prototype:dr2-1-specs prototype-dr2-1-specs-p3-131, -p3-133; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-064, -p10-065)",
+        "The 'Delete this document?' page sits in the two-thirds column journey layout under the Alpha phase banner, with no caption above the heading and no notification status block. (prototype:dr2-1-source prototype-dr2-1-source-p10-090, -p10-092; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-067)",
+        "From the 'Delete this document?' page, 'No, cancel' and the Back link each return to Upload documents with the document still listed. (prototype:dr2-1-source prototype-dr2-1-source-p10-091, -p10-100; prototype:dr2-1-specs prototype-dr2-1-specs-p3-132, -p3-133; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-066, -p10-068)",
+        "A trader who types a document reference into the add form, follows a listed document's 'Remove' link and then selects 'No, cancel' sees Upload documents with an empty add form and the same documents listed as before. (prototype:dr2-1-source prototype-dr2-1-source-p10-085, -p10-086; repo:frontend repo-frontend-p17-075)",
+        "Pressing 'Yes, delete' returns to Upload documents with an empty add form and no success banner, where that document is not listed, including after the page is reloaded, and the 'View file' link it had no longer downloads the file; with no documents left the page shows no documents table and the File upload area's empty wording. (prototype:dr2-1-source prototype-dr2-1-source-p10-101; prototype:dr2-1-specs prototype-dr2-1-specs-p3-134; trace:prototype-dr2-1 trace-prototype-dr2-1-p10-069, -p10-070; repo:backend repo-backend-p3-075, -p3-076; repo:tests repo-tests-p5-057)",
+        "Opening the 'Delete this document?' page for a document the notification does not hold shows Upload documents instead; pressing 'Yes, delete' for a document already deleted in another browser tab returns to Upload documents with the remaining documents listed and no error. (prototype:dr2-1-source prototype-dr2-1-source-p10-089, -p10-102; repo:frontend repo-frontend-p17-080)",
+        "With Upload documents opened from the overview, returning from the 'Delete this document?' page by 'No, cancel', its Back link or 'Yes, delete' shows Upload documents whose Back link goes to the overview; with Upload documents opened from a review page Change link, the same three return to Upload documents whose Back link goes to the review page. (prototype:dr2-1-source prototype-dr2-1-source-p10-085, -p10-091, -p10-100, -p10-101; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-196)",
+        "With JavaScript turned off, a listed document's 'Remove' link opens the 'Delete this document?' page and 'Yes, delete' removes the document and returns to Upload documents. (ruling:sam-2026-10-09-pm ruling-sam-2026-10-09-pm-p1-033; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-066, -p1-073, -p1-075)",
+        "A 'Yes, delete' post without the page's request-forgery token is refused, and the document stays listed on Upload documents. (ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-075; repo:frontend repo-frontend-p17-001)",
+        "The 'Delete this document?' page has no serious or critical axe violations (WCAG 2.2 AA) as it opens. (prototype:dr2-1-source prototype-dr2-1-source-p10-090; ruling:sam-2026-10-09 ruling-sam-2026-10-09-p1-062)"
+      ],
+      "requirements": [
+        "req-483",
+        "req-505",
+        "req-535",
+        "req-536",
+        "req-2700",
+        "req-2701",
+        "req-2702",
+        "req-2703",
+        "req-2704",
+        "req-2705",
+        "req-2706",
+        "req-2707",
+        "req-2708",
+        "req-2709",
+        "req-2710",
+        "req-2711"
+      ],
+      "sources": [
+        {
+          "source": "prototype:dr2-1-source",
+          "ref": "prototype-dr2-1-source-p10-015, -p10-016, -p10-032, -p10-083 to -p10-102"
+        },
+        {
+          "source": "prototype:dr2-1-specs",
+          "ref": "prototype-dr2-1-specs-p3-104, -p3-127 to -p3-134, -p3-139"
+        },
+        {
+          "source": "trace:prototype-dr2-1",
+          "ref": "trace-prototype-dr2-1-p10-005, -p10-015, -p10-049, -p10-055, -p10-061 to -p10-070"
+        },
+        {
+          "source": "repo:frontend",
+          "ref": "repo-frontend-p17-001, -p17-011, -p17-025, -p17-067, -p17-074, -p17-075, -p17-076, -p17-080, -p17-081, -p17-119, -p17-133"
+        },
+        {
+          "source": "repo:backend",
+          "ref": "repo-backend-p3-075, -p3-076"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "repo-tests-p5-016, -p5-057"
+        },
+        {
+          "source": "trace:animals-fit",
+          "ref": "trace-animals-fit-p22-021, -p22-057 to -p22-060, -p24-007"
+        },
+        {
+          "source": "trace:e2e",
+          "ref": "trace-e2e-p12-008, -p12-017, -p12-054 to -p12-058"
+        },
+        {
+          "source": "ruling:sam-2026-10-07",
+          "ref": "ruling-sam-2026-10-07-p1-010"
+        },
+        {
+          "source": "ruling:sam-2026-10-09",
+          "ref": "ruling-sam-2026-10-09-p1-062, -p1-066, -p1-073, -p1-075, -p1-196"
+        },
+        {
+          "source": "ruling:sam-2026-10-09-pm",
+          "ref": "ruling-sam-2026-10-09-pm-p1-033"
+        }
+      ],
+      "repos": [
+        "frontend",
+        "tests"
+      ],
+      "kind": "feat",
+      "status": "todo",
+      "dependsOn": [],
+      "theme": "germinal-products",
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/documents",
+        "tests:page-objects/animals/accompanying-documents-page.ts",
+        "tests:tests/animals/e2e/features/promoted-documents.spec.ts",
+        "tests:tests/animals/e2e/features/documents-delete.spec.ts",
+        "tests:tests/animals/a11y/documents-delete.spec.ts"
+      ],
+      "gate": null,
+      "openQuestions": [],
+      "notes": [
+        "Combines three slices on the one Upload documents feature folder: the delete confirmation page and its Remove link (req-535, req-536, req-2700 to req-2711), the opening sentence (req-483) and the date of issue hint (req-505). The two copy slices are one line each on the same page and would repeat the same set-up, signed-off check and ladder if built apart. 16 criteria, at the edge of the guide; the copy criteria are trivial to review.",
+        "Conflicts settled by precedence: c-473 (confirmation page, prototype wins on look and feel), c-474 (hidden text by reference), c-475 (health certificate wording), c-067 (hint example), c-477 (the service's own path shape; no criterion names a path), c-237 (return context carried by the service's own mechanism, not the prototype's ?from= marker).",
+        "The return context (req-2710) is carried by the trail EUDPA-774 put on main (it replaced ?change=1); the delete page passes the trail through to Upload documents. The criterion states only where the documents page's Back link goes, which main already decides; where Save and continue goes is the separate blocked row's question.",
+        "Deleting the uploaded file already happens on Remove today (repo-frontend-p17-076, repo-backend-p3-076) through the backend's existing DELETE endpoint, which needs no change, so backend is not in repos. The 'View file' criterion observes it.",
+        "The 'Not applicable' criterion needs a saved document with no date of issue: seed it as the promoted-documents specs seed their documents. A document added through the form always has a date.",
+        "Upload documents is signed off (maturity agreed). This row changes its copy and its Remove control, so the build loop's signed-off check will trip by design; a person approves it.",
+        "The documents theme is closed (its branch merged), so the combiner must give this row a theme in themes. None of the current themes touches the documents folder; a new small theme for it is the expected call. Never reuse the closed theme's id.",
+        "The germinal products documents copy (inc-179, split off to germinal-products) copies this page once built; that branch should wait on this row through externalDependsOn.",
+        "Combine review 30 November: stands alone from inc-313: too much for one plan, together 19 criteria.",
+        "Moved from prototype catch-up on 10 December 2026 so germinal can finish; Sam approves the signed-off changes at theme end."
+      ]
+    },
+    {
       "id": "inc-178",
       "title": "A germinal products notification picks its transporter from the germinal set's own transporter list",
       "detail": "A trader making a germinal products notification has to say who is transporting the consignment, and the germinal journey has no transporter step of its own. The germinal products set gets its own transporter list page, built as a copy of the live animals transporter list in the germinal set and reached at the germinal notification path with the same slug. Transporters belong to the trader's organisation rather than to a set, so the germinal list offers the same transporters a live animals notification offers, and a transporter added on either kind of notification is on the other's list next time. The list has no add pages of its own: its 'Add a transporter' button opens the add-a-transporter pages the address book front door serves, in journey mode, and the trader lands back on the germinal list on save or on cancel. The germinal list carries none of the live animals list's transporter authorisation guidance: it shows the heading and one sentence of intro only.",
@@ -2105,21 +2484,10 @@
       "gate": null,
       "openQuestions": [],
       "dependsOn": [
-        "inc-176"
-      ],
-      "externalDependsOn": [
-        {
-          "workarea": "shared/design-release-2-1/themes/prototype-catch-up",
-          "id": "inc-304"
-        },
-        {
-          "workarea": "shared/design-release-2-1/themes/prototype-catch-up",
-          "id": "inc-305"
-        },
-        {
-          "workarea": "shared/design-release-2-1/themes/prototype-catch-up",
-          "id": "inc-306"
-        }
+        "inc-176",
+        "inc-304",
+        "inc-305",
+        "inc-306"
       ],
       "theme": "germinal-products",
       "notes": [
@@ -2760,13 +3128,8 @@
       "gate": null,
       "openQuestions": [],
       "dependsOn": [
-        "inc-182"
-      ],
-      "externalDependsOn": [
-        {
-          "workarea": "shared/design-release-2-1/themes/prototype-catch-up",
-          "id": "inc-312"
-        }
+        "inc-182",
+        "inc-312"
       ],
       "theme": "germinal-products",
       "notes": [

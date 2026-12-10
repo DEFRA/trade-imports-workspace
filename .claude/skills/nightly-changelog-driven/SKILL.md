@@ -60,7 +60,7 @@ someone else:
 | An npm major, 0.x minor or prerelease, on its own or inside a Dependabot group | This job, repo by repo. When the package is in a `scope: "repo"` set in `config/dependency-sets.json` (eslint, vitest), the whole set moves together |
 | A Maven major, 0.x minor, prerelease or release-train step in a Java service, on its own, inside a Dependabot group, or one Dependabot cannot see | This job, repo by repo. The Java services are the repos `tim deps drift --maven` reads: `maven.repos` in `config/dependency-sets.json` |
 | A version a hold covers (`held`) | Nobody: it waits on its hold. deps-fix re-checks holds |
-| A member of a `cross-repo` set other than govuk-frontend (Playwright, Node) | The cross-repo-sets job |
+| A member of a `cross-repo` set other than govuk-frontend | Playwright: the cross-repo-sets job. Node: a person, for now |
 | Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency through `sync:upstream` |
 | A GitHub Actions major | A person, for now: no evidence procedure exists for an action major yet. One digest line |
 | A Maven artifact renamed upstream, such as `bcprov-jdk15on` to `bcprov-jdk18on` | A person: no version check sees it. One digest line, once |
@@ -124,9 +124,10 @@ The jobs share this session, and a prompt that fires while another job
 runs waits and starts when that job ends. deps-fix fires every hour and
 works the `ci-is-enough` pull requests. This job fires a few minutes after
 it, as `config/nightly-jobs.json` sets, so it usually waits for deps-fix's
-run to end. A firing outside the window finds it closed and ends. Inside
-it, the two take turns, so the window and the weekend are shared between
-them. The digest job fires on weekday mornings, once the window has
+run to end, and the cross-repo-sets job fires a few minutes after this one.
+A firing outside the window finds it closed and ends. Inside it, the three
+take turns, so the window and the weekend are shared between them. The
+digest job fires on weekday mornings, once the window has
 closed. Each run takes up what the last one left, from GitHub and the
 state file.
 
@@ -511,8 +512,8 @@ Merge under "Merge policy" in `nightly.md`. A pull request merges only
 when every change was mechanical, every check is green, "E2E Tests"
 included, and every evidence row is clean (step 5).
 
-**A govuk-frontend run moves together**, as "A govuk-frontend upgrade
-moves together" in `nightly.md` says: every repo merges in the same
+**A govuk-frontend run moves together**, as "A cross-repo set moves
+together" in `nightly.md` says: every repo merges in the same
 window, or none does. `allPassed` turns true when every repo in the run
 has a ready, clean, green pull request at once. Until then, merge none of
 them. Any repo that is parked, stopped or made a draft before `allPassed`

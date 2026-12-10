@@ -117,7 +117,7 @@ export const ALL_PROFILES = [
 ]
 
 /** Profiles that start only when named. */
-export const OPT_IN_PROFILES = ['security', 'monitoring', 'idm']
+export const OPT_IN_PROFILES = ['security', 'monitoring', 'idm', 'auth']
 
 /** The values STUB_PROFILE may take in a performance run. */
 export const STUB_LATENCY_PROFILES = ['zero-delay', 'sla']

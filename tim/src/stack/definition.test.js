@@ -104,6 +104,14 @@ describe('the stack definition matches the compose files', () => {
     expect(OPT_IN_PROFILES).toContain('idm')
     expect(idmServices).toEqual(['customer-identity-performance-stub'])
   })
+
+  test('Should hold only the auth service in the opt-in auth profile', async (context) => {
+    if (!(await dockerComposeAnswers())) context.skip()
+    const authServices = await servicesDefinedFor(['auth'])
+
+    expect(OPT_IN_PROFILES).toContain('auth')
+    expect(authServices).toEqual(['trade-imports-auth'])
+  })
 })
 
 describe('#servicesForDomain', () => {

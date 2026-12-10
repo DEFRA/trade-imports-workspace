@@ -1,19 +1,15 @@
+import { joinedWithAnd } from '../utils/joined-with-and.js'
+
 const servicesAndSuitesIn = (row, envelope) => {
-  const testSuitePath = /-tests$/
   const keys = Array.isArray(row.repos)
     ? row.repos
     : Object.keys(envelope ?? {})
-  const isTestSuite = (key) => testSuitePath.test(envelope?.[key]?.path ?? key)
+  const isTestSuite = (key) => /-tests$/.test(envelope?.[key]?.path ?? key)
   return {
     services: keys.filter((key) => !isTestSuite(key)),
     suites: keys.filter(isTestSuite)
   }
 }
-
-const joinedWithAnd = (names) =>
-  names.length === 1
-    ? names[0]
-    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
 const rigourAndReasonFor = (row, envelope) => {
   const fastKinds = new Set(['docs', 'test'])

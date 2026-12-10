@@ -116,7 +116,9 @@ entry, and the animals frontend also for commodity search and species checks. re
 animals backend does not use it.
 
 **Sign-in.** The four UIs use Defra ID OIDC, or `trade-imports-defra-id-stub`
-locally. Sessions live in Redis.
+locally. Sessions live in Redis. The IDM team's own stub,
+`customer-identity-performance-stub`, runs in the stack only under
+`--profile idm`, and nothing signs in through it yet.
 
 ## Target direction
 

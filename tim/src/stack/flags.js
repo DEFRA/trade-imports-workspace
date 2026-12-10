@@ -5,6 +5,7 @@ import {
   SERVICES,
   STUB_LATENCY_PROFILES
 } from './definition.js'
+import { joinedWithAnd } from '../utils/joined-with-and.js'
 
 const SERVICE_LABELS = SERVICES.map(({ label }) => label)
 const PROFILE_NAMES = [...ALL_PROFILES, ...OPT_IN_PROFILES]
@@ -31,7 +32,7 @@ export const START_USAGE = [
   '  --profile <name>       Start only the services in this profile. Can be',
   `                         given more than once. Profiles: ${PROFILE_NAMES.join(', ')}.`,
   `                         Without it, the stack starts ${ALL_PROFILES.join(', ')}.`,
-  `                         ${OPT_IN_PROFILES.join(' and ')} start only when named.`,
+  `                         ${joinedWithAnd(OPT_IN_PROFILES)} start only when named.`,
   '                         A service whose dependency is in a profile you',
   '                         leave out will not have it, so use this only when',
   '                         you run that dependency yourself.',

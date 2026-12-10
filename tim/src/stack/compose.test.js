@@ -49,7 +49,7 @@ describe('#composeArgs', () => {
     }
   )
 
-  test('Should give the compose files and every profile stop-stack.sh gave', () => {
+  test('Should give the compose files and every profile, opt-in ones included, for tim docker down', () => {
     const args = composeArgs({
       workspaceRoot: '<WORKSPACE>',
       profiles: [...ALL_PROFILES, ...OPT_IN_PROFILES]

@@ -1,4 +1,5 @@
 import { renderItemsTable } from '../items-table.js'
+import { joinedWithAnd } from '../../utils/joined-with-and.js'
 
 const NOT_DONE = 'Not Done'
 const SEVERITIES = ['Critical', 'Major', 'Minor']
@@ -58,11 +59,6 @@ export const repoVerdict = (items) => {
   return open.length > 0 ? 'APPROVED WITH CHANGES' : APPROVED
 }
 
-const joinedForSentence = (refs) =>
-  refs.length === 1
-    ? refs[0]
-    : `${refs.slice(0, -1).join(', ')} and ${refs.at(-1)}`
-
 /**
  * A pull request's verdict line: its own verdict, then the other pull
  * requests in the ticket that are not APPROVED, named as possible
@@ -74,7 +70,7 @@ const joinedForSentence = (refs) =>
  */
 export const verdictLine = (ownVerdict, blockers) => {
   if (blockers.length === 0) return ownVerdict
-  const named = joinedForSentence(blockers)
+  const named = joinedWithAnd(blockers)
   return ownVerdict === 'FAIL'
     ? `FAIL. Also potentially blocked by ${named}.`
     : `${ownVerdict}, potentially blocked by ${named}. Merge this PR with caution.`

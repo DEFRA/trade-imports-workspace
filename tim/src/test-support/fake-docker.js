@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execa } from 'execa'
+import { OPT_IN_PROFILES } from '../stack/definition.js'
 import { TIM_CLI_PATH } from './tim-cli.js'
 import { markWorkspaceRoot } from './workspace-marker.js'
 
@@ -147,7 +148,8 @@ export const STACK_SERVICES_BY_PROFILE = {
     'trade-imports-routing-proxy'
   ],
   security: ['zap'],
-  monitoring: ['grafana', 'prometheus']
+  monitoring: ['grafana', 'prometheus'],
+  idm: ['customer-identity-performance-stub']
 }
 
 const profileOf = (service) =>
@@ -164,7 +166,7 @@ const composeConfigJsonOf = (services) =>
 
 /** Every service the stack's default profiles define, sorted. */
 export const STACK_SERVICES = Object.entries(STACK_SERVICES_BY_PROFILE)
-  .filter(([profile]) => !['security', 'monitoring'].includes(profile))
+  .filter(([profile]) => !OPT_IN_PROFILES.includes(profile))
   .flatMap(([, services]) => services)
   .sort()
 

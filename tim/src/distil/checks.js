@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { TimError } from '../errors.js'
 import { readJsonFile } from '../backlog/io.js'
 import { countOf } from '../utils/count-of.js'
+import { joinedWithAnd } from '../utils/joined-with-and.js'
 import { repoHeadOf } from './repo-head.js'
 import {
   DISTIL_SCHEMA_FILES,
@@ -71,7 +72,7 @@ const slugClashes = (ids) => {
     .filter(([, sharing]) => sharing.length > 1)
     .map(
       ([slug, sharing]) =>
-        `sources.json: ${sharing.join(' and ')} share the file slug ${slug}. Rename one.`
+        `sources.json: ${joinedWithAnd(sharing)} share the file slug ${slug}. Rename one.`
     )
 }
 

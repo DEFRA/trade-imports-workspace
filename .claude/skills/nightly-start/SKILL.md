@@ -1,19 +1,18 @@
 ---
 name: nightly-start
-description: 'Start, or restart, the scheduled nightly maintenance jobs in an ordinary Claude Code session that the person opens at the workspace root over SSH, inside tmux with Remote Control on, and leaves open: check the session is ready (SONAR_TOKEN set, no ANTHROPIC_API_KEY, gh signed in, tim on PATH, the kill switch off, every checkout clean outside workareas/), check a test push notification reaches the phone, fetch every repo, delete the nightly crons this session registered before, then register every job config/nightly-jobs.json turns on as a recurring session cron, report when each runs next and when they all expire, and offer to run one job now so the person can watch it work. Run it when the session starts and again every 7 days, because recurring crons expire after 7 days. Triggers: "/nightly-start", "start the nightly jobs", "restart the nightly jobs", "register the nightly crons". NOT for running a nightly job by hand (run that job''s own skill), NOT for changing what a job may do (edit .claude/rules/nightly.md), and NOT for adding a job or changing its schedule (edit config/nightly-jobs.json, then run this).'
+description: 'Start, or restart, the scheduled nightly maintenance jobs in an ordinary Claude Code session that the person opens at the workspace root over SSH with Remote Control on, and leaves open: check the session is ready (SONAR_TOKEN set, no ANTHROPIC_API_KEY, gh signed in, tim on PATH, the kill switch off, every checkout clean outside workareas/), check a test push notification reaches the phone, fetch every repo, delete the nightly crons this session registered before, then register every job config/nightly-jobs.json turns on as a recurring session cron, report when each runs next and when they all expire, and offer to run one job now so the person can watch it work. Run it when the session starts and again every 7 days, because recurring crons expire after 7 days. Triggers: "/nightly-start", "start the nightly jobs", "restart the nightly jobs", "register the nightly crons". NOT for running a nightly job by hand (run that job''s own skill), NOT for changing what a job may do (edit .claude/rules/nightly.md), and NOT for adding a job or changing its schedule (edit config/nightly-jobs.json, then run this).'
 ---
 
 The nightly jobs run in an ordinary interactive Claude Code session on an
-always-on Mac. Connect to the Mac over SSH, start `tmux`, open
-`claude --remote-control` at the workspace root inside it, run
-`/nightly-start` and leave the session open. The jobs fire while the
+always-on Mac. Connect to the Mac over SSH, open
+`claude --remote-control` at the workspace root, run `/nightly-start` and
+leave the session open. The jobs fire while the
 session is idle, and you can watch each one work in that window, or from
 the Claude app through Remote Control.
 
 Remote Control is what carries the morning's push notification to your
 phone: without it the digest job can only try a desktop notification,
-which a headless Mac never shows. tmux keeps the session running when the
-SSH connection drops.
+which a headless Mac never shows.
 
 `CronCreate` registers the jobs for this session only, and a recurring cron
 expires after 7 days. This skill sets them up in one command, so the weekly
@@ -34,7 +33,7 @@ Every path here is relative to the workspace root. Run Bash from there.
 
 | Trigger | What to do |
 |---|---|
-| "/nightly-start", "start the nightly jobs" | Steps 1 to 7, in a session opened at the workspace root over SSH, inside tmux |
+| "/nightly-start", "start the nightly jobs" | Steps 1 to 7, in a session opened at the workspace root over SSH |
 | "restart the nightly jobs", the 7-day expiry is near | Steps 1 to 7. Step 5 deletes the old crons first, so nothing runs twice |
 | "stop the nightly jobs" | Not this skill. Create the stop file (see "Stopping the jobs") |
 
@@ -94,7 +93,6 @@ the first that fails, telling the person how to fix it:
 | Check | How | Fix |
 |---|---|---|
 | The presence check is off | `printenv CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK` prints `1` | Add `"env": {"CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK": "1"}` to `~/.claude/settings.json`, then start a new session. Without it, a push is skipped while the terminal looks active |
-| The session runs in tmux | `printenv TMUX` prints something | Start `tmux` over SSH, then `claude --remote-control` inside it |
 | Remote Control is connected | Ask the person to run `/remote-control` and say whether it shows connected, with no "No mobile registered" warning | Run `/remote-control`. It needs a claude.ai sign-in, not an API key. For "No mobile registered", open the Claude app on the phone so it registers, then run `/nightly-start` again |
 | Mobile push is on | Ask the person whether "Push when Claude decides" is on in `/config` | Turn it on in `/config` |
 | The phone can receive it | Ask the person whether the Claude app on their phone is signed in to the same account, with notifications allowed and Claude allowed through Focus | Install the Claude app, sign in, accept the notification prompt, and add Claude to Focus |

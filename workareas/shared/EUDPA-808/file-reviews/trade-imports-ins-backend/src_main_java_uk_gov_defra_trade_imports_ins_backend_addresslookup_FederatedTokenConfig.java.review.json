@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/FederatedTokenConfig.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:33Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The structured log lines put the Entra response status and the Entra and STS durations in tenant.message text when mapped fields exist for them, contrary to the logging guide and AC 5.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 100,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Values that have a mapped field are written as text in tenant.message: the Entra response status (line 103, 'status') belongs in http.response.status_code as a number, and the Entra and STS call durations ('elapsedMs', lines 103 and 147) belong in event.duration in nanoseconds, as ExternalCallRecorder.logCall already writes it (LogFields.EVENT_DURATION, elapsed.toNanos()). docs/best-practices/logging.md keeps tenant.message for 'any other value the line decided on', so these lines break AC 5 (context only in the mapped fields) and cannot be filtered or counted by status or duration.",
+      "fix": "Must: the Entra token line carries its status in http.response.status_code as a number, and both the Entra and STS lines carry their duration in event.duration in nanoseconds; tenant.message holds only values no mapped field takes (audience, expires). One way: add HTTP_RESPONSE_STATUS_CODE to LogFields and write .addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, status) and .addKeyValue(LogFields.EVENT_DURATION, Duration.ofMillis(elapsed).toNanos()), dropping status and elapsedMs from NamedValuesText.of, with a FederatedTokenConfigTest assertion on the captured fields",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 45,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The class-level Javadoc sits on a package-private @Configuration class (class FederatedTokenConfig, line 53), not an exported public API; the house rules allow doc comments only on the contract of an exported public API.",
+      "fix": "Must: FederatedTokenConfig carries no doc comment; any rationale for the token chain lives in the repo's docs/. One way: move the STS-then-Entra description to docs/architecture.md and delete the Javadoc"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

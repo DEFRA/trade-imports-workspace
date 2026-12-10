@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/run-check.test.js",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover every argument branch of run-check.js, but the temp-directory set-up is copied from the sibling test without its cleanup instead of living in a shared helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 43,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Temp log directories are made with a second, local mkdtempSync set-up (lines 43 and 53, plus writeKeptLineTo at line 19) beside check-log-directory.test.js's directoryHolding helper (line 14-16), and unlike that helper these never register t.after(() => rmSync(...)), so every run leaves run-check-* directories in the OS temp folder",
+      "fix": "Must: one shared test-support helper under test/support/ makes a temporary log directory holding given files and removes it after the test; both run-check.test.js and check-log-directory.test.js use it and no local copy remains. One way: move directoryHolding(t, files) into test/support/ with an optional subpath, and call it from both files"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/server/common/helpers/errors.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:52Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions now pin the exact ECS failure line and fail without the change, but the expected line duplicates the shared ecsLine helper and dead stack set-up with a second request builder remains.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 196,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "failureLine (errors.test.js:196-202) spreads ECS_PLATFORM_FIELDS and sets 'log.level' and message by hand, which is what the shared helper ecsLine in test-helpers/ecs-log-lines.js already does: `export const ecsLine = ({ level, message, fields = {} }) => ({ ...ECS_PLATFORM_FIELDS, 'log.level': level, message, ...fields })`. Two places now own the shape of an expected ECS line.",
+      "fix": "Must: the expected 'Request failed' line is built through the shared ecsLine helper, so one place owns the expected ECS line shape. One way: failureLine = (error) => ecsLine({ level: 'error', message: 'Request failed', fields: { http: { response: { status_code: statusCodes.internalServerError } }, error } }), and drop the ECS_PLATFORM_FIELDS import."
+    },
+    {
+      "id": 2,
+      "line": 93,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "mockStack (line 93) and the `stack: mockStack` it sets on mockRequest's response (line 98) are left from the old stack-logging assertions: no test reads them now, and the 5xx tests build their request through a second builder, serverErrorRequest (line 187), whose response is a real Error. A reader looks for the assertion the stack set-up feeds and finds none.",
+      "fix": "Must: the #catchAll set-up holds only what its assertions use, with one builder for a Boom response. One way: delete mockStack and the stack key, and have one builder (statusCode, data) return a real Error with isBoom, output.statusCode and data, used by every #catchAll test."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

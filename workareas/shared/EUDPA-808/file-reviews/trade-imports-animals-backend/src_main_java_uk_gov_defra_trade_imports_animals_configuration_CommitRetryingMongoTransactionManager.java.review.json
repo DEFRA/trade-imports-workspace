@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/CommitRetryingMongoTransactionManager.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The commit-retry log lines now use the mapped tenant.message field, but no test checks them and the per-attempt warn drops the cause, unlike its sibling interceptor.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 55,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The rewritten warn (line 55, tenant.message 'attempt N') and error (line 66, 'attempts N, retryTimeoutMs N' plus cause) lines are untested: CommitRetryingMongoTransactionManagerTest mutes this logger with withCommitRetryLoggingMuted and asserts no field, while the sibling TransientTransactionRetryInterceptorTest asserts its tenant.message through testsupport/CapturedLogs, so dropping or misspelling these fields stays green.",
+      "fix": "Must: a test fails when either commit-retry log line loses its message, tenant.message text or (for the error line) its cause. One way: replace withCommitRetryLoggingMuted with CapturedLogs in CommitRetryingMongoTransactionManagerTest and assert the message and tenant.message of the warn and error events, as TransientTransactionRetryInterceptorTest does; mirror it in trade-imports-plants-backend.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 55,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The per-attempt warn 'Mongo commit result unknown' (lines 55-57) attaches no throwable, so support cannot see the MongoException that carried the label on each attempt; the sibling TransientTransactionRetryInterceptor's per-attempt warn (line 61-66) calls .setCause(failure), so the two retry listeners log the same kind of decision differently.",
+      "fix": "Must: every commit-retry log line carries the failure as its cause, as the transient-transaction retry lines do. One way: add .setCause(failure) before .log(\"Mongo commit result unknown\") here and in the plants-backend twin.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

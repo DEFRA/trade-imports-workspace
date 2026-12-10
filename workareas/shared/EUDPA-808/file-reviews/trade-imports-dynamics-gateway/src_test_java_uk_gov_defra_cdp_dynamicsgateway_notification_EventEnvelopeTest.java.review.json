@@ -1,0 +1,45 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/EventEnvelopeTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log test can fail and covers AC 8, but it duplicates the shared assertOneLine helper and skips the message, over-claims in its title, and the file keeps comments that describe production code.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 101,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 101-103 hand-write the one-line/level checks that CapturedLogs.assertOneLine(lines, level, message) already owns (used by every sibling log test, e.g. NotificationErrorHandlerTest:111), and so skip the message check: the test passes whatever fixed message the warn line carries.",
+      "fix": "Must: the test checks the one WARN line through the shared CapturedLogs.assertOneLine helper, including its fixed message. One way: ILoggingEvent line = assertOneLine(lines, Level.WARN, \"Could not parse body to read eventId, falling back\");"
+    },
+    {
+      "id": 2,
+      "line": 97,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title eventId_shouldLogOneWarnLineHoldingNoPartOfTheBody claims no part of the body reaches the line, but line 106 only checks two fragments (\"Alice\", \"High Street\"); \"Example\" is never checked, so the title over-claims what the assertions prove.",
+      "fix": "Must: the assertions prove the title's claim for every word of the body, or the title claims only what is asserted. One way: hold the body in a local and assert the encoded line contains none of \"Alice\", \"Example\" and \"High Street\"."
+    },
+    {
+      "id": 3,
+      "line": 44,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The '// Covers:' comments at lines 44-46 and 76-77 describe the production code (\"JsonProcessingException catch/log.warn fallback\", \"the String overload\", \"the JsonNode overload\") rather than the lines below them, and explain what the test names should say.",
+      "fix": "Must: no comment in the file describes production code or decodes a test; each case list reads without one. One way: delete both comments and, if needed, name the cases with @ParameterizedTest(name = ...) or split them into named sources."
+    },
+    {
+      "id": 4,
+      "line": 105,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "Line 105 compares the throwable class to the string literal \"uk.gov.defra.cdp.dynamicsgateway.logging.ExceptionWithoutInput\"; every sibling test uses Foo.class.getName() (e.g. NotificationErrorHandlerTest:115), and a literal will not follow a rename or move.",
+      "fix": "Must: the expected class name comes from the class itself. One way: .isEqualTo(ExceptionWithoutInput.class.getName())."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/start-server.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The start-up log line now follows the mapping guide (fixed message, port in tenant.message) and matches its twins, but no plants test asserts it, so a logging regression on this line would not fail the build.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 27,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The start-up line moved to tenantFields({ port }) with a fixed message (start-server.js:27-30), but start-server.test.js has no test for it: removing tenantFields or changing the message leaves every test green, so AC 6's guard (a logging change fails the build) does not cover this line. The ins-administration twin does test it ('Should log that it started, and the port it listens on in tenant.message').",
+      "fix": "Must: a plants start-server test records the 'Server started successfully' and 'Frontend is available on localhost' lines through recordEcsLogLines and asserts each whole line exactly, including tenant: { message: 'port <port>' }, so a change to the fields or message turns it red. One way: port the ins-administration test into the 'When server starts' describe, setting a known port with restoreConfigAfterEach(['port']).",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

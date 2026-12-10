@@ -1,0 +1,39 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/logging/EcsEventEncoder.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Nesting works and is tested, but a ThreadLocal duplicates the view's original(), error.* pairs are dropped without a warning, and the Javadoc misstates two rules.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "encode() passes the original event to addCustomFields through a ThreadLocal side channel (eventBeingEncoded, lines 45-55, 59), while the view it hands to super.encode is an EventWithoutNestedContext record that already carries the original in original(). addCustomFields ignores its own 'view' parameter (line 58), so a second mechanism carries data the first already holds, and addCustomFields NPEs if anything calls it outside encode().",
+      "fix": "Must: addCustomFields reads the original event from the event it is given, with no ThreadLocal field on the encoder. One way: in addCustomFields, take ((EventWithoutNestedContext) view).original() and delete eventBeingEncoded and the try/finally in encode()."
+    },
+    {
+      "id": 2,
+      "line": 80,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The error.* key-value branch (lines 80-83) drops fields with no trace: when the line has a throwable every error.* pair is discarded without the status-manager warning the other dropped keys get (line 85, line 120, line 127), and with no throwable any error.* key (e.g. error.id) is written flat even though only error.type, error.message and error.stack_trace stay flat in CDP's schema (Javadoc lines 23-24), so CDP drops it silently too. A developer cannot tell from the status log why their error.* field never reached OpenSearch.",
+      "fix": "Must: every error.* key-value pair the encoder does not write, or writes in a form CDP drops, reports a warning naming the key, and the Javadoc states the throwable-wins rule. One way: in the throwable case call addFieldNotWrittenWarning(pair.key, \"the throwable writes the error fields\"), and route an error.* key other than type, message and stack_trace to the 'no prefix CDP keeps' warning.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 3,
+      "line": 16,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc does not match the code: it says only 'the error.code key-value pair' is nested (line 16), but isNested (line 106) also nests an MDC entry named error.code (lines 61-68, 98); and 'Nothing is written both flat and nested' (lines 20-21) is untrue of the line as written, since log.level stays flat beside the nested log object (lines 23, 70) and the base encoder writes event.dataset flat beside the nested event object.",
+      "fix": "Must: every sentence of the class Javadoc is true of what the encoder writes. One way: say 'the error.code MDC entry or key-value pair', and replace the 'nothing both flat and nested' sentence with the precise rule (no key is written in both forms).",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

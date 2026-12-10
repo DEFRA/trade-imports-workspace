@@ -1,0 +1,45 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new nesting tests are sound, but the collision tests leave the promised warnings unproven, one title under-states its assertions and the set-up name still says several encoders.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The set-up method startEncoders (line 29) now starts one encoder; the plural name predicts several since the second EcsEncoder was removed",
+      "fix": "Must: the @BeforeEach method's name says it starts the one encoder under test. One way: rename it startEncoder"
+    },
+    {
+      "id": 2,
+      "line": 191,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The collision tests encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt (line 191) and encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt (line 206) prove only that the second key is dropped; neither asserts the status-manager warning EcsEventEncoder promises for a collision (addFieldNotWrittenWarning with 'holds a value' / 'it holds an object'), so deleting those warn calls leaves every test green and a dropped field leaves no trace",
+      "fix": "Must: each collision test fails when the encoder stops warning that the second key was not written, naming the key. One way: assert encoder.getContext().getStatusManager().getCopyOfStatusList() anyMatch a message containing 'Field http.request.method is not written' and 'Field http.request is not written' respectively, as the unmapped-key test does"
+    },
+    {
+      "id": 3,
+      "line": 133,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "encode_shouldWriteTheLoggerAndThreadNestedAndNotFlat (line 133) also asserts log.level stays flat (line 140), a separate contract of the encoder the title does not state, so a reader scanning titles cannot find where the flat log.level is proven",
+      "fix": "Must: every assertion in a test is named by its title, and the flat log.level contract is proven in a test whose title says so. One way: move the log.level assertion into its own test, e.g. encode_shouldWriteTheLogLevelFlat"
+    },
+    {
+      "id": 4,
+      "line": 7,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "The new import of uk.gov...CapturedLogs.ThrowingRunnable (line 7) sits above the ch.qos/com/java/org imports, out of the ASCII ordering google-java-format and every sibling file use",
+      "fix": "Must: the non-static imports are in one ASCII-sorted block. One way: run the formatter or move the import after org.slf4j.MDC"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

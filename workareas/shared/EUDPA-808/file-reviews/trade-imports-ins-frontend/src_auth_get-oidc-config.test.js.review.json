@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/get-oidc-config.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated log assertion only checks the fixed message and an absence, so it no longer proves the line records this call's action and outcome.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 90,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The rewritten log assertions (lines 90-92) check only the fixed message 'External call completed', which every external-call line carries, and the absence of tenant. The old regex proved the line named defra-id/openid-configuration and success; now no assertion ties the log line to this call's action or outcome (onlyExternalCallLine filters on event.category only), so logging the wrong action or outcome would stay green, and 'no interface id' is proved by an absence check where an exact positive assertion is possible.",
+      "fix": "Must: the test asserts the whole external-call line exactly, so it fails if the line's action, outcome or tenant fields change. One way: expect(ecsLog.onlyExternalCallLine()).toEqual(ecsLine({ level: 'info', message: 'External call completed', fields: { event: { category: 'external-call', action: 'defra-id/openid-configuration', outcome: 'success', duration: expect.any(Number) } } })), with any other always-present fields (such as trace) added, using the ecsLine helper from ecs-log-lines.js."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

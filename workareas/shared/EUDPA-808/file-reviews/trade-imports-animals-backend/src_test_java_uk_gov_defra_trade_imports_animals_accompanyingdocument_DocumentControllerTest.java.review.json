@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/DocumentControllerTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten log test is correct against the controller's tenant.message line but sidesteps the shared assertOneLine helper and leaves the log level unasserted.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 541,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "shouldLogTheCorrelationIdTheCallbackCarries hand-rolls the one-line check (containsExactly on getFormattedMessage, then keyValues(events.getFirst())) beside CapturedLogs.assertOneLine, which already asserts exactly one line, its level and its message; the hand-rolled copy drops the level, so the INFO level of 'Scan result received' is unpinned",
+      "fix": "Must: the test checks its single log line through the shared CapturedLogs helper, pinning count, level (INFO), message and the tenant.message entry. One way: ILoggingEvent line = assertOneLine(loggedBy(DocumentController.class, () -> postScanResult(payload)), Level.INFO, \"Scan result received\"); assertThat(keyValues(line)).containsEntry(\"tenant.message\", ...)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

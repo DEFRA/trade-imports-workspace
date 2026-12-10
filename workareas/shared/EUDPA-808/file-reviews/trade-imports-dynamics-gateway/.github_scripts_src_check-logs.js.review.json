@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Logic is correct and well tested; one Major structure finding on the branching per-line callback inside checkLogs.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 77,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "checkLogs's per-line forEach callback branches (skips a line that does not start with '{'), bumps a closure counter and loops to format each problem as source:line \"label\": problem, so the exported function does not read as a few named steps; house rule: a pipeline whose callbacks branch or take several steps gets named helpers",
+      "fix": "Must: checkLogs reads as a few named steps, with the per-line work (which lines are checked, and how a problem is reported with its source, line number and label) in named helpers rather than an inline branching callback. One way: a helper that turns one file into its checked JSON lines with their numbers, and a reportedProblemsOf(source, number, text) helper; checkLogs then counts the checked lines and flat-maps their problems"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

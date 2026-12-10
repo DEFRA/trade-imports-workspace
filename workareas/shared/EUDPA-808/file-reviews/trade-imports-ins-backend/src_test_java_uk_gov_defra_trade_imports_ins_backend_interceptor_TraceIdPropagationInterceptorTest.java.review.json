@@ -1,0 +1,40 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/interceptor/TraceIdPropagationInterceptorTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:33Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The LogFields.TRACE_ID switch and parameterised not-set test are correct, but the file keeps banned Given/When/Then comments and Javadoc, duplicates the header literal and asserts several behaviours per test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 68,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The file is full of narration comments the house rules and unit.md ban: Given/When/Then/And comments at lines 68, 73, 76, 79, 82, 96, 99, 102, 105, 111, 115, 118, 126, 129, 134, 137; the tearDown rationale comment at line 62; and a class Javadoc on a package-private test class at lines 28-33 (Javadoc is only for an exported API contract). The rewritten parameterised test (lines 89-106) also lost its Given comment but kept the rest, so the layout is now inconsistent within the file.",
+      "fix": "Must: the test file has no Given/When/Then/And comments, no rationale comment in tearDown and no class Javadoc; set-up, action and assertions are separated by blank lines. One way: delete every such comment and the class Javadoc, leaving blank lines between the three blocks.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 54,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The header name is written twice: TRACE_ID_HEADER = \"x-cdp-request-id\" at line 37, and setUp builds the interceptor with a second literal \"x-cdp-request-id\" at line 54. If one changes the tests assert on a header the interceptor never sets and the not-set tests still pass.",
+      "fix": "Must: one value in the test file names the header, used both to build the interceptor and in every assertion. One way: new TraceIdPropagationInterceptor(TRACE_ID_HEADER) in setUp.",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 3,
+      "line": 89,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two tests prove three behaviours each while their titles name one: intercept_shouldAddTraceIdHeader_whenMdcContainsTraceId (lines 67-84) and the rewritten intercept_shouldNotAddHeader_whenMdcTraceIdIsNullEmptyOrBlank (lines 89-107) also assert that execution is called with the request and body (lines 80, 103) and that the response is returned (lines 83, 106). The execution call is already the sole subject of intercept_shouldCallExecution_withCorrectArguments (lines 110-122), so the same behaviour is asserted in three places and the extra asserts are invisible from the titles.",
+      "fix": "Must: each test proves one behaviour its title names; forwarding the request and body and returning the response are each asserted in one test whose title says so. One way: drop the verify/isSameAs lines from the two header tests and add an isSameAs(response) check to a forwarding test titled intercept_shouldForwardRequestAndReturnResponse.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

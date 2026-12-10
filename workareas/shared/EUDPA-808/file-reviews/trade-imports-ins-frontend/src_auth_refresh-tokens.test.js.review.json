@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/refresh-tokens.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS assertions match the new log shape, but the success test no longer proves the log line records a success.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 96,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The rewrite drops the log line's success claim: the old regex asserted 'success' in the token-refresh line, the new lines 96-98 assert only message and tenant, so a refresh logged with event.outcome 'failure' (or at warn) still passes, while the failure test (line 110) does assert outcome",
+      "fix": "Must: the success test proves the token-refresh log line records a success, as the failure test proves a failure. One way: add expect(line.event.outcome).toBe('success') beside the message and tenant assertions"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

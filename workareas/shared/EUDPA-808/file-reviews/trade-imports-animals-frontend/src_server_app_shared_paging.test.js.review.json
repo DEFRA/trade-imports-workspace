@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/shared/paging.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated logging assertions build their expected event fields with the production eventFields helper, so they cannot catch a wrong event mapping.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 97,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The expected log lines at lines 97 and 136 build their event fields with the production helper eventFields({ journeyId: 'abc' }), the same function journeyLogArguments uses to write them. If eventFields put the journey id in the wrong field, or dropped it, both sides would change together and these tests would stay green, so they cannot fail on the event mapping AC 4 asks for. The tenant fields beside them are already written out as literals.",
+      "fix": "Must: each expected log line states its event fields as literal values, so a wrong or missing event.reference turns the test red. One way: replace ...eventFields({ journeyId: 'abc' }) with event: { reference: 'abc' } in both tests and drop the eventFields import."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

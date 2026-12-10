@@ -1,0 +1,21 @@
+{
+  "file": "src/index.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:28Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The change correctly logs the rejection once as { err } with a fixed message, which the ECS formatter maps to error.*, but the handler parameter 'error' mispredicts a rejection reason that need not be an Error.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The unhandledRejection handler's parameter is named 'error', but Node passes the rejection reason, which can be any value (a string, an object or undefined); logger-options.js withErrorFields handles that non-Error case explicitly, so the name mispredicts what it holds.",
+      "fix": "Must: the handler's parameter is named for what it holds, the rejection reason, in every case. One way: rename it to 'reason' and log { err: reason }."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/check-log-directory.test.js",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests assert exact outputs and each title matches its assertions, but the temp log-directory set-up and summary text are copied between this file and run-check.test.js instead of living in test/support.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Log-directory set-up is copied between test files: directoryHolding (check-log-directory.test.js:14-21, mkdtempSync + writeFileSync per file) mirrors run-check.test.js's mkdtempSync + writeKeptLineTo (run-check.test.js:19-22, 43-44), and the kept-line summary \"Log lines checked: 1, all kept whole by CDP's log pipeline\" is written out at lines 31 and 52 here and again as SUMMARY_OF_ONE_LINE in run-check.test.js:24. test/support/ecs-line.js already exists as the shared helper and holds neither.",
+      "fix": "Must: one shared test-support helper owns making a temporary log directory holding given files (with its clean-up) and the one-kept-line summary text; both check-log-directory.test.js and run-check.test.js call it and keep no local copy. One way: move directoryHolding (with t.after clean-up) and a KEPT_SUMMARY constant into test/support/ (e.g. a log-directory.js beside ecs-line.js), and have run-check.test.js use it instead of its own mkdtempSync calls, which today leave their directories behind."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

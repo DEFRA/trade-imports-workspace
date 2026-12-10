@@ -1,0 +1,37 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/integration/NotificationSqsListenerIT.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new receive-line test's title overclaims, its tenant.message assertions are not exact, and its line lookup duplicates EventsSendControllerIT's; the ServiceBusFailures refactor is sound.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 154,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title sqsToAsb_shouldWriteTheReceiveLineWithTheBareReferenceNestedAndNoFlatKeys claims 'no flat keys', but lines 166-167 check only event.reference and tenant.message; any other flat dotted key on the line passes. The title also omits what lines 163-165 prove (the tenant message names receiveCount and bodyLength).",
+      "fix": "Must: the title states exactly what the assertions prove, and a claim of 'no flat keys' is backed by an assertion over every field name on the line. One way: assert no field name of the receive line contains a '.', or rename to sqsToAsb_shouldLogReceiveWithNestedReferenceAndTenantMessage."
+    },
+    {
+      "id": 2,
+      "line": 163,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "tenant.message is checked with .contains(\"receiveCount\").contains(\"bodyLength\") (lines 163-165), so a wrong receive count, wrong body length, or a dropped deduplicationId (NotificationSqsListener.java:96-99 logs all three) still passes. The test sends via the two-arg sendToSqs, so it cannot know the deduplication id to assert it, though the body and its length are known.",
+      "fix": "Must: the test asserts the exact tenant.message text NamedValuesText produces for this message (deduplicationId, receiveCount and bodyLength with their values). One way: send with sendToSqs(body, AGGREGATE_ID, deduplicationId) and assert isEqualTo(\"deduplicationId \" + deduplicationId + \", receiveCount 1, bodyLength \" + body.length())."
+    },
+    {
+      "id": 3,
+      "line": 172,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "receiveLine (lines 172-175) builds the 'first JSON line whose message is X' predicate by hand, the same set-up EventsSendControllerIT.java:93-95 writes for its own message; the rule of how a captured line is found by message has two homes in test code.",
+      "fix": "Must: finding a captured console line by its message lives once in CapturedConsole and both ITs call it. One way: add CapturedConsole.firstLineWithMessage(String message) and replace both lambdas with it."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

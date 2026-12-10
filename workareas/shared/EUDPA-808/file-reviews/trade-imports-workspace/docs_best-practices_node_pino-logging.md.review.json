@@ -1,0 +1,39 @@
+{
+  "file": "docs/best-practices/node/pino-logging.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The guide gives a notification reference two homes and teaches an eventFields key that three of the five services it now lists do not accept.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 175,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The guide gives two homes for a notification reference: the 4a table (line 175) puts referenceNumber in tenant.message through tenantFields, while section 4 (lines 115, 119), the lifecycle example (line 142) and common mistake 1 (line 579) put it in event.reference through eventFields({ journeyId: referenceNumber }), which is what docs/best-practices/logging.md line 24 maps. The lifecycle example also writes result.referenceNumber to event.reference on success (line 142) and the journeyId on failure (line 148), so support cannot find the saved and failed lines for one notification by one event.reference value.",
+      "fix": "Must: the guide names one field for the notification reference, the one logging.md maps, and every example writes the same value to it on the success and failure lines of one flow. One way: drop 'a notification reference' from the tenant.message row and make lines 142 and 148 pass the same value.",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 110,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Line 3 now names trade-imports-ins-frontend, trade-imports-ins-administration and trade-imports-routing-proxy as users of this guide, and line 110 says the helpers are in log-fields.js, but every example (lines 115, 148, 232, 273, 434, 483, 592, 624, 632, 635) calls eventFields({ journeyId }). In those three services log-fields.js line 13 is eventFields({ notificationReference, reason }), so a line written as the guide shows there silently gets no event.reference.",
+      "fix": "Must: a reader in any of the five services the guide lists can follow its examples and get event.reference written. One way: say which key each service's eventFields takes (journeyId in animals and plants, notificationReference in the INS services), or align the key across the services and the guide.",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 3,
+      "line": 612,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Lines the diff makes untrue: section 9 now sets getChildBindings to () => ({}) and puts the request fields on through the mixin, but line 612 still says 'only schema fields the request logger already binds', line 618 'loses bindings' and line 622 'pre-bound by hapi-pino'. Line 191 now says backendFetch 'in the animals frontend' logs the retry, though trade-imports-plants-frontend backend-fetch.js:33 logs the same line.",
+      "fix": "Must: every sentence and code comment in the guide matches how the request fields reach a line (the mixin, not bindings) and names every service that has the retry line. One way: reword lines 612, 618 and 622 to say the mixin, and line 191 to say both frontends."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

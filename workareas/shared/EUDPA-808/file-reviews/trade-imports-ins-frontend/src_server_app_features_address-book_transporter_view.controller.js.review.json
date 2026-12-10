@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/features/address-book/transporter/view.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS field change is correct and matches the repo's tenantFields convention, but the transporter id is named 'id' unlike its siblings and the changed log lines have no test that would catch a regression.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The local 'id' (line 53, and the 'id' key transporterViewOf takes at line 37) holds a transporter id, then is renamed in the log call as 'transporterId: id' (lines 61, 84); the sibling edit.controller.js:79 and delete.controller.js:51 already destructure it as 'const { id: transporterId } = request.params'",
+      "fix": "Must: the transporter id is named transporterId everywhere in this file, as in its sibling controllers, so the log fields read tenantFields({ organisationId, transporterId }). One way: 'const { id: transporterId } = request.params' and rename the transporterViewOf parameter key to match."
+    },
+    {
+      "id": 2,
+      "line": 61,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The dead-link redirect line (61) and the load-failure line (84) moved to tenantFields, but view.controller.test.js records no log line: its redirect tests (238-277) and service-error test (288) assert only the response, so reverting either call to the old top-level { organisationId, transporterId } fields (which CDP drops) keeps every test green. Sibling commercial-transporter.controller.test.js and add.controller.test.js do record and assert their lines.",
+      "fix": "Must: a test fails if the dead-link redirect or the load-failure line stops carrying the organisation in tenant.id and the transporter id in tenant.message, or carries a field outside CDP's schema. One way: record the lines with recordingLogger/recordEcsLogLines in the 'no transporter is live' and 'address book fails' tests and assert tenant.id, tenant.message and err.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

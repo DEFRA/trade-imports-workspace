@@ -1,0 +1,22 @@
+{
+  "file": "src/config/nunjucks/context/context.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The manifest-failure test now records the real ECS line instead of a mocked logger, but builds its expected error with a weaker local spelling of the existing ecsError helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 160,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected error is spelled as { ...ANY_ECS_ERROR, message: readError.message } (lines 159-162), a second, weaker spelling of the ecsError(message) helper that ecs-log-lines.js already exports for 'the ECS error an Error with message is written as' (used by errors.test.js:208). The local spelling leaves type and stack_trace as any string, so it would still pass if the error were written with the wrong type or no stack.",
+      "fix": "Must: the expected error for a known Error is built by the one helper that owns that shape, and asserts its type and stack as well as its message. One way: replace the spread with error: ecsError(readError.message) and import ecsError in place of ANY_ECS_ERROR.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

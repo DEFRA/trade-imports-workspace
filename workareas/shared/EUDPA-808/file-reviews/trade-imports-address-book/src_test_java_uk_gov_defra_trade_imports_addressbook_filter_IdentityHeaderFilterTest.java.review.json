@@ -1,0 +1,40 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/filter/IdentityHeaderFilterTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new refusal-log assertions are correct, but the capture and assertion helpers duplicate CapturedLogs and an inline copy, and one pre-existing logging test cannot fail.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 243,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new helper loggedByFilteringRequest (243-254) is promoted but addsOnlyOrganisationIdToTheLoggingContext_noPiiFieldValues (328-337) still inlines the same CapturedLogs.loggedBy + try/catch block; and the try/catch in both is dead weight, since CapturedLogs.loggedBy takes a ThrowingRunnable and already wraps checked exceptions in IllegalStateException",
+      "fix": "Must: one helper captures the filter's log lines, every test that captures them calls it, and no test rewraps exceptions CapturedLogs.loggedBy already handles. One way: make loggedByFilteringRequest a one-liner CapturedLogs.loggedBy(IdentityHeaderFilter.class, () -> filter.doFilter(request, response, new RecordingChain())) and use it at line 328",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 256,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "assertOneRefusalWithOnlyTheReason (256-266) re-implements CapturedLogs.assertOneLine (one line, level, formatted message), and the mismatch test (207-218) copies the same singleElement/level/'Refused request' block inline with different key values: the refusal-line assertion has three homes",
+      "fix": "Must: the 'one WARN Refused request line with these key values' assertion lives in one place, built on CapturedLogs.assertOneLine, and all three refusal-log tests call it. One way: assertRefusalLogged(events, Map.entry(...)...) that calls CapturedLogs.assertOneLine(events, Level.WARN, \"Refused request\") then asserts keyValues containsExactly the entries",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 321,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "addsOnlyOrganisationIdToTheLoggingContext_noPiiFieldValues cannot fail and its title over-claims: the request sends no header, so no organisation id reaches the logging context at all, and it asserts the message lacks 'Highland Livestock Ltd' / 'secret@example.com', strings the set-up never supplies. No production line removed turns it red; the new refusal-log tests (222-241) already pin the exact key values",
+      "fix": "Must: every test proves a claim its title states and fails when the behaviour it covers is removed. One way: delete this test, since missingOrganisationIdLogsTheRefusalWithOnlyItsReason asserts the refusal line's exact key values (which already proves nothing else is logged)",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

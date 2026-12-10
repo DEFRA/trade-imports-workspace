@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationController.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines move correctly to event.reference, user.id and tenant.message with fixed messages and tests, but the user.id null guard sits in the controller instead of beside the other LogFields adders.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 252,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "logRequest (lines 252-261) writes user.id with its own inline null guard, while LogFields owns the null-guarded adders for the other fields (withReference, withTenantMessage); AdminNotificationController:90,111,127 and OutboxReplayService:54 add LogFields.USER_ID directly, so the rule for writing user.id has no single owner. Five of the seven callers also pass a bare positional null for tenantMessage (lines 55, 74, 158, 178, 232), which the reader cannot decode at the call site",
+      "fix": "Must: LogFields owns how user.id is added to a line, as it does for event.reference and tenant.message, and every caller uses it; no call site passes a bare null to mean no tenant message. One way: add LogFields.withUserId(LoggingEventBuilder, String) beside withReference, call it from logRequest and the admin/outbox lines, and give logRequest an overload without the tenantMessage parameter",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

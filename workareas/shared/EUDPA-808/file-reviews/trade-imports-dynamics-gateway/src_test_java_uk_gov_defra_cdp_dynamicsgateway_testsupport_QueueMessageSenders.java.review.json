@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/testsupport/QueueMessageSenders.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:53Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct test helper, but its two-argument overload duplicates the constructor and its discard-recorder set-up is copied in AwsConfigTest.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 18,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The two-argument over(senderClient, externalCallRecorder) (lines 18-21) only forwards to new QueueMessageSender(senderClient, externalCallRecorder); its one caller, QueueMessageSenderTest:61, used the constructor directly before this PR, so the helper adds a second way to build the same object with nothing added",
+      "fix": "Must: a test that supplies its own ExternalCallRecorder builds the sender one way, through the QueueMessageSender constructor, and QueueMessageSenders holds only the set-up it owns (the throwaway recorder). One way: delete the two-argument over, inline it at QueueMessageSenderTest:61 as new QueueMessageSender(...), and keep over(senderClient) building the sender directly"
+    },
+    {
+      "id": 2,
+      "line": 15,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The throwaway recorder set-up new ExternalCallRecorder(new SimpleMeterRegistry(), new LastCallOutcomes()) is written here (line 15) and again in AwsConfigTest:15-16, so two tests build the same discard recorder in two places",
+      "fix": "Must: one shared test-support helper owns building a discard ExternalCallRecorder, and both QueueMessageSenders and AwsConfigTest call it. One way: add a testsupport helper such as ExternalCallRecorders.discarding() and use it in QueueMessageSenders.over(senderClient) and in AwsConfigTest's SQS_CALL_RECORDER"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

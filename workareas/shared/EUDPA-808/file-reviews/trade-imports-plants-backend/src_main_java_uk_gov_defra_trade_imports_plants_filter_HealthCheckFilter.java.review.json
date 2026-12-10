@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/filter/HealthCheckFilter.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The switch to LogFields.URL_PATH is correct (RequestTracingFilter puts url.path and EcsLoggingIT proves health lines are dropped), but the class name and package mispredict a servlet filter rather than a log-line filter.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 9,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "HealthCheckFilter is a logback Filter<ILoggingEvent> that drops log lines whose url.path contains /health, but its name and its package (filter/, beside the servlet filters AdminSecretFilter, RequestTracingFilter, TraderOrganisationHeaderFilter) predict a servlet filter acting on health-check requests; the logging/ package this PR adds (EcsEventEncoder, LogFields) is where a reader looks for log-line handling",
+      "fix": "Must: the class's name says it drops health-check request log lines, and it sits with the other logging classes. One way: rename it to HealthCheckLogLineFilter (or DropHealthCheckLogLines), move it to the logging package and update logback-console-appender.xml"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

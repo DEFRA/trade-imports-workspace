@@ -1,0 +1,29 @@
+{
+  "file": "src/server/common/clients/dlq-client.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The migration to fetch-mock and recorded ECS lines is sound, but two tests' titles claim 'no body' without asserting it, and the expected refusal-line builder is copied across three client tests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 76,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The replayAll (line 76) and deleteAll (line 108) titles say 'with the admin secret and no body', but the tests assert only the method, URL and headers. No assertion proves there is no body, so a client that sent one would still pass. The old toHaveBeenCalledWith on the exact options did prove it.",
+      "fix": "Must: each title states only what its assertions prove, and if 'no body' stays in the title, an assertion fails when the client sends a body. One way: add a 'body' reader to useBackendAnswers (or read fetchMock.requests()[0].body) and assert it is null, or drop 'and no body' from both titles."
+    },
+    {
+      "id": 2,
+      "line": 19,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected ECS refusal line (ECS_PLATFORM_FIELDS + log.level + message + http.response.status_code + tenant.message 'backend <name>, statusText <text>') is built by a local refusalLine here (lines 19-25), by a second local refusalLine in notification-client.test.js:19, and inline in plants-notification-client.test.js:166. These are three homes for one log shape, all owned by logAndThrowWhenRefused.",
+      "fix": "Must: one shared test helper in test-helpers/ builds the expected refusal line for any backend, with optional notification reference and reference numbers. The three client tests call it and keep no local copies. One way: export refusalLine({ backend, level, message, status, statusText, notificationReference, referenceNumbers }) from test-helpers/ecs-log-lines.js and delete the local copies."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

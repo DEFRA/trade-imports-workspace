@@ -1,0 +1,40 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover the new nesting well, but the encoder set-up is copied from CapturedLogs, the set-up method name is stale, and the collision warnings are untested.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "startEncoders (lines 29-34) builds a started EcsEventEncoder (setContext from the logger factory, setServiceName(\"trade-imports-dynamics-gateway\"), start()) exactly as CapturedLogs.asWrittenByEcsEncoder does in testsupport/CapturedLogs.java, which this PR adds; the same encoder set-up now lives in two places.",
+      "fix": "Must: one shared test helper builds the started encoder with the service name, and both this test and CapturedLogs.asWrittenByEcsEncoder use it. One way: add CapturedLogs.startedEcsEncoder() returning the started encoder, call it from asWrittenByEcsEncoder and initialise the encoder field here from it, removing the local set-up.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 29,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The @BeforeEach method is still named startEncoders (plural) though this PR removed the plain EcsEncoder and it now starts the one encoder field; the name predicts several encoders.",
+      "fix": "Must: the set-up method's name says it starts the one encoder (or the method goes once the shared helper builds it). One way: rename it startEncoder.",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 3,
+      "line": 184,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "EcsEventEncoder.putNestedUnlessItCollides reports a status-manager warning ('Field <key> is not written: <segment> holds a value' / 'it holds an object') when a key collides, and its Javadoc promises it, but neither collision test (encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt, line 184; encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt, line 200) asserts the warning, so deleting either addFieldNotWrittenWarning call leaves every test green. Line 196 also proves the drop with an absence check (doesNotContain(\"\\\"method\\\"\")) on the whole line.",
+      "fix": "Must: each collision test fails if the dropped key's warning is no longer reported, and the drop is proven by exact positive assertions rather than a text absence check. One way: assert the status list anyMatch 'Field http.request.method is not written' (line 184) and 'Field http.request is not written' (line 200), as the unmapped-key test at line 155 does, and replace line 196 with an assertion that http.request is textual.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

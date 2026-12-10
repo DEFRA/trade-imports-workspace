@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/DlqController.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The two DLQ log lines move the user to user.id correctly and are tested, but a missing User-Id header writes the sentinel 'unknown' into user.id.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 70,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "replayAll (line 70-71) and deleteAll (line 83-84) default the missing User-Id header to the sentinel \"unknown\" and now write it into user.id, so OpenSearch groups and counts every anonymous DLQ replay or purge under a fake user called \"unknown\"; logging.md maps user.id to 'the user ID, a string', and a sentinel is not one (DlqControllerTest pins this in replayAll_/deleteAll_logsUnknownInUserId_whenNoUserIdHeaderIsSent)",
+      "fix": "Must: user.id on the DLQ replay-all and delete-all lines holds only a real user ID; a request without a User-Id header logs the line with no user.id field, and the tests assert that. One way: drop defaultValue = \"unknown\" from both @RequestHeader parameters and add user.id only when userId is non-null (a LogFields.withUserId helper beside withReference), then change the two 'logsUnknownInUserId' tests to assert an empty key-value map",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

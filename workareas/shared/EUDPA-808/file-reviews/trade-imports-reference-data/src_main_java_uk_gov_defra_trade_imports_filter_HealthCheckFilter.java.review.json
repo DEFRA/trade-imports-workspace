@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/filter/HealthCheckFilter.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to the url.path MDC key is correct and matches RequestTracingFilter, but the class name no longer says it is a Logback log-line filter, and it drops WARN/ERROR lines from health requests as well as routine ones.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 9,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "With the Javadoc removed, nothing says what HealthCheckFilter filters: it sits in the filter package beside RequestTracingFilter (a servlet Filter), so the name predicts a servlet filter on health-check requests, but it is a Logback Filter<ILoggingEvent> that drops log lines whose MDC url.path contains /health. The Logback classes it works with (EcsEventEncoder, LogFields) live in the logging package.",
+      "fix": "Must: the class name says it drops health-check log lines, and it sits with the other Logback classes, with logback-console-appender.xml pointing at it. One way: rename it HealthCheckLogLineFilter (or ExcludeHealthCheckLogLines), move it to uk.gov.defra.trade.imports.logging and update the <filter class> in logback-console-appender.xml.",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 2,
+      "line": 17,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "decide() denies every event whose url.path contains /health, whatever its level (lines 17-19), so a WARN or ERROR raised while serving /health (for example Spring Boot's DiskSpaceHealthIndicator warning 'Free disk space below threshold', or an exception in a health contributor) never reaches the console: support cannot tell why the service reported DOWN during an incident.",
+      "fix": "Must: only routine health-check log lines are dropped; a WARN or ERROR logged during a /health request still reaches the console, and EcsLoggingIT proves both. One way: return NEUTRAL when event.getLevel().isGreaterOrEqual(Level.WARN) before the url.path check.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

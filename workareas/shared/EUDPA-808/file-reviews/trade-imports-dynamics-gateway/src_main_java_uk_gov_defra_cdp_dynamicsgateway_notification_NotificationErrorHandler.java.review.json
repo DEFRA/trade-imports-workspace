@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationErrorHandler.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Both lines are mapped correctly to event.reference and tenant.message and keep their throwables, but they share no message id with the receipt line, so support cannot join a retry or discard to its receipt.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The retry (line 37) and discard (line 44) lines name the message by sqsMessageId, but the receipt line in NotificationSqsListener.receive names it by deduplicationId and receiveCount and never logs sqsMessageId. One FIFO group carries several events per notification, so with only event.reference shared, support cannot tie a 'left for retry' or 'will be deleted' line to the receipt it belongs to, or tell which attempt towards the DLQ it was (docs/notification-pipeline.md:36 relies on the receive count for exactly that).",
+      "fix": "Must: the receipt line and both error-handler lines carry the same message identifier in tenant.message, so support can join a retry or discard to its receipt and attempt. One way: add sqsMessageId (from the listener's MessageHeaders id) to the receipt line, or add receiveCount (SQS_APPROXIMATE_RECEIVE_COUNT header) beside sqsMessageId here.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,40 @@
+{
+  "file": "src/auth/get-oidc-config-with-retry.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new ECS log assertions are correct and can fail, but they hand-build lines the shared ecsLine helper already builds, copy the config set-up between tests and keep a mock of the service's own config module.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 134,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Four expected log lines (134-144, 166-176, 177-187) hand-build the ECS line by spreading ECS_PLATFORM_FIELDS and adding 'log.level' and message, which is exactly what the shared ecsLine({ level, message, fields }) helper in test-helpers/ecs-log-lines.js:173 already does; the two failureErrors expectations are also identical apart from url.full",
+      "fix": "Must: every expected ECS line in this file is built through the shared ecsLine helper, and the expected final-error line is written once. One way: a local expectedDiscoveryLine({ level, message, url, attempt }) that returns ecsLine({ level, message, fields: { trace, url: { full: url }, tenant: { message: `attempt ${attempt}` }, error: expect.objectContaining({ code: 'ETIMEDOUT' }) } }), used by both tests",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 150,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The last test restates the whole configGetMock implementation from beforeEach (58-62 copied at 150-155, including the tracing.header and metrics.namespace keys) only to add idm.oidcDiscoveryUrl; since the rewritten config mock now falls through to the real config for any key the mock leaves undefined, the copy is set-up duplicated between tests",
+      "fix": "Must: the config values every test shares are set in one place, and the provider test adds only the key it needs. One way: have beforeEach answer from a settings object, and in this test add idm.oidcDiscoveryUrl to it (or chain one mockImplementation that answers the idm key and defers to the shared one)",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 21,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The PR rewrites the mock of the service's own module ../config/config.js (21-26) to wrap config.get, keeping a mock of a module the service owns; the house rule allows mocks only at the boundary the code does not own (network, database, filesystem, clock). Wreck and @defra/hapi-tracing stay mocked as boundaries, but config does not need to be",
+      "fix": "Must: the test sets the discovery URLs through the real config, with no vi.mock of ../config/config.js. One way: in beforeEach call config.set('defraId.oidcDiscoveryUrl', discoveryUrl) (and idm.oidcDiscoveryUrl in the provider test), restoring the previous values in afterEach",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/services/http/request-dependency.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:53Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new test pins the whole warning line exactly, but it also carries a redundant absence check that cannot fail by itself.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 69,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The absence check expect(JSON.stringify(logged)).not.toContain('DOWNING') cannot fail on its own: the exact toEqual on the whole ecsLine just above (lines 52-68) already pins every field, including error.message 'Input could not be parsed', so any line that carried the body would already fail there. The house rule asks for an exact positive assertion where one is possible, and that assertion is already there.",
+      "fix": "Must: the test proves the body is kept out through its exact positive assertion alone, with no second check that cannot turn red by itself. One way: delete line 69 and keep the exact ecsLine assertion."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

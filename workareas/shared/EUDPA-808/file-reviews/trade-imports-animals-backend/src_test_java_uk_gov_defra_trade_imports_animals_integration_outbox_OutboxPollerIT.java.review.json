@@ -1,0 +1,37 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/outbox/OutboxPollerIT.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The diff is a correct swap to OutboxAggregateIds.aggregateIdOf, but the file has a test whose title over-claims publish order and comments that describe other modules.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 86,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "publishUnpublishedEvents_shouldPublishAggregateVersionsInOrder claims publish order, but its assertions sort events by aggregateVersion (line 105-107) and pick SQS messages by version (115-116) before checking them, so it passes whatever order the versions were published in",
+      "fix": "Must: the test title states only what its assertions prove, or the assertions prove the publish order. One way: assert the order the SQS messages arrive in (or the publishedAt order) is v1, v2, v3, or rename to say all three versions are published with their own correlation ids"
+    },
+    {
+      "id": 2,
+      "line": 33,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments describe other modules and carry rationale instead of the lines below: lines 33, 74, 87, 157 and 190-191 narrate which outbox events the notification service writes inside createAndSubmitNotification/createAndSaveNotification; line 95 explains that a direct status reset adds no outbox event; line 225 argues why the assertion proves no serialisation ('which one message group could never be')",
+      "fix": "Must: no comment in the file describes another module or carries rationale; the event sequence each test sets up is stated by names or assertions. One way: delete these comments and, where the sequence matters, assert the event types in order as the test at line 198-210 already does"
+    },
+    {
+      "id": 3,
+      "line": 21,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Class Javadoc 'End-to-end integration test for the outbox SNS relay against Floci.' sits on a test class, which is not an exported public API",
+      "fix": "Must: the test class carries no doc comment. One way: delete lines 21-23"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

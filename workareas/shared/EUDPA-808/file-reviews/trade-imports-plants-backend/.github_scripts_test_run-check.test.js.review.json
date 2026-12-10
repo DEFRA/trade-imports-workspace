@@ -1,0 +1,30 @@
+{
+  "file": ".github/scripts/test/run-check.test.js",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover argument parsing and the success path, but copy temp-directory set-up without cleanup and leave the CLI's failure output untested.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 19,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Temp-directory set-up is written again here (writeKeptLineTo at :19 plus mkdtempSync at :44 and :54) instead of reusing check-log-directory.test.js's directoryHolding, and this copy never removes the directories it creates, so every run leaves run-check-* folders in the OS temp dir",
+      "fix": "Must: one shared test helper in test/support creates a temp log directory, writes its files and removes it after the test; both test files call it. One way: move directoryHolding(t, files) into test/support (accepting a sub-path for the target/ecs-logs case) and use it here with t.after cleanup",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 27,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "No test runs the CLI when the check fails, so run-check.js's routing of failure messages to stderr and its exit code from checkLogDirectory (src/run-check.js:25-28) are unproven: changing output to always process.stdout, or exiting 0, leaves every test green",
+      "fix": "Must: a test proves that a failing check exits 1 and writes its messages to stderr with nothing on stdout. One way: add a test that points --logs at a directory holding a flat-key line (or a missing directory) and asserts status 1, stdout '' and the exact stderr message"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

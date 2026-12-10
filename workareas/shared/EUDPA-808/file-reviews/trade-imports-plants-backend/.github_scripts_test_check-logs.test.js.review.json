@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/test/check-logs.test.js",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "All 12 tests pass and cover the new checker's branches, but one title contradicts a sibling test and two tests assert a loose pattern where the exact output is deterministic.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 67,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should skip a line that is not a JSON object' (line 67) over-claims: checkLogs skips only lines that do not start with '{' (src/check-logs.js 'if (!text.startsWith(\"{\"))'), and the very next test (line 76) shows '{not json', which is not a JSON object, is checked and counted. A JSON array line such as '[1]' is skipped too, which the title does not cover either",
+      "fix": "Must: the title states the rule the assertions prove, that a line not starting with '{' is not checked, so it no longer contradicts the invalid-JSON test. One way: rename to 'Should not check a line that does not start with {'"
+    },
+    {
+      "id": 2,
+      "line": 76,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should report a line that is not valid JSON' (line 76) and 'Should report a line whose key holds an invalid escape' (line 85) assert only a pattern, 'dropped \\S+', so any dropped path passes, though the pipeline is deterministic here (fluent-bit.js wraps an unparseable line as { log: line }) and the exact problem text can be pinned. The second title also hides what it guards: that topLevelKeysOf does not throw on an invalid escape (JSON.parse(token) in src/check-logs.js), and it reads as a duplicate of the first",
+      "fix": "Must: each test asserts the exact problems array with deepEqual, and the invalid-escape test's title names the behaviour it protects (the line is reported, not thrown on, and gives no repeated-key problem). One way: replace the regex matches with deepEqual on the full problem strings and retitle line 85 'Should report, not throw on, a line whose key holds an invalid escape'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

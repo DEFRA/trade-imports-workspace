@@ -1,0 +1,21 @@
+{
+  "file": "src/main/resources/logback-console-appender.xml",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "A faithful extraction of the existing CONSOLE appender, but its encoder block is duplicated in the test ECS file appender the CI log check relies on.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The EcsEventEncoder block (class, serviceVersion, serviceName) at lines 6-9 is copied verbatim into src/test/resources/logback-ecs-file-appender.xml lines 7-10. The ECS_FILE copy is what the cdp-log-pipeline check (AC 6) reads from target/ecs-logs, so a property added to the production CONSOLE encoder and not to the test copy leaves CI validating a different encoder config than the one that ships.",
+      "fix": "Must: the encoder configuration the CI log check validates and the one production writes with have one home, so they cannot drift. One way: define the encoder settings once (for example a shared included fragment or properties both appenders read), or have the log check capture the CONSOLE appender's output rather than a second appender with its own encoder block."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

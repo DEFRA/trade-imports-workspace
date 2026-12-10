@@ -1,0 +1,21 @@
+{
+  "file": "docs/architecture.md",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new Logging section is accurate about the encoder, filters, ecs-logs output and CI check, but its field list omits user.id and the external-call event.* fields and half-copies the workspace mapping guide.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 77,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The Logging section's field list is untrue and restates the guide: it names only event.reference, event.reason, tenant.id and tenant.message and says tenant.message holds 'every other value', but AdminNotificationController.java:68,84 logs user.id and ExternalCallRecorder.java:72-75 logs event.category, event.action, event.outcome and event.duration (all in LogFields.java). The mapping already has one home, the workspace's docs/best-practices/logging.md 'What goes where' table, which this section points to on line 80 yet half-copies on line 77, and the copy has already drifted.",
+      "fix": "Must: the architecture doc makes no claim about which fields carry which context that the code contradicts, and the field mapping has one home, the workspace guide. One way: cut line 77 down to what is specific to this service (EcsEventEncoder nests the CDP prefixes, tenant.id comes from TraderOrganisationHeaderFilter via the MDC, the field keys live in LogFields, NamedValuesText writes tenant.message) and leave the field-by-field mapping to the guide link on line 80."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,38 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/handlers/add-form-session.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The switch to journeyLogArguments is correct against the new mapping guide, but one fallback stays silent and the session handle goes by three names.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 46,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "sessionStillOpenToAFile returns undefined at lines 46-48 when the carried correlation id is not registered against the notification, so addFormSession silently opens a new upload session; the sibling fallbacks (line 52 'already taken a file', line 74 'could not read') each log, but this one leaves no trace, so support cannot tell during an incident why a re-render dropped the session the browser carried",
+      "fix": "Must: the not-registered fallback logs once, at info, under a fixed message with journeyId and correlationId through journeyLogArguments, like the other two fallbacks in this file. One way: request.logger.info(...journeyLogArguments({ journeyId, correlationId }, 'Upload session is not recorded against the notification, opening another')) before returning undefined, with a controller.test.js case asserting the line",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 38,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One value has three names in this file: it is minted and logged as correlationId (lines 13, 26, 34, 54, 76), returned as uploadSession (lines 38, 62, and the JSDoc @returns at 92), and described as 'the handle' (JSDoc lines 85, 93); now that the log lines write it as correlationId in tenant.message, support searching the logs and a reader of the view context see different words for the same session handle",
+      "fix": "Must: the session handle has one name across this file's locals, its return shape, its JSDoc and the log lines. One way: return { uploadPath, correlationId } (or rename the locals and log key to uploadSession) and update the view-model, template field and OPEN_SESSION_KEY consumers together"
+    },
+    {
+      "id": 3,
+      "line": 84,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The addFormSession JSDoc (lines 84-88) goes beyond the function's contract: 'the page view being re-rendered' describes the caller, and 'so the scan result can be matched when it arrives' is rationale about another module's later behaviour, which the house rules keep out of code",
+      "fix": "Must: the JSDoc states only what addFormSession takes, returns and throws. One way: 'The upload session the add-a-document form posts its file to: the one the request carries while it still awaits its file, else a newly opened and recorded one.' and move the scan-matching rationale to the documents feature docs"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

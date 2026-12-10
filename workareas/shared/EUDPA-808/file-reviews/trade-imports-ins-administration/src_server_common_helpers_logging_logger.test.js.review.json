@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/logger.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Titles match their assertions and every line passes the CDP pipeline check, but the new cause-code fallback in the ECS error has no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 41,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "logger-options.js errorFieldsOf falls back to the cause's code (err.code ?? err.cause?.code), new in this PR, but no test in the repo logs an err whose code sits only on its cause; the test at line 41 covers only an err's own code, so deleting '?? err.cause?.code' leaves every test green",
+      "fix": "Must: a test fails when the ECS error stops taking its code from the cause of an err that has no code of its own. One way: add a test beside line 41 that logs { err: new Error('Save failed', { cause: Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }) }) } and asserts ecsLog.lines()[0].error.code is 'ECONNREFUSED'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

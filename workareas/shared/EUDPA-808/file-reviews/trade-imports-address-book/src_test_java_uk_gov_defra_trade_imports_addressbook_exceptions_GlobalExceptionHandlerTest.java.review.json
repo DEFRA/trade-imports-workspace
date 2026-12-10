@@ -1,0 +1,39 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:28Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Four rewritten handler log lines have no log test, and the new log tests duplicate CapturedLogs helpers and carry a redundant absence check.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 159,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR rewrites the log lines of handleTypeMismatch (tenant.message 'parameter page' plus cause), handleBadRequestException, handleOptimisticLocking and handleException (now log.atWarn/atError().setCause(ex) with a fixed message), but no test anywhere under src/test asserts any of them (grep for 'Malformed parameter', 'Bad request', 'Optimistic locking failure', 'Unexpected error' finds nothing). Dropping .setCause(ex), the tenant message or the level in any of the four keeps every test green.",
+      "fix": "Must: each of the four handlers has a log test asserting its level, its fixed message, its key values (exactly, including none) and its throwable, so removing any of those turns a test red. One way: add handleTypeMismatch_logsTheParameterName, handleBadRequestException_logsTheException, handleOptimisticLocking_logsTheException and handleException_logsAtErrorWithTheException using CapturedLogs.loggedBy, assertOneLine, keyValues and assertThrowable.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 203,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The log tests re-write assertions CapturedLogs already owns: handleMessageNotReadable_logsTheStandInWithoutTheQuotedInput (lines 203-216) hand-rolls the throwable class/message checks that CapturedLogs.assertThrowable does, and it plus handleNotFoundException_logsAnUnknownAddress... (253-256) inline singleElement + getLevel + getFormattedMessage that CapturedLogs.assertOneLine does; handleNotFoundException_logsAnOrganisationMismatch... (281-283) drops the level check altogether, so the three log tests assert different shapes of the same thing.",
+      "fix": "Must: every log test in this file checks the line's count, level and message through CapturedLogs.assertOneLine and its throwable through CapturedLogs.assertThrowable, with no inline copies. One way: ILoggingEvent line = CapturedLogs.assertOneLine(events, Level.WARN, \"Malformed request body\"); CapturedLogs.assertThrowable(line, ExceptionWithoutInput.class.getName(), \"Exception whose message can quote its input: \" + HttpMessageNotReadableException.class.getName()); then the keyValues and getCause checks.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 216,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "In handleMessageNotReadable_logsTheStandInWithoutTheQuotedInput, assertThat(event.getThrowableProxy().getMessage()).doesNotContain(\"1 High Street\") can never fail on its own: the assertion at lines 210-213 already pins that message to an exact string that does not contain it. It is an absence check beside an exact positive one.",
+      "fix": "Must: the test proves the quoted input is kept out only through exact positive assertions, with no redundant absence check. One way: delete the doesNotContain line; the isEqualTo on the stand-in's message and the isNull on its cause already prove it."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

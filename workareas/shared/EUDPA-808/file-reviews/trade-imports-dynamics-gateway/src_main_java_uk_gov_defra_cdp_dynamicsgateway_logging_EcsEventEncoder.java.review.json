@@ -1,0 +1,46 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/logging/EcsEventEncoder.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Nesting logic is correct and tested, but a redundant ThreadLocal duplicates the view record, the class Javadoc misstates the flat/nested contract, two drop decisions are silent, and single-use constants sit at module scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "A second mechanism carries the original event: encode() parks it in the eventBeingEncoded ThreadLocal (lines 45-55) and addCustomFields reads it back (line 59), ignoring its own 'view' parameter, although the view it is handed is the EventWithoutNestedContext record built on line 51, which already holds the original as original(). The ThreadLocal duplicates the record's field, adds set/remove bookkeeping, and NPEs at line 61 if addCustomFields is ever reached without going through this encode().",
+      "fix": "Must: the original event reaches addCustomFields through one path only, with no ThreadLocal and no unused parameter. One way: delete eventBeingEncoded and the try/finally, and in addCustomFields take the original from the view, e.g. 'ILoggingEvent event = ((EventWithoutNestedContext) view).original();' (or pattern-match on the record).",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 2,
+      "line": 12,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 12-35) does not state the contract the code implements: (a) 'Nothing is written both flat and nested' (line 21) is untrue: the base EcsEncoder still writes \"event.dataset\" flat (EcsJsonSerializer.serializeEventDataset, serviceName is set in logback-console-appender.xml) beside the nested \"event\" object this class writes, and .github/scripts/src/check-logs.js has to whitelist 'event.dataset' as a dropped path; likewise flat \"error.type\"/\"error.message\" sit beside a nested \"error\":{\"code\"}. (b) It never says that error.* key-value pairs other than error.code are dropped when the line carries a throwable (lines 75, 80-83) - the previous Javadoc did. (c) It says error.code is nested only as a 'key-value pair' (line 16-17) but isNested (line 106) nests an MDC error.code too. (d) It does not say that a later MDC entry or key-value pair with the same key replaces an earlier value (line 130).",
+      "fix": "Must: every sentence of the class Javadoc is true of the code, and it states each rule the encoder applies: which keys nest (from MDC and key-value pairs), which stay flat including the base encoder's event.dataset, what happens to error.* pairs when a throwable is present, and which of two same-key values wins. One way: replace 'Nothing is written both flat and nested' with the exact flat fields that remain, and add one sentence each for the throwable rule and the same-key rule."
+    },
+    {
+      "id": 3,
+      "line": 81,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Two of the encoder's drop decisions are silent while the others warn: an error.* key-value pair is discarded without a status warning when the line has a throwable (lines 80-83), and a second MDC entry or key-value pair for an already-set key overwrites the first value with no warning (line 130). The unmapped-key drop (line 85) and both collision drops (lines 120, 127) call addFieldNotWrittenWarning, so support reading the status output cannot tell that a caller's error.message or trace.id was thrown away.",
+      "fix": "Must: every branch where a field the caller supplied is not written reports it once through addFieldNotWrittenWarning, naming the key and the reason. One way: in the error.* branch call addFieldNotWrittenWarning(pair.key, \"the throwable writes the error fields\") when a throwable is present, and in putNestedUnlessItCollides warn when level already holds a non-map value for last before replacing (or keep the first and warn, matching the collision rule)."
+    },
+    {
+      "id": 4,
+      "line": 38,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Module-scope constants each used by one method only: ERROR_PREFIX, LOGGER_KEY and THREAD_KEY (lines 40, 42, 43) are read only in addCustomFields, and NESTED_PREFIXES and ERROR_CODE (lines 38-39, 41) only in isNested. The house rule puts a literal used by one function inside that function.",
+      "fix": "Must: each literal lives in the one method that uses it; module scope holds only values the class shares. One way: move NESTED_PREFIXES and ERROR_CODE into isNested as locals, and ERROR_PREFIX, LOGGER_KEY and THREAD_KEY into addCustomFields (or inline them at their single use)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

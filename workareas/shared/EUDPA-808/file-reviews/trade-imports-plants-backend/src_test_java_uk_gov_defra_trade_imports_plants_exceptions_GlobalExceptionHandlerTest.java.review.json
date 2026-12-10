@@ -1,0 +1,40 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests pass on the new fixed messages and the stand-in for the parser exception, but the Forbidden log test pins the reference and organisation in message text instead of the mapped fields AC 5 requires, and some titles and assertions cannot fail.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 304,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "handleForbiddenException_shouldLogOneFixedMessageWithTheThrowable (lines 304-318) pins the ticket's own example scenario (another organisation's notification refused) with the notification reference and organisation only inside the throwable's message text (line 317 asserts getMessage() equals 'Cannot read fulfilments ... reference number: GBN-DP-26-ABC001 organisationId: 5900002', built at NotificationService.java:151-153). That is the ticket's pattern 3 (context in text, cannot be filtered or counted); no assertion proves the line carries the reference and organisation in the mapped ECS fields AC 5 requires, so the test locks in the gap rather than guarding the AC",
+      "fix": "Must: a test proves the Forbidden log line carries the notification reference and organisation id in the fields the workspace logging mapping guide names (for example event.reference and the mapped organisation field), with the fixed message 'Forbidden'. One way: have the refusal carry referenceNumber and organisationId as fields on ForbiddenException, log them as structured key-values in the handler, and assert them on line.getKeyValuePairs() (or the encoder's output) here",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 74,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Five tests titled ...shouldHandleNullTraceId (lines 74, 144, 188, 219, 270) do not say what they prove, and guard their only absence assertion with 'if (properties != null)' (lines 84, 152, 196, 227, 278), so the body runs no assertion on the traceId at all when properties is null; handleForbiddenException_shouldHandleNullTraceId (line 321) states the same check a third way with satisfiesAnyOf. One claim, three shapes, and titles that name an input rather than the outcome",
+      "fix": "Must: each title states the outcome its assertions prove (the problem detail carries no traceId when none is in the MDC), every assertion runs unconditionally, and the six tests check it one way. One way: rename to e.g. handleNotFoundException_shouldOmitTraceIdWhenNoneIsInTheMdc and assert with one helper such as assertThat(problemDetail.getProperties()).satisfiesAnyOf(p -> assertThat(p).isNull(), p -> assertThat(p).doesNotContainKey(\"traceId\"))",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 140,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two lines in the new and changed log tests cannot affect the result: line 140 asserts the throwable message does not contain '1999-07-04T00:00:00Z' straight after line 136 asserts that message exactly, so it can never fail on its own; line 305 puts a trace id in the MDC that nothing in handleForbiddenException_shouldLogOneFixedMessageWithTheThrowable asserts and the handler no longer reads",
+      "fix": "Must: every line in these two tests either sets up what the assertions check or asserts something the exact assertion does not already prove. One way: delete line 140 (the exact positive assertion on line 136 already proves the parser value is absent) and delete the MDC.put on line 305",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

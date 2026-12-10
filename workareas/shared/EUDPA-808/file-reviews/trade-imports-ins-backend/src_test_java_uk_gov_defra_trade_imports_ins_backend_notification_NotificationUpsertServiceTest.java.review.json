@@ -1,0 +1,39 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationUpsertServiceTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:57Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log-line tests cover each fixed message and its ECS reference correctly, but copy an existing event set-up, use a non-exact assertion where an exact one is possible, and build a fixture with eight positional nulls.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 217,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The commonName-only event body (withData + the includedTradeLineItem/commonName JSON) in upsert_shouldLogTheBareReferenceUnderAFixedMessage_whenTheCommodityComesFromTheCommonName (lines 217-233) copies the set-up of upsert_shouldStoreCommodityFromCommonName_whenDescriptionMissing (lines 296-310), differing only in aggregate id and version",
+      "fix": "Must: one helper in this test class builds the commonName-only event, and both tests call it. One way: add commonNameOnlyEdited(String aggregateId, long version) beside fullNotificationEdited and use it in both tests"
+    },
+    {
+      "id": 2,
+      "line": 237,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "upsert_shouldLogTheBareReferenceUnderAFixedMessage_whenTheCommodityComesFromTheCommonName asserts with contains(...) and then a second hand-rolled filter on getFormattedMessage().startsWith(\"No trade-line description\") to prove the line appears once; the other two new tests use one exact containsExactly, and the lines this call logs are known (the commonName line then the Upserted line), so an exact positive assertion is possible",
+      "fix": "Must: the test proves every line the upsert logs with one exact assertion, in order. One way: assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(\"No trade-line description, dashboard commodity taken from commonName\", DEFAULT_AGGREGATE_ID, \"aggregateVersion 4\"), new LoggedLine(\"Upserted aggregated notification\", DEFAULT_AGGREGATE_ID, \"aggregateVersion 4\")) and delete the stream filter",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 202,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The stale-event test builds the stored document as new AggregatedNotification(DEFAULT_AGGREGATE_ID, 5L, null, null, null, null, null, null, null, null): eight positional nulls hide which argument is the stored aggregate version the assertion depends on, although AggregatedNotification carries @Builder",
+      "fix": "Must: the stored document's set-up names the fields the test relies on (id and aggregate version) and nothing else. One way: AggregatedNotification.builder().id(DEFAULT_AGGREGATE_ID).aggregateVersion(5L).build()",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

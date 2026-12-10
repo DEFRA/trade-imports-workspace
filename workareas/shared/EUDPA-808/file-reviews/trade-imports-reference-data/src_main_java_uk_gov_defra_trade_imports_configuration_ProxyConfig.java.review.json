@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/configuration/ProxyConfig.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Proxy log lines move correctly to tenant.message, but the parse-failure catch drops the exception entirely instead of logging the existing ExceptionWithoutInput stand-in.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Lost cause: the catch at lines 53-58 now logs 'Failed to parse HTTP_PROXY' with no trace of the IllegalArgumentException at all (the old line at least named e.getClass().getSimpleName()), so support cannot tell why parsing failed or where. The repo already owns the mechanism for an exception whose message quotes its input: ExceptionWithoutInput.standingInFor (used in GlobalExceptionHandler.handleBadRequestException, line 57). ProxyConfigTest lines 38 and 57 lock in the missing throwable with getThrowableProxy().isNull().",
+      "fix": "Must: the parse-failure log line carries the throwable without the credential-bearing input, through the existing ExceptionWithoutInput stand-in, and the tests assert the logged throwable is that stand-in and its message holds no credentials. One way: .setCause(ExceptionWithoutInput.standingInFor(e)) on the atError() builder; change ProxyConfigTest to assert getThrowableProxy().getClassName() equals ExceptionWithoutInput.class.getName() and its message does not contain 'proxy-user' or 'password', and retitle the tests to drop 'WithoutThrowable'.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/resources/logback-console-appender.xml",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Faithful extraction of the production CONSOLE appender, but its encoder configuration is duplicated in the test ECS_FILE appender that the AC 6 pipeline check reads, so the two can drift.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The EcsEventEncoder set-up (class plus serviceVersion/serviceName from ${service.version}/${service.name}) is written here at lines 6-9 and again in src/test/resources/logback-ecs-file-appender.xml lines 7-10. The AC 6 cdp-log-pipeline check reads only the ECS_FILE output, so a change to the console encoder (a new property, a different encoder class) is not checked unless someone edits both copies, and the build can pass on a format production does not write.",
+      "fix": "Must: the encoder that production's CONSOLE appender writes with is configured in one place, and the ECS_FILE appender the log pipeline check reads uses that same configuration. One way: have EcsEventEncoder read service.name and service.version from the logback context in start() when they are not set, so both appenders declare a bare <encoder class=\"uk.gov.defra.trade.imports.logging.EcsEventEncoder\"/>; or move the encoder element into its own included resource used by both appenders."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

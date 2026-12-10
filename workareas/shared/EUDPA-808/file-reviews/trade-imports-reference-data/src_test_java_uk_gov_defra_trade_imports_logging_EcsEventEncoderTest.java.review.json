@@ -1,0 +1,37 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover the new nesting rules well, but the collision warnings are unasserted and the set-up method name is stale.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The set-up method startEncoders (line 29) is plural, but after this change it starts one encoder: the parentEncoder it used to loop over was removed, so the name predicts work the body no longer does.",
+      "fix": "Must: the @BeforeEach method's name says it starts the one encoder under test. One way: rename it startEncoder."
+    },
+    {
+      "id": 2,
+      "line": 184,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The two collision tests (lines 184 and 200) check which field is kept, but neither checks the warning EcsEventEncoder.putNestedUnlessItCollides reports when it drops the second key (addFieldNotWrittenWarning with 'holds a value' / 'it holds an object'). Deleting either addFieldNotWrittenWarning call leaves every test green, so a field dropped in production with no trace is not caught. The unmapped-key test at line 155 already shows how to assert the status message.",
+      "fix": "Must: each collision test fails if the encoder stops reporting the warning that names the dropped key. One way: in both tests assert, as at line 155, that the context's status list has a message containing 'Field http.request.method is not written' and 'Field http.request is not written' respectively."
+    },
+    {
+      "id": 3,
+      "line": 196,
+      "severity": "Minor",
+      "category": "test-readability",
+      "issue": "encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt ends with an absence check over the whole serialised line, doesNotContain(\"\\\"method\\\"\") (line 196). It repeats what the exact positive assertion on line 195 already proves (http.request is the string, so it cannot hold method), and would also pass if the field were written under any other name.",
+      "fix": "Must: the test proves the kept value with exact positive assertions only. One way: drop line 196 and keep the isEqualTo on http.request, adding the warning assertion from the collision coverage finding."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

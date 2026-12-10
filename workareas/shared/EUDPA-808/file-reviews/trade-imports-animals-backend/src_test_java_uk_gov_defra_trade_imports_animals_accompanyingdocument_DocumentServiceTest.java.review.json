@@ -1,0 +1,39 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/DocumentServiceTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The test proves the not-found warning's reference only because of log order. It no longer proves the delete count, and no test checks the new fields on the other reworked log lines.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 534,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR moved DocumentService's log context into fields, but this test file proves almost none of it. The delete test (534-541) used to prove the count ('for 2 notification(s)'); now it asserts only the fixed message, so dropping notificationCount from tenant.message (DocumentService.java:141-142) leaves every test green. 'Claimed upload', 'Scan result recorded', 'Registered upload session', 'Duplicate uploadId or correlationId' and 'Deleted AccompanyingDocument and its session' have their event.reference and tenant.message fields asserted by no test in the repo (grep over src/test finds none of these messages).",
+      "fix": "Must: each reworked DocumentService log line has a test asserting its level, fixed message, event.reference and tenant.message, so removing any of those fields turns a test red. One way: use CapturedLogs.assertLoggedOnce (or assertOneLine plus keyValues) in the delete, claimUpload, handleScanResult, registerUpload and deleteByUploadId tests, asserting tenant.message carries the count / uploadId and correlationId.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 288,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "claimUpload_shouldWarnWithTheReferenceNumberAndSetNoExpireAt_whenTheNotificationIsNotFound reads event.reference from events.getFirst(), not from the warning. The captured list also holds the INFO 'Claimed upload' line, which carries the same event.reference, so the assertion only reaches the warning because of log order. If the warn lost its reference but an INFO line came first, or the order changed, the test would check the wrong line.",
+      "fix": "Must: the reference assertion reads the WARN event itself, so it proves the warning carries event.reference whatever else is logged. One way: filter events to Level.WARN, then use CapturedLogs.assertOneLine(warnings, Level.WARN, \"Notification not found, so its new document has no expireAt\") and assert keyValues on the line it returns."
+    },
+    {
+      "id": 3,
+      "line": 16,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "The new import uk.gov.defra.trade.imports.animals.testsupport.CapturedLogs.ThrowingRunnable sits at the top of the non-static block, before ch.qos and java.*, while the other uk.gov imports (36-43) stay in ASCII order at the end. The import order is broken.",
+      "fix": "Must: the non-static imports are in one ASCII-sorted block. One way: move the ThrowingRunnable import in among the uk.gov imports at lines 36-43.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

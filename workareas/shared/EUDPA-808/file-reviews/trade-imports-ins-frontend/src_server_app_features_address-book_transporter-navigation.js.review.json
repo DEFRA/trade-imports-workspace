@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/transporter-navigation.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log line moves to schema fields correctly and is tested, but it rebuilds url.path by hand through the module logger instead of using request.logger, which already binds the request fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "redirectUnlessOwnTransporterType logs through the module logger (createLogger, line 14) and rebuilds url.path by hand at line 42, a second home for the request fields that request-logger.js (requestFields, line 8) already binds to every request.logger line; the hand copy also drops http.request.method and http.request.id. The same hand-built url.path sits in return-to.js:66, transporter-type.controller.js:66, address-type.controller.js:59 and :84, and add.controller.js:241.",
+      "fix": "Must: the redirect line carries url.path, http.request.method and http.request.id from the one place that binds request fields, with no hand-built url object in this file. One way: log through request.logger.info(tenantFields({ organisationId, storedTransporterType }), '...'), drop the url field and the module logger, and update noTypeChosenLine in the transporter controller tests to expect the bound request fields.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

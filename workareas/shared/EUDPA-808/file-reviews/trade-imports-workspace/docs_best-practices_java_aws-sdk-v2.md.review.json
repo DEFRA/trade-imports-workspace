@@ -1,0 +1,22 @@
+{
+  "file": "docs/best-practices/java/aws-sdk-v2.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The migrated S3 error example puts the AWS error code in tenant.message instead of the error.code field the mapping guide and the encoders use.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 476,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The S3Exception example puts the AWS error code in tenant.message as NamedValuesText.of(\"errorCode\", ...), but the mapping guide (docs/best-practices/logging.md:38) maps 'An error code' to error.code, and every EcsEventEncoder writes error.code (animals-backend EcsEventEncoder.java:41, :106). The guide teaches the wrong field, so code copied from it puts the code in free text that cannot be filtered or grouped.",
+      "fix": "Must: the S3Exception example carries the AWS error code in error.code, as the mapping guide says, and nothing in tenant.message. One way: replace the tenant.message line with .addKeyValue(\"error.code\", e.awsErrorDetails().errorCode()).",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/features/address-book/return-to.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:25Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move from a mocked logger to recorded ECS lines through the CDP pipeline is sound, but a helper name mispredicts and one expected value is computed rather than stated",
+  "todos": [
+    {
+      "id": 1,
+      "line": 151,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The helper 'refuse' (line 151) predicts a refused return, but it only calls honouredReturnOf with REQUEST_PATH; 'Should not log an honoured return' (line 199) calls refuse('/') for a return that is honoured, so the name mispredicts what the call does",
+      "fix": "Must: the helper's name says it asks honouredReturnOf about a return at REQUEST_PATH, whatever the outcome. One way: rename it to honouredReturnAtRequestPath (or requestReturn) and update its three call sites"
+    },
+    {
+      "id": 2,
+      "line": 171,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The expected tenant.message text is computed with [requestedReturn].flat().join(',') (line 171), re-implementing namedValuesText's array formatting inside the assertion instead of stating the text the line must carry; a reader cannot see that the array row expects 'requestedReturn /,/x' without running the logic",
+      "fix": "Must: each test.each row states the exact requestedReturn text the log line carries, with no formatting logic in the assertion. One way: add a third column of expected text to the rows (e.g. '/,/x' for the array row) and pass it to refusalLine"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

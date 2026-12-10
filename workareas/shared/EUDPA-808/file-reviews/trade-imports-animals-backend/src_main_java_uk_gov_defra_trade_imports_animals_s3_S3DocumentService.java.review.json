@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/s3/S3DocumentService.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The client-stopped-reading line now uses a fixed message with s3Key in tenant.message and keeps the throwable, and a test covers it; the only finding is a Javadoc @throws that leaves out SdkException.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 41,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The streamToOutput Javadoc says '@throws UncheckedIOException when reading from S3 fails', but a failed getObject or SDK-level body read is rethrown as SdkException (catch at line 66), so the most common S3 failure, such as a missing key, is not the exception the doc names",
+      "fix": "Must: the Javadoc's @throws lines name every exception streamToOutput lets out and when, so a caller reading it knows an S3 failure arrives as SdkException and a stream or client failure as UncheckedIOException. One way: add '@throws SdkException when S3 refuses or fails the get-object call' and narrow the UncheckedIOException line to an I/O failure reading the body or writing to outputStream"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/exceptions/GlobalExceptionHandler.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:05Z",
+  "verdict": "RISKY",
+  "verdict_reason": "Dropping the trace id from the message text and hiding the parser input is correct, but the refusal and not-found lines still carry the reference and organisation only in exception message text, which AC5 rules out.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 147,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "AC5: the refusal and not-found lines carry their context only in message text. handleForbiddenException (147) logs 'Forbidden' with the throwable, so the reference number and organisation id reach the log only inside error.message ('Cannot read fulfilments for notification with reference number: X organisationId: Y', NotificationService.java:151-153), and NotificationService logs nothing before it throws. handleNotFoundException (157) and handleConflictException (168) do the same with the reference. This is pattern 3 the ticket rejects for its own example scenario (a read of another organisation's notification refused): the lines cannot be filtered, grouped or counted by notification or organisation, though LogFields already has EVENT_REFERENCE and withReference.",
+      "fix": "Must: a refused or not-found notification read writes a log line that carries the reference number in event.reference (and the organisation in its mapped field) as key-value pairs, with a fixed message, matching the animals backend's line for the same event (AC7). One way: give ForbiddenException/NotFoundException the reference (and organisation) as fields, and have the handler log through log.atWarn() with LogFields.withReference and the throwable, or log at the throw site in NotificationService where the ids are and keep the handler line id-free.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS migration of the refusal log is mechanically correct, but the line omits the organisation id its siblings log and the submission-refused branch's log line is untested.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 59,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "refuseDeclaration logs 'Declaration refused' with the journey id but no organisation: it never passes organisationId, so tenant.id is absent, though organisationIdOf(request) is what confirmation/controller.js:29, amend/controller.js:71 and dashboard/controller.js:109 pass; support cannot filter or count refused declarations by organisation, which is the ticket's stated goal",
+      "fix": "Must: the 'Declaration refused' line carries the organisation in tenant.id, as the sibling controllers' lines do, and the controller test asserts it. One way: add organisationId: organisationIdOf(request) to the journeyLogArguments values and add tenant.id to the expected ecsLine in controller.test.js:145",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 125,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The changed refusal log line is asserted only for DECLARATION_REFUSAL.review (controller.test.js:136); the DECLARATION_REFUSAL.submission path (lines 124-131, reached when submitJourney returns ok:false) is exercised by the copied-address test at controller.test.js:157 but no test asserts its log line, so a broken event.reason or field shape on that branch passes",
+      "fix": "Must: a test proves the submission-refused branch logs 'Declaration refused' with event.reason submission-rejected and the journey reference. One way: assert ecsLog.linesAtLevel('info') in the copied-address test at controller.test.js:157"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,37 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log tests are sound, but the all-handlers test over-claims what it checks about the throwable, the check that a line logs a stand-in is copied across four tests, and comments describe other classes or carry rationale.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 341,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "handlers_shouldLogOneLineEachWithAFixedMessageAndTheThrowableAsItsCause claims each line carries 'the throwable' it handled, but lines 341-344 only assert getThrowableProxy() is not null. A handler that logged a different exception (for example ExceptionWithoutInput.standingInFor(ex), or a new RuntimeException) would still pass, so the title over-claims.",
+      "fix": "Must: the test proves each line's throwable is the exception passed to that handler, or the title claims only what is asserted. One way: extract each line's getThrowableProxy().getClassName() and getMessage() alongside level and message in the containsExactly tuples (IllegalArgumentException/'aggregateId is required', and so on)."
+    },
+    {
+      "id": 2,
+      "line": 306,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The check that an encoded line carries the stand-in instead of the original (asWrittenByEcsEncoder, then error.type equals 'uk.gov.defra.cdp.dynamicsgateway.logging.ExceptionWithoutInput' and error.message equals 'Exception whose message can quote its input: <class>') is written out here at lines 306-311 and copied in ProxyConfigTest.java:96-98, EventEnvelopeTest.java:105 and NotificationSqsListenerTest.java:220, each hard-coding the class name and the message prefix.",
+      "fix": "Must: one shared test helper owns the 'line logs a stand-in for <original class>' assertion, and every test that checks it calls that helper. One way: add CapturedLogs.assertLogsStandInFor(ILoggingEvent line, Class<? extends Throwable> original) that encodes the line and asserts error.type is ExceptionWithoutInput.class.getName() and error.message ends with original.getName(), then call it here and in the three sibling tests."
+    },
+    {
+      "id": 3,
+      "line": 202,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments describe other modules or carry rationale: line 202 '// Given — DlqService's .join() calls wrap whatever the SDK threw in a CompletionException' describes a caller in another class; line 215 '// Then — same mapping as calling handleSqsException(cause) directly' narrates the handler; lines 253 and 273 '// The handler must not echo the raw exception message back to the caller (it may leak internals).' are rationale, which belongs in docs/ or the behaviour spec.",
+      "fix": "Must: no comment in the file describes another class, the code under test or why a rule exists; the test titles and assertions carry it. One way: delete the explanatory text on lines 202, 215, 253 and 273 (keep plain // Given / // Then markers if the file uses them), and if the no-echo rule needs saying, name it in the test titles, e.g. handleIllegalArgument_shouldReturn400WithAFixedDetailNotTheExceptionMessage."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

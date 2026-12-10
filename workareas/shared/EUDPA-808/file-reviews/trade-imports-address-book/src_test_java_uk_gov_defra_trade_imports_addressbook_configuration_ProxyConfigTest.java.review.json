@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/configuration/ProxyConfigTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new tenant.message assertion correctly proves redaction but bypasses the shared CapturedLogs/LogFields owners, and two test titles claim more than they assert.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 86,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Line 86 reads the tenant message by its raw key, String.valueOf(CapturedLogs.keyValues(event).get(\"tenant.message\")), beside two existing owners: LogFields.TENANT_MESSAGE (LogFields.java:13) names the key, and CapturedLogs.loggedLinesOf(...) already returns each line's tenantMessage (CapturedLogs.java:70, :85). A rename of the field in LogFields would leave this assertion reading a key nothing writes.",
+      "fix": "Must: the test reads the tenant message through the shared test helper, with no literal 'tenant.message' key in this file. One way: map events with CapturedLogs.loggedLinesOf(events) and assert on LoggedLine.tenantMessage() and LoggedLine.message(), or use LogFields.TENANT_MESSAGE if keyValues stays.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 38,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Titles claim more than the assertions prove: configureProxy_blankProxyUrl_leavesSystemPropertiesUnset (line 38) and configureProxy_invalidUrl_doesNotSetSystemProperties (line 61) each assert only http.proxyHost is null, while configureProxy sets six properties (ProxyConfig.java:58-63) and installs a ProxySelector.",
+      "fix": "Must: each title states exactly what its assertions prove. One way: assert all six proxy properties are null (and that ProxySelector.getDefault() is still the original selector), or retitle to name http.proxyHost only.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

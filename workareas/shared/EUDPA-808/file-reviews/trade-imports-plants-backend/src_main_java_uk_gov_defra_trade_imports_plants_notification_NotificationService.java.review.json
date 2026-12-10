@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/notification/NotificationService.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move cleanly to mapped fields and match the animals twin, but the cross-organisation refusal line lacks event.reason and has no test pinning its fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 411,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "requireTraderNotification's refusal line ('Trader notification access denied', L411-412) carries only event.reference: the reason it refused is in the message text, not in event.reason, though docs/best-practices/logging.md maps 'why a request was refused' to event.reason and the ticket's own worked example is this exact refusal (reason 'Notification belongs to another organisation'). The sibling refusals in AdminSecretFilter and TraderOrganisationHeaderFilter already set event.reason, so support cannot group or count this refusal with them.",
+      "fix": "Must: the cross-organisation refusal line carries a fixed event.reason phrase alongside event.reference, as the other refusals in this service do. One way: add LogFields.withReason (or addKeyValue(LogFields.EVENT_REASON, \"notification-belongs-to-another-organisation\")) to the line, and mirror it in the animals backend's twin for AC 7."
+    },
+    {
+      "id": 2,
+      "line": 411,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The access-denied warn line (L411-412) is the one rewritten service line no test pins: NotificationServiceTest asserts every other moved line (collision, status change, saved, updating, deleting) but nothing asserts this one. The rewrite also dropped organisationId from the call and now relies on tenant.id from TraderOrganisationHeaderFilter's MDC, so a regression that loses the organisation on this security-relevant line would pass the build and only reach the ECS pipeline check if some other test happened to log it.",
+      "fix": "Must: a test fails if the cross-organisation refusal line stops being logged at WARN with its fixed message, event.reference and the caller's organisation in tenant.id. One way: a NotificationServiceTest (or NotificationControllerTest through the header filter) case where the reference exists under another organisation, asserting the captured line via CapturedLogs."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/configuration/tls/TrustStoreConfiguration.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The changed error line now logs the throwable correctly, but the success line misreports the certificate count and differs from its twin backends, and the file's comments break the house rules.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 65,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The success line at :65 always says 'with 1 custom certificate', even when loadCustomCertificate() returns null and createCombinedTrustManager falls back to the JVM trust store alone (:94-97), so support is told a CDP CA is trusted when it is not. The count is also in the message text rather than a field, and the address-book, ins-backend and dynamics-gateway twins in this PR set already log 'Custom SSL context initialized' with a customCertificates field (address-book TrustStoreConfiguration.java:53-56), so plants (and animals) log the same event differently (AC 5, AC 7).",
+      "fix": "Must: the success line has the fixed message the other backends use, carries the real custom certificate count (0 or 1) in the same mapped field, and matches the animals backend. One way: copy address-book's 'int customCertCount = cert == null ? 0 : 1; LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(\"customCertificates\", customCertCount)).log(\"Custom SSL context initialized\")'.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 19,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The file breaks the comment rules throughout: step-narrating comments the code already says (:56 '// Load custom certificates', :59, :62, :79, :86 inline, :94, :100, :101, :114, :147, :157, :166); Javadoc on internal, non-API code (private createCombinedTrustManager :74-76, private CombinedTrustManager :118-128); and class/bean Javadoc (:19-31, :44-50) that describes callers and other modules ('used by MongoDB client, RestTemplate, WebClient', 'Let's Encrypt, Amazon') and rationale ('runs at HIGHEST_PRECEDENCE to ensure...') that belongs in docs/. The bean Javadoc also repeats the class Javadoc.",
+      "fix": "Must: no comment in the file narrates the line below it, describes callers or other modules, or carries rationale; Javadoc stays only where it states the contract of the public bean method. One way: delete the step comments and the private-helper Javadoc, cut the class and bean Javadoc to what customSslContext() returns and throws, and move the precedence/trust-order reasoning to the repo's docs/.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

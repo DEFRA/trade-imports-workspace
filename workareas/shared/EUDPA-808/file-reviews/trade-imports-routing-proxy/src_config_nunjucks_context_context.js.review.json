@@ -1,0 +1,22 @@
+{
+  "file": "src/config/nunjucks/context/context.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS move is correct (err logged, fixed message, manifest name in tenant.message via tenantFields), but the fixed message says 'not found' for a manifest that fails to parse too.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 33,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The catch at lines 27-35 covers both readFileSync (missing file) and JSON.parse (corrupt manifest), but the rewritten line always says 'Vite manifest not found', so a malformed or truncated manifest is reported as a missing one. The test in context.test.js:105 shows it: mockReadFileSync returns an Error object, so JSON.parse throws a SyntaxError on a file that was read, and the line still says 'not found'.",
+      "fix": "Must: the fixed message is true of every failure the catch handles, so support reading the message alone is not told a present-but-unparsable manifest is missing. One way: 'Vite manifest could not be loaded', leaving err to say whether it was ENOENT or a SyntaxError, and update the test's expected message.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

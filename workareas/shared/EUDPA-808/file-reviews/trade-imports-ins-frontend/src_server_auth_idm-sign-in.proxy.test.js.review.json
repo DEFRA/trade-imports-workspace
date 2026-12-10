@@ -1,0 +1,30 @@
+{
+  "file": "src/server/auth/idm-sign-in.proxy.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS migration of the proxy assertions is correct, but the expected proxied line is rebuilt locally beside ecsLine and a twin in wreck-agent.real.test.js, and the infoLogs alias mispredicts what it filters.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 63,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "proxiedLine (lines 63-68) rebuilds by hand what ecsLine in common/test-helpers/ecs-log-lines.js:173 already owns (ECS_PLATFORM_FIELDS + log.level + message + fields), and the proxied-hostnames line shape (message text plus tenant.message 'hostnames a,b') is written out a second time in src/auth/wreck-agent.real.test.js:205-212 and the message string again in PROXIED (line 28)",
+      "fix": "Must: one test helper owns the expected 'proxied hostnames' ECS line, built on ecsLine, and both idm-sign-in.proxy.test.js and wreck-agent.real.test.js call it. One way: export proxiedHostnamesLine(hostnames) from ecs-log-lines.js (or a sibling helper) as ecsLine({ level: 'info', message: PROXIED, fields: { tenant: { message: `hostnames ${hostnames.join(',')}` } } }) and delete the local copies",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 62,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "infoLogs (line 62) returns every recorded line with the given message at any level (it only wraps ecsLog.linesWithMessage), so the name predicts an info-level filter the body does not apply; the level is checked only by proxiedLine's 'log.level': 'info', and the third test's infoLogs(PROXIED) toEqual([]) would also pass the name's claim for a warn line it in fact counts",
+      "fix": "Must: the reader of recorded lines is named for what it returns (lines with that message, any level), or the local alias is removed. One way: delete infoLogs and call ecsLog.linesWithMessage(PROXIED) directly at lines 105, 125 and 145"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

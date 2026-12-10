@@ -1,0 +1,21 @@
+{
+  "file": ".claude/skills/review/assets/routing.json",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The shared logging field map is routed to Node pino reviews only, so Java backend reviews never get it in their bundle.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 84,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "docs/best-practices/logging.md is the cross-language field map (its own intro says 'in every language'; .claude/rules/java.md:13 and spring-boot.md:902 point Java logging at it), but routing.json:188-191 adds it only to the pino route. The springboot route (lines 84-89) still lists only spring-boot.md, modern-java.md and the two testing guides, so a Java repo's per-PR bundle never contains logging.md and a Java file reviewer cannot cite it as --best-practice, although the ticket requires the backends to log the same mapped fields as the frontends.",
+      "fix": "Must: every route whose stack logs (Node via pino and Java via Spring Boot) puts docs/best-practices/logging.md in the bundle, so a Java repo's best-practices/{repo}.md contains it. One way: add \"docs/best-practices/logging.md\" to the springboot route's bestPractice list, or move it to a route that matches every service repo, and check tim review prepare's de-duplication when one repo matches both routes."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

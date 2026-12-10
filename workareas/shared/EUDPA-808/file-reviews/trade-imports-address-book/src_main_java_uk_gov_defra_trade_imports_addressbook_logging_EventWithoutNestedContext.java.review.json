@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/logging/EventWithoutNestedContext.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Delegation is correct and tested, but the name hides that thread, logger and all key-value pairs are dropped, and the original event is carried twice (record component and the encoder's ThreadLocal).",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The name EventWithoutNestedContext predicts an event with only the nested-prefix context entries taken out, but the record also hides more: getThreadName() and getLoggerName() return null (lines 16-23) and getKeyValuePairs() returns an empty list (line 36-38), so it drops every key-value pair, including the flat error.* pairs and the unprefixed ones the encoder writes or warns about itself. A reader of EcsEventEncoder.encode cannot tell from the name that thread, logger and all key-value pairs vanish from the view handed to EcsEncoder.",
+      "fix": "Must: the type's name says what it hides in every case: every field the encoder writes itself (nested MDC entries, logger name, thread name and every key-value pair), not only the nested context. One way: rename it to something like EventWithoutEncoderOwnedFields and update the test class and test titles to match.",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 2,
+      "line": 12,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Two mechanisms carry the original event through one encode call: this record holds it as its original component (line 12), yet EcsEventEncoder also stores it in a ThreadLocal (EcsEventEncoder.java:45 'private final ThreadLocal<ILoggingEvent> eventBeingEncoded', set at :49, removed at :53) and addCustomFields ignores its view argument to read the ThreadLocal instead (:58-59). The record's original() accessor is never called in production.",
+      "fix": "Must: one mechanism hands addCustomFields the original event. One way: in addCustomFields, read ((EventWithoutNestedContext) view).original() and delete the eventBeingEncoded ThreadLocal and its set/remove in encode.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

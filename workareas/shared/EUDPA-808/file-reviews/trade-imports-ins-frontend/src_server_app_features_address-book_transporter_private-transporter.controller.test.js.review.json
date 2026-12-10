@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/features/address-book/transporter/private-transporter.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS log assertions are correct and can fail, but the log reader's local alias mispredicts a level filter and the expected message is duplicated across the two transporter tests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 69,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "Line 69 aliases recordEcsLogLines().linesWithMessage as infoLogs, but the reader returns every line with that message at any level (ecs-log-lines.js linesWithMessage filters on line.message only), so the name predicts an info-level filter it does not apply; the level is only checked inside noTypeChosenLine's expected value",
+      "fix": "Must: the local name for the reader says it selects lines by message, not by level. One way: destructure it as linesWithMessage (or loggedWith, as add.controller.test.js does) and use that at lines 79 and 97"
+    },
+    {
+      "id": 2,
+      "line": 31,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "NO_TYPE_CHOSEN_MESSAGE ('No transporter type chosen that this form serves, sending the user to choose one') is copied verbatim at private-transporter.controller.test.js:31 and commercial-transporter.controller.test.js:29, both feeding the noTypeChosenLine helper this PR moved into the shared ecs-log-lines.js; the expected line's message has two test homes",
+      "fix": "Must: the transporter no-type-chosen message is declared once for both transporter controller tests. One way: export it from a shared test helper beside noTypeChosenLine (or a transporter test-support module) and import it in both files, deleting the local constants"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

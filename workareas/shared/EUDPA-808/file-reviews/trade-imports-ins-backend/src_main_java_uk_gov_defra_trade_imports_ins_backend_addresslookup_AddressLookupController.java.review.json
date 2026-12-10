@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/AddressLookupController.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Dropping the search terms was right, but both lookup lines now log one identical message with no mapped field, so the two searches cannot be told apart.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 55,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Lines 55 and 59 now write the identical message 'Searching address lookup' with no field, so support cannot tell a find search from a postcode search, or a default-postcode search from a user's postcode, in OpenSearch; the PR removed the context from the message but put none into a mapped field",
+      "fix": "Must: each lookup line carries which search ran (find, postcode or default postcode) in a CDP-schema field, with no search term logged. One way: log.atInfo().addKeyValue(LogFields.EVENT_ACTION, \"address-lookup-find\" / \"address-lookup-postcode\").setMessage(\"Searching address lookup\").log(), as ExternalCallRecorder does",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 32,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Line 32's comment on MAX_TERM_LENGTH is rationale in code ('Longer than any real postcode... short enough not to be a payload'), and lines 19-23 put a Javadoc on a package-private controller, which is not an exported public API; the Profile and Operation annotations already state the same contract",
+      "fix": "Must: no rationale comment on the constant and no Javadoc on the package-private class; any reasoning lives in the repo's docs/. One way: delete both comments",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

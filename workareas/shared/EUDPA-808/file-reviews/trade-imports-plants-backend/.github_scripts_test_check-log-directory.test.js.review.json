@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/check-log-directory.test.js",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are truthful and would fail without the code they cover, but the temp log-directory set-up is copied between this file and run-check.test.js instead of living in test/support.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Set-up for a temp log directory holding log files is written twice: directoryHolding here (lines 14-21, mkdtempSync + writeFileSync) and mkdtempSync + writeKeptLineTo in run-check.test.js:19-22,43-44,53-54; the one-line summary string is also duplicated (check-log-directory.test.js:31,53 vs run-check.test.js SUMMARY_OF_ONE_LINE). The shared helper test/support/ecs-line.js exists but holds neither, and run-check.test.js never removes its temp directories.",
+      "fix": "Must: one shared test helper under test/support owns creating a temp log directory with given files (and its clean-up), and both test files call it with no local copies left. One way: move directoryHolding to test/support/log-directory.js, have run-check.test.js use it for both directory tests, and share the kept-line summary text from the same support module."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

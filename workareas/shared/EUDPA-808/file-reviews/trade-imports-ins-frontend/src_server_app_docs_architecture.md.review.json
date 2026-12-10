@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/docs/architecture.md",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new Log lines section says user.id holds the Defra ID contact, but most lines write the CRN, and it overstates which lines the request-scope mixin enriches.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 174,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The doc says user.id holds 'the Defra ID contact', but auth/controller.js:51,63,83 and features/notification-type/controller.js:102 write userFields({ userId: profile.crn / credentials.crn }), the CRN, while only auth/idm-sign-in.js:78 writes contactId. Support searching user.id by contact ID will miss the Defra ID sign-in and notification-type lines (and the ticket tech notes name contactId as the user's ID).",
+      "fix": "Must: user.id holds one identifier for a person on every line, and this section names that identifier truthfully. One way: pass the Defra ID contactId to userFields in auth/controller.js and notification-type/controller.js (the ticket's chosen actor id), leaving the doc line as written; or, if CRN is the intended id, say so here and in idm-sign-in.js."
+    },
+    {
+      "id": 2,
+      "line": 176,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "The doc says the mixin adds method, ID, path and trace ID to 'each line written through request.logger'. In logger-options.js requestScopeMixin adds trace.id to any line written in a traced context, whatever the logger, and request-logger.js recordFieldsOfLoggedRequests records method, ID and path only for requests that pass ignoreFunc (isPageRequest), so request.logger lines for non-page requests carry none of them.",
+      "fix": "Must: the sentence states exactly which lines carry the request fields (page requests' request.logger lines) and which carry trace.id (any line in a traced request). One way: 'adds the trace ID to every line written during a traced request, and the request's method, ID and path, nested, to each line a page request writes through request.logger.'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,31 @@
+{
+  "file": "src/server/common/helpers/start-server.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Wreck-agent lines now use fixed text correctly, but the server-start line is split in two with an untrue 'localhost' message and its new tenant field is untested.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Server start is logged as two lines (21 'Server started successfully' with no context, 22-25 the port in tenant.message), and the second's fixed text 'Frontend is available on localhost' is untrue in every CDP environment, so support reading OpenSearch is told the deployed service is on localhost",
+      "fix": "Must: one info line records the server start, carries the port through tenantFields, and its fixed text is true in every environment. One way: drop the 'Server started successfully' line and log server.logger.info(tenantFields({ port: server.info.port }), 'Server started')",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 22,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The start line now carries the port in tenant.message (lines 22-25), the only line in this file with context moved into a mapped field, but start-server.test.js asserts only the two Wreck lines; removing tenantFields here, or putting the port back in its own dropped field, turns no test red",
+      "fix": "Must: a start-server test reads the server-start line through recordEcsLogLines and asserts its exact fields, including tenant.message naming the port the server listens on. One way: add a test beside the Wreck-agent tests that expects ecsLog.linesWithMessage(<start message>) toEqual the full ECS line with tenant.message 'port <server.info.port>'",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,40 @@
+{
+  "file": "src/server/app/features/address-book/list/list.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS log assertions are correct against the controller, but a test helper re-implements the empty-value formatting rule with a conditional, the level-named log readers do not filter by level, and one test title does not state what it proves.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 298,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "expectTransporterPastLastPageLogged branches on types.length (line 299) to build the expected tenant.message, re-implementing the production rule that namedValuesText leaves out an empty value; the expected line is computed by test logic rather than stated, so a bug shared by both copies of the rule passes",
+      "fix": "Must: each transporter past-last-page test states its exact expected tenant.message, with no conditional in the test file. One way: make the helper take the expected message text (or the whole tenant.message) and pass 'searchTermLength 0, requestedPage 99, servedPage 1' and 'types COMMERCIAL, searchTermLength 0, requestedPage 99, servedPage 1' from the two tests",
+      "best_practice": "playwright/BEST_PRACTICES.md"
+    },
+    {
+      "id": 2,
+      "line": 42,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "linesWithMessage is aliased as infoLogs (lines 42, 256, 285) and errorLogs (line 367), but recordEcsLogLines records every level and linesWithMessage filters by message only, so infoLogs(X) also returns warn or error lines with that message; the privacy test (line 275) reads infoLogs without checking log.level, so the name claims a level filter nothing applies",
+      "fix": "Must: the reader's local name says what it returns (lines with a given message, any level), and any test that relies on the level asserts log.level. One way: destructure as linesWithMessage (or loggedLinesWith) in all four describes, and in the privacy test assert logged['log.level'] is 'info'",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 348,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title 'names the chosen transporter type among the past-last-page filters it already carries' does not say what the assertions prove: the test asserts the past-last-page fallback fetches page 99 then page 1 with type COMMERCIAL and logs the fallback once with 'types COMMERCIAL' in tenant.message; 'it already carries' has no clear subject and the title never says a log line is written",
+      "fix": "Must: the title states what the assertions prove: the Transporter tab past the last page with a chosen type serves the last page of that type and logs the fallback once naming the type. One way: 'shows the last page of COMMERCIAL transporters when the page number is past the last page, and logs the fallback once with the chosen type'",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

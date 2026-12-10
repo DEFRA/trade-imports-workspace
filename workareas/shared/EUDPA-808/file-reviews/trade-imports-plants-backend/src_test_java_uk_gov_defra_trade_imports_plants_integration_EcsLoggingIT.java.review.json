@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/integration/EcsLoggingIT.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:15Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The test proves the nested request, trace and tenant fields correctly, but it keeps absence checks for fields the service no longer writes, and a class-scope constant that only one test uses.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 50,
+      "severity": "Major",
+      "category": "history",
+      "issue": "Lines 50-51 assert the absence of url.full and organisationId, fields the old encoder and filters wrote but nothing in src/main writes any more; they record what the line used to carry, and the exact positive assertions at lines 40-41 (url.path, tenant.id) already prove the replacement. Lines 46-49 differ: they guard the flat twin of a field the line now carries, which is the encoder's contract.",
+      "fix": "Must: the test asserts only fields the encoder can write today, with no absence check for a field nothing in the service produces. One way: delete the url.full and organisationId assertions at lines 50-51, keeping the flat-twin checks at 46-49."
+    },
+    {
+      "id": 2,
+      "line": 20,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "NOTIFICATIONS_PATH is a class-scope constant used by one test only (requestLogging_shouldWriteTheRequestFieldsNestedAndNotFlat, lines 29 and 40); the other tests write their paths inline (\"/health\", \"/actuator/info\").",
+      "fix": "Must: a literal used by one function lives in that function. One way: move NOTIFICATIONS_PATH into requestLogging_shouldWriteTheRequestFieldsNestedAndNotFlat as a local variable."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/metrics/MongoAvailability.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to fixed messages and tenant.message correctly, but the unavailable line names its servers differently from the twin backends and loses the connected/failed split.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 62,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "logUnavailable (lines 62-66) writes the 'MongoDB is unavailable, no server accepts writes' line with tenant.message 'servers <all addresses>', while the same class in animals, plants and ins backends (e.g. trade-imports-plants-backend .../metrics/MongoAvailability.java:55-63) writes the identical message with 'connectedServers ..., failedServers ...'. Folding the old two branches into one message here also dropped which servers were connected but not writable and which failed, so support cannot tell a lost primary from a full outage on this service, and one event carries different fields across the backends (AC 7).",
+      "fix": "Must: the unavailable line carries the same tenant.message names as its twins in animals, plants and ins backends, separating the connected servers from the failed ones. One way: build the text with NamedValuesText.of(\"connectedServers\", addressesOf(connected), \"failedServers\", addressesOf(failed)) as the twins do, add a hasFailed helper, and update MongoAvailabilityTest's two unavailable tests to assert the split keys."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

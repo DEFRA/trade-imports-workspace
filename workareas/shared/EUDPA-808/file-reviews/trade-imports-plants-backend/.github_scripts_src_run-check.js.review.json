@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/src/run-check.js",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:23Z",
+  "verdict": "SAFE",
+  "verdict_reason": "Small, tested CLI wrapper that resolves the log directory correctly under npm --prefix; only a Minor gap where unrecognised arguments are silently ignored.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 7,
+      "severity": "Minor",
+      "category": "error-handling",
+      "issue": "logDirectoryFrom (lines 5-16) parses argv by hand with indexOf('--logs'), so any argument it does not recognise is silently ignored: 'npm run check -- --logs=build/logs' or a misspelt '--log dir' falls through to the default ../../target/ecs-logs and checks a different directory than the caller named, with no message saying so.",
+      "fix": "Must: an argument the check does not recognise, including the --logs=<dir> form, either works or is refused with a message and exit 1; it never silently falls back to the default directory. One way: parse with node:util parseArgs({ options: { logs: { type: 'string', default: '../../target/ecs-logs' } }, strict: true }) and report its error to stderr, with a run-check.test.js case for an unknown flag."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

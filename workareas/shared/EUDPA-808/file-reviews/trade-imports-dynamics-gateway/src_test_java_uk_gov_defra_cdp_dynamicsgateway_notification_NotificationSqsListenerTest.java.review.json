@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationSqsListenerTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:53Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests now mock only the Service Bus client and assert the ECS fields correctly, but the discard-line set-up copies NotificationErrorHandlerTest and two log tests do not prove a line is written once.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 391,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "discardLineFor (lines 390-393) builds a NotificationErrorHandler and a Message carrying SQS_MESSAGE_GROUP_ID_HEADER = AGGREGATE_ID, a copy of NotificationErrorHandlerTest.groupedMessage() (same header, same 'Imports.Notification.GBN-AG.GBN-AG-26-001' group id); set-up used by two test classes has two homes",
+      "fix": "Must: one shared test-support helper builds the grouped SQS message that both NotificationErrorHandlerTest and NotificationSqsListenerTest use, and neither keeps a local copy. One way: add a SqsMessages.grouped(aggregateId) helper under testsupport/ and call it from both tests"
+    },
+    {
+      "id": 2,
+      "line": 296,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The failed-version log test (lines 296-299) takes the first ERROR line with findFirst, and the drop log test (line 381) takes lines.getLast(); neither proves the line is written once, so a duplicated failure or drop line would still pass, while the receive test (line 110) and discardLineFor (line 398) use assertOneLine",
+      "fix": "Must: each new log-line test proves exactly one line of its level and message is written, the same way the other log tests in the file do. One way: replace the findFirst/getLast picks with assertOneLine(lines, Level.ERROR, \"Failed to map or publish PIMS payload; ...\") and assertOneLine(lines, Level.INFO, \"Dropping non-external event type\")"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/AdminNotificationControllerTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log assertions are correct and can fail, but one test inlines the existing assertOnlyRefusalLogged helper and the three new log tests copy their sibling tests' request set-up.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 404,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "deleteAll_shouldReturn401_whenAdminSecretDoesNotMatch (lines 404-416) writes out by hand what CapturedLogs.assertOnlyRefusalLogged already owns (assertOneLine at WARN 'Refused privileged request', then containsEntry(\"event.reason\", ...).hasSize(1)), which AdminSecretFilterUnconfiguredTest.java:68 already calls. Its title also claims only the 401 while its assertions now also prove the refusal log line.",
+      "fix": "Must: the refusal-log assertion has one home, CapturedLogs.assertOnlyRefusalLogged, and this test calls it; the test title states both the 401 and the refusal logged with reason admin-secret-mismatch. One way: replace lines 405-415 with assertOnlyRefusalLogged(AdminSecretFilter.class, () -> mockMvc.perform(...).andExpect(status().isUnauthorized()), \"admin-secret-mismatch\") and rename to deleteAll_shouldReturn401AndLogTheRefusal_whenAdminSecretDoesNotMatch.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 196,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Each new log test copies its sibling happy-path test's whole set-up: replay_shouldLog... (196-199) repeats replay_shouldReturn200WithEventCount_whenEventsExist (182-188) stub and request with the same three headers; delete_shouldLog... (266-276) repeats delete_shouldReturn204_whenAllReferenceNumbersExist (250); deleteAll_shouldLog... (420-429) repeats deleteAll_shouldAnswerWithHowManyWereDeleted (357). Three set-ups now live twice.",
+      "fix": "Must: each admin request (replay, delete by references, delete all) with the valid secret, trace id and user id headers is built in one place in this test class, and every test that sends it calls that place. One way: add a private helper per @Nested class (e.g. performReplay(REF_1), performDelete(referenceNumbers), performDeleteAll()) returning the ResultActions, and use it in both the status test and the log test.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

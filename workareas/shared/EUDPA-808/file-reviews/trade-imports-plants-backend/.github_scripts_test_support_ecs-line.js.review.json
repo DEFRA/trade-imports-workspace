@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/support/ecs-line.js",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "A sound shared fixture helper, but it redeclares the service name and version that check-log-directory.js hard-codes, so the rule has two homes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The service this check runs as is written twice: ecs-line.js:1-3 declares SERVICE_NAME 'trade-imports-plants-backend' and SERVICE { serviceName, serviceVersion: 'test' }, and src/check-log-directory.js:26-29 hard-codes the same { serviceName: 'trade-imports-plants-backend', serviceVersion: 'test' } inline. check-logs.test.js runs against the test copy, so a change to the service the directory check uses (or a rename when this script is copied to a twin repo) leaves the unit tests passing on a service the real check no longer uses.",
+      "fix": "Must: one module owns the service object checkLogDirectory passes to checkLogs, and the test helper builds SERVICE and its 'service.name'/'event.dataset' defaults from it. One way: export a SERVICE constant from src (for example from check-log-directory.js or a small src/service.js), use it in checkLogDirectory, and have ecs-line.js import it instead of redeclaring the name and version."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

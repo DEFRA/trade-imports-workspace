@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/integration/ExternalCallRecorderIT.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:33Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The one-line change correctly asserts trace.id as a nested object to match EcsEventEncoder's new trace. prefix; one Major naming finding on the @BeforeEach set-up whose name hides the MDM stubs.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 59,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The @BeforeEach set-up stubAnAlwaysExpiredTokenAndClearCaches (lines 59-75) also stubs the MDM countries and ports-of-entry responses (stubMdmCountriesResponse, stubMdmPortsResponse at lines 62-63); the name predicts only the token stub and the cache clear, so it hides two of the four things it changes.",
+      "fix": "Must: the set-up method's name says every stub it registers and that it clears the caches, or the MDM stubs move to a set-up whose name says so. One way: rename it to stubMdmAndAnAlwaysExpiredTokenAndClearCaches, or split it into clearCaches() and stubMdmAndAnAlwaysExpiredToken()."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

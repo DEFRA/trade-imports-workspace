@@ -1,0 +1,29 @@
+{
+  "file": "src/server/common/helpers/errors.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions track the ECS field moves correctly, but the new data.cause test pins a path no producer reaches and one vague test title was left beside the one this PR renamed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 208,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The new test 'Should log the cause and dataset a server error carries in place of the error itself' (lines 208-228) hand-writes request.response.data = { dataset, cause } to reach the response.data?.cause branch in errors.js:27, but nothing in src/server builds a Boom with data.cause (grep for 'data?.cause\\|cause:' finds only errors.js:27 and two unrelated tests); referenceDataUnavailable puts its cause on the wrapped Error, not in data. The test pins a path no production code reaches (house rule: build only what this change makes reachable).",
+      "fix": "Must: every catchAll log path the tests cover is one a real producer in src/server reaches, and its test builds the response with that producer. One way: drop the response.data?.cause fallback in errors.js and this test; or, if a producer is meant to carry data.cause, add it in this PR and build the test's response with it."
+    },
+    {
+      "id": 2,
+      "line": 145,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should provide expected \"Something went wrong\" page and log the error with its status and journey id for internalServerError' says 'expected', which claims nothing; this PR renamed the same vague 'Should provide expected Not Found page' at line 47 and left this sibling behind. The assertions prove a 500 renders shared/error titled 'Something went wrong' and logs one Request failed line with the 500 status, journey id as event.reference and the error with its stack.",
+      "fix": "Must: the title states what the assertions prove, in the same style as the renamed line 47 title. One way: 'Should render the Something went wrong page with a 500 and log the error with its status and journey id'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

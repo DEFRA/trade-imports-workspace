@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/engine/journey.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS-field updates to the refusal log assertions are correct, but the expected journey-action-refused line is hand-built in four places instead of one test-support helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected 'Journey action refused' line (message literal, event.reference/reason and tenant.message 'action <Action>[, status <s>]') is built by hand three times here (lines 198-204, 255-261, 328-334, with a local JOURNEY_ACTION_REFUSED copy of the production literal at line 53) and a fourth time in features/notification-actions/controller.test.js:110-117, while engine/test-support.js already owns this shape for other refusals (refusalLogged / expectOneRefusalLogged, saveFallbackLogged built from eventFields and tenantFields)",
+      "fix": "Must: one helper in engine/test-support.js owns the expected journey-action-refused line, built from eventFields and tenantFields like refusalLogged, and every test that asserts it (here and in notification-actions/controller.test.js) calls it; no test file holds its own copy of the message literal. One way: add journeyActionRefusedLogged({ journeyId, reason, action, ...details }) and expectOneJourneyActionRefusedLogged(logger, refusal) beside refusalLogged, take the message from one exported constant, and delete JOURNEY_ACTION_REFUSED here",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

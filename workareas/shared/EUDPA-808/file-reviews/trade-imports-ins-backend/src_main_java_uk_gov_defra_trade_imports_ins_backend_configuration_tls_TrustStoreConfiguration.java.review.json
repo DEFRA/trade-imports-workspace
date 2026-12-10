@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/configuration/tls/TrustStoreConfiguration.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Both log lines now follow the mapping guide and match the dynamics-gateway and address-book twins, but ins-backend has no test that pins them or runs them through the CDP pipeline check.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 49,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The two log lines this PR rewrites (lines 49-51 'Custom SSL context initialized' with tenant.message 'customCertificates N', and lines 84-86 'Added certificate to custom trust store' with tenant.message 'alias TRUSTSTORE_CDP_ROOT_CA') have no test: ins-backend has no TrustStoreConfigurationTest, so nothing records them through CapturedLogs and the CDP pipeline check (AC 6), and reverting either line to the old message-text form stays green. The twin in trade-imports-dynamics-gateway asserts the same line (TrustStoreConfigurationTest.customSslContext_shouldUseDefaultTrustStore_whenNoCertProvided).",
+      "fix": "Must: a test in ins-backend fails when the initialised line's message or its tenant.message changes, and the line passes the CDP log pipeline check. One way: add TrustStoreConfigurationTest mirroring the dynamics-gateway one, using CapturedLogs.loggedBy and asserting the fixed message and keyValues == {tenant.message: customCertificates 0}, plus the certificate case asserting customCertificates 1.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

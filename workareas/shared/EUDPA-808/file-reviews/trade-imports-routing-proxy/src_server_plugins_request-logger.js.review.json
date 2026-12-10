@@ -1,0 +1,21 @@
+{
+  "file": "src/server/plugins/request-logger.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:30Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS request fields and fixed request messages are correct and tested; one Major naming finding on the ignore predicate.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "pathToIgnore (line 6, passed as ignoreFunc on line 40) returns a boolean, whether the request is left out of the request log, but its name predicts a path. The test already has to rename it to isLeftOutOfTheRequestLog (request-logger.test.js:12) to read. The twin trade-imports-ins-administration/src/server/plugins/request-logger.js:6 has the same name.",
+      "fix": "Must: the predicate's name says it answers whether a request is left out of the request log, and the same name is used in the routing proxy and its twin ins-administration. One way: rename pathToIgnore to isLeftOutOfRequestLog in both repos, and have the test call it through requestLogger.options.ignoreFunc as now."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

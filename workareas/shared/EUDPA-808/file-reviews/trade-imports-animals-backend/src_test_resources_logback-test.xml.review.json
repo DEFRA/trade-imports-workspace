@@ -1,0 +1,29 @@
+{
+  "file": "src/test/resources/logback-test.xml",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Wiring the ECS file appender into unit-test logging is correct, but the service name gets a second hard-coded home and the EcsEventEncoderTest exemption from the log check is undocumented.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 4,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "logback-test.xml:4 hard-codes service.name 'trade-imports-animals-backend', a second home for the name spring.application.name already owns (src/main/resources/application.yml:7, read by logback-common.xml:6 via springProperty). The same literal is also repeated in .github/scripts/src/check-log-directory.js:27, so renaming the service updates one and the unit.log lines then carry a name the check does not expect.",
+      "fix": "Must: the service name stamped on unit-test ECS lines comes from the one place that owns it, so it cannot drift from spring.application.name. One way: filter src/test/resources/logback-test.xml through Maven resource filtering and set the property to ${project.artifactId} (matching spring.application.name), or read it from a test properties file the check script also reads."
+    },
+    {
+      "id": 2,
+      "line": 15,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "logback-test.xml:15 gives EcsEventEncoderTest a logger with additivity=false and no appender, so that test's deliberately unmappable lines (unmapped key 'foo', NaN duration, Infinity risk_score) never reach target/ecs-logs/unit.log and the cdp-log-pipeline check. That exemption from the build's log check is a decision recorded nowhere: docs/design-notes.md:95, which describes logback-test.xml and the unit.log check, does not mention it, so a reader cannot tell why one test is cut off or that a new encoder edge-case test must be exempted too.",
+      "fix": "Must: docs/design-notes.md states that EcsEventEncoderTest's own lines are kept out of unit.log, and why (they are malformed on purpose and would fail the pipeline check). One way: add a sentence to the logback-test.xml description at docs/design-notes.md:95."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

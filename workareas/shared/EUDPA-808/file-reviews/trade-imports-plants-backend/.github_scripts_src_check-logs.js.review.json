@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The check runs every line through CDP's pipeline correctly and is well tested; one Major naming finding on messageOf, whose value word does not cover the raw-line and undefined values it returns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 27,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "messageOf (line 27) mispredicts its value: it returns the line's message field when the text parses, the whole raw line when it does not ({not json is reported as \"{not json\"), and undefined (printed as \"undefined\") for valid JSON with no message key. The value word 'message' covers only the first case; checkLogs (line 81) uses it as the label that identifies the line in each problem.",
+      "fix": "Must: the function that labels a line in a problem has a name whose value word covers every value it returns (the message, else the raw line), and it never yields undefined. One way: rename to lineLabelOf and return JSON.parse(text).message ?? text inside the try, in every twin repo's copy of check-logs.js."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

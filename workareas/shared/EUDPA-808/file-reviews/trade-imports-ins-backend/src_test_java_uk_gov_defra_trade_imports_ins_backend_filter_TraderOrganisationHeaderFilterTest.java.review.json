@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/filter/TraderOrganisationHeaderFilterTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log test is accurate and would fail without the warn line, but the file repeats a problem-body assertion that its shared helper already makes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 87,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "doFilter_shouldReturnBadRequestProblem_whenOrganisationHeaderIsMissing re-parses the body (line 86) and re-asserts detail contains ORGANISATION_ID_HEADER (line 87), which assertBadRequestProblem already asserts at line 118; the helper also builds its own ObjectMapper (line 114) beside the test's objectMapper field (line 39).",
+      "fix": "Must: each problem-body assertion lives once, in assertBadRequestProblem, parsed with one ObjectMapper. One way: delete lines 86-87 and have the helper use the class's objectMapper (make it non-static or pass the mapper in)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

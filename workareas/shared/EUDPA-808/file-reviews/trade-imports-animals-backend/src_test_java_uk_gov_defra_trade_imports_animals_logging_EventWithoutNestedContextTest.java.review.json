@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/logging/EventWithoutNestedContextTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Every test fails without the wrapper behaviour it covers, but two titles claim encoder outcomes their assertions do not prove and the event set-up is duplicated.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two titles claim an encoder outcome the assertions never check: getThreadNameAndLoggerName_shouldBeNullSoTheEncoderLeavesThemOut (line 42) asserts only that both getters return null, and getKeyValuePairs_shouldBeEmptySoTheEncoderWritesNoneOfThem (line 48) asserts only an empty list. Nothing here encodes a line, so 'the encoder leaves them out' and 'writes none of them' are unproven, and they describe another class (EcsEventEncoder, which in fact still writes the logger and thread name nested from the original event).",
+      "fix": "Must: each title states only what its assertions prove, with no claim about the encoder. One way: getThreadNameAndLoggerName_shouldBeNull and getKeyValuePairs_shouldBeEmpty_whenTheOriginalHasPairs; the encoder outcome stays proven in EcsEventEncoderTest.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 76,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The logging-event set-up is written twice: setUp (lines 25-28) and getThrowableProxy_shouldComeFromTheOriginalEvent (lines 76-84) each build 'new LoggerContext().getLogger(\"some.logger\")' and call the six-argument LoggingEvent constructor, differing only in level, message, throwable and arguments.",
+      "fix": "Must: one helper in the test class builds a LoggingEvent from the values that vary, and both setUp and the throwable test call it. One way: a private static LoggingEvent loggingEvent(Level level, String message, Throwable throwable, Object... arguments) that owns the logger and the constructor call.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/configuration/AwsConfig.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The endpoint-override line now matches the mapping guide and its twins, but no ins-backend test proves its new tenant.message shape.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 48,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The SQS endpoint-override line moved from message text to tenant.message (AwsConfig.java:48-50), but no ins-backend test asserts it: AwsConfigTest.java has no log assertion, so reverting to log.info(\"Using SQS endpoint override: {}\", ...) stays green. The twin animals-backend AwsConfigTest.java:37-50 proves the same line with loggedBy/assertOneLine and keyValues(event).get(\"tenant.message\").",
+      "fix": "Must: an ins-backend test fails if the SQS endpoint-override line stops logging once at INFO with message 'Using SQS endpoint override' and tenant.message 'endpoint <override>', and another proves nothing is logged without an override. One way: mirror animals-backend AwsConfigTest's s3Client_withEndpointOverride_logsTheEndpointOnce and s3Client_withoutEndpointOverride_logsNothing for sqsAsyncClient, using the ins-backend CapturedLogs helper.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

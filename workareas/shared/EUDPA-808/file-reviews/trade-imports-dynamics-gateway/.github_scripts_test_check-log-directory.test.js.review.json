@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/check-log-directory.test.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are accurate and each can fail, but the kept and flat-key line fixtures are copied between this file and check-logs.test.js instead of living in the shared support helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "KEPT_LINE (lineWith({})) and FLAT_KEY_LINE (lineWith({ 'http.request.method': 'GET' })) at lines 10-12 are the same fixtures check-logs.test.js builds inline (lines 33 and 56), so the two test files each own a copy of the kept line and the flat-key line",
+      "fix": "Must: the kept line and the flat-key line each have one home in test/support/ecs-line.js, and both test files import them. One way: export KEPT_LINE and FLAT_KEY_LINE from support/ecs-line.js beside lineWith and SERVICE, and use them in check-logs.test.js and here."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

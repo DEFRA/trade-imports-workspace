@@ -1,0 +1,45 @@
+{
+  "file": ".github/scripts/src/run-check.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Works as CI calls it, but paths resolve against npm's cwd rather than the caller's, the index local is misnamed, and only the refusal paths are tested.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Both paths resolve against process.cwd(): resolve('../../target/ecs-logs') (line 6/9) and resolve(directory) (line 15). npm run sets cwd to .github/scripts, so 'npm --prefix .github/scripts run check -- --logs target/ecs-logs' from the repo root checks .github/scripts/target/ecs-logs, and 'node .github/scripts/src/run-check.js' from the repo root looks two levels above the repo; both fail with a misleading 'No log directory at ...'.",
+      "fix": "Must: the default directory is the repo's target/ecs-logs wherever the script is started from, and a relative --logs path means the same directory the caller typed it from. One way: resolve the default from import.meta.url (new URL('../../../target/ecs-logs', import.meta.url)) and resolve --logs against process.env.INIT_CWD ?? process.cwd()"
+    },
+    {
+      "id": 2,
+      "line": 7,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "const flag = args.indexOf('--logs') holds the position of the flag in args, not the flag; 'flag === -1' and 'args[flag + 1]' read as arithmetic on a flag.",
+      "fix": "Must: the local's name says it holds an index into args. One way: rename to logsFlagIndex"
+    },
+    {
+      "id": 3,
+      "line": 24,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "test/run-check.test.js covers only the two '--logs needs a directory' refusals. Nothing runs the script against a real directory: deleting the default-directory branch (lines 8-10), the resolve(directory) on line 15, or swapping the stdout/stderr choice on line 25 leaves every test green.",
+      "fix": "Must: a test fails if run-check stops checking the directory --logs names, stops falling back to the default directory, or writes a passing summary to stderr or failing problems to stdout. One way: add spawnSync cases in run-check.test.js with --logs pointing at a temp dir holding one good line (exit 0, summary on stdout, stderr empty) and one bad line (exit 1, problem on stderr), reusing test/support/ecs-line.js"
+    },
+    {
+      "id": 4,
+      "line": 28,
+      "severity": "Minor",
+      "category": "error-handling",
+      "issue": "output.write(...) followed straight by process.exit(exitCode) (lines 27-28, also 20-21): stdout/stderr writes to a pipe are asynchronous on macOS, so a long problems list piped locally (e.g. into less or tee) can be cut short when exit runs before the write drains.",
+      "fix": "Must: every message the check produces reaches the stream before the process ends. One way: set process.exitCode = exitCode and let the script end instead of calling process.exit"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

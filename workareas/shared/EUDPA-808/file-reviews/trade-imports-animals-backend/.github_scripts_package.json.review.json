@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/package.json",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The package is sound, with an exact pin and the dependency's husky postinstall rightly skipped, but its tests never run in CI and Dependabot does not cover its dependency.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The \"test\" script (node --test over .github/scripts/test/*.test.js) is never run in CI: sonarcloud.yml:56 runs only 'npm --prefix .github/scripts run check', and no other workflow calls the scripts package, so a change that breaks check-logs.js or run-check.js merges green and the log check then passes or fails for the wrong reason",
+      "fix": "Must: the scripts package's own tests run and gate every pull request before the log check relies on them. One way: add a step 'npm --prefix .github/scripts test' after 'Set up Node' in sonarcloud.yml (or check-pull-request.yml), ahead of the 'Check every log line is kept whole by CDP' step"
+    },
+    {
+      "id": 2,
+      "line": 16,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The new npm package pins @defra/cdp-log-pipeline 0.1.0, but .github/dependabot.yml has only the maven (/) and github-actions (/) ecosystems, so no Dependabot update or security pull request is ever raised for /.github/scripts, and the nightly deps jobs never see it",
+      "fix": "Must: the .github/scripts npm package is covered by the repo's Dependabot config, generated from the workspace's dependency sets like every other npm directory. One way: add the directory to config/dependency-sets.json for trade-imports-animals-backend and regenerate with 'tim deps dependabot trade-imports-animals-backend --write', giving an npm ecosystem entry with directory /.github/scripts"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

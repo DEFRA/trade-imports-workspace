@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationReference.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct, tested prefix-stripping helper whose only issue is a single-use literal kept at class scope against the house structure rule",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "AGGREGATE_ID_PREFIX (line 6) is a private module-scope constant used only by fromAggregateId (lines 18-19), and no test imports it; the house rule says a literal used by one function lives in that function",
+      "fix": "Must: the 'Imports.Notification.GBN-AG.' literal lives inside fromAggregateId, and the class holds no field used by one method alone. One way: declare it as a local (var prefix = \"Imports.Notification.GBN-AG.\";) at the top of fromAggregateId and delete the static field"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

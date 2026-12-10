@@ -1,0 +1,53 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/test-support.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The expectation helper rebuilds the tenant block beside tenantFields, keeps two spellings for 'any value', and silently discards the meaning of any asymmetric matcher passed in.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 118,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "documentsLineFields builds the expected tenant block by hand ({ tenant: { message: namedValuesText(...) } }, lines 118-133) instead of calling tenantFields from log-fields.js, which the sibling expectations in engine/test-support.js (refusalLogLine:498, saveFallbackLogLine:512) use; the tenant shape now has a second owner in test support that will drift if tenantFields changes (e.g. adds tenant.id)",
+      "fix": "Must: the documents log expectation derives its tenant block from tenantFields, the one owner of that shape, with only the matcher-to-pattern step added on top. One way: build the fields with tenantFields(placeholdered values) and swap tenant.message for the stringMatching matcher when it holds the placeholder."
+    },
+    {
+      "id": 2,
+      "line": 83,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "Two spellings for 'any value' in one helper: ANY_CORRELATION_ID (line 83) is now just an alias of ANY_VALUE, and the helper also accepts any asymmetric matcher (controller.test.js:1866 passes ANY_CORRELATION_ID while :1870 passes expect.any(String) in the same call). The exported name says 'correlation id' for a placeholder that matches any field",
+      "fix": "Must: one way for a caller to say 'any value' in a documents log expectation. One way: delete ANY_CORRELATION_ID and have callers pass expect.any(String) for correlationId, as they already do for uploadId."
+    },
+    {
+      "id": 3,
+      "line": 88,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Any asymmetric matcher a caller passes is replaced by ANY_VALUE and then by the pattern \\S+ (placeholderForMatchers:88-94, tenantMessageMatching:96-104), so the matcher's own claim is discarded: expect.any(Number) or expect.stringMatching(/^upl-/) would pass on any non-space token, and a matched value containing a space would fail. The helper looks as if it honours matchers but cannot fail on what they assert",
+      "fix": "Must: a caller can only express what the helper actually checks. One way: accept a single explicit 'any value' marker (or expect.any(String) only) and throw on any other asymmetric matcher, so no matcher's meaning is silently dropped."
+    },
+    {
+      "id": 4,
+      "line": 88,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "placeholderForMatchers (line 88) predicts it returns a placeholder, but it returns the whole values object with each asymmetric matcher swapped for ANY_VALUE",
+      "fix": "Must: the name says it returns the values with matchers replaced. One way: rename to valuesWithMatchersAsPlaceholders (or fold it into the helper that builds the tenant expectation)."
+    },
+    {
+      "id": 5,
+      "line": 78,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "escapeRegExp is defined here (lines 78-79) and again in the same feature's fit/upload.fit.spec.js:50; the documents test code has two homes for one regex-escaping helper",
+      "fix": "Must: one escapeRegExp in the documents test support (or a common test helper), imported by both. One way: export it from this test-support.js and delete the copy in upload.fit.spec.js."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

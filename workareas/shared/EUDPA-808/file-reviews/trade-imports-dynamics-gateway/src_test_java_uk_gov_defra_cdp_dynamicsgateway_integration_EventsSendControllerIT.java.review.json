@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/integration/EventsSendControllerIT.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new received-line test is correct and would fail without the nesting change, but it copies console-capture set-up and request-field assertions already in ExternalCallRecorderIT instead of a shared helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 85,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The console-capture set-up (CapturedConsole console = captureSystemOut(); try (console) { postEvent(aggregateId, traceId); } then firstJsonLine(...).orElseThrow(...)) at EventsSendControllerIT.java:85-96 is copied from ExternalCallRecorderIT.java:26-31 and :49-52 instead of living in the shared IT base; the trace.id / http.request.method / url.path assertions at :99-101 also repeat ExternalCallRecorderIT.java:33-35 line for line",
+      "fix": "Must: posting an event while capturing the console, and the assertions that a line carries the request fields nested, each have one home in test support (IntegrationBase or CapturedConsole) that every IT calls. One way: add a helper on IntegrationBase such as consoleWhilePosting(aggregateId, traceId) returning the CapturedConsole, and an assertRequestFieldsNested(JsonNode line, String traceId) helper, and use both here and in ExternalCallRecorderIT",
+      "best_practice": "java/testing/integration.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

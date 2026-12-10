@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/wreck-agent.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The retry warning now logs server.address as host:port, as the mapping guide says, but the helper carries an untested branch for an undefined port that it can never be given.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 5,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "serverAddress (lines 5-6) has a branch for port === undefined that no caller reaches: createConnection only receives options from node:http's ClientRequest, which always sets options.port (options.port || defaultPort || 80), and no test covers the host-only result. House rule: build only what this change makes reachable.",
+      "fix": "Must: the server.address formatting holds only the host:port case the agent can be given, with no untested fallback. One way: replace the helper with the inline `${options.host}:${options.port}` in the warn call, or drop the ternary from serverAddress."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

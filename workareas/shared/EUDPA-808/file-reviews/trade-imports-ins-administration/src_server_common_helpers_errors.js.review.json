@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/errors.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS error line is correct and tested, but it carries an unreachable data.cause fallback copied from the animals frontend that no caller in this repo feeds.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "catchAll logs 'err: response.data?.cause ?? response', but nothing in this repo builds a Boom whose data carries a cause (grep for 'cause' in src/ finds only get-oidc-config-with-retry.js, which throws a plain Error, and logger-options.js). The '.data?.cause' branch is copied from trade-imports-animals-frontend's errors.js, where reference-data/request.js does 'Boom.serverUnavailable(..., { dataset, cause: err })'; here it is unreachable, and no test in errors.test.js sets data.cause, so removing it turns nothing red.",
+      "fix": "Must: catchAll logs only what this repo can reach: the Boom response as err, with no branch for a data.cause no caller sets; or, if a client is meant to wrap its failures that way, that client does so in this change and a test proves the cause is the logged error. One way: log '{ err: response, ...responseStatusFields(statusCode) }'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

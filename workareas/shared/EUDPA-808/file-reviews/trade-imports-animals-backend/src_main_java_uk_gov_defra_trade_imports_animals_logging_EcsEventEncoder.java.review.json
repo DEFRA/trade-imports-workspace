@@ -1,0 +1,53 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/logging/EcsEventEncoder.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Nesting works and is well tested, but the base encoder's flat event.dataset still sits beside the nested event object, error pairs are dropped silently with a throwable, and the ThreadLocal, Javadoc and addCustomFields shape need tidying.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 51,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The ECS encoder's own event.dataset is still written flat beside the nested event object. logback-console-appender.xml sets <serviceName>, so EcsEncoder.start() computes eventDataset = serviceName (ecs-logging-core computeEventDataset) and serializeEventDataset writes \"event.dataset\":\"trade-imports-animals-backend\" at top level, while addCustomFields writes \"event\":{...}. That breaks the class Javadoc's 'Nothing is written both flat and nested' and the AC that each field has the form CDP expects or CDP drops it or rejects the line; a key-value pair event.dataset would also appear both flat and nested. No test asserts the absence of a flat event.dataset.",
+      "fix": "Must: every event.* field on the line, the encoder's own event.dataset included, is written inside the one nested event object, and a test proves no top-level key starts with 'event.'. One way: stop the base encoder writing event.dataset (e.g. pass the dataset to the nested map in addCustomFields and leave the base eventDataset unset after start()), then assert line.path(\"event\").path(\"dataset\") and noneMatch(name -> name.startsWith(\"event.\"))."
+    },
+    {
+      "id": 2,
+      "line": 45,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "A ThreadLocal (eventBeingEncoded, lines 45, 49-53, 59) carries the original event into addCustomFields, while the event addCustomFields is handed (the 'view', line 58, never read) is an EventWithoutNestedContext whose original() component already holds it. Two channels for one value; the ThreadLocal adds set/remove bookkeeping and would return null if addCustomFields ever ran outside encode.",
+      "fix": "Must: addCustomFields reads the original event from the event it is given, and the encoder holds no ThreadLocal. One way: in addCustomFields, take ((EventWithoutNestedContext) view).original() (or a pattern match on the record) and delete eventBeingEncoded and the try/finally in encode."
+    },
+    {
+      "id": 3,
+      "line": 81,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "When the line has a throwable, every error.* key-value pair (other than error.code) is dropped silently (lines 75, 80-83), while every other field the encoder drops gets an addWarn naming the key (lines 89, 130, 135). Support cannot tell during an incident why an error.message a caller passed is missing from the line.",
+      "fix": "Must: an error.* key-value pair the encoder does not write because a throwable writes the error fields leaves the same status-manager warning, naming the key, as the other unwritten fields. One way: call addFieldNotWrittenWarning(pair.key, \"the throwable writes the error fields\") in that branch and assert it in encode_shouldWriteTheThrowablesErrorFieldsOnce_whenErrorKeyValuePairsAreAlsoGiven."
+    },
+    {
+      "id": 4,
+      "line": 13,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc does not state the contract the code has: it says only 'the error.code key-value pair' is nested, but isNested (line 107) nests an MDC error.code too; it says error.type/error.message/error.stack_trace stay flat without saying error.* key-value pairs are not written at all when the line has a throwable (line 81); and its last sentence, 'MDC values are strings, so a field CDP types as a number is a key-value pair', is guidance to callers and rationale, which belongs in the repo's docs, not the class contract.",
+      "fix": "Must: every sentence of the Javadoc is true of the code and states the encoder's contract only: the error.code rule covers MDC and key-value pairs alike, the throwable case is stated, and the caller guidance lives in docs/. One way: reword the first paragraph to 'every MDC entry and key-value pair whose key ... or is error.code', add one sentence for the throwable case, and move the MDC-strings note to the repo's logging doc."
+    },
+    {
+      "id": 5,
+      "line": 58,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "addCustomFields (lines 58-90) does five steps inline: nests MDC entries through a branching forEach lambda, adds logger and thread, routes key-value pairs through a three-way if/else, buffers flat pairs in a separate StringBuilder 'flat' (line 76) that is only appended to builder afterwards (writing straight to builder gives the same output, since nested is appended after the loop anyway), then writes the nested map. The MDC nested/flat split is also decided twice: mdcWithoutNestedEntries (line 92) keeps !isNested entries and addCustomFields (lines 60-67) keeps isNested ones.",
+      "fix": "Must: addCustomFields reads as a few named steps, the MDC is split into nested and flat in one place, and there is no intermediate buffer that changes nothing. One way: extract nestMdcEntries / nestLoggerAndThread / writeKeyValuePairs helpers, partition the MDC once (e.g. Collectors.partitioningBy(isNested)) and hand each half to its user, and append flat pairs to builder directly."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

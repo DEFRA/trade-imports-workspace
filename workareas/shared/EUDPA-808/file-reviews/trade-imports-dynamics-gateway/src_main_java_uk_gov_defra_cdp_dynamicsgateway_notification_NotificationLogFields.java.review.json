@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationLogFields.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Small, correct, tested helper, but its name hides that it also writes the named values as tenant.message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "withNotification(line, aggregateId, Object... namesAndValues) (line 21) also writes every name/value pair as the line's tenant.message (line 23-25), which the name does not predict: a call such as withNotification(log.atWarn(), aggregateIdOf(message), \"sqsMessageId\", sqsMessageIdOf(message)) in NotificationErrorHandler.java:37 reads as adding notification fields, not as setting the tenant message to 'sqsMessageId <id>'. The Javadoc has to explain the second effect.",
+      "fix": "Must: each call site's method name predicts both fields it adds (event.reference and tenant.message), or the two are added by separately named calls. One way: rename to withNotificationAndTenantMessage, or have callers chain LogFields.withTenantMessage(withNotification(line, aggregateId), NamedValuesText.of(...)) so withNotification only adds the reference."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

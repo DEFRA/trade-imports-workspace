@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/delete-notification/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:30Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The changed refusal-log assertion matches journeyLogArguments exactly; one pre-existing test title over-claims what its assertions prove.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 105,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should handle an already-deleted journey without another transition' claims no second transition, but the assertions (lines 109-114) check only the two redirects to the dashboard; the status is DELETED before and after whether or not softDelete runs again, so removing the deletable() guard in post would not turn this test red on the transition claim.",
+      "fix": "Must: the title states only what the assertions prove, or the assertions prove no second transition happens. One way: retitle to 'Should redirect to the dashboard on the question and the confirming post for an already-deleted notification', or assert the record is unchanged (e.g. its updated timestamp or version) after the post."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

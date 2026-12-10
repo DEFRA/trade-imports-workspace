@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/logging/LogFields.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The key constants and null-skipping helpers are correct and used consistently, but two Javadoc comments describe callers and another module rather than the methods' own contract.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 24,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The Javadoc on withReference (line 24, 'Adds the notification reference') and withTenantMessage (lines 29-32, 'the text {@link NamedValuesText#of} wrote') describe the callers and another module, not the methods' contract: both methods take any String and add it under EVENT_REFERENCE / TENANT_MESSAGE when non-null, whatever produced it.",
+      "fix": "Must: each method's Javadoc states only its own contract (which key it adds the given value under, and that a null value adds nothing), naming no caller, domain concept or other class. One way: 'Adds reference to the line as event.reference, unless it is null.' and 'Adds tenantMessage to the line as tenant.message, unless it is null.'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

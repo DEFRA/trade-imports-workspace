@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/notification-type/controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to the mapped event/tenant/user fields and are tested through recordEcsLogLines, but user.id is the CRN here while other lines in the service write the contactId",
+  "todos": [
+    {
+      "id": 1,
+      "line": 102,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "user.id holds two different identifiers in this service: this line (and auth/controller.js:51,63,83) writes the CRN (request.auth.credentials.crn), while auth/idm-sign-in.js:78 writes the Defra ID contactId, and the stub user gives them different values (stub-sign-in.js:24-25). Support filtering OpenSearch by user.id for one person will miss half their lines; the ticket's tech notes name the contactId as the user's ID",
+      "fix": "Must: user.id holds one identifier for the signed-in user on every line in the service, the one docs/best-practices/logging.md names, and the guide says which it is. One way: put the contactId on the session credentials and pass request.auth.credentials.contactId here and in auth/controller.js, updating the CRN expectations in controller.test.js",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

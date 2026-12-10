@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/errors.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The single structured failure line is right in shape, but logging data.cause in place of the Boom drops the Boom's message (such as 'Reference data unavailable') from the log.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 28,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "err: response.data?.cause ?? response logs the cause in place of the Boom, so the Boom's own message is lost: services/countries/index.js:17 throws Boom.serverUnavailable('Reference data unavailable', { dataset: 'countries', cause: err }), and the one 'Request failed' line now shows only the low-level cause (e.g. 'fetch failed') with no sign it was reference data or which dataset; the old code logged the Boom stack and the cause. It also keeps reading the cause from data, which hapi.md §4 says not to do ('Carry the cause on the error, not in data').",
+      "fix": "Must: the single 'Request failed' line for a 5xx carries the Boom's message and the whole cause chain in its error field, and the catch-all has no second, data-based route to the cause. One way: have services/countries/index.js wrap with Boom.boomify(new Error('Reference data unavailable', { cause: err }), { statusCode: 503 }) as hapi.md shows, log err: response here and drop the data?.cause branch and its test",
+      "best_practice": "node/hapi.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

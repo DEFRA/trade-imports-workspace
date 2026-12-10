@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/logging/NamedValuesTextTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover every branch of NamedValuesText.of, but one assertion takes its expected value from the code under test instead of a literal",
+  "todos": [
+    {
+      "id": 1,
+      "line": 36,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "of_shouldLeaveOutAnEmptyCollectionAsItDoesAnOmittedValue (lines 35-39) takes its expected value from the code under test: isEqualTo(NamedValuesText.of(\"page\", 2)) stays green if of() writes both calls the same wrong way, so the test does not state the exact text it proves",
+      "fix": "Must: every assertion in the test compares against a literal expected value, not a second call to NamedValuesText.of. One way: assertThat(NamedValuesText.of(\"referenceNumbers\", List.of(), \"page\", 2)).isEqualTo(\"page 2\"), keeping the isNull() assertion for the collection-only case",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

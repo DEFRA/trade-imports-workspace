@@ -1,0 +1,31 @@
+{
+  "file": "src/server/auth/controller.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Fields are schema-mapped, but user.id comes from a different claim than the ins-frontend twin and two sign-in refusals still log no user or organisation id.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 40,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The rejected-sign-in line writes user.id from profile.sub (controller.js:40), while the twin ins-frontend writes the same line's user.id from profile.crn, the Defra ID contactId (ins-frontend src/server/auth/controller.js:51), and the ticket's tech notes name the contactId as the trader's user ID. One user is logged under two different ids across services, so AC 7 (equivalent services log the same event with the same fields) fails and support cannot join a user's lines across frontends.",
+      "fix": "Must: user.id holds the same Defra ID identifier (the contactId, profile.crn) in every frontend for this line and every other, with the test at controller.test.js:228 asserting it. One way: userFields({ userId: profile.crn }), and align animals-frontend, which also uses profile.sub.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 51,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The two sign-in refusals 'Token verification failed for /auth/sign-in-oidc' (controller.js:51-54) and 'Failed to load user permissions at sign-in' (controller.js:69-72) log only { err }, though profile.crn and profile.organisationId are in scope. Support cannot tell which user or organisation was refused, and the twin ins-frontend carries userFields and tenantFields on both lines (ins-frontend src/server/auth/controller.js:61-65, 81-85), so AC 4 and AC 7 are unmet.",
+      "fix": "Must: both refusal lines carry err, user.id and tenant.id, matching the ins-frontend lines, with a test asserting the fields on each. One way: { err, ...userFields({ userId: profile.crn }), ...tenantFields({ organisationId: profile.organisationId }) }.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/events/QueueMessageSenderTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log-line tests cover every send outcome with exact fields and causes, but the reason assertions recompute production's expression and the sender is built through a metaphor-named pass-through helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 89,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The transient and non-transient log tests (lines 89 and 106) expect event.reason as String.valueOf(ex.getReason()), the same expression QueueMessageSender.classifyAndThrow logs, so a wrong mapping (for example a null reason logged as the string \"null\") passes as long as both sides compute it the same way",
+      "fix": "Must: each test expects the exact event.reason text a reader can see, such as the failure reason the ServiceBusFailures fixture produces. One way: assert the literal reason value (e.g. \"GENERAL_ERROR\", whatever the fixture yields) instead of recomputing it from the exception"
+    },
+    {
+      "id": 2,
+      "line": 61,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "setUp now calls QueueMessageSenders.over(senderClient, recorder), a metaphor name ('over') for a two-argument overload that only forwards to new QueueMessageSender(senderClient, recorder); the name does not say it builds a sender, and the indirection adds nothing here",
+      "fix": "Must: the test builds its sender through a call whose name says what it builds, with no pass-through layer. One way: call new QueueMessageSender(senderClient, recorder) directly here and drop the two-argument overload, or rename the helper to something like queueMessageSenderSendingThrough(senderClient)"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

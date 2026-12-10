@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/test/check-log-directory.test.js",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are clear and assert exact outputs, but the temp-directory set-up is duplicated with run-check.test.js and the name-order test cannot reliably fail without the sort.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "directoryHolding (lines 14-21) makes a temp directory and writes log files into it; run-check.test.js does the same set-up again with mkdtempSync + writeKeptLineTo (run-check.test.js:19-22, 43, 53), and its copies never remove their temp directories",
+      "fix": "Must: one shared test helper in test/support/ creates a temp log directory holding given files and removes it after the test; check-log-directory.test.js and run-check.test.js both use it, with no local copies left. One way: move directoryHolding into test/support/ (e.g. beside lineWith) and have run-check.test.js call it with { 'app.log': ... }."
+    },
+    {
+      "id": 2,
+      "line": 58,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should name every failing file in name order' (lines 58-72) does not reliably fail without the .sort() in check-log-directory.js:9: on APFS readdirSync already returns names alphabetically, and on ext4 the order of two files is hash-based, so removing the sort can leave the test green",
+      "fix": "Must: removing .sort() from logFilesIn turns this test red on every filesystem the suite runs on. One way: sort the messages order-independently is not enough; instead feed enough files whose creation order and hash order both differ from name order (or assert on a directory listing order the test controls), or drop the ordering claim from the title if order is not a contract."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

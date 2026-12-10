@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/features/address-book/transporter/delete.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tenantFields mapping is correct for the new logging guide, but no test proves the four moved log lines, and a JSDoc in the file carries rationale.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 60,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The four log lines this PR moves to tenantFields (lines 60, 86, 106, 117) are asserted by no test: delete.controller.test.js records no log lines, so reverting any of them to top-level { organisationId, transporterId } (which CDP drops) keeps the suite green, against AC 4 and AC 6",
+      "fix": "Must: each outcome branch of the transporter delete GET and POST (not live on GET, load failure, not live on POST, already gone, delete failure) has a test that records its line through recordEcsLogLines and asserts the exact level, fixed message and tenant { id, message: 'transporterId <id>' }. One way: add recordEcsLogLines() to delete.controller.test.js and one expectation per branch, built on ECS_PLATFORM_FIELDS",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 36,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The JSDoc on transporterSummaryLines (lines 36-38) carries rationale and describes the UI ('so the trader can see they are deleting the one they meant'), which the house rules keep out of code; the name and body already say it returns the name, postal lines and country label",
+      "fix": "Must: no comment above transporterSummaryLines, or one that states only its contract (what it returns from what it takes), with the rationale in the repo's docs/ or the behaviour spec if it is worth keeping. One way: delete the JSDoc"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

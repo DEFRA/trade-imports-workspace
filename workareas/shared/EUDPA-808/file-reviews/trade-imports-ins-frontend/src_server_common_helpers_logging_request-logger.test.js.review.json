@@ -1,0 +1,38 @@
+{
+  "file": "src/server/common/helpers/logging/request-logger.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests prove the new request-log behaviour, but hand-build expected lines beside the shared ecsLine helper, repeat one route handler three times and over-claim in one title.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 88,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Four expected lines (lines 88, 102, 115, 148) are hand-built as { ...ECS_PLATFORM_FIELDS, 'log.level': INFO, message, ... }, with a module INFO constant, beside the shared ecsLine({ level, message, fields }) helper in test-helpers/ecs-log-lines.js that every other ECS-logging test in the repo uses",
+      "fix": "Must: every expected ECS line in this file is built through the shared ecsLine helper, and the local INFO constant is gone. One way: replace each spread with ecsLine({ level: 'info', message: PAGE_SHOWN, fields: { url: { path: PAGE_PATH }, ...ecsRequestFields() } }).",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 50,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The GET and POST /notifications/{reference} routes and the /health route (lines 50, 58, 66) each carry an identical inline handler that logs PAGE_SHOWN and returns 'ok'",
+      "fix": "Must: the page-shown handler is written once in this test, and every route that needs it uses that one. One way: declare const logPageShown = (request) => { request.logger.info(PAGE_SHOWN); return 'ok' } and use method: ['GET', 'POST'] for the notifications route."
+    },
+    {
+      "id": 3,
+      "line": 111,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title ends 'and the response time for CDP to rename': it describes what CDP's pipeline does with responseTime, which nothing in the test asserts; the assertion only proves responseTime is a number on the line",
+      "fix": "Must: the title states only what the assertions prove, with no claim about another system. One way: 'Should write the completed request under a fixed message, with its path, method, id, status and response time'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

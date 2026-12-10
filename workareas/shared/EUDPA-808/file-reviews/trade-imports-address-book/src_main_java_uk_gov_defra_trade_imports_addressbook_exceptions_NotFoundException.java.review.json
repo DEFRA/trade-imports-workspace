@@ -1,0 +1,48 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/NotFoundException.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Works as intended, but the new fields are named inconsistently (resource for a kind, three names for the path organisation id) and the two not-found factories leave the resource kind out of the log",
+  "todos": [
+    {
+      "id": 1,
+      "line": 15,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The field, constructor parameter, organisationMismatch parameter and accessor named resource (lines 15, 21, 64, 76, 116) hold the kind of resource ('address'), not a resource; the Javadoc has to say 'the kind of resource asked for' to decode it, and beside resourceId the name reads as the resource itself",
+      "fix": "Must: every name for this value says it is the resource kind, from OrganisationScope.authorise's parameter through NotFoundException's field and accessor to the log field. One way: rename to resourceKind / resourceKind() and drop the decoding sentence from the Javadoc",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 2,
+      "line": 16,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One value, three names: the path organisation id is the parameter orgId in organisationMismatch (line 77), the field and accessor pathOrganisation (lines 16, 127) and pathOrganisationId in OrganisationScope.authorise, which throws it; pathOrganisation also drops the Id word, so it reads as an organisation rather than an id",
+      "fix": "Must: the path organisation id has one name across OrganisationScope, NotFoundException's parameter, field and accessor, and the log field. One way: pathOrganisationId everywhere",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 3,
+      "line": 43,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "addressNotFound (lines 43-44) and transporterNotFound (lines 59-60) pass null for the resource kind although each factory knows it, so GlobalExceptionHandler's 'Resource not found' line for an unknown address or transporter carries only event.reference (GlobalExceptionHandlerTest asserts exactly that); support cannot tell an unknown address from an unknown transporter, or filter not-found lines by kind, without parsing the exception message, while the mismatch case does carry the kind",
+      "fix": "Must: every NotFoundException carries its resource kind, so every not-found log line names it and resource() is never null. One way: pass \"address\" and \"transporter\" from the two factories, make the field non-null and assert the kind in the unknown-address log test",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 4,
+      "line": 8,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The class Javadoc sentence 'The exception also carries the facts the not-found log line is built from.' (lines 8-9) describes a caller, GlobalExceptionHandler, not this class's contract; the house rules forbid comments that describe callers or other modules",
+      "fix": "Must: the class Javadoc states only this exception's own contract. One way: delete the sentence; the accessors' own Javadoc already states what it carries"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

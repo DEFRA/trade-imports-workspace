@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/services/cdp-uploader/stub.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to tenantFields matches the new mapping guide and is pinned by stub.test.js, but single-use literals stay at module scope and the deleted rationale was not moved to docs.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 20,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Module-scope literals used by one function each: OVERSIZE_FILENAME (line 20) is read only by fileErrorCodeFor (line 43), and ROUTE_BODY_CEILING_MB, BYTES_PER_MEGABYTE and ROUTE_BODY_CEILING_BYTES (lines 22-24) only by the route options in stubUploadRoutes.register (line 197). The house rule keeps a literal used by one function inside that function; the diff touches these lines (removing the comments above them) without moving them.",
+      "fix": "Must: each of these literals lives in the one function that reads it, and module scope holds only sessions, STUB_UPLOAD_PATH and other values the module shares. One way: declare the oversize-filename pattern inside fileErrorCodeFor and compute the body ceiling bytes inside register."
+    },
+    {
+      "id": 2,
+      "line": 22,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The diff deletes the rationale comments above OVERSIZE_FILENAME (line 20), ROUTE_BODY_CEILING_MB (line 22), fileErrorCodeFor and formFromSubmission without moving it to docs. Nothing in the repo now says why a 64 MB maxBytes is set (cdp-uploader answers an oversize file with a rejected entry, so the body must reach the handler; hapi's 1 MB default would 413 every document), or that a filename matching /oversize|too-?big/ is a test hook for the service's too-large refusal: src/server/app/sets/live-animals/docs/testing.md names the 'virus' and 'never-scans' stub filenames but not this one. A reader who lowers the ceiling or drops the pattern has no warning.",
+      "fix": "Must: the repo's docs say why the stub route's body ceiling is above the file cap and which filename makes the stub refuse a file as too large, and the code stays comment-free. One way: add both to the stub-uploader paragraph in src/server/app/sets/live-animals/docs/testing.md beside the 'virus' and 'never-scans' names."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

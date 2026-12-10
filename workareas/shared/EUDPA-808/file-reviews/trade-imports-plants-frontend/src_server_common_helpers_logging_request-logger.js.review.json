@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/helpers/logging/request-logger.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The nested ECS request fields work and are tested, but the onRequest step repeats hapi-pino's ignore rule and the ignore predicate is misnamed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 23,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "recordFieldsOfLoggedRequests re-applies the ignore rule hapi-pino already owns: hapi-pino's own onRequest (node_modules/hapi-pino/index.js:114-117) sets request.logger to its nullLogger for any request ignoreFunc matches, so the guard 'if (!options.ignoreFunc(options, request))' at line 24 is a second home for that decision, runs ignoreFunc twice per request, and no test turns red if it is removed. The pino-logging.md section 9 example in the workspace PR registers the same onRequest step with no guard, so code and guide disagree.",
+      "fix": "Must: hapi-pino alone decides which requests are logged; the onRequest step records the request fields for every request, and request-logger.js matches the section 9 example in pino-logging.md. One way: drop the ignoreFunc check and rename the helper to recordRequestFields (or similar), since it no longer selects logged requests.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 6,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "pathToIgnore (line 6, used at line 42 and called again at line 24) is a predicate taking (options, request) and returning a boolean, but its name predicts a path value. The test already names the same concept isLeftOutOfTheRequestLog (request-logger.test.js:13), so one concept carries two names.",
+      "fix": "Must: the predicate's name says it answers whether a request is left out of the request log, and the source and test use one name for it. One way: rename pathToIgnore to isLeftOutOfTheRequestLog (or isIgnoredRequest) and use that name in the test helper too."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

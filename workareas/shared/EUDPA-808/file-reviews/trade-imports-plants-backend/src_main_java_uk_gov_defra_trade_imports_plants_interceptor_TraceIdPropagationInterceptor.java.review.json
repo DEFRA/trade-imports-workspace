@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/interceptor/TraceIdPropagationInterceptor.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The MDC key switch to LogFields.TRACE_ID matches RequestTracingFilter and the updated test, but the header-name field is named differently from its sibling filter.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 17,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One concept, two names: the cdp.tracing.header-name value is 'headerName' here (lines 17-20) and 'traceIdHeaderName' in the sibling RequestTracingFilter (line 21), which reads the same property for the same header",
+      "fix": "Must: the trace header name carries one name in every class that reads cdp.tracing.header-name. One way: rename the field and constructor parameter here to traceIdHeaderName, matching RequestTracingFilter"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

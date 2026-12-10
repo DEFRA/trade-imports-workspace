@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/test-helpers/ecs-log-lines.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to running each line through @defra/cdp-log-pipeline is correct and tested, but two JSDoc blocks restate the failing rule and already disagree with the function that owns it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 138,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The rule for what fails a test is restated in three JSDoc blocks, and two already disagree with the function that owns it: recordingLogger (lines 140-143) and recordEcsLogLines (lines 177-179) name 'event.dataset' as the one exempt field and leave out lines the pipeline rejects, while reasonsCdpWouldNotKeepTheLine (lines 85-88) owns the exemption set (line 91) and also reports 'rejected, ...' errors. A field added to that set, or a reason added to the function, leaves both copies untrue; recordLogsWrittenTo (lines 125-126) already says it in one clause without restating the list.",
+      "fix": "Must: the list of reasons a line fails, and the exempt fields, are stated only in reasonsCdpWouldNotKeepTheLine's contract; the other exported helpers' contracts say a line CDP's log pipeline would not keep whole fails the running test, and nothing more. The animals and ins frontends' twin helpers match. One way: replace the sentences at lines 140-143 and 177-179 with recordLogsWrittenTo's wording.",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

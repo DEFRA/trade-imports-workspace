@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/docs/features.md",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Three of the four rewritten log-field descriptions match the code; the discarded-roles line omits the organisation and the discarded roles it logs.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 287,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The rewritten discarded-roles line (features.md:286-288) says the log carries the notification in event.reference and the journey type and fulfilment id in tenant.message, but logDiscardedRoles (add/add.controller.js:285-295, via addLogFields at :105) also puts the organisation in tenant.id and the discarded roles themselves in tenant.message (asserted in add.controller.test.js:984-987 as 'journeyType …, fulfilmentId …, discardedRoles CONSIGNOR'). The doc omits the one value the line exists to log, so support reading it cannot tell which roles were dropped or where to search for them.",
+      "fix": "Must: the features.md line names every field the discarded-roles log writes: the organisation in tenant.id, the notification in event.reference, and the journey type, fulfilment id and discarded roles in tenant.message. One way: reword to 'logging any it discards at info, with the organisation in tenant.id, the notification in event.reference and the journey type, the fulfilment id and the discarded roles in tenant.message'.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

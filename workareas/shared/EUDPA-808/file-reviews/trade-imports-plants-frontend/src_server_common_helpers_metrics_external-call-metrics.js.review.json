@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/metrics/external-call-metrics.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:28Z",
+  "verdict": "SAFE",
+  "verdict_reason": "The external-call line now uses a fixed message with interfaceId in tenant.message and the shared responseStatusFields, as the updated LOGGING.md and the animals twin do; the only finding is a Minor one: the exported function's JSDoc was dropped for no reason.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 46,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The diff deletes the JSDoc on the exported recordExternalCallInBackground (called from src/auth/token-exchange-timer.js:27), a change the logging work does not need; the twin animals-frontend external-call-metrics.js:45-55 keeps it, so the twin files now differ, and it is the only export in this file left without its contract (measureExternalCall and measureExternalResponse keep theirs).",
+      "fix": "Must: recordExternalCallInBackground states its contract the same way in both frontends, as the other exports in this file do. One way: restore the deleted JSDoc block above it, matching animals-frontend.",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationReference.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct and tested prefix stripping, but a single-use constant sits at class scope and an internal helper is public with Javadoc.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "AGGREGATE_ID_PREFIX sits at class scope (line 6) though only fromAggregateId (lines 18-19) uses it; the house rule keeps a literal used by one function inside that function",
+      "fix": "Must: the routing prefix literal lives inside fromAggregateId, the one function that reads it, and the class has no module-scope constant. One way: declare it as a local final String at the top of fromAggregateId."
+    },
+    {
+      "id": 2,
+      "line": 3,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "NotificationReference and fromAggregateId are public and carry Javadoc (lines 3, 10-16), but the only caller is NotificationLogFields in the same package; Javadoc belongs only on an API contract another module calls, and the class Javadoc describes its caller's input ('a queue message's aggregate ID')",
+      "fix": "Must: the helper is package-private and carries no Javadoc, so its name and signature are its only contract. One way: drop public from the class and method and delete both Javadoc blocks.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/verify-token.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:30Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The message and tenant assertions match the new ECS log line, but the rewrite dropped the check that the success-path log line records a successful outcome.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 153,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The rewrite loosened the success-path log assertion: the old regex proved the jwks log line said 'success'; lines 153-155 now check only the fixed message and tenant, so a line logged with event.outcome 'failure' (or no outcome) for a successful key fetch would still pass, while the sibling failure test (line 219) does assert event.outcome.",
+      "fix": "Must: the success test proves the defra-id/jwks log line records a successful outcome, as the failure test proves the failure one. One way: add expect(line.event.outcome).toBe('success') beside the message and tenant assertions."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/configuration/MetricsConfig.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log-line conversions follow the house LogFields/NamedValuesText pattern correctly, but none of the reworked lines is asserted by a test, unlike the sibling configs in this PR.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The three log lines this PR moved to tenant.message (lines 37-39 'Publishing metrics to CloudWatch', 54-57 'Creating TimedAspect', 72-73 'Writing metrics to the EMF environment') are asserted by no test: MetricsConfigTest only asserts the untouched OFF_LINE, so reverting any of them to context in the message text (what AC 5 forbids) keeps the build green. Sibling configs in this PR do assert theirs (ProxyConfigTest:40, MongoAvailabilityTest:130).",
+      "fix": "Must: MetricsConfigTest fails if the CloudWatch-publishing or EMF-environment line loses its fixed message or its tenant.message text. One way: in the existing aws.emf.enabled=true contexts (with and without aws.emf.environment=Local), capture with CapturedLogs.loggedBy(MetricsConfig.class, ...) and assert the message and tenantMessage ('namespace trade-imports-ins-backend, step PT1M', 'environment Local')."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

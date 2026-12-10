@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxAggregateIds.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Extracting the aggregate id prefix into one owner is sound, but referenceNumberOf's unreachable no-prefix fallback can return an aggregate id under a reference-number name.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "referenceNumberOf returns its input unchanged when the aggregate id lacks the 'Imports.Notification.GBN-AG.' prefix (lines 15-17), so it can return a whole aggregate id, not a reference number; its three callers (OutboxEventLog:14, NotificationService:358, GlobalExceptionHandler:205) write that value into the reference log field, and every aggregate id in src/main comes from aggregateIdOf, so the fallback is also unreachable code (house rules: a name's value word covers every value; build only what this change makes reachable)",
+      "fix": "Must: the function named for a reference number returns only a reference number, with no silent fallback that hands back an aggregate id. One way: drop the no-prefix branch so it strips the prefix unconditionally (or throws on an id it does not own), and replace referenceNumberOf_returnsTheValueUnchangedWhenItHasNoPrefix with a test of that contract"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

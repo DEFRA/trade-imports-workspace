@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/TransactionRetryAdvisorIT.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rename to OutboxAggregateIds.aggregateIdOf is correct, but one test title says one outbox event while asserting two, and the test class carries a Javadoc the house rules forbid.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 114,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title put_shouldSucceedAndWriteOneOutboxEvent_whenTheCommitFailsTransientlyOnce claims one outbox event, but the assertion (lines 130-136) expects two: NOTIFICATION_CREATED from set-up and NOTIFICATION_EDITED from the PUT. What it proves is that the retried commit leaves exactly one edited event, not a duplicate.",
+      "fix": "Must: the title states what the assertions prove: the retried PUT leaves exactly one NOTIFICATION_EDITED event beside the created one. One way: rename to put_shouldWriteOneEditedOutboxEvent_whenTheCommitFailsTransientlyOnce."
+    },
+    {
+      "id": 2,
+      "line": 34,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Class Javadoc on the package-private test class TransactionRetryAdvisorIT (lines 34-37) explains what the test proves; house rules allow doc comments only on an exported public API, and rationale belongs in docs/ or the behaviour spec.",
+      "fix": "Must: the test class carries no doc comment; what it proves is said by its test titles. One way: delete the Javadoc block."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

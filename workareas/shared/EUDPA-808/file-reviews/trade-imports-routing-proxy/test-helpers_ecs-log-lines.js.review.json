@@ -1,0 +1,29 @@
+{
+  "file": "test-helpers/ecs-log-lines.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper works and is identical to its twin in ins-administration, but it exports an unused recordingLogger and internal-only helpers, and keeps a single-use literal at module scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 154,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "recordingLogger (line 154) is exported but nothing in the repo imports it, and recordingStream (118) and recordLogsWrittenTo (137) are exported with public JSDoc but used only inside this file (recordEcsLogLines); request-logger.test.js and ecs-log-lines.test.js import only ECS_PLATFORM_FIELDS, ecsHttpRequest, ecsRequestFields, recordEcsLogLines and reasonsCdpWouldNotKeepTheLine. The recordingLogger JSDoc also restates the dropped-field exemption ('other than event.dataset') a second time beside the constant.",
+      "fix": "Must: the helper builds and exports only what this repo's tests reach; internal helpers carry no JSDoc. One way: delete recordingLogger, and make recordingStream and recordLogsWrittenTo unexported module helpers without doc comments (or inline them into recordEcsLogLines)."
+    },
+    {
+      "id": 2,
+      "line": 46,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "FIELDS_THE_FORMATTER_WRITES_AND_THE_SERVICE_CANNOT_STOP (line 46) is a literal set used by one function, reasonsCdpWouldNotKeepTheLine (line 87), yet sits at module scope; the house rule keeps a literal used by one function inside that function.",
+      "fix": "Must: the set of exempt dropped fields lives inside reasonsCdpWouldNotKeepTheLine. One way: move the Set declaration into the function body above the return."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

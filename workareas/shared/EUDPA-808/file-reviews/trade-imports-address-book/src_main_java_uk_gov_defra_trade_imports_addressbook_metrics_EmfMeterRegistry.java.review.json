@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/metrics/EmfMeterRegistry.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The warn line follows the mapping guide (fixed message, meter in tenant.message, throwable as cause) but its new fields are not asserted by any test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 119,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The publish-failure warn line now carries the meter name in tenant.message and the exception as its cause (lines 119-122), but no test asserts it: EmfMeterRegistryTest.publish_stillWritesTheOtherMeters_whenOneCannotBePublished checks only the EMF documents and was not touched, so dropping the field, the cause or the fixed message (or a shape CDP's pipeline rejects, AC 6) stays green. MongoAvailabilityTest already asserts its tenant.message the same way.",
+      "fix": "Must: a test fails when the 'Could not publish meter' line loses its fixed message, its tenant.message 'meter bad.dimension' or its error cause, and the line is run through the CDP pipeline check like the other recorded lines. One way: in publish_stillWritesTheOtherMeters_whenOneCannotBePublished, capture logs with CapturedLogs and assert the WARN event's message, keyValues containsExactly(Map.entry(\"tenant.message\", \"meter bad.dimension\")) and a non-null throwable, as MongoAvailabilityTest does.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

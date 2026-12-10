@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log assertions correctly move to ECS key-values, but the rendering helper is misnamed and duplicated outside the shared CapturedLogs support.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 2644,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "messagesLoggedDuring (line 2644) no longer returns messages: it now returns describe() strings joining the formatted message, event.reference and tenant.message with ' | ' and '-' placeholders, and every caller still stores them in a local named 'messages' (lines 2654-2716). 'describe' (line 2723) does not predict which fields it renders or the '-' fallback either, so a reader of 'containsExactly(\"Updating notification | GBN-AG-26-LOG001 | -\")' has to open the helper to know what the second and third parts are.",
+      "fix": "Must: the helper and its locals are named for what they hold, a line rendered as message, reference and tenant message, so the assertion reads without opening the helper. One way: rename describe to messageReferenceAndTenantMessageOf, messagesLoggedDuring to linesLoggedDuring, and the 'messages' locals to 'lines'."
+    },
+    {
+      "id": 2,
+      "line": 2723,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The private describe(ILoggingEvent) helper (lines 2723-2727) renders a captured line as 'message | event.reference | tenant.message', and NotificationExpiryStampingLogTest.java:19 hand-rolls its own 'getFormattedMessage() + \" | \" + keyValues(event).get(\"tenant.message\")' beside it. Two tests flatten log events for assertion in two local formats while the shared CapturedLogs helper (which already owns loggedBy, keyValues and assertLoggedOnce) has none.",
+      "fix": "Must: one shared test-support function in CapturedLogs owns rendering a captured line with its mapped fields for assertion, and both test classes call it with no local copies. One way: move describe into CapturedLogs under a name that says what it renders, and use it in NotificationExpiryStampingLogTest too."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

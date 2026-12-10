@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/get-oidc-config-with-retry.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS field mapping is correct, but the give-up branch now logs the discovery error that src/index.js logs again, so it is written twice.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 24,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The give-up branch now logs the discovery error at error level ('OIDC discovery failed', with err) and then throws it as the cause of a new Error. The only caller chain (src/plugins/auth.js:22 -> startServer -> src/index.js:16) logs that thrown error again with { err } as 'Server failed to start', so one failure writes its stack twice at error level. Before this change it was written once. The pino logging guide (section 4a) says a caller that acts on an error already logged logs its own decision without err, and the repo already has a mechanism for this: markErrorLogged / isErrorLogged in logging/logged-error.js, which send.js:62 uses.",
+      "fix": "Must: when OIDC discovery gives up, the discovery error is written to the logs once, on a line that carries the discovery URL and the attempt count, and the 'Server failed to start' line does not write it again. One way: throw markErrorLogged(new Error('OIDC discovery failed', { cause: err })) here, and have src/index.js leave out err when isErrorLogged(error) is true; or drop the error line here and put the URL and attempt in tenant.message on the line index.js writes.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

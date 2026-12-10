@@ -1,0 +1,53 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/DlqControllerTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log-line tests are sound, but SQS set-up is copied from DlqServiceTest, the replay/purge tests cannot catch a wrong target queue, and the class comment describes another test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 65,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Now that the controller slice runs the real DlqService over a mocked SqsAsyncClient, it copies DlqServiceTest's set-up: the NotificationSqsConfig with the same DLQ URL and ARN literals (lines 65-74, DlqServiceTest:49-50,60), and the completed-future stubs for getQueueAttributes, receiveMessage, changeMessageVisibilityBatch, startMessageMoveTask and purgeQueue (lines 85-97, 103-118, 192-198, 230-234), which DlqServiceTest already has as stubGetCount, stubReceive and stubChangeVisibilityBatch (DlqServiceTest:80-100)",
+      "fix": "Must: the DLQ SqsConfig fixture and the SqsAsyncClient stubs live in one shared test helper (testsupport) that both DlqServiceTest and DlqControllerTest call, with no local copies left. One way: move stubGetCount/stubReceive/stubChangeVisibilityBatch and a dlqSqsConfig() factory into a testsupport DlqSqsStubs class and call it from both tests"
+    },
+    {
+      "id": 2,
+      "line": 48,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The comment above @WebMvcTest (lines 48-49) describes another test (AdminSecretFilterTest) and the framework's behaviour (@WebMvcTest registering Filter beans), not the lines below it; it is rationale, which the house rules put in docs/, not code",
+      "fix": "Must: no comment above the @WebMvcTest annotation; the excludeFilters attribute stands on its own. One way: delete lines 48-49, and if the reason must be kept, put it in the repo's docs/ testing notes"
+    },
+    {
+      "id": 3,
+      "line": 64,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "SQS test set-up is copied from DlqServiceTest instead of shared: the NotificationSqsConfig literals (lines 68-73, same URLs and ARN as DlqServiceTest SOURCE_URL/DLQ_URL/DLQ_ARN), the getQueueAttributes count stub (86-89, 109-112 vs DlqServiceTest.stubGetCount), the receiveMessage stub (90-91, 113-116 vs stubReceive), the changeMessageVisibilityBatch stub (117-118 vs stubChangeVisibilityBatch), the Message builder with group/dedup/receive-count attributes (101-108 vs DlqServiceTest.message) and the ArgumentCaptor<Consumer<Builder>> unpacking (134-138 vs captureVisibilityBatch and the replay/purge captors)",
+      "fix": "Must: one shared test helper under testsupport owns the DLQ SQS config values, the SqsAsyncClient stubs and the captured-request unpacking, and both DlqServiceTest and DlqControllerTest call it with no local copies left. One way: add a testsupport DlqSqsStubs (or similar) class taking the mock SqsAsyncClient, with stubDepth(count), stubReceive(...), stubReleaseVisibility(), dlqMessage(...), a static NotificationSqsConfig fixture and a generic captured(Consumer captor, Builder) helper, and delete the private copies in both tests"
+    },
+    {
+      "id": 4,
+      "line": 163,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "replayAll_startsTheMoveTask (line 163) and deleteAll_purgesTheQueue (line 207) verify only that startMessageMoveTask/purgeQueue were called with any(Consumer.class); they stay green if the move task is sourced from the wrong ARN or the purge targets the main notifications queue instead of the DLQ, so the titles claim more than the assertions prove. DlqServiceTest.replayAll_startsMoveTask_sourcedFromConfiguredDlqArn and deleteAll_purgesQueue already assert the exact ARN and DLQ URL, so these two add a weaker copy",
+      "fix": "Must: each controller test either proves the request reached the DLQ (move task sourceArn equals the configured DLQ ARN; purge queueUrl equals the configured DLQ URL) or is removed because DlqServiceTest already proves it. One way: capture the Consumer as list_asksSqsForNoMoreThanTheLimitQueryParam does and assert sourceArn/queueUrl against the SqsConfiguration values, using the shared captor helper from the duplication finding"
+    },
+    {
+      "id": 5,
+      "line": 49,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class comment at lines 49-50 ('The shared-secret filter is exercised by AdminSecretFilterTest; exclude it here so the slice tests the controller's own behaviour (@WebMvcTest otherwise registers Filter beans into the chain)') describes another test and the framework, and carries rationale; it also no longer matches the class, which now imports the real DlqService and so tests more than the controller's own behaviour",
+      "fix": "Must: no comment above the class; the exclusion reads clearly from the code, and any rationale lives in the repo's docs/. One way: delete the two comment lines; if the reason is worth keeping, add one line to the repo's testing doc"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

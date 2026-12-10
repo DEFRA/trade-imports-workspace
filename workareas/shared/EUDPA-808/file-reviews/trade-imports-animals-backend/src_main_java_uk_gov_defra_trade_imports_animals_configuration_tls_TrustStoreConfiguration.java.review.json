@@ -1,0 +1,39 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/tls/TrustStoreConfiguration.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The touched error line now passes the throwable correctly, but the file's success log can claim a custom certificate that was never loaded, and it carries forbidden comments and a duplicated trust-manager lookup.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 65,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "customSslContext logs 'Custom SSL context initialized successfully with 1 custom certificate' even when CertificateLoader.loadCustomCertificate returned null (no cdp.certificate, or a parse failure it skips) and createCombinedTrustManager fell back to the default JVM trust store only, so support reading the log is told a CDP CA is trusted when it is not",
+      "fix": "Must: the success line states whether the custom CDP certificate was added, matching what the trust manager actually trusts. One way: log 'Custom SSL context initialized' with a customCertificateLoaded true/false value, or log the count only on the branch that added it",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 56,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The file is full of comments the house rules forbid: step narration that repeats the code (lines 56, 59, 62, 81, 86, 95, 101, 102, 118, 149, 159, 166 such as '// Load custom certificates', '// Initialize SSLContext', '// Initialize empty'); Javadoc on the private helper createCombinedTrustManager (76-78) and the private CombinedTrustManager class (121-132); and class/bean Javadoc (19-31, 44-50) that describes callers (MongoDB client, RestTemplate, WebClient), the template it came from ('CDP Java Backend Template') and rationale ('This approach ensures...')",
+      "fix": "Must: no comment restates the line below it, no Javadoc sits on a private helper or class, and no comment describes callers, origins or rationale; any rationale worth keeping lives in the repo's docs/. One way: delete the narration comments and the private-member Javadoc, and cut the public Javadoc to the bean's contract (an SSLContext trusting the JVM defaults plus the CDP certificate when one is configured)",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 3,
+      "line": 88,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "createCombinedTrustManager finds the X509TrustManager in a TrustManagerFactory twice with the same stream/filter/map/findFirst/orElseThrow pipeline (lines 88-92 for the default factory, 112-116 for the custom one), differing only in the exception text",
+      "fix": "Must: one helper owns picking the X509TrustManager out of a TrustManagerFactory, and both call sites use it. One way: a private static x509TrustManagerOf(TrustManagerFactory factory, String which) that both the default and custom paths call"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/AwsConfig.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The endpoint-override lines and the exception message now follow the logging guide, but the STS line's issuedAt value in tenant.message only repeats @timestamp.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 65,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The STS token line puts issuedAt (Instant.now(), taken when the line is written) in tenant.message (AwsConfig.java:65-67). That value is the line's own @timestamp to the microsecond, a reserved field the log format already writes (logging.md rule 3), so tenant.message carries nothing support can filter on and every line gets a different tenant.message text. The reference-data twin writes the same name as LocalDateTime.now() (trade-imports-reference-data AwsConfig.java:50-52), so one field also has two formats across services.",
+      "fix": "Must: the 'STS WebIdentityToken issued' line carries no value that only repeats @timestamp, and reads the same in every backend that writes it. One way: drop the withTenantMessage wrapper and NamedValuesText.of(\"issuedAt\", ...) and log log.info(\"STS WebIdentityToken issued\"), making the same change in trade-imports-reference-data."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

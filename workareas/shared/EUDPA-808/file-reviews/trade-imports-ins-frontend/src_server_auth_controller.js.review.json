@@ -1,0 +1,29 @@
+{
+  "file": "src/server/auth/controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The sign-in log lines now carry ids in ECS user and tenant fields correctly, but the change duplicates the callback path literal and spells out the id composition three times instead of keeping one owner.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The callback path is now written as a literal in two log messages ('Bell auth failed for /auth/sign-in-oidc' at :42, 'Token verification failed for /auth/sign-in-oidc' at :66) while authPaths.signInOidc (:17) still owns it and routes it (index.js:20). The diff replaced the template literals that read from authPaths, so a change to the route path leaves the messages naming a path that no longer exists. A message built from a constant is still a fixed message, so the ECS move does not need the literal.",
+      "fix": "Must: the sign-in callback path has one owner, authPaths.signInOidc, and the log messages either read it from there or do not name the path. One way: restore `Bell auth failed for ${authPaths.signInOidc}` and `Token verification failed for ${authPaths.signInOidc}`, and keep the test's expected messages in step."
+    },
+    {
+      "id": 2,
+      "line": 63,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The diff deletes signInIdsOf, the one owner of which ids a sign-in log line carries, and writes its replacement out by hand three times: userFields({ userId: profile.crn }) at :51, and the same userFields + tenantFields({ organisationId: profile.organisationId }) spread at :63-64 and :83-84. The sibling IDM sign-in keeps that rule in one helper (idm-sign-in.js:77 idmIdsOf), so the two sign-in paths now differ in shape as well as copying the composition.",
+      "fix": "Must: one function in controller.js maps a Defra ID profile to its user and tenant log fields, and every sign-in log line in the file calls it. One way: const signInIdsOf = ({ crn, organisationId }) => ({ ...userFields({ userId: crn }), ...tenantFields({ organisationId }) }), used at :51, :63 and :83 (tenantFields already omits an absent organisationId)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

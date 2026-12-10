@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/metrics/ExternalCallRecorderTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions correctly follow the recorder's move to a fixed message and an attached throwable, but one test title still claims error fields the test now asserts are absent.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 71,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title recordFailure_shouldLogOneWarnLineWithTheErrorFieldsAndTheThrowable_whenTheCallThrew claims the line carries the error fields, but the changed assertion at line 88 now proves the opposite: .doesNotContainKeys(\"error.type\", \"error.message\"). The line carries only the throwable (assertThrowable, line 90), from which EcsEventEncoder writes error.* at encode time.",
+      "fix": "Must: the test title states what its assertions prove: one WARN line with the event fields and the throwable attached, and no error.* key-values. One way: rename to recordFailure_shouldLogOneWarnLineWithTheThrowableAndNoErrorKeyValues_whenTheCallThrew."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

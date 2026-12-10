@@ -1,0 +1,31 @@
+{
+  "file": "src/server/routes/plants/notifications/controller.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The count moves correctly into tenant.message per the mapping guide, but the delete lines omit the operator's user.id and the selective delete and its refusal log nothing.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 87,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Deleted every plant notification' line (87-90) records only the count in tenant.message, not who did it, although the handler already holds the operator's id (operatorIdOf(request), line 84) and auth.js logs that same crn as user.id. Support cannot tell from OpenSearch which operator wiped every plant notification. The animals twin (routes/animals/notifications/controller.js:84) has the same gap.",
+      "fix": "Must: the delete-all line in both the plants and animals controllers carries the operator's id in user.id beside the count in tenant.message, and the controller test asserts it. One way: const operatorId = await operatorIdOf(request); pass it to deleteAll and log { ...tenantFields({ notificationsDeleted }), ...userFields({ userId: operatorId }) }.",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 62,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "deletePlantsNotificationsController refuses a payload that is not a list of reference strings with a 400 (lines 62-66) and logs nothing, and the successful selective delete (69-75) logs nothing either, while the delete-all handler in the same file does log. A refused or completed delete of named notifications leaves no trace support can search by user.id or event.reference.",
+      "fix": "Must: the refusal branch logs once at warn with event.reason (a fixed phrase) and user.id, and a completed selective delete logs once with user.id and the deleted references in mapped fields, in both the plants and animals controllers, with tests asserting each line. One way: mirror the delete-all line using eventFields/tenantFields/userFields from log-fields.js.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

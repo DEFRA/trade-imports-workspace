@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationSqsListener.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move cleanly to event.reference and tenant.message with fixed messages, causes and no body text, but the best-effort failure message hard-codes the required schema version that the constructor also sets.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 154,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The best-effort failure message hard-codes 'v0.1.0 already forwarded' (line 154-155) while the required stream's version is set separately as \"0.1.0\" in the constructor (line 60, schemaStream(meterRegistry, \"0.1.0\", pimsPayloadMapper::mapToV1, \"\")). One fact, which version is the required one, has two homes: change the required stream and the ERROR line support searches by still claims v0.1.0 went through.",
+      "fix": "Must: the failure line's fixed message names no schema version, and the version that was already forwarded, if logged, comes from requiredStream. One way: log 'Failed to map or publish PIMS payload; required version already forwarded, message not retried for this failure' and add \"forwardedSchemaVersion\", requiredStream.schemaVersion() to the withNotification named values, updating the log assertion in NotificationSqsListenerTest.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

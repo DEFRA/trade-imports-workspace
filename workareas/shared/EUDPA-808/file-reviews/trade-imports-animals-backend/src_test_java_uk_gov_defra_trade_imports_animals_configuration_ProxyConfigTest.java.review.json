@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/ProxyConfigTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New tests pin the tenant.message fields and redaction correctly, but two titles claim the proxy is left unset while asserting only http.proxyHost.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 66,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Titles claim more than the assertions prove: configureProxy_urlWithoutPort_logsWarningAndLeavesConnectionsDirect (line 66) and configureProxy_unparseableUrl_setsNoProxy... (line 53) only assert http.proxyHost is null (lines 58, 71). Neither checks https.proxyHost/ports or that ProxySelector.getDefault() is unchanged, so a regression that set the default ProxySelector or the https properties before returning would stay green while the title says connections stay direct.",
+      "fix": "Must: each title states exactly what its assertions prove, and a test titled 'leaves connections direct' or 'sets no proxy' fails if any proxy property or the default ProxySelector is set. One way: capture ProxySelector.getDefault() before the call and assert it is the same instance after, and assert all four proxy system properties are null (a small assertNoProxyConfigured() helper shared by both tests)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

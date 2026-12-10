@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/services/persistence/records/real/http/send.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to eventFields and tenantFields follows the mapping guide, but the backend refusal lines still carry no organisation or user, the ticket's own example scenario.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 61,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The two refusal lines carry no user or organisation, though the ticket's own scenario is this line: 'Backend refused request' (61-68) gets only event.reference and tenant.message, and no caller passes organisationId or userId (transition.js:10, create.js:22, mutate.js:32 pass { journeyId } while the actor sits in the request body), so tenant.id and user.id are never set; 'Backend refusal code could not be read' (22-30) also drops the other ids (uploadId, correlationId) that refuseUnlessOk was given. Support cannot tell which user or organisation the backend refused during an incident.",
+      "fix": "Must: every backend refusal line this file writes carries the ids of the request it refused: the notification in event.reference, the organisation in tenant.id and the user in user.id where the caller knows them, and the same other ids on both lines. One way: have the lifecycle callers pass organisationId and userId from the actor they already hold, spread userFields beside tenantFields in refuseUnlessOk, and pass the ids object (not only journeyId) to logUnreadRefusalCode.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

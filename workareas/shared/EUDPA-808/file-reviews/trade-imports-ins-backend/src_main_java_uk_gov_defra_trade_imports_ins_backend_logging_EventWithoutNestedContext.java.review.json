@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/logging/EventWithoutNestedContext.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:15Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Delegation is correct and tested; one Major naming finding because the record hides flat key-value pairs as well as nested context.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The name EventWithoutNestedContext predicts that only the nested fields are hidden, but getKeyValuePairs (line 37) returns List.of() for every pair, so the flat error.type/error.message/error.code pairs and unprefixed pairs that EcsEventEncoder.addCustomFields writes flat (or drops with a warning) are hidden too; what the record really hides is every field the subclass writes itself (MDC nested entries, logger name, thread name, all key-value pairs)",
+      "fix": "Must: the record's name says it hides every field EcsEventEncoder writes itself, not only the nested ones. One way: rename to EventWithoutFieldsWrittenByTheEncoder (and its test class and the encoder's call site)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

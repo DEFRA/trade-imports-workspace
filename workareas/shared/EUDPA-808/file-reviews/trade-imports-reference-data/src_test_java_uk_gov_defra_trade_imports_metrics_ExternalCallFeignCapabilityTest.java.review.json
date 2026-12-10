@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/metrics/ExternalCallFeignCapabilityTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The throwable assertions are correct and can fail, but the two thrown-exception tests now prove the same thing and their titles no longer say how they differ.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 120,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two thrown-exception tests (lines 98 and 120) now make the same assertion, assertThrowable(class, message), but only the IOException one is titled 'WithTheCause'. The RuntimeException test (line 98) also proves the cause is logged, and 'whenTheCallThrows' at line 120 does not say the exception is a checked IOException. The titles no longer say what separates the two tests.",
+      "fix": "Must: each title states exactly what its assertions prove, and the two tests differ in their titles only by the kind of exception thrown. One way: rename them to enrich_shouldRecordAFailureWithTheCauseAndRethrowIt_whenTheCallThrowsARuntimeException and ..._whenTheCallThrowsAnIOException, or merge them into one parameterized test over the two exceptions.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

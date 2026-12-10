@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/features/address-book/address-type/address-type.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions correctly follow the ECS move, but the start-log expectation hand-builds a line shape an existing narrowly named helper already owns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 196,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The start-log test hand-builds ecsLine({ level: 'info', message, fields: { url: { path }, tenant: { id: ORGANISATION_ID } } }) (lines 196-203), the exact shape test-helpers/ecs-log-lines.js:181 noTypeChosenLine already builds; that helper is named for one case (a request sent back to choose a type), so this test cannot reuse it and the shape now has two homes.",
+      "fix": "Must: one test helper owns the info line at a path for an organisation, named for that shape rather than one caller's case, and this test and the add/transporter tests all call it. One way: rename noTypeChosenLine to something like organisationInfoLine({ path, message, organisationId }) and use it here."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

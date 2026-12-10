@@ -1,0 +1,22 @@
+{
+  "file": "src/server/plugins/logger-options.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS formatter, mixin and destination changes are correct and fit the schema, but the cause-code and cause-chain stack trace behaviour in errorFieldsOf has no test that fails without it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 27,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "errorFieldsOf adds two behaviours no test proves: the error code taken from err.cause when the error has none of its own (line 27), and stack_trace replaced by pino's stdSerializers.err stack so the cause chain reaches the line (line 30). logger.test.js only logs an Error with its own code and no cause, and its stack_trace assertion /^Error: token stale\\n/ passes with ecs-pino-format's own stack_trace too, so deleting either line leaves every test green.",
+      "fix": "Must: a test turns red if the cause's code stops reaching error.code, and a test turns red if the cause chain stops reaching error.stack_trace. One way: in logger.test.js log { err: new Error('Save refused', { cause: Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }) }) } and assert error.code is 'ECONNRESET' and error.stack_trace contains 'caused by: Error: socket hang up'.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

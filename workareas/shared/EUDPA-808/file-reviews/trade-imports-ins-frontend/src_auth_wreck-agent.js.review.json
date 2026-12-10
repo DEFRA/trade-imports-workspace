@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/wreck-agent.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Fields move to server.address and tenant.message as the logging guide maps them and the real test asserts the retry line, but serverAddress carries an unreachable host-only branch outside the guide's host:port form.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 9,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "serverAddress (lines 9-10) has a host-only branch for port === undefined that no caller reaches: createConnection is only called by node:http Agent, whose ClientRequest always sets options.port (port || defaultPort), and the logging guide fixes server.address as '<host>:<port>'. The unreachable branch would also write a value outside that form.",
+      "fix": "Must: server.address on the retry line is always '<host>:<port>', with no branch for a case this agent cannot reach. One way: inline the template literal `${options.host}:${options.port}` at line 29 and drop the serverAddress helper.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

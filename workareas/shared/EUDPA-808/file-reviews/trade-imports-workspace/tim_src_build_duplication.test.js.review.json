@@ -1,0 +1,22 @@
+{
+  "file": "tim/src/build/duplication.test.js",
+  "repo": "trade-imports-workspace",
+  "commit": "3559b4a7bc5bd385ddb6a270367d3647751d38a8",
+  "pr": 427,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:50:37Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Both new tests go red without the ignore pattern and their titles match their assertions, but the Java pattern has no positive test proving a real Java clone is still reported.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 109,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The new Java package/import ignore pattern is proven only by an absence: 'does not report Java test files that share only their package and import lines' (109-136) asserts clones is [], so a Java pattern that swallowed the whole file would pass it too. The JavaScript side is guarded by the existing positive tests (testFileWithSetUp opens with an import line and still reports at SET_UP_FIRST_LINE), but no test reports a clone in a *Test.java or *IT.java file at all. Probe: a Java pair sharing the same package/import lines plus a copied 12-line test body is reported today, so the behaviour holds, it is just unproven.",
+      "fix": "Must: a test proves that two Java test files sharing their package and import lines and a copied block are still reported, with the clone's start line after the imports, so the Java ignore pattern cannot over-match unnoticed. One way: add a Java fixture to test-support/copied-set-up.js (beside testFileWithSetUp) whose set-up block follows a package line and imports, and a test here asserting clonePairs equals the two files at that block's first line.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

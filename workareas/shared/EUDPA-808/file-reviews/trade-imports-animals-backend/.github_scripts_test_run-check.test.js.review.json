@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/test/run-check.test.js",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The CLI's failure exit and stderr path are untested, and the temp-directory set-up copies the sibling helper without its cleanup.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 43,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "No test runs run-check.js against a directory that fails the check, so the CLI's failure path is unproven: replacing 'process.exit(exitCode)' with 'process.exit(0)', or always writing to stdout instead of 'exitCode === 0 ? process.stdout : process.stderr' (src/run-check.js), leaves every test green. Both tests that reach checkLogDirectory (lines 43, 53) use a passing directory, and the exit code is what makes the CI log check a gate.",
+      "fix": "Must: a test fails when run-check exits 0 or writes to stdout for a directory whose lines CDP does not keep whole. One way: add 'Should exit 1 and write the problems to stderr when a line is not kept whole', writing lineWith({ 'http.request.method': 'GET' }) and asserting status 1, stdout '' and the exact problem line on stderr."
+    },
+    {
+      "id": 2,
+      "line": 20,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 20-23, 44 and 54 build temp log directories with their own mkdtempSync + writeFileSync set-up, beside the 'directoryHolding(t, files)' helper in test/check-log-directory.test.js:14 that does the same and removes the directory with t.after(rmSync). This copy never cleans up, so every run leaves run-check-* directories in the OS temp dir. The summary string on line 25 also restates the one check-log-directory.test.js asserts inline.",
+      "fix": "Must: one shared helper in test/support creates a temp directory of log files and removes it after the test, and both test files use it. One way: move directoryHolding into test/support/ (taking an optional subpath for the target/ecs-logs case), import it in both files, and delete writeKeptLineTo."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

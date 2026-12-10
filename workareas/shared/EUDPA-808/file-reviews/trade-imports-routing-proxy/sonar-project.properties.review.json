@@ -1,0 +1,21 @@
+{
+  "file": "sonar-project.properties",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The test-helpers/** exclusions sit outside sonar.sources=src/ and so are dead config that misstates what Sonar analyses; nothing else is wrong.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 16,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The three test-helpers/** entries (sonar.exclusions line 16, sonar.coverage.exclusions line 22, sonar.cpd.exclusions line 24) do nothing: sonar.sources and sonar.tests are both src/, so Sonar never indexes the root-level test-helpers/ folder, and vitest.config.js coverage.include is src/**/*.js so lcov never reports it either. The lines tell a reader the folder is analysed and deliberately excluded when it is never in scope.",
+      "fix": "Must: sonar-project.properties says only what Sonar actually does with test-helpers/. One way: drop test-helpers/** from all three properties (and the new sonar.coverage.exclusions line), or, if the helpers and test-helpers/ecs-log-lines.test.js are meant to be analysed, add test-helpers/ to sonar.sources and sonar.tests (with the test file in sonar.test.inclusions) and keep the exclusions."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

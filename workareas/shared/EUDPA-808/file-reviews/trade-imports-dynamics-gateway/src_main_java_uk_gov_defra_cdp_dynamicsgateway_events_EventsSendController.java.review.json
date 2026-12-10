@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/events/EventsSendController.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The received-event line now carries the notification reference and is tested, but the serialisation refusal still logs without it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "When the body cannot be serialised (line 41-42), the aggregate ID is already known but the refusal reaches the log only through GlobalExceptionHandler.handleIllegalArgument as 'Rejected request, invalid argument' with no event.reference, so support cannot find the refused notification by its reference, unlike the INFO line at 37-38 that now carries it",
+      "fix": "Must: the line logged when a received event is refused because its body cannot be serialised carries the notification reference (event.reference) alongside the throwable. One way: log it here with withNotification(log.atWarn(), aggregateId).setCause(e).log(...) before rethrowing, or carry the reference on the exception so the handler adds it",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

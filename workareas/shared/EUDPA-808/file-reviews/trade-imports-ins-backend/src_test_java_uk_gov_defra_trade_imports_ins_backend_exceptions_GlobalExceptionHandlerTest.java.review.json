@@ -1,0 +1,40 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new ERROR log test is sound, but the four rewritten WARN log lines are untested, and the file keeps forbidden Given/When/Then and cross-module comments plus conditional null-trace assertions.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 48,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR rewrites all five log lines in GlobalExceptionHandler (WARN 'Validation error', 'Constraint violation', 'Resource not found', 'Resource conflict'; ERROR 'Unexpected error'), dropping the '(trace: {})' text, but only handleException's line is asserted (line 240). The four WARN lines (GlobalExceptionHandler.java:41, :60, :86, :97) could lose their level, fixed message or throwable and every test here stays green.",
+      "fix": "Must: each handler's log line has a test asserting one line at its level, its fixed message, the exception as the throwable and no key-value pairs, so changing any of them turns a test red. One way: a @ParameterizedTest or one test per handler using loggedBy, assertOneLine and assertThrowable as line 240 does.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 50,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments the house rules forbid: '// Given', '// When', '// Then' throughout (lines 50, 59, 62, 85, 88, 100, 106, 109 and in every older test); '// Given - no trace ID in MDC' (80, 126, 165, 203, 280) labels set-up a name could carry; '// When traceId is null, the property is never set, so properties may be null or not contain traceId' (91, 136, 174, 212, 289) describes ProblemDetailsFactory, another module; '// Create a real MethodParameter with an actual method to avoid NullPointerException' (311) is rationale.",
+      "fix": "Must: the file has no Given/When/Then labels and no comment that describes another module or gives rationale; set-up, action and assertions are separated by blank lines. One way: delete the comments, and let test titles say the trace id is absent.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 79,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The five *_shouldHandleNullTraceId tests (79, 125, 164, 202, 279) have titles that say only 'handle' and assert behind 'if (properties != null)', so for NotFound, Conflict and the 500 handler (properties are null when no trace id is set, per ProblemDetailsFactory) the doesNotContainKey assertion never runs. The rule they check, a trace id taken from the MDC or omitted, is owned by ProblemDetailsFactory and already proven exactly in ProblemDetailsFactoryTest (problemDetail_shouldOmitTraceId_whenMdcEmpty asserts getProperties() isNull).",
+      "fix": "Must: every assertion in these tests runs unconditionally and states an exact expected value, and each title says what it proves (for example, that the response has no traceId property). One way: assert getProperties() isNull for NotFound, Conflict and the 500 handler and that the properties contain only 'errors' for the two validation handlers, renaming to e.g. handleNotFoundException_shouldOmitTraceId_whenMdcHasNone; or delete them as restatements of ProblemDetailsFactoryTest.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

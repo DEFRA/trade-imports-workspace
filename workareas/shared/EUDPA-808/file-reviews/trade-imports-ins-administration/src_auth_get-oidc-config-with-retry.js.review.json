@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/get-oidc-config-with-retry.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Retry and give-up lines are well structured and tested, but the attempt number is logged in tenant.message instead of the message as the mapping guide requires.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The retry and give-up lines put the attempt number in tenant.message (tenantFields({ attempt }) gives tenant: { message: 'attempt 4' }). tenant.* is the organisation's field, so support filtering by tenant finds OIDC retry counts there, and the mapping guide (service-observability LOGGING.md 'Every other line') says anything with no field of its own goes in the message as '<name> <value>' after the fixed text, not in a tenant field",
+      "fix": "Must: the attempt number appears in the log message as '<name> <value>' after the fixed text (for example 'OIDC discovery failed, retrying for attempt 2'), and neither line carries a tenant field, since no organisation is involved. One way: build the message with the repo's named-values text helper (the counterpart of messageNaming), drop tenantFields from this file, and update retryLine and the give-up line in get-oidc-config-with-retry.test.js to match",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

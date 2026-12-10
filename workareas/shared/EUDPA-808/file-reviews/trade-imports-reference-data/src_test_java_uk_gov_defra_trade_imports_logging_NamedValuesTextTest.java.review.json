@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/logging/NamedValuesTextTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover every branch of NamedValuesText.of, but the empty-collection test takes its expected value from the code under test instead of an exact string.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 35,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "of_shouldLeaveOutAnEmptyCollectionAsItDoesAnOmittedValue asserts NamedValuesText.of(\"referenceNumbers\", List.of(), \"page\", 2) isEqualTo NamedValuesText.of(\"page\", 2): the expected value comes from the code under test, so the reader has to evaluate a second call to learn what the output is, and a change to how \"page 2\" renders moves both sides together. The title also claims parity with an omitted value (a null), while the comparison is with a call that never names referenceNumbers.",
+      "fix": "Must: the test asserts the exact text an empty collection leaves, and its title states what that assertion proves. One way: assertThat(NamedValuesText.of(\"referenceNumbers\", List.of(), \"page\", 2)).isEqualTo(\"page 2\"), keep the isNull() line, and retitle to of_shouldLeaveOutAnEmptyCollection.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

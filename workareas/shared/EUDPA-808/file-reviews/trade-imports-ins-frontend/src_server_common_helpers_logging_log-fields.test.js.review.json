@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:52Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log-field helper tests are sound, but the url join in mergeLineFields is untested and the eventFields empty-input cases are repeated in a different shape from the sibling suites.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 113,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "mergeLineFields joins both 'http' and 'url' when both sides carry them (log-fields.js:32), but the tests only give 'url' on one side. Removing 'url' from that key list leaves every test green, yet production needs it: the mixin adds url.path (request-logger.js:8) and lines add url.full (idm-sign-in.js:214, get-oidc-config-with-retry.js:20), so the path would be silently dropped",
+      "fix": "Must: a test fails if the url objects from both sides stop being joined. One way: add a case merging { url: { path: '/page' } } with { url: { full: 'https://idm/.well-known' } } and assert both keys survive, or make the existing join test carry url on both sides",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 35,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "In #eventFields, 'Should write no event.reference for a null notification reference' (line 35) asserts {} (no event object at all, so more than its title says) and repeats the null case the test.each at line 39 already covers; 'Should write no event when given nothing' (line 46) is a separate test where #tenantFields and #userFields put undefined in their test.each. Three tests prove one rule, in two shapes",
+      "fix": "Must: #eventFields proves 'no event for empty input' once, in the same shape as #tenantFields and #userFields, and every title states what its assertion proves. One way: delete the tests at lines 35 and 46, and add [{ notificationReference: null }] and [undefined] to the test.each at line 39"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

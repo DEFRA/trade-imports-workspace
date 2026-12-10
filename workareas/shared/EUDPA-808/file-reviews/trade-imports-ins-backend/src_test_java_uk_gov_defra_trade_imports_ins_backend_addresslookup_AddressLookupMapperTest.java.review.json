@@ -1,0 +1,37 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/AddressLookupMapperTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log assertion works but checks the redacted message by absence instead of the exact message through the existing helper, its title under-states it, and the file's comments break the house comment rules.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 93,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Lines 93-97 prove the logged throwable carries no input with an absence check (getMessage doesNotContain \"Alice\") and hand-roll the class-name check, while ExceptionWithoutInput's message is fully known and CapturedLogs.assertThrowable(line, className, message) already exists for exactly this; a stand-in that quoted the input in another form (e.g. 'Example') would still pass",
+      "fix": "Must: the test asserts the logged throwable's class and its exact message, through the shared CapturedLogs helper. One way: assertThrowable(line, ExceptionWithoutInput.class.getName(), \"Exception whose message can quote its input: \" + JsonParseException.class.getName()), keeping the getCause() isNull check"
+    },
+    {
+      "id": 2,
+      "line": 84,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "map_shouldReturnFailed_for200WhoseJsonIsMalformed now also proves one WARN line is logged and that its throwable is an ExceptionWithoutInput carrying none of the body; the title claims only the NON_JSON_200 result, so a reader of the title cannot tell the test guards the no-personal-data logging rule (AC 8)",
+      "fix": "Must: the title (or a split into two tests) states both what is returned and what is logged without the body. One way: split into map_shouldReturnFailed_for200WhoseJsonIsMalformed and map_shouldLogTheMalformedJsonWithoutTheBody_for200WhoseJsonIsMalformed"
+    },
+    {
+      "id": 3,
+      "line": 16,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments in the file break the house comment rules: class Javadoc on a package-private test class describing the lookup's specification and proxies (lines 16-19); Javadoc rationale on a test method about how the lookup sends counts (line 123); a dated history comment with a session word ('really returned from dev on 2026-09-17') plus rationale for callers (lines 183-185); and rationale about the external lookup ('reports throttling as 503, not 429', line 225)",
+      "fix": "Must: the file carries no doc comments on non-public test code and no rationale, history or descriptions of the external lookup in comments; any rationale worth keeping lives in the repo's docs/ or the behaviour spec, and test names say what each case proves. One way: delete the four comments, moving the SW1A 1AA observation and the 503-for-throttling fact to the address lookup doc in docs/"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

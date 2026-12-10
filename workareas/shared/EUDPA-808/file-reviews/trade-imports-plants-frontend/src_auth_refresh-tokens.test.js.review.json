@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/refresh-tokens.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Updated assertions correctly match the new ECS external-call line, but the field-by-field line check is copied across the auth tests instead of living in the shared ecs-log-lines helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 77,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The external-call line shape (message 'External call completed', event.outcome, tenant 'interfaceId SYN-13', log.level) is asserted field by field at lines 77-80 and 130-134, and the same three-line block is copied into verify-token.test.js:74-76/123-125, token-exchange-timer.test.js:50-52/64-66 and get-oidc-config.test.js:52/95, beside the existing ecsLine() builder in test-helpers/ecs-log-lines.js that already builds a whole expected ECS line",
+      "fix": "Must: one shared test helper owns what an external-call log line looks like (level, message, event.action/outcome, tenant interfaceId, http status), and each Defra ID call test compares its line against it exactly, with no per-file copy of the field-by-field block. One way: add externalCallEcsLine({ action, outcome, level, interfaceId, statusCode }) to ecs-log-lines.js built on ecsLine() (duration as expect.any(Number), err as ecsError-style matcher when present) and assert expect(refreshLine()).toEqual(externalCallEcsLine({...})) here and in the sibling auth tests",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

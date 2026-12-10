@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/configuration/AwsConfig.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The override log lines map the endpoint to tenant.message as the guide and twin repos do, but the new fields are untested here and the override logic is written twice.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The endpoint-override lines now carry the endpoint in tenant.message (lines 53-55 SQS, 116-118 S3), but AwsConfigTest only asserts the client is not null, so dropping or misnaming the field turns no test red. The twin AwsConfigTest in trade-imports-animals-backend (lines 39-40, 49-50) and this repo's ProxyConfigTest both pin their lines' tenant.message.",
+      "fix": "Must: a test fails if either override line loses its fixed message or its tenant.message 'endpoint <url>'. One way: capture the AwsConfig logger in AwsConfigTest, as the animals-backend twin does, and assert one INFO line 'Using SQS endpoint override' / 'Using S3 endpoint override' with tenant.message 'endpoint ' + ENDPOINT.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 116,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Applying the endpoint override has two homes in this file: sqsAsyncClient inlines the check, the tenant.message log line and builder.endpointOverride (lines 52-57), while applyEndpointOverride(S3ClientBuilder) does the same for S3 (lines 112-123). The new LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(\"endpoint\", ...)) call is now written twice, differing only in the service word.",
+      "fix": "Must: one place writes the endpoint-override log line and sets the override; the SQS and S3 builders both go through it, with S3 adding only its path-style setting. One way: give SQS an applyEndpointOverride(SqsAsyncClientBuilder) beside the S3 one, both calling a private helper that logs 'Using <service> endpoint override' with tenant.message and returns the URI."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

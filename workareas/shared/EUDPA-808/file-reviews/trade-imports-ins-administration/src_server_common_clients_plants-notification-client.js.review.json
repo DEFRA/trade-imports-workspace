@@ -1,0 +1,38 @@
+{
+  "file": "src/server/common/clients/plants-notification-client.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Dropping traceId is correct since the logger mixin adds trace.id, but refusal lines lack user.id, the client duplicates the animals client with drifted messages, and its doc comments describe the backend.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 55,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The refusal lines for delete (55-59) and deleteAll (81-84) carry no user.id although userId is in hand: logAndThrowWhenRefused logs on the module-level base logger, whose mixin adds request fields only for a request logger, so support cannot tell which operator's delete the plants backend refused (AC 4, house rule: log the ids support searches by)",
+      "fix": "Must: every refusal line from a call made for an operator carries that operator in user.id. One way: pass userId in the call object and have logAndThrowWhenRefused spread userFields({ userId }), with a test asserting user.id on the refused-clear line",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 10,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "plantsNotificationClient (getAllReferenceNumbers, delete, deleteAll, lines 16-87) copies notification-client.js line for line, differing only in base URL, BACKEND, admin-secret header and the doing text; this PR edits the same logAndThrowWhenRefused calls in both, and the copies have already drifted in their messages ('Failed to delete plant notifications' vs 'Failed to delete notifications'), against AC 7's same event, same message",
+      "fix": "Must: one function owns the list/delete/delete-all calls and their refusal log lines for a notifications backend, and the animals and plants clients are that function configured with their URL, backend name and secret header, logging one message per event with the backend in a field. One way: a createNotificationClient({ baseUrl, backend, adminSecretHeader, adminSecret }) factory both modules call"
+    },
+    {
+      "id": 3,
+      "line": 11,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The doc comments describe the backend rather than this API's contract: lines 12-14 name the backend's ReferenceNumberPageResponse type and say 'page is 0-based to match the backend' (rationale), line 37 and 63-64 say 'from the backend' and name DeleteAllResponse; the house rule bars comments describing the backend and keeps rationale out of code",
+      "fix": "Must: each doc comment states only the exported method's contract (its parameters and what it returns or throws) with no backend type names or reasons. One way: '@returns {Promise<{content: string[], page: number, ...}>}' with '@param page zero-based page number', and drop 'to match the backend'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

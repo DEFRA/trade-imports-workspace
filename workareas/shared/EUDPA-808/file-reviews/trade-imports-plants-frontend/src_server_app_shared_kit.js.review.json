@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/shared/kit.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to journeyLogArguments keeps every log line's fields, message and err handling, but logRefusal's rewritten JSDoc misstates where organisationId lands.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 158,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "logRefusal's JSDoc (kit.js:158-159), rewritten in this diff, says every other options key is 'named in `tenant.message`', but journeyLogArguments sends organisationId to tenant.id and err to the err field (journey-log-arguments.js:22-29, log-fields.js:16-20). confirmation/controller.js:29 already passes organisationId, so the contract states something untrue for a real caller.",
+      "fix": "Must: the logRefusal contract states where each kind of extra key lands: organisationId as the tenant id, and every other key named in tenant.message (or err excluded from what callers may pass). One way: document options.organisationId as its own @param ('logged as tenant.id') and keep 'other keys are named in tenant.message' for the rest."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

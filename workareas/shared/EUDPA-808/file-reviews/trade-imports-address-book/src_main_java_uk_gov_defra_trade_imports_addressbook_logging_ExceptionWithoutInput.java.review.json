@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/logging/ExceptionWithoutInput.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct and tested redaction stand-in, but it drops the cause chain support needs and keeps a one-use literal at class scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 22,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "standingInFor (lines 22-27) drops the original's whole cause chain, so the log names only the outer class. At its one caller, GlobalExceptionHandler.handleMessageNotReadable, that is always HttpMessageNotReadableException with Spring converter frames; the Jackson exception underneath (JsonParseException vs MismatchedInputException vs InvalidFormatException) and the frames where parsing failed are lost, so support cannot tell during an incident whether bodies are malformed JSON or valid JSON of the wrong shape. Cause classes and frames carry no input; only messages do.",
+      "fix": "Must: the stand-in keeps the original's cause chain as stand-ins, each naming its class and carrying its frames with no message text, so the logged throwable shows every class in the chain and none of their messages. One way: in standingInFor, when original.getCause() is non-null, build the stand-in with standingInFor(original.getCause()) as its cause (guarding against a self-referencing cause), mirrored in every twin repo's copy, with ExceptionWithoutInputTest asserting the cause's class name and null-free message."
+    },
+    {
+      "id": 2,
+      "line": 10,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "MESSAGE_PREFIX (line 10) is a private module-scope constant used by one function, standingInFor (line 24), and no test imports it (ExceptionWithoutInputTest repeats the literal). The house rule puts a literal used by one function inside that function.",
+      "fix": "Must: the message prefix literal lives inside standingInFor, with no class-level constant, in this repo and every twin copy. One way: inline it as the string in the new ExceptionWithoutInput(...) call, or a local in standingInFor."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

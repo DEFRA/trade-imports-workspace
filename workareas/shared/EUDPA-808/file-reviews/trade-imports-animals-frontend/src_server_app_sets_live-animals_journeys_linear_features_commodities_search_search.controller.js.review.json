@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/search/search.controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to journeyLogArguments keeps journeyId as the event field and droppedKeys in the message, and a test asserts the message, but one name in the file says the refresh branch saves nothing when it does store the search rows.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 151,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "refreshesWithoutSaving(action) predicts the branch saves nothing, but the branch it guards (post, line 184-188) calls searchStoreRowsAndRender, which writes state through replaceStoredSearchRows (line 115); what it skips is committing the selection (commitSelection, line 205)",
+      "fix": "Must: the predicate's name says what the action does in every case it covers: it re-renders the page and stores the search rows but does not commit the selection. One way: rename to rendersWithoutCommitting (or refreshesWithoutCommitting) and update its call site."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

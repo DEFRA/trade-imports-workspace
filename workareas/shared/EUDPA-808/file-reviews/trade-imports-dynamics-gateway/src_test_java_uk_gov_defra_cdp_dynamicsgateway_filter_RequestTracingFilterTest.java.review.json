@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/filter/RequestTracingFilterTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewrite to real servlet mocks and the MDC/key-value assertions is sound, but one test pins DEBUG diagnostic lines and another tests two behaviours without the house layout.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 81,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "doFilter_shouldLogTheResponseStatusAsAnIntegerKeyValuePair_andNotInMdc pins the DEBUG diagnostic lines themselves (lines 81-83: containsExactly(\"Request received\", \"Response sent\") and keyValues(lines.get(0)).isEmpty()), not only the http.response.status_code field the title names; rewording or dropping the 'Request received' debug line turns this test red though no contract changed",
+      "fix": "Must: the test asserts only the contract its title names, the response line carrying http.response.status_code as the integer 202 and not in the MDC, and no assertion pins the text of the DEBUG lines or the 'Request received' line's fields. One way: find the line carrying LogFields.HTTP_RESPONSE_STATUS_CODE among the captured events and assert its key-values and MDC, dropping the containsExactly on messages and the empty-key-values check on line 0",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 35,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "doFilter_shouldHoldTraceMethodAndPathInMdcDuringTheChain_andNothingAfter tests two behaviours (MDC contents during the chain, lines 41-46, and MDC cleared after, line 47), and it and doFilter_shouldHoldNoTraceId_whenTheHeaderIsBlank (lines 50-55) run set-up straight into assertions with no blank line between set-up, action and assertions",
+      "fix": "Must: each test proves one behaviour, and every test separates set-up, action and assertions with a blank line. One way: split the MDC-cleared-after-the-chain check into its own test (doFilter_shouldClearTheMdc_afterTheChain), and add a blank line before the assertThat in both MDC tests",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

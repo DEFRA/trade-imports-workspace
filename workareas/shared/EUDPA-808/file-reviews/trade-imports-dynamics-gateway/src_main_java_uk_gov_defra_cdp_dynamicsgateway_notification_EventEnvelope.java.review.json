@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/EventEnvelope.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The stand-in exception correctly keeps the body out of the log, but the parse-failure warn carries no message id or ECS context field.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 22,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The touched warn 'Could not parse body to read eventId, falling back' carries no id support can search by: DlqService.idOf (DlqService.java:133) calls it per DLQ message, so during an incident support cannot tell which message had the unparseable body, and the line has no ECS context field as the ticket's AC 5 asks. 'falling back' also narrates the caller's fallback to the deduplication id, which this method does not do (it returns Optional.empty()).",
+      "fix": "Must: the line names the message it failed on (for example its SQS message or deduplication id) in the mapped ECS field the mapping guide gives, and its text says only what this method does. One way: let the caller log the fallback with message.messageId() in event.reference (or have eventId take that id), and drop 'falling back' from this message."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "docs/notification-pipeline.md",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new receive-count and poll-batch notes match the code, but the endpoint-override note wrongly says AwsConfig builds its AWS clients only when an override is set.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Line 37 says AwsConfig builds the SQS and S3 clients itself 'when an override is set', but AwsConfig.sqsAsyncClient() and s3Client() build both clients every time. Only the endpointOverride call depends on hasEndpointOverride(). The SQS client also has to be built by hand to add the SqsCallRecorder interceptor, ADAPTIVE_V2 retries and timeouts, so a reader could think the beans are missing in deployed environments, or could delete them on the strength of this line.",
+      "fix": "Must: the bullet says AwsConfig always builds both clients and gives every reason it does, including setting the endpoint override and path-style S3 access when an override is set, so no reader is told the beans exist only under an override. One way: 'AwsConfig builds the SQS and S3 clients itself, so it can add the call recorder, retry mode and timeouts, and, when an override is set, the endpoint override, which Spring Cloud AWS applies only through its own properties.'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

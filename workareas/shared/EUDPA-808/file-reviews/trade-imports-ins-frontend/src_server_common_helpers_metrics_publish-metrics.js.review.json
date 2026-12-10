@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/metrics/publish-metrics.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The failure line moves correctly into tenant.message and is tested exactly, but it formats the metric-name list itself with '+' beside namedValuesText's own list format.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "publishMetricsInBackground pre-joins the metric names with '+' (line 32: metrics.map(({ name }) => name).join('+')) before handing them to tenantFields, so tenant.message now has two formats for a list value: namedValuesText (logging/named-values-text.js valueText) owns list formatting and joins arrays with ',', as callers like wreck-agent.js tenantFields({ hostnames }) rely on, while this line invents a '+' format beside it. The local 'names' also holds one joined string, not the names. The animals and plants twins copy the same '+' join.",
+      "fix": "Must: one function owns how a list value is written into tenant.message, and every caller (this one and its animals and plants twins) passes the list to it rather than formatting it itself. One way: pass metricNames: metrics.map(({ name }) => name) as an array and let namedValuesText format it; if ',' is ambiguous next to the ', ' pair separator, change the array separator inside valueText once (e.g. to '+') in all three frontends and update the tests that pin it.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

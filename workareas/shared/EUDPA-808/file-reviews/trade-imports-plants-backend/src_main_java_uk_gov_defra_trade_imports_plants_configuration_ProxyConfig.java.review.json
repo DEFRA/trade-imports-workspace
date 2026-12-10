@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/configuration/ProxyConfig.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to fixed messages with redacted context, but the parse failure puts the exception class in tenant.message instead of the mapped error.type, and a constant sits in tenant.message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 60,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The catch at lines 59-63 writes the exception class into tenant.message as 'exception IllegalArgumentException', but the mapping guide (docs/best-practices/logging.md 'What goes where') maps an error to error.type, and EcsEventEncoder already writes an error.type key-value pair (address-book's ExternalCallRecorder does this when the throwable cannot be attached). Support cannot filter or count proxy parse failures by error.type, and AC 5 asks for context only in the mapped fields. The animals-backend twin ProxyConfig does the same, so AC 7 needs both changed.",
+      "fix": "Must: the parse-failure line carries the exception class in error.type, with no throwable attached (its message holds the unredacted URL), tenant.message holds only the redacted proxy, and the animals-backend twin matches. One way: chain .addKeyValue(\"error.type\", e.getClass().getName()) onto the builder, drop the 'exception' pair from NamedValuesText.of, and update ProxyConfigTest's expected tenant.message and add an error.type assertion.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 41,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The invalid-format line at lines 40-42 puts the constant \"http://host:port\" into tenant.message under the name 'expected'. The guide maps tenant.message to 'any other value the line decided on'; a fixed literal is not decided by the line, so every such line carries the same noise in a field support groups by. The fixed text belongs in the fixed message.",
+      "fix": "Must: tenant.message on the invalid-format line holds only values that vary between lines (the redacted proxy), and the expected format, if kept, is part of the fixed message text; the animals-backend twin matches. One way: NamedValuesText.of(\"proxy\", redactCredentials(httpProxy)) with message \"Invalid HTTP_PROXY format, expected http://host:port\".",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

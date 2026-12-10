@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/EcsLoggingIT.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:39Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The request-logging tests witness Spring's framework DEBUG lines rather than the service's own 'Request completed' line, which the integration profile never writes, so removing it fails no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The request-logging tests (lines 21, 40, 56) never see the service's own request line. RequestTracingFilter logs 'Request completed' at DEBUG under uk.gov.defra.trade.imports.addressbook, which application-integration-test.yml:45 holds at INFO, so that line is never written. isRequestLine (line 96) matches any line with url.path, so the tests pick up Spring's org.springframework.web DEBUG lines instead, and assert log.level DEBUG because of Spring's level. Deleting the 'Request completed' log in RequestTracingFilter, or its http.response.status_code pair, turns no test red. consoleWhileWebLoggerAtDebug also switches a logger the profile already sets to DEBUG (application-integration-test.yml:47), so its level switch does nothing, and the name isRequestLine predicts the request log line but matches every line logged during a request.",
+      "fix": "Must: the request-logging tests select the service's own 'Request completed' line by its message, and fail when that line, its trace, method, path or status code is removed; no helper switches a logger level that does not change what is written. One way: have the helper raise RequestTracingFilter's logger (not org.springframework.web) to DEBUG, select with line.path(\"message\").asText().equals(\"Request completed\"), assert http.response.status_code is 404, and rename the helper to say which logger it raises.",
+      "best_practice": "java/testing/integration.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

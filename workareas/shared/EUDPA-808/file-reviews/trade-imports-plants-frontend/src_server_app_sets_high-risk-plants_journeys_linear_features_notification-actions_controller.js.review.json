@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/notification-actions/controller.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS migration of the stale-copy log line is correct and tested, but the stale-concurrency log-and-redirect rule is duplicated with kit.js's redirectOnStaleAction.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 40,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The stale-concurrency refusal rule has two homes: copyPost's catch (controller.js:39-53) logs journeyId, kit.STALE_CONCURRENCY_REASON and postedConcurrencyToken at info, then redirects with ?staleAction=1, which is the same rule kit.js's private redirectOnStaleAction (kit.js:345-366) owns with the same three fields, differing only in the message and redirect target. This PR rewrote both log lines in step, so a future field change (e.g. adding organisationId) must again be made twice.",
+      "fix": "Must: one function owns how a stale-concurrency refusal is logged and turned into a ?staleAction=1 redirect; the copy route and the page post wrapper both call it. One way: export redirectOnStaleAction from kit.js taking an optional redirect-target function and message (defaulting to request.path and the save message), and wrap copyPost with it, passing sourceViewPath and 'Copy refused as stale'.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

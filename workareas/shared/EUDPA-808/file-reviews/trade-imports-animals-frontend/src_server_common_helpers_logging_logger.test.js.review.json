@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/logger.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new tests are sound and can fail, but the request-field mixin test sits under describe('createLogger') without exercising createLogger.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 40,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The new test 'Should nest the request fields recorded for a child logger...' (lines 40-62) sits under describe('createLogger') but never calls createLogger: it builds recordingLogger() from loggerOptions and proves the requestScopeMixin/mixinMergeStrategy in logger-options.js (lines 11-20, 73-74). A reader looking for the tests of the request-field mixin will not find them under createLogger, and the describe title claims a subject the test does not exercise.",
+      "fix": "Must: the test of the request-field mixin lives under a describe named for what it exercises (loggerOptions' mixin, or recordRequestLogFields), not under createLogger. One way: move it into a logger-options.test.js (or request-log-fields.test.js) with a describe('loggerOptions') block, keeping its assertions as they are."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

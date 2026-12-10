@@ -1,0 +1,49 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/configuration/tls/TrustStoreConfiguration.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The one-line change correctly passes the throwable instead of its message, but the catch now logs a stack trace Spring rethrows and reports again, the success log misstates the custom certificate, and the file's comments break the house rules.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 70,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The changed catch logs the full stack trace at ERROR and then rethrows it wrapped in IllegalStateException from a @Bean method; Spring Boot's startup failure report prints the same cause chain again, so one failure writes two stack traces (spring-boot.md 15: if the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well)",
+      "fix": "Must: an SSL context start-up failure writes its stack trace to the log once. One way: drop the log.error and let the IllegalStateException (which carries the cause) be reported by Spring Boot's failure analyser, or log without the throwable if a line here is still wanted",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 65,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "log.info(\"Custom SSL context initialized successfully with 1 custom certificate\") runs on every success path, including when loadCustomCertificate() returns null and createCombinedTrustManager (line 94-96) falls back to the default JVM trust store only, so the log claims a custom certificate that was never added; support cannot tell from the log whether the CDP root CA is trusted",
+      "fix": "Must: the success line states whether a custom certificate was added. One way: log the success inside createCombinedTrustManager per branch, or pass the custom-certificate count into the message as a field",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 3,
+      "line": 19,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Doc comments break the house rules: the class Javadoc (lines 19-31) names a session word ('the CDP Java Backend Template') and describes callers and other beans ('used by MongoDB client, RestTemplate, WebClient', 'before other beans (like MongoClient)'), as does the customSslContext Javadoc (line 48); private helpers createCombinedTrustManager (lines 75-77) and CombinedTrustManager (lines 122-132) carry Javadoc and rationale ('This approach ensures: ... Security is maintained') that belongs in docs/",
+      "fix": "Must: Javadoc appears only on the public contract, says only what that API does, and names no callers, template or rationale; rationale lives in the repo's docs/. One way: cut the class and bean Javadoc to one contract sentence each, delete the Javadoc on the two private helpers and move the trust-ordering rationale to docs/",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 4,
+      "line": 55,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Line comments narrate what the next call already says: '// Load custom certificates' (55), '// Create combined trust manager' (58), '// Initialize SSLContext' (61), '// Get default trust manager' (81), '// null = use default JVM trust store' (85), '// If no custom certificates, just use default' (93), '// Create custom trust manager with CDP certificates' (99), '// Initialize empty' (101), '// Combine both trust managers' (118), '// If default trust manager rejects, try custom' (150, 161), '// Combine accepted issuers from both trust managers' (168)",
+      "fix": "Must: the file carries no comment that restates the code below it; where intent is unclear, a name says it. One way: delete these comments, and extract a named helper (for example defaultTrustManager() / x509TrustManagerOf(factory)) for the duplicated stream-filter-findFirst blocks so the steps read by name",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

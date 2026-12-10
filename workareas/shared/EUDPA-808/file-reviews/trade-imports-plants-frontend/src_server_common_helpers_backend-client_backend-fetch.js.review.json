@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/backend-client/backend-fetch.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The retry warning keeps a fixed message and logs { err }, but it puts the backend operation in tenant.message, not event.action, which the mapping guide and the external-call line use for the same call.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The retry warning puts the backend operation in tenant.message ('operation replace-notification'), but the mapping guide (logging.md 'What goes where') maps a call to another system to event.category external-call and event.action, and external-call-metrics.js:29-31 writes the same call as event.action '<dependency>/<operation>'. Support filtering OpenSearch on event.action for one backend operation finds the 'External call completed' line but not the connection retry for the same call, so one concept is logged under two fields.",
+      "fix": "Must: the retry warning names the backend call in the same field and form as the external-call line (event.category external-call, event.action '<dependency>/<operation>'), so one event.action filter returns both lines; its test asserts that shape. One way: build the event fields from BACKEND_DEPENDENCY and operation (or a shared helper extracted from logExternalCall) in place of tenantFields({ operation }), mirrored in the animals-frontend twin.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

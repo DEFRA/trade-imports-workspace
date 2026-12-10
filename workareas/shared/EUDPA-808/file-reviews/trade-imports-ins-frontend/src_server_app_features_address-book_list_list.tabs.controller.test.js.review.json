@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/features/address-book/list/list.tabs.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS migration of the log assertion is exact and would fail without the change, but the infoLogs alias now mispredicts what the reader returns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 73,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "linesWithMessage is aliased to infoLogs (line 73), but recordEcsLogLines records every level and linesWithMessage filters by message only, so infoLogs returns warn and error lines too; the 'logs nothing for %s' assertion (line 120) therefore proves no line at any level, not no info line. The alias was accurate for the old info-only recordModuleLoggerInfo and this diff made it mispredict.",
+      "fix": "Must: the local name for the reader says it returns every line with the given message, whatever its level. One way: destructure as { linesWithMessage } and call linesWithMessage(IGNORED_ADDRESS_TYPE_MESSAGE) at lines 86 and 120; the ecsLine level: 'info' already pins the level in the positive test."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

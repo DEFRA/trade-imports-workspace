@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/logging/LogFields.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:15Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Keys and null-guarding helpers are correct and tested via NotificationLogFieldsTest, but one Javadoc describes another module and the allowed field namespaces live in two places.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 28,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The withTenantMessage Javadoc (lines 28-31) describes where its argument comes from ('the text NamedValuesText#of wrote') rather than its own contract; the method takes any String, and the comment describes another module, which the house rules forbid",
+      "fix": "Must: the Javadoc states only what withTenantMessage does with its arguments (adds the text as the tenant.message field, or leaves the line unchanged when the text is null), with no reference to the callers' source of the text. One way: 'Adds the text to the line as its tenant message, unless the text is null.'"
+    },
+    {
+      "id": 2,
+      "line": 5,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Which context fields a line may carry has two homes: LogFields (lines 5-19, documented as 'each a field CDP keeps') lists the keys, while EcsEventEncoder.NESTED_PREFIXES (EcsEventEncoder.java:38-39, Set.of(\"event.\", \"tenant.\", \"user.\", \"http.\", \"url.\", \"trace.\")) separately decides which keys are written. A key added here under a new prefix compiles, is used, and is silently dropped by the encoder with only a status-manager warning",
+      "fix": "Must: one owner decides which field namespaces a log line may carry, and LogFields and EcsEventEncoder both read it, so a key added to LogFields cannot be dropped by the encoder unnoticed. One way: derive the encoder's prefix set from LogFields (e.g. a LogFields.NAMESPACES set, or a test asserting every LogFields constant starts with one of NESTED_PREFIXES)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

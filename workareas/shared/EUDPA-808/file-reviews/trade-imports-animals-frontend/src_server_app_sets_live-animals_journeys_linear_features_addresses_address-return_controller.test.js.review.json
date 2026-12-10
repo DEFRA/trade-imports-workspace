@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/address-return/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:35Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log assertions correctly track the controller's fixed messages and tenant.message fields, but the rewritten expectations hard-code fulfilment ids the file already names.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 366,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The rewritten tenantMessage expectations restate values the file already names: the consignor fulfilment id is spelled as the literal '9ad1e2f3-a4b5-4c60-8d1c-9e0f1a2b3c4d' at lines 366, 378, 420, 432 and 446 although the query is built from the imported consignor.id (line 37), and 'not-a-real-obligation' is spelled out at lines 390 and 408 beside the UNKNOWN_FULFILMENT_ID constant (line 30) that the same tests send. A change to the consignor obligation's id breaks these assertions for a reason unrelated to logging, and a reader cannot see the logged value is the one sent.",
+      "fix": "Must: every expected tenant message builds its fulfilment id from the same name the request query uses (consignor.id, UNKNOWN_FULFILMENT_ID), with no literal copy of either value. One way: interpolate them, e.g. `fulfilmentId ${consignor.id}, landing ${landing}, partyId consignor`, or give expectRefused a small builder that takes fulfilmentId, landing and partyId.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

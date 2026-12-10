@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/commodities/CommoditySearchService.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The lines move to fixed messages and tenant.message correctly, but the search term is dropped rather than moved, and two of the three rewritten lines have no log assertion.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 54,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The rewrite drops the search term from every line rather than moving it to tenant.message: the germinal-codes line (54-58) and the left-out line (81-88, logWhatIsLeftOut lost its searchTerm parameter) used to name the term and now do not, so support cannot tell which search left out germinal codes or species. logging.md rule 2 says moving a value to its field changes where it is written, not whether, and a search term is not personal data under rule 6",
+      "fix": "Must: both lines that report what a search left out carry the trimmed search term in tenant.message, as NamedValuesText names it (searchTerm <value>), under their fixed messages. One way: add \"searchTerm\", trimmedSearchTerm to the NamedValuesText.of calls at lines 57 and 84 and restore the parameter on logWhatIsLeftOut",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 39,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "Two of the three rewritten log lines have no test of their message or fields: the too-short line (39-45, searchTermLength/minimumSearchLength) and the germinal-codes line (54-58). Only logWhatIsLeftOut's line is asserted, in CommoditySearchServiceTest.search_logsTheRowsAndSpeciesItLeavesOut; a wrong key or a value back in the message would pass",
+      "fix": "Must: a test asserts the fixed message and the tenant.message text of the too-short line and of the germinal-codes line. One way: extend search_returnsNothingWithoutCallingMdm_whenTheTrimmedTermIsShorterThanTheMinimum and the germinal-codes test with loggedBy/loggedLinesOf assertions like the one at CommoditySearchServiceTest:197"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

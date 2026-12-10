@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/DlqService.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The changed list log line follows the mapping guide, but the release fallback's warn line still gives support no count of the messages left hidden.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 118,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "release() catches a failed ChangeMessageVisibilityBatch and carries on, logging 'Could not release a browsed DLQ batch early' with only the throwable: the line says nothing about how many browsed messages stay hidden until their visibility timeout, so during an incident support cannot tell why a DLQ list or replay shows fewer messages than approximateCount",
+      "fix": "Must: the fallback line in release() carries, in tenant.message, the number of messages left invisible, alongside the throwable, with a fixed message. One way: LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of(\"count\", chunk.size())).setCause(e).log(\"Could not release a browsed DLQ batch early\")",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

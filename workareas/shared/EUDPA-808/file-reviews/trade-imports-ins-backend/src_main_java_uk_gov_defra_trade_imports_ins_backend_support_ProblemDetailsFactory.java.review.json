@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/support/ProblemDetailsFactory.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The import swap to LogFields.TRACE_ID is correct and matches every MDC writer, but a single-use literal sits at class scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "PROPERTY_TRACE_ID (\"traceId\") is a private class-scope constant used only by problemDetail() at line 23; house rule says a literal used by one function lives in that function",
+      "fix": "Must: the \"traceId\" property name lives inside problemDetail(), the only place that uses it, with no class-scope constant. One way: inline it as problemDetail.setProperty(\"traceId\", traceId) and delete PROPERTY_TRACE_ID."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

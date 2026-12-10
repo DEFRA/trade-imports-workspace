@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/metrics/EmfMeterRegistry.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The failure line now uses mapped fields, but its tenant.message text differs from the twin backends' and the rewritten line has no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 120,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "AC 7 (equivalent services log the same event with the same fields): this line puts the whole Meter.Id in tenant.message via NamedValuesText.of(\"meter\", meter.getId()), so it writes Micrometer's debug toString (MeterId{name='...', tags=[tag(k=v)]}). animals-backend and plants-backend do the same, but address-book, dynamics-gateway and reference-data write NamedValuesText.of(\"meter\", meter.getId().getName()). The same 'Could not publish meter' event carries different tenant.message text across the twin EmfMeterRegistry copies, and in three of them depends on a library's toString format.",
+      "fix": "Must: every EmfMeterRegistry copy writes the same tenant.message for 'Could not publish meter', in a form this code owns rather than Micrometer's toString, and the class Javadoc ('logged with its name and tags') matches what is written. One way: NamedValuesText.of(\"meter\", id.getName(), \"tags\", id.getTags()) mapped to key=value strings, applied in all six backends."
+    },
+    {
+      "id": 2,
+      "line": 120,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The rewritten failure log line (fixed message 'Could not publish meter', meter in tenant.message, cause attached) has no test. EmfMeterRegistryTest.publish_shouldStillWriteTheOtherMeters_whenOneCannotBePublished only asserts the other meters still publish; reverting the line to the old log.warn(\"Could not publish meter {}\", ...) keeps every test green.",
+      "fix": "Must: a test fails if this line stops carrying the fixed message, the meter in tenant.message and the throwable. One way: extend publish_shouldStillWriteTheOtherMeters_whenOneCannotBePublished with a logback ListAppender (or the repo's existing log-capture helper) and assert the message, the tenant.message key-value pair and the throwable."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

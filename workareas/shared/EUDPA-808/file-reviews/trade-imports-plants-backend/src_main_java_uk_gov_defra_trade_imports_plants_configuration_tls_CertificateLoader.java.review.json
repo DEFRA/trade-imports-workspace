@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/configuration/tls/CertificateLoader.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The structured log change is correct, but the class Javadoc promises a null return for unparseable input that a non-base64 value breaks, and the edited import block carries unused imports.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 21-22) says the loader returns null when the certificate 'cannot be parsed', but Base64.getDecoder().decode(certificate) on line 41 sits outside the try and throws IllegalArgumentException for text that is not base64, so startup fails rather than returning null; the clause 'so the application still starts' is also rationale about callers, not the contract",
+      "fix": "Must: the Javadoc states only the contract, and that contract is true for every input, including text that is not base64. One way: move the decode inside the try, catch IllegalArgumentException alongside CertificateException with the same error log and null return, and drop 'so the application still starts'",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 5,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "The import block this diff edits carries unused imports: org.slf4j.Logger and LoggerFactory (lines 5-6, the logger comes from @Slf4j), and java.util.ArrayList, List and Map (lines 16-18); the two new imports are also placed apart from the java.util.Base64 import, splitting the java group",
+      "fix": "Must: the file imports only what it uses, in one ordered block. One way: delete the five unused imports and let the formatter order the rest",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

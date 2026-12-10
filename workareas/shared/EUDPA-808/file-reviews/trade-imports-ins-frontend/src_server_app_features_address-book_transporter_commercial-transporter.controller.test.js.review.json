@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/features/address-book/transporter/commercial-transporter.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS log assertions are correct and can fail, but the infoLogs alias mispredicts its level filter and the no-type-chosen message is copied across test files instead of owned by the shared helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 74,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "linesWithMessage is aliased as infoLogs (line 74, read at 84 and 102), but it returns every line with that message at any level, so the name predicts an info-only filter the code does not apply; only the expected line's 'log.level' checks the level",
+      "fix": "Must: the reader in this file is named for what it returns, lines with a given message at any level. One way: drop the alias and call linesWithMessage(NO_TYPE_CHOSEN_MESSAGE) directly"
+    },
+    {
+      "id": 2,
+      "line": 29,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "NO_TYPE_CHOSEN_MESSAGE (line 29) is copied verbatim in private-transporter.controller.test.js:31, and every caller passes it into noTypeChosenLine (lines 85-89, 103-107), a helper whose name already fixes which line it describes, so the message has a home in each test file instead of in the shared helper",
+      "fix": "Must: the no-type-chosen message text lives once, in the shared test helper that builds its line, and the transporter tests use it from there. One way: have noTypeChosenLine in ecs-log-lines.js own the message (export it as a constant for the linesWithMessage lookup) and drop the message parameter and the per-file constants"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

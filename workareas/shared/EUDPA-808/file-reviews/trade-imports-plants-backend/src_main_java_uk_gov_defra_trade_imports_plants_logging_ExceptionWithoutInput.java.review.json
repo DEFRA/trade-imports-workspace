@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/logging/ExceptionWithoutInput.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:30Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct and tested stand-in that strips input from logs, but a single-use literal sits at class scope and dropping the cause chain's class names hides which parse failure occurred.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "MESSAGE_PREFIX (line 10) is a literal used only by standingInFor (line 24) but sits at class scope; the house rule puts a literal used by one function inside that function. ExceptionWithoutInputTest restates the string rather than importing the constant, so nothing else shares it.",
+      "fix": "Must: the message prefix literal lives inside standingInFor, with no class-level constant, mirrored in every twin ExceptionWithoutInput (animals-backend, address-book, reference-data, dynamics-gateway, ins-backend). One way: inline it into the constructor call in standingInFor."
+    },
+    {
+      "id": 2,
+      "line": 22,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "standingInFor (lines 22-27) keeps only the outermost exception's class name and drops the whole cause chain, class names included. For GlobalExceptionHandler.handleUnreadableRequestBody the outer class is always HttpMessageNotReadableException, so the log line cannot tell malformed JSON (JsonParseException) from a value that does not fit its field (InvalidFormatException / MismatchedInputException) - support cannot tell which client bug they are looking at during an incident. Class names hold no input, so they need not be stripped with the messages.",
+      "fix": "Must: the stand-in's logged output names the class of every exception in the original's cause chain (and its frames where useful) while still carrying none of their message text. One way: build the message from the chain's class names (e.g. 'HttpMessageNotReadableException <- InvalidFormatException'), or attach a message-free stand-in for each cause as the stand-in's cause; extend ExceptionWithoutInputTest with a wrapped cause and assert no input text appears anywhere in the chain. Mirror in each twin repo."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

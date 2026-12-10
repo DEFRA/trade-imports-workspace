@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/test/check-logs.test.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover every branch of checkLogs and would fail without it, but several assert loosely (regex, prefix, length, includes) where the exact problem list is knowable, and two titles over-claim or read unclearly.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 84,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Lines 76-92 and 94-103 assert less than the titles claim, though the exact problem is knowable: a line that is not valid JSON reaches the pipeline as plain text, so the one problem is 'dropped temp_log'. Line 84's title says the invalid-escape line is 'reported' but the regex 'dropped \\S+' accepts any dropped path; line 80-81 checks only the source/label prefix, not the reason; line 100 checks only problems.length > 0. Line 94's title also narrates a past bug ('not undefined').",
+      "fix": "Must: each of these tests asserts the exact problem list the line produces (deepEqual), and every title states that result with no reference to an earlier defect. One way: assert.deepEqual(problems, ['unit.log:1 \"{not json\": dropped temp_log']) and equivalents; retitle line 84 to say what a key with an invalid escape is reported as, and line 94 to 'Should quote the raw line for a JSON line with no message'."
+    },
+    {
+      "id": 2,
+      "line": 105,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should report keys \"a\" and \"a\" as a repeated key' (line 105) reads as a typo and does not say what is proved; it and line 138 ('repeats a top-level key') prove the same rule (a top-level key written twice), one with a scalar and one with an object, and lines 108 and 116 use includes() where the full problem list is knowable.",
+      "fix": "Must: one title per distinct behaviour, each saying what it proves, and each repeated-key test asserts the exact problem list. One way: retitle line 105 'Should report a top-level key written twice as a repeated key' (or merge it with the line 138 test), and replace assert.ok(problems.includes(...)) with assert.deepEqual on the full list."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

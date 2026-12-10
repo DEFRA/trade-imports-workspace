@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS log expectation change correctly matches journeyLogArguments (status moved to tenant.message, fixed message), but one test title claims a no-transition guarantee its assertions do not prove.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 85,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should handle an already-deleted journey without another transition, logging the refusal once from each handler' claims no further transition, but the test asserts only the two redirects and the log lines (lines 91-109); nothing checks the record's status or that softDelete was not called again, so removing the deletable() guard's effect on persistence would not turn it red on that claim",
+      "fix": "Must: the title states only what the assertions prove, or the test proves the 'without another transition' claim. One way: after the POST, assert the record still loads with status DELETED and its updated timestamp/history is unchanged (as the not-in-session test does with DRAFT at line 119), or drop 'without another transition' from the title",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

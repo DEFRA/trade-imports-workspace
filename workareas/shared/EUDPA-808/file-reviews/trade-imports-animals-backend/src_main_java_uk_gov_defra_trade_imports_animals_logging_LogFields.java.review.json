@@ -1,0 +1,39 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/logging/LogFields.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct and consistent with its plants twin, but tenant.id has a second home outside LogFields, two Javadocs describe other modules and the platform, and the null-skipping helpers are untested.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "LogFields is the home of every log field key (its Javadoc: 'The keys ... a log line carries its context in'), yet the tenant.id key the PR introduces is declared a second time as a private constant MDC_TENANT_ID = \"tenant.id\" in filter/TraderOrganisationHeaderFilter.java:35, a class that already imports LogFields. The field's name now has two owners, so a mapping change has to find both.",
+      "fix": "Must: every CDP field key the service writes, tenant.id included, is declared once in LogFields and every writer (MDC or key-value) uses that constant. One way: add TENANT_ID = \"tenant.id\" to LogFields and use it in TraderOrganisationHeaderFilter in place of MDC_TENANT_ID."
+    },
+    {
+      "id": 2,
+      "line": 31,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Two Javadoc lines describe things other than their own code: withTenantMessage (lines 31-34) documents its argument as 'the text {@link NamedValuesText#of} wrote', describing another module and a caller's habit rather than the contract (the method accepts any string); the class Javadoc (line 6) ends 'each a field CDP keeps', a claim about the external platform's schema that belongs in the mapping guide.",
+      "fix": "Must: each Javadoc states only the contract of the code below it. One way: '/** Adds the text to the line as its tenant message, unless the text is null. */' on withTenantMessage, and '/** The keys of the key-value pairs a log line carries its context in. */' on the class, leaving the CDP schema claim to docs/best-practices/logging.md.",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 3,
+      "line": 26,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The null branches of withReference (line 26) and withTenantMessage (line 35) are new behaviour with no test: there is no LogFieldsTest, and no test in src/test asserts doesNotContainKey(\"event.reference\") or doesNotContainKey(\"tenant.message\"). Removing either null guard would make the encoder write \"event\":{\"reference\":null} or \"tenant\":{\"message\":null} (EcsEventEncoder.putNestedUnlessItCollides stores NullValue) and no test would go red; NamedValuesText.of returns null precisely to hit this branch.",
+      "fix": "Must: a test fails if either helper adds its key for a null value, and passes the value through as the key otherwise. One way: a LogFieldsTest that logs through each helper with null and with a value, asserting the captured key-value pairs exactly (CapturedLogs.keyValues).",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

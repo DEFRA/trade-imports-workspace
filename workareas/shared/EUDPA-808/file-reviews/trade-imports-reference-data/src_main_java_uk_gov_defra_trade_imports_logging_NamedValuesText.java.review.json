@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/logging/NamedValuesText.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper is correct, tested and the same as its twins, but its class Javadoc describes callers and the log field mapping instead of its own contract.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 8-11) says the class 'Writes the values a log line decided on, which no mapped field holds, as the text of its tenant.message field'. The class writes no field: of() returns a String, and putting it in tenant.message is what callers such as MetricsConfig.java:49 and ProxyConfig.java:50 choose to do with LogFields.TENANT_MESSAGE. The doc comment describes callers and the ECS field mapping, which belongs in docs/best-practices/logging.md, where it already lives. The same text is mirrored in the animals-backend, plants-backend, address-book, ins-backend and dynamics-gateway twins.",
+      "fix": "Must: the class Javadoc states only this class's contract, the 'name value, name value' text it returns, and says nothing about which log field callers put it in. The twin copies in the other Java services change the same way. One way: 'Text that names each value: {@code name value, name value}.'",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

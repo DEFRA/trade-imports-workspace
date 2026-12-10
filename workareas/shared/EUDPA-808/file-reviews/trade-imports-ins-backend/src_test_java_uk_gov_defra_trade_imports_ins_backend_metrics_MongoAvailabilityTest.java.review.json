@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/metrics/MongoAvailabilityTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log assertions correctly move to tenant.message key-values and the throwable, but the new all-secondaries test's title claims 'once' with a single report that cannot prove it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 157,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "clusterDescriptionChanged_shouldWarnOnceNamingTheConnectedServersWithNoFailure_whenEveryServerIsASecondary claims 'Once', but loggedBy wraps a single report(...) call (line 161-163), so removing the 'reported == state' guard in MongoAvailability.clusterDescriptionChanged still leaves one line and the test stays green. The sibling unavailable tests (lines 119-123, 139-143) prove 'once' by reporting the same description twice.",
+      "fix": "Must: the title states only what the assertions prove, or the test proves the line is not repeated. One way: report secondary(FIRST), secondary(SECOND) twice inside loggedBy, as the sibling tests do, or drop 'Once' from the title.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

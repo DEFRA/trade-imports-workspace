@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/MetricsConfigTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests move to structured log assertions correctly, but the EMF log tests check the message and the field on possibly different lines and use an absence check where an exact count fits.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 75,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two EMF tests (lines 75-82 and 101-105) check the message and the tenant.message field as two separate assertions over the whole captured list (messagesOf(...).contains plus anySatisfy on keyValues), so they would pass if the message and the field were on different lines. Neither asserts the level, and the first test proves the environment line is absent with doesNotContain when an exact positive assertion is possible.",
+      "fix": "Must: each test asserts the one line MetricsConfig logs, with its level, its message and its tenant.message on that same event, and the first test proves no environment line by an exact count, not an absence check. One way: assertThat(keyValues(assertOneLine(logged, Level.INFO, \"Publishing metrics to CloudWatch\"))).containsEntry(\"tenant.message\", \"namespace trade-imports-animals-backend, step PT1M\"); in the second test, filter for the environment line by message and assert its level and tenant.message on it",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

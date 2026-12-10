@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandler.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:28Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The refactor onto ProblemDetailsFactory and fixed log messages is sound, but two handlers still log Spring exceptions that quote request input, and single-use problem-type URIs sit at module scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 63,
+      "severity": "Major",
+      "category": "security",
+      "issue": "The PR keeps the parser's input out of the log only for HttpMessageNotReadableException (line 78, ExceptionWithoutInput.standingInFor). Two other handlers log exceptions whose messages also quote the caller's input. handleValidationException (line 63) logs a MethodArgumentNotValidException, and Spring's message carries 'rejected value [...]' for each field error. handleRequestParameterTypeMismatch (line 119) logs a MethodArgumentTypeMismatchException, whose message carries 'Failed to convert value ...; For input string: \"...\"'. So raw request values still reach error.message, against AC5 (context only in mapped fields) and AC8 (no personal data), and the single rule 'an exception whose message can quote input is logged through its stand-in' is applied in one of three places.",
+      "fix": "Must: no handler in this class logs an exception whose message can quote request input; each such exception is logged through ExceptionWithoutInput, and a test per handler proves the rejected value is absent from the logged line. One way: log ExceptionWithoutInput.standingInFor(ex) in handleValidationException and handleRequestParameterTypeMismatch, as handleUnreadableRequestBody does, and add ListAppender tests like handleUnreadableRequestBody_shouldLogTheStandInWithoutTheParserMessage."
+    },
+    {
+      "id": 2,
+      "line": 53,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Problem-type URIs used by one handler each sit at module scope: the PR moves TYPE_STALE_CONCURRENCY_TOKEN (lines 53-54, used only at 192) out of handleOptimisticLockingFailure, and TYPE_MALFORMED_REQUEST (43, used at 82), TYPE_BAD_REQUEST (45, 141), TYPE_FORBIDDEN (47, 147), TYPE_NOT_FOUND (49, 157) and TYPE_CONFLICT (51, 167) are the same: each is used by one function. The house rule says a literal used by one function lives in that function, and module scope is for shared values. TYPE_VALIDATION_ERROR and TYPE_INTERNAL_ERROR are shared, so they stay.",
+      "fix": "Must: each problem-type URI and title used by one handler is declared in that handler; module scope holds only the values more than one method uses (TYPE_VALIDATION_ERROR, TYPE_INTERNAL_ERROR, TITLE_*). One way: inline URI.create(...) for those six at their single call site."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "README.md",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new Logging section's commands and paths check out, but it misstates tenant.message as holding every value when the mapped ECS fields hold most of them.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 104,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "README Logging section says 'tenant.message holds every value', but the service also puts values in http.request.method, url.path, trace.id, event.action, event.outcome, event.duration and http.response.status_code (LogFields.java; used by RequestTracingFilter, ExternalCallRecorder, GlobalExceptionHandler, MdmService). The workspace guide (docs/best-practices/logging.md mapping table) gives tenant.message only to 'any other value the line decided on', so the README tells a reader to put every value in tenant.message",
+      "fix": "Must: the README says a value goes in its mapped ECS field and only a value with no mapped field goes in tenant.message, matching docs/best-practices/logging.md. One way: replace the parenthesis with '(a value with no field of its own goes in tenant.message, written name value, name value)'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/testsupport/CapturedLogs.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:37Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "ThrowingRunnable widening is sound, but the promoted refusal helper left an inline copy in AdminNotificationControllerTest and assertLoggedOnce's name hides the field checks it makes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 74,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "assertOnlyRefusalLogged (CapturedLogs.java:74-79) was promoted to the shared helper, but AdminNotificationControllerTest.java:412-415 (deleteAll_shouldReturn401_whenAdminSecretDoesNotMatch) still writes the same check inline: assertOneLine(lines, Level.WARN, \"Refused privileged request\") then keyValues(line).containsEntry(\"event.reason\", \"admin-secret-mismatch\").hasSize(1). The refusal line's message and field shape now have two homes in test support.",
+      "fix": "Must: every test that checks the AdminSecretFilter refusal line goes through assertOnlyRefusalLogged, and no test restates its message and single event.reason field inline. One way: replace AdminNotificationControllerTest.java:405-415 with assertOnlyRefusalLogged(AdminSecretFilter.class, () -> mockMvc.perform(...).andExpect(status().isUnauthorized()), \"admin-secret-mismatch\"), keeping verifyNoInteractions(notificationService)."
+    },
+    {
+      "id": 2,
+      "line": 60,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "assertLoggedOnce (CapturedLogs.java:60-72) asserts one line at a level with a message AND that the line carries event.reference and tenant.message with given values, but its name predicts only 'logged once' - the same claim the sibling assertOneLine (line 81) makes. A reader of a call site such as OutboxPublishServiceTest.java:258 cannot tell from the name that the two trailing Strings are field assertions, and three adjacent String parameters (formattedMessage, reference, tenantMessage) are easy to swap silently.",
+      "fix": "Must: the helper's name says it checks the single line's reference and tenant message as well as its level and message, so it cannot be confused with assertOneLine. One way: rename to assertOneLineWithReferenceAndTenantMessage (or assertOneReferencedLine), and update the three callers in OutboxPublishServiceTest."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

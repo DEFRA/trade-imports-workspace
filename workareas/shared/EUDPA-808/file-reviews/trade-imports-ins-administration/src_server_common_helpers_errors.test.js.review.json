@@ -1,0 +1,37 @@
+{
+  "file": "src/server/common/helpers/errors.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten tests drive catchAll through a real server and recorded ECS lines, but leave the new data.cause branch untested and two titles claim more or less than they assert.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 104,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "catchAll now logs 'err: response.data?.cause ?? response' (errors.js:32), but every test builds the Boom error with no data, so only the fallback side is exercised; removing '?.cause' or the whole 'data?.cause ??' leaves every test green, and nothing shows which error a Boom carrying a cause logs",
+      "fix": "Must: a test fails if catchAll stops logging the cause of a Boom that carries data.cause, asserting the logged error.message is the cause's message, not the Boom's. One way: add a requestFailing variant whose response has data: { cause: new Error('Underlying failure') } and assert error.message is 'Underlying failure' in the one logged line"
+    },
+    {
+      "id": 2,
+      "line": 69,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should log one error line for a request failing with an internal server error' claims an error-level line, but the test asserts only linesWithMessage('Request failed') has length 1; logging it at warn or info would keep it green",
+      "fix": "Must: the title states only what the assertions prove, and if it says 'error line' the test asserts the line's log.level is 'error'. One way: expect(ecsLog.levelledMessages()).toContainEqual({ level: 'error', message: 'Request failed' }) beside the length check"
+    },
+    {
+      "id": 3,
+      "line": 33,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should provide expected Not Found page' says nothing its assertions prove: 'expected' hides that the test checks a 404 status, a 404 heading and the 'Page not found' page title, unlike the sibling test.each title that names each of those",
+      "fix": "Must: the title names what the assertions check for an unknown path. One way: 'Should answer an unknown path with 404 as the page headed 404 and titled \"Page not found\"'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

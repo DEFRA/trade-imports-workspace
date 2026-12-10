@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/testsupport/CapturedConsole.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new firstJsonLine helper is correct, but ExternalCallRecorderIT keeps a local copy of the same find-first-or-fail logic.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 41,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "firstJsonLine (CapturedConsole.java:41) promotes find-the-first-matching-JSON-line-or-fail into the shared helper, but the local copy it mirrors stays: ExternalCallRecorderIT.consoleLineWithAction (ExternalCallRecorderIT.java:187-191) still does console.jsonLines().stream().filter(...).findFirst().orElseThrow(() -> new AssertionError(...)), and that file is in this PR",
+      "fix": "Must: one helper finds the first captured console JSON line that matches, and ExternalCallRecorderIT calls it instead of keeping its own stream-filter-findFirst-orElseThrow copy. One way: replace consoleLineWithAction's body (or its call sites at :116 and :151) with console.firstJsonLine(line -> action.equals(line.path(\"event\").path(\"action\").asText()))"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

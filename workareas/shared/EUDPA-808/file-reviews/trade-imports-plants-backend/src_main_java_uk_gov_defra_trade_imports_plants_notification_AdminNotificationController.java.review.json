@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/notification/AdminNotificationController.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log lines use the mapped fields, match the animals twin and are tested, but the empty-list 400 refusal in delete() still logs nothing.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 63,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "delete() refuses a null or empty reference-number list with 400 (lines 63-65) and logs nothing, while the request's user.id is in scope; support cannot tell from the logs that an admin delete was refused or by whom. The twin animals-backend AdminNotificationController.delete (lines 105-107) has the same silent branch.",
+      "fix": "Must: the 400 refusal in delete() writes one WARN line with a fixed message, event.reason and user.id, and the animals-backend twin logs the same line with the same message and fields (AC 7). One way: before returning badRequest, log.atWarn().addKeyValue(LogFields.EVENT_REASON, \"No reference numbers supplied\").addKeyValue(LogFields.USER_ID, userId).log(\"Delete of notifications refused\"), mirrored in animals, with a controller test asserting the line.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

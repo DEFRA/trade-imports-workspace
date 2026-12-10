@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/metrics/publish-metrics.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten log assertions match the fixed message plus tenant.message mapping and their titles state what they prove, but the flush-failure stub is copied between two test files instead of living in the shared helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 20,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "failEveryFlush (lines 20-30) builds a stub metrics logger (setNamespace/putMetric returning itself, a stubbed flush), spies Metrics.prototype.getMetricsLogger and restores it onTestFinished; external-call-metrics.test.js:156-164 copies the same set-up, differing only in what flush does (rejects here, never settles there). The tests this PR rewrites depend on it.",
+      "fix": "Must: one shared test helper in src/server/common/test-helpers (beside recordEmfDocuments in emf-documents.js) owns stubbing the metrics logger's flush, and both test files call it with no local copy left. One way: export stubMetricsFlush(flush) from emf-documents.js, call it as stubMetricsFlush(() => Promise.reject(new Error(FLUSH_FAILURE))) here and stubMetricsFlush(() => new Promise(() => {})) in external-call-metrics.test.js.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/metrics/EmfMeterRegistryTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated warning assertion tracks the new fixed message and tenant.message field, but a partial containsEntry check lets non-schema fields through and duplicates the shared loggedLinesOf helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 190,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Lines 190-192 assert the warning's fields with containsEntry(\"tenant.message\", ...), so a key outside the CDP schema added to the line (AC 5: context only in mapped fields) would not turn the test red, and they hand-roll the message plus tenant.message pair that the shared CapturedLogs.loggedLinesOf already gives (used by PortOfEntryTest, MdmServiceTest, CommoditySearchServiceTest, SpeciesCheckServiceTest).",
+      "fix": "Must: the test asserts the warning's message and its complete set of key-value fields exactly, through the shared CapturedLogs helper, so any extra or renamed field fails it. One way: assertThat(keyValues(lines.getFirst())).containsExactly(entry(LogFields.TENANT_MESSAGE, \"meter bad.dimension\")) beside assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(\"Could not publish meter\", \"meter bad.dimension\"))."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

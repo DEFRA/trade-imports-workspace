@@ -1,0 +1,29 @@
+{
+  "file": "docs/architecture.md",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new Logging section wrongly says RequestTracingFilter alone sets the MDC fields, when TraceContext sets trace.id for queue messages; the rest of the doc matches the code.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 64,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "'RequestTracingFilter only sets them' is untrue for trace.id: TraceContext (logging/TraceContext.java:13) also puts trace.id in the MDC for each queue message, as line 57 itself says, and the sentence also reads as if the filter sets but never clears (it calls MDC.clear() in its finally).",
+      "fix": "Must: the Logging section names every place that puts http.request.method, url.path and trace.id in the MDC, matching RequestTracingFilter and TraceContext. One way: 'RequestTracingFilter sets all three for an HTTP request; TraceContext sets trace.id for a queue message.'"
+    },
+    {
+      "id": 2,
+      "line": 57,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The external-call bullet lists the event.* fields as (event.action, event.outcome, event.duration), but ExternalCallRecorder.eventLine also writes event.category=external-call on every line, and the untimed-failure line carries no event.duration.",
+      "fix": "Must: the bullet's field list matches what ExternalCallRecorder writes on each of its two lines. One way: list event.category, event.action and event.outcome, plus event.duration on the timed line only."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

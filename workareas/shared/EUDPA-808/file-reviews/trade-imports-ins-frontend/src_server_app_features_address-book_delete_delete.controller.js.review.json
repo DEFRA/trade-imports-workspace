@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/delete/delete.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to tenantFields matches the new logging mapping, but none of the five changed log lines is proven by a test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 52,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The five log lines this PR moves to tenantFields (lines 52, 74, 90, 103, 110: not live on GET, load failure, not live on POST, already gone, delete failure) are asserted by no test: delete.controller.test.js never records log lines, so reverting any of them to the dropped top-level { organisationId, addressId } fields, or a line CDP's pipeline rejects, stays green. Sibling controller tests (add, list, address-type, transporter) already assert theirs with recordEcsLogLines.",
+      "fix": "Must: each outcome-changing branch in the delete controller has a test that records its line and asserts the exact tenant fields (tenant.id the organisation, tenant.message 'addressId <id>') and fixed message, run through the CDP pipeline check, so moving a value out of the mapped fields fails the suite. One way: call recordEcsLogLines() in delete.controller.test.js and add a toEqual on linesWithMessage(...) for each of the five messages, as add.controller.test.js does.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

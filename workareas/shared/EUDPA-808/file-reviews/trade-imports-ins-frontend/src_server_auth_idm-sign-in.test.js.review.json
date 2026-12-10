@@ -1,0 +1,31 @@
+{
+  "file": "src/server/auth/idm-sign-in.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS assertions are correct and the new decode-failure test fails without its change, but the expected lines duplicate the shared ecs-log-lines helpers and the no-state claim rests on an absence check rather than an exact assertion.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 434,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Expected ECS lines are built by hand beside the helpers ecs-log-lines.js already exports: the local idmErrorLine (434-442) and the inline literals at 148-154, 189-194, 486-495, 508-513 and 516-521 each spread ECS_PLATFORM_FIELDS and set 'log.level' and message, which is what ecsLine({ level, message, fields }) does; and error: expect.objectContaining({ message: expect.any(String) }) is written five times (153, 459, 494, 512, 520) while ANY_ECS_ERROR is exported for exactly that case. The 'IDM ID token refused' literal is also declared separately in two tests (477, 501) beside the module-scope SIGN_IN_FAILED.",
+      "fix": "Must: every expected log line in this file is built through the shared ecs-log-lines.js helpers (ecsLine, ANY_ECS_ERROR or ecsError), with no local copy of their shape, and each log message used by more than one test is declared once at module scope. One way: replace idmErrorLine and the inline literals with ecsLine({ level, message, fields: { ..., error: ANY_ECS_ERROR } }), and hoist TOKEN_REFUSED beside SIGN_IN_FAILED.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 497,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The test titled 'log the refusal with the IDM ids and no state' proves the missing state with an absence check, expect(JSON.stringify(loggedWith(tokenRefused))).not.toContain(IDM_STATE), because its toEqual leaves the error loose (expect.objectContaining({ message: expect.any(String) })). The house rule says to prove a removal with an exact positive assertion; 'and no state' in the title narrates the field's removal rather than what the line carries.",
+      "fix": "Must: the test pins the whole refusal line exactly, the error included, so the toEqual alone proves what the line carries, and neither the title nor an absence check speaks of a field that is not there. One way: assert error: ecsError(<the verify failure message>) (or the exact type and message verifyToken throws for an unknown key), delete the JSON.stringify not.toContain line, and retitle 'log the refusal with the IDM user, session and correlation ids'.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

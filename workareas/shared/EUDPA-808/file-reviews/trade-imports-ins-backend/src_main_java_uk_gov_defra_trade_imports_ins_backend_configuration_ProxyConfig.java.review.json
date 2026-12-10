@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/configuration/ProxyConfig.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The proxy log lines move to structured fields correctly, but the parse-failure line puts the exception type in tenant.message text instead of error.type and loses its cause.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 62,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The parse-failure line (lines 62-66) writes the exception's simple class name as free text inside tenant.message (\"exception IllegalArgumentException\") rather than as the ECS error.type field EcsEventEncoder already writes flat, and it drops the cause: URI.create wraps a URISyntaxException whose reason and index say what was wrong, so support sees only 'IllegalArgumentException' and cannot tell a bad port from an illegal character",
+      "fix": "Must: the line carries the failure's type in error.type and a reason support can act on (such as the URISyntaxException reason and index), with no proxy credentials anywhere on the line. One way: replace the \"exception\" named value with .addKeyValue(\"error.type\", e.getClass().getName()) and, when e.getCause() is a URISyntaxException, .addKeyValue(\"error.message\", syntax.getReason() + \" at index \" + syntax.getIndex()), since getMessage() repeats the raw input with its credentials",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

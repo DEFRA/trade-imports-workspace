@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/interceptor/TraceIdPropagationInterceptorTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The MDC key move to LogFields.TRACE_ID and the parameterised null/empty/blank test are correct, but the header literal is duplicated and one test is redundant with a vague title.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 48,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The header name is written twice in one test class: the TRACE_ID_HEADER constant (line 31) and a second string literal \"x-cdp-request-id\" passed to the interceptor in setUp (line 48), so the header the interceptor is built with and the header every assertion reads can drift apart",
+      "fix": "Must: the test class names the header in one place, and both the interceptor construction and the assertions use it. One way: new TraceIdPropagationInterceptor(TRACE_ID_HEADER) in setUp."
+    },
+    {
+      "id": 2,
+      "line": 90,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "intercept_shouldCallExecution_withCorrectArguments (lines 90-99) proves nothing the other tests do not: verify(execution).execute(request, body) at lines 68 and 85 already asserts the same request and body are passed on, so no production line turns only this test red, and 'withCorrectArguments' does not say what correct means",
+      "fix": "Must: every test in the class fails on a production change no other test catches, and its title names what its assertions prove. One way: delete this test (and the now-unused requestCaptor/bodyCaptor fields), or keep it as intercept_shouldPassTheRequestBodyOnUnchanged with a non-empty body and drop the duplicate verify from the other tests.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

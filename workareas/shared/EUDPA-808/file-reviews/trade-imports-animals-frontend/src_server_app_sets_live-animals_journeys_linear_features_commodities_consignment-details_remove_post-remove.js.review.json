@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/remove/post-remove.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The migration to journeyLogArguments keeps the same fields and messages, but the settled-removal warn still has no event.reason for support to search by.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "honourSettledRemoval's warn (lines 28-33), rewritten in this PR, decides a fallback (show the page as it stands, or redirect to the commodity question when nothing is left) but passes no reason, so the line has no event.reason; the sibling line at 13-20 carries reason 'last-commodity-removed', and support cannot search this fallback by reason during an incident",
+      "fix": "Must: the settled-removal fallback line carries a fixed event.reason that names the decision, and its test expects it. One way: add reason: 'removal-already-settled' to the journeyLogArguments values and to the expected event in consignment-details.controller.test.js",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

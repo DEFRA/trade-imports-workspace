@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/handlers/unsaved-claim.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:52Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The swap to the shared journeyLogArguments is correct and its log line is pinned by controller.test.js, but the file's JSDoc describes its caller and rationale, and the function name does not cover its could-not-check result.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 7,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The JSDoc on unsavedClaimedUpload (lines 8-10) describes the caller and carries rationale: 'so the page can recover it rather than carry the journey on without it' describes the page that calls it, and 'The two part company when a claim succeeds and the save of the document that follows it does not' explains why the check exists. House rules: a comment describes only its own lines, rationale goes in docs/ or the behaviour spec, and doc comments state only the contract.",
+      "fix": "Must: the JSDoc states only the function's contract (its parameters and the three results it can return), with the page behaviour and the claim/save rationale living in the behaviour spec or the repo's docs/. One way: delete lines 8-10's prose and keep a one-line contract summary plus the @param/@returns tags.",
+      "best_practice": "doc-comments/jsdoc.md"
+    },
+    {
+      "id": 2,
+      "line": 18,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "unsavedClaimedUpload predicts an upload, but it returns one of three outcomes: the upload's ids (line 27), an empty object when every claimed upload is listed (line 28), or { unchecked: true } when the upload service could not be read (line 36). The 'could not check' result is not an upload and the name's value word does not cover it; the controller (controller.js:358) has to know to test unsaved.unchecked.",
+      "fix": "Must: the function's name says it returns the result of checking the notification's claimed uploads against its listed documents, covering the found, all-listed and could-not-check outcomes, and the controller's local is named to match. One way: rename to checkClaimedUploadsListed (or similar) returning { unsavedUpload } | { unchecked: true } | {}, and rename controller.js's unsaved local to the check's result."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

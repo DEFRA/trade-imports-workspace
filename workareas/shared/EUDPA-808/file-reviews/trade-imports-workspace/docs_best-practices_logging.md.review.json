@@ -1,0 +1,37 @@
+{
+  "file": "docs/best-practices/logging.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The mapping guide meets AC 1-2 but gives the request ID two homes, describes a field its external-call row does not name, and cites a log.logger requirement it never states.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 31,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Two fields for one request ID: line 31 maps 'The request ID' to http.request.id, line 35 maps trace.id to 'The CDP request ID'. No service writes http.request.id (only the ecs-log-lines.test.js fixtures name it); log-fields/logger-options.js and LogFields.TRACE_ID write trace.id. A reader adding a line cannot tell which field the request ID goes in.",
+      "fix": "Must: the table gives the request ID exactly one home, the one the services write (trace.id). One way: drop the http.request.id row, or say what different value it holds if it is meant to be a separate ID."
+    },
+    {
+      "id": 2,
+      "line": 38,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The 'A call to another system' row lists event.category, event.action, event.outcome and event.duration, but its Form column states the type of event.type, a field the row does not name, and gives no form for event.action or event.outcome (nor the fixed value set for event.outcome).",
+      "fix": "Must: the Form column describes exactly the fields the row names, each with its type. One way: replace event.type with event.action and event.outcome (strings; outcome one of success, failure, unknown), or add event.type to the Field column if services write it."
+    },
+    {
+      "id": 3,
+      "line": 106,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Line 106-108 says each Java EcsEventEncoder writes a nested log.logger 'as this guide requires', but nothing in the guide requires log.logger: it appears nowhere else, is absent from the table and from rule 3's list of fields the log format writes. The doc line claims a rule that does not exist.",
+      "fix": "Must: the guide states where log.logger comes from truthfully, and if nesting it is a requirement, that requirement is written in the table or rules. One way: add log.logger to rule 3's reserved list (written nested by the encoder) and reword the exception to point at it."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

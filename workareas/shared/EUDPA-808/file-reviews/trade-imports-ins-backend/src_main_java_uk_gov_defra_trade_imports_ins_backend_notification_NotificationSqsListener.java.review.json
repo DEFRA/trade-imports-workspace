@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationSqsListener.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines now use the mapped event.reference and tenant.message fields and keep input out of exceptions, with tests to match, but the unrecognised-eventType refusal is logged twice and a constant used by one function sits at class scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 74,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The unrecognised-eventType refusal is logged twice: handle() logs 'Refused message with an unrecognised eventType' at WARN (lines 74-75), then the thrown SqsNonRetryableException reaches NotificationErrorHandler.retryOrDiscard, which logs 'Non-retryable error, message will be deleted' at ERROR with the same event.reference. The other three refusals in handle() (blank MESSAGE_GROUP_ID, empty body, invalid JSON) log only through the handler, so one refusal type gets two lines at two levels and support counting refusals in OpenSearch double-counts this one.",
+      "fix": "Must: each refusal in handle() leaves exactly one log line, at one level, carrying the event.reference and, for this refusal, the eventType it refused. One way: drop the WARN line here and let the error handler's line carry the eventType (for example a field the SqsNonRetryableException exposes, which the handler adds to the tenant message), or have the handler skip its line for refusals the listener already logged.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 24,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "private static final String EVENT_TYPE = \"eventType\" sits at class scope but only handle() uses it (lines 72, 74, 79), and it names two things: the JSON property read from the body (parsedBody.path(EVENT_TYPE)) and the log name written into tenant.message. The house rule puts a literal used by one function inside that function.",
+      "fix": "Must: the eventType literal lives inside handle(), and the body's property name and the log name are not tied to one constant unless they are one concept. One way: move it to a local in handle(), or read the property name from where OutboxEventType's wire format is defined and give the log name its own local."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

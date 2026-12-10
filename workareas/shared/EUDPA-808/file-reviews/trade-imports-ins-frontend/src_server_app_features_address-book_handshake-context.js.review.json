@@ -1,0 +1,31 @@
+{
+  "file": "src/server/app/features/address-book/handshake-context.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The handshake log lines move to kept ECS fields and are tested, but the blank-value rule and the handshake-to-field mapping each live in two places.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The rule 'a blank value is left off the log line' has two homes: namedValuesText drops '' for tenant.message, but eventFields' definedOnly keeps it, so this caller patches it with 'notificationId || undefined' (line 21) while add.controller.js:106 passes notificationId through eventFields unguarded",
+      "fix": "Must: one helper in log-fields.js decides that a blank value is absent, for event.* and tenant.* alike, and no caller guards for it. One way: have definedOnly drop '' as namedValuesText's isNamed does, and pass notificationId straight through here",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 15,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Where a journey handshake's ids go on a log line (notificationId to event.reference, journeyType and fulfilmentId to tenant.message) is written twice: logHandshakeIds here (lines 15-26) and addLogContextOf plus addLogFields in add/add.controller.js:95-108",
+      "fix": "Must: one exported function in handshake-context.js maps a handshake context to its log fields, and add.controller.js calls it. One way: export handshakeLogFields(context) returning the eventFields and tenantFields spread, use it in logHandshakeIds, and have add.controller.js spread it beside its own organisationId",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

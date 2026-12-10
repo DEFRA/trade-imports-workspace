@@ -1,0 +1,29 @@
+{
+  "file": ".github/workflows/sonarcloud.yml",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log check is wired in correctly after the Maven build that writes target/ecs-logs, but the checker's own tests never run in CI and the added .github/** coverage exclusion is a no-op.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 48,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The '.github/**' pattern appended to -Dsonar.coverage.exclusions on line 48 excludes nothing: the Maven scanner's sources are the compile source roots (src/main/java) plus pom.xml, and sonar-project.properties also sets sonar.sources=src/main/java, so no file under .github is ever analysed or counted for coverage. The entry reads as if the Node checker were in Sonar's scope when it is not.",
+      "fix": "Must: the coverage exclusions list only paths Sonar analyses. One way: drop ',.github/**' from the end of -Dsonar.coverage.exclusions."
+    },
+    {
+      "id": 2,
+      "line": 56,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The workflow runs the log checker (npm --prefix .github/scripts run check, line 56) but no workflow runs its own tests (.github/scripts/test/run-check.test.js, check-log-directory.test.js via the 'test' script): grep over .github/workflows finds no 'npm --prefix .github/scripts test'. A change to the checker that makes it pass every log (for example checkLogDirectory returning 0 on zero lines) merges green, and the gate this PR adds silently stops guarding the AC.",
+      "fix": "Must: every CI run that runs the log check also runs the checker's own tests and fails when they fail. One way: add a step 'npm --prefix .github/scripts test' after 'Set up Node' and before the check step."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

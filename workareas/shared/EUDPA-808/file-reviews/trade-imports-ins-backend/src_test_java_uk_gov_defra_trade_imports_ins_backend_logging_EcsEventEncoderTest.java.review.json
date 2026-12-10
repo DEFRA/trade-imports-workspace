@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new encoder tests prove the nesting well, but the collision tests miss the warning the encoder promises and three titles do not match their assertions.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 184,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The two collision tests (encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt, line 184, and encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt, line 200) assert only which value survives. Neither asserts the status-manager warning EcsEventEncoder's Javadoc promises (lines 26-28) and putNestedUnlessItCollides raises ('Field http.request.method is not written: request holds a value', 'Field http.request is not written: it holds an object'). Deleting both addFieldNotWrittenWarning calls in putNestedUnlessItCollides leaves every test green, so a collision that silently drops a field would go unnoticed.",
+      "fix": "Must: each collision test fails when the encoder drops the second key without reporting the warning that names it. One way: in both tests, assert encoder.getContext().getStatusManager().getCopyOfStatusList() anyMatch a message containing 'Field http.request.method is not written' and 'Field http.request is not written' respectively, as encode_shouldNotWriteAKeyValuePairWithAnUnmappedKey_andWarnNamingTheKey already does.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 133,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Three titles do not state what their assertions prove. encode_shouldWriteTheLoggerAndThreadNestedAndNotFlat (line 133) also asserts log.level stays flat (line 140), a separate claim the title does not make. encode_shouldNestTheMdcEntriesWithAMappedPrefix_andShareOneObjectPerFirstSegment (line 102) names only MDC entries, but its key proof is that key-value pairs (http.response.status_code, user.id, tenant.message) nest and share one object with MDC entries (tenant.id + tenant.message, lines 120-121). encode_shouldWriteTheThrowablesErrorFieldsOnce_whenErrorKeyValuePairsAreAlsoGiven (line 167) claims the error fields, but only error.message is given and counted (lines 173, 179).",
+      "fix": "Must: each test title states exactly what its assertions prove, no more and no less. One way: move the log.level assertion into its own test titled for it (or name it in the title); retitle line 102 to say MDC entries and key-value pairs with a mapped prefix nest and share one object per first segment; either give error.type as a pair too and count it, or retitle line 167 to the throwable's error.message.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

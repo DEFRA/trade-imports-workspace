@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/logging/NamedValuesText.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:25Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct, tested and identical across twin repos, but the class Javadoc describes a caller's log field and claims to write it when the class only returns text.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 8-11) says the class 'Writes the values a log line decided on, which no mapped field holds, as the text of its tenant.message field'. The class writes nothing to any log field: of() only returns a string. Adding it as tenant.message is LogFields.withTenantMessage's job, and 'which no mapped field holds' describes what callers choose to pass, so the comment describes another module and its callers rather than the lines below it. The same Javadoc is copied verbatim into the twin NamedValuesText in animals-backend, plants-backend, address-book, reference-data and dynamics-gateway.",
+      "fix": "Must: the class Javadoc states only this class's contract (it builds 'name value, name value' text from alternating names and values) and names no log field or caller, identically in every twin repo's NamedValuesText. One way: replace it with 'Builds the text name value, name value from alternating names and values.' or delete it and let the of() Javadoc carry the contract.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

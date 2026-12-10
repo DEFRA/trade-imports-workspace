@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/filter/TraderOrganisationHeaderFilter.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The refusal line now carries event.reason with method and path from the MDC, matching the animals and plants twins; one Major structure finding on a single-use module-scope constant.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 33,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "TYPE_BAD_REQUEST (lines 33-34) is a module-scope constant read only by rejectMissingHeader (line 80); the house rule puts a literal used by one function inside that function, and the test keeps its own copy rather than importing it",
+      "fix": "Must: the bad-request problem type URI lives in rejectMissingHeader, the only function that uses it. One way: inline URI.create(\"https://api.cdp.defra.cloud/problems/bad-request\") as a local in rejectMissingHeader and delete the field"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

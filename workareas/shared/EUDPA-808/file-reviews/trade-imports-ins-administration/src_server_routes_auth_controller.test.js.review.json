@@ -1,0 +1,38 @@
+{
+  "file": "src/server/routes/auth/controller.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:39Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests now mock only at the network boundary and pin the ECS error lines, but the token helpers' names misstate why verification fails, two titles claim more than their any-string error assertions prove, and the expected error shape is copied instead of living in the ECS test helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 28,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "tokenSignedWithAnotherKey (line 28) signs with HS256 and a shared secret, while verifyToken only accepts RS256, so verification fails on the algorithm whatever key is used; keySetThatDoesNotVerifyTheToken (line 20) generates a fresh 2048-bit RSA key per test that plays no part in the failure. Both names claim a key mismatch the set-up does not create.",
+      "fix": "Must: the token and key-set helpers' names say what makes verification fail, and the set-up creates that failure and no other. One way: sign the token RS256 with a generated private key and serve a different RSA public key in the key set (a real key mismatch), or rename to tokenSignedWithHs256 and drop the per-test RSA key generation."
+    },
+    {
+      "id": 2,
+      "line": 74,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Titles at line 74 ('with the verification error') and line 101 ('with the Bell error') claim which error is logged, but the assertions at lines 92-96 and 120-124 accept any error type, message and stack (expect.any(String)), so logging an unrelated error, or { err: new Error() }, still passes.",
+      "fix": "Must: each test asserts the logged error is the one its title names, or the title claims only that an error is logged. One way: assert error.message with expect.stringMatching on the verification failure text and on Bell's missing-cookie error respectively.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 3,
+      "line": 92,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected ECS error object { type: expect.any(String), message: expect.any(String), stack_trace: expect.any(String) } is written out at lines 92-96 and 120-124 here and again in src/server/plugins/auth.test.js:351-355, while test-helpers/ecs-log-lines.js already owns the sibling shapes ECS_PLATFORM_FIELDS and ecsRequestFields.",
+      "fix": "Must: one helper in test-helpers/ecs-log-lines.js owns the expected ECS error-field shape and every test that expects an error line uses it. One way: export ecsErrorFields(overrides) returning { error: { type, message, stack_trace, ...overrides } } and spread it in both tests here and in auth.test.js."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

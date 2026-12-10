@@ -1,0 +1,37 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationSqsListenerTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new logging and stand-in cause tests prove the right behaviour but carry three test-readability issues: a hand-rolled exception capture, a redundant absence check and mixed assertion styles.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 101,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "receive_logsTheUnrecognisedEventType_whenTheEventTypeIsUnknown captures the refusal with an AtomicReference and a hand-written try/catch (lines 101-110), while the next test in the same file uses catchThrowableOfType for the same job; line 110 also re-asserts the 'Unrecognised eventType' message the parameterised refusedMessages case already proves, so the title (logs the event type) claims less than the test checks.",
+      "fix": "Must: the test captures the thrown exception the same way as its sibling and asserts only the log line its title names. One way: inside loggedBy call catchThrowableOfType(SqsNonRetryableException.class, () -> listener.receive(...)), drop the AtomicReference import and the message re-assertion, keeping an isNotNull/isInstanceOf check that the message was refused."
+    },
+    {
+      "id": 2,
+      "line": 128,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "In receive_usesTheStandInCauseWithoutTheBody_whenTheBodyIsNotValidJson, line 128's doesNotContain('Alice')/doesNotContain('High Street') cannot fail on its own: line 126 already asserts the cause's exact message, which contains neither word. It is an absence check beside an exact positive assertion.",
+      "fix": "Must: the test proves the body is absent through the exact positive assertion alone. One way: delete line 128."
+    },
+    {
+      "id": 3,
+      "line": 151,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "receive_logsTheBareReferenceAndTheMessageMetadata_whenTheAggregateIdCarriesTheRoutingPrefix asserts the two log lines two different ways (lines 151-158): hasSize(2), whole-record equality on the first LoggedLine, then three field-by-field asserts on the second, so a reader must check that the second line is in fact fully pinned.",
+      "fix": "Must: both expected log lines are stated the same way, as whole LoggedLine values in order. One way: assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine('Received notification event', 'GBN-AG-26-000001', 'receiveCount 2, bodyLength ' + body.length()), new LoggedLine('Processing notification event', 'GBN-AG-26-000001', 'eventType NOTIFICATION_EDITED'))."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

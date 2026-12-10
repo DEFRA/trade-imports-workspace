@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/testsupport/CapturedLogs.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The capture helpers are sound, but the generic log helper now carries one filter's refusal-log rule and message literal.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 68,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "assertOnlyRefusalLogged (lines 68-73) puts AdminSecretFilter's refusal rule (WARN, the literal 'Refused privileged request', one event.reason key) inside CapturedLogs, a generic log-capture helper that otherwise knows no production message; a reader looking for how the filter's refusal log is checked would not look here, and the literal copies AdminSecretFilter.java:53",
+      "fix": "Must: CapturedLogs holds only generic capture and assertion helpers, and the refusal-log assertion lives beside the AdminSecretFilter tests that share it, taking its message from one place. One way: move assertOnlyRefusalLogged into a filter-test support class (e.g. testsupport/AdminSecretRefusals or the filter package), used by AdminNotificationControllerTest and AdminSecretFilterUnconfiguredTest"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

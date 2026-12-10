@@ -1,0 +1,21 @@
+{
+  "file": ".claude/skills/requirements-pipeline/workflow/codex/review.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The one-line pointer to the logging mapping guide meets AC 3 in intent but names the guide by a bare path the Codex reviewer would resolve against the service repo, unlike every other workspace path in the brief.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 67,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The new pointer names the mapping guide as bare `docs/best-practices/logging.md`, while every other workspace path in this brief is bound through `<workspace>/` (line 65 `<workspace>/.claude/rules/code-quality.md`, lines 88, 90, 91, 145 `<workspace>/docs/best-practices/...`). The Codex reviewer works on `<repo>` (lines 111-114, `git -C <repo>`), a service repo with no docs/best-practices/logging.md, so a reader resolving the path against the repo finds nothing and the log-field rule this line adds goes unchecked.",
+      "fix": "Must: the brief names the logging mapping guide by a path that resolves to the workspace's guide wherever the Codex reviewer runs, in the same form as the brief's other workspace paths. One way: write it as `<workspace>/docs/best-practices/logging.md`."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

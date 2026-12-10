@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/commodities/CommoditySearchServiceTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated log assertion is sound, but two of the three log lines the PR reshapes in CommoditySearchService have no test pinning their message and tenant.message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 189,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR rewrites three log lines in CommoditySearchService.search (too-short term at :39-45, germinal codes at :54-58, rows and species left out at :81-88), moving their context out of the message and into tenant.message, but only the third is asserted (search_logsTheRowsAndSpeciesItLeavesOut). search_returnsNothingWithoutCallingMdm_whenTheTrimmedTermIsShorterThanTheMinimum and search_leavesOutTheCodesMdmFlagsAsGerminal capture no logs, so dropping their addKeyValue, changing the message, or putting the search term back into the text leaves every test green.",
+      "fix": "Must: each log line this PR reshapes in CommoditySearchService has a test that pins its message and tenant.message, and fails if either changes. One way: wrap the too-short and germinal searches in loggedBy(CommoditySearchService.class, ...) and assert loggedLinesOf(events) containsExactly new LoggedLine(\"Commodity search term is too short, so MDM is not asked\", \"searchTermLength 1, minimumSearchLength 2\") and new LoggedLine(\"Commodity search leaves out germinal codes\", \"germinalCodes [...]\"), in their own tests titled for the log line.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

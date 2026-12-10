@@ -1,0 +1,37 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/tls/TrustStoreConfiguration.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines now follow the mapping guide, but the trust store alias has two homes and two Javadoc comments break the house comment rules, one of them untrue.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 87,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The trust store alias \"TRUSTSTORE_CDP_ROOT_CA\" is written twice in createCombinedTrustManager: once as the entry set (line 87) and again as the alias the new debug line logs (line 90). Change one and the log names an alias the store does not hold.",
+      "fix": "Must: the alias has one home in createCombinedTrustManager, and both the setCertificateEntry call and the log line read it. One way: a local String alias = \"TRUSTSTORE_CDP_ROOT_CA\" passed to both."
+    },
+    {
+      "id": 2,
+      "line": 108,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The Javadoc on the private CombinedTrustManager (lines 108-113) is a doc comment on an internal helper, and it is untrue: it says the default manager's error is kept as the primary cause, but checkClientTrusted/checkServerTrusted throw customFailure and attach defaultFailure only as suppressed (lines 140, 161).",
+      "fix": "Must: no doc comment on the private CombinedTrustManager, and nothing in the file claims the default manager's error is the primary cause. One way: delete the Javadoc; if the order matters, say it in the repo's docs/."
+    },
+    {
+      "id": 3,
+      "line": 24,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 24-26) describes another module: bean ordering being guaranteed by MongoConfig injecting this configuration. A comment describes only the lines below it, never callers.",
+      "fix": "Must: the class Javadoc states only this class's contract (the SSLContext it provides) and says nothing about MongoConfig or bean ordering. One way: delete the 'Bean ordering is guaranteed by...' sentence."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

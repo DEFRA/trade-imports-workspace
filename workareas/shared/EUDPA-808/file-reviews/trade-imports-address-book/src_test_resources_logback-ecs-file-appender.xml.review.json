@@ -1,0 +1,21 @@
+{
+  "file": "src/test/resources/logback-ecs-file-appender.xml",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct test-only file appender feeding the CDP log-pipeline check, but its encoder config duplicates the production console encoder, so the check can drift from what production writes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 7,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The ECS_FILE encoder block (lines 7-10: EcsEventEncoder with serviceVersion and serviceName) is a copy of the production CONSOLE encoder in src/main/resources/logback-console-appender.xml lines 6-9. The file this appender writes is what .github/scripts runs through @defra/cdp-log-pipeline to prove CDP keeps every field production logs, so a setting added to the production encoder and not to this copy leaves CI validating a different encoding from the one CDP receives, and the check stays green.",
+      "fix": "Must: the encoder settings the CDP log check validates and the ones production uses have one home, so the two cannot drift. One way: have EcsEventEncoder default serviceName and serviceVersion from the logger context properties service.name and service.version in start(), and reduce both appenders to a bare <encoder class=\"...EcsEventEncoder\"/>."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

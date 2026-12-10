@@ -1,0 +1,48 @@
+{
+  "file": "src/server/app/no-set-singletons.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The switch to static imports is correct, but the file has a test that cannot fail, duplicated pre-entry reading, a mispredicting helper name and rationale comments.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 94,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should find at least one gateway to check' cannot fail: gatewayFiles() (lines 42-51) always appends FIXTURE_GATEWAY, so its length is at least 1 even when readdirSync finds no routes-*.js gateway in APP_DIR; every 'for each gateway' test below then runs only against the fixture and still passes if the shipped gateway moves or is renamed.",
+      "fix": "Must: a test that turns red when no shipped routes-*.js gateway is found in APP_DIR. One way: assert on the readdirSync-derived list alone (split shipped gateways from the fixture in gatewayFiles) and expect it to be non-empty, or retitle and assert the exact expected gateway names."
+    },
+    {
+      "id": 2,
+      "line": 221,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The rule for reading a route's pre-handler entries is written twice: declaredMethods (lines 224-229) and wrappedValueOf (lines 242-243) each normalise options.pre with [route.options?.pre ?? []].flat() and each pick typeof entry === 'function' ? entry : entry?.method.",
+      "fix": "Must: one helper owns reading a route's pre entries as functions, and both declaredMethods and wrappedValueOf call it. One way: extract preMethodsOf(route) returning the flattened list of functions, use it in declaredMethods and index into it in wrappedValueOf.",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 3,
+      "line": 1,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The file carries rationale and library narration in comments, and JSDoc on internal helpers: the file header (lines 1-13, 'Source-level rather than behavioural on purpose'), JSDoc on internal withoutComments (25-26), FIXTURE_GATEWAY (34-36), callsOf (53-57), SEAMS (80-81) and the route-shape describe (213-219), plus line comments describing Hapi or other modules (120-121 'Hapi stores an extension in the plugin realm', 147-149, 190-191, 198-200 'registerJourneyCookie reads the cookie NAMES off the configured session seam').",
+      "fix": "Must: no comment in the file states rationale, describes a library or another module, or is a doc comment on a non-exported helper; the reasoning lives in the repo's docs/ or the behaviour spec, and test titles and names carry what is left. One way: move the co-residency tripwire rationale to a docs/ page, delete these comments, and rename callsOf (see the naming finding) so it needs no comment.",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 4,
+      "line": 58,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "callsOf(source, name) returns the argument-list text of each call, not the calls, and needs its JSDoc ('The text of every argument list passed to name(') to be understood; callers then name each element 'argument' (lines 152, 160, 172, 178), confirming the name mispredicts.",
+      "fix": "Must: the helper's name says it returns the argument text of every call to the named function, with the explanatory comment removed. One way: rename to argumentListsOfCallsTo(source, name) and delete the JSDoc.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

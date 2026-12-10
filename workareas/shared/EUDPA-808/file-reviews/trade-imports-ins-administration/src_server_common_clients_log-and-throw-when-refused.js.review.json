@@ -1,0 +1,39 @@
+{
+  "file": "src/server/common/clients/log-and-throw-when-refused.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Level split by status is correct, but the refusal line puts non-tenant values in tenant.message against LOGGING.md, and call.doing misnames the failure message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 30,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The refusal line puts the backend name, the status text and a multi-reference list into tenant.message (lines 30-34) on a line with no organisation at all. tenant.* is the organisation; LOGGING.md 'Every other line' sends the dependency, operation and status to error.message ('<dependency> refused to <action>: <status> <status text>') and anything else to the message as '<name> <value>'. Support filtering tenant.* will find admin backend refusals that belong to no tenant, and a search on the documented fields finds nothing.",
+      "fix": "Must: the refusal line carries the backend, status text and the reference numbers (beyond the one in event.reference) in the fields LOGGING.md 'Every other line' names, and nothing in tenant.* unless it is the organisation. One way: log { err } with an Error whose message is '<backend> refused to <action>: <status> <statusText>', and name the remaining reference numbers in the message with a messageNaming-style helper.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 12,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "call.doing (lines 12, 35, 38) does not hold what the call is doing: every caller passes a failure sentence such as 'Failed to get outbox events', which becomes both the log message and the thrown Error's message. A reader predicting an activity ('get outbox events') gets a failure message.",
+      "fix": "Must: the property's name says it holds the failure message used for the log line and the thrown error. One way: rename doing to failureMessage across log-and-throw-when-refused.js, its JSDoc and every caller in notification-client.js, plants-notification-client.js and dlq-client.js."
+    },
+    {
+      "id": 3,
+      "line": 10,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The diff strips the JSDoc on the exported logAndThrowWhenRefused down to bare @param types (lines 10-13): it no longer states the contract (logs at warn below 500 and error from 500, throws an Error carrying status and statusText). A doc comment on an exported API either states its contract or goes.",
+      "fix": "Must: the JSDoc states the exported function's contract (what it logs, at which level, and the error it throws with status and statusText), or is removed. One way: add a one-line summary and @throws describing error.status and error.statusText.",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

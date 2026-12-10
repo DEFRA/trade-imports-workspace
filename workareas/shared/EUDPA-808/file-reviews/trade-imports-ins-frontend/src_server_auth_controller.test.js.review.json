@@ -1,0 +1,46 @@
+{
+  "file": "src/server/auth/controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS log assertions are correct, but two 'in full' titles assert only the error message, and the helpers duplicate or mis-name the shared ECS readers.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 215,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two titles claim the error is logged 'in full' (lines 192, 220), but the assertions at 215 and 232 use expect.objectContaining({ message: expect.any(String) }), which passes with no error.type or error.stack_trace. If the logger dropped the stack, both tests would stay green. The helper already exports ANY_ECS_ERROR (ecs-log-lines.js:54), which pins type, message and stack_trace",
+      "fix": "Must: each test whose title says the error is logged in full fails when error.type or error.stack_trace is missing from the line. One way: replace both expect.objectContaining({ message: expect.any(String) }) with ANY_ECS_ERROR from ecs-log-lines.js",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 77,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "const errorLogs = (message) => ecsLog.linesWithMessage(message) (line 77) is named for error-level lines but returns lines at any level that have the message. A line logged at warn or info would still match, and the 'log.level' check only happens inside signInRefusal. The name mispredicts what it returns, and it is just an alias of ecsLog.linesWithMessage",
+      "fix": "Must: the reader that each assertion calls is named for what it returns, with no alias. One way: delete errorLogs and call ecsLog.linesWithMessage(...) directly at lines 187, 211 and 230"
+    },
+    {
+      "id": 3,
+      "line": 78,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "signInRefusal (lines 78-85) builds a whole ECS line by spreading ECS_PLATFORM_FIELDS, 'log.level' and message. That copies ecsLine({ level, message, fields }) in ecs-log-lines.js:173, which is the shared builder for this shape: '...ECS_PLATFORM_FIELDS, log.level: level, message, ...fields'. Other controller tests already use it, so this file adds a second way to build an expected line",
+      "fix": "Must: expected ECS lines in this file are built through the shared ecsLine helper, and no local copy of its spread remains. One way: signInRefusal = (message, fields) => ecsLine({ level: 'error', message, fields: { url: { path: SIGN_IN_OIDC_URL }, ...ecsRequestFields(), ...fields } })"
+    },
+    {
+      "id": 4,
+      "line": 160,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title at line 160 says the test 'logs the refusal with the user's ids', but the assertion at line 188 proves one id only, user: { id: 'CRN123' }. The plural over-claims what the line carries",
+      "fix": "Must: the title states only what the assertion proves: the refusal is logged with the user's id. One way: change 'with the user's ids' to 'with the user's id'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

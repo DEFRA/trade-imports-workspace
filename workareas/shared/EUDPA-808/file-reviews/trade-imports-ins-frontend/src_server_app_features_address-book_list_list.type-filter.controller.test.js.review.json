@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/features/address-book/list/list.type-filter.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS log assertions match what the controller writes through tenantFields, but the load-failed line is built by hand in two test files and one title leaves out its log assertion.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 246,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected 'Failed to load address book' ECS line (error: ANY_ECS_ERROR, tenant.id ORGANISATION_ID, tenant.message built from addressType/typeFilterValue) is built by hand here at lines 246-257 and again in list.controller.test.js:397-408; LOAD_FAILED_MESSAGE is also declared in both files (list.type-filter.controller.test.js:34, list.controller.test.js:38)",
+      "fix": "Must: one builder in list.test-support.js owns the load-failed log line and its message, and both test files call it. One way: export loadFailedLine({ addressType, typeFilterValue }) from list.test-support.js returning ecsLine({ level: 'error', message: 'Failed to load address book', fields: { error: ANY_ECS_ERROR, tenant: { id: ORGANISATION_ID, message } } }), and delete the local LOAD_FAILED_MESSAGE constants"
+    },
+    {
+      "id": 2,
+      "line": 227,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title 'offers the Type select of the Transporter tab, with the chosen Type selected, on the page shown when the address book cannot be reached' does not state that the test also asserts the failure is logged once as an error with the tab and chosen type (lines 246-258), unlike the sibling titles at lines 152 and 178 which name their log assertion",
+      "fix": "Must: the title states every behaviour its assertions prove, including the logged load failure. One way: append ', and logs the failure once with the tab and chosen Type' to the title, or move the log assertion into its own test titled for it"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "test-helpers/use-running-server.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper is correct, but seven test files still keep local copies of the server set-up it was promoted to own.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "useRunningServer is promoted as the shared create/initialize/stop helper, but seven test files still carry their own copy of the same beforeAll(createServer + initialize) / afterAll(stop({ timeout: 0 })) set-up: src/server/plugins/content-security-policy.test.js:14-21, src/server/plugins/serve-static-files.test.js, src/server/routes/home/controller.test.js:15-22, src/server/routes/health/controller.test.js, src/server/routes/about/controller.test.js, src/server/routes/animals/dlq-events/controller.test.js:21-28, src/server/routes/animals/outbox-events/controller.test.js",
+      "fix": "Must: every test that starts the server for its tests gets it from useRunningServer (or a helper built on it), and no test file keeps its own createServer/initialize/stop hook pair. One way: replace each local let server + beforeAll/afterAll block with const running = useRunningServer({ before: beforeAll, after: afterAll }) and read running.server in the tests.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

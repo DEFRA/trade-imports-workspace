@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/features/address-book/view/view.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines now use the shared tenantFields helper like their siblings, but the address id is still named 'id' and no test proves either changed line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The address id is named 'id' (line 56 'const { id } = request.params', passed on at lines 63, 69, 77 and 84, and the 'id' key addressViewOf takes at line 44), so the new log lines have to rename it ('addressId: id'). The house rule names this exact case as bad, and the sibling edit and delete controllers already call it addressId.",
+      "fix": "Must: the address id is named addressId everywhere in this controller, matching edit.controller.js and delete.controller.js, so tenantFields gets { organisationId, addressId } with no rename. One way: 'const { id: addressId } = request.params' and rename the addressViewOf parameter key to addressId."
+    },
+    {
+      "id": 2,
+      "line": 76,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The two log lines this PR moves into schema fields (line 76 'No address is live at this id...' at info, line 83 'Failed to load the address book entry' at error) are proven by no test: view.controller.test.js records no log lines (no recordingLogger or recordEcsLogLines), so reverting either line to the dropped '{ organisationId, id }' fields keeps every test green, which AC 4 and AC 6 are meant to stop.",
+      "fix": "Must: a test of the view page fails when either line stops carrying the organisation in tenant.id and the address id in tenant.message, or carries a field outside the CDP schema. One way: in the not-found redirect test and a backend-failure test, record lines with recordingLogger from src/server/common/test-helpers/ecs-log-lines.js and assert the exact line, as list.controller.test.js does.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

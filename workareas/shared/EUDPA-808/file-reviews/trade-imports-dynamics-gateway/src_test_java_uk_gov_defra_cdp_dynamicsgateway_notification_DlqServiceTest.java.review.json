@@ -1,0 +1,39 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/DlqServiceTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log test correctly pins the tenant.message count field and fails without the change, but it copies sibling set-up, has an ambiguous title, and the file carries banned Given/When/Then and rationale comments.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 137,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "list_logsTheCountInTenantMessage (137-141) copies the set-up of list_projectsMessagesToDtosWithApproximateCount (115-119) line for line: the same two-message stubReceive, stubGetCount(\"7\") and stubChangeVisibilityBatch(); list_stillReturnsBrowsedMessages (242-244) repeats the same two-message batch again",
+      "fix": "Must: the two-message DLQ set-up used by more than one test lives in one named helper in this class, and each test calls it. One way: extract givenTwoMessagesOnDlq(String approximateCount) that stubs the receive, count and release, and call it from both list tests",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 114,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments in the file breach the house rules: every pre-existing test carries // Given, // When, // Then (114, 121, 124, 151, 156, 159, 166, 174, 177, 185, 194, 197, 208, 223, 226, 241, 252, 255, 264, 268, 271, 281, 291, 301, 305, 308, 318, 325), which the bundle bans, while the new test at 136 correctly has none; and the prose comments at 167-169, 201, 209-212, 234, 246-247 and 292 explain rationale and other code (idOf(), EventEnvelope.eventId(), GlobalExceptionHandler unwrapping) rather than the lines below them",
+      "fix": "Must: no Given/When/Then labels in the file, and no comment that explains rationale or describes another class; set-up, action and assertion are separated by blank lines, and any rationale the tests rely on lives in the repo's docs or in a named helper. One way: delete the labels and the prose comments, and where the reason matters (best-effort release, limit stops paging) let the test title or a named set-up helper carry it",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 136,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "Test title list_logsTheCountInTenantMessage says 'the count', but list() handles two counts: the approximate queue depth (stubbed as 7 and returned as approximateCount) and the number of messages listed (2). The assertion proves the listed-message count, which the title does not say, so a reader cannot predict which value is pinned",
+      "fix": "Must: the title names which count the log line carries, the number of messages listed. One way: rename to list_logsTheListedMessageCountInTenantMessage"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

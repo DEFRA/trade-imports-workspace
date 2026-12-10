@@ -1,0 +1,40 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log test proves the stand-in is logged without parser input, but its title breaks the house form, it carries a redundant absence check, and the file's null-trace-id tests assert conditionally.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 219,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "New test title handleBadRequestException_logsTheStandInWithoutTheParserMessage_forUnreadableBody breaks the repo's subject_shouldDoWhat_whenContext test-title form that every other test in the file follows",
+      "fix": "Must: the title follows subject_shouldDoWhat_whenContext and still states what the assertions prove. One way: handleBadRequestException_shouldLogTheStandInWithoutTheParserMessage_whenTheBodyIsUnreadable",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 236,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "assertThat(event.getThrowableProxy().getMessage()).doesNotContain(\"Alice\") (line 236) is an absence check that cannot fail on its own: line 231-233 already asserts the exact message, so the extra line only restates it",
+      "fix": "Must: the logged message is proven by the one exact positive assertion, with no redundant absence check. One way: delete the doesNotContain(\"Alice\") line",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 84,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The *_shouldHandleNullTraceId tests (lines 84, 114, 145, 196) wrap their only traceId assertion in if (properties != null); for NotFound, Conflict and Exception the handler sets no properties, so getProperties() is null and the assertion is skipped, leaving the title's claim proven only by accident",
+      "fix": "Must: each null-trace-id test asserts unconditionally what the problem detail carries when no trace id is in the MDC. One way: assertThat(problemDetail.getProperties()).isNull() for the handlers that set no properties, and doesNotContainKey(\"traceId\") on the validation one, which always has errors",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

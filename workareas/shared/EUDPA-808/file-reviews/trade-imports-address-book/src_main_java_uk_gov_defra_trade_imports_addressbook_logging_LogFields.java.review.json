@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/logging/LogFields.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The field keys and null-safe helpers are sound, but withReference puts address and transporter ids in event.reference, which the mapping guide reserves for notifications, and two doc comments describe things outside their own members.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 26,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "withReference puts address and transporter ids in event.reference (AddressController:294/362/409, AddressService:120/169/189/196, TransporterController:298/370/422, TransporterService:127/174/199), but the mapping guide (docs/best-practices/logging.md:24) reserves event.reference for 'the notification or journey the line is about' and sends any other value to tenant.message; AC 5 says every line carries its context only in the mapped fields, so either the code or the guide is wrong",
+      "fix": "Must: the mapping guide and the address book agree on which field holds an address or transporter id, and the helper and parameter name say what the value is in this service. One way: add a row to logging.md for the record a non-notification service acts on (address id, transporter id) in event.reference, or route these ids through NamedValuesText into tenant.message as 'addressId <id>' / 'transporterId <id>'"
+    },
+    {
+      "id": 2,
+      "line": 31,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Two doc comments describe things outside their own lines: the class Javadoc (line 6) claims each key is 'a field CDP keeps', a claim about CDP's schema that logging.md says must never be copied into code (the package is the source of truth); withTenantMessage's Javadoc (lines 31-32) describes the text as what NamedValuesText#of wrote, describing another class and a caller's choice rather than this method's contract (it takes any string)",
+      "fix": "Must: each doc comment states only the contract of its own member, with no claim about CDP's schema or another class. One way: class Javadoc 'The keys a log line carries its context in.'; withTenantMessage Javadoc 'Adds the text to the line as its tenant message, unless the text is null.'",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/src/run-check.js",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:28:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The argument handling is correct and tested, but the default log directory depends on the caller's working directory rather than the repo.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "DEFAULT_LOG_DIRECTORY '../../target/ecs-logs' (line 6, resolved at line 9) is relative to the process working directory, not to the repo. It finds target/ecs-logs only because 'npm --prefix .github/scripts run check' happens to run with cwd .github/scripts; 'node .github/scripts/src/run-check.js' from the repo root looks outside the repo and fails with 'No log directory at <parent>/target/ecs-logs'. The test 'Should check ../../target/ecs-logs when --logs is absent' pins that cwd coupling (an a/b working directory) rather than the repo's own target folder.",
+      "fix": "Must: with no --logs flag the check reads the repo's target/ecs-logs whatever directory it is started from, and the test proves that. One way: resolve the default from the script's location, e.g. fileURLToPath(new URL('../../../target/ecs-logs', import.meta.url)), and change the test to assert the repo-relative default (or pass --logs explicitly from sonarcloud.yml and drop the default)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

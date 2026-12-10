@@ -1,0 +1,21 @@
+{
+  "file": "vitest.config.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "LOG_FORMAT ecs in the test env is right for the ECS log tests, but LOG_ENABLED turns logging on for the whole suite, though only the recorders need it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 9,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "LOG_ENABLED: 'true' (vitest.config.js:9) switches logging on for the whole unit suite, so every test that builds the server (start-server.test.js, routes/*/controller.test.js, errors.test.js, serve-static-files.test.js) writes ECS JSON to stdout through pino.destination(1) (logger-options.js logDestination). Only the ECS recorders need logging, and they already turn it on themselves: recordingLogger passes enabled: true and recordEcsLogLines sets logger.level from config, which lifts pino's enabled:false 'silent' level. The twin repos (plants-frontend, ins-frontend) set LOG_FORMAT ecs in their vitest env but not LOG_ENABLED.",
+      "fix": "Must: logging is on only in the tests that record log lines, and the rest of the unit suite writes nothing to stdout, as in the twin frontends. One way: drop LOG_ENABLED from test.env and keep LOG_FORMAT: 'ecs'; if recordEcsLogLines then records nothing, have it switch the module logger on in its beforeEach and restore it in afterEach."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

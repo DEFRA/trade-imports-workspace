@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/clients/plants-notification-client.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log assertion is correct and its title matches, but the expected refusal-line shape is a third copy of set-up that belongs in the shared ecs-log-lines helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 160,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected refusal log line (ECS_PLATFORM_FIELDS + log.level + message + http.response.status_code + tenant.message 'backend <name>, statusText <text>') is written out inline here (lines 160-168), while notification-client.test.js:20 and dlq-client.test.js:19 each define their own local refusalLine builder for the same shape that logAndThrowWhenRefused writes. One line format, three homes in test set-up.",
+      "fix": "Must: one shared test helper in test-helpers/ecs-log-lines.js builds the expected refusal line for any backend, and the plants, animals and DLQ client tests all call it with no local copies left. One way: promote notification-client.test.js's refusalLine (taking backend as a parameter) into test-helpers/ecs-log-lines.js and call it here as refusalLine({ backend: 'plants-backend', level: 'warn', message: 'Failed to delete all plant notifications', status: 401, statusText: 'Unauthorized' })."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

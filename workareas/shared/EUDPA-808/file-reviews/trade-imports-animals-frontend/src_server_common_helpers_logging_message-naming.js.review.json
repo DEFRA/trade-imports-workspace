@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/message-naming.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rename to namedValuesText matches the mapping guide's tenant.message format and its callers, but the isNamed predicate mispredicts what it filters.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "isNamed(value) (named-values-text.js:1) does not say whether a value has a name: it returns true when the value is present and not empty (not null, undefined, '' or []). Every entry already has a name, so the name mispredicts what the filter keeps.",
+      "fix": "Must: the predicate's name says it keeps values that are present and not empty. One way: rename isNamed to hasValue (or isPresent) and update the filter in namedValuesText."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

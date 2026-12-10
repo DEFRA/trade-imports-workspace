@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/package.json",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Manifest is sound, but its pinned cdp-log-pipeline dependency is invisible to Dependabot and its unit tests never run in CI.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 16,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "@defra/cdp-log-pipeline is pinned at 0.1.0 in a new npm manifest under /.github/scripts, but .github/dependabot.yml (generated from config/dependency-sets.json) has only maven and github-actions entries for directory /, so no update is ever proposed: the check silently drifts from the pipeline CDP actually runs, which is the whole point of AC 6. Same gap in the five sibling Java repos' .github/scripts/package.json.",
+      "fix": "Must: Dependabot (and the nightly jobs that work its pull requests) watches the npm manifest in .github/scripts of every Java service that ships one, so a new @defra/cdp-log-pipeline release is proposed. One way: give config/dependency-sets.json a way to declare an extra npm directory per repo, add /.github/scripts for the six Java services, and regenerate each dependabot.yml with tim deps dependabot <repo> --write."
+    },
+    {
+      "id": 2,
+      "line": 13,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The test script (pretest npm ci, node --test) is never run in CI: the only workflow step touching .github/scripts is sonarcloud.yml:56 'npm --prefix .github/scripts run check', and check-pull-request.yml and publish.yml run no npm at all. A change that breaks check-logs.js, check-log-directory.js or run-check.js (for example an exit code that stays 0 on a broken line) passes the PR, so the build gate AC 6 asks for can quietly stop failing.",
+      "fix": "Must: every pull request runs the .github/scripts unit tests and goes red when they fail. One way: add a step 'npm --prefix .github/scripts test' before the check step in sonarcloud.yml (after Set up Node)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/logger.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Passing logDestination to pino is correct and covered by the ECS log-line helpers, but createLogger mispredicts: it returns one shared instance rather than creating a logger.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "createLogger() (line 10) creates nothing: it returns the one module-level pino instance built at line 8, so every caller (index.js, context.js, request-logger.js, pulse.js) gets the same logger, and test-helpers/ecs-log-lines.js recordEcsLogLines depends on that sameness to spy on logDestination. 'create' predicts a new logger per call.",
+      "fix": "Must: the exported name says callers get the service's shared logger, not a new one. One way: export the instance as 'logger' (or rename the function to 'serviceLogger'/'getLogger') and update the callers and the test helper in the same change."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

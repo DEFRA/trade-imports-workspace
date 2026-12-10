@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/interceptor/TraceIdPropagationInterceptor.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The swap to the shared LogFields.TRACE_ID key is correct, but the interceptor's test still declares its own copy of the key.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 25,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The move to LogFields.TRACE_ID stops part-way: this interceptor's own test, TraceIdPropagationInterceptorTest.java:27, still declares private static final String MDC_TRACE_ID = \"trace.id\" and uses it at :55, :67, :79, :91, :103, :117, so the MDC key has two names and the test would not follow a change to LogFields.TRACE_ID",
+      "fix": "Must: the MDC trace key has one name, LogFields.TRACE_ID, in this interceptor and its test alike. One way: delete MDC_TRACE_ID from TraceIdPropagationInterceptorTest and static-import LogFields.TRACE_ID, as EcsEventEncoderTest does"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/testsupport/CapturedConsole.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new JSON-line helpers are correct, but two ITs keep their own copies of the same console-parsing loop.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 33,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "CapturedConsole now owns splitting captured output into JSON lines and finding the first match (jsonLines, firstJsonLine), but the local copies remain: ExternalCallRecorderIT.consoleLineWithAction (lines 100-111) repeats the split, startsWith(\"{\"), readTree and match loop with its own ObjectMapper, and EmfMeterRegistryIT.emfDocumentFor (lines 75-83) splits console.text() and readTree's each line itself",
+      "fix": "Must: every test that reads JSON lines from CapturedConsole goes through jsonLines/firstJsonLine, and no IT keeps its own line-splitting loop or ObjectMapper for console output. One way: consoleLineWithAction becomes console.firstJsonLine(json -> action.equals(json.path(\"event\").path(\"action\").asText())), and emfDocumentFor becomes console.jsonLines().stream().filter(json -> json.has(\"_aws\") && <metric name matches>).findFirst()",
+      "best_practice": "java/testing/integration.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/notification/NotificationService.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Every log line now uses fixed messages and mapped fields, but the lock-busy line repeats the request id in tenant.message beside trace.id and the NOTIFICATION_COUNT constant names a key as if it were a count.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 361,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Outbox lock busy' line (L357-363) writes 'correlationId <id>' into tenant.message, but correlationId is the x-cdp-request-id header (NotificationController passes traceId, e.g. L92/L102), which RequestTracingFilter L65 already puts in MDC as trace.id on the same request thread. The guide maps the CDP request ID to trace.id only, so the line carries one value twice under two names, and searching trace.id vs tenant.message for one request disagree on what to look for",
+      "fix": "Must: the lock-busy line carries the request id only in trace.id (from MDC), and tenant.message holds only values no mapped field holds. One way: drop the correlationId pair from NamedValuesText.of here (and the same pair in OutboxService L120 and the plants twin if it has one)",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 47,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "private static final String NOTIFICATION_COUNT = \"notificationCount\" (L47) reads as a count of notifications, but it holds the name a count is written under in tenant.message; at its uses (L201, L213, L459, L478) NamedValuesText.of(NOTIFICATION_COUNT, found.size(), ...) reads as two values rather than a name and a value. The sibling names in the same calls are literals ('page', 'totalPages', 'referenceCount'), so one name of the set is a constant and the rest are not. The plants twin NotificationService declares the same constant",
+      "fix": "Must: a reader can tell from the identifier that it is the tenant.message name of the notification count, and the names in one NamedValuesText.of call are written one way. One way: inline \"notificationCount\" like its siblings, or rename to NOTIFICATION_COUNT_NAME, and do the same in trade-imports-plants-backend's NotificationService"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

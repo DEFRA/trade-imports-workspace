@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationControllerTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:16Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log tests assert the right fields but one re-writes the shared assertLoggedOnce helper and the header-refusal log test sits under the copy tests instead of the TraderOrganisationHeader group.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 549,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "copy_shouldLogTheReferenceAndTheExpectedConcurrencyTokenUnderAFixedMessage (lines 549-565) re-writes CapturedLogs.assertLoggedOnce line for line: loggedBy + assertOneLine + containsEntry(\"event.reference\") + containsEntry(\"tenant.message\"), which the shared helper already owns (CapturedLogs.java:60, used by OutboxPublishServiceTest).",
+      "fix": "Must: the copy request-log test asserts through the shared CapturedLogs helper, with no local copy of its reference/tenant-message assertions. One way: assertLoggedOnce(NotificationController.class, () -> mockMvc.perform(...).andExpect(status().isOk()), Level.INFO, \"Notification copy requested\", REF_1, \"expectedConcurrencyToken 0\")."
+    },
+    {
+      "id": 2,
+      "line": 568,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "copy_shouldLogOneWarningUnderAFixedMessage_whenTheOrganisationHeaderIsMissing (line 568) tests TraderOrganisationHeaderFilter's refusal log (captured from TraderOrganisationHeaderFilter.class), which is route-independent, but sits in the copy nested class with a copy_ title; the file already has a TraderOrganisationHeader nested class (line 1300) holding every missing-header test.",
+      "fix": "Must: the missing-organisation-header refusal log is tested beside the other missing-header tests, under a title that names the filter's behaviour rather than the copy route. One way: move it into the TraderOrganisationHeader nested class as shouldLogOneRefusal_whenOrganisationHeaderMissing."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

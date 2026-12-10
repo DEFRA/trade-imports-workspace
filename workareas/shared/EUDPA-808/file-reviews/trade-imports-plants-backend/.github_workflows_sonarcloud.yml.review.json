@@ -1,0 +1,21 @@
+{
+  "file": ".github/workflows/sonarcloud.yml",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log pipeline check is wired into CI correctly, but the checker's own unit tests never run in CI.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The workflow runs the log checker (npm run check) but never its own tests (npm test, node --test over .github/scripts/test/*.test.js); no other workflow runs them either, so a change that breaks check-logs.js or check-log-directory.js (for example one that stops reporting problems) can merge green and the AC 6 build gate then passes every log line",
+      "fix": "Must: CI runs the .github/scripts unit tests on every pull request, and a failing one fails the SonarCloud Scan job before the check is trusted. One way: add a step 'Test the log line checker' running npm --prefix .github/scripts test before the 'Check every log line is kept whole by CDP' step"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

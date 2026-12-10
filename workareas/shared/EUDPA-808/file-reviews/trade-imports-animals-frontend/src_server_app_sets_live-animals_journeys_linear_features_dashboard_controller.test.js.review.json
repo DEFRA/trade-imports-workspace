@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The changed log assertion matches the mapping guide's event.reference, tenant.id and tenant.message fields exactly, but two other tests in the file cannot fail for the behaviour their titles claim",
+  "todos": [
+    {
+      "id": 1,
+      "line": 317,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should carry each row source concurrencyToken onto its copy action' claims each copy action carries its own row's token, but the assertion is only expect(copyAction.concurrencyToken).toBeDefined(): a controller that put the same token (or any token) on every row's copy action still passes",
+      "fix": "Must: the test fails unless each row's copy action carries exactly the concurrencyToken of the journey on that row. One way: keep the tokens returned by startDraft() for first and second, and assert the copy actions' tokens toEqual [first.concurrencyToken, second.concurrencyToken] matched by row.reference"
+    },
+    {
+      "id": 2,
+      "line": 289,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should expose no resume or view indirection routes' proves a removal with two absence checks (no route path ends '/resume' or '/view'), which the house rules forbid where an exact positive assertion is possible; it also narrates history (routes that used to exist) and would stay green if the routes were renamed",
+      "fix": "Must: the dashboard's route surface is pinned by an exact positive assertion, with no test about routes that no longer exist. One way: assert routes.map(({ method, path }) => ...) toEqual the exact list of method and path pairs the controller registers, and drop the absence test"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

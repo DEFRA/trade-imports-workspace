@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/configuration/ProxyConfig.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log-line rewrite is correct and keeps credentials redacted, but the new INFO and WARN lines are not pinned by exact tests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 51,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The rewritten 'HTTP proxy configured' line (51-53), which moves host and port into tenant.message, has no test: ProxyConfigTest asserts only the system properties and ProxySelector for a valid URL, so dropping the line or its host/port fields turns nothing red. The 'Invalid HTTP_PROXY format' warn line (34-38) is only checked for '***@' in tenant.message, not its level, message or 'expected' field.",
+      "fix": "Must: a test fails if the success line stops logging at INFO with message 'HTTP proxy configured' and tenant.message 'host proxy.example.com, port 3128', and if the warn line's level, message or full tenant.message changes. One way: add a test using loggedBy/assertOneLine for http://proxy.example.com:3128, and one for 'http://proxy.example.com' asserting the WARN line and keyValues exactly, as the error-line test already does.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to journeyLogArguments is correct and the controller test checks it (event.reference/reason, tenant.message commodityCodes); one Major naming finding remains on renderCards/renderAnsweredCards.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 103,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "renderCards (line 103) and renderAnsweredCards (line 106) render nothing: both return buildCards(...)'s card view models, which render() (line 42) then puts into h.view. The value word 'render' mispredicts what they return and sits beside the real render function in the same file.",
+      "fix": "Must: each helper's name says it returns the page's cards, and 'render' names only the function that calls h.view. One way: rename them to cardsFor and answeredCardsFor (or call buildCards directly) and update the three call sites at lines 187, 244 and 262.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

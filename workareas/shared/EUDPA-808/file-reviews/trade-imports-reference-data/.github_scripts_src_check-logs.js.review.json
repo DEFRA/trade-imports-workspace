@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log check throws instead of reporting on some malformed lines, and messageOf mispredicts its value and has drifted from its dynamics-gateway twin.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 15,
+      "severity": "Major",
+      "category": "error-handling",
+      "issue": "topLevelKeysOf calls JSON.parse on any non-opener token at depth 1 followed by ':', so a malformed line such as '{\"a\"::1}' (token ':') or '{\"x\":{}:1}' (token '}') throws an uncaught SyntaxError out of checkLogs. run-check.js then dies with a stack trace that names no file or line and drops every other problem, while the test suite ('Should report a line that is not valid JSON') sets the contract that a broken line is reported, not thrown.",
+      "fix": "Must: checkLogs reports every line, valid JSON or not, as a problem entry naming its source and line number, and never throws on a line's text. One way: count a token as a key only when it is a string token (starts with '\"'), and add a test with '{\"a\"::1}' asserting a reported problem."
+    },
+    {
+      "id": 2,
+      "line": 27,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "messageOf returns the whole raw line when the text is not JSON, and undefined (printed as \"undefined\") or a non-string (printed as \"[object Object]\") when the JSON has no string message, so the name does not predict what it returns and the problem text can read 'unit.log:1 \"undefined\": ...'. The twin copy in trade-imports-dynamics-gateway's .github/scripts/src/check-logs.js has already diverged to fix this (labelOf, falling back to the text when message is not a string), so the six mirrored copies no longer agree.",
+      "fix": "Must: the function's name covers every value it returns (the line's message when it is a string, else the raw line), it never yields undefined or a non-string, and every twin copy of check-logs.js is identical. One way: adopt dynamics-gateway's labelOf body here and in the other backends' copies, with a test for a JSON line that has no message."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

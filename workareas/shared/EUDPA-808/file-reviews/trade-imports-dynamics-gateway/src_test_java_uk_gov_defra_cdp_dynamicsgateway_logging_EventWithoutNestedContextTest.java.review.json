@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/logging/EventWithoutNestedContextTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests can fail and cover the wrapper's overrides, but two titles claim encoder behaviour they do not assert and the logger set-up is duplicated.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two test titles claim encoder behaviour their assertions do not prove: getThreadNameAndLoggerName_shouldBeNullSoTheEncoderLeavesThemOut (line 42) and getKeyValuePairs_shouldBeEmptySoTheEncoderWritesNoneOfThem (line 48) only assert the wrapper returns null / an empty list; no encoder runs in this test, so the 'so the encoder...' half describes another module (EcsEventEncoder) and is unproven here.",
+      "fix": "Must: each title states only what its assertions prove about EventWithoutNestedContext. One way: getThreadNameAndLoggerName_shouldBeNull and getKeyValuePairs_shouldBeEmptyEvenWhenTheOriginalHasSome; leave the encoder output claim to EcsEventEncoderTest.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 75,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The logger set-up 'new LoggerContext().getLogger(\"some.logger\")' is written twice: in setUp (line 25) and again in getThrowableProxy_shouldComeFromTheOriginalEvent (line 75).",
+      "fix": "Must: the test logger is created in one place and both the shared event and the failing event use it. One way: make the logger a field assigned in setUp and build the failing LoggingEvent from that field."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

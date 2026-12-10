@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/testsupport/CapturedLogs.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Test helper works correctly, but adds an uncalled Level overload and an uncalled assertOneLine whose body the metrics tests still copy inline.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 48,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The new overload loggedBy(Class, Level, ThrowingRunnable) (lines 48-57) has no caller anywhere in src/test: every loggedBy call in the PR passes two arguments. Unreachable test support breaks 'Build only what this change makes reachable', and the line is also 106 columns, past the 100-column Google style the rest of the file keeps.",
+      "fix": "Must: CapturedLogs holds only helpers a test calls. One way: delete the Level overload and the Level import if nothing else needs it; add it back in the change that first needs a level raised for capture."
+    },
+    {
+      "id": 2,
+      "line": 59,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "assertOneLine (lines 59-66) is promoted to the shared helper but nothing calls it, while the tests it was written for keep local copies of its exact body: ExternalCallRecorderTest:51-54 and :72-75 (hasSize(1), getFirst, getLevel, getFormattedMessage), MongoAvailabilityTest:110-113 and the same block at :131, :149, :169, and MongoCommandMetricsTest:80/:102/:125 (hasSize(1) + getFirst). A promoted helper whose local copies remain is a duplication finding under the house Tests rule.",
+      "fix": "Must: the one-line level-and-message check has one home, and every test that makes it calls that home. One way: replace each local hasSize(1)/getLevel/getFormattedMessage block with ILoggingEvent line = CapturedLogs.assertOneLine(lines, Level.WARN, \"...\"); or, if the team prefers the inline form, delete assertOneLine."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

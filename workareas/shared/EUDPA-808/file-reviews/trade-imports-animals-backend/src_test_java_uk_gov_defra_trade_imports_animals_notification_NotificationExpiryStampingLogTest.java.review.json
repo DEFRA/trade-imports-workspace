@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationExpiryStampingLogTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests pin the new message and tenant.message for every branch, but through a test-local joined-string format instead of the shared assertOneLine/keyValues helpers, so the level and the full key set go unasserted.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 15,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "linesLoggedBy (lines 15-21) builds its own 'message | tenant.message' string to assert on, beside the shared CapturedLogs.assertOneLine + keyValues pattern every other migrated log test uses (OutboxEventLogTest:32, AwsConfigTest:39, ProxyConfigTest:87); NotificationServiceTest:2725 writes a second variant of the same joined format. The joined string also drops the level (all three branches log INFO, never asserted) and cannot show that no other key (e.g. a stray event.* field) rides on the line",
+      "fix": "Must: each of the three branch tests asserts its one log line through the shared CapturedLogs helpers - level INFO, the exact message, and the exact key-value set (tenant.message only) - with no test-local string format. One way: lines = loggedBy(NotificationExpiryStampingLog.class, log::logExpiryStamping); line = assertOneLine(lines, Level.INFO, \"Notification expiry stamping is on\"); assertThat(keyValues(line)).containsOnly(entry(\"tenant.message\", \"days 7, environment dev\")), and delete linesLoggedBy"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/AdminNotificationControllerTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log and refusal tests assert the right fields and would fail without the change, but the two new log tests copy request set-up that should come from one helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 100,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new log tests copy their requests from the status tests beside them: delete_shouldLogTheReferenceNumbersAndTheUserWhoAsked (lines 101-107) repeats the six-line authorised delete request of delete_shouldReturn204_whenEveryReferenceExists (lines 85-91), and deleteAll_shouldLogTheUserWhoAsked (lines 188-191) repeats the deleteAll request of deleteAll_shouldAnswerWithHowManyWereDeleted (lines 172-175). The same builders already recur in the 400/404 tests and in destructiveRoutes/adminRoutes, so this change adds two more copies of one set-up.",
+      "fix": "Must: one helper in the test class builds the authorised delete request for a reference list, and one builds the authorised delete-all request; every test that sends them, the two new log tests included, calls the helper. One way: private static MockHttpServletRequestBuilder authorisedDeleteOf(List<String> references) and authorisedDeleteAll(), each setting the admin secret, trace and user headers, and reused by destructiveRoutes/adminRoutes with the secret header left off.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

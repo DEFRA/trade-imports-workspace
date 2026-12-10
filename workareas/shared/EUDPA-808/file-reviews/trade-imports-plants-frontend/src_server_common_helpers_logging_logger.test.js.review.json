@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/helpers/logging/logger.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new tests pass the CDP pipeline check, but the mixin test sits under the wrong describe and the module-logger test duplicates an existing one.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 40,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The test 'Should nest the request fields recorded for a child logger with the http fields the line carries' (lines 40-62) sits under describe('createLogger') but never calls createLogger: it builds a logger with recordingLogger() and exercises loggerOptions' requestScopeMixin and mixinMergeStrategy (logger-options.js:11-20). A reader looking for the mixin's tests will not find them here, and logger-options.js has no test file of its own.",
+      "fix": "Must: the test that proves request fields merge with a line's own http fields lives under a describe named for what it exercises (loggerOptions' request-scope mixin), not under createLogger. One way: move it into a new logger-options.test.js under describe('loggerOptions'), or drive it through createLogger().child({}) and ecsLog.lines() so the describe tells the truth.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 27,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The added test 'Should write a module logger line in the ECS shape' (lines 27-38) cannot fail on its own: every production line it depends on (ecsOptions, formatFields, logDestination in logger-options.js) is already proven by the test at lines 12-25, which writes through the same module logger with a server.address field and asserts the whole ECS line. No production line, removed, turns this test red while leaving that one green, so it adds coverage without a claim of its own.",
+      "fix": "Must: every test in the file fails on a production change the others do not catch. One way: delete the test at lines 27-38, or replace it with one that proves something the child-logger test does not, such as a non-fatal level being written at its own log.level."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

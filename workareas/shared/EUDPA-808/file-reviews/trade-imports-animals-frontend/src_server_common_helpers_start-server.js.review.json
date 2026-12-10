@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/helpers/start-server.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The port now sits in tenant.message as the mapping guide says, but the start-up event is split over two lines with an untrue localhost message, and the new line is not asserted by any test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 26,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "One start-up event is logged as two info lines (26 'Server started successfully', 27-30 'Frontend is available on localhost'), and the rewritten message claims localhost although the server binds HOST (default 0.0.0.0) and in CDP is not reached on localhost, so support reading OpenSearch sees an untrue message on every deployment",
+      "fix": "Must: the server start writes one line whose fixed message is true in every environment, with the port in tenant.message. One way: drop the second call and log 'Server started successfully' with tenantFields({ port: config.get('port') })",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 27,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The start-up line moved the port out of the message into tenant.message (lines 27-30), but start-server.test.js asserts the stop, keep-alive and proxy lines and not this one, so removing tenantFields or writing the port elsewhere stays green",
+      "fix": "Must: a test fails when the start-up line stops carrying the port as tenant.message 'port <n>' or its message changes. One way: in start-server.test.js, use recordEcsLogLines and assert linesWithMessage(<start message>) equals [{ ...ECS_PLATFORM_FIELDS, 'log.level': 'info', message, tenant: { message: 'port 3000' } }], as the 'Server stopped' test does"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/config/nunjucks/context/context.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Field placement follows the mapping guide and is tested, but the new fixed message 'Webpack manifest not found' misstates the read and parse failures the same catch handles.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The catch at lines 38-47 handles every failure of readFileSync and JSON.parse (missing file, permission denied, malformed JSON), but the new fixed message 'Webpack manifest not found' (line 45) claims only one of them. The old message 'Could not read Webpack assets-manifest.json' was true for all. A corrupt or truncated manifest now logs as 'not found', so support searching by message during an incident is pointed at the wrong cause. The same message is in animals-frontend and plants-frontend context.js (AC 7), and ins-administration already uses 'Asset manifest could not be read...'.",
+      "fix": "Must: the fixed message is true for every failure the catch handles, and the equivalent line reads the same in every frontend that has it (ins, animals, plants), with each context.test.js asserting the new text. One way: 'Webpack manifest could not be read' here and in the twin repos, keeping err and the tenant.message manifestName as they are.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

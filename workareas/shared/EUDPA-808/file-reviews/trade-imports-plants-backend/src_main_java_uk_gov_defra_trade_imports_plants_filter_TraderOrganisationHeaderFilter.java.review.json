@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/filter/TraderOrganisationHeaderFilter.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The logging change is correct and matches the animals and ins twins, but tenant.id is declared outside LogFields and the class Javadoc carries rationale.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The tenant.id key is declared privately here as MDC_TENANT_ID (line 37) instead of in LogFields, the class that holds every ECS key this repo logs (LogFields.java:8-20 has USER_ID, EVENT_REASON, HTTP_REQUEST_METHOD and others but no TENANT_ID). The twins already own it there: address-book LogFields.java:12 and ins-backend LogFields.java:12 declare TENANT_ID = \"tenant.id\". The tests repeat the bare literal (EcsEventEncoderTest:105, :129, EcsLoggingIT:47).",
+      "fix": "Must: tenant.id is declared once, in LogFields, as in the address-book and ins-backend twins, and this filter and the tests use that constant. One way: add LogFields.TENANT_ID, delete MDC_TENANT_ID and use LogFields.TENANT_ID in the MDC put/remove.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 25,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 25-29) carries rationale and describes another class: 'because an admin caller acts across organisations rather than within one' explains why AdminNotificationRoutes is excluded. House rules: rationale goes in docs/ or the behaviour spec, and a doc comment states only the contract.",
+      "fix": "Must: the Javadoc states only the filter's contract (which routes need Trade-Imports-Organisation-Id, what happens when it is missing), and the reason admin routes are exempt lives in the repo's docs/. One way: drop the 'because ...' clause and move it to the repo's logging or routing doc."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/verify-token.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions correctly follow the new fixed-message ECS external-call line and titles match, but the line's expected shape is asserted field by field in several auth test files instead of one shared helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 73,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The external-call line's shape (log.level, message 'External call completed', event.outcome, tenant interfaceId) is asserted field by field at lines 73-76 and 121-125, and the same block is repeated in refresh-tokens.test.js:78-80/132-134, get-oidc-config.test.js:52-53/95-96 and token-exchange-timer.test.js:50/64, so the line's format has several homes in test code",
+      "fix": "Must: one shared test helper in ecs-log-lines.js owns the expected external-call line (level, message, outcome, interface id, status), and every auth test compares the line to it exactly. One way: add expectedExternalCallLine({ action, outcome, interfaceId, statusCode }) beside ecsLine and assert expect(jwksLine()).toEqual(expectedExternalCallLine({ action: 'defra-id/jwks', outcome: 'success', interfaceId: 'SYN-12' }))",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

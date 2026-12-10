@@ -1,0 +1,22 @@
+{
+  "file": "src/server/auth/controller.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Titles match their assertions, but the refused sign-in test pins the token subject as user.id where buildActor and the INS twin use the contact id.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 228,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The test pins user.id to the Defra ID token subject (sub: 'defra-id-subject-1', title 'with the token subject as user.id'), but the same user is identified by contactId elsewhere: buildActor (src/server/common/helpers/actor-helpers.js:10) uses String(contactId) for a Defra ID (B2C) user, and trade-imports-ins-frontend logs this very line as userFields({ userId: profile.crn }) (contactId). So plants and INS write different ids into user.id for the same refused sign-in, against AC 7 (equivalent services log the same event with the same fields) and the ticket's tech note that the user id is the buildActor actor id (contactId for traders); support cannot join this line to the user's other lines by user.id.",
+      "fix": "Must: the missing-organisation sign-in line carries the same user id in user.id as buildActor and the INS frontend do for a Defra ID user (contactId), and this test sets that id in the profile and asserts it, with a title that names it. One way: log userFields({ userId: profile.crn }) in controller.js (and the animals twin), set crn/contactId in the override here and title the test 'with the Defra ID contact id as user.id'.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

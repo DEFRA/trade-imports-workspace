@@ -1,0 +1,29 @@
+{
+  "file": ".claude/skills/service-observability/references/NODE.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated Node recipe matches the reference implementation's logger, destination spy and external-call line, but it misstates the refusal line's fields and leaves a reason that no longer fits the interface-id bullet.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 77,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Lines 77-81 say the refusal line carries err and the journey id as event.reference 'and no other field', in the paragraph this PR edits (journeyEventFields to eventFields). The reference implementation it points at disagrees: animals-frontend (review clone d3c2d7f) src/server/app/services/persistence/records/real/http/send.js:61-67 logs 'Backend refused request' with err, ...eventFields({ journeyId }) and ...tenantFields(otherIds), so the line also carries tenant.id (the organisation) and tenant.message. An agent porting from this skill would leave the organisation off the refusal line, which AC 4 and the ticket's own refusal example need.",
+      "fix": "Must: NODE.md describes the refusal line's fields as send.js writes them, err, event.reference through eventFields, and the organisation and other values in tenant.* through tenantFields, with 'no other field' gone. One way: 'The line that logs a refusal carries err, the journey id as event.reference (eventFields) and the organisation and any other ids in tenant.* (tenantFields), as LOGGING.md -> Every other line says.'"
+    },
+    {
+      "id": 2,
+      "line": 107,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Lines 105-109 now read 'are in the log line's tenant.message, interfaceId SYN-12, not a dimension: a field outside CDP's ECS list is dropped.' The diff removed 'or a field' but kept the reason, so the reason after the colon no longer explains anything the sentence says: dropping unlisted fields is why the id is not a field of its own, not why it is not a metric dimension (that is cardinality / the metric contract, METRICS.md).",
+      "fix": "Must: the bullet's reasons match its claims: the id is not a metric dimension, and it sits in tenant.message rather than a field of its own because CDP drops unlisted fields. One way: '... are in the log line's tenant.message as interfaceId SYN-12. They are not a metric dimension, and not a field of their own: CDP drops a field outside its schema (docs/best-practices/logging.md).'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

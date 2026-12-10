@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/PimsPayloadMapper.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Wrapping Jackson errors in ExceptionWithoutInput correctly keeps body content out of logs, but the serialise() message misdescribes the failure and varies by class.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 52,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "serialise() throws 'Failed to map body to ' + pimsEvent.getClass().getSimpleName() (lines 51-53), but at that point the body is already parsed and mapped: what failed is writing the PIMS event as JSON. The discard and best-effort lines carry this as error.message, so support reading 'Failed to map body to PimsEventV2' looks at the inbound body, not the outbound serialisation; and the class name in the text gives four message variants where the version already sits in the caller's schemaVersion field.",
+      "fix": "Must: the exception message says the PIMS payload could not be written as JSON, is one fixed text, and leaves the schema version to the field the caller already logs. One way: throw new SqsNonRetryableException(\"Failed to write PIMS payload as JSON\", ExceptionWithoutInput.standingInFor(e)), and keep the existing parse() message for the body.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

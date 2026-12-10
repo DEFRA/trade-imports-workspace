@@ -1,0 +1,30 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:29:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The check logic is sound and mirrors the twin backends, but messageOf mispredicts its raw-line fallback and the exported JSDoc overstates which lines are checked.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 27,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "messageOf(text) returns the line's message, else the whole raw line when it is not JSON (line 31: return text), so its value word 'message' does not cover what it returns; the problem entry then prints a raw line as if it were the message (checkLogs line 81, and the test at check-logs.test.js expecting '\"{not json\"').",
+      "fix": "Must: the name's value word covers both the line's message and the raw-line fallback it shows. One way: rename to messageLabelOf or shownTextOf, the text shown for the line: its message, else the line itself."
+    },
+    {
+      "id": 2,
+      "line": 61,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The exported JSDoc says 'Runs each line through CDP's log pipeline', but checkLogs skips every line that does not start with '{' (line 74: if (!text.startsWith('{')) return) and leaves it out of 'checked', so the contract a caller reads is untrue.",
+      "fix": "Must: the JSDoc states the contract as the code runs it: only lines that start with '{' are run through the pipeline and counted in checked. One way: 'Runs each line that starts with { through CDP's log pipeline; other lines are skipped and not counted.'",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

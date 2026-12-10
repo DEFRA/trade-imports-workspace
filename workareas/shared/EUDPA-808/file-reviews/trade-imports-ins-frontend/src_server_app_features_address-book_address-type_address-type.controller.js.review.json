@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/address-type/address-type.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Context now goes in schema fields through tenantFields and is tested, but the handlers use the module logger and add url.path by hand when request.logger would bind the request fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 59,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Both page lines (59-60 and 84-88) write through the module logger from createLogger() and add url.path by hand as { url: { path: request.path } }. That is a second way of adding request fields: the request logger already binds url.path, http.request.method and http.request.id through requestScopeMixin/requestLogFieldsOf (logger-options.js). The module logger gets only trace.id from the mixin, so these lines have no http.request.id or method, unlike every request.logger line. pino-logging.md section 9 says: 'Always use request.logger inside route handlers'.",
+      "fix": "Must: these handler lines write through request.logger and carry the request fields from the one binding in request-logger.js, with no url.path built by hand in the controller. One way: call request.logger.info({ ...tenantFields({...}) }, ...), drop the url literal and the module-level createLogger import, and have the test record lines through the request logger.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

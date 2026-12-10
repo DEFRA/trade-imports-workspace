@@ -1,0 +1,29 @@
+{
+  "file": "src/config/nunjucks/context/context.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS assertion replaces the own-module logger mock well, but the failure describe sets up a parse error rather than the failed read it names, and the static-versus-reset module split hangs on an unexplained beforeAll reset.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 193,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The describe 'When webpack manifest file read fails' (line 193) does not set up a failed read: its set-up (line 197) mockReturnValue(new Error('File not found')) makes readFileSync succeed and return an Error object, so JSON.parse throws a SyntaxError and the test pins error.type 'SyntaxError' (line 210). The case the describe and the log message ('Webpack manifest not found') name, a missing file where readFileSync throws, is never exercised. The PR rewrote this block's beforeEach and test, so the title and set-up are in scope.",
+      "fix": "Must: the describe's set-up produces the case its title names, and the expected ECS error matches that case. One way: mockReadFileSync.mockImplementation(() => { throw Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' }) }) and expect ecsError-style fields with type 'Error' and the ENOENT message; if an unparseable manifest is also worth covering, give it its own describe with a title that says so."
+    },
+    {
+      "id": 2,
+      "line": 6,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The file now holds two instances of context.js: a static import renamed contextFromFirstLoad (line 6), used only by the manifest-failure test (line 199) because it shares the logger destination recordEcsLogLines spies on, and fresh dynamic imports everywhere else. Keeping them apart depends on a bare beforeAll(() => vi.resetModules()) (lines 36-38) running before the 'succeeds' block's beforeAll import (line 54); remove it and that block gets the static instance, caches the manifest, and the failure test logs nothing. Nothing in the code says why the reset or the static import exist, and the name contextFromFirstLoad describes how it was loaded, not what it is for, so the test outcome rests on hidden describe ordering.",
+      "fix": "Must: the manifest-failure test gets a context.js instance with an empty manifest cache whose log lines it records, without depending on another describe's hook order or a reset whose purpose the reader has to infer. One way: in that describe, after vi.resetModules() import context.js and logger-options.js together and record with recordLogsWrittenTo(freshLogDestination, lines), dropping the static import and the outer beforeAll reset; or extend recordEcsLogLines so it records the logger of the current module graph after a reset."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

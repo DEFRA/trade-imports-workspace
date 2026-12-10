@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressScopingIT.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten log assertions match the new ECS fields and pass against the production code, but they restate checks the shared CapturedLogs helpers own and keep a redundant local wrapper around loggedBy.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 74,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Both log tests hand-roll the one-line, level and message checks that CapturedLogs.assertOneLine already owns (lines 74-77 and 97-100: singleElement, getLevel WARN, getFormattedMessage), and line 104-105 hand-rolls the throwable class check that CapturedLogs.assertThrowable owns; the hand-rolled getThrowableProxy().getClassName() also throws a NullPointerException instead of a readable failure when no throwable is logged",
+      "fix": "Must: the shared CapturedLogs helpers are the one home for asserting a single captured line's level, message and throwable, and this file uses them rather than restating those checks. One way: ILoggingEvent line = CapturedLogs.assertOneLine(events, Level.WARN, \"Refused request\"); then assert keyValues/MDC on line; for the not-found test use CapturedLogs.assertThrowable(line, NotFoundException.class.getName(), \"Address \" + id + \" not found in organisation \" + ORG_B)"
+    },
+    {
+      "id": 2,
+      "line": 109,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "linesLoggedBy (lines 109-120) wraps CapturedLogs.loggedBy in a second checked-exception mechanism: CapturedLogs.ThrowingRunnable already declares 'throws Exception' and loggedBy already rethrows a checked exception as IllegalStateException, so the local try/catch that rethrows as AssertionError is redundant and gives this file a different failure type from every other caller; the private helper also sits between @Test methods (after line 107, before line 122)",
+      "fix": "Must: the tests call CapturedLogs.loggedBy directly with no local wrapper re-implementing its exception handling. One way: delete linesLoggedBy and the Callable import, and write CapturedLogs.loggedBy(IdentityHeaderFilter.class, () -> listAddressesAs(ORG_A, ORG_B).andExpect(status().isNotFound())) in each test"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

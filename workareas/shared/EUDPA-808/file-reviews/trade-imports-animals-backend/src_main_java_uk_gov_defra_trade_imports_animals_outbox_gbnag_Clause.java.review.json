@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/Clause.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The fallback warn line moves to mapped fields correctly, but names the stored key differently from the code and has no test asserting its fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 43,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The tenant.message names the stored key 'storedValue', but the code calls it 'storedKey' (coded(..., String storedKey, ...), line 36). The mapping guide (docs/best-practices/logging.md:41-42) says 'The name is the value's name in the code', so support searching tenant.message for the code's name finds nothing, and one concept carries two names.",
+      "fix": "Must: the tenant.message name for the stored frontend key is the name the code gives that value, so the log and the code use one name for it. One way: NamedValuesText.of(\"identifier\", identifier, \"storedKey\", storedKey).",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 41,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The fallback warn line moved its context into event.reference and tenant.message (lines 41-44), but no test asserts it: GbnAgMapperTest.shouldSendAStoredValueUnchangedWithItsListUrl_whenItsListHasNoCodeForIt (GbnAgMapperTest.java:420) checks only the clauses. Dropping withReference or the tenant message, or the log call itself, leaves every test green, though this line is how support finds a list value missing its code (docs/design-notes.md:137) and AC 5 asks for the context in mapped fields.",
+      "fix": "Must: a test fails when the warn line for a stored key with no code stops carrying the notification reference in event.reference and the clause identifier and stored key in tenant.message. One way: in the existing fallback test, capture the Clause logger with the shared testsupport CapturedLogs helper and assert the WARN event's message and its event.reference and tenant.message key-value pairs."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

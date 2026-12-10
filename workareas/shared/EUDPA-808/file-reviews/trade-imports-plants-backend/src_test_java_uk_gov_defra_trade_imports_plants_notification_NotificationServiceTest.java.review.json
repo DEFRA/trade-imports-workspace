@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/NotificationServiceTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log assertions now check mapped fields but cannot fail on extra unmapped keys, and the rewritten access-denied and copy log lines have no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 497,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The log tests compare LoggedLine(message, event.reference, tenant.message), and loggedLine reads only those two keys, so a line that also carries context in an unmapped key (say organisationId, the AC 5 breach this ticket removes) still passes every assertion at lines 211-215, 508, 519, 530, 543, 553, 565, 576, 627 and 697. The tests titled shouldLogOnlyTheSavedReference / shouldLogTheReferenceAndNothingChanged claim more than they prove.",
+      "fix": "Must: each log assertion in this file fails when the line carries any key-value pair beyond the ones it expects. One way: compare the line's full keyValues(line) map (or add it to LoggedLine) with containsExactly, so a missing or extra field both turn the test red.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 720,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "NotificationService.requireTraderNotification's refusal log moved from text with referenceNumber= and organisationId= to 'Trader notification access denied' with event.reference only (organisation left to the MDC tenant.id), and copyNotification's line became 'Copying notification' with event.reference; no test in this file asserts either rewritten line, so a refusal that logs nothing or loses its reference stays green.",
+      "fix": "Must: the access-denied refusal line and the copy line each have a test asserting their exact message and event.reference. One way: add softDelete/findFulfilmentsView_shouldLogTheRefusal_whenReferenceBelongsToAnotherOrganisation and copyNotification_shouldLogTheReference using linesLoggedDuring."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

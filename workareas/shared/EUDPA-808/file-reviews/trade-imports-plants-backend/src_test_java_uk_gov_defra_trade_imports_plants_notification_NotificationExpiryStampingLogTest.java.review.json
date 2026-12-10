@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/NotificationExpiryStampingLogTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests pin message and tenant.message but cannot fail on a level change or an unmapped extra field, and their shape diverges from the animals twin.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 16,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "linesLoggedBy maps each event to LoggedLine(message, event.reference, tenant.message), dropping the level and every other key-value pair, so the three containsExactly assertions (lines 23, 29, 36) stay green if logExpiryStamping moves to WARN or adds an unmapped key; AC 5 says context goes only in the mapped fields, and the sibling assertOnlyRefusalLogged pins this with hasSize(1)",
+      "fix": "Must: each test fails if the line's level changes or it carries any key beyond the ones asserted. One way: assert the level and the full keyValues map (containsExactly on entries) per line, or add level and the whole key-value map to LoggedLine in CapturedLogs"
+    },
+    {
+      "id": 2,
+      "line": 16,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The twin test in trade-imports-animals-backend (NotificationExpiryStampingLogTest.java:15-21) checks the same three lines through a local string join (message + ' | ' + tenant.message) while this one uses CapturedLogs.LoggedLine and loggedLinesOf; the same logging assertion has two shapes across twin repos",
+      "fix": "Must: the animals and plants backends assert this log line through the same test-support helper with the same shape. One way: mirror CapturedLogs.LoggedLine/loggedLinesOf into the animals CapturedLogs and use it in the animals test"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

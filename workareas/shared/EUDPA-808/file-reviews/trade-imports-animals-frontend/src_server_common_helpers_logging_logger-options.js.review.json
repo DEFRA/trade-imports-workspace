@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/logger-options.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The mixin and merge strategy correctly put the nested request fields on every line with the line's own fields winning, but the log format now picks options and destination in two separate places.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 60,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The log format is turned into logger settings in two places: optionsForFormat (line 60-63) maps each format to its options, with 'pino-pretty': () => ({}) now an empty entry, while logDestination (line 78-81) branches on logConfig.format === 'ecs' a second time to pick the output. A third format, or a renamed one, must be added to both, and the ternary sends any format other than 'ecs' to pino-pretty without the lookup table knowing.",
+      "fix": "Must: one lookup owns everything a log format sets, its options and its destination, and loggerOptions and logDestination both read from it. One way: make each optionsForFormat entry return { options, destination } (ecs: ecsOptions() with pino.destination(1); pino-pretty: {} with pino.transport({ target: 'pino-pretty' })), and export loggerOptions and logDestination from the one entry chosen by logConfig.format.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/features/notification-type/controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:15Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS expectations match the PR's logging mapping, but the move loosened the whole-log assertions on refusals and hand-overs to per-message checks and left warnedWith naming warn lines it no longer filters to.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 199,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The refusal tests lost their whole-log assertion: 'expect(loggedInfo).toEqual([])' became two absence checks by message (lines 199-200, 212-213), and the earlier 'expect(loggedInfo).toHaveLength(1)' after each hand-over/return line was deleted. Any new line on a refused answer, or a second line on a hand-over, under any other message now passes, though the house rule says a user's own input error must not be logged. The 'logs no warning' test (line 351, title at 351) has the same gap: it checks one message only, so any other warning passes while the title claims none. recordEcsLogLines already returns levelledMessages(), used exactly this way in request-logger.test.js:130 and redis-client.test.js:41.",
+      "fix": "Must: each refusal test and the 'logs no warning' test assert the exact set of lines the request writes (only the request logger's own lines on a refusal, no warn line on a recognised GET), and each hand-over/return test fails if a second line is written. One way: assert expect(levelledMessages()).toEqual([...the request's own completed line...]) in the refusal and quiet tests, and the full levelledMessages() list in the hand-over and return tests, in place of the per-message absence checks."
+    },
+    {
+      "id": 2,
+      "line": 273,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "'warnedWith' (lines 273, 314, 336, 358) is now an alias of recordEcsLogLines' linesWithMessage, which returns lines with the message at every level; before, it came from recordModuleLoggerWarn and held warn lines only. The name predicts warn lines and no longer matches what it returns, so 'warnedWith(GET_NOT_RECOGNISED_MESSAGE).toEqual([])' at 358 reads as 'no warning' while it checks every level.",
+      "fix": "Must: the reader in the returning-notification describe is named for what it returns, lines with a given message at any level, the same name the first describe uses. One way: destructure it as 'loggedWith' (or use linesWithMessage directly) in both describes, and let the ecsLine level carry the warn check."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/filter/HealthCheckFilter.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Switching the key to the shared URL_PATH constant is correct and tested, but the Logback filter sits in the servlet filter package under a name that predicts a servlet filter, not a log-line filter.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 9,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "HealthCheckFilter is a Logback Filter<ILoggingEvent> that drops log lines, but it sits in the filter package beside RequestTracingFilter, a servlet filter, while this PR adds a logging package (LogFields, EcsEventEncoder, TraceContext) that owns the rest of the log pipeline. Its name and package predict a servlet filter acting on health-check requests, not a log-line filter.",
+      "fix": "Must: the log-line filter lives with the other log pipeline classes and its name says it filters log events for health-check requests. One way: move it to the logging package as HealthCheckLogFilter and update the class reference in logback-console-appender.xml and the test.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

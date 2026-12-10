@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/test/run-check.test.js",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The CLI tests are accurate but leak temp directories through set-up copied from the sibling test, and never exercise the failing exit path that gates CI.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 43,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Making a temp log directory and writing lines into it is done twice: writeKeptLineTo plus mkdtempSync here (lines 19-22, 43, 53) and directoryHolding in check-log-directory.test.js:14-21. The copies differ: this one never removes its temp directories (no t.after/rmSync), so every run leaks two run-check-* folders in tmpdir.",
+      "fix": "Must: one helper in test/support creates a temp log directory holding given files and removes it after the test; both test files use it and the local copies are gone. One way: move directoryHolding(t, files) into test/support/ (with an optional subpath for the target/ecs-logs case) and call it from both files, passing t into each run-check test."
+    },
+    {
+      "id": 2,
+      "line": 27,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "No test runs run-check against a directory holding a line CDP would split, so its failure path is unproven: replacing 'exitCode === 0 ? process.stdout : process.stderr' (src/run-check.js) with process.stdout, or 'process.exit(exitCode)' with process.exit(0), leaves every test green, yet that exit code is what fails CI on a broken log line.",
+      "fix": "Must: a test fails if run-check exits 0 or writes to stdout when checkLogDirectory reports a broken line. One way: add 'Should exit 1 and report the broken line on stderr when a log line would be split', writing lineWith({ 'http.request.method': 'GET' }) and asserting status 1, empty stdout and the exact stderr message."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

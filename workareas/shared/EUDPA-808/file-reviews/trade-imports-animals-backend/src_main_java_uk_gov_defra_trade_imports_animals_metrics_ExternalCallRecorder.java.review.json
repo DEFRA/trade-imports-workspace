@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/metrics/ExternalCallRecorder.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to LogFields keys and a fixed message is sound, but attaching the throwable and the 'completed' message on failures both contradict the logging guide rewritten in the same PR set.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 141,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "eventLine now attaches the cause with line.setCause(cause), so every failed call logs a full stack trace here, and callers such as S3DocumentService.streamDocument (lines 66-71) rethrow it to GlobalExceptionHandler, which logs it again with setCause(ex) (line 208): one failure, two stack traces. The java/spring-boot.md section 15 guide, as rewritten in this same PR set, still says 'If the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well' and names ExternalCallRecorder as the example carrying error.type and error.message 'with no throwable attached'. Code and guide now disagree, and the plants, ins and address-book twins made the same change.",
+      "fix": "Must: the external-call failure line and the java/spring-boot.md logging guide state one rule, and a rethrown failure's stack trace reaches the log once. One way: keep setCause here and rewrite the guide paragraph to say the recorder attaches the throwable (and drop the handler's duplicate), or have the line carry error.type and error.message only, through an encoder path that writes no error.stack_trace.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 130,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "logCall writes the fixed message 'External call completed' for both outcomes, so a WARN failure line reads 'completed' and only event.outcome says it failed. The java/spring-boot.md section 15 paragraph this PR set rewrites says the failure line's fixed message is 'External call failed', and the encoder tests use 'External call failed' too; the code and the guide name the same line differently, and a support engineer searching the message text for failures finds none.",
+      "fix": "Must: the message a failed external call logs says it failed and is the same text the logging guide gives for it, in this repo and its backend twins. One way: pass the message into logCall from recordSuccess and recordFailure ('External call succeeded' / 'External call failed'), or change the guide to name 'External call completed' if one message for both outcomes is the chosen rule.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

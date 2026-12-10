@@ -1,0 +1,40 @@
+{
+  "file": "src/config/nunjucks/context/context.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new ECS log assertion is exact and fails without the change, but its recording set-up duplicates recordEcsLogLines without restoring the level, fixtures are copied within the file, and the cache test depends on test order.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 183,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The 'When webpack manifest file read fails' describe (lines 183-205) rebuilds by hand what recordEcsLogLines in test-helpers/ecs-log-lines.js already owns: clearing lines, setting the logger level, spying logDestination with recordLogsWrittenTo and restoring the spy. It is the only test file that calls recordLogsWrittenTo directly, and unlike the helper it never puts the logger level back after setting createLogger().level = 'error' (line 189).",
+      "fix": "Must: one shared helper records ECS lines for a module imported after vi.resetModules(), setting and restoring the logger level, and this describe calls it with no local copy of that set-up. One way: let recordEcsLogLines take the freshly imported logger and logDestination (or import them itself after a reset), then use it here.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 50,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Test set-up is copied within the file: the same webpack manifest JSON string is written three times (lines 50-53, 235-238, 337-340), and the same expected context object twice (lines 59-70 and 252-263).",
+      "fix": "Must: the manifest JSON and the expected context each have one definition in the file, and every test that needs them uses it. One way: a module-level MANIFEST_JSON constant and an expectedContext value (or builder) referenced from each describe.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 247,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should use cache' (line 247) passes only because 'Should read file' (line 243) ran first on the same context.js instance and filled its manifest cache. Run alone (vitest -t 'Should use cache') or reordered, its beforeEach makes the first read and expect(mockReadFileSync).not.toHaveBeenCalled() fails, so the title's claim rests on test order, not on its own set-up.",
+      "fix": "Must: each cache test sets up its own state and passes when run alone; the cache test makes a first call itself and asserts the second call does not read the file. One way: in 'Should use cache', call context twice, reset mockReadFileSync between the calls, and assert the second made no read.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

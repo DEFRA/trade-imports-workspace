@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/docs/add-a-page.md",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper rename is accurate, but the recipe's controller steps still do not point new pages at the ECS log-field builders.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 83,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The add-a-page recipe was touched for ECS logging (line 137 now names recordEcsLogLines) but its controller steps still describe logging the old way: step 1 (line 75-76) lists only createLogger to import and step 6 (line 83) says only 'A thrown service error logs once', with no word of the log-fields.js builders (addLogFields, as add.controller.js:337 uses) or the CDP-kept fields architecture.md 'Log lines' sets. A page built from this recipe can log context in its own fields, which CDP drops (AC 3, AC 4).",
+      "fix": "Must: the recipe's controller steps say a log line carries its context only through the log-fields.js builders, and link the 'Log lines' section of architecture.md for the field mapping. One way: add the log-fields builder to step 1's import list and reword step 6 to 'logs once with { err, ...addLogFields(...) }', linking architecture.md#log-lines.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

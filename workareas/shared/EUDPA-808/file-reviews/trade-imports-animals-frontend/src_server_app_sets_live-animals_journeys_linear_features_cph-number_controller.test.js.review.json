@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated log expectations match the new tenant.message mapping and fail on any drift, but the unopened-page line is rebuilt by hand instead of through a shared test-support builder.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 258,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The unopened-page log line kit.js owns (UNOPENED_PAGE_LOG_MESSAGE, kit.js:141-142) is rebuilt by hand at lines 258-268: the message literal copied and the event/tenant.message shape written inline. animal-identification.controller.test.js:1206-1207 copies the same literal, while test-support.js already gives the sibling kit lines a builder each (refusalLogLine, saveFallbackLogLine at 487, 507).",
+      "fix": "Must: the unopened-page log line's expected shape is built in one place in engine/test-support.js from UNOPENED_PAGE_LOG_MESSAGE, eventFields and tenantFields, and every test that expects it calls that builder. One way: add unopenedPageLogLine({ journeyId, savedPageId, unopenedPageId, missingAnswerIds }) and expectOneUnopenedPageLogged beside saveFallbackLogLine, and use them here and in animal-identification.controller.test.js.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

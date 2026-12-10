@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/logging/ExceptionWithoutInput.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct, tested stand-in that keeps input text out of logs; one Major structure finding for a single-use class-scope message constant.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "MESSAGE_PREFIX (line 10) is a class-scope constant used only by standingInFor (line 24); the test does not import it but repeats the literal, so nothing else shares it. The same class is copied verbatim into the animals, plants, address-book, reference-data and dynamics-gateway backends.",
+      "fix": "Must: the message prefix literal lives inside standingInFor, with no class-scope constant, and every twin copy of ExceptionWithoutInput changes the same way. One way: inline it as new ExceptionWithoutInput(\"Exception whose message can quote its input: \" + original.getClass().getName()) and delete MESSAGE_PREFIX in all six repos."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

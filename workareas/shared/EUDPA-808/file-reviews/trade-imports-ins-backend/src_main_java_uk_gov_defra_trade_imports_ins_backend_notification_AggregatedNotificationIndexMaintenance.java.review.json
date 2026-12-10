@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/AggregatedNotificationIndexMaintenance.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines move correctly to tenant.message, but no test proves the new fields and the catch-all labels every drop failure as a missing index at DEBUG.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 36,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The three rewritten log lines (36-38 dropped index, 40-43 no index to drop, 49-54 removed notifications) now carry their context in tenant.message, but AggregatedNotificationIndexMaintenanceTest asserts no log output, so dropping NamedValuesText or the key turns nothing red. Sibling tests (MongoAvailabilityTest, NotificationErrorHandlerTest) already assert tenant.message through testsupport/CapturedLogs.",
+      "fix": "Must: a test fails if any of the three lines stops writing its fixed message with tenant.message 'index status_sort_fields' (and 'removed 2, missingField organisationId' for the cleanup line). One way: capture logs with CapturedLogs in AggregatedNotificationIndexMaintenanceTest and assert message plus tenant.message in the existing drop, drop-fails and cleanup-enabled tests.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 39,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The rewritten catch (lines 39-43) takes every RuntimeException from dropIndex and logs it at DEBUG as 'No legacy index to drop'. A connection, auth or timeout failure is reported as the expected absent-index case at a level CDP does not keep, so support cannot tell that the drop failed and the organisation_status sort index may never be created.",
+      "fix": "Must: only Mongo's index-not-found error is treated as 'no legacy index to drop'; any other failure to drop logs at WARN with the throwable and the index name. One way: catch UncategorizedMongoDbException/MongoCommandException, check the IndexNotFound error code (27) for the DEBUG line, and log anything else at warn with setCause(exception).",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

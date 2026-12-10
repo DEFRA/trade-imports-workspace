@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests and titles match the renamed helpers, but the url half of mergeLineFields' one-level join has no test that would fail without it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 105,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "mergeLineFields joins both 'http' and 'url' one level deep (log-fields.js:31), but the #mergeLineFields tests only put url on one side, so removing 'url' from NESTED_KEYS_JOINED_ONE_LEVEL_DEEP turns no test red (logger.test.js:40 also has url on one side only). A request line's url.path and a line's own url.full (get-oidc-config-with-retry.js:20) would then overwrite each other unnoticed.",
+      "fix": "Must: a test fails when url is no longer joined, proving a request's url.path and a line's url.full both survive the merge. One way: add a case mergeLineFields({ url: { path: '/page' } }, { url: { full: 'https://idp/.well-known' } }) expecting url: { path, full }, or widen the first test's second argument to carry a url field.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

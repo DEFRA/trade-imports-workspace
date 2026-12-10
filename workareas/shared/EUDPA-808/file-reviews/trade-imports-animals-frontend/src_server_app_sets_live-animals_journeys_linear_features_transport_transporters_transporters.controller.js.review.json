@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to journeyLogArguments is correct and tested, but the restart and paging log lines leave out the organisation id that the controller already has.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 175,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The restart log line (175-180) carries the journey id and transporter type but not the organisation, though organisationIdOf(request) is already used in this file (line 45) and journeyLogArguments maps organisationId to tenant.id. Support cannot filter or count these restarts by organisation, which the ticket names as a key piece of context. The paging lines this file triggers (52-58, 79-89) also log without the organisation.",
+      "fix": "Must: every log line this controller writes carries the organisation in tenant.id beside the journey id in event.reference, and the test at transporters.controller.test.js:1055 asserts tenant.id. One way: pass organisationId: organisationIdOf(request) into journeyLogArguments here, and add an organisationId to the logging options passed to pageAskedForLoggingInvalid and servedPageLoggingClamp.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

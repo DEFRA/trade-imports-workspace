@@ -1,0 +1,29 @@
+{
+  "file": "src/server/common/test-helpers/ecs-log-lines.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The CDP pipeline check is sound, but the recording helpers' names hide that they fail the test, and an address-book-specific line builder sits in the shared logging helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 140,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "recordLogsWrittenTo (140), recordingLogger (157) and recordEcsLogLines (211) are named for recording lines, but each also fails the running test (expect.soft via recordingStream at 123-128) when CDP's log pipeline would not keep a line whole. Only their JSDoc says so, and the same sentence is written out three times (131-133, 147-150, 194-197): the names need the comment to be understood.",
+      "fix": "Must: each exported helper's name says it both records the lines and fails the test on a line CDP would not keep, so the repeated JSDoc sentence can go. One way: rename to recordCdpCheckedLogsWrittenTo / cdpCheckedRecordingLogger / recordCdpCheckedEcsLogLines (or similar) and drop the duplicated sentences."
+    },
+    {
+      "id": 2,
+      "line": 181,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "noTypeChosenLine (180-189) is address-book feature set-up (used only by address-book/add and the transporter controller tests) placed in the service-wide ECS log helper, and its JSDoc describes the calling page's behaviour ('a request sent back to choose a type') rather than the helper's contract; it also takes the message as a parameter, so the name 'no type chosen' is enforced only by callers.",
+      "fix": "Must: the shared ECS helper holds only service-wide line builders, and the address-book 'no type chosen' expected line lives in address-book test support with its JSDoc stating only what it returns. One way: move noTypeChosenLine into an address-book test-support module beside those tests, building on ecsLine."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

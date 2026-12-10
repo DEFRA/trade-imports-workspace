@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/notification/NotificationExpiryStampingLog.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines now use fixed messages with context in tenant.message as the mapping guide says and match the animals twin, but two locals are named for something other than what they hold.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 28,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "Locals mispredict what they hold: environmentName (line 28) reads as the environment's name, such as 'dev', but holds the literal label \"environment\" that NamedValuesText writes before the value, while environment (line 29) holds the name; environmentOnly (line 30) holds the tenant.message text 'environment dev', which the name does not say is text",
+      "fix": "Must: each local's name says what it holds - the label written in tenant.message, and the tenant.message text - and the twin in trade-imports-animals-backend uses the same names. One way: inline the \"environment\" literal in both NamedValuesText.of calls (or name it environmentLabel), and rename environmentOnly to environmentText"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

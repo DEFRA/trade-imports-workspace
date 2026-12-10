@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The field helpers match the workspace mapping guide and are fully tested, but mergeLineFields joins url, which no reachable line or test uses.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 31,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "mergeLineFields joins 'url' one level deep (NESTED_KEYS_JOINED_ONE_LEVEL_DEEP = ['http', 'url']), but no line logged on a request logger carries url (the only url line, get-oidc-config-with-retry.js:20, goes to the start-up logger with no request mixin), and log-fields.test.js and logger.test.js never put url on both sides, so dropping 'url' from the list leaves every test green: a branch built for a case this change does not reach and no test proves",
+      "fix": "Must: every key mergeLineFields joins is one a reachable log line carries on both sides, and a test fails when that key's join is removed. One way: drop 'url' and keep the list to 'http' (already proven by the first mergeLineFields test), or add a log-fields.test.js case with url.path on the mixin side and url.full on the line side asserting both survive"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

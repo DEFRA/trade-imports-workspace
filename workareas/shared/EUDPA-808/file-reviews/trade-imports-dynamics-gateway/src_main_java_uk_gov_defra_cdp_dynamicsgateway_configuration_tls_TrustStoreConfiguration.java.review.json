@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/configuration/tls/TrustStoreConfiguration.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to mapped fields correctly and are tested, but a single-use alias constant sits at class scope and the SSL failure stack trace is logged twice.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 25,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "CUSTOM_CERTIFICATE_ALIAS is a new class-scope constant used only inside createCombinedTrustManager (lines 74 and 77); the house rule puts a literal used by one function in that function",
+      "fix": "Must: the trust-store alias literal lives in createCombinedTrustManager, the one function that uses it, with no class-scope constant. One way: a local 'String alias = \"TRUSTSTORE_CDP_ROOT_CA\";' at the top of the keystore block, used by setCertificateEntry and the debug line."
+    },
+    {
+      "id": 2,
+      "line": 51,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The catch in customSslContext logs the exception with its stack trace and then rethrows it wrapped in IllegalStateException; bean creation fails and Spring Boot logs the startup failure with the same cause chain, so the stack trace is written twice",
+      "fix": "Must: a failure to build the SSL context writes its stack trace once. One way: drop the log.error and let the rethrown IllegalStateException (which carries the cause) be logged by Spring's startup failure handling, or log without attaching the throwable if a line from this class is wanted.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

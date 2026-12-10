@@ -1,0 +1,49 @@
+{
+  "file": "src/config/nunjucks/context/context.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new ECS log assertion is sound, but the failure test sets up a parse failure under a read-failure title, the asset-path test cannot fail against the Vite manifest shape, fixtures are duplicated and the cache tests depend on run order.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 152,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The describe 'When Vite manifest file read fails' (line 127) and the title 'Should log the read failure with its cause...' (line 152) claim a read failure, but the set-up at line 147 makes readFileSync return an Error object rather than throw, so the read succeeds and JSON.parse throws the SyntaxError the assertion pins (line 160). The test proves the parse-failure path only; no test makes the read itself fail.",
+      "fix": "Must: the describe and test title state the failure the set-up actually causes, and the case a failed read (readFileSync throwing) is set up as such. One way: make the mock throw (mockImplementation(() => { throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }) })) and assert error.type 'Error', or keep the parse failure and title it 'When the Vite manifest is not valid JSON'.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 68,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The manifest fixture (lines 37-40, 183-186) is in the old flat shape ('application.js': 'javascripts/application.js'), but context.js:65 reads the Vite shape viteManifest[asset].file. So 'With valid asset path / Should provide expected asset path' (lines 67-72) asserts '/public/application.js', the unhashed fallback, and stays green if the manifest lookup is deleted; it cannot fail.",
+      "fix": "Must: a test sets up a Vite-shaped manifest and goes red when getAssetPath stops resolving the built file from it. One way: fixture { 'application.js': { file: 'javascripts/application-abc123.js' } } and expect '/public/javascripts/application-abc123.js'; rename 'With invalid asset path' to say it falls back to the asset's own name when the manifest has no entry.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 199,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The manifest JSON fixture is written twice (lines 37-40 and 183-186) and the expected context object is copied whole (lines 46-64 and 200-218), so a change to the fixture or the context shape has to be made in two places that can drift.",
+      "fix": "Must: the manifest fixture and the expected context each have one home in the file, and both describes use it. One way: module-level const VITE_MANIFEST and EXPECTED_CONTEXT, or drop the duplicate 'Should provide expected context' from '#context cache', which already has it covered at line 45.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 4,
+      "line": 195,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should read file' (line 191) and 'Should use cache' (line 195) share one module instance imported in beforeAll (line 179), so 'Should use cache' passes only because the earlier test filled viteManifest; run alone (it.only or a shuffled order) it reads the file and goes red, and 'Should read file' passes alone for the same reason. Each test's result depends on the order, not its own set-up.",
+      "fix": "Must: each cache test sets up the state it claims within its own test and passes run alone. One way: one test that calls context() twice on a fresh import and asserts readFileSync was called exactly once (toHaveBeenCalledTimes(1)).",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

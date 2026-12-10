@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/clients/dlq-client.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The refusal handling moves correctly onto the shared helper and is tested, but the 'doing' key it passes misnames the refusal message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 33,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The key 'doing' (lines 33, 59, 83) holds the failure message ('Failed to list DLQ messages', 'Failed to start DLQ replay-all', 'Failed to start DLQ delete-all'), which becomes both the log message and the thrown error's message; the name predicts the operation in progress, not a refusal message.",
+      "fix": "Must: the key passed to logAndThrowWhenRefused is named for what it holds, the refusal message written to the log and the error, in this client and every other caller. One way: rename 'doing' to 'refusalMessage' in log-and-throw-when-refused.js and every call site."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

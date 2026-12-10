@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/configuration/ProxyConfigTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new unparseable-URL test duplicates the parameterised test it was split from, and both read the tenant message by hand beside the CapturedLogs helper that owns it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 26,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "configureProxy_unparseableUrl_... (lines 26-40) copies the parameterised configureProxy_unusableUrlWithCredentials_... (lines 42-60) line for line; the only difference is hasSize(1) in place of isNotEmpty(), and the two remaining parameterised inputs (no-scheme and double-@ URLs) also log exactly one event, so one test with three inputs proves all of it",
+      "fix": "Must: one test covers every unusable proxy URL, asserting exactly one event, no proxy set, the redacted URL and no throwable. One way: put the space-in-host URL back in the @ValueSource and change isNotEmpty().allSatisfy(...) to hasSize(1) plus assertions on events.getFirst(), then delete the separate @Test"
+    },
+    {
+      "id": 2,
+      "line": 34,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Lines 34 and 53 read the tenant message by hand with keyValues(event).get(\"tenant.message\").toString(), a second mechanism beside CapturedLogs.loggedLinesOf (CapturedLogs.java:60), which already owns that extraction and its null handling; the hand-rolled form also throws a NullPointerException rather than a readable assertion failure when the key is missing, and re-spells the key LogFields.TENANT_MESSAGE names",
+      "fix": "Must: the test reads the tenant message through the CapturedLogs helper that already owns it, so the key is spelled in one place. One way: assertThat(loggedLinesOf(events)).singleElement().extracting(LoggedLine::tenantMessage, as(STRING)).contains(\"***@\")..."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

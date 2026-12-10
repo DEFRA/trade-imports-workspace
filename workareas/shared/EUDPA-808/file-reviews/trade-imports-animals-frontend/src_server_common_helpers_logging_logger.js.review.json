@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/logger.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:57Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The logger is now built cleanly from logger-options' destination and the removed test-only exports have no remaining callers, but createLogger misnames a shared singleton.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 7,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "createLogger() (line 7) creates nothing: it returns the one module-level logger built on line 5, so every caller (about 20 modules, e.g. request-logger.js, backend-fetch.js, start-server.js) shares the same instance while the name predicts a fresh logger per call.",
+      "fix": "Must: the exported name says it returns the service's shared logger, and every caller uses that name. One way: export the instance as 'logger' (or rename the function to 'serviceLogger'/'getLogger') and update the call sites and the logger.test.js describe title in the same change.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

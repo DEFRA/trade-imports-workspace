@@ -1,0 +1,54 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishServiceTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log tests are correct and can fail, but the serialization-failure log line is untested and the tests rename the reference number, mix two references in one fixture and copy repository stubbing.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 335,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR rewrites all four log lines in OutboxPublishService.publishBatch/publishToSns, but only three gain a log test (skip :251, publish :268, SNS failure :285). The serialization-failure line ('Outbox event payload is not serializable; manual investigation required', with event.reference, tenant.message and the JsonProcessingException cause) has no test: shouldStopBatchOnSerializationFailure_withoutCallingSns (:335) asserts no log, so dropping its fields or its setCause(e) stays green.",
+      "fix": "Must: a test fails if the serialization-failure line loses its fixed message, its event.reference, its tenant.message or its cause. One way: add shouldLogTheSerializationFailureWithTheCause... using assertLoggedOnce with the failing ObjectMapper set-up and assert getThrowableProxy() names 'not serializable'."
+    },
+    {
+      "id": 2,
+      "line": 43,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "BARE_REFERENCE (:43) and the three new titles (…WithTheBareReference…, :251, :268, :285) give a new name to a value production calls the reference number: OutboxAggregateIds.aggregateIdOf(String referenceNumber) / referenceNumberOf(aggregateId), and the unpublishedEvent helper's own referenceNumber parameter. One concept, several names.",
+      "fix": "Must: the test names the value the same way production does. One way: rename BARE_REFERENCE to REFERENCE_NUMBER and 'TheBareReference' to 'TheReferenceNumber' in the three titles."
+    },
+    {
+      "id": 3,
+      "line": 252,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The three new log tests (:252, :269, :286) build unpublishedEvent(AGGREGATE_ID, 1L, \"ref-001\", ...), so the event carries reference number GBN-AG-26-ABC123 in its aggregate id and 'ref-001' in data.referenceNumber. The assertion expects the first; a reader cannot tell from the set-up which of the two the log line is meant to carry, and the fixture describes an event no real write produces.",
+      "fix": "Must: each log test's event has one reference number, used in both the aggregate id and the data, so the expected event.reference is the only reference in the set-up. One way: pass BARE_REFERENCE (renamed) as the referenceNumber argument too, or give unpublishedEvent an overload that derives the aggregate id from the reference number."
+    },
+    {
+      "id": 4,
+      "line": 253,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new tests (:253-256, :270-273, :287-289) copy the inline when(outboxEventRepository.findByPublishedAtIsNull…(any(Pageable.class))).thenReturn(List.of(event)) stub, plus the save pass-through, that already appears in a dozen other tests in this file (:71-74, :103-106, :124-127, :140-143, …), beside an existing stubRepositoryServing helper (:488) that does the same job for a backlog.",
+      "fix": "Must: the repository stubbing for a list of pending events lives in one helper that every test in the file calls. One way: have the tests call stubRepositoryServing(List.of(event)) (which already serves only unpublished events and passes save through), and delete the inline copies."
+    },
+    {
+      "id": 5,
+      "line": 69,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The file's tests carry // Given, // When, // Then comments (:69, :76, :79 and every older test through :485), and some add rationale after them (:362 'transport semantics must not be inferred from the ARN', :387, :402, :424, :443, :472). The unit-test guide bans Given/When/Then comments, and the house rules keep rationale out of code. The new tests (:251-301) already follow the blank-line layout, so the file now uses two layouts.",
+      "fix": "Must: no Given/When/Then comments and no rationale comments in the file; set-up, action and assertions are separated by blank lines, and any set-up that needs a label is a named helper. One way: delete the comments and fold the backlog descriptions into helper names or test titles.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/metrics/MongoAvailabilityTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The assertions correctly prove the fixed messages and the servers in tenant.message, but four tests copy the one-line check that CapturedLogs.assertOneLine already owns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 110,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Four log tests (lines 110-116, 131-136, 149-153, 169-174) each spell out hasSize(1), level and formatted message by hand, though CapturedLogs.assertOneLine(lines, level, message) does exactly this. The diff also reaches the shared helper two ways: a static import of loggedBy and a qualified CapturedLogs.keyValues.",
+      "fix": "Must: each log test checks its one line through CapturedLogs.assertOneLine, and the shared helpers are called one way. One way: ILoggingEvent line = assertOneLine(lines, Level.WARN, \"MongoDB is unavailable, no server accepts writes\"); then assertThat(keyValues(line)).containsExactly(...), statically importing assertOneLine and keyValues beside loggedBy.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

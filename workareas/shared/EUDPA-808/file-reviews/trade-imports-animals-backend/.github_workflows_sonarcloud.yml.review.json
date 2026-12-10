@@ -1,0 +1,21 @@
+{
+  "file": ".github/workflows/sonarcloud.yml",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new CI step runs the ECS log check correctly after the Maven build, but the checker's own Node tests are never run in CI.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The workflow runs the log checker (npm run check) but never its own tests (.github/scripts/test/*.test.js via npm test), and nothing else in the repo runs them; line 48 adds .github/** to sonar.coverage.exclusions, so a broken checkLogs/checkLogDirectory/run-check change merges green with no test or coverage signal",
+      "fix": "Must: every pull request runs the .github/scripts unit tests in CI and fails when one is red. One way: add a 'Test the log check' step running npm --prefix .github/scripts test before the check step (and, if coverage is wanted in Sonar, emit lcov from node --test and drop .github/** from the coverage exclusions)"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

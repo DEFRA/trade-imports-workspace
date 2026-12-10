@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/metrics/ExternalCallRecorderTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests match the new fixed message and throwable logging, but the failure test proves the error.* removal by an absence check and names the old fields in its title.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 70,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "recordFailure_shouldLogOneWarnLineWithTheThrowableAndNoErrorKeyValues (line 70) and its .doesNotContainKeys(\"error.type\", \"error.message\") (line 83) prove a removal by absence and name the old fields in the title: the error.* key values were the previous shape, so the title and assertion narrate history rather than state what the line carries now",
+      "fix": "Must: the title and assertions state only what the failure line carries now, with no absence check for the removed error.* keys; the removal is proved by the exact positive assertions on the throwable (lines 84-87). One way: rename to recordFailure_shouldLogOneWarnLineWithTheEventFieldsAndTheThrowable, drop .doesNotContainKeys(...), and assert keyValues(line) isEqualTo an exact map of event.category, event.action, event.outcome and event.duration so any extra key fails the test"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

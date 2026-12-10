@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/named-values-text.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Titles match their assertions, but no test proves 0 or false is kept, so a truthiness regression in isNamed would pass unnoticed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 31,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "No test pins that a falsy but real value (0, false) is kept: isNamed (named-values-text.js:2) uses value != null rather than truthiness, yet replacing it with a truthiness check passes every test here, and a log for the first line (lineIndex 0) would then silently lose its id",
+      "fix": "Must: a test fails when a value of 0 or false is left out of the text. One way: add { lineIndex: 0, readOnly: false } to the leave-out test's input (or a new 'Should keep a value of 0 or false' test) and assert the exact text includes 'lineIndex 0' and 'readOnly false'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

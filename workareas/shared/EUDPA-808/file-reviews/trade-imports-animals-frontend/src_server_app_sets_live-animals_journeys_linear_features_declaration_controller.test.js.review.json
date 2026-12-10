@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/declaration/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:30Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Refusal-log assertions now pin event and tenant.message to exact values the controller writes, but one caller still passes a token the helper no longer reads.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 501,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "expectRefusalLogged no longer reads result.reviewedConcurrencyToken (the posted token is now the literal in tenantMessage), yet the failed-save test still passes reviewedConcurrencyToken: failed.reviewedConcurrencyToken into it at line 501; the reader is told the helper checks that token against the log when it does not",
+      "fix": "Must: every value passed to expectRefusalLogged is one the helper asserts on. One way: drop the reviewedConcurrencyToken key from the object at line 501, leaving { journeyId, logger }"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

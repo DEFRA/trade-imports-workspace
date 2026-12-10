@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/filter/RequestTracingFilter.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to the mapped trace.id, http.request.method and url.path fields is correct and covered by EcsLoggingIT, but the header-name field disagrees with the interceptor's name for the same value and the class stays off the house OncePerRequestFilter pattern.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The value of cdp.tracing.header-name has two names: this PR names it traceIdHeaderName here (lines 21-24), while TraceIdPropagationInterceptor.java:17-20 injects the same property as headerName. One concept, one name.",
+      "fix": "Must: the trace id header name injected from cdp.tracing.header-name has one name in every class that reads it. One way: rename the interceptor's headerName field and constructor parameter to traceIdHeaderName."
+    },
+    {
+      "id": 2,
+      "line": 19,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The filter implements raw jakarta.servlet.Filter and hand-rolls the HttpServletRequest instanceof check (lines 19, 31-34), while the guide's servlet-filter pattern (spring-boot.md section 13, the RequestTracingFilter example) and the sibling TraderOrganisationHeaderFilter both extend OncePerRequestFilter. The PR rewrites the constructor and the body of this class but leaves it on a second filter mechanism beside the house one.",
+      "fix": "Must: RequestTracingFilter uses the same filter base as the guide and its sibling filters, with no hand-rolled request cast. One way: extend OncePerRequestFilter and move the try/finally into doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain), deleting the instanceof branch.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/logger.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new tests assert whole ECS lines and cover the non-Error err branch, but the formatter's new removal of hapi tags has no test that fails without it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 7,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "logger-options.js:45 now strips hapi-pino's 'tags' from every ECS line (formatFields destructures 'tags: _tags'), but no test in the repo logs a line with tags: grep for 'tags' under src finds only logger-options.js and an unrelated banner test. Deleting '_tags' from the destructure leaves every test green, so a regression that sends 'tags' back to CDP (where the pipeline drops it) would not fail the build that AC 6 relies on.",
+      "fix": "Must: a test in this describe fails when the ECS formatter stops removing 'tags' from a line. One way: add 'Should write a line logged with hapi tags without the tags field', logging createLogger().info({ tags: ['cache'] }, 'Cache up') and asserting the exact whole line with ECS_PLATFORM_FIELDS and no tags key."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

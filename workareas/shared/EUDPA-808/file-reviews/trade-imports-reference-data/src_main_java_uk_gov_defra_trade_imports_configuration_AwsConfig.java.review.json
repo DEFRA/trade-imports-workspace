@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/configuration/AwsConfig.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The migration to tenant.message is shaped correctly, but it moves a zone-less copy of the log timestamp into the field instead of dropping it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 52,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The token-issued line writes NamedValuesText.of(\"issuedAt\", LocalDateTime.now()) into tenant.message. That value is the clock when the line is written, so it repeats the reserved @timestamp the ECS encoder already sets, and as a zone-less LocalDateTime it is in the JVM's zone where @timestamp is UTC. Support filtering by time gets two values that can disagree. logging.md keeps tenant.message for 'any other value the line decided on', and this is not one.",
+      "fix": "Must: the line carries no value that @timestamp already records, and tenant.message holds only values the code decided on. One way: drop the addKeyValue call and the LocalDateTime, LogFields and NamedValuesText imports, leaving log.info(\"STS WebIdentityToken issued\").",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

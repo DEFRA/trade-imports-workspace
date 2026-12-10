@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/events/EventsSendControllerTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests now mock only the Service Bus boundary and assert correctly, but the sender wiring duplicates the QueueMessageSenders helper and Given/When/Then comments remain.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The test wires the real QueueMessageSender over a mocked ServiceBusSenderClient a second way: @Import of QueueMessageSender, ExternalCallRecorder and LastCallOutcomes plus a local MeterRegistryConfiguration returning a SimpleMeterRegistry (lines 37-54), while testsupport/QueueMessageSenders.over(senderClient) already builds exactly that graph (new QueueMessageSender(senderClient, new ExternalCallRecorder(new SimpleMeterRegistry(), new LastCallOutcomes()))).",
+      "fix": "Must: one shared helper owns how a test builds a QueueMessageSender over a mocked ServiceBusSenderClient, and this controller test gets its sender from it. One way: replace the three imports and MeterRegistryConfiguration with a @TestConfiguration bean QueueMessageSender queueMessageSender(ServiceBusSenderClient senderClient) { return QueueMessageSenders.over(senderClient); }.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 160,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Layout comments remain at lines 100, 112, 126, 138, 150, 160 and 164 (// Given, // When & Then), which the unit-test guide forbids; the tests this PR rewrote dropped them, so the file now mixes both layouts, and the one this diff edits (post_returnsBadGateway_whenServiceBusSendFails) kept them.",
+      "fix": "Must: no // Given, // When or // Then comments in the file; set-up, action and assertions are separated by blank lines. One way: delete the seven comment lines.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

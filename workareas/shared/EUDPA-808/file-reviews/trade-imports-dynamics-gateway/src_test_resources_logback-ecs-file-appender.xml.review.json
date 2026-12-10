@@ -1,0 +1,21 @@
+{
+  "file": "src/test/resources/logback-ecs-file-appender.xml",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:16Z",
+  "verdict": "SAFE",
+  "verdict_reason": "Shared test file appender wires the production EcsEventEncoder correctly into both unit and integration logback configs; only a Minor stale-log-on-rerun issue from append=true.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 5,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "ECS_FILE sets <append>true</append> (also logback's default), so a second 'mvn verify' without 'clean' leaves the previous run's lines in target/ecs-logs/{unit,integration}.log, and 'npm --prefix .github/scripts run check' (docs/observability.md:54) then judges stale lines: a log line already fixed keeps failing the check locally until target/ is cleaned. CI starts from a fresh checkout, so only local runs are affected.",
+      "fix": "Must: the log check sees only lines written by the latest test run. One way: set <append>false</append> on ECS_FILE (one file per run per log name), or have docs/observability.md say to run 'mvn clean verify' before the check."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

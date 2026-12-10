@@ -1,0 +1,22 @@
+{
+  "file": "src/server/auth/idm-sign-in.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The moves to user.id, tenant.message and url.full follow the mapping guide and are tested, but the Defra ID session ID now lands in an indexed log field.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 77,
+      "severity": "Major",
+      "category": "security",
+      "issue": "idmIdsOf (line 77-80) writes the Defra ID sessionId claim into tenant.message on 'IDM sign-in completed' (line 137) and 'IDM ID token refused' (line 124). Before this change it sat in a top-level sessionId field CDP dropped; now it lands in an indexed, searchable field in OpenSearch (idm-sign-in.test.js:492 asserts 'sessionId idm-session-1'). The pino guide says 'Never log: JWT tokens, session IDs' and AC 8 forbids sensitive data in log lines",
+      "fix": "Must: no IDM sign-in log line carries the Defra ID session ID in any field; user.id (contactId) and correlationId stay as the ids support searches by. One way: drop sessionId from idmIdsOf and from the test's expected tenant.message, or, if support needs it, get the logging guide changed to say a Defra ID session claim is safe to index and why",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

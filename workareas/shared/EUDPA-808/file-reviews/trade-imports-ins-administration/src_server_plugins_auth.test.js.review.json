@@ -1,0 +1,22 @@
+{
+  "file": "src/server/plugins/auth.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new ECS assertions on the refresh log line are sound apart from a loose error match that cannot tell which error was logged.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 351,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The refresh log assertion matches error.type, error.message and error.stack_trace with expect.any(String), so it still passes if a different error (a malformed-token decode failure, or a failure inside refreshTokens) is the one logged. The expired token in the set-up makes @hapi/jwt throw a plain Error 'Token expired', so an exact positive assertion is possible",
+      "fix": "Must: the expected log line names the error the expired-token set-up produces exactly, so logging any other error turns the test red. One way: error: { type: 'Error', message: 'Token expired', stack_trace: expect.stringContaining('Token expired') }",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

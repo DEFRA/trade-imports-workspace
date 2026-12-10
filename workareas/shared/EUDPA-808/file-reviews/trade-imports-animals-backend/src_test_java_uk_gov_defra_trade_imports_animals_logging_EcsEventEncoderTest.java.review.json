@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover the new nesting rules well, but the collision warnings are never asserted and the set-up method name still says encoders after one was removed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "startEncoders() now sets up and starts the one EcsEventEncoder (the second EcsEncoder was removed); the plural name predicts several encoders",
+      "fix": "Must: the @BeforeEach method's name says it starts the one encoder under test. One way: rename it startEncoder()"
+    },
+    {
+      "id": 2,
+      "line": 184,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The two collision tests (encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt at 184, encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt at 200) assert only which field survives; neither asserts the status-manager warning EcsEventEncoder.putNestedUnlessItCollides emits ('holds a value' / 'it holds an object'), which the class Javadoc promises. Deleting either addFieldNotWrittenWarning call in putNestedUnlessItCollides leaves every test green, so a dropped key would vanish silently",
+      "fix": "Must: each collision test fails when its warning is not reported, asserting the exact message naming the dropped key. One way: assert the status list contains 'Field http.request.method is not written: request holds a value' and 'Field http.request is not written: it holds an object' respectively, as encode_shouldNotWriteAKeyValuePairWithAnUnmappedKey_andWarnNamingTheKey does for the unmapped key"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

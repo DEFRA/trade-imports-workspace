@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/features/address-lookup-spike/controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The redaction and trace-id changes are correct and tested, but the SyntaxError redaction decision is copied inline beside request-dependency.js instead of owned by log-fields.js.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 115,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The rule 'a parse failure is logged without its input' is written twice as the same inline ternary: controller.js:115 'err instanceof SyntaxError ? parseFailureWithoutInput(err) : err' and services/http/request-dependency.js:18, identical. parseFailureWithoutInput owns how the redacted error is built, but each caller owns the decision of which errors need it, so a third call site can forget the SyntaxError check and log the posted input.",
+      "fix": "Must: one function in log-fields.js decides which errors are logged without their input and returns the error to log; both call sites pass err through it with no instanceof check of their own. One way: have log-fields.js export a helper such as loggableError(err) that returns parseFailureWithoutInput(err) for a SyntaxError and err otherwise, move the parseFailureWithoutInput unit tests under it, and call it at controller.js:115 and request-dependency.js:18."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

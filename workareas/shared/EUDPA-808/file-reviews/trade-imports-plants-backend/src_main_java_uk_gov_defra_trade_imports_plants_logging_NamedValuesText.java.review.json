@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/logging/NamedValuesText.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:38Z",
+  "verdict": "SAFE",
+  "verdict_reason": "Matches the logging guide's tenant.message format, is tested and is identical to its animals twin; only the class Javadoc describes another class's job.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 8-11) says the class 'Writes the values a log line decided on ... as the text of its tenant.message field', but NamedValuesText.of only returns a string and writes to no field; LogFields.withTenantMessage adds it to the line. The comment describes a caller and another class, and 'Writes' suggests a side effect the code does not have. The identical Javadoc sits on the twin NamedValuesText in animals-backend, ins-backend, address-book, reference-data and dynamics-gateway.",
+      "fix": "Must: the Javadoc on NamedValuesText states only the contract of this class, the 'name value, name value' text it returns, with no mention of the tenant.message field or of writing to a log line, and the same wording is used in every twin repo. One way: 'Joins named values into one line of text: name value, name value.'",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

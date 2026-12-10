@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The re-baselined log assertions match the controller and validate.js, but two paging tests build their expected event fields with the production eventFields helper, so they cannot catch a regression in it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 711,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two paging-log tests (lines 711 and 732) build their expected event fields with the production helper eventFields({ journeyId }), so a change to eventFields' output changes the expected line and the logged line together and these tests stay green. The same file hand-writes the event fields elsewhere (event: { reference: first.journeyId } at line 1059, event: { reference: result.journeyId } at line 1115), and hand-writes tenant beside the eventFields spread in these same two tests.",
+      "fix": "Must: every expected log line in this file states its ECS fields as literals, so a regression in the field helpers turns these tests red. One way: replace ...eventFields({ journeyId: result.journeyId }) with event: { reference: result.journeyId } at lines 711 and 732, and drop the eventFields import.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

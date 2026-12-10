@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/notification/AdminNotificationController.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines move correctly to mapped fields and match the plants twin, but the empty-list 400 refusal stays silent and the class Javadoc describes another module.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 106,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "delete() refuses an empty or missing reference-number list with a 400 (lines 106-108) and logs nothing, while every other outcome in this controller now logs a fixed message with user.id. Support cannot tell during an incident that the admin service asked to delete nothing, or which user asked: the refusal leaves no trace.",
+      "fix": "Must: the empty-list refusal logs once, with a fixed message and the user.id of the caller, before the 400 is returned, and a test asserts that line. One way: LogFields-style log.atWarn().addKeyValue(LogFields.USER_ID, userId).addKeyValue(LogFields.EVENT_REASON, \"No reference numbers supplied\").log(\"Delete of notifications refused\"), mirrored in the plants backend's AdminNotificationController (AC 7).",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 34,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc's second sentence, 'Every route declared here is named by {@code AdminNotificationRoutes}' (line 34), describes another module (filter/AdminNotificationRoutes.java), not the lines below it. The house rule says a comment never describes other modules; it will go stale silently when either class changes.",
+      "fix": "Must: the class Javadoc states only this controller's own contract, with no sentence about AdminNotificationRoutes. One way: delete the second sentence; if the coupling must be enforced, a test that compares the two route sets says it instead."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

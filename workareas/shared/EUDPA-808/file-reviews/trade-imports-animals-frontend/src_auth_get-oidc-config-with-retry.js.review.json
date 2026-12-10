@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/get-oidc-config-with-retry.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Fields move correctly to ECS schema fields and are tested, but the final failure's error is now logged twice (here and at the start-up catch).",
+  "todos": [
+    {
+      "id": 1,
+      "line": 24,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The final discovery failure is now written twice: line 24 logs it at error with err, then throws an Error whose cause is that same err, and src/index.js:16 catches it and logs 'Server failed to start' with { err: error } again. The pino guide says log the decision once and a caller logging its own decision about an already-logged error drops err; the repo already has markErrorLogged/isErrorLogged (logging/logged-error.js) for exactly this.",
+      "fix": "Must: one discovery failure writes its error (and cause) on exactly one log line, and that line carries the discovery URL and attempt count. One way: keep line 24, mark the thrown error with markErrorLogged, and have src/index.js log 'Server failed to start' without err when isErrorLogged(error); or drop line 24 and let the top-level line carry it.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

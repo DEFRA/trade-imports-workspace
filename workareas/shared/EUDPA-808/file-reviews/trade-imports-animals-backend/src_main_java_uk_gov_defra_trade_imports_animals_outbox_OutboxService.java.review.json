@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxService.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The aggregate-id move and fixed message are correct, but the new log line repeats the request ID in tenant.message beside trace.id and builds outbox-event fields beside OutboxEventLog instead of using it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 118,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Outbox event written' line writes correlationId into tenant.message (line 120), but correlationId is the CDP request ID header (NotificationController passes the RequestTracingFilter.TRACE_ID_HEADER_PROPERTY header as it), and RequestTracingFilter already puts that value in MDC as trace.id. The logging guide maps the CDP request ID to trace.id and keeps tenant.message for values no mapped field holds, so the same ID now sits in a mapped field and again as unsearchable text.",
+      "fix": "Must: the request ID appears on this line only in trace.id, and tenant.message carries only values no mapped field holds. One way: drop the correlationId pair from NamedValuesText.of(...), leaving version, and update the assertion in OutboxServiceTest.appendEvent_shouldLogTheBareReferenceWithTheVersionAndCorrelationIdUnderAFixedMessage and its title to match."
+    },
+    {
+      "id": 2,
+      "line": 118,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The 'Outbox event written' line (lines 118-121) builds its own reference plus version fields with LogFields.withReference and NamedValuesText, beside OutboxEventLog.about(line, event) in the same package, which already owns how a line about one outbox event names it: 'LogFields.withReference(line, OutboxAggregateIds.referenceNumberOf(event.getAggregateId())), NamedValuesText.of(\"eventId\", ..., \"version\", event.getAggregateVersion())'. The saved OutboxEvent is in hand as 'event', so two homes now decide which fields an outbox event line carries, and this one omits the eventId the others log.",
+      "fix": "Must: every log line about one outbox event gets its fields from OutboxEventLog, so the write line and the publish/replay lines name an event the same way. One way: OutboxEventLog.about(log.atInfo(), event).log(\"Outbox event written\"), with the test asserting event.reference and 'eventId <id>, version 1'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

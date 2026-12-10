@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/request-log-fields.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The WeakMap record is correct and tested, but the pino-logging guide still documents getChildBindings as how request fields are bound, so the recipe lags the new mechanism.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "This module replaces hapi-pino child bindings as the way request.logger lines get url.path, http.request.method and http.request.id (request-logger.js now sets getChildBindings: () => ({}) and records fields here for the logger mixin), but docs/best-practices/node/pino-logging.md still says the frontends bind those fields through getChildBindings in request-logger.js (section 9 example 'getChildBindings: requestBindings', the 'request.logger is already a child logger' paragraph and the 'Bound with url.path...' comment), and the workspace PR does not change those lines",
+      "fix": "Must: pino-logging.md describes the mechanism the frontends use: request fields recorded per request logger in request-log-fields.js and added by the logger mixin, with getChildBindings returning nothing, and why (one nested http object merged with the line's own http fields). One way: update section 9's request-logger example and the request.logger paragraph in the workspace PR on the same branch",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

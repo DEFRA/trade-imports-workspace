@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/AwsConfigTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Endpoint-override logs and the STS refusal are well tested, but the rewritten STS success log line has no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 63,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR rewrites the STS success log in AwsConfig.getWebIdentityToken (AwsConfig.java:65-67: 'STS WebIdentityToken issued' with issuedAt moved into tenant.message), but AwsConfigTest only drives the StsException path (lines 63-80); no test in src/test covers the success line, so dropping or misplacing its field stays green.",
+      "fix": "Must: a test drives getWebIdentityToken through a succeeding STS call and proves exactly one INFO line 'STS WebIdentityToken issued' whose tenant.message carries issuedAt, and that the token is returned. One way: reuse the mockStatic(StsClient.class) set-up from the refusal test (extracted into a shared private helper), stub getWebIdentityToken to return a GetWebIdentityTokenResponse with a token, then assertOneLine(..., Level.INFO, \"STS WebIdentityToken issued\") and assert tenant.message starts with \"issuedAt \".",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

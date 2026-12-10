@@ -1,0 +1,39 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/logging/EcsEventEncoder.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Nesting logic is correct and matches the animals twin, but a ThreadLocal duplicates the wrapper's original() accessor, one error.* drop is silent, and the class Javadoc claims nothing is written both flat and nested when event.dataset and error.* are.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The original event reaches addCustomFields through a second channel: a ThreadLocal set in encode() (lines 45, 49-53, 59), while the ILoggingEvent super passes in is the EventWithoutNestedContext record, whose original() accessor already holds that event. The parameter, named 'view', is then ignored.",
+      "fix": "Must: addCustomFields reads the original event from the event the ECS encoder passes it, and the encoder holds no per-thread state. One way: delete eventBeingEncoded and read ((EventWithoutNestedContext) event).original() in addCustomFields, naming the parameter for what it holds.",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 2,
+      "line": 75,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "When the line has a throwable, every error.* key-value pair other than error.code is dropped without a trace (lines 75-83), while the unmapped-key drop and the collision drop both report addWarn. A caller who adds error.message beside setCause loses the value and nothing says so; the class Javadoc does not mention this drop either.",
+      "fix": "Must: every key-value pair the encoder does not write reports one status warning naming the key and why, and the class Javadoc states this drop. One way: call addFieldNotWrittenWarning(pair.key, \"the throwable writes the error fields\") in that branch and add the case to the Javadoc's not-written paragraph, with a test asserting the warning."
+    },
+    {
+      "id": 3,
+      "line": 24,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Class Javadoc: 'Nothing is written both flat and nested' is untrue. EcsEncoder.encode always writes flat \"event.dataset\" (serviceName is set, so computeEventDataset defaults it) beside the nested \"event\" object this class writes, and flat error.type/error.message/error.stack_trace beside a nested \"error\":{\"code\"}. The closing sentence 'MDC values are strings, so a field CDP types as a number is a key-value pair' is usage advice for callers, which docs/best-practices/logging.md rule 4 already owns.",
+      "fix": "Must: the Javadoc states only this encoder's contract, every statement true of the lines it writes, with no caller guidance. One way: delete the 'Nothing is written both flat and nested' and 'MDC values are strings...' sentences, or replace the first with the true statement that a key moved into a nested object is not also written flat.",
+      "best_practice": "doc-comments/BEST_PRACTICES.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

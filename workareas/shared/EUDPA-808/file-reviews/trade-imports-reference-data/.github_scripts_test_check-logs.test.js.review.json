@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/check-logs.test.js",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Titles match their assertions and each test fails without its production line, but no test pins the reported line number beyond line 1.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 41,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "Every problem the tests assert sits on line 1 of its file, so nothing pins the line number checkLogs reports (src/check-logs.js: index + 1 over all lines, skipped plain-text lines included). A change that numbered by the count of JSON lines checked, or carried a counter across files, would report flat-key.log:1 for a problem on line 2 after a Spring banner line, and no test would go red.",
+      "fix": "Must: a test fails when the reported line number is not the problem line's position in its own file, counting skipped non-JSON lines. One way: check two files, the second with a plain-text line before a line holding a flat key, and assert the exact problem string names that file and line 2."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

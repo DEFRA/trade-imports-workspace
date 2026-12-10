@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/dashboard/view-model/list.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The warn line now uses schema fields and is tested, but it routes a non-tenant value through tenantFields into tenant.message, against the documented message placement.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 81,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "formatArrivalDate's warn line puts the backend's arrivalDate through tenantFields({ arrivalDate }) (list.js:81), so it is written as tenant.message 'arrivalDate 2026-02-30' (list.test.js:161) on a line with no tenant at all. The name tenantFields predicts organisation fields, and LOGGING.md 'Every other line' sends 'Anything else' to the message as '<name> <value>' after the fixed text, not to tenant.message; a support search for an organisation's lines under tenant.* now also matches arrival dates, server ports and retry attempts",
+      "fix": "Must: a value that is not the organisation reaches the log line through a helper whose name says where it goes, and LOGGING.md and the ins-frontend helper agree on where 'anything else' lands. One way: put the arrival date in the message with the house messageNaming helper ('Arrival date from the backend is not a calendar date, showing it blank for arrivalDate 2026-02-30'), or, if tenant.message is the deliberate home, split tenantFields into tenantFields({ organisationId }) and a separately named helper for the named-values text and record that in LOGGING.md",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/run-check.test.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Both tests are accurate, but the CLI's exit-code and output routing for a real log directory, which is what gates CI, is untested.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 11,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "Only the '--logs needs a directory' refusal is tested; nothing runs run-check.js against a real directory, so if run-check.js stopped passing checkLogDirectory's exitCode to process.exit (or resolved --logs wrongly, or ignored the default target/ecs-logs), the CI gate in sonarcloud.yml:56 would go green on flat-key logs and no test would turn red",
+      "fix": "Must: a test fails when run-check.js does not exit non-zero (with the message on stderr) for a --logs directory holding a line CDP would not keep whole, and when it does not exit 0 (message on stdout) for a clean one. One way: two tests that write a temp directory with lineWith() from test/support/ecs-line.js (moving check-log-directory.test.js's directoryHolding into test/support so both files share it), run runCheckWith(['--logs', directory]) and assert status, stdout and stderr exactly"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

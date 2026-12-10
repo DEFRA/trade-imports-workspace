@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/logging/NamedValuesText.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:30Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper builds tenant.message text as the logging guide says and its tests cover each rule, but its class Javadoc claims it writes the tenant.message field, which LogFields does.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 8-11) says the class 'Writes the values a log line decided on, which no mapped field holds, as the text of its tenant.message field', but NamedValuesText writes to no field: of() only returns a String, and LogFields.withTenantMessage is what adds it as tenant.message. The comment describes another module and its callers' use, and carries rationale ('which no mapped field holds') that belongs in docs/best-practices/logging.md, which already says it.",
+      "fix": "Must: the class Javadoc states only this class's contract, the text it builds from alternating names and values, and says nothing about the tenant.message field, LogFields or which values callers should pass. One way: 'Builds the text name value, name value from alternating names and values.', or drop the class Javadoc and keep the accurate one on of().",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

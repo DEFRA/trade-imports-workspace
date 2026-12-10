@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/services/dependency-operations.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:53Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The migration to ECS log lines asserts the right fields, but the expected line is hand-built beside the shared ecsLine helper and the parse-failure error shape is copied from request-dependency.test.js.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 131,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected warn line is built by hand (lines 131-146: ...ECS_PLATFORM_FIELDS, 'log.level', message, then fields) beside the shared ecsLine({ level, message, fields }) helper in common/test-helpers/ecs-log-lines.js that does exactly this, and the parse-failure error shape (type 'SyntaxError', message 'Input could not be parsed', stack_trace matching /^SyntaxError: Input could not be parsed\\n\\s+at /) is copied verbatim from request-dependency.test.js:57-63.",
+      "fix": "Must: the whole expected ECS line is built by ecsLine, and the ECS error for a JSON parse failure written without its input has one owner in ecs-log-lines.js that both this test and request-dependency.test.js call. One way: add ecsParseFailure() beside ecsError in ecs-log-lines.js, use ecsLine({ level: 'warn', message, fields: { tenant, http, error: ecsParseFailure() } }) here, and drop the ECS_PLATFORM_FIELDS import.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/redis-client.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The error line now logs { err } correctly and is tested, but neither Redis line carries the endpoint in server.address.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 63,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The Redis lines at :59 ('Connected to Redis server') and :63 ('Redis connection error') do not say which Redis endpoint they are about; host and port are in scope (:11, :14) but only reach the line when the ioredis error text happens to include them (ECONNREFUSED does, an auth or cluster-slot error does not), so support cannot filter these lines by endpoint",
+      "fix": "Must: every line this client logs carries the Redis endpoint in the schema field server.address. One way: build the logger as createLogger().child({ server: { address: `${host}:${port}` } }), as pino-logging.md section 5 shows for Redis, and extend the connection-error test to assert server.address",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

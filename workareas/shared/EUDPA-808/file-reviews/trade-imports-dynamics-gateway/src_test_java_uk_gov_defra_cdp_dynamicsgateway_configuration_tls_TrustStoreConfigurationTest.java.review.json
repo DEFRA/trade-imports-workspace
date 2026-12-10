@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/configuration/tls/TrustStoreConfigurationTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log assertion covers only the no-certificate branch, and two test titles claim more than their assertions prove.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 70,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "TrustStoreConfiguration.customSslContext now logs 'Custom SSL context initialized' with tenant.message 'customCertificates ' + (cert == null ? 0 : 1) (TrustStoreConfiguration.java:44-46), but only the 0 branch is asserted (line 61). customSslContext_shouldCreateCombinedTrustManager_whenCertIsProvided (lines 65-73) checks only the protocol, so changing the 1 to 0 or dropping the field on the cert path stays green.",
+      "fix": "Must: the cert-provided test fails if the initialised line does not carry tenant.message 'customCertificates 1'. One way: wrap config.customSslContext() at line 70 in loggedBy(TrustStoreConfiguration.class, ...) as the no-cert test does, and assert the last line's message and keyValues equal Map.of(\"tenant.message\", \"customCertificates 1\")."
+    },
+    {
+      "id": 2,
+      "line": 51,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Test titles do not state what the assertions prove. customSslContext_shouldUseDefaultTrustStore_whenNoCertProvided (line 51) asserts the protocol is TLS and the 'Custom SSL context initialized' line with 'customCertificates 0' (lines 58-61), not which trust store is used, and the title says nothing of the log line it now checks. customSslContext_shouldCreateCombinedTrustManager_whenCertIsProvided (line 65) asserts only getProtocol() == TLS (line 72), which holds whether or not a CombinedTrustManager is built.",
+      "fix": "Must: each title states what its assertions prove, and the assertions prove what the title claims. One way: retitle line 51 to say it builds a TLS context and logs initialisation with no custom certificates; for line 65 either assert the logged 'customCertificates 1' (and retitle to match) or assert something that distinguishes the combined trust manager, then title it for that."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

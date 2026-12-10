@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationErrorHandler.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The structured retry and discard log lines are correct and tested, but the private messageLine helper duplicates NotificationLogFields.withNotification.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 54,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "messageLine (lines 54-60) re-implements NotificationLogFields.withNotification, which already does 'LogFields.withTenantMessage(LogFields.withReference(line, NotificationReference.fromAggregateId(aggregateId)), NamedValuesText.of(namesAndValues))' and is used by NotificationSqsListener and NotificationUpsertService; this handler is the one notification log site that builds the reference and tenant message by hand, so the rule for a notification log line has two homes",
+      "fix": "Must: NotificationLogFields.withNotification is the one owner of the fields a notification log line carries, and NotificationErrorHandler calls it with no private copy. One way: delete messageLine, read the group id with headers.get(SQS_MESSAGE_GROUP_ID_HEADER, String.class), and call NotificationLogFields.withNotification(log.atWarn(), aggregateId, \"messageId\", messageId).setCause(t).log(...) in both branches"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": ".claude/skills/requirements-pipeline/workflow/increment-build-loop.js",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The mirrored house-rules logging bullet says CDP keeps only four named fields plus tenant.message, which contradicts logging.md's wider field table and would steer build agents to put status codes and URLs in tenant.message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 737,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "HOUSE_RULES line 737 tells builders to put context in event.reference, event.reason, tenant.id, user.id 'and anything else in tenant.message', then says 'CDP drops every other field'. docs/best-practices/logging.md (What goes where) maps more kept fields: http.request.method, http.response.status_code, url.path, url.full, server.address, trace.id, error.code and the event.category/action/outcome/duration set, and node/pino-logging.md puts a dependency's status in http.response.status_code via responseStatusFields. A build-loop agent following this brief writes a status code or URL into tenant.message, which is the wrong field and untyped. Same text in .claude/rules/code-quality.md:82, which this block mirrors.",
+      "fix": "Must: the logging bullet in .claude/rules/code-quality.md and the HOUSE_RULES copy here agree with logging.md's field table: it names logging.md as the map of kept fields and says tenant.message is for a value no mapped field holds, without claiming the four listed fields are the only ones CDP keeps. One way: 'Put each value in the field docs/best-practices/logging.md maps (event.reference, event.reason, tenant.id, user.id, http.*, url.* and the rest of its table), and any value with no mapped field in tenant.message. CDP drops a field the table does not list.', edited in code-quality.md and copied here so the workflow-contract test stays green.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

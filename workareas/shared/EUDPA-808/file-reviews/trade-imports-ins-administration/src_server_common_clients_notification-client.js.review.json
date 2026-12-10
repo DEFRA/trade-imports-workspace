@@ -1,0 +1,31 @@
+{
+  "file": "src/server/common/clients/notification-client.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Dropping traceId from the refusal log is correct since the logger mixin adds trace.id, but the file's doc comments describe the backend and the request header/userId guard is duplicated across both notification clients.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 13,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Doc comments describe the backend rather than this function's contract: line 15-16 '(ReferenceNumberPageResponse: {...}). `page` is 0-based to match the backend' gives rationale about the backend, and lines 65-66 'to SNS FIFO in aggregate version order. The backend is authoritative - the outbox is read-only and no data is mutated' narrates what the backend does, not what replay() returns or changes",
+      "fix": "Must: every doc comment in the file states only the exported method's contract (what it takes, returns and throws); no backend behaviour or rationale. One way: reduce the replay JSDoc to 'Asks the backend to re-publish a notification's outbox events; resolves to the backend's reply', drop 'to match the backend', and move the SNS/outbox rationale to docs/ if it is worth keeping",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 2,
+      "line": 98,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The admin write request is built in five places: the userId guard and the header block ('Content-Type', [tracingHeader]: traceId, 'User-Id', [ADMIN_SECRET_HEADER]) are repeated at notification-client.js:69-82, :99-112, :129-142 and again in plants-notification-client.js:40-51 and :67-77, so a change to how the caller's identity or trace is sent (as this ticket's user.id work may need) must be made in every copy",
+      "fix": "Must: one function owns building a backend request's headers (trace header, and for writes the User-Id and admin-secret headers plus the userId guard); both notification clients call it. One way: a shared helper in src/server/common/clients/, e.g. backendHeaders({ traceId, userId, adminSecretHeader, adminSecret }), that throws when a write lacks userId",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

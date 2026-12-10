@@ -1,0 +1,39 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationErrorHandlerTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten log assertions are correct but the title over-claims the aggregate id, the retryable line's new fields are untested, and the shared CapturedLogs helpers and level check are bypassed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 27,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title handle_logsAggregateIdMessageIdAndThrowable_whenNonRetryable claims the aggregate id is logged, but the assertions (lines 36-40) prove the notification reference 'agg-1' stripped from the prefixed aggregate id under event.reference, plus the message text and the messageId tenant message; the logged aggregate id itself is no longer asserted anywhere",
+      "fix": "Must: the test title states what its assertions prove: the notification reference, the message id and the throwable on the non-retryable line. One way: rename to handle_logsReferenceMessageIdAndThrowable_whenNonRetryable.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 57,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "NotificationErrorHandler.retryOrDiscard now builds the retryable WARN line through messageLine (event.reference, tenant.message, setCause), but no test asserts that line's message, key-value fields or throwable; handle_logsTheOutcomeWithTheMessageIdAsTheTraceId_whenThereIsNoCorrelationId (line 57) only checks the MDC trace id, so dropping messageLine or setCause from the retry branch stays green",
+      "fix": "Must: a test fails when the retryable line loses its reference, its messageId tenant message or its throwable. One way: add handle_logsReferenceMessageIdAndThrowable_whenRetryable mirroring the non-retryable test, with the SQS group id header set and the throw caught."
+    },
+    {
+      "id": 3,
+      "line": 35,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The rewritten assertion block (lines 35-41) hand-rolls the single-line, formatted-message and throwable checks that CapturedLogs.assertOneLine and CapturedLogs.assertThrowable already own (used by NotificationSqsListenerTest, GlobalExceptionHandlerTest and others), and skips the level check assertOneLine adds, so an ERROR-to-WARN slip on the discard line passes; it also mixes key literals 'event.reference'/'tenant.message' and 'agg-1' with LogFields.TRACE_ID and NotificationEventEnvelope.PREFIXED_AGGREGATE_ID in the same file",
+      "fix": "Must: the line check goes through the shared CapturedLogs helpers, asserts Level.ERROR, and the key and reference values come from one source each. One way: ILoggingEvent line = assertOneLine(events, Level.ERROR, \"Non-retryable error, message will be deleted\"); assertThrowable(line, SqsNonRetryableException.class.getName(), \"poison\"); assert keyValues(line) with LogFields.EVENT_REFERENCE, LogFields.TENANT_MESSAGE and NotificationEventEnvelope.DEFAULT_AGGREGATE_ID.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

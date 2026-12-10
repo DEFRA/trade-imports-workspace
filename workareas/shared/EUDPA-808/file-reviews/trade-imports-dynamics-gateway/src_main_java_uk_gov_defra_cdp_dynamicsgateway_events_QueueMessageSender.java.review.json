@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/events/QueueMessageSender.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Context now goes into mapped ECS fields with the throwable kept, but non-retryable failures log at different levels and the ASB message id's log name has two homes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 98,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Two failures with the same outcome (non-retryable, message deleted) now log at different levels: the non-transient ServiceBusException line moved from error to warn (line 98), while the unexpected-error line stays at error (line 83). NotificationErrorHandler:44 then logs both again at error, so the unexpected case gives two error lines and the non-transient case gives one warn and one error. Support cannot count non-retryable ASB send failures by level during an incident.",
+      "fix": "Must: every non-retryable send failure logs at one level, and each outcome logs once at error, wherever that is. One way: log the unexpected-error branch at warn, like the non-transient one, and let NotificationErrorHandler's 'Non-retryable error, message will be deleted' line carry the error; update the QueueMessageSender test to match.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 32,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The ASB message id's log name has two homes: the private constant ASB_MESSAGE_ID_FIELD = \"asbMessageId\" here (line 32), and the bare literal \"asbMessageId\" in NotificationSqsListener.publishBestEffort (NotificationSqsListener.java:152). A rename in one leaves the other, and tenant.message searches for the ASB message id then miss half the lines.",
+      "fix": "Must: one constant owns the ASB message id's log name, and every line that logs it uses that constant. One way: move the name beside the other log names (for example a public constant in NotificationLogFields or LogFields) and use it here and in NotificationSqsListener."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

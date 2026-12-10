@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/journey-log-arguments.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:35Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are sound but one title over-claims and the already-logged error branch is untested at unit level.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 34,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should carry the error and its status code' (line 34) claims the error is always carried, but journeyLogArguments drops an error already marked by markErrorLogged (errorFieldsOf in journey-log-arguments.js), and the test only proves the unmarked case; the dropped-when-logged branch has no test in this unit file",
+      "fix": "Must: the title names the condition its assertions prove (an error not yet logged), and the already-logged branch has its own unit test here asserting the fields hold no err and no http status. One way: retitle to 'Should carry an error not yet logged, with its status code' and add 'Should leave out an error already logged where it was raised' using markErrorLogged, asserting toStrictEqual({ event: { reference: 'j-1' } })"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

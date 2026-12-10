@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/metrics/ExternalCallRecorder.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Moving the line to LogFields constants and a fixed message is sound and tested, but attaching the throwable to a failure that measure() rethrows logs each ASB send failure's stack trace twice, against the bundled logging guide.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 133,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "logCall now attaches the full throwable (line.setCause(cause), line 133) to the WARN 'External call completed' line, but measure() rethrows the same exception (line 63) and its handler logs it in full again: QueueMessageSender.publish logs the ServiceBusException/IllegalStateException with setCause (QueueMessageSender.java:79,84,94,100) after measure() at :71. One ASB send failure now writes its stack trace at least twice. The bundled spring-boot guide §15 says: 'If the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well', and names error.type/error.message with no throwable as the shape for this line.",
+      "fix": "Must: one failed external call puts its stack trace in the logs once; the recorder's failure line still says why it failed (the exception type, and status where there is one) and support can tell a timeout from a refusal. One way: in logCall, add LogFields constants for error.type and error.message (EcsEventEncoder already keeps them flat) and set those instead of setCause, matching the guide; or, if the house decision is now to attach the throwable here, drop the setCause from the callers that rethrow through measure() and update the guide paragraph, in every backend's ExternalCallRecorder alike.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

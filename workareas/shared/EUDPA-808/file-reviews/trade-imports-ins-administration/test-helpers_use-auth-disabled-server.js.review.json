@@ -1,0 +1,22 @@
+{
+  "file": "test-helpers/use-auth-disabled-server.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper is correct, but it adds a second auth-off server set-up beside authDisabledConfig, and the hand-copied server hooks in other tests are still there.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "useAuthDisabledServer (lines 12-16) is a second way to run a server with auth off beside the existing test-helpers/auth-disabled-config.js vi.mock factory, and the copies it should replace remain: health/controller.test.js:6-22, animals/outbox-events/controller.test.js:9-36, and the home, about, animals/dlq-events, serve-static-files and content-security-policy tests still mock config with authDisabledConfig and hand-write beforeAll createServer()/initialize() + afterAll stop({ timeout: 0 })",
+      "fix": "Must: one helper owns starting a server with authentication off for a describe; every server test that needs it calls that helper and no test keeps its own createServer/initialize/stop hooks or its own auth-off config mock. One way: move the remaining tests onto useAuthDisabledServer() and delete auth-disabled-config.js once nothing imports it (or, if the module-level mock is needed for import-time config reads, make useAuthDisabledServer the single owner and drop the other)",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/services/persistence/records/real/http/get-fulfilment.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The 403 refusal line now uses schema fields (event.reference, tenant.id, http.response.status_code) with a fixed message and is tested, but it still cannot say which user was refused.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 23,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 403 'Backend refused fulfilment read' warn (lines 23-30) carries the journey (event.reference) and organisation (tenant.id) but no user.id, so support cannot tell which user tried to read another organisation's notification. This is the exact line the ticket's logging example uses, and it says the investigation needs 'which notification, which organisation and which user'; userFields exists (log-fields.js:22) but is only used in auth/controller.js:40. The twin line in trade-imports-animals-frontend get-fulfilment.js:29 has the same gap.",
+      "fix": "Must: the fulfilment-read refusal line in both frontends carries the signed-in user's id as user.id through userFields, and the 403 test in real.requests.test.js asserts it. One way: hold the user id beside the organisation id in the request-scoped AsyncLocalStorage (or pass it into getFulfilment from the caller that has the request) and spread userFields({ userId }) into the line.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

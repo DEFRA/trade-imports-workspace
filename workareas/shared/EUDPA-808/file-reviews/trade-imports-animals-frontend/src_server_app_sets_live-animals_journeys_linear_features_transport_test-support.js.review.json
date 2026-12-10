@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/test-support.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated log expectations match the new ECS shape the production code emits, but hand-write the tenant message format that engine test support already builds through tenantFields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 79,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "redirectLoggedWith (lines 79-88) and the cancel expectation (lines 152-159) hand-write the ECS event and tenant shapes, spelling the tenant.message 'name value, name value' format as template literals ('transporterType ${ownType}, storedTransporterType ${storedTransporterType}'), while engine/test-support.js already builds expected journey log lines from eventFields and tenantFields (refusalLogLine, saveFallbackLogLine). The format now has a second home in test support, and documents/test-support.js:133 is a third.",
+      "fix": "Must: every expected journey log line in test support builds its event and tenant fields through eventFields and tenantFields (or one shared engine helper over them), so the tenant message format has one owner. One way: add a journeyLogLine({ level, message, journeyId, reason, ...values }) beside refusalLogLine in engine/test-support.js and call it from both helpers here, e.g. journeyLogLine({ message: CANCEL_LOG_MESSAGE, journeyId, reason: 'cancelled', transporterType }).",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

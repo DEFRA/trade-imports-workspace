@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/check-logs.test.js",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:28:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are well titled and each can fail, but the two malformed-line tests use a loose regex where the exact problem string is deterministic.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 79,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two malformed-line tests (lines 79-80 'not valid JSON', lines 86-90 'invalid escape') assert only the regex 'dropped \\S+', so any dropped path passes. The pipeline is deterministic here (fluent-bit.js wraps an unparseable line as { log: line }), so an exact positive assertion is possible, and the regex hides what CDP actually does with such a line.",
+      "fix": "Must: each malformed-line test asserts the exact problems array the line produces, so a change in the reported path turns it red. One way: assert.deepEqual(problems, ['unit.log:1 \"{not json\": dropped log']) (with the path the pipeline really reports), and the same for the invalid-escape line."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

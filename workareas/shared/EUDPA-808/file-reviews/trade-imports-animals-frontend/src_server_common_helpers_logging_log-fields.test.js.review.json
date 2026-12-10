@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The renamed and new field-builder tests match the source, but the url half of mergeLineFields' nested join has no test that would fail without it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 105,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "mergeLineFields joins both 'http' and 'url' one level deep (log-fields.js:31, NESTED_KEYS_JOINED_ONE_LEVEL_DEEP = ['http', 'url']), but no test passes 'url' on both sides (log-fields.test.js:106-118 has url only on the first side), so dropping 'url' from that list leaves every test green and a merged line would silently lose url.path or url.full",
+      "fix": "Must: a test turns red when the url join is removed, proving url fields from both sides survive the merge. One way: add a test (or extend the first one) where both arguments carry url, e.g. { url: { path: '/page' } } and { url: { full: 'http://backend/x' } }, and assert the result holds both"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

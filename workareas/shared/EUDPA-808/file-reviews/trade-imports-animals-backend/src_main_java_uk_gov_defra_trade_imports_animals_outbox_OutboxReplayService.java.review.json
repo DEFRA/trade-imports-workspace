@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayService.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to mapped fields correctly, but the replay summary line reports success with the found count even when the replay failed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 52,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The rewritten summary line logs INFO 'Outbox events replayed' with tenant.message 'eventCount <events found>' on every path, including when the loop broke on a non-serialisable event (failed=true, audit Result.FAILURE). A replay that published 0 of 2 events logs 'Outbox events replayed, eventCount 2', so support filtering on the message cannot tell a failed replay from a full one, and the count names what was found, not what was replayed (lines 38-55).",
+      "fix": "Must: the replay's closing line says whether the replay succeeded or failed, and the count it carries is named for what it counts. One way: log 'Outbox events replayed' only on success and a separate fixed failure message (or set event.outcome success/failure) on the failed path, with tenant.message naming foundCount and publishedCount; add a test for the failed path's line.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

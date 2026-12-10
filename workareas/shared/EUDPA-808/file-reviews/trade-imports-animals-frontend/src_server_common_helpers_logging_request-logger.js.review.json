@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/request-logger.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The wrapper plugin correctly binds nested ECS request fields through the mixin and is well tested, but it repeats hapi-pino's ignore decision in a guard that changes nothing.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 24,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "recordFieldsOfLoggedRequests re-runs options.ignoreFunc(options, request), a second home for the decision hapi-pino already makes in its own onRequest (node_modules/hapi-pino/index.js:114-116 sets request.logger = nullLogger for an ignored request). Recording on that shared nullLogger is harmless because the pino mixin never sees it, so the guard changes nothing and no test can fail without it.",
+      "fix": "Must: whether a request is left out of the log is decided in one place (hapi-pino's ignoreFunc), and the onRequest extension records fields on whatever logger hapi-pino gave the request without repeating that check. One way: drop the if and call recordRequestLogFields(request.logger, requestFields(request)) unconditionally, which also lets the helper stop taking options."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

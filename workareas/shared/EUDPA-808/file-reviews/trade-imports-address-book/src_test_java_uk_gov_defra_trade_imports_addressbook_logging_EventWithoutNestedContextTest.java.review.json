@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/logging/EventWithoutNestedContextTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests exercise every override that changes behaviour and can fail, but two titles claim encoder output the assertions do not check.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two titles claim encoder behaviour the assertions never check: getThreadNameAndLoggerName_shouldBeNullSoTheEncoderLeavesThemOut (line 42) and getKeyValuePairs_shouldBeEmptySoTheEncoderWritesNoneOfThem (line 48) assert only null/empty getters on the wrapper; no encoder runs, so the 'so the encoder ...' half is rationale about another module, not something the test proves",
+      "fix": "Must: each title states only what its assertions prove about EventWithoutNestedContext, and the claim about encoder output is proven (if at all) in EcsEventEncoderTest against encoded JSON. One way: rename to getThreadNameAndLoggerName_shouldBeNull and getKeyValuePairs_shouldBeEmpty_whenTheOriginalHasPairs.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

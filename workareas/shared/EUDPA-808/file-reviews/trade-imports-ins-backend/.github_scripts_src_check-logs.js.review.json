@@ -1,0 +1,45 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The checker can throw on a malformed key, silently passes non-JSON lines, mislabels its message fallback and carries an inaccurate JSDoc on an internal export.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 15,
+      "severity": "Major",
+      "category": "error-handling",
+      "issue": "topLevelKeysOf calls JSON.parse(token) on any regex-matched string token, but the token pattern's [^\"\\\\] class accepts raw control characters JSON.parse rejects. A line such as {\"a<TAB>b\":1} (raw tab in a key) makes JSON.parse throw a SyntaxError, so checkLogs throws and run-check.js dies with a stack trace instead of reporting that line, unlike the invalid-JSON and invalid-escape lines the tests show being reported.",
+      "fix": "Must: every line, however malformed, ends up as a reported problem and never throws out of checkLogs. One way: exclude control characters from the token pattern ([^\"\\\\\\u0000-\\u001f]), or skip the repeated-key scan for a line whose JSON.parse fails, and add a test with a raw tab inside a key."
+    },
+    {
+      "id": 2,
+      "line": 27,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "messageOf (line 27) returns the whole raw line when it is not JSON, and undefined when the JSON has no message, so problems read '\"undefined\"' or quote the entire line. The value word 'message' does not cover the raw-text fallback (the house rule's countryNameOf case).",
+      "fix": "Must: the function's name says it returns the label shown for a line: its message, else the raw text, and a JSON line with no message gets a label rather than the string 'undefined'. One way: rename it lineLabelOf and fall back to the raw text when message is not a string."
+    },
+    {
+      "id": 3,
+      "line": 77,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "checkLogs skips every line that does not start with '{' (line 77) without counting or reporting it. The log files hold only EcsEventEncoder output, so any non-empty line that is not a JSON object (an encoder writing a prefix, a stack trace or message split onto its own line) is exactly a line CDP would send to cdp-broken-logs, yet the check passes as long as one other line is JSON. AC 6 asks that a change that breaks the logging fails the build.",
+      "fix": "Must: only blank lines are skipped; any other line that is not a JSON object is reported as a problem with its source and line number. One way: skip on text.trim() === '' and let the pipeline report the rest, with a test that a plain-text line is reported."
+    },
+    {
+      "id": 4,
+      "line": 61,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The JSDoc on checkLogs (lines 61-70) documents an export used only by the sibling check-log-directory.js in a private script package, not a public API, and it is untrue: 'Runs each line through CDP's log pipeline' while lines not starting with '{' are never run or counted.",
+      "fix": "Must: no doc comment on checkLogs, with the parameter and return names saying what they hold. One way: delete the JSDoc block; if the skip rule stays, a name such as jsonLinesOf for the filter says it."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

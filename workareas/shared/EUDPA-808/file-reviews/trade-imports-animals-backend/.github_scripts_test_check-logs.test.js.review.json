@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/check-logs.test.js",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests pass and each would fail without its production line, but the two invalid-input tests use a loose regex where an exact problem string is knowable and their titles under-state what they prove.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 78,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two invalid-input tests (lines 74-80 'Should report a line that is not valid JSON' and 82-90 'Should report a line whose key holds an invalid escape') assert the problem with /dropped \\S+$/ instead of the exact string. The pipeline turns an unparseable line into { log: line }, so the dropped path is fixed and knowable, yet the reader cannot see what is reported, and the titles do not say what these tests actually prove: that checkLogs does not throw and falls back to the raw text as the message (messageOf's catch, and topLevelKeysOf skipping a key with an invalid escape).",
+      "fix": "Must: each test asserts the exact problems array with deepEqual, and its title states what the assertion proves, the raw line used as the message. One way: assert.deepEqual(problems, ['unit.log:1 \"{not json\": dropped <path>']) with the real path, and retitle to 'Should report a line that is not valid JSON under its raw text'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

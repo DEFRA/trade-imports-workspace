@@ -1,0 +1,37 @@
+{
+  "file": ".github/scripts/test/check-logs.test.js",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are mostly sound and can fail, but two assert only a loose regex, line numbering and multi-file counting are unproven, and the file is copied identically across six repos.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 76,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Lines 76-91: 'Should report a line that is not valid JSON' and 'Should report a line whose key holds an invalid escape' assert only /dropped \\S+$/, so neither says which path the pipeline (pinned at 0.1.0) reports, and the second title hides what it guards: that the repeated-key scan in topLevelKeysOf does not throw on a key with an invalid escape",
+      "fix": "Must: each test asserts the exact problem string the deterministic pipeline returns, and the invalid-escape test's title states the behaviour it proves (the line is still reported, not crashed on). One way: replace both assert.match calls with assert.deepEqual(problems, ['unit.log:1 \"...\": dropped <path>']) and retitle the second 'Should still report a line whose key holds an invalid escape'"
+    },
+    {
+      "id": 2,
+      "line": 7,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "Every test passes a single line or a single file, so two contracts of checkLogs in src/check-logs.js are unproven: the reported line number counts skipped non-JSON lines (index + 1 over all lines, so a Spring banner line before a JSON line must give ':2'), and checked sums across several files. Changing numbering to count only checked lines, or resetting checked per file, keeps every test green and misreports real log files",
+      "fix": "Must: a test fails if the line number stops counting skipped lines or if checked stops summing across files. One way: one test with two files, the first ['plain text', lineWith({'http.request.method':'GET'})], asserting checked equals the JSON-line total and the problem starts 'a.log:2'"
+    },
+    {
+      "id": 3,
+      "line": 1,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "This file is byte-identical (blob f9f00a0) in six PRs: trade-imports-ins-backend, animals-backend, plants-backend, address-book, reference-data and dynamics-gateway, alongside identical copies of src/check-logs.js and test/support/ecs-line.js. A fix to the checker or its tests must be made six times and the copies will drift",
+      "fix": "Must: the log checker and its tests have one home that every Java service's CI uses. One way: move check-logs.js and its tests into a shared package (beside @defra/cdp-log-pipeline) or a reusable workflow, leaving only per-service config (SERVICE name) in each repo"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

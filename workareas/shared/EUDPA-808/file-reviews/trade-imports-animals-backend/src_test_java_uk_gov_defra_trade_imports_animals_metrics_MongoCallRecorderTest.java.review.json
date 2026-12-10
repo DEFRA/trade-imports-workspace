@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/metrics/MongoCallRecorderTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated assertions match the new 'External call completed' line with the throwable attached, but the throwable check is copied three times and the error.* absence check proves only that removed fields stay removed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 102,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The same four-line throwable check (getThrowableProxy not null, getClassName equals, getMessage equals) is copied at MongoCallRecorderTest.java:102-105 and :144-147 and again at ExternalCallRecorderTest.java:84-87; the PR adds all three copies.",
+      "fix": "Must: one shared helper in testsupport/CapturedLogs owns the check that a captured line carries a throwable of a given class and message, and every copy calls it. One way: add CapturedLogs.assertCause(ILoggingEvent line, Class<? extends Throwable> type, String message) and replace the three blocks with it."
+    },
+    {
+      "id": 2,
+      "line": 101,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "doesNotContainKeys(\"error.type\", \"error.message\") at lines 101 and 143 is an absence check that only proves the old error.* key-values are gone: ExternalCallRecorder no longer writes any error.* key-value (it sets the cause), so no production line turns these assertions red, and an exact positive assertion is possible.",
+      "fix": "Must: each failure test states the line's key-values exactly, so any extra key, error.* included, fails it, with no assertion about the removed fields. One way: replace containsEntry(...).doesNotContainKeys(...) with containsOnlyKeys(\"event.category\", \"event.action\", \"event.outcome\", \"event.duration\") plus the exact entries the test is about."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

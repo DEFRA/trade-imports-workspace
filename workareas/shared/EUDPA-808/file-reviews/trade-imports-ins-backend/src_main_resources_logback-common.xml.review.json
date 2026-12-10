@@ -1,0 +1,21 @@
+{
+  "file": "src/main/resources/logback-common.xml",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new shared include is correct, but its logger levels repeat logging.level in application.yml, which Spring applies last, so the XML levels are dead and can disagree with the yml.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Log levels have two homes: logback-common.xml:8-14 sets root INFO, org.springframework INFO, org.springframework.web INFO and org.mongodb.driver WARN, while application.yml:91-97 (logging.level) sets root, org.springframework, org.springframework.web and org.mongodb, and application-integration-test.yml:56-58 sets org.springframework.web to DEBUG. Spring applies logging.level after it loads the logback file, so in every Spring-loaded config (logback-spring.xml, logback-integration-test.xml) the yml values win and these XML levels are dead; the integration run logs org.springframework.web at DEBUG although this shared file says INFO, and the two files name the Mongo logger differently (org.mongodb vs org.mongodb.driver).",
+      "fix": "Must: each logger's level is set in one place, the one Spring applies, and the shared logback include holds only what the yml cannot express. One way: drop root and the org.springframework, org.springframework.web and org.mongodb.driver loggers from logback-common.xml, keep org.apache.coyote ERROR by moving it to logging.level in application.yml, and leave logback-common.xml with the defaults include and the springProperty lines."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/logging/EventWithoutNestedContextTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests can fail and cover the wrapper's overrides, but two titles over-claim encoder behaviour and the logger set-up is copied.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Titles getThreadNameAndLoggerName_shouldBeNullSoTheEncoderLeavesThemOut (line 42) and getKeyValuePairs_shouldBeEmptySoTheEncoderWritesNoneOfThem (line 48) claim what the encoder writes, but the assertions only check the wrapper returns null / an empty list; nothing here encodes a line, so the 'so the encoder...' half is an unproven claim about another class",
+      "fix": "Must: each title states only what its assertions prove, and the encoder's output is claimed only by a test that encodes a line (EcsEventEncoderTest). One way: rename to getThreadNameAndLoggerName_shouldBeNull and getKeyValuePairs_shouldBeEmpty_whenTheOriginalHasPairs",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 75,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "getThrowableProxy_shouldComeFromTheOriginalEvent rebuilds the logger with new LoggerContext().getLogger(\"some.logger\") (line 75), a copy of the set-up in setUp (line 25)",
+      "fix": "Must: the test logger is built in one place and both the setUp event and the failing event use it. One way: make the logger a field assigned once in setUp (or a static final) and reuse it in the throwable test"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

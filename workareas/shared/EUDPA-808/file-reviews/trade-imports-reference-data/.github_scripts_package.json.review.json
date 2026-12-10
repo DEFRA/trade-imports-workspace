@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/package.json",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The package is correct and its --ignore-scripts is safe (the only install script is husky), but the pinned log pipeline has no Dependabot coverage and its unit tests never run in CI.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 16,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "@defra/cdp-log-pipeline is exact-pinned at 0.1.0 in a directory no Dependabot entry covers: .github/dependabot.yml (generated from config/dependency-sets.json) lists only maven and github-actions at /, and config/dependency-sets.json has no entry for this package. When CDP ships a new pipeline (a schema field added, dropped or retyped), this check keeps running 0.1.0 and passes lines CDP's live pipeline drops, and npm audit never sees the package. The same gap holds in every Java repo that copies .github/scripts (animals-backend has the identical package.json).",
+      "fix": "Must: the pinned @defra/cdp-log-pipeline in .github/scripts is proposed for update and audited like every other dependency, in every repo that carries the check. One way: add an npm ecosystem with directory /.github/scripts to the Java repos in config/dependency-sets.json and regenerate each .github/dependabot.yml with tim deps dependabot <repo> --write."
+    },
+    {
+      "id": 2,
+      "line": 13,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The test script (node --test over test/check-logs.test.js, check-log-directory.test.js, run-check.test.js) is never run by CI: sonarcloud.yml only runs 'npm --prefix .github/scripts run check', and no other workflow or pom.xml step touches .github/scripts. A change to src/check-logs.js that, say, adds a path to droppedPathsThatAreNotProblems or stops counting repeated keys passes CI as long as today's log lines are clean, so the AC 6 guard can be weakened unnoticed. Same in animals-backend's sonarcloud.yml.",
+      "fix": "Must: every pull request runs the .github/scripts unit tests and fails when they fail, in each repo that carries the check. One way: add a 'npm --prefix .github/scripts test' step beside the check step in sonarcloud.yml (or in check-pull-request.yml)."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

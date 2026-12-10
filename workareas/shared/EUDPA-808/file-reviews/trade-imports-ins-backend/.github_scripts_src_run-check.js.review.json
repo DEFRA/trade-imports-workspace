@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/src/run-check.js",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The CLI entry point works for the CI call, but a local named for an index mispredicts its value and the hand-rolled --logs parsing silently falls back to the default for the '--logs=dir' form and unknown flags.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 7,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "logDirectoryFrom: 'const flag = args.indexOf('--logs')' holds the position of the --logs flag in args (or -1), not the flag; 'args[flag + 1]' then reads as 'the flag plus one'. The name mispredicts the value it holds. The same code is copied in the five sibling backends' run-check.js.",
+      "fix": "Must: the local that holds the index of --logs is named for that index, here and in each twin repo's run-check.js. One way: rename it to logsFlagIndex (or drop it by moving to node:util parseArgs, see the other finding)."
+    },
+    {
+      "id": 2,
+      "line": 5,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "logDirectoryFrom matches only the exact argument '--logs' (line 7), so 'npm --prefix .github/scripts run check -- --logs=target/other' finds no flag, silently checks the default ../../target/ecs-logs and can report success for a directory the caller did not name; any misspelt flag ('--log dir') is ignored the same way. Node's built-in util.parseArgs accepts both '--logs dir' and '--logs=dir', refuses unknown options and a missing value, without a hand-rolled parser.",
+      "fix": "Must: run-check accepts --logs in both '--logs dir' and '--logs=dir' forms and exits 1 with a message for an unknown option or a --logs with no value, never falling back to the default when the caller named a directory; run-check.test.js covers the '=' form and an unknown option. One way: parse with parseArgs({ args, options: { logs: { type: 'string', default: '../../target/ecs-logs' } }, strict: true }) from node:util, catch its error and write it to stderr with exit 1."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

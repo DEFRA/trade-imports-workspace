@@ -1,0 +1,22 @@
+{
+  "file": "src/main/resources/logback-common.xml",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The shared logback include works and matches the other backends, but its root, org.springframework and org.springframework.web levels repeat application.yml's logging.level, which always overrides them, so they never take effect.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Log levels have two homes: logback-common.xml:8 sets root INFO and :10-11 set org.springframework and org.springframework.web INFO, while application.yml:108-111 sets the same three loggers under logging.level. Spring Boot applies logging.level after it loads the logback config, so the yml values always win and these three XML lines never take effect; a reader changing a level here sees no change. The same three dead lines are copied into logback-common.xml in address-book, animals-backend, ins-backend, plants-backend and reference-data.",
+      "fix": "Must: each logger's level is set in one place per service, and the same place in every backend (logging.level in application.yml, which CDP env vars such as LOG_LEVEL already drive); logback-common.xml keeps only levels no yml sets (org.apache.coyote). One way: delete the root level attribute and the org.springframework and org.springframework.web logger lines from logback-common.xml in all six backends, and keep <root> without a level.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishService.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines move correctly onto the structured OutboxEventLog fields with the cause kept, but the rewritten serialisation-failure line has no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 84,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The serialisation-failure log line (lines 84-86) was rewritten to the structured OutboxEventLog shape with setCause(e), but no test asserts it: shouldStopBatchOnSerializationFailure_withoutCallingSns checks only publishedAt, SNS and save, while the skip, publish and SNS-failure lines each got a assertLoggedOnce test. Dropping setCause(e) or the reference fields here would stay green.",
+      "fix": "Must: a test fails if the serialisation-failure line loses its fixed message, its event.reference, its eventId/version tenant message or its cause. One way: add a test beside shouldLogTheSnsFailureWithTheCauseTheBareReferenceAndTheEventIdAndVersion that makes the ObjectMapper throw and calls assertLoggedOnce at Level.ERROR with 'Outbox event payload is not serializable; manual investigation required', BARE_REFERENCE and 'eventId event-1, version 1', then asserts the throwable proxy message."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

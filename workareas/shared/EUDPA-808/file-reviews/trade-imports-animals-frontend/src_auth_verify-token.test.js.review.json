@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/verify-token.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions correctly follow the new fixed-message, ECS-field external-call line, but the line shape is checked field by field and copied across the auth tests instead of through one shared expected-line helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 73,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The external-call line's shape (message 'External call completed', event.outcome, tenant { message: 'interfaceId SYN-x' }, log.level, http status) is spelled out field by field at lines 73-76 and 121-125, and the same block is copied into refresh-tokens.test.js:77-80,128-132 and get-oidc-config.test.js:51-53,93-96; this PR had to edit every copy to change the format, and the piecemeal checks let a stray field (such as err on a success line) pass unnoticed",
+      "fix": "Must: one shared expected-line builder in test-helpers/ecs-log-lines.js owns the external-call line's shape, and each test compares the whole line to it exactly. One way: add externalCallLineFor({ action, outcome, interfaceId, statusCode }) beside backendRefusalLine, built on ecsLine, and replace the field-by-field expects here and in the sibling auth tests with expect(jwksLine()).toEqual(externalCallLineFor(...))"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

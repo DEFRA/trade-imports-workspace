@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/get-oidc-config.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log assertions no longer prove the line names the defra-id openid-configuration call that the test titles claim.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 50,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two log assertions (lines 50-53 and 92-96) swapped the message regex, which proved the line named defra-id/openid-configuration, for the fixed message plus event.outcome, and nothing now checks event.action. Both titles claim the line records 'a defra-id openid-configuration call', but logExternalCall could log any action (or none) and these tests stay green. Siblings verify-token.test.js:49 and refresh-tokens.test.js:50 pin the action with ecsLog.externalCallLine('defra-id/jwks' | 'defra-id/token-refresh').",
+      "fix": "Must: each test that claims a defra-id openid-configuration call is logged fails when the external-call line's event.action is not 'defra-id/openid-configuration'. One way: assert expect(line.event).toMatchObject({ action: 'defra-id/openid-configuration', outcome: 'success' }) (and 'failure' in the 503 test), or read the line with ecsLog.externalCallLine('defra-id/openid-configuration') as the sibling tests do."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

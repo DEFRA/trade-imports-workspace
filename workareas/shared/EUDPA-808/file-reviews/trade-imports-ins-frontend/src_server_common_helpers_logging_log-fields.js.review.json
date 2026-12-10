@@ -1,0 +1,40 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helpers map fields correctly and are tested, but eventFields and tenantFields have names that don't match what they write, and the parse-failure guard is repeated at each caller.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 13,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "eventFields names the value it writes to event.reference 'notificationReference' (line 13), while the twin log-fields.js in animals and plants names the same parameter 'journeyId', pino-logging.md:110 says 'the journey id goes in event.reference ... through eventFields', and ins callers pass it as referenceNumber, reference and notificationId (list.js:80, notification-type/controller.js:47, add.controller.js:106). One concept, four names across twin repos, and support cannot tell from the helpers whether event.reference holds the same identifier in every frontend (AC 7).",
+      "fix": "Must: eventFields takes the identifier it writes to event.reference under one name, the same in all three frontends' log-fields.js and in the guide. One way: settle on the name EUDPA-848 adopts (referenceNumber) in every frontend's eventFields, its tests and pino-logging.md, and rename the ins callers' arguments to match.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 16,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "tenantFields (line 16) writes any value at all into tenant.message, not just tenant data: callers pass attempt (get-oidc-config-with-retry.js:21), hostnames (wreck-agent.js:105), manifestName (context.js:43), arrivalDate (list.js:81) and action (request-dependency.js:19). Read alone, tenantFields({ attempt }) predicts a field about the organisation. The name's value word covers only the organisation id, not the rest of what it writes.",
+      "fix": "Must: the helper that writes the named values a line decided on has a name that says it writes those values (with the organisation id in tenant.id), so a call site reads true. One way: keep tenantFields for { organisationId } alone and add a namedValueFields (or similar) that writes tenant.message, or rename the one helper to say both; update the twin frontends and the guides on the same branch.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 3,
+      "line": 40,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The rule 'a parse failure is logged without its input' has two homes: parseFailureWithoutInput (line 40) only strips the input, and each caller repeats the guard that decides when to apply it, 'err instanceof SyntaxError ? parseFailureWithoutInput(err) : err' (request-dependency.js:18, address-lookup-spike/controller.js:115). A third catch that forgets the guard logs the raw input, which for the address lookup is a user's address (AC 8).",
+      "fix": "Must: one function takes any caught error and returns the error safe to log, deciding itself whether it is a parse failure; callers pass err to it without a guard. One way: move the instanceof SyntaxError check into the helper (for example errorWithoutInput(err)) and have both catches call it as { err: errorWithoutInput(err) }.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

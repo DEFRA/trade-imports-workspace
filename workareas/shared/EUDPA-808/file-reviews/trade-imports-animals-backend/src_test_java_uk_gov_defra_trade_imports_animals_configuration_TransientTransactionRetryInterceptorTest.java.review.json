@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/TransientTransactionRetryInterceptorTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests follow the structured-log change correctly, but the tenant.message and cause assertions are partial where exact positive ones are possible.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 78,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The log-line assertions are partial where exact ones are possible. Lines 78-80: the ERROR test checks tenant.message only contains 'attempts 3' (never that the method is named) and that some throwable is attached (isNotNull), not that it is the rethrown failure. Lines 137-141: the WARN test checks startsWith('method ')/endsWith('attempt 1/3') plus an absence check doesNotContain('Connection reset by peer'), to back a title claiming the line names 'only' the method and attempt. NamedValuesText.of writes a deterministic 'attempts 3, method <label>' / 'method <label>, attempt 1/3', and the label is the proxied method's, so the whole value can be asserted; a regression that adds the exception message, drops the method or attaches the wrong cause would still pass.",
+      "fix": "Must: each test asserts the exact tenant.message value (method label included) and that the attached throwable is the failure the work threw, so the title's 'only the method and attempt' is proved by a positive equality rather than prefix, suffix and absence checks. One way: build the expected label once in a helper (e.g. from Work.class.getMethod(\"run\")), assert keyValues(event) containsEntry(\"tenant.message\", \"attempts \" + MAX_ATTEMPTS + \", method \" + label) and the WARN equivalent, and assert getThrowableProxy().getClassName()/getMessage() against the failure instance.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

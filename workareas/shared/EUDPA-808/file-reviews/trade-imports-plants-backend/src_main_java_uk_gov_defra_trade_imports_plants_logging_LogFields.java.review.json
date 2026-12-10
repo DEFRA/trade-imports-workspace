@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/logging/LogFields.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Keys and helpers match the mapping guide, but the plants set drifts from its animals twin by lacking http.response.status_code (AC 7), and one Javadoc describes its caller.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The plants LogFields has no HTTP_RESPONSE_STATUS_CODE, which its twin in trade-imports-animals-backend declares (animals LogFields.java:21) and uses in RequestTracingFilter.java:53 to log the request's status code; plants RequestTracingFilter puts only trace.id, http.request.method and url.path, so the two backends log the same request event with different fields, against AC 7",
+      "fix": "Must: the plants and animals backends declare the same LogFields keys and log the completed request with the same message and fields, http.response.status_code included. One way: add HTTP_RESPONSE_STATUS_CODE to plants LogFields and mirror the animals RequestTracingFilter request-completed line in plants",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 29,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The Javadoc on withTenantMessage (lines 29-32) describes another module: 'Adds the text {@link NamedValuesText#of} wrote', while the method accepts any String and never calls NamedValuesText; the comment states a caller's habit as if it were the contract",
+      "fix": "Must: the Javadoc states only this method's contract (adds tenantMessage as tenant.message unless it is null), with no reference to the caller that builds the text. One way: 'Adds the text to the line as its tenant message, unless the text is null.'",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

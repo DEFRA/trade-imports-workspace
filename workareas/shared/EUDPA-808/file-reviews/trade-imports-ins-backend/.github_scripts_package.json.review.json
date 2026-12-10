@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/package.json",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:33Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Config is sound, but the lockfile carries the plants-backend package name and the package's test script is never run in CI.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 2,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "package.json names the package 'trade-imports-ins-backend-log-check', but the committed .github/scripts/package-lock.json (lines 2 and 8) names it 'trade-imports-plants-backend-log-check', copied from the plants backend. One package, two names, and the lockfile is not the one npm would write for this package.json.",
+      "fix": "Must: package-lock.json's root name matches package.json's name, trade-imports-ins-backend-log-check. One way: run npm install --package-lock-only --ignore-scripts in .github/scripts and commit the regenerated lockfile."
+    },
+    {
+      "id": 2,
+      "line": 13,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The 'test' script (node --test) is never run in CI: the only npm call in .github/workflows is 'npm --prefix .github/scripts run check' (sonarcloud.yml:56), and Sonar excludes .github/** from coverage. The tests under .github/scripts/test (check-logs, check-log-directory, run-check) can go red without any check failing.",
+      "fix": "Must: CI runs the .github/scripts test suite on every PR, so a red test there fails the build. One way: add a step 'npm --prefix .github/scripts test' after Set up Node in sonarcloud.yml, before the check step."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

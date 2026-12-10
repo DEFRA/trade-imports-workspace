@@ -1,0 +1,37 @@
+{
+  "file": ".claude/skills/service-observability/references/LOGGING.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The Java failure-line and encoder guidance was half-updated, so the reference now contradicts itself and the code in the repos, and the Node pipeline paragraph understates which frontends have it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 116,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Step 1 (lines 116-119, 129) now attaches the cause with setCause, as address-book's ExternalCallRecorder.logCall does, but the rest of the file still describes the old no-throwable failure line: line 37 says only Node writes error.stack_trace; line 90 says the Java external-call line writes only error.type and error.message; line 114 points at 'the guard step 2 leaves out', which step 2 no longer mentions; lines 165-170 say the reason travels only in flat error.type/error.message key-value pairs; the Tests table (lines 187-188) says the failed-call unit test proves 'no throwable' and the IT proves 'no error.stack_trace', while ExternalCallRecorderTest is now recordFailure_logsOneWarnLineCarryingTheCause. An agent following this reference writes contradictory code and tests.",
+      "fix": "Must: every line of LOGGING.md describes one Java failure line, the one step 1 shows (throwable attached, error.type, error.message and error.stack_trace written by the ECS encoder), including the field table's 'Written by' column, the stack-trace table, the reference-data lessons and the Tests table. One way: update lines 37, 90, 114, 165-170, 187 and 188 to match step 1 and drop the dangling guard reference."
+    },
+    {
+      "id": 2,
+      "line": 134,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Step 2 (lines 134-143) does not match animals-backend's EcsEventEncoder or the file's own line 172-176: it says error.* key-value pairs are written flat, but the encoder nests error.code (ERROR_CODE in isNested); it omits that log.logger and process.thread.name are nested and that a key-value pair with no kept prefix is dropped with a status warning; it says to name the encoder in logback-spring.xml, but every backend names it in logback-console-appender.xml; and it says to copy the encoder in, though address-book, dynamics-gateway, ins-backend, plants-backend and reference-data already ship one. The bullet at line 172 describing animals-backend's encoder also sits under 'What was learned on reference-data'.",
+      "fix": "Must: step 2 states what the encoder in the repos actually writes (nested prefixes, error.code nested, log.logger and process.thread.name nested, unknown keys dropped with a warning) and where it is wired, and the animals-backend encoder description lives in one place under a heading that fits it. One way: fold the line 172-179 bullet into step 2, name logback-console-appender.xml, and say to extend the service's existing EcsEventEncoder to match animals-backend's."
+    },
+    {
+      "id": 3,
+      "line": 92,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Line 92 says only 'the animals frontend' runs log lines through @defra/cdp-log-pipeline in ecs-log-lines.js, but plants-frontend and ins-frontend have the same src/server/common/test-helpers/ecs-log-lines.js using the pipeline (AC 6). Lines 61-62 also say eventFields takes 'the journey id', while ins-frontend's and ins-administration's eventFields take notificationReference.",
+      "fix": "Must: the Node paragraphs name every frontend that has the pipeline check and the helper, and describe eventFields' input in terms true of all of them. One way: say 'the Node frontends' at line 92 and describe eventFields as taking the journey's reference (journeyId or notificationReference) and the reason."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

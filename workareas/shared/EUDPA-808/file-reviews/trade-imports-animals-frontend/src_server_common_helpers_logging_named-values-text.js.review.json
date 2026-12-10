@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/named-values-text.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rename to namedValuesText returning undefined when empty is correct, tested and matches its log-fields.js caller, but the isNamed predicate's name does not say it tests for a present, non-empty value.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "isNamed(value) reads as 'the value has a name', but the body checks the value itself is present and not empty (not null/undefined, not '', not []); the name does not predict what it tests, and the reader must read the body to learn that a value is dropped",
+      "fix": "Must: the predicate's name says it tests whether a value has something to write (present and not empty). One way: rename isNamed to hasText or isWorthWriting and update its one call on line 13",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/integration/EcsLoggingIT.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests prove the nested request fields and the health filter, but they copy the CapturedLogs level-and-runnable support and the missing-trace-id check was loosened to the first line only.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 72,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "consoleWhileWebLoggerAtDebug (lines 72-82) and the private Requests interface (lines 88-91) copy test support that already exists: CapturedLogs.ThrowingRunnable is the same 'void run() throws Exception' interface, and CapturedLogs.loggedBy(Class, Level, ThrowingRunnable) already owns the 'raise a logger's level, run, restore the configured level' set-up. This file writes a second copy of both instead of using or extending the shared helper.",
+      "fix": "Must: one shared test helper owns 'run this at a raised logger level and restore it', and one functional interface stands for a throwing action; EcsLoggingIT uses them and declares neither. One way: reuse CapturedLogs.ThrowingRunnable, and move the level raise/restore into testsupport (for example a CapturedConsole or CapturedLogs method that takes a logger name, a Level and a ThrowingRunnable) so loggedBy and this test share it.",
+      "best_practice": "java/testing/integration.md"
+    },
+    {
+      "id": 2,
+      "line": 66,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "missingTraceIdHeader_shouldOmitTraceId (lines 66-70) now checks only the first request line (firstJsonLine(isRequestLine).has(\"trace\")), where it used to check that every request line omitted the trace id (allSatisfy). A trace id written on any later line of the same request, for example the 404 completion line, no longer turns the test red, so the title claims more than the assertion proves and the assertion has been loosened.",
+      "fix": "Must: the test fails if any log line written during the request carries a trace id, in either nested or flat form. One way: assert over console.jsonLines().stream().filter(EcsLoggingIT::isRequestLine), requiring it is not empty and that every line has neither a 'trace' object nor a 'trace.id' key."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

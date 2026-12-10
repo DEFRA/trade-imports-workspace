@@ -1,0 +1,30 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Logic is sound and tested, but messageOf mispredicts its raw-line fallback and the checkLogs JSDoc overstates which lines are run.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 28,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "messageOf(text) returns the line's message field, but returns the whole raw line when JSON.parse fails, and undefined (printed as \"undefined\" in the problem at line 82) when the line parses but has no message. The value word 'message' does not cover the raw-line fallback; the test 'Should report a line that is not valid JSON' asserts the raw text in the message slot.",
+      "fix": "Must: the helper's name covers every value it returns (the message when there is one, else the raw line), and a parsed line with no message never prints \"undefined\". One way: rename to lineLabelOf and return JSON.parse(text).message ?? text inside the try."
+    },
+    {
+      "id": 2,
+      "line": 61,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The JSDoc on checkLogs says it 'Runs each line through CDP's log pipeline', but line 76 skips every line that does not start with '{' and does not count it in checked; the test 'Should skip a line that is not a JSON object' proves the skip. The doc comment states a contract the function does not keep.",
+      "fix": "Must: the exported doc comment states that only lines starting with '{' are run and counted. One way: 'Runs each line that starts with { through CDP's log pipeline', and say in @returns that checked counts those lines only.",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

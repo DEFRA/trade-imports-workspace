@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/metrics/publish-metrics.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The warn line moves to a fixed message with schema-kept fields and is tested, but it files metric names and dimensions under tenantFields, a name that does not predict that use.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 34,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "publishMetricsInBackground's warn passes metricNames and the EMF dimensions (dependency, operation, page) through tenantFields, so they land in tenant.message. None of them is about a tenant: the name tenantFields predicts organisation context, and a reader of this line cannot tell from it that tenant.* is being used as the free-text home for any context value (the same call shape appears in start-server.js:28 with port and request-metrics.js:123 with callCountMetrics).",
+      "fix": "Must: the helper this line calls has a name that says what it returns for every value it is given (an organisation id in tenant.id and any other named values as text in tenant.message), so the metrics warn line reads truthfully. One way: rename tenantFields in log-fields.js to say it writes the line's context, such as contextFields, or split the organisation id from the free-text values, and update every caller.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

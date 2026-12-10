@@ -1,0 +1,21 @@
+{
+  "file": ".github/workflows/sonarcloud.yml",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:28:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log-line check works but sits inside the SonarCloud scan job, so its failures surface as a SonarCloud failure.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 51,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The ECS log-line check (lines 51-56, 'Set up Node' and 'Check every log line is kept whole by CDP') sits inside the reusable workflow named 'Run SonarCloud coverage scan', job 'CDP SonarCloud coverage scan', which check-pull-request.yml surfaces as the 'SonarCloud Scan' check. A broken log line therefore shows on the PR as a failed SonarCloud Scan, and the check runs only after the Sonar analyze step succeeds. The same wiring is copied into the five other Java services' sonarcloud.yml.",
+      "fix": "Must: the log-line check runs under a job or check whose name says it checks log lines, so a failure points at the logs and not at SonarCloud. One way: keep it in this workflow but as its own job that needs the build (uploading target/ecs-logs as an artifact), or move it into a separate reusable workflow called from check-pull-request.yml as 'Log line check', mirrored in every Java service."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/engine/journey.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS move is correct and tested, but the copy-removal failure line carries the copy rather than the copied notification in event.reference, against the new mapping guide, and the refusal logger rebuilds its arguments for no reason.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 200,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "logCopyRemovalFailed (journey.js:194-204) puts the copy's id in event.reference and the source in tenant.message, while logCopyCarryFailed (journey.js:182-192), written for the same Copy action one line earlier, puts the source in event.reference. The new docs/best-practices/logging.md 'What goes where' row says a line about two journeys, such as a copy, names the one the user acted on here in event.reference, so support filtering by the notification the user copied finds the carry failure but not the removal failure that left an orphaned copy behind",
+      "fix": "Must: both copy-failure lines carry the notification the user copied (sourceJourneyId) in event.reference, and the other journey in tenant.message, and the journey.test.js expectations for the removal-failure line assert it. One way: pass { journeyId: sourceJourneyId, copyJourneyId, err } in logCopyRemovalFailed, as logCopyCarryFailed already does"
+    },
+    {
+      "id": 2,
+      "line": 50,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "logJourneyActionRefused (journey.js:50-60) destructures { action, journeyId, reason, ...details } only to rebuild the same object { journeyId, reason, action, ...details } for journeyLogArguments. Once the message stopped naming the action, the destructuring has no job: the reader has to compare both lists to learn the values pass through unchanged",
+      "fix": "Must: logJourneyActionRefused passes its values to journeyLogArguments without taking them apart and putting them back. One way: const logJourneyActionRefused = (request, refusal) => { request.logger.info(...journeyLogArguments(refusal, 'Journey action refused')) }"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

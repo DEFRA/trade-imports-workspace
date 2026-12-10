@@ -1,0 +1,57 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/logging/EcsEventEncoder.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Nesting works and is well tested, but the encoder uses a redundant ThreadLocal side channel, drops fields silently in deployed environments or in undocumented cases, and its Javadoc describes CDP rather than its contract.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "encode() passes the original event to addCustomFields through a ThreadLocal (eventBeingEncoded, lines 45-55, read at 59), while the EventWithoutNestedContext it hands the parent already carries that event as original(); the addCustomFields parameter 'view' is never used, and the method NPEs if the parent ever calls it outside encode()",
+      "fix": "Must: addCustomFields reads the original event from the event it is given, with no second channel beside it. One way: delete eventBeingEncoded and read ((EventWithoutNestedContext) event).original() in addCustomFields, naming the parameter for what it holds",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 2,
+      "line": 134,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "A field the encoder refuses to write (unmapped key-value pair at line 85, object/value collision at lines 120 and 127) is reported only by addWarn to logback's status manager; no logback-*.xml under src/main/resources registers a statusListener, and logback prints runtime status messages only with one, so in a deployed environment the field vanishes with no trace and support cannot tell why a line lacks it",
+      "fix": "Must: a field the encoder does not write leaves a trace that reaches the deployed log output, naming the key and the reason. One way: register an OnConsoleStatusListener in the ECS appender config, or write the dropped keys into a field on the line itself",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 3,
+      "line": 81,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "When the line carries a throwable, every error.* key-value pair other than error.code is dropped (lines 80-83) with no warning, unlike every other dropped field (lines 85, 134); the class Javadoc says error.type, error.message and error.stack_trace 'stay flat' and lists the dropped cases, but never says these pairs are discarded when a throwable is attached",
+      "fix": "Must: an error.* key-value pair the encoder discards because a throwable supplies that field leaves the same warning as any other unwritten field, and the Javadoc states the rule. One way: call addFieldNotWrittenWarning(pair.key, \"the throwable writes it\") in that branch and add one sentence to the Javadoc",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 4,
+      "line": 130,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "putNestedUnlessItCollides warns and keeps the first key only for object/value collisions; when two sources give the same leaf (MDC tenant.id then key-value pair tenant.id, or a key-value pair repeated) line 130 overwrites the first value with no warning, so the name and the Javadoc ('the key that came second is not written') mispredict this case and support sees one value with no sign another was given",
+      "fix": "Must: every collision on a nested key, value-on-value included, follows one stated rule, the method name and Javadoc predict it, and a discarded value leaves the encoder's not-written warning. One way: check level.containsKey(last) before put and warn as for the other collisions, or name and document a deliberate key-value-pair-wins rule and warn on the overwrite"
+    },
+    {
+      "id": 5,
+      "line": 13,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc describes the backend platform rather than the class's contract: line 13 'writing the fields CDP keeps in the nested form CDP keeps them in', and line 34 'MDC values are strings, so a field CDP types as a number is a key-value pair' is usage rationale for callers, which the house rules place in docs/, not code",
+      "fix": "Must: the Javadoc states only what the encoder writes for a given event; why CDP needs the nested form, and the advice to log numeric fields as key-value pairs, live in the mapping guide under docs/. One way: reword line 13 to say what is written ('writes keys with these prefixes as nested objects') and move the line-34 advice to docs/best-practices/logging.md",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

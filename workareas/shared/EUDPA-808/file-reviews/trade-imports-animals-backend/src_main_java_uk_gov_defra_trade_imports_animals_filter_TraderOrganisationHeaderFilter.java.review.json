@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/filter/TraderOrganisationHeaderFilter.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tenant.id MDC mapping and refusal log are correct and encoded nested, but the tenant.id key is declared locally instead of in LogFields beside every other mapped field key.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 35,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The ECS key \"tenant.id\" is declared as a private MDC_TENANT_ID constant here (line 35, used at 68 and 71), while LogFields owns every other CDP field key and RequestTracingFilter puts its MDC entries (HTTP_REQUEST_METHOD, URL_PATH, TRACE_ID) through LogFields constants; LogFields has no TENANT_ID, so the mapped field vocabulary now lives in two homes",
+      "fix": "Must: LogFields owns the tenant.id key and this filter puts and removes the MDC entry through it, with no local copy of the string. One way: add LogFields.TENANT_ID = \"tenant.id\", delete MDC_TENANT_ID and use the LogFields constant in MDC.put/MDC.remove",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

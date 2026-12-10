@@ -1,0 +1,39 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterService.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The event.reference migration is correct and tenant.id comes from the MDC, but the already-deleted branch is silent unlike its address twin, the moved log lines are untested, and a rationale Javadoc sits on a package-private constant.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 192,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "delete() returns early for an already-DELETED transporter (lines 192-194) and logs nothing, while its twin AddressService.delete logs 'Address already deleted, left unchanged' with event.reference on the same branch (AddressService.java:189). Support cannot tell a no-op delete of a transporter from one that never ran, and the two services log the same event differently (AC 7).",
+      "fix": "Must: the already-deleted branch of TransporterService.delete logs once at INFO with the transporter id in event.reference, in the same message shape as AddressService. One way: LogFields.withReference(log.atInfo(), id).log(\"Transporter already deleted, left unchanged\") before the return.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 127,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The three log lines this PR moves to event.reference (lines 127, 174, 199: 'Created transporter', 'Updated transporter', 'Soft-deleted transporter') have no test. AddressServiceTest asserts the twin lines with CapturedLogs.loggedLinesOf (AddressServiceTest.java:115, :329, :342), but no test under transporter/ uses CapturedLogs, so dropping withReference or changing a message here stays green.",
+      "fix": "Must: a TransporterService test fails when any of the create, update or soft-delete lines loses its message or its event.reference value. One way: mirror AddressServiceTest's CapturedLogs.loggedLinesOf assertions in TransporterServiceTest for create, update and delete.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 27,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The Javadoc on the package-private TRANSPORTER_NOT_FOUND constant (lines 27-31) is rationale (why a cross-organisation request and an unknown id are indistinguishable) and describes callers ('what a caller is told'), not the lines below it. House rules: rationale goes in docs/ or the behaviour spec, and doc comments only state the contract of a public API.",
+      "fix": "Must: no comment above TRANSPORTER_NOT_FOUND; the no-disclosure rationale lives in the repo's docs/ or the behaviour spec. One way: delete the Javadoc and move the sentence to the address book's docs on organisation scoping."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

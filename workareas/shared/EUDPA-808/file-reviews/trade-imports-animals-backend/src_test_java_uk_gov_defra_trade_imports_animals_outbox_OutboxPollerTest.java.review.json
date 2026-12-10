@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPollerTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The test follows the poller's move to a fixed message with publishedCount in tenant.message, but its log assertions are loose: a hand-rolled anyMatch beside the shared CapturedLogs helpers, and a substring absence check where isEmpty is possible.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 71,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "shouldPublishUnpublishedEvents_whenLockAcquired hand-rolls its log check (lines 71-73) as one anyMatch predicate with the literal key \"tenant.message\", beside CapturedLogs.assertOneLine and LogFields.TENANT_MESSAGE that already own this: anyMatch passes when the poller logs extra lines or at the wrong level, and a failure reports only 'no element matched', not whether the message or the tenant.message text differed",
+      "fix": "Must: the test proves the poller writes exactly one DEBUG line 'Outbox poller published events' with tenant.message 'publishedCount 2', through the shared CapturedLogs helpers and the LogFields key. One way: ILoggingEvent line = assertOneLine(events, Level.DEBUG, \"Outbox poller published events\"); assertThat(keyValues(line)).containsEntry(LogFields.TENANT_MESSAGE, \"publishedCount 2\")",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 105,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "shouldNotLogPublishedCount_whenNoEventsPublished proves silence with a substring absence check (line 105: noneMatch on contains(\"Outbox poller published\")); a line logged under any other wording, such as a reworded message, passes it, where an exact positive assertion is possible",
+      "fix": "Must: the test asserts exactly what the poller logs when nothing is published, so any line it writes turns the test red. One way: assertThat(events).isEmpty()"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,38 @@
+{
+  "file": "src/server/plugins/request-logger.test.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests check the ECS request fields well, but the failed-request line's fields are not asserted, one title claims more than it proves, and one route handler is copied four times.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 49,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The same route handler, request.logger.info(PAGE_SHOWN) then return 'ok', is written out four times (lines 49, 57, 65, 73); the routes differ only in method and path.",
+      "fix": "Must: the logging handler is written once and each route refers to it. One way: const logPageShown = (request) => { request.logger.info(PAGE_SHOWN); return 'ok' } and use handler: logPageShown on the four routes."
+    },
+    {
+      "id": 2,
+      "line": 118,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title claims the response time is written 'for CDP to rename', but nothing in the test asserts a rename; it asserts responseTime: expect.any(Number) on the line as written. The title describes another system's behaviour, not what the assertions prove.",
+      "fix": "Must: the title states only what the assertions prove. One way: 'Should write the completed request under a fixed message, with its path, method, id, status and response time'.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 137,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The failed-request test checks only the level and message of the 'Request failed' line (levelledMessages at line 137). Its fields are never asserted, so a change that drops the error ({ err } / error.*) or the url.path and http.request fields from the error line still passes. That is the line support most needs during an incident, and AC 4 asks that every line with context carries it in the mapped fields.",
+      "fix": "Must: the test asserts the whole 'Request failed' line exactly, as the other tests in this describe do, including its request fields and its error fields. One way: expect(ecsLog.linesWithMessage('Request failed')).toEqual([{ ...ECS_PLATFORM_FIELDS, 'log.level': 'error', message: 'Request failed', url: { path: '/broken' }, ...ecsRequestFields(), error: expect.objectContaining({ message: PAGE_FAILED }) }])."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

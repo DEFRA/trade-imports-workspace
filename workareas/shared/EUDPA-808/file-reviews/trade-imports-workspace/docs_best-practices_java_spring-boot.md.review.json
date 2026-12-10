@@ -1,0 +1,40 @@
+{
+  "file": "docs/best-practices/java/spring-boot.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:57Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The logging rewrite is in the right direction, but one rewritten paragraph is untrue of the code, the examples use literal keys instead of LogFields, and the admin-secret example and its prose disagree on who handles a blank secret.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 904,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The rewritten 'A failure line says why it failed' paragraph (line 904) is untrue of every service in this PR set: no ExternalCallMetrics class exists in any repo; ExternalCallRecorder in reference-data, dynamics-gateway, address-book and the backends logs 'External call completed' (not 'External call failed') with event.outcome failure and setCause(cause) or http.response.status_code, and address-book's recorder attaches the throwable rather than writing error.type/error.message key-value pairs. The 'Bad, from ExternalCallMetrics' citation at line 883 names the same missing class.",
+      "fix": "Must: every class, message and field the paragraph and its Bad example cite matches the code on the PR branches, so a reader following them finds what the guide describes. One way: cite ExternalCallRecorder.recordFailure as the Good case (fixed message 'External call completed', event.outcome failure, the cause via setCause or the status in http.response.status_code) and replace the ExternalCallMetrics Bad example with a still-present one or drop it.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 821,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The guide's own examples spell the field keys as string literals ('tenant.message' at lines 177, 478, 497, 876, 896; 'event.reference' at 821, 825, 832, 838; 'user.id' at 826; 'http.response.status_code' at 917) although LogFields owns every one of those keys (TENANT_MESSAGE, EVENT_REFERENCE, USER_ID, HTTP_RESPONSE_STATUS_CODE) and line 902 tells readers to use LogFields.withReference / withTenantMessage. The literal addKeyValue('tenant.message', NamedValuesText.of(...)) also skips withTenantMessage's null guard, although NamedValuesText.of returns null when every value is empty. Two homes for one key set, and the examples teach the one the services do not use (AdminSecretFilter at line 677 and the RequestTracingFilter use LogFields).",
+      "fix": "Must: every example in sections 6, 11 and 15 names its fields through LogFields, the one owner of the keys, and adds tenant.message and event.reference through LogFields.withTenantMessage and LogFields.withReference as line 902 says. One way: rewrite each literal key as the LogFields constant or helper call, e.g. LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of(...)).log(...).",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 3,
+      "line": 660,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The AdminSecretFilter example now refuses a blank adminSecret ('admin-secret-not-configured', line 660), while the load-bearing bullet at line 702 still says @NotBlank on AppConfig.adminSecret fails start-up when the secret is blank. The diff deleted the sentence saying the filter therefore needs no blank check, but kept both mechanisms, so the example's blank branch is unreachable under the guide's own AppConfig (line 436) and a reader cannot tell which one owns the case. The real filters (animals-backend, dynamics-gateway) read admin.secret through @Value with no @NotBlank, which is why they need the branch.",
+      "fix": "Must: the example and its bullet describe one owner for a missing or blank secret, and that owner matches how the services read it. One way: either keep @NotBlank in AppConfig and drop the isBlank branch from the example, or show the @Value read the services use and reword the bullet to say the filter refuses with admin-secret-not-configured when the secret is blank.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

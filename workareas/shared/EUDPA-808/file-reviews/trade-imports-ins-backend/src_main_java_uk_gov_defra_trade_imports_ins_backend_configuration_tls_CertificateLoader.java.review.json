@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/configuration/tls/CertificateLoader.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The structured-log change matches the shared LogFields pattern, but the class Javadoc promises a null fallback the base64 decode path does not honour, and unused imports remain.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 21-22) says loadCustomCertificate returns null when the certificate 'cannot be parsed, so the application still starts', but Base64.getDecoder().decode(certificate) at line 41 sits outside the try and throws IllegalArgumentException for a cdp.certificate value that is not valid base64, so startup fails; only a CertificateException from generateCertificate (line 52) falls back to null.",
+      "fix": "Must: the contract the doc states matches what loadCustomCertificate does for every malformed cdp.certificate value. One way: move the decode inside the try and catch IllegalArgumentException alongside CertificateException with the same logged fallback, or narrow the Javadoc to say only a value that decodes but is not an X.509 certificate yields null.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 5,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "The import block this PR edits keeps five unused imports: org.slf4j.Logger and org.slf4j.LoggerFactory (lines 5-6, the logger comes from @Slf4j) and java.util.ArrayList, List and Map (lines 16-18).",
+      "fix": "Must: the file imports only the types it uses. One way: delete the five unused imports."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

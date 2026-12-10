@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/named-values-text.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:15Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Small, well-tested formatter; the isNamed predicate's name mispredicts that it checks for a present, non-empty value.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "isNamed(value) (line 1) does not test whether a value is named: every entry passed in has a name (its key). It tests whether the value is present and non-empty (not null/undefined, not '', not an empty list), so the name mispredicts what it returns; the same word carries into the test title 'Should write nothing when no value is named' (named-values-text.test.js:43).",
+      "fix": "Must: the predicate's name says it is true for a value worth writing (present and not empty), and the test title uses the same vocabulary. One way: rename isNamed to hasContent (or isPresent) and retitle the test 'Should write nothing when every value is empty or missing'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

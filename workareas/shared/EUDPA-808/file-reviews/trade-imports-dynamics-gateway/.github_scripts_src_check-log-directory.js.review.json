@@ -1,0 +1,22 @@
+{
+  "file": ".github/scripts/src/check-log-directory.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:04Z",
+  "verdict": "SAFE",
+  "verdict_reason": "Small, well-tested directory wrapper around checkLogs whose only gap is a JSDoc @returns that omits the missing-directory failure case.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 19,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The @returns line says the result is 1 only 'when a line is not kept whole or no line was checked', but line 23-25 also returns 1 when the directory does not exist, so the contract under-states when the check fails.",
+      "fix": "Must: the JSDoc @returns states every case that returns exit code 1 (missing directory, no lines checked, a line not kept whole) and nothing more. One way: reword to '1 and why when the directory is missing, holds no log line or has a line CDP would not keep whole, otherwise 0 and a summary'.",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

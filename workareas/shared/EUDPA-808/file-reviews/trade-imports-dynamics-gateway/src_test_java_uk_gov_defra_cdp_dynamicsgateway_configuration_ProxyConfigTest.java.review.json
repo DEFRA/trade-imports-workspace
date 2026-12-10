@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/configuration/ProxyConfigTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new ERROR-line test is exact and fails without the change, but the WARN and INFO log lines this PR restructured are left with no assertion on their fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 34,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "This PR changes all three ProxyConfig log lines to structured ECS fields, but only the ERROR line (configureProxy_unparsableUrl_..., line 87) gets an exact assertion. The WARN 'Invalid HTTP_PROXY format' line (proxy + expected fields) and the INFO 'HTTP proxy configured' line (host + port fields) are asserted nowhere: configureProxy_shouldNotSetProperties_forInvalidOrAbsentProxyUrl (line 34) and configureProxy_shouldSetAllSystemProperties_whenValidProxyProvided (line 44) check only system properties, and the parameterized redaction test (line 71) checks only that tenant.message contains '***@'. Dropping the 'expected' pair, or the host/port pair, or changing either level, would leave every test green.",
+      "fix": "Must: the WARN and INFO lines ProxyConfig.configureProxy writes each have a test that pins their level, message and exact keyValues, so removing or changing a field turns a test red. One way: for 'http://proxy.example.com' assert assertOneLine(events, Level.WARN, \"Invalid HTTP_PROXY format\") and keyValues equal to Map.of(\"tenant.message\", \"proxy http://proxy.example.com expected http://host:port\") (or whatever NamedValuesText renders); for 'http://proxy.example.com:3128' assert the INFO line and Map.of(\"tenant.message\", \"host proxy.example.com port 3128\").",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

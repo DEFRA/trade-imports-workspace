@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/ExpiryIndexes.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log line now follows the mapping guide, but no test checks its tenant.message, and the class Javadoc holds rationale that belongs in docs/.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 58,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The reworked 'Expiry TTL index is in place' line (lines 58-61) moves the index name and document type into tenant.message, but ExpiryIndexesTest asserts only the index calls: removing withTenantMessage or misnaming its keys leaves every test green. Sibling changes in this PR (ProxyConfigTest:79-86, MongoAvailabilityTest) assert their tenant.message through CapturedLogs.",
+      "fix": "Must: a test fails when this line stops carrying tenant.message 'index address_expire_at_ttl, documentType Address' (and the transporter equivalent) with the fixed message. One way: in createIndexes_outsideProdCreatesTtlIndexesOnBothDocumentsThatExpireAtExpireAt, capture with CapturedLogs.loggedBy(ExpiryIndexes.class, expiryIndexes::createIndexes) and assert the message and CapturedLogs.keyValues(event).get(\"tenant.message\") for both events.",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 19,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 19-30) on an internal Spring @Component is rationale and description of other modules, not a public API contract: it explains why @Indexed(expireAfter) and auto-index-creation were not used, describes AddressTtlConfig's 'prod safeguards', Mongo's TTL monitor behaviour on documents without expireAt, and what happens when the flag is switched off. House rules: doc comments only on exported public API, rationale goes in docs/, a comment never describes other modules or a library.",
+      "fix": "Must: ExpiryIndexes carries no Javadoc, and the rationale (why programmatic TTL indexes instead of @Indexed, the enabled flag with no matchIfMissing, pre-existing documents never expiring, the index surviving the flag being switched off) lives in the repo's docs/. One way: move the paragraphs into the address-book docs page on address expiry and delete the Javadoc block.",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

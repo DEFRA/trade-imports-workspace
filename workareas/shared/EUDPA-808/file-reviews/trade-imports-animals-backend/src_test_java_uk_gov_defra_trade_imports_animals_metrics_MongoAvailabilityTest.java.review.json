@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/metrics/MongoAvailabilityTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Re-baselined assertions match NamedValuesText output and the ticket's move of context into tenant.message, but the one-line-plus-tenant.message assertion is copied four times beside the CapturedLogs helper that owns it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 124,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Four tests hand-roll the same assertion: assertOneLine(lines, level, message) then assertThat(keyValues(line)).containsEntry(\"tenant.message\", ...) (lines 124-129, 145-150, 164-166, 182-185). CapturedLogs.assertLoggedOnce already owns 'one line at this level and message, with this tenant.message', but only for lines that also carry event.reference, so this file grew a second copy beside it.",
+      "fix": "Must: one CapturedLogs helper owns the 'exactly one line, at this level, with this message and this tenant.message' assertion, and these four tests call it. One way: add CapturedLogs.assertOneLine(lines, level, formattedMessage, tenantMessage) returning the line (or let assertLoggedOnce take the reference as optional), and use it here so the cause assertions chain off its return value.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

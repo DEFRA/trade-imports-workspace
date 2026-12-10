@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/logging/EventWithoutNestedContextTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are sound and each fails without the wrapper's overrides, but two titles claim encoder behaviour they do not assert and the logger set-up is written twice.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Two titles claim what EcsEventEncoder does, but the assertions only check the wrapper's return values: getThreadNameAndLoggerName_shouldBeNullSoTheEncoderLeavesThemOut (line 42) asserts two nulls and getKeyValuePairs_shouldBeEmptySoTheEncoderWritesNoneOfThem (line 48) asserts an empty list. No encoder runs in either test, so the 'so the encoder...' half of each title is rationale the test does not prove",
+      "fix": "Must: each title states only what its assertions prove about EventWithoutNestedContext, and any claim about the encoded output is proven in EcsEventEncoderTest. One way: rename to getThreadNameAndLoggerName_shouldBeNull and getKeyValuePairs_shouldBeEmpty_whenTheOriginalHasPairs, and check EcsEventEncoderTest asserts the encoded line has no log.logger, process.thread.name or key-value fields",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 75,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "getThrowableProxy_shouldComeFromTheOriginalEvent builds its own logger with new LoggerContext().getLogger(\"some.logger\") (line 75), copying the set-up already in setUp (line 26)",
+      "fix": "Must: the test logger is built in one place in the class and both setUp and the throwable test use it. One way: make the logger a field initialised once (or a small private factory for a LoggingEvent with a level, message and throwable) and call it from both",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

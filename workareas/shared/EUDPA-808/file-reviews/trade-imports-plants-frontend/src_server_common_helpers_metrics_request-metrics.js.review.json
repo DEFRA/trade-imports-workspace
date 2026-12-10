@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/metrics/request-metrics.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:35Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The registration log moves correctly to tenantFields as the logging guide maps it and is tested, but two test-only helpers keep JSDoc blocks the doc-comment rule forbids.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 31,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "JSDoc blocks on routeArea (lines 31-38) and routePage (lines 49-55) document internal helpers that are exported only for request-metrics.test.js (no other module under src/ imports them); the doc-comment rule allows JSDoc only on an exported public API, and the PR removed the block from the requestMetrics export while keeping these two",
+      "fix": "Must: no doc comment sits on a helper that only this module and its test use, and what each helper returns is clear from its name and tests. One way: delete both /** */ blocks; if the fallback order (area after the first parameter, else last literal before it, root, unmatched) needs stating, keep it in the test titles",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

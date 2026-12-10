@@ -1,0 +1,30 @@
+{
+  "file": "src/config/nunjucks/context/context.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:57Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS move is correct and tested, but the new fixed message mislabels parse failures as 'not found' and resolveSession hides a metric side effect.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 54,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The rewritten fixed message 'Webpack manifest not found' (context.js:54) covers only one of the failures its catch handles: the catch wraps both readFileSync and JSON.parse, and context.test.js:197-210 itself records a SyntaxError under 'not found', so support reading the line during an incident is told the file is missing when it was present but unparseable",
+      "fix": "Must: the fixed message is true for every error the catch can log (file missing, unreadable or not valid JSON), and the test title at context.test.js:202 states the same. One way: 'Webpack manifest could not be read', with the err field carrying which failure it was",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 36,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "resolveSession (context.js:36-39) reads the session from the cache and also records a call-count metric through countSessionResolution(request); the name predicts the read only and hides the change it makes to the request's call counts",
+      "fix": "Must: the helper's name says it both counts the session resolution and reads the session, or the counting moves to a line whose own name says so. One way: inline countSessionResolution(request) at the call site in context() beside the cache read, so resolveSession only reads"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

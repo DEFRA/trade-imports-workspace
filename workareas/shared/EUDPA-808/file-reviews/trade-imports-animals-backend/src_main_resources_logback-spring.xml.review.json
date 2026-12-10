@@ -1,0 +1,21 @@
+{
+  "file": "src/main/resources/logback-spring.xml",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The split into logback-common.xml and logback-console-appender.xml keeps production behaviour the same, but no test or CI step loads this file any more, so a break in the production logging wiring would not fail the build.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "No test loads logback-spring.xml any more: application-integration-test.yml moved logging.config from classpath:logback-spring.xml to classpath:logback-integration-test.xml, and nothing else in src/, .github/ or pom.xml names this file. logback-integration-test.xml restates this file's body (the two includes plus a <root> with CONSOLE) and adds ECS_FILE, so EcsLoggingIT and the cdp-log-pipeline check (AC 6) prove the test copy, not the production one. Dropping <appender-ref ref=\"CONSOLE\"/> or an include from this file would leave production writing no logs (or plain-text logs CDP routes to cdp-broken-logs, AC 9) with the build still green.",
+      "fix": "Must: a build step fails when logback-spring.xml stops sending ECS lines through EcsEventEncoder to the console, and the production root wiring has one home that the integration config reuses rather than restates. One way: keep logging.config on logback-spring.xml for the ITs and attach ECS_FILE from a test-only include picked up by a springProfile name=\"integration-test\" block in a test-resources wrapper, or move the <root> appender-ref into an included logback-root.xml that both configurations include, and add a small test that configures Logback from logback-spring.xml and asserts one console line parses as ECS JSON."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

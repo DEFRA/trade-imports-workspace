@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/metrics/AwsCallRecorderTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:37Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated message assertion matches the source, but the untimed-failure test does not prove the line's failure outcome or its throwable.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 109,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "onExecutionFailure_shouldRecordAFailureWithNoDurationAndSaySo_whenTheCallNeverBegan (lines 106-111) is the only test of the untimed-failure log line, which this PR moved from message text to ECS fields, but it asserts only event.action and the absence of event.duration. Neither event.outcome=failure nor the attached throwable is checked, so recordUntimedFailure passing a null cause, or AwsCallRecorder.onExecutionFailure dropping context.exception() on this branch, would leave every test green. The sibling ExternalCallRecorderTest:82-87 and MongoCallRecorderTest:142-147 assert both for the timed failure.",
+      "fix": "Must: the untimed-failure test fails when the line loses its failure outcome or its cause. One way: add .containsEntry(\"event.outcome\", \"failure\") and assert line.getThrowableProxy() has CAUSE's class name and the message 'Topic does not exist'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

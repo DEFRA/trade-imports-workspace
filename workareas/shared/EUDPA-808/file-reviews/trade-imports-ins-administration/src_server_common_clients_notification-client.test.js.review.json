@@ -1,0 +1,37 @@
+{
+  "file": "src/server/common/clients/notification-client.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to real fetch and ECS line assertions works, but the rewrite drops admin-secret and trace-header coverage, copies the refusal-line shape across three client tests and uses two names for one log line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 130,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The rewrite drops header assertions the old tests made: replay (line 186) and deleteAll (line 130) no longer check the Trade-Imports-Animals-Admin-Secret header, and only getAllReferenceNumbers (line 63) checks the tracing header. Removing the admin secret from replay or deleteAll, or the trace header from any other call, now leaves every test green, although the old full-headers assertions would have failed.",
+      "fix": "Must: every client method that sends the admin secret, User-Id or tracing header has a test that fails when that header is missing or wrong. One way: add headerOf(0, ADMIN_SECRET_HEADER) and headerOf(0, TRACING_HEADER) assertions to the replay, deleteAll, delete and getOutboxEvents success tests, as dlq-client.test.js does for its own header."
+    },
+    {
+      "id": 2,
+      "line": 21,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected line logAndThrowWhenRefused writes (ECS_PLATFORM_FIELDS, log.level, http.response.status_code, tenant.message 'backend X, statusText Y[, referenceNumbers Z]', event.reference) is rebuilt in three client tests: refusalLine here (lines 21-46), a narrower refusalLine in dlq-client.test.js:19-25, and an inline object in plants-notification-client.test.js:160-167. The tenant.message format is one rule with three test-side copies that can drift apart.",
+      "fix": "Must: one shared test helper builds the expected refusal log line, and every client test that checks one calls it; the local copies are deleted. One way: move this file's refusalLine (which already covers the optional reference fields) into test-helpers/ecs-log-lines.js or a sibling helper, with backend as a parameter, and use it from dlq-client.test.js and plants-notification-client.test.js."
+    },
+    {
+      "id": 3,
+      "line": 21,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One concept, two names in one file: the helper refusalLine (line 21) builds the expected line for both cases, but the test titles call the 404 line 'a refusal' (line 247) and the 500 line 'a failure' (line 265). So refusalLine({ level: 'error', ... }) builds what the title calls a failure, and the reader has to work out that the two words mean the same line.",
+      "fix": "Must: the helper's name and the test titles use one word for a backend answer that is not ok, or the helper's name covers both the warn and the error line. One way: rename refusalLine to notOkAnswerLine, matching the describe 'a backend answer that is not ok', and keep 'refusal' and 'failure' only as the level distinction in the titles."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

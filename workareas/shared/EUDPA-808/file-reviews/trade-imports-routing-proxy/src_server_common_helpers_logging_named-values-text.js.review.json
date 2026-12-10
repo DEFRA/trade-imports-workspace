@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/helpers/logging/named-values-text.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper is correct but has no unit test in this repo, unlike its twin copies, and its isNamed predicate mispredicts what it checks.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 11,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "namedValuesText has no unit test in this repo: its list join (line 6), object-as-JSON (line 8), the filter that drops null, empty text and empty lists (line 2) and the undefined return when nothing is named (line 15) are unproven. The only witness is context.test.js:114, one plain string value. The identical helper has named-values-text.test.js in ins-frontend, plants-frontend, animals-frontend and ins-administration.",
+      "fix": "Must: every branch of namedValuesText (plain value, list, object, list of objects, each dropped value, nothing named) is asserted by a test in this repo that fails if the branch is removed. One way: add src/server/common/helpers/logging/named-values-text.test.js mirroring the twin repos' test file.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 1,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "isNamed (line 1) mispredicts: every entry passed to it already has a name; the body checks whether the value has content (not null/undefined, not empty text, not an empty list), and its caller (line 13) uses it to decide which values are written. A reader of the name predicts a check on the key, not the value. The same name sits in the twin copies (ins-frontend, plants-frontend, animals-frontend, ins-administration).",
+      "fix": "Must: the predicate's name says it tests whether a value has content to write, and the same name is used in every twin copy of named-values-text.js. One way: rename isNamed to hasValueToWrite (or isWritten) in all five repos."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

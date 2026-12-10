@@ -1,0 +1,29 @@
+{
+  "file": "docs/best-practices/java/modern-java.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated log examples move to fixed messages and mapped fields, but one teaches logging part of a person's address and they bypass the LogFields constants and helpers every backend owns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 241,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The record-pattern example at line 241 logs a person's city (part of their postal address) in tenant.message under 'Person found'. logging.md rule 6 and ticket AC 8 forbid postal addresses in any field, so the Java idioms guide now teaches logging personal data.",
+      "fix": "Must: the record-pattern example logs no name, address or other personal data of a person. One way: destructure a non-personal record (for example a port with a code) and log that code in tenant.message, or have the example return the city instead of logging it."
+    },
+    {
+      "id": 2,
+      "line": 393,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The new log examples at lines 241, 393 and 545 write the field names as string literals (addKeyValue(\"tenant.message\", ...), addKeyValue(\"event.reference\", ref), addKeyValue(\"user.id\", userId)), while every backend owns them in LogFields (EVENT_REFERENCE, USER_ID, TENANT_MESSAGE, withReference, withTenantMessage) and spring-boot.md section 15 names those helpers as the way to add a reference and tenant message. Line 393 also adds event.reference with no null check, which LogFields.withReference does. A reader copying the guide re-creates a second home for each field name.",
+      "fix": "Must: every log example in modern-java.md writes its fields through the LogFields constants or helpers the backends own, matching spring-boot.md section 15. One way: LogFields.withReference(log.atWarn(), ref).log(\"Notification not found\"), LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of(...)), and addKeyValue(LogFields.USER_ID, userId) in the anti-patterns row."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

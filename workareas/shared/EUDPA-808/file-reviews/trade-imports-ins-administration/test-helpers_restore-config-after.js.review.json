@@ -1,0 +1,31 @@
+{
+  "file": "test-helpers/restore-config-after.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper restores config correctly, but it carries a JSDoc block on an internal helper that is untrue for the afterAll mode, and hand-rolled config resets remain beside it in two test files.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 5,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "JSDoc on an internal test helper (lines 5-11), and its first line is untrue for one of its own modes: 'once the test has run' holds for the afterEach default, but with { after: afterAll } (use-auth-disabled.js:11) the keys are restored once every test in the enclosing describe has run.",
+      "fix": "Must: restore-config-after.js carries no doc comment, and the helper's name and option name alone say what is restored and when. One way: delete the JSDoc block; if the option needs explaining, rename it (for example { restoreIn = afterEach }) so the call site reads restoreConfigAfter(keys, { restoreIn: afterAll }).",
+      "best_practice": "doc-comments/jsdoc.md"
+    },
+    {
+      "id": 2,
+      "line": 12,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "restoreConfigAfter is the shared helper for putting config back after a test, but hand-rolled copies remain beside it: src/server/common/helpers/proxy/setup-proxy.test.js:7-9 resets httpProxy with its own afterEach (to null, not the original value), and src/server/common/helpers/session-cache/cache-engine.test.js:63 sets isProduction true and never puts it back.",
+      "fix": "Must: every test that sets a config key puts it back through restoreConfigAfter, and no test file keeps its own afterEach config reset. One way: call restoreConfigAfter(['httpProxy']) in setup-proxy.test.js and delete its afterEach; call restoreConfigAfter(['isProduction']) in the cache-engine production describe.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

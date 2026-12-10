@@ -1,0 +1,57 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/AddressLookupMapper.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:25Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The input-free cause swap is correct and tested, but the warn line lacks the mapped context its siblings carry, a NON_JSON_200 branch is silent, and the file has naming, scope and Javadoc breaches of the house rules.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 50,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The parse-failure warn (lines 50-52) carries no context: no searched-by mode and no tenant fields, while every sibling warn in AddressLookupClient.java (lines 71-90, 127-131) goes through LogFields.withTenantMessage with NamedValuesText.of(SEARCHED_BY, mode.parameterName()). Support cannot group this line with the rest of the lookup's lines by organisation or search mode, and AC 5/AC 7 ask for one shape across the lookup's log lines.",
+      "fix": "Must: the parse-failure line carries the same mapped context fields (tenant and searched-by mode, taken from query.mode()) as the other address-lookup warn lines, through the same helper. One way: wrap log.atWarn() in LogFields.withTenantMessage(..., NamedValuesText.of(SEARCHED_BY, query.mode().parameterName())) before setCause.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 41,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Silent fallback: a 200 with a missing or non-JSON content type (lines 40-41) returns failed(NON_JSON_200) and logs nothing, while the malformed-JSON case returning the same reason (lines 49-53) logs a warn. AddressLookupClient's 'Address lookup completed' line records only outcome FAILED, not the failure reason, so during an incident support cannot tell an HTML gateway page from any other failure.",
+      "fix": "Must: every branch that turns a 200 into a NON_JSON_200 failure logs once at warn, with the received content type and the same context fields as the other lookup lines. One way: log 'Address lookup returned a 200 that was not JSON' with the content type before returning on line 41, or add the failure reason to the client's completed line.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 3,
+      "line": 57,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "rejectedPostcode(String body) reads as a noun that returns the rejected postcode, but it returns a boolean saying whether the 400 body is DEFRA's rejected-postcode error (line 29: code == 400 && rejectedPostcode(body)).",
+      "fix": "Must: the method's name predicts a boolean answer about the body. One way: rename to isRejectedPostcodeError(body) or bodyRejectsPostcode(body).",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 4,
+      "line": 18,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "REJECTED_POSTCODE_PREFIX (line 18) is a class-scope constant used only by rejectedPostcode (line 60). The house rule says a literal value used by one function lives in that function.",
+      "fix": "Must: the 'Requested postcode' literal lives inside the one method that uses it. One way: declare it as a local in rejectedPostcode and delete the field."
+    },
+    {
+      "id": 5,
+      "line": 12,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Javadoc on a package-private class (lines 12-14). House rule: doc comments only state the contract of an exported public API, none on internal helpers.",
+      "fix": "Must: the package-private AddressLookupMapper carries no Javadoc. One way: delete lines 12-14.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

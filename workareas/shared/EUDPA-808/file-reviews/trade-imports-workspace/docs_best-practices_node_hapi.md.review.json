@@ -1,0 +1,22 @@
+{
+  "file": "docs/best-practices/node/hapi.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The examples now use the mapped ECS helpers correctly, but the catch-all example relies on journeyLogArguments, which no logging guide documents, so the guides teach two ways to build one line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 248,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The onPreResponse example (lines 247-260) builds the line through journeyLogArguments, a helper no guide names: pino-logging.md section 4 and logging.md tell readers to spread eventFields, tenantFields and responseStatusFields into one object, and never mention journeyLogArguments. So the guides now teach two ways to build one log line. The example also hides how it keeps the prose's promise to log a server error 'once' (journeyLogArguments drops err when isErrorLogged says it was already logged), and that dataset ends up in tenant.message. A reader copying it cannot tell why it is shaped this way, and the [fields, message] round trip only hands back the 'Request failed' literal.",
+      "fix": "Must: the field-building way hapi.md shows is one that pino-logging.md section 4 (the owner of how a Node line is built) names and explains, including how an error already logged where it was raised is left out. One way: document journeyLogArguments in pino-logging.md section 4 beside eventFields/tenantFields, saying what it does with err, journeyId, reason and the other keys, and link to it from this section; or write the example with the documented helpers and say in one sentence how the catch-all skips an error that was already logged.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

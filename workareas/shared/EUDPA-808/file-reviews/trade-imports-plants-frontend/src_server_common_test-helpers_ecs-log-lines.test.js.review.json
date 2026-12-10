@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/test-helpers/ecs-log-lines.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are accurately titled and assert exact outcomes, but the new top-level-key tokenizer is untested against string values holding escaped quotes, braces or colons.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 68,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The repeated-key tests (lines 68-87) only use lines whose string values are plain words, so nothing proves the new tokenizer in topLevelKeysOf (ecs-log-lines.js JSON_TOKENS) treats a string holding an escaped quote, a brace or a colon as one token: deleting the \\\\[\"\\\\/bfnrt] escape alternative from JSON_TOKENS, or the string alternative's escape handling, leaves every test green, yet a real line such as message 'Page \\\"x\\\": {' would then be mis-tokenised and the depth count would report or hide repeated keys wrongly",
+      "fix": "Must: a test fails when topLevelKeysOf stops treating a string value with an escaped quote, a brace and a colon as one token. One way: add a test that passes a raw line whose message is 'Page \\\"x\\\": {' beside a nested error.message and expects [] (and a variant with a genuinely repeated top-level key after that value, expecting 'repeated key ...')",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

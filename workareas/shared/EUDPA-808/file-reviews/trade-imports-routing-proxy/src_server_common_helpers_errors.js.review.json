@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/errors.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The server-error log is now one structured line with err and status, but it carries an unreachable data.cause fallback the hapi guide rules out.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "catchAll logs 'err: response.data?.cause ?? response', but nothing in this repo puts a cause in Boom data (grep -rn cause src finds only this line and logger-options.js), so the data.cause branch is unreachable and no test covers it. It also keeps the pattern the hapi guide calls Bad: carry the cause on the error with { cause }, not in data.",
+      "fix": "Must: catchAll logs the Boom response itself as err, and a lower error reaches the log through the error's own cause chain. One way: log { err: response, ...responseStatusFields(statusCode) } and drop the data?.cause fallback.",
+      "best_practice": "node/hapi.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

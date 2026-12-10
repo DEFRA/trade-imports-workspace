@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/exceptions/GlobalExceptionHandler.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Refactor into one problemDetail helper and throwable-only log lines is sound, but the input-scrubbing stand-in covers only unreadable bodies while type-mismatch and validation exceptions still log caller input.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 55,
+      "severity": "Major",
+      "category": "security",
+      "issue": "Only HttpMessageNotReadableException is logged through ExceptionWithoutInput (lines 55-59), yet two other handled exceptions also quote the caller's input in their message or cause chain and are still logged whole: MethodArgumentTypeMismatchException (line 59, e.g. GET /commodities?page=Alice logs the NumberFormatException cause 'For input string: \"Alice\"') and MethodArgumentNotValidException (line 31, whose message lists each field error's 'rejected value [...]' from the SpeciesCheckRequest body). The rule the PR introduces (an exception whose message can quote its input is logged as a stand-in) has one application and two gaps, so caller input still reaches the logs (AC 8).",
+      "fix": "Must: every handled exception whose message or cause chain can quote request input (unreadable body, type mismatch, bean-validation failure) is logged without that input, decided in one place, and a test per type proves the input text is absent from the logged throwable. One way: replace the instanceof check with a small set of input-quoting exception types (HttpMessageNotReadableException, MethodArgumentTypeMismatchException, MethodArgumentNotValidException) checked by one helper, and log ExceptionWithoutInput.standingInFor(ex) for each in handleBadRequestException and handleValidationException.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

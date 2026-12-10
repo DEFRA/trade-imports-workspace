@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/logger.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The import alias and export changes are correct, but the exported createLogger name hides the fact that it returns one shared singleton.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "createLogger() creates nothing: it returns the one module-level pino instance built at line 8, so every caller shares it, and tests rely on that by setting createLogger().level = 'info' (logger-options.test.js:40, context.test.js:138) and asserting toBe(createLogger()) (logger-options.test.js:50). The name predicts a fresh logger per call, so a reader expects mutating its level to be local.",
+      "fix": "Must: the exported name says it returns the shared application logger, and every caller and test title uses that name. One way: rename to getLogger (or export the instance as logger) across src/ and the describe('createLogger') title in logger.test.js.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

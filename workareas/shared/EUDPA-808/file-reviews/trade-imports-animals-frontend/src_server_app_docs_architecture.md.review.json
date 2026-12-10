@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/docs/architecture.md",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The logging section's field rules match the helpers except that it prescribes user.id (and implies tenant.id) on decision lines the journeyLogArguments helper it points to cannot write.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 233,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "Line 232-233 tells a decision line to carry the organisation as tenant.id and the signed-in user as user.id, but line 256-258 sends journey lines through journeyLogArguments, which has no route to user.id: journey-log-arguments.js spreads only eventFields and tenantFields, so a userId passed to it lands in tenant.message as 'userId <id>'. Line 257 also says every value but journey id and reason goes to tenant.message, leaving out that organisationId goes to tenant.id. userFields is called only from auth/controller.js, and the canonical declaration example (line 293-303) carries neither organisation nor user, so a reader following this section cannot write the line it prescribes",
+      "fix": "Must: the Logging section says the same thing as the helper it points journey lines at: which fields journeyLogArguments writes (journey id and reason to event, organisationId to tenant.id, the rest to tenant.message), and how a decision line carries user.id, or that it does not. One way: either give journeyLogArguments a userId route through userFields and say so at line 257, or drop 'the signed-in user as user.id' from line 232-233 and name the sign-in line as the one that writes it",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

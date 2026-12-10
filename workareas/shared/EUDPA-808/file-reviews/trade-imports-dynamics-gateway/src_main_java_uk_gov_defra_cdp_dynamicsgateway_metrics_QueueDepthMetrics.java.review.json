@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/metrics/QueueDepthMetrics.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS conversion of the failed-read warning is correct and matches sibling sites, but no test proves its tenant.message field or cause.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 44,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The failed-read warning now carries the queue in tenant.message (lines 44-46), but no test checks it: SqsMetricsIT.queueDepthGauge_isNaN_whenTheQueueCannotBeRead asserts only NaN, so dropping withTenantMessage, the queue name or setCause(e) leaves every test green. Sibling sites changed by this PR (EmfMeterRegistryTest:175-180) do assert their line.",
+      "fix": "Must: a test fails when the failed queue-depth read stops logging one WARN line 'Could not read the depth of queue' with tenant.message 'queue <name>' and the cause attached. One way: capture the QueueDepthMetrics logger with a ListAppender in the NaN test (or a unit test with a throwing LongSupplier) and assert level, message, keyValues == {tenant.message: 'queue notification-dlq'} and a non-null throwable, as EmfMeterRegistryTest does."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

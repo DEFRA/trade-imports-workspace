@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/logging/ExceptionWithoutInput.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The stand-in correctly drops the input-quoting message and cause, but it hides the original exception type from error.type and keeps a single-use literal at class scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 24,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "standingInFor (lines 22-27) puts the original exception's class name into the message text, so EcsEventEncoder writes error.type=uk.gov.defra.trade.imports.animals.logging.ExceptionWithoutInput for every stand-in; support cannot filter, group or count by the real failure type (HttpMessageNotReadableException) in OpenSearch, which is what the ticket's ECS move is for",
+      "fix": "Must: a log line that carries a stand-in exposes the original exception's class in a keyed ECS field (error.type or an equivalent kept field), not only inside error.message text. One way: log the original class name as an error.type key-value pair from GlobalExceptionHandler and attach no throwable, as ExternalCallRecorder in trade-imports-address-book does, or have the encoder read the original type from the stand-in",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 10,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "MESSAGE_PREFIX is a class-scope constant used only by standingInFor (line 24), and the test does not import it (ExceptionWithoutInputTest repeats the literal), breaking the house rule that a literal used by one function lives in that function",
+      "fix": "Must: the prefix literal lives inside standingInFor, or is shared with the test that asserts on it. One way: inline the string at line 24 and delete the constant"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

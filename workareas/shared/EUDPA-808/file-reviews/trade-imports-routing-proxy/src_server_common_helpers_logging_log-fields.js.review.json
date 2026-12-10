@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Field helpers match the mapping guide, but eventFields and userFields are unreachable in the proxy and eventFields renames the twin's journeyId parameter.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 13,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "eventFields (line 13) and userFields (line 22) are exported but nothing in the routing proxy calls them: grep of src finds only tenantFields (start-server.js:11, context.js:31), responseStatusFields (errors.js:33, logger-options.js:51) and mergeLineFields (logger-options.js:23,49). The proxy signs no one in and handles no notification, so these helpers are unreachable. eventFields also renames the twin's parameter: animals-frontend's eventFields takes journeyId, this one takes notificationReference, so one concept has two names across twin repos.",
+      "fix": "Must: log-fields.js exports only the helpers the routing proxy calls, and any field helper it keeps uses the same parameter names as its twins. One way: delete eventFields and userFields; add them back, with the twin's parameter names, in the change that first logs an event reference or a user.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

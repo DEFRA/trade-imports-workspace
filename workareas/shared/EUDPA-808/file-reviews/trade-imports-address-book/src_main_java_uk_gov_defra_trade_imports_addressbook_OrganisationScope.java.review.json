@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/OrganisationScope.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Moving the refusal log into the handler is correct, but the call swaps the resource/resourceId order between sibling signatures and the detail parameter is misnamed as a message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "authorise takes (resource, resourceId, ...) but the call at line 29 passes them to NotFoundException.organisationMismatch as (resourceId, resource, ...): two adjacent String parameters in opposite orders on the two sides of one call, so a swap compiles and silently puts the resource kind in event.reference",
+      "fix": "Must: the resource kind and resource id go in the same order in OrganisationScope.authorise and NotFoundException.organisationMismatch, so the call passes its parameters straight through in declaration order. One way: reorder organisationMismatch to (resource, resourceId, ...) and update its callers and tests."
+    },
+    {
+      "id": 2,
+      "line": 17,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "notFoundMessage (line 26, Javadoc line 17 'the message to raise when the two disagree') is not the exception's message: organisationMismatch passes it as detail, the caller-facing text, while getMessage() is 'Organisation mismatch: path orgId ...'. Likewise pathOrganisationId/callerOrganisationId here become orgId/organisationId/pathOrganisation across the call, one concept with several names",
+      "fix": "Must: the parameter's name and Javadoc say it is the text shown to the caller, and each organisation id keeps one name across OrganisationScope and NotFoundException. One way: rename notFoundMessage to callerDetail (or detail) with '@param ... the text shown to the caller when the two disagree', and name organisationMismatch's parameters pathOrganisationId and callerOrganisationId."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

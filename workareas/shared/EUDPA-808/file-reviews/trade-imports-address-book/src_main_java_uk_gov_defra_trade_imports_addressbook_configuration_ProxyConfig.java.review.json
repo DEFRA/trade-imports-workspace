@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/ProxyConfig.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines move to fixed messages with credentials still redacted, but the exception class, called URL and proxy address sit in tenant.message instead of their mapped ECS fields, and the tenant.message names do not match the values' names in the code.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 74,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Lines 74-78 and 135-138 put context in tenant.message that the mapping guide gives its own field: the caught exception's class goes in as 'exception <class>' (line 77) where the guide's 'An error' row maps it to error.type, and connectFailed writes the called URI as 'uri <uri>' and the proxy address as 'proxy <sa>' (line 136) where the guide maps 'A URL the service called' to url.full (no query string) and 'The address a connection went to' to server.address. Support cannot filter or count proxy parse failures by error type, or failed connections by URL or proxy address.",
+      "fix": "Must: the parse-failure line carries the exception class in error.type (still with no throwable attached, so the credential-bearing URL in the IllegalArgumentException message is never written), and the connectFailed line carries the URI in url.full without its query string and the proxy address in server.address as <host>:<port>, with tenant.message left for values the guide gives no field. One way: addKeyValue(\"error.type\", e.getClass().getName()) as EcsEventEncoder already writes error.* key-value pairs flat; add URL_FULL and SERVER_ADDRESS to LogFields, extending EcsEventEncoder's prefixes for server. if the pipeline check shows CDP keeps it nested; mirror the change in the other backends' ProxyConfig.",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 27,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The tenant.message names do not follow the guide's rule that 'the name is the value's name in the code', and one name covers two values: PROXY (line 27) = \"proxy\" labels the redacted proxyUrl at lines 53 and 77 and the SocketAddress sa at line 136; \"host\"/\"port\" (line 70) label proxyHost/proxyPort; and \"expected\" (line 53) labels the fixed literal http://host:port, which is not a value the line decided on but fixed text that belongs in the message.",
+      "fix": "Must: every name in each NamedValuesText.of call is the name its value has in the code, no name labels two different values, and the fixed expectation is part of the fixed message rather than tenant.message. One way: use \"proxyUrl\" for redactCredentials(proxyUrl), \"proxyHost\"/\"proxyPort\" for the configured line, drop the PROXY constant, and log the bad format as .log(\"Invalid HTTP_PROXY format, expected http://host:port\") with only proxyUrl in tenant.message; keep the sibling backends' ProxyConfig in step.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

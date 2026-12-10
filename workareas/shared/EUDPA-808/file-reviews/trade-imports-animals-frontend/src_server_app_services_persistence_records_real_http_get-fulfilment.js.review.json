@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/services/persistence/records/real/http/get-fulfilment.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The 403 line moves correctly to event.reference and tenant.id with a fixed message and a test, but the other refusal path for the same read logs no organisation.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 33,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 403 line (get-fulfilment.js:27) carries the organisation as tenant.id, but every other refusal of the same fulfilment read goes through refuseUnlessOk(operation, response, { journeyId }) at :33, whose 'Backend refused request' line (send.js:60-67) gets tenantFields({}) and so has no tenant.id. Support cannot find a 500 or 409 on a fulfilment read by organisation during an incident, and the organisation is added in two places by two routes (a hand call to currentOrganisationId() here, an ids argument in send.js)",
+      "fix": "Must: every backend refusal line for a fulfilment read carries tenant.id, and one place owns adding the current organisation to backend refusal lines. One way: have refuseUnlessOk (or a shared refusal-fields helper in send.js) add tenantFields({ organisationId: currentOrganisationId() }) itself, use it for the 403 line too, and assert tenant.id on the non-403 refusal line in real.requests.test.js",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

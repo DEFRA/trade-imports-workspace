@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/filter/RequestTracingFilter.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to LogFields keys and url.path is correct, but no test drives the filter that HealthCheckFilter now depends on, and the trace header field is misnamed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The filter now writes the request path under url.path (was url.full with the full URL), and HealthCheckFilter (HealthCheckFilter.java:17) suppresses health-check lines only when that exact key holds '/health'; no test drives RequestTracingFilter, so renaming the key or going back to getRequestURL() would silently start shipping every health-check line to CDP with all tests green (HealthCheckFilterTest builds the MDC by hand)",
+      "fix": "Must: a test fails when RequestTracingFilter stops putting the request URI under LogFields.URL_PATH, the method under HTTP_REQUEST_METHOD and the trace header value under TRACE_ID, or stops clearing them after the chain. One way: a RequestTracingFilterTest with MockHttpServletRequest and a FilterChain that captures MDC.getCopyOfContextMap() during doFilter, asserting exact values, plus an assertion that MDC is empty afterwards",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 26,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The field 'header' (lines 26, 28-29, 37) holds the name of the trace-id header (cdp.tracing.header-name), not a header or its value; read alone, request.getHeader(header) gives no clue which header is read or that its value becomes trace.id",
+      "fix": "Must: the field and constructor parameter are named for what they hold, the name of the header that carries the trace id. One way: rename to traceIdHeaderName"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

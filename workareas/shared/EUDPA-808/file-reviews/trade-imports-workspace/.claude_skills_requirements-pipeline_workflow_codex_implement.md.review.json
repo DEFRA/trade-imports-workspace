@@ -1,0 +1,29 @@
+{
+  "file": ".claude/skills/requirements-pipeline/workflow/codex/implement.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "A one-line brief edit that copies a house rule into a fourth home and names its guide by an unanchored path Codex cannot resolve from a repo checkout.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 76,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The added parenthetical '(a log line puts its context in the fields docs/best-practices/logging.md maps)' restates the house rule already at .claude/rules/code-quality.md:82 ('Put the context in the fields docs/best-practices/logging.md maps'), which this same sentence tells Codex to read in full and which the prompt repeats (increment-build-loop.js:737). The same gloss is copied into codex/fix.md:45-46 and codex/review.md:66-67, so the rule now has four homes and none of the other categories in the sentence (code, comment, name, test title) gets one.",
+      "fix": "Must: the log-field rule lives only in code-quality.md (and the prompt that repeats it); the Codex briefs point at the house rules without restating one of them. One way: drop the parenthetical from implement.md, fix.md and review.md, or, if logging needs singling out, list logging.md beside code-quality.md as a file to read rather than paraphrasing its rule."
+    },
+    {
+      "id": 2,
+      "line": 77,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "The new path 'docs/best-practices/logging.md' is unanchored, while the path on the line above is '<workspace>/.claude/rules/code-quality.md' and the brief binds <workspace> precisely so Codex never guesses a root. Codex works inside the backlog's repos (<repos>), where docs/best-practices/ does not exist, so the path as written resolves to nothing from its working directory.",
+      "fix": "Must: every workspace path the Codex brief names resolves from any working directory Codex runs in. One way: write it '<workspace>/docs/best-practices/logging.md' (and the same in codex/fix.md and codex/review.md), or remove the parenthetical as the duplication finding asks."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

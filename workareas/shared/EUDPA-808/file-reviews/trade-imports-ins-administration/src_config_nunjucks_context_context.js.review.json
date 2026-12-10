@@ -1,0 +1,22 @@
+{
+  "file": "src/config/nunjucks/context/context.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS move is correct and the stale comment is gone, but the manifest failure line now logs a constant file name in place of the path support needs.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The manifest-read failure now logs tenant.message 'manifestName manifest.json': path.basename of a path built from the fixed suffix '.public/.vite/manifest.json' (line 13), so the value is the same on every line and tells support nothing. The diff dropped the only varying part, the config root, that said where the service looked. The guide maps tenant.message to 'any other value the line decided on' (docs/best-practices/logging.md:28), and a constant is not one. The same line is in animals-frontend, plants-frontend, ins-frontend and routing-proxy.",
+      "fix": "Must: the line carries either the context support needs to find the missing file (the full manifestPath, in tenant.message under the name the code uses) or no tenant.message at all. It must not carry a constant. Whichever is chosen, the twin repos' context.js and context.test.js ('…the manifest file name, without the path') match. One way: tenantFields({ manifestPath }), with the test asserting 'manifestPath <root>/.public/.vite/manifest.json'.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

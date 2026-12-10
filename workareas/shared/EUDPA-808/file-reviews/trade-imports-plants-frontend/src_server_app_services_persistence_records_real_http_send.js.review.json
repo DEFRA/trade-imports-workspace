@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/services/persistence/records/real/http/send.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The field swap to eventFields and responseStatusFields is correct, but the main backend refusal line still leaves the dependency status out of http.response.status_code.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 58,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Backend refused request' line (send.js:58-61) carries the backend's status only inside error.message ('... 503 Service Unavailable'), never in http.response.status_code, while the sibling 'Backend refusal code could not be read' line (send.js:26) and journey-log-arguments.js:11 ({ err, ...responseStatusFields(err.status) }) do. Support cannot filter or count backend refusals by status in OpenSearch during an incident; real.requests.test.js:218-289 pins the refusal lines without the field.",
+      "fix": "Must: every 'Backend refused request' line carries the dependency's status in http.response.status_code, and the refusal tests assert it. One way: log { err: error, ...responseStatusFields(response.status), ...eventFields({ journeyId }) } and add http: { response: { status_code } } to the three expected refusal lines in real.requests.test.js (and kit.test.js:285).",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

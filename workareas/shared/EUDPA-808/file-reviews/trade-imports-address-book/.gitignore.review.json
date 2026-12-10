@@ -1,0 +1,21 @@
+{
+  "file": ".gitignore",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The node_modules ignore is right, but the fixtures negation un-ignores a directory no test uses or ships.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 178,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The negation '!.github/scripts/test/fixtures/**/*.log' un-ignores log fixtures that do not exist: the PR adds no .github/scripts/test/fixtures/ directory, and every test (check-log-directory.test.js:15, run-check.test.js:43,53) writes its .log files to mkdtempSync(tmpdir()) instead, so the rule is dead config that tells a reader fixtures live there",
+      "fix": "Must: .gitignore holds no rule for a path the repo does not have. One way: delete line 178, or add the rule in the same change that first commits a .log fixture under test/fixtures/"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

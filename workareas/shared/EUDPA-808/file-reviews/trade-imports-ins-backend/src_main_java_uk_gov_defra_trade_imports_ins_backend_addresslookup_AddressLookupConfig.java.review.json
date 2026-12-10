@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/AddressLookupConfig.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Both log lines now carry their values in tenant.message as the guide says, but the token length still assumes a 7-character Bearer prefix that a separate split parses differently, and 'tenantId' names the Entra tenant in a field family the guide reserves for the organisation.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 93,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "logAuthorizationSchemeAndTokenLength reads the Authorization header two different ways: the scheme from authorization.split(\" \")[0] (line 97) and the token length from authorization.length() - 7 (line 99), where the bare 7 silently assumes the scheme is 'Bearer '. Now that tokenLength is its own filterable field, any other scheme, or a header with no space, logs a wrong length beside a scheme that contradicts it.",
+      "fix": "Must: the scheme and the token come from one parse of the header, and tokenLength is the length of the token that parse found, with no literal standing in for the scheme's length. One way: split the header once on the first space (split(\" \", 2)) and log parts[0] and parts[1].length()."
+    },
+    {
+      "id": 2,
+      "line": 56,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The 'Address lookup enabled' line writes 'tenantId <value>' into tenant.message (line 56), but the value is the Entra (Azure AD) tenant of the federated token, while the mapping guide (docs/best-practices/logging.md, 'What tenant.id holds') makes tenant/tenant.id mean the organisation the request acts for. In one ECS line, 'tenant.message: tenantId ...' reads as the organisation ID, so support searching for an organisation's tenant can be misled. One word now names two concepts.",
+      "fix": "Must: the name this line gives the value says it is the identity provider's tenant, not the organisation, so no log key or name in tenant.message reuses 'tenant' for anything but the organisation. One way: name it 'entraTenantId' in the NamedValuesText.of call.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/services/persistence/records/real/real.requests.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated 403 logging test asserts the right ECS fields, but its expected tenant id is a literal tied to a hidden global setup value that matches an unrelated actor fixture by coincidence.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 188,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The 403 test expects tenant: { id: '5900001' } as a bare literal. The value comes from the global setup file test/setup-organisation-context.js (enterOrganisationIdForTests('5900001')), not from anything this test sets up. It also equals actor.organisationId (line 43), which records.load({ journeyId }) never receives, so a reader takes the wrong source for the tenant id. Changing the setup value breaks this test with no visible link between the two.",
+      "fix": "Must: the expected tenant id in this test names where it comes from, so a reader can trace it to the organisation context the code reads. One way: export the organisation id from test/setup-organisation-context.js (or a shared test-support constant) and use it here in place of the literal. Or enter the organisation for this test with enterOrganisationIdForTests and assert against that same constant."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

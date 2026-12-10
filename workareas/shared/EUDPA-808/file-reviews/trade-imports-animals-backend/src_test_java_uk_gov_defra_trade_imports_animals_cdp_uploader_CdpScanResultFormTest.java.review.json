@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/cdp/uploader/CdpScanResultFormTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new structured-log assertions are correct and can fail, but the warn test hand-rolls the one-line, level and message check that CapturedLogs.assertOneLine already owns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 187,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The warn test re-checks one line, its level and its exact message by hand (lines 187-193: singleElement, getLevel, getFormattedMessage isEqualTo), which is what CapturedLogs.assertOneLine(lines, level, formattedMessage) (CapturedLogs.java:81-88) already owns and the other logging tests in this PR call",
+      "fix": "Must: the one-line, level and message check goes through CapturedLogs.assertOneLine; this test adds only its tenant.message assertion. One way: ILoggingEvent line = assertOneLine(logEventsWhileDeserializing(json), Level.WARN, \"Scan result form field is an object with no fileId, so no file entry was recorded\"); assertThat(keyValues(line)).containsEntry(\"tenant.message\", \"fieldName declaration\");",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

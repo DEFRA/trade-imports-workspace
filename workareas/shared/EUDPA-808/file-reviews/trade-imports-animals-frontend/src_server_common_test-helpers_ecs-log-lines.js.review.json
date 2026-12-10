@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/test-helpers/ecs-log-lines.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The CDP pipeline check works and is tested, but the recorder names hide that each line is checked, and the JSDoc restates the exemption list in three places.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 116,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "recordingStream (line 116) and recordLogsWrittenTo (line 133) say they record lines, but each write also runs the line through CDP's log pipeline and soft-fails the running test (expectCdpKeepsLine, line 118). Only the JSDoc tells a reader of a calling test, such as context.test.js:195, that its logging is being checked against CDP, so the name needs its comment to be understood.",
+      "fix": "Must: the names of the stream and the exported recorder say that each line is checked against CDP's log pipeline as well as recorded, so a calling test reads that way without the JSDoc. One way: rename to checkedRecordingStream and recordCdpCheckedLogsWrittenTo (or recordLogsCdpKeepsWrittenTo) and update the callers."
+    },
+    {
+      "id": 2,
+      "line": 138,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The JSDoc on recordingLogger (lines 140-143) and recordEcsLogLines (lines 202-204) each restate what reasonsCdpWouldNotKeepTheLine counts as a failure, naming event.dataset as the one exemption. That list is owned by fieldsTheFormatterWritesAndTheServiceCannotStop (line 91) inside another function, so the two comments describe another function and go stale when the set changes; they also leave out a rejected field, which recordLogsWrittenTo's JSDoc (line 126, 'would not keep whole') covers. Three wordings for one rule.",
+      "fix": "Must: each JSDoc states its own contract and refers to the check by one wording, without repeating the exempt field list that lives in reasonsCdpWouldNotKeepTheLine. One way: use 'A line CDP's log pipeline would not keep whole fails the running test' in all three, as recordLogsWrittenTo already does.",
+      "best_practice": "doc-comments/jsdoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

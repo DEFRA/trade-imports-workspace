@@ -1,0 +1,30 @@
+{
+  "file": "tim/src/build/duplication.js",
+  "repo": "trade-imports-workspace",
+  "commit": "3559b4a7bc5bd385ddb6a270367d3647751d38a8",
+  "pr": 427,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:49:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ignore patterns work and are tested for Java and JavaScript imports, but the pattern list sits at module scope for one reader and the README does not describe the new skip.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 92,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "PACKAGE_AND_IMPORT_STATEMENT_PATTERNS (lines 92-96) sits at module scope, is not exported and is read only by jscpdArgs (line 102); the house rule keeps a literal used by one function inside that function",
+      "fix": "Must: the package and import patterns live inside jscpdArgs, the one function that reads them, and module scope holds only values the module shares or a test imports. One way: move the array into jscpdArgs as a local const (or a block body) and join it there.",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 2,
+      "line": 101,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The new --ignore-pattern (lines 101-102) changes what tim build duplication counts, and the command's --help says so (tim/src/commands/build/duplication.js:99), but tim/README.md's 'tim build duplication' section (around line 1590) still describes what it counts with no mention that package and import statements are skipped; README is not in the PR diff",
+      "fix": "Must: tim/README.md's 'tim build duplication' section states that package and import statements are not counted, matching the command's --help. One way: add the --help sentence 'Package and import statements are not counted: two files that share only those are not a copy.' after the jscpd sentence."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

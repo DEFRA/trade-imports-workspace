@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/shared/trail.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:28Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS-field assertions are correct and match trail.js, but one test's title claims a request without an app that its set-up silently drops.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 270,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The test 'Should log a refused marker once on a request that carries no app' (line 270) passes { app: null } as a second argument to markerRequest, which takes only the query (line 237: (query) => journeyRequest('j-1', { query })), so the request does carry the default app. trail.js keeps its once-per-request flag in a WeakMap (line 40) and never reads request.app either, so the test only repeats the once-per-request check at line 255 and its title claims a case it never sets up.",
+      "fix": "Must: every test title in the file states a case its set-up builds and its assertions prove, and no test only repeats another. One way: delete the test, since line 255 already proves a refused marker is logged once per request, or, if a request without an app is a real case, let markerRequest take overrides and pass { app: null } through."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

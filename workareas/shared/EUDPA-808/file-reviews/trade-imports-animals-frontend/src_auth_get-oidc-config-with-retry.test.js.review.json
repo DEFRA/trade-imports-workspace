@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/get-oidc-config-with-retry.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions match the ECS mapping guide (attempt in tenant.message, url.full) and the source, but the give-up test asserts the final log line twice and repeats the expected error fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 129,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The give-up test asserts the fourth log line twice: the projection at :129-158 already pins its level, message, tenant and url, then :161-174 asserts the whole entries[3] again; the expected error object is also written out in full twice (:93-98 and :167-172)",
+      "fix": "Must: each log line's fields are asserted once, and the expected ECS error fields for the timed-out call live in one place both tests use. One way: replace the projection plus entries[3] check with one toEqual over all four full entries, built from a local expectedLine(level, message, attempt) helper that spreads ECS_PLATFORM_FIELDS, url and a shared timedOutErrorFields constant"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

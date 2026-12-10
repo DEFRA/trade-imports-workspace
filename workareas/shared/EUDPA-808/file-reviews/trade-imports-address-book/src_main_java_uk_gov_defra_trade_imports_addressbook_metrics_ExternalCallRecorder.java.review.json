@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/metrics/ExternalCallRecorder.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Failure line now attaches the full throwable, which duplicates the stack trace GlobalExceptionHandler logs and contradicts the spring-boot.md logging rule that cites this class.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 73,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "recordFailure now attaches the full throwable (line.setCause(cause), lines 73-75), but a MongoDB command failure is rethrown to the caller and logged in full again by GlobalExceptionHandler (log.atError().setCause(ex).log(\"Unexpected error\"), :154; also :110 and :126), so every failed command writes its stack trace twice. spring-boot.md section 15 says: 'If the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well', and still names this class as the example that carries error.type and error.message with no throwable, which this change makes untrue.",
+      "fix": "Must: a failed external call's line tells support why it failed (exception type and message, in ECS error.* fields) without a second stack trace for an exception logged in full where it is handled, and spring-boot.md section 15 describes what ExternalCallRecorder actually does. One way: write only error.type and error.message on the failure line (through LogFields constants), or, if the stack trace here is wanted, change the guide's rule and example in the same PR set.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

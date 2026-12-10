@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/logger-options.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:16Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The request-scope mixin and merge strategy are correct and tested, but the log format is now chosen in two separate places.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 78,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The log format is now chosen in two places: optionsForFormat (lines 60-63) picks the pino options per format, with 'pino-pretty' reduced to () => ({}), and the logDestination ternary (lines 78-81) picks the destination with its own format === 'ecs' check that treats every other value as pretty. Adding or changing a format means editing both, and they can disagree.",
+      "fix": "Must: one owner maps each log format to everything that format needs (its pino options and its destination), and loggerOptions and logDestination both read from it. One way: make optionsForFormat return { options, destination } per format (ecs: ecsOptions() with pino.destination(1); 'pino-pretty': {} with pino.transport({ target: 'pino-pretty' })) and export the two parts from that single lookup."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

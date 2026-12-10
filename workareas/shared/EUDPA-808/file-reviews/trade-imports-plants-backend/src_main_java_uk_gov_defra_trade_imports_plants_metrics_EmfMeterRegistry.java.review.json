@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/metrics/EmfMeterRegistry.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:39Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The cause is kept and the message is fixed, but the meter's tenant.message is MeterId.toString() and differs from what the other backends' registries log for the same event.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 123,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The publish-failure line writes tenant.message from MeterId.toString() ('meter MeterId{name='bad.dimension', tags=[tag(action= )]}'), a library debug format whose own commas break NamedValuesText's 'name value, name value' shape. The same EmfMeterRegistry in address-book, reference-data and dynamics-gateway logs only meter.getId().getName() for this same message, so one event carries two different field texts across the backends (AC 7).",
+      "fix": "Must: every backend's EmfMeterRegistry logs 'Could not publish meter' with the same tenant.message text, built from the meter's name and tags named explicitly rather than from MeterId.toString(), and the class Javadoc ('logged with its name and tags') stays true in each. One way: NamedValuesText.of(\"meter\", id.getName(), \"tags\", id.getTags() mapped to key=value) in plants, animals and ins-backend, and the same call in the other three registries.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

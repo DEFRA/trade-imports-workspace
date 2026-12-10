@@ -1,0 +1,22 @@
+{
+  "file": "src/server/routes/auth/controller.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The two failure lines now log err as ECS fields correctly, but sign-in and sign-out switch session state without a log line carrying the operator's user.id.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 40,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Silent state switches: signinOidc creates the operator's session (cache.set + cookieAuth.set, lines 40-54) and signoutOidc drops it (cache.drop + cookieAuth.clear, lines 75-80) without writing a log line, while the PR moves this file's two failure lines to ECS fields. Support cannot tell during an incident which operator signed in or out of the admin service, or when.",
+      "fix": "Must: a successful sign-in and a sign-out each write one info line with a fixed message and the operator's id in user.id (the mapped field from the logging guide), carrying no name, email or token, each proven by an ecs-log-lines test beside the existing two. One way: request.logger.info({ user: { id: profile.contactId } }, 'Operator signed in') after cookieAuth.set, and the equivalent 'Operator signed out' before the sign-out redirect.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

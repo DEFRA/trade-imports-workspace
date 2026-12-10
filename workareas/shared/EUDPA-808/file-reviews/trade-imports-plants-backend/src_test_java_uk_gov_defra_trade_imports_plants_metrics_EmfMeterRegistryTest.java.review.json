@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/metrics/EmfMeterRegistryTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated log test duplicates the shared assertOneLine helper and does not prove the meter context lives only in tenant.message, so it cannot catch an unmapped field.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 223,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 223-227 re-write by hand the one-line, level and exact-message check that CapturedLogs.assertOneLine(lines, level, formattedMessage) already owns, and that MongoCallRecorderTest, ExternalCallRecorderTest, MetricsConfigTest and others call; the diff turns startsWith into isEqualTo here, which makes the copy identical to the helper's body.",
+      "fix": "Must: the one-WARN-line-with-this-message check in this test goes through the shared CapturedLogs helper, with no local copy. One way: ILoggingEvent line = assertOneLine(loggedBy(EmfMeterRegistry.class, Level.WARN, registry::publish), Level.WARN, \"Could not publish meter\");",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 228,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The new tenant.message assertion (lines 228-230) checks only that the text contains 'bad.dimension' and 'action', and nothing checks that the line has no other key-value pairs, so the test stays green if the meter's context is also written to a field outside the mapped schema (the AC 4-5 rule this change exists for); a missing tenant.message throws an NPE from toString() instead of a readable failure, and the cause is only checked for non-null, short of the 'and the cause' the title claims.",
+      "fix": "Must: the test fails when the line carries any key other than tenant.message, when tenant.message is not the meter's name-and-tags text, or when the logged throwable is not the publish failure. One way: assertThat(keyValues(line)).containsOnlyKeys(\"tenant.message\"); assert the tenant.message value against NamedValuesText.of(\"meter\", meter.getId()) for the registered meter; and use CapturedLogs.assertThrowable(line, <exception class>, <message>) for the cause.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

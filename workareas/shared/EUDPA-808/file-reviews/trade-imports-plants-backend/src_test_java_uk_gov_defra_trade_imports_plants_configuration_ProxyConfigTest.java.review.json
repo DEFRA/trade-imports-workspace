@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/configuration/ProxyConfigTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests prove the redacted tenant.message field but not the level or fixed message of either ProxyConfig failure line, so a change to the message AC 7 shares across backends would go unnoticed.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 28,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "configureProxy_unparseableUrl_... (lines 28-38) and configureProxy_unusableUrlWithCredentials_... (lines 46-59) never assert the line's level or its fixed message: ProxyConfig.java logs 'Failed to parse HTTP_PROXY' at ERROR and 'Invalid HTTP_PROXY format' at WARN, and changing either message or level leaves both tests green. Fixed messages are what AC 7 asks the animals and plants backends to share, and CapturedLogs.assertOneLine(lines, level, formattedMessage) already exists to prove them, yet the new test hand-rolls hasSize(1) plus getFirst() instead.",
+      "fix": "Must: each ProxyConfig failure branch has a test that fails if its log level or fixed message changes. One way: replace hasSize(1)/getFirst() with CapturedLogs.assertOneLine(events, Level.ERROR, \"Failed to parse HTTP_PROXY\") in the unparseable-URL test, and assert Level.WARN with 'Invalid HTTP_PROXY format' for the inputs in the parameterised test that reach the invalid-format branch.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

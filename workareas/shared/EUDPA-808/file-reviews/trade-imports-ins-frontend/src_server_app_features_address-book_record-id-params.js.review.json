@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/features/address-book/record-id-params.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to tenant.message follows the mapping guide, but the redirect line leaves out the organisation and user ids, and no test asserts its new shape.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 24,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Record id failed validation, redirecting' line (lines 24-30) is a redirect decision logged with no tenant.id or user.id, though the route is behind session auth and organisationIdOf(request) is available, so support cannot tell during an incident which organisation or user hit the bad record id (code-quality.md: every branch that changes an outcome logs with the ids support searches by; ticket AC 4)",
+      "fix": "Must: the redirect line carries the signed-in organisation in tenant.id and the user in user.id, as the mapping guide sets, beside recordId and fallbackPath in tenant.message. One way: spread tenantFields({ organisationId: organisationIdOf(request), recordId: request.params.id, fallbackPath }) and userFields({ userId: request.auth.credentials.crn }), as notification-type/controller.js does",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 24,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR moves recordId and fallbackPath into tenant.message, but no test asserts the line: 'Record id failed validation' appears nowhere under src/ outside this file, and record-id-params.test.js's failAction test checks only the redirect. Removing or reshaping the tenantFields spread turns nothing red, unlike the sibling return-to.test.js and handshake-context.test.js, which assert their lines through recordEcsLogLines (AC 4, AC 6)",
+      "fix": "Must: a test fails when the redirect line stops carrying its context in the mapped fields or stops passing CDP's log pipeline. One way: in record-id-params.test.js use recordEcsLogLines() and assert linesWithMessage('Record id failed validation, redirecting') equals [ecsLine({ level: 'info', message, fields: { error: ANY_ECS_ERROR, tenant: { message: 'recordId <MALFORMED_ADDRESS_ID>, fallbackPath /address-book' } } })]"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

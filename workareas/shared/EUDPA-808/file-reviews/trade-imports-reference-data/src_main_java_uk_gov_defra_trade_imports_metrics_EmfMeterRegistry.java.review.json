@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/metrics/EmfMeterRegistry.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The publish-failure log line now follows the mapping guide (fixed message, meter in tenant.message, throwable kept, tested), but the file keeps the metricsLoggers supplier name the Java guide calls out as mispredicting.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The Supplier<MetricsLogger> field and constructor parameter are named metricsLoggers (lines 45, 53, 56, 60, 167), which reads as a collection; each get() makes a new logger, the exact case modern-java.md section 18 names as a misprediction",
+      "fix": "Must: the field, constructor parameter and its @param say that each call makes a new MetricsLogger, in this file and its test. One way: rename metricsLoggers to newMetricsLogger and update the @param line and EmfMeterRegistryTest call sites",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

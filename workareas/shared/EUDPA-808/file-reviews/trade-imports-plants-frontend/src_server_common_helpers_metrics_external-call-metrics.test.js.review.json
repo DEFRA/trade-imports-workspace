@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/metrics/external-call-metrics.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The assertions match the fixed message and tenant fields, but the changed test title does not name the new interfaceId-in-tenant claim.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 58,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title at line 58 lists the event fields, the duration, the fixed message and the 41.6 ms metric, but not the new assertion at line 76 that the call's interfaceId lands in tenant.message ('interfaceId SYN-12'). The interface id moved out of the message into a field, and nothing in the title says the line still carries it. Nothing proves that a call with no interfaceId (LIST_ADDRESSES) has no tenant field either.",
+      "fix": "Must: each test title names every claim its assertions prove, so the claim that the call's interfaceId is logged in tenant.message is visible from the title. One way: move the tenant assertion into its own test, such as 'a call with an interfaceId logs it in tenant.message', and add the matching case that a call without one logs no tenant field.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

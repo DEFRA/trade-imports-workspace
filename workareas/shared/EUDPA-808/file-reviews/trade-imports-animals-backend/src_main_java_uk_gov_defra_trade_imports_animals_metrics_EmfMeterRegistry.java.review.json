@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/metrics/EmfMeterRegistry.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The warning now uses mapped fields and keeps the cause, but tenant.message carries Meter.Id's debug string, which differs from the twin services, and the changed log line is untested here.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 121,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "EmfMeterRegistry.java:121 writes NamedValuesText.of(\"meter\", meter.getId()), so tenant.message holds Micrometer's debug toString ('meter MeterId{name='bad.dimension', tags=[tag(action= )]}'), not the 'name value' shape docs/best-practices/logging.md:28/41 sets. The twin registries disagree on the same line: dynamics-gateway, address-book and reference-data log meter.getId().getName() ('meter bad.dimension', asserted in their tests), while animals, plants and ins-backend log the whole Id. AC 7 asks equivalent services to log the same event with the same fields, and support cannot group this warning across services by one value.",
+      "fix": "Must: every service's EmfMeterRegistry writes the failed meter to tenant.message in one shape, as 'name value' pairs (for example 'meter <name>' plus the tags as their own named values), and the class Javadoc's 'logged with its name and tags' stays true of what is written. One way: NamedValuesText.of(\"meter\", id.getName(), \"tags\", <tags as key=value list>) in all six repos, or the name alone in all six with the Javadoc sentence changed to match."
+    },
+    {
+      "id": 2,
+      "line": 120,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The changed warning at EmfMeterRegistry.java:120-123 has no test in this repo: EmfMeterRegistryTest.publish_shouldStillWriteTheOtherMeters_whenOneCannotBePublished (line 193) checks only the EMF documents, so the message, the tenant.message value and the attached cause could all regress unseen. The twins assert all three (plants EmfMeterRegistryTest:227-230, reference-data :190-193, dynamics-gateway :177-179).",
+      "fix": "Must: a test in animals-backend fails if the 'Could not publish meter' line loses its message, its tenant.message value or its throwable. One way: capture the registry's logger with a ListAppender in the existing bad.dimension test and assert the formatted message, keyValues tenant.message exactly, and getThrowableProxy() non-null, as the dynamics-gateway test does."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

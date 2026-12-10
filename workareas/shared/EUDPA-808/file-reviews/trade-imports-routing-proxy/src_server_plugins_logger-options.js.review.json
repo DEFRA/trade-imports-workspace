@@ -1,0 +1,30 @@
+{
+  "file": "src/server/plugins/logger-options.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS formatter matches its twins and the guide, but its error branches are unproven by any routing-proxy test and the per-format choice lives in two places.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 24,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The error formatter this PR adds (errorFieldsOf / withErrorFields, lines 24-40) has no test in this repo that asserts what it writes: no test logs an err with a code, with a cause carrying a code, with a cause chain, or a non-Error value (string or object), and checks error.code, error.stack_trace or error.message. The only line that reaches it, request-logger.test.js '/broken', asserts level and message only. Deleting the code, cause.code or non-Error branches leaves every test green. logging.md:38 also says error.code is a string, but line 26 passes err.code through untyped.",
+      "fix": "Must: a routing-proxy test records lines through recordEcsLogLines or recordingLogger and asserts the exact error object for an Error with a code, an Error whose cause has the code, and a string err, so each branch of withErrorFields and errorFieldsOf turns a test red when removed, and error.code is shown written as the string the guide sets. One way: a logger-options.test.js beside this file, mirrored from whichever twin frontend covers the same formatter.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 62,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Which output each log format gets is decided in two places: optionsForFormat (lines 62-65) maps 'ecs' and 'pino-pretty' to their options, and logDestination (lines 81-84) separately tests logConfig.format === 'ecs' to pick pino.destination(1) or the pino-pretty transport. A third format, or a renamed one, must be changed in both, and any format other than 'ecs' silently gets the pino-pretty transport. The same pair sits in the twin logger-options.js files of animals, plants, ins frontends and ins-administration.",
+      "fix": "Must: one place maps each log format to both its pino options and its destination, and loggerOptions and logDestination both read from it, mirrored in every twin logger-options.js. One way: optionsForFormat becomes { ecs: { options: ecsOptions, destination: () => pino.destination(1) }, 'pino-pretty': { options: () => ({}), destination: () => pino.transport({ target: 'pino-pretty' }) } }."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

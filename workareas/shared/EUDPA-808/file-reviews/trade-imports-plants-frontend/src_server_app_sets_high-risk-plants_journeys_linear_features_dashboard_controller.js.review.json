@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/controller.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log line moves to journeyLogArguments correctly, but it names its start value differently from the animals twin, against AC 7.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 109,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The 'New notification opened' line logs 'entry list-create'/'entry start' in tenant.message, while the animals twin (live-animals dashboard/controller.js:126-133) logs the same event with startPlace (TRAIL_START.dashboard/ins). AC 7 asks equivalent services to log the same event with the same fields, so OpenSearch cannot group this event across domains. 'entry' (lines 109, 122, 129) is also a second name for what startPlace already carries: list-create always pairs with TRAIL_START.dashboard and start with TRAIL_START.ins.",
+      "fix": "Must: the plants and animals frontends log 'New notification opened' with the same named values, and openNewNotification takes one value for where the notification was started. One way: drop the entry parameter and log startPlace as animals does, updating the controller.test.js expectation at line 452.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

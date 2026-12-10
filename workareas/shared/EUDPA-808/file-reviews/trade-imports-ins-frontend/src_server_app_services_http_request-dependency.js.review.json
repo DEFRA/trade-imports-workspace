@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/services/http/request-dependency.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The not-JSON refusal log line now writes schema fields and drops the body, but the SyntaxError redaction rule is written twice instead of living in log-fields.js.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 18,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The rule 'log a parse failure without its input, any other error as it is' is written twice as the same ternary: request-dependency.js:18 and features/address-lookup-spike/controller.js:115 both spell 'err instanceof SyntaxError ? parseFailureWithoutInput(err) : err', while parseFailureWithoutInput in log-fields.js owns only half of it",
+      "fix": "Must: one function in log-fields.js decides which error reaches the log (a parse failure stripped of its input, any other error unchanged), and both catch blocks pass err straight to it. One way: move the instanceof SyntaxError check inside a helper such as errWithoutParsedInput(err) and call it from both sites",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

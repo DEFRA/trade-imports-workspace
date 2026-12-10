@@ -1,0 +1,22 @@
+{
+  "file": "src/plugins/auth.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:52Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten discovery-failure test's title claims retries were exhausted, but its loosened assertion no longer proves any retry happened.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 184,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should refuse to start after discovery retries are exhausted' claims more than the assertion proves: the test now only checks the rejection message contains 'OIDC discovery failed' (line 189-191). The old assertion named the attempt count ('failed after 4 attempts'); the new message is the same whether discovery failed on the first try or the fourth, so removing the retry loop from get-oidc-config-with-retry.js would leave this test green.",
+      "fix": "Must: the test's title states only what its assertions prove, and if the title says retries were exhausted, an assertion fails when discovery is not retried. One way: assert the discovery interceptor was hit 4 times (e.g. count requests on the persisted nock scope, or assert the ECS error line carries the final attempt), or retitle to 'Should refuse to start when Defra ID discovery keeps failing' and rely on get-oidc-config-with-retry.test.js for the retry count.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

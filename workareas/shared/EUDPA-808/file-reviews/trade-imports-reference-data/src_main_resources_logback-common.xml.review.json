@@ -1,0 +1,22 @@
+{
+  "file": "src/main/resources/logback-common.xml",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The extracted shared Logback include is a faithful lift of the old config, but its logger levels duplicate application.yml's logging.level, which overrides them.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Logger levels have two homes: logback-common.xml:8-14 sets root INFO, org.springframework INFO, org.springframework.web INFO and org.mongodb.driver WARN, while application.yml:52-58 sets the same loggers through logging.level (root ${LOG_LEVEL:info}, org.springframework, org.springframework.web, org.mongodb) and Spring Boot applies logging.level after Logback loads, so the XML values never take effect (application-integration-test.yml sets org.springframework.web to DEBUG over the XML's INFO). A reader changing a level in the shared file sees no effect; only org.apache.coyote ERROR is owned here alone.",
+      "fix": "Must: each logger's level is set in one place, and the shared Logback include holds only what logging.level cannot express. One way: drop <root level=\"INFO\"/> and the org.springframework, org.springframework.web and org.mongodb.driver loggers from logback-common.xml, move org.apache.coyote ERROR into application.yml's logging.level, and make the same change in every backend that carries this file so the twins stay in step.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

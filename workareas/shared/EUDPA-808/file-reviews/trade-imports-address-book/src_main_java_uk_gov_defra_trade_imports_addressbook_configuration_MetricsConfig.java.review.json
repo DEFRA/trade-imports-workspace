@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/MetricsConfig.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines now use fixed messages with context in tenant.message, matching the animals and plants twins, but unlike those twins the address-book test does not check them.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 40,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The three log lines this PR moves to tenant.message (lines 40-41 'Writing metrics to the EMF environment' with 'environment <env>', lines 46-48 'Publishing metrics to CloudWatch' with 'namespace <ns>, step <step>', lines 60-63 'Creating TimedAspect') have no test in address-book's MetricsConfigTest, which only asserts the untouched 'Not publishing metrics' line; the animals and plants twins' MetricsConfigTest assert both the fixed message and the tenant.message text, so reverting the context into the message text here would stay green",
+      "fix": "Must: address-book's MetricsConfigTest fails if the EMF-environment or CloudWatch-publishing line loses its fixed message or its tenant.message text, as the animals and plants twins' tests do. One way: port the twins' two tests (emfMeterRegistry logs 'Publishing metrics to CloudWatch' with tenant.message 'namespace test-namespace, step PT1M' and no EMF-environment line; with aws.emf.environment=Local it logs 'Writing metrics to the EMF environment' with tenant.message 'environment Local') using the repo's CapturedLogs.loggedBy helper"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

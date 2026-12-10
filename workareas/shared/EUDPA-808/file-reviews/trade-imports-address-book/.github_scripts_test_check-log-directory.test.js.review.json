@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/check-log-directory.test.js",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:28:15Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are accurate and each can fail, but the temp log directory set-up is duplicated with run-check.test.js instead of living in test/support.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Test set-up that writes ECS log files into a temp directory is written twice: directoryHolding (check-log-directory.test.js:14, with cleanup) and writeKeptLineTo plus mkdtempSync in run-check.test.js:19,43,53 (no cleanup); the expected summary line is likewise repeated at :31,:54 here and as SUMMARY_OF_ONE_LINE in run-check.test.js:24",
+      "fix": "Must: one helper in test/support owns making a temp log directory (with its removal after the test) and the kept-line summary text, and both test files call it. One way: move directoryHolding into test/support/ecs-line.js (or a sibling log-directory.js) and have run-check.test.js use it instead of writeKeptLineTo"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

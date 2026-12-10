@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/get-oidc-config-with-retry.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:32:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests now use real config and the recording ECS logger and assert exact log lines, but the expected line shape is hand-copied between retryLine and the final error entry.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 114,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected log line is written twice: retryLine (lines 25-37) builds the warn line, and the final error line (lines 114-126) repeats the same url, tenant and whole error block by hand, differing only in log.level, message and attempt.",
+      "fix": "Must: one helper in this file builds every expected OIDC discovery log line, and both the retry lines and the final give-up line come from it. One way: turn retryLine into discoveryFailureLine({ level, message, attempt }) and call it for all four entries."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,57 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/DocumentService.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to mapped fields correctly, but the upload context is hand-built five times and duplicated with the controller, a refusal lacks event.reason and one tenant.message name does not match its value.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 80,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "One upload's log context is built five times by hand: LogFields.withTenantMessage(LogFields.withReference(log.atX(), ref), NamedValuesText.of(UPLOAD_ID, ..., CORRELATION_ID, ...)) at lines 80-82, 101-105, 116-118, 217-220 and 224-227; and UPLOAD_ID = \"uploadId\" is declared again beside DocumentController.java:52, which also writes \"correlationId\" as a bare literal (DocumentController.java:138)",
+      "fix": "Must: one owner in the accompanyingdocument package names an upload's log context (reference, uploadId, correlationId) and every log line in DocumentService and DocumentController that carries it calls that owner; the field names uploadId and correlationId are declared once. One way: a package-private UploadLogContext.of(LoggingEventBuilder, String reference, String uploadId, String correlationId) used by both classes, with the private UPLOAD_ID/CORRELATION_ID constants deleted",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 107,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The scan-result line names the documentExisted decision \"document\" with the values \"already existed\" / \"created by this callback\" (line 107). logging.md says a tenant.message name is the value's name in the code, so the name predicts a document, not whether one already existed, and the value is prose rather than the boolean the code holds",
+      "fix": "Must: the tenant.message entry is named for the value the code decided on and carries that value, so support can filter on it. One way: NamedValuesText.of(..., \"documentExisted\", documentExisted)",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 3,
+      "line": 224,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The duplicate-key refusal in saveSession (lines 223-231) throws ConflictException but its warn line carries no event.reason. logging.md maps 'why a request was refused' to event.reason, and sibling refusals in this PR set it (AdminSecretFilter.java:53, TraderOrganisationHeaderFilter.java:77), so support cannot group upload conflicts with other refusals by reason",
+      "fix": "Must: the conflict line carries a fixed refusal phrase in event.reason alongside the reference and upload ids. One way: .addKeyValue(LogFields.EVENT_REASON, \"upload-session-exists\") on the builder before .log(\"Refused duplicate upload session\")",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 4,
+      "line": 117,
+      "severity": "Minor",
+      "category": "logging",
+      "issue": "deleteByUploadId's line now adds event.reference (document.getNotificationReferenceNumber(), line 117), a value the old line did not log; logging.md rule 2 'No new data' says moving a value to its field changes where it is written, not whether",
+      "fix": "Must: the delete line logs the values it logged before, in their mapped fields, or logging.md records why this line gains the reference. One way: drop the withReference wrapper here, or keep it and note the exception in the guide",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 5,
+      "line": 17,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "The new logging imports (lines 17-18) sit between exceptions.BadRequestException and exceptions.ConflictException, breaking the file's alphabetical import order",
+      "fix": "Must: imports are in the repo's sorted order. One way: move the two uk.gov.defra.trade.imports.animals.logging imports after exceptions.NotFoundException"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

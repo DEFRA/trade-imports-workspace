@@ -1,0 +1,31 @@
+{
+  "file": "src/server/app/features/address-book/transporter-save.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The three transporter log lines move to schema fields, but put the transporter id in tenant.message against the workspace mapping guide and no test records them.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 35,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Lines 35, 49 and 60 put the organisation id in tenant.id and the transporter id in tenant.message (through tenantFields), but the workspace mapping guide (pino-logging.md 4a table and service-observability LOGGING.md 'Every other line') puts the organisation id and any other value such as transporterId in the message text through messageNaming. The transporter id is not a fact about the tenant, and support following the guide would search the message, not tenant.message, for it.",
+      "fix": "Must: every value these three lines log sits where the one mapping guide says it goes, and the guide and ins-frontend's log-fields.js name the same home for the organisation id and for other ids such as transporterId. One way: settle the organisation's home once (tenant.id or the message) in the guide, then write transporterId in the message as 'transporterId <id>' rather than in tenant.message.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 34,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "None of the three changed log lines (34-37 created, 48-51 refused, 59-62 failed) is recorded by any test: the module logger from createLogger() is not a recordingLogger, and the address-book fit specs never call recordEcsLogLines. Reverting line 35 to the old top-level { organisationId, transporterId } that CDP drops passes every test, so the schema check this ticket adds (AC 6) does not guard these lines.",
+      "fix": "Must: a test records the created, refused and failed transporter lines and fails if any of them carries a field off the CDP schema or loses the organisation id. One way: drive saveTransporter through the transporter fit spec with recordEcsLogLines around it, and assert each line's organisation id and message exactly.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

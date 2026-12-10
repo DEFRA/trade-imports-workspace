@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log test is correct and can fail, but it copies the shared CapturedLogs.assertLoggedOnce helper's steps instead of calling it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 145,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "appendEvent_shouldLogTheBareReferenceWithTheVersionAndCorrelationIdUnderAFixedMessage (lines 145-151) hand-writes loggedBy + assertOneLine + containsEntry(event.reference) + containsEntry(tenant.message), which is exactly the body of the shared CapturedLogs.assertLoggedOnce(owner, action, level, message, reference, tenantMessage) (CapturedLogs.java:60) that OutboxPublishServiceTest already uses; the set-up is copied instead of calling the shared helper",
+      "fix": "Must: the outbox-written log assertion goes through the shared CapturedLogs helper, with no local copy of its steps. One way: replace the loggedBy/assertOneLine/keyValues block with assertLoggedOnce(OutboxService.class, () -> outboxService.appendEvent(...), Level.INFO, \"Outbox event written\", \"GBN-AG-26-ABC123\", \"version 1, correlationId trace-001\") and drop the now-unused static imports and ILoggingEvent/List usage"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

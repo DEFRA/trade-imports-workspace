@@ -1,0 +1,29 @@
+{
+  "file": "src/test/resources/application-integration-test.yml",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new logging.config line correctly routes integration-test logs through the ECS file appender, but the profile carries comments that are untrue of its own lines.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 51,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments in this profile are untrue of the lines below them: lines 51-52 describe production and application-local.yml, not this integration-test profile; line 69 says info is 'exposed via /info endpoint' while line 58 in this same profile exposes only health.",
+      "fix": "Must: every comment in application-integration-test.yml is true of the integration-test profile's own lines below it, or is gone. One way: delete lines 51-52 and the '(exposed via /info endpoint)' comment on line 69."
+    },
+    {
+      "id": 2,
+      "line": 40,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Section-label comments restate the key below them and say nothing about why a value is set: '# CDP platform configuration' (24), '# AWS configuration' (33), '# Logging configuration' (40, above the new logging.config line), '# Actuator endpoints' (50).",
+      "fix": "Must: a comment in this config file says why a value is set or warns against changing it, and no comment only names the key beneath it. One way: delete the four section labels."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

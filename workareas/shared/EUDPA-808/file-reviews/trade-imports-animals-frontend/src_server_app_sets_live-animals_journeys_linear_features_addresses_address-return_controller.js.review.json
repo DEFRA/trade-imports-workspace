@@ -1,0 +1,40 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/address-return/controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to mapped ECS fields correctly, but one line is hand-built beside journeyLogArguments and drops the status code, a local is misnamed, and the address-lookup lines omit the organisation id.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 118,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The 'Returned address could not be read' warn (lines 118-125) builds its fields by hand from eventFields and tenantFields beside journeyLogArguments, which already owns the journey-line shape including err. The copy differs: journeyLogArguments adds http.response.status_code from err.status (BackendRequestError carries status, dependency-error.js:21) and skips an error already marked logged (logged-error.js); this line does neither, so the backend status is lost from the line and an already-logged error is logged twice.",
+      "fix": "Must: every journey log line in this controller goes through journeyLogArguments, so the error line carries the same err, status code and already-logged handling as every other. One way: request.logger.warn(...journeyLogArguments({ journeyId, err: error, ...returnedAddressIds }, 'Returned address could not be read, party page shown again')) and drop the eventFields/tenantFields import.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 97,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "'tenantValues' (line 97, used at 109 and 122) holds the party id and the returned address id, not tenant values: the logging guide defines tenant as the organisation (tenant.id is the organisationId), so the name predicts organisation data and names the log field the values land in rather than what they are. The previous name 'namedIds' was nearer.",
+      "fix": "Must: the local is named for what it holds, the party and returned address ids. One way: rename to 'returnedAddressIds'.",
+      "best_practice": "node/code-style.md"
+    },
+    {
+      "id": 3,
+      "line": 107,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Returned address not found' info (line 107) and 'Returned address could not be read' warn (line 118) record an outcome of an organisation-scoped address-book lookup (chosenPartyFor(organisationIdOf(request), ...), line 99) but omit the organisation, which the mapping guide puts in tenant.id. Support cannot tell which organisation's book was missing the address, or which organisation hit the outage, during an incident.",
+      "fix": "Must: both lines carry the organisation id in tenant.id. One way: read organisationIdOf(request) once into a local, pass it to chosenPartyFor and add organisationId to the values given to journeyLogArguments on both lines; extend the two controller.test.js expectations to assert tenant.id.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

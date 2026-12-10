@@ -1,0 +1,29 @@
+{
+  "file": "docs/observability.md",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:36Z",
+  "verdict": "SAFE",
+  "verdict_reason": "The doc matches the logging code, apart from two minor gaps: which lines carry event.reference, and the full list of nested fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 58,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "Line 58 says every line about a notification carries event.reference. The external-call line for azure-service-bus/send-message, which ExternalCallRecorder.logCall writes for each notification's send (ExternalCallRecorder.java:124-134), carries only event.category/action/outcome/duration. A send failure's external-call line, with its cause, cannot be found by reference. NotificationReference.fromAggregateId also logs the whole aggregate id when it lacks the Imports.Notification.GBN-AG. prefix, which the doc leaves out.",
+      "fix": "Must: the doc names exactly which lines carry event.reference, and the reference value it holds when the aggregate id has no prefix. One way: say 'the listener's receive and drop lines, the send lines, and the retry and discard lines carry it; the external-call line does not', and add that an aggregate id without the prefix is logged whole."
+    },
+    {
+      "id": 2,
+      "line": 48,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "Lines 48-49 read as the full list of what EcsEventEncoder writes nested, but the list leaves out tenant.message, log.logger, process.thread.name and error.code. The encoder nests all of them (EcsEventEncoder.java NESTED_PREFIXES includes 'tenant.', and LOGGER_KEY, THREAD_KEY and ERROR_CODE are written nested). The doc also does not say what the encoder does with a key-value pair under any other prefix: it does not write it and reports a status warning, which is the rule a developer adding a field needs.",
+      "fix": "Must: the Logging section lists every field EcsEventEncoder writes nested, and says that a key-value pair with no kept prefix is not written. One way: add tenant.message, log.logger, process.thread.name and error.code to the line 48 list, and add a sentence that any other key-value pair is dropped with an encoder warning."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

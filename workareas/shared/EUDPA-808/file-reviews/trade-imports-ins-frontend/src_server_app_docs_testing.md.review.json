@@ -1,0 +1,29 @@
+{
+  "file": "src/server/app/docs/testing.md",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The doc now describes ecs-log-lines.js accurately in substance, but it does so in two places that already disagree on its exports, and the first misreads recordingLogger() as something recordEcsLogLines() returns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 55,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "ecs-log-lines.js is described twice in testing.md, and the diff rewrites both: lines 55-62 (recordEcsLogLines, linesWithMessage, recordingLogger, recordLogsWrittenTo, the CDP-pipeline failure) and lines 199-212 (the same four plus lines(), levelledMessages(), externalCallLine(), ECS_PLATFORM_FIELDS, ecsLine and the same CDP-pipeline failure). The two already list different readers, and neither names ecsError, ANY_ECS_ERROR, ecsRequestFields, ecsHttpRequest, noTypeChosenLine or reasonsCdpWouldNotKeepTheLine, which the file also exports and tests import.",
+      "fix": "Must: testing.md describes ecs-log-lines.js in one place, and that place names every export the tests use. One way: keep the paragraph at line 199, add the missing exports to it, and shrink the controller-tests list entry at line 55 to the file name with a link to that paragraph."
+    },
+    {
+      "id": 2,
+      "line": 56,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The sentence at lines 55-62 reads as though recordEcsLogLines() returns recordingLogger(): '(recordEcsLogLines(), which records ... and returns linesWithMessage(message), the lines written with that message, and recordingLogger(), a request.logger stand-in ...'. recordingLogger is a separate export of ecs-log-lines.js, and recordEcsLogLines() returns lines, linesWithMessage, levelledMessages, externalCallLine and onlyExternalCallLine, not recordingLogger. The doc line is untrue as written.",
+      "fix": "Must: the doc says what recordEcsLogLines() returns and lists recordingLogger() and recordLogsWrittenTo() as separate exports of the file. One way: split the parenthesis into one clause per export, or resolve it together with the duplication finding at line 55."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,39 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log tests are correct and would fail without the change, but they hand-roll log capture beside the shared CapturedLogs helper, carry dead set-up and a redundant absence check, and a helper Javadoc is now untrue.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 200,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Log capture is hand-rolled four times beside the shared helper testsupport/CapturedLogs.loggedBy(owner, level, action) / assertLoggedOnce / assertOneLine, which this file already imports keyValues from: inline ListAppender set-up in handleUnreadableRequestBody_shouldLogTheStandInWithoutTheParserMessage (lines 200-222) and handleForbiddenException_shouldLogOnceUnderAFixedMessageWithTheThrowable (lines 711-726), plus a new private loggedAtErrorDuring (lines 692-703) that re-implements loggedBy(GlobalExceptionHandler.class, Level.ERROR, ...). The outbox test (657-677) is exactly what assertLoggedOnce asserts",
+      "fix": "Must: every log-capturing test in this file captures through CapturedLogs, with no local ListAppender set-up and no loggedAtErrorDuring. One way: CapturedLogs.loggedBy(GlobalExceptionHandler.class, Level.WARN, () -> ...) then assertOneLine; assertLoggedOnce for the outbox test",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 242,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The Javadoc on the private helper unreadableRequestBodyException (lines 242-245) says the parser message is 'the kind of Jackson message the handler logs but must not echo back'. This PR makes the handler log ExceptionWithoutInput.standingInFor(ex) instead, so the handler no longer logs that message and the comment is now untrue; it is also a doc comment on an internal helper and describes the handler, not the lines below. The same file's other comments break the same rule: lines 48-50 (describe JUnit's execution model and the production logging), 177-178 and 186-190 (rationale about problem types and the test's intent)",
+      "fix": "Must: no comment in this file describes the handler, JUnit or rationale, and none is untrue; the private helper carries no Javadoc. One way: delete the Javadoc and the listed comments, and let names such as parserMessageMarkers carry the intent; move any rationale worth keeping to the repo docs"
+    },
+    {
+      "id": 3,
+      "line": 708,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "handleForbiddenException_shouldLogOnceUnderAFixedMessageWithTheThrowable puts a trace id in the MDC (lines 708-709) that no assertion reads, now that the old message-embedded trace id assertion is gone; and handleUnreadableRequestBody_shouldLogTheStandInWithoutTheParserMessage ends with doesNotContain(\"1999-07-04T00:00:00Z\") (line 218) after an exact isEqualTo on the same throwable message (lines 214-216), an absence check that cannot fail once the exact positive assertion passes",
+      "fix": "Must: every line of set-up in each log test feeds an assertion, and no absence check repeats what an exact positive assertion already proves. One way: drop the MDC.put and traceId in the forbidden log test, and drop the trailing doesNotContain in the unreadable log test",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

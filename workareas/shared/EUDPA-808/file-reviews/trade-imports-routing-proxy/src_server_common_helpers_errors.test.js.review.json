@@ -1,0 +1,31 @@
+{
+  "file": "src/server/common/helpers/errors.test.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:28Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated 5xx assertion matches the new structured log, but the non-5xx no-log assertions can no longer fail and the new data.cause branch has no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The 4xx and default-page tests (lines 56, 68, 80, 92, 104) assert expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack), but catchAll now logs an object and 'Request failed', never the stack string, so these assertions cannot fail: logging an error for a 404 would still pass. mockErrorLogger is also never cleared between tests, so a plain not.toHaveBeenCalled() would see calls from earlier tests.",
+      "fix": "Must: each non-5xx test fails if catchAll logs an error for that status, and no test sees logger calls made by another test; mockStack goes if nothing still needs it. One way: vi.clearAllMocks() in a beforeEach, and expect(mockErrorLogger).not.toHaveBeenCalled() in each non-5xx test.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 113,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "errors.js:32 now logs err: response.data?.cause ?? response, but the only 5xx test builds a Boom with no data, so the cause branch is untested: deleting 'response.data?.cause ??' leaves every test green, and a Boom wrapping a downstream failure would log the wrapper instead of the root cause unnoticed.",
+      "fix": "Must: a test fails if catchAll stops logging response.data.cause as err when a 5xx Boom carries one. One way: add a 5xx test whose mock response has data: { cause: new Error('upstream') } and assert the logger receives that Error as err with the http.response.status_code field.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

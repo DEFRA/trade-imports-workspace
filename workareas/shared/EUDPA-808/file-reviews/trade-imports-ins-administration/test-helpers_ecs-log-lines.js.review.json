@@ -1,0 +1,46 @@
+{
+  "file": "test-helpers/ecs-log-lines.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:29Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS log-recording helpers work correctly, but have Major code-quality findings: doc comments restate another function's rule and describe a caller, a single-use literal sits at module scope, the recorder names hide that they fail tests, and one helper is exported though no test imports it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 144,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Doc comments describe other functions and callers: recordingLogger (lines 144-148) and recordEcsLogLines (lines 170-174) each restate reasonsCdpWouldNotKeepTheLine's rule ('one that loses a field in it other than event.dataset, or one that repeats a top-level key'), a third copy of the exemption that goes stale when FIELDS_THE_FORMATTER_WRITES_AND_THE_SERVICE_CANNOT_STOP changes; recordLogsWrittenTo's @param (lines 131-132) describes a caller ('a logDestination a test imported itself after vi.resetModules()').",
+      "fix": "Must: each doc comment states only its own function's contract; the rule for which lines fail a test is written once, on reasonsCdpWouldNotKeepTheLine, and no doc comment describes a caller. One way: replace the restated rule in recordingLogger and recordEcsLogLines with 'fails the running test for a line reasonsCdpWouldNotKeepTheLine gives reasons for' and drop the vi.resetModules() clause from recordLogsWrittenTo's @param.",
+      "best_practice": "doc-comments/jsdoc.md"
+    },
+    {
+      "id": 2,
+      "line": 46,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "FIELDS_THE_FORMATTER_WRITES_AND_THE_SERVICE_CANNOT_STOP (line 46) is a literal used only by reasonsCdpWouldNotKeepTheLine (line 93) but sits at module scope; the house rule puts a literal used by one function inside that function.",
+      "fix": "Must: the set of dropped fields the check tolerates lives inside the one function that reads it. One way: move the Set into reasonsCdpWouldNotKeepTheLine (or a named filter helper beside it), keeping its name."
+    },
+    {
+      "id": 3,
+      "line": 118,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "recordingStream (118), recordLogsWrittenTo (137), recordingLogger (154) and recordEcsLogLines (184) are named for recording only, but every line written through them is also checked against CDP's log pipeline and fails the running test (expect.soft in expectCdpKeepsLine, line 103). The names hide that effect; only the doc comments reveal it.",
+      "fix": "Must: the names of the exported recorders say both that they keep the lines and that they fail the test for a line CDP would not keep whole. One way: name them for the check, e.g. recordingCheckedStream / recordCheckedLogsWrittenTo / checkedRecordingLogger / recordCheckedEcsLogLines, or a shared vocabulary such as '...KeptByCdp', and update every importer."
+    },
+    {
+      "id": 4,
+      "line": 118,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "recordingStream is exported with a public doc comment, but no test imports it: its only callers are recordLogsWrittenTo (line 140) and recordingLogger (line 156) in this file. test-helpers holds set-up shared by tests, so the export widens the helper's API with nothing that reaches it.",
+      "fix": "Must: the module exports only what a test imports; internal helpers carry no doc comment. One way: drop the export and the JSDoc on recordingStream."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

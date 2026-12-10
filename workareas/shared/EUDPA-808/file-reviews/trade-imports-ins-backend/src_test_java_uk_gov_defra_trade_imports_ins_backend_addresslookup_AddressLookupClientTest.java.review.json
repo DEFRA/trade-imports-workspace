@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/AddressLookupClientTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log assertions are correct and can fail, but the local assert helper copies CapturedLogs.assertOneLine/assertThrowable and a private helper carries a Javadoc describing another module.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 306,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "assertOneSearchFailureLine (lines 308-313) re-implements the shared helper: lines 308-311 copy CapturedLogs.assertOneLine (size 1, level, formatted message) and line 313 copies the class-name half of CapturedLogs.assertThrowable; the 401 test (lines 255-256, 258-259) writes the same level-and-message checks inline again",
+      "fix": "Must: the one-line level/message check and the throwable check each have one home, CapturedLogs, and this test calls them. One way: have assertOneSearchFailureLine call CapturedLogs.assertOneLine(lines, Level.WARN, message) and CapturedLogs.assertThrowable(line, thrown.getName(), <expected message>), then assert only the tenant.message key-value locally"
+    },
+    {
+      "id": 2,
+      "line": 338,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Javadoc on the private test helper principal() ('The same application-scoped principal AddressLookupConfig resolves for every call.') is a doc comment on an internal helper, and it describes another module (AddressLookupConfig) rather than the lines below it",
+      "fix": "Must: principal() carries no doc comment, and what it builds is said by its name. One way: delete the Javadoc and rename the helper to applicationScopedPrincipal()"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

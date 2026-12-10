@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/metrics/publish-metrics.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The warn line now uses a fixed message with context in tenant.message, as the ticket asks, but it writes the metric-name list in its own '+' format, not through namedValuesText's comma format.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "publishMetricsInBackground joins the metric names itself with '+' (line 32) and hands namedValuesText a pre-joined string, so the list format in tenant.message has a second owner. namedValuesText (logging/named-values-text.js valueText) already writes a list joined by commas, and the new docs/best-practices/logging.md says 'A list is written joined by commas'. The log line writes 'metricNames external.call.duration+external.call.failure', which disagrees with the guide; the plants and ins frontends carry the same copy.",
+      "fix": "Must: namedValuesText is the only place that decides how a list value is written in tenant.message, and the metric names on this line follow the format logging.md states, in all three frontends. One way: pass the array (metricNames: metrics.map(({ name }) => name)) to tenantFields, drop the local join, and update the two expected tenant.message strings in publish-metrics.test.js."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

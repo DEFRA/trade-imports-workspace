@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/filter/HealthCheckFilterTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:40Z",
+  "verdict": "SAFE",
+  "verdict_reason": "Tests now drive the filter with real logback events keyed on url.path and their titles match their assertions; only a Minor gap where the deleted null-MDC test leaves the source's null guard unproven.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 18,
+      "severity": "Minor",
+      "category": "coverage-gap",
+      "issue": "The PR deletes decide_shouldReturnNeutral_whenMdcPropertyMapIsNull, but HealthCheckFilter.decide still keeps its 'getMDCPropertyMap() == null -> NEUTRAL' guard (HealthCheckFilter.java:12-14). Deleting that guard now turns no test red, and with the real LoggingEvent the tests now build, logback never returns a null MDC map, so the guard is unproven and probably unreachable.",
+      "fix": "Must: every branch in HealthCheckFilter.decide is either proven by a test in this file or no longer exists. One way: drop the null-map guard from HealthCheckFilter (logback's LoggingEvent returns an empty map when no MDC is set), so the empty-MDC test covers the 'no url.path' path alone."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

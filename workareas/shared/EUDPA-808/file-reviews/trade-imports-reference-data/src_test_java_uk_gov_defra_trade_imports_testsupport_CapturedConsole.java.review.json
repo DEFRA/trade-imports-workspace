@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/testsupport/CapturedConsole.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:04Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new jsonLines/parse helper is correct but duplicates the JSON-line parsing already in EmfDocuments and EmfMeterRegistryIT.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "jsonLines() (lines 32-38) and parse() (lines 40-46) add a second 'parse the JSON lines on the console' mechanism beside the one already in test support: EmfDocuments.parse (EmfDocuments.java:15-21, its own ObjectMapper OBJECT_MAPPER, throws IllegalStateException) and the pipeline in EmfMeterRegistryIT.mdmCallDocument (console.text().lines().filter(line -> line.startsWith(\"{\")).map(EmfDocuments::parse)). The two copies differ only by accident (split(\"\\n\")+trim vs lines(); UncheckedIOException vs IllegalStateException; JSON vs OBJECT_MAPPER), so the rule for which console lines count as JSON now has two homes.",
+      "fix": "Must: one test-support method owns turning captured console output into parsed JSON lines, and both EcsLoggingIT and EmfMeterRegistryIT call it; one ObjectMapper/parse helper remains. One way: keep CapturedConsole.jsonLines() as the owner, have it reuse EmfDocuments.parse (or move parse here and have EmfDocuments call it), and change EmfMeterRegistryIT.mdmCallDocument to console.jsonLines().stream().filter(EmfDocuments::isEmfDocument).",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

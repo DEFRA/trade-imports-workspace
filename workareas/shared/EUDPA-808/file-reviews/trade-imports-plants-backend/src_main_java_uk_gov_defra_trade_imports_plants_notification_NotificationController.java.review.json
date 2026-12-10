@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/notification/NotificationController.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines now use fixed messages with event.reference and tenant.message as the mapping guide says, but copy() builds its INFO request line inline beside the logRequest helper instead of through it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 97,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The INFO 'request received' line is built in two places: logRequest (line 215, withReference on log.atInfo()) and inline in copy() (lines 97-100, the same withReference(log.atInfo(), referenceNumber) wrapped in withTenantMessage). The animals twin keeps one owner, logRequest(message, referenceNumber, actor, tenantMessage), and copy calls it with NamedValuesText.of(\"expectedConcurrencyToken\", concurrencyToken).",
+      "fix": "Must: every INFO request line in this controller is built by one helper, and copy() calls it like the other write endpoints, matching the animals twin's logRequest shape. One way: give logRequest a tenantMessage parameter passed through LogFields.withTenantMessage, pass null from the other endpoints and NamedValuesText.of(\"expectedConcurrencyToken\", concurrencyToken) from copy()."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

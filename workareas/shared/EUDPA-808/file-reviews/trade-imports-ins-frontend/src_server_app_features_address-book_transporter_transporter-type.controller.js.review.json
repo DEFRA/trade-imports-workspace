@@ -1,0 +1,31 @@
+{
+  "file": "src/server/app/features/address-book/transporter/transporter-type.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS remap of the start log line is correct in shape, but the line misses the request id and user id and no test pins it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 64,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Starting a new transporter, clearing the transporter being added' line (lines 64-70) is written through the module logger (line 26, createLogger()) rather than request.logger, so it hand-builds url.path and lacks the http.request.id and http.request.method that request-logger.js binds; it also carries tenant.id but no user.id, although request.auth.credentials.crn is available (notification-type/controller.js:102 logs it with userFields). Support cannot tie this state switch to its request or to the user who triggered it.",
+      "fix": "Must: the line carries url.path, http.request.id and user.id alongside tenant.id, with no hand-built copy of a field the request logger already binds. One way: log through request.logger.info({ ...tenantFields({ organisationId }), ...userFields({ userId: request.auth.credentials.crn }) }, ...) and drop the url literal.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 64,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The rewritten ECS line at lines 64-70 has no test: transporter-type.controller.test.js never calls recordEcsLogLines or asserts the line, whereas its sibling address-type.controller.test.js:53,198-203 asserts its equivalent start line exactly. Reverting this line to the dropped organisationId/path fields would leave every test green (AC 4, AC 6).",
+      "fix": "Must: a test in transporter-type.controller.test.js fails unless GET of the start address writes exactly this message with its mapped fields. One way: record lines with recordEcsLogLines() and assert linesWithMessage('Starting a new transporter, clearing the transporter being added') toEqual [ecsLine({ level: 'info', message, fields: { url: { path: transporterTypePath() }, tenant: { id: ORGANISATION_ID } } })], as address-type.controller.test.js does.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

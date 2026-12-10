@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/ProxyConfig.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The conversion is correct, tested and keeps credentials out of the logs, but the parse failure's exception type sits in tenant.message text instead of the mapped error.type field, and a constant rides in tenant.message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 62,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The parse-failure line (lines 60-63) writes the exception class as free text inside tenant.message (\"exception IllegalArgumentException\") instead of the mapped error.type field that EcsEventEncoder already writes and spring-boot.md §15 names for a failure's cause, so support cannot filter or count HTTP_PROXY failures by type in OpenSearch (AC 5). The same shape is in the plants, ins, address-book, reference-data and dynamics-gateway ProxyConfig twins.",
+      "fix": "Must: the exception class rides in error.type, tenant.message carries only the redacted proxy URL, and the throwable stays off the line (URI.create's message echoes the credentials); every backend's ProxyConfig twin logs the same fields (AC 7). One way: .addKeyValue(\"error.type\", e.getClass().getName()) on the builder, drop the \"exception\" pair from NamedValuesText.of, and update ProxyConfigTest's tenant.message expectation and add an error.type assertion.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 41,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The invalid-format warning puts the constant \"expected http://host:port\" into tenant.message. NamedValuesText's contract is the values a line decided on; a constant is not context, it makes every occurrence's tenant.message longer for nothing and splits the fixed wording between message and field.",
+      "fix": "Must: tenant.message on this line holds only the redacted proxy URL, and the expected format, being fixed, is part of the fixed message. One way: .log(\"Invalid HTTP_PROXY format, expected http://host:port\") with NamedValuesText.of(\"proxy\", redactCredentials(httpProxy)), mirrored in the twin repos and in ProxyConfigTest.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

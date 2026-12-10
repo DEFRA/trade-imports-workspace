@@ -1,0 +1,39 @@
+{
+  "file": "src/server/common/helpers/logging/request-logger.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new tests prove the ECS request fields, fixed messages and http merge correctly, but two titles claim more than their assertions show and the refusal fixture logs at info instead of warn.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 154,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title 'Should write the request and the status of an error a line carries in one http object' says the status comes from the error, but the handler at :70-74 passes it explicitly with responseStatusFields(err.status). The assertions prove that the request logger's http.request merges with the line's own http.response, not that anything is read from the error",
+      "fix": "Must: the title states what the assertions prove: the request's http.request and the http.response a line passes are written in one http object. One way: 'Should write the request and the response status a line passes in one http object'",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 118,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title ends 'and the response time for CDP to rename', a claim about what CDP's pipeline does downstream. The assertions only show a top-level responseTime number (:130); nothing asserts a rename, so the title describes another system rather than what the test proves",
+      "fix": "Must: the title states only what the assertions prove, with the reason responseTime is left top-level kept in the logging guide, not the title. One way: '... with its path, method, id, status and response time'",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 71,
+      "severity": "Minor",
+      "category": "test-readability",
+      "issue": "The /refused fixture logs a backend refusal (BACKEND_REFUSED, status 502) at info, and the test asserts 'log.level': INFO (:161). The house rule says another service refusing what this one accepted is logged at warn, so the fixture models the pattern the rule forbids",
+      "fix": "Must: the fixture that models a backend refusal logs it at warn and the assertion expects warn. One way: request.logger.warn(...) in the handler and 'log.level': 'warn' in the expected line"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

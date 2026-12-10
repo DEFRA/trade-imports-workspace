@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/logging/EventWithoutNestedContext.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The delegation is correct and tested, but the record's name hides that it also blanks the logger name, thread name and every key-value pair.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The name EventWithoutNestedContext predicts an event with only the nested MDC entries taken out, but the record also blanks getThreadName() and getLoggerName() to null (lines 16-23) and drops every key-value pair, error.* ones included (lines 35-38). The name hides three of the four changes it makes; a reader has to open the body, or EcsEventEncoder.addCustomFields, to learn that the base encoder sees no logger, thread or key-value pairs.",
+      "fix": "Must: the record's name says it is the event the base EcsEncoder writes from, with every field EcsEventEncoder writes itself (nested MDC entries, logger name, thread name, key-value pairs) taken out. One way: rename it to EventWithoutCustomFields (or EventForBaseEncoder) and rename the test class and its titles to match.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

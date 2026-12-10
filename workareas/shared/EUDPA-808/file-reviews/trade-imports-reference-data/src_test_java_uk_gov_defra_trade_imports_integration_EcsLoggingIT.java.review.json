@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/integration/EcsLoggingIT.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten IT proves the nested request fields and health filtering through the shared CapturedConsole helper, but one assertion on the old url.full field cannot fail and only records history.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 44,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "assertThat(logJson.has(\"url.full\")).isFalse() cannot fail: nothing in src/main writes url.full any more (LogFields has only URL_PATH, RequestTracingFilter puts url.path), so the line only records the field the old test asserted, a history check the house rules ban; the url.path absence check on line 43 and the nested url.path equality on line 36 already prove the request URL is written nested",
+      "fix": "Must: every assertion in requestLogging_shouldWriteTheRequestFieldsNestedAndNotFlat can fail when a production line changes, with no assertion that exists only to mark a removed field. One way: delete the url.full assertion and keep the url.path nested and flat checks"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

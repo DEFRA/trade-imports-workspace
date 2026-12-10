@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/configuration/MetricsConfigTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:35Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new namespace/step log test is sound, but two other MetricsConfig log lines moved to tenant.message are untested and the diff breaks the layout of one closing brace.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 120,
+      "severity": "Minor",
+      "category": "test-readability",
+      "issue": "The diff joins the closing '});' of the lambda onto the containsExactly(...) line (line 120: '...is not true\");        });'), so the block no longer reads as the formatter lays it out.",
+      "fix": "Must: the closing '});' of the run(...) lambda sits on its own line, as in the sibling tests. One way: restore the line break the diff removed."
+    },
+    {
+      "id": 2,
+      "line": 124,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The PR moves three MetricsConfig log lines to LogFields.withTenantMessage, but only 'Publishing metrics to CloudWatch' is tested (line 124). 'Writing metrics to the EMF environment' (MetricsConfig.java:66, environment in tenant.message) and 'Creating TimedAspect' (MetricsConfig.java:86, meterRegistry in tenant.message) have no test, so reverting either to text-in-message stays green.",
+      "fix": "Must: each log line MetricsConfig writes with context has a test that fails if its message or mapped key-values change. One way: add tests using loggedBy(MetricsConfig.class, Level.INFO/DEBUG, ...) with aws.emf.environment set (resetting the EnvironmentConfigurationProvider override afterwards) and with timedAspect(...) called directly, asserting assertOneLine plus keyValues as the namespace test does."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/exceptions/GlobalExceptionHandler.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to fixed log messages with the throwable, and to ProblemDetailsFactory for the trace id, is correct, but it leaves single-use constants at module scope and builds the validation problem and the problem-type URI base in more than one place.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 28,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "TYPE_NOT_FOUND (l.28), TYPE_CONFLICT (l.30) and TYPE_INTERNAL_ERROR (l.32) are new module-scope constants each used by one handler only (l.89, l.100, l.115) and imported by no test (GlobalExceptionHandlerTest repeats the URIs as literals), breaking the house rule that a literal used by one function lives in that function",
+      "fix": "Must: each problem-type URI used by a single handler lives in that handler, and module scope holds only values shared by more than one method. One way: inline the three URIs into handleNotFoundException, handleConflictException and handleException, keeping only the shared validation values at class level"
+    },
+    {
+      "id": 2,
+      "line": 43,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The 400 validation problem is built in two homes: handleValidationException (l.43-44) and handleConstraintViolationException (l.62-63) each repeat problemDetail(BAD_REQUEST, TYPE_VALIDATION_ERROR, \"Validation Error\", VALIDATION_DETAIL) and the errors-map setProperty, with the title literal extracted in neither; and the problem-type base https://api.cdp.defra.cloud/problems/ is written here (l.27-33) and again in TraderOrganisationHeaderFilter.java:34, although this change introduced ProblemDetailsFactory as the shared owner",
+      "fix": "Must: one function owns the validation-error problem (status, type, title, detail and errors property) and both validation handlers call it; one place owns the problem-type URI base for the service. One way: a private validationProblem(Map<String,String> errors) helper in GlobalExceptionHandler, and a ProblemDetailsFactory.problemType(String slug) that both this class and TraderOrganisationHeaderFilter call"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

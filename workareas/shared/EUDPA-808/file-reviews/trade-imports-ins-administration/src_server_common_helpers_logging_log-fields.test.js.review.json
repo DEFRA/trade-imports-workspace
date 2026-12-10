@@ -1,0 +1,29 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:06Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are behavioural and mostly exact, but the url join in mergeLineFields is untested and one eventFields title understates its assertion while duplicating a table case.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 113,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "mergeLineFields joins both 'http' and 'url' one level deep (log-fields.js:31), and the joined url is reachable: the request mixin writes url.path (request-logger.js:12) while get-oidc-config-with-retry.js:20 logs url.full. No test puts url on both sides (lines 113-133 only ever pass url on one side), so deleting 'url' from NESTED_KEYS_JOINED_ONE_LEVEL_DEEP leaves every test green and the url.path would silently be lost from those lines",
+      "fix": "Must: a test fails when 'url' is no longer joined, proving both url.path and url.full survive the merge. One way: add a case merging { url: { path: '/page' } } with { url: { full: 'https://idp/.well-known' } } and assert toStrictEqual({ url: { path: '/page', full: 'https://idp/.well-known' } })"
+    },
+    {
+      "id": 2,
+      "line": 34,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The test titled 'Should write no event.reference for a null notification reference' (line 34) asserts toEqual({}), i.e. no event object at all, so the title states less than the assertion proves; and its input is already covered by the test.each case { notificationReference: null, reason: null } at line 38, while undefined input gets its own separate test (line 45) where the tenant and user blocks fold undefined into their test.each",
+      "fix": "Must: each eventFields test title states what its assertion proves, and the 'no event' cases live in one test.each as in the tenantFields and userFields blocks. One way: delete the line 34 and line 45 tests and make the table [[{}], [{ notificationReference: null }], [{ notificationReference: null, reason: null }], [undefined]] under 'Should write no event for %o'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

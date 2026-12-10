@@ -1,0 +1,40 @@
+{
+  "file": "docs/best-practices/node/testing/frontend.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:50:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS row edits are accurate, but neighbouring test-support rows are made untrue by the PR set, the twin frontends name the refusal and save-fallback helpers differently, and new ecs-log-lines.js helpers are undocumented.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 143,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Test-support rows the PR set makes untrue: line 143 saveFallbackLogged says 'the ids named in the message', but both frontends now put them through tenantFields (organisationId to tenant.id, the rest to tenant.message; animals engine/test-support.js:507-514, plants engine/test-support.js:167-172). Line 138 recordingLogger says 'A request logger that keeps every line it is given', but it is now the ecs-log-lines.js pino logger with the service's ECS options, recording at debug and above, failing the test on a line CDP's pipeline would not keep, with an onLine option (animals/plants/ins ecs-log-lines.js recordingLogger). Line 184 says only animals returns linesAtLevel(level), but plants ecs-log-lines.js:221/244 returns it too.",
+      "fix": "Must: rows 138, 143 and 184 say what the helpers do at this commit: save-fallback ids in tenant.id / tenant.message, recordingLogger as the ECS logger that fails on a line CDP would not keep, and linesAtLevel in animals and plants. One way: reword those three rows against ecs-log-lines.js and engine/test-support.js in both frontends.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 142,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "Lines 142-143 (142 rewritten in this PR) list refusalLogged and saveFallbackLogged under 'in both unless a row says otherwise', but animals names the same helpers refusalLogLine and saveFallbackLogLine (animals src/server/app/engine/test-support.js:487, :507), and animals' refusalLogLine also takes a level option. One concept carries two names across the twin frontends, and the guide names only the plants one.",
+      "fix": "Must: the refusal and save-fallback expected-line helpers carry one name in both frontends, and the guide's rows name it. One way: rename animals' refusalLogLine/saveFallbackLogLine to refusalLogged/saveFallbackLogged (or the reverse in plants), and note the animals-only level option in row 142.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 3,
+      "line": 184,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The PR set adds shared test helpers to ecs-log-lines.js that this table, the guide's index of test support, does not list: ecsHttpRequest, ecsRequestFields, ecsError, reasonsCdpWouldNotKeepTheLine and recordLogsWrittenTo (animals, plants, ins), recordingLogger with onLine (all three), ANY_ECS_ERROR and noTypeChosenLine (ins). Row 184 documents only recordEcsLogLines, ECS_PLATFORM_FIELDS and backendRefusalLine, so a test author will hand-build the http.request, error and CDP-check expectations these helpers own.",
+      "fix": "Must: every helper ecs-log-lines.js exports in each frontend has a row (or a named entry in row 184) saying what it returns and which frontends have it. One way: add rows for ecsHttpRequest/ecsRequestFields, ecsError/ANY_ECS_ERROR, reasonsCdpWouldNotKeepTheLine/recordLogsWrittenTo and ins noTypeChosenLine beside row 184.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

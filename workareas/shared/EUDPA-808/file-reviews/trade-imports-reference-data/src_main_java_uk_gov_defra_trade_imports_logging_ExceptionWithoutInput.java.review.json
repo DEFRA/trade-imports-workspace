@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/logging/ExceptionWithoutInput.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The stand-in correctly strips input from logged exceptions, but it drops the cause chain's class names that support needs, and keeps a single-use literal at class scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "MESSAGE_PREFIX is a literal used only by standingInFor (line 24) but sits at class scope; the house rule keeps a literal used by one function inside that function.",
+      "fix": "Must: the message prefix literal lives inside standingInFor, with no class-scope constant. One way: inline it as a local or in the string concatenation, in every twin repo's copy so the twins stay identical."
+    },
+    {
+      "id": 2,
+      "line": 22,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "standingInFor names only the outer class (lines 22-26) and drops the whole cause chain, so the 'Bad request' log in GlobalExceptionHandler.handleBadRequestException shows HttpMessageNotReadableException for every unreadable body; support cannot tell malformed JSON (JsonParseException) from a wrong-typed field (InvalidFormatException/MismatchedInputException) during an incident, though those class names carry no input.",
+      "fix": "Must: the stand-in's message names the class of the original and of each exception in its cause chain, still with no message text from any of them. One way: walk original.getCause() and append each class name (e.g. 'HttpMessageNotReadableException caused by JsonParseException'), keep the twin copies identical, and extend ExceptionWithoutInputTest with a wrapped cause."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

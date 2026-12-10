@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/GlobalExceptionHandler.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to mapped fields and keep their throwables, but the 404 line cannot tell an organisation mismatch from an unknown id, unlike the filter's twin refusal.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 137,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "handleNotFoundException logs an unknown id and an organisation mismatch (NotFoundException.organisationMismatch, thrown by OrganisationScope) as the same 'Resource not found' line with no event.reason, so support cannot filter or count organisation mismatches; the filter's twin refusal for the same event (IdentityHeaderFilter.refuseOrganisationMismatch, line 152) sets event.reason 'organisation-mismatch' and tenant.id, so one event is logged two ways in one service (AC 7)",
+      "fix": "Must: every 404 log line carries a mapped field that says which case refused the request, and an organisation mismatch is logged with the same event.reason ('organisation-mismatch') whether the filter or OrganisationScope refuses it. One way: give NotFoundException a reason (unknown address, unknown transporter, organisation mismatch) set by each factory, and add it to the line with addKeyValue(LogFields.EVENT_REASON, ex.reason()), with a GlobalExceptionHandlerTest case asserting the key for the mismatch case",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

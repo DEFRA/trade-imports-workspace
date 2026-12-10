@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/token-exchange-timer.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to a fixed ECS message dropped the only log-line check of which call was made, and nothing asserts event.action now.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 50,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The diff replaced the message assertion 'External call defra-id/token-exchange (SYN-11) success in 250 ms' with the fixed 'External call completed', but nothing now asserts that the log line names the call: event.action is never checked (lines 47-52 and 62-66). Both titles claim the line logs a 'defra-id token-exchange call', but only the EMF document proves that. If logExternalCall dropped or misbuilt event.action, both tests would stay green, so the assertion got looser in the move to ECS fields.",
+      "fix": "Must: each test that claims a logged defra-id token-exchange call fails when the log line does not name that call in its ECS fields. One way: assert line.event.action toBe 'defra-id/token-exchange', or compare line.event with toEqual/toMatchObject({ category: 'external-call', action: 'defra-id/token-exchange', outcome, duration: 250_000_000 }) in one assertion."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

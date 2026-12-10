@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/features/address-book/add/add.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS assertions it changes are correct and match the guide, but four log lines the controller moved to ECS fields go unasserted and the no-type-chosen line is built two ways.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1157,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "add.controller.js moves four more log lines onto ECS fields in this PR (lines 223-226 'Cancel handed back to the journey' via addLogFields, 315-318 'Address added from the address book' via tenantFields, 329-332 'Address book refused the new address' and 337 'Failed to create address' via addLogFields with err), but no test in this file asserts their fields: reverting any of those changes to the old own-named fields (organisationId, notificationId, addressId) leaves every test green, so AC 4 is unproven for them",
+      "fix": "Must: each of the four lines has a test that asserts the whole ECS line (event.reference, tenant.id, tenant.message, and error for the two failure lines) and turns red if the line goes back to own-named fields. One way: in the describes that already call recordEcsLogLines, add expect(loggedWith('Cancel handed back to the journey')).toEqual([ecsLine({...})]) to the handshake cancel test, the same for the address-book success, the 400 validation and the 500 failure tests, using ecsError/ANY_ECS_ERROR for err",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 458,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected 'no type chosen' line is built two ways: lines 414 and 434 call the shared noTypeChosenLine({ path, message, organisationId }), while lines 458-468 rebuild the same url.path + tenant.id shape by hand with ecsLine only because the helper cannot take storedAddressType (tenant.message). The line's shape now has two homes in this file, and a change to it must be made in both",
+      "fix": "Must: every expected 'no type chosen' line in this file comes from one helper, which also covers the stored-address-type case. One way: let noTypeChosenLine in common/test-helpers/ecs-log-lines.js take an optional storedAddressType and write tenant.message as 'storedAddressType <type>' when given, then use it at line 458"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

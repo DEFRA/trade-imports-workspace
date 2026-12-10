@@ -1,0 +1,22 @@
+{
+  "file": "src/server/routes/animals/notifications/controller.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The count now goes in the mapped tenant.message field, but the delete-all line still leaves out the operator's user.id, which the handler already has.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 83,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The 'Deleted every animal notification' line (lines 78-86) leaves out who did it. The handler already resolves the operator with operatorIdOf(request) on line 80, but the line carries only tenantFields({ notificationsDeleted }) and no user.id. During an incident, support cannot tell from OpenSearch which operator wiped every notification. The mapping guide (docs/best-practices/logging.md:27) puts the signed-in user in user.id, and auth.js:103 already does this with userFields. The plants twin (plants/notifications/controller.js:88) has the same gap.",
+      "fix": "Must: the delete-all log line carries the operator's id in user.id, the same way in the animals and plants controllers. One way: assign const operatorId = await operatorIdOf(request), pass it to deleteAll, and log { ...tenantFields({ notificationsDeleted }), ...userFields({ userId: operatorId }) }.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

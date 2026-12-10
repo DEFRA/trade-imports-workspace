@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/start-server.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Pinning httpProxy to null correctly makes the keep-alive test independent of HTTP_PROXY, but the save and restore is hand-rolled beside the existing shared config-restore helper",
+  "todos": [
+    {
+      "id": 1,
+      "line": 48,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 48-58 hand-roll a save-and-restore of the httpProxy config key (originalHttpProxy read in beforeAll, set back in afterAll), beside the shared test-helpers/restore-config-after-each.js that already owns saving and restoring config keys and that this same file uses at lines 80 and 117",
+      "fix": "Must: one shared test helper owns saving and restoring config keys for a test scope, and this describe uses it with no local originalHttpProxy copy. One way: add a restoreConfigAfterAll(keys) beside restoreConfigAfterEach in test-helpers, sharing its save/restore body, and call it here with config.set('httpProxy', null) left in beforeAll"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

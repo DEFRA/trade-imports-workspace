@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/logging/EventWithoutNestedContext.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The delegating event view is correct and tested, but its name hides that it also drops key-value pairs, logger name and thread name.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The name EventWithoutNestedContext predicts a view that drops only the nested MDC context, but it also drops the logger name (line 22, returns null), the thread name (line 17, returns null) and every key-value pair (line 37, List.of()), including the flat error.* pairs the encoder writes itself. The record is the view of the event with every field EcsEventEncoder writes itself removed, and the name does not say so; the test has to explain it in its titles (getThreadNameAndLoggerName_shouldBeNullSoTheEncoderLeavesThemOut). The twins in animals-backend, address-book, reference-data, dynamics-gateway and ins-backend carry the same name.",
+      "fix": "Must: the record's name predicts every field it leaves out of the event (MDC nested entries, key-value pairs, logger name, thread name), and the same name is used in all six twin repos and their tests. One way: rename it to EventWithoutEncoderWrittenFields (or similar) in every twin, with its test class renamed to match.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

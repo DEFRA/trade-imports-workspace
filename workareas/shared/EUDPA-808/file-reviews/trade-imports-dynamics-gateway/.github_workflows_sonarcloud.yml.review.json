@@ -1,0 +1,29 @@
+{
+  "file": ".github/workflows/sonarcloud.yml",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:16Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log check is wired into CI correctly, but the checker's own tests never run in CI and Sonar coverage is excluded for them, so a broken checker would pass silently.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The workflow runs the log checker (npm run check, line 56) but never its own tests: no workflow runs 'npm --prefix .github/scripts test', so test/check-logs.test.js, check-log-directory.test.js and run-check.test.js never run in CI, and line 48 adds -Dsonar.coverage.exclusions=.github/** so Sonar does not notice either. A regression in check-logs.js that made it accept every line (for example, checked counted but problems never pushed) would turn the AC 6 gate green without anything failing.",
+      "fix": "Must: CI runs the .github/scripts tests on every pull request and fails the build when they fail. One way: add a step 'npm --prefix .github/scripts test' before the check step in this job."
+    },
+    {
+      "id": 2,
+      "line": 51,
+      "severity": "Minor",
+      "category": "correctness",
+      "issue": "Set up Node pins node-version: 24 (line 53), while the workspace's Node services run Node 26 (.claude/rules/node.md 'Node >= 26'; animals-frontend reads node-version-file: .nvmrc, lighthouse.yml uses 26). The checker runs on a different Node major from every other Node job in the workspace, and nothing ties the number to a file Dependabot or a Node upgrade would move.",
+      "fix": "Must: the checker's Node version comes from one place that moves with the workspace's Node upgrades. One way: add .github/scripts/.nvmrc and use node-version-file: .github/scripts/.nvmrc, or set node-version to the workspace's current major."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

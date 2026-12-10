@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/delete-notification/controller.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS migration is correct, but refuseDelete builds its refusal line by hand beside kit.logRefusal, which already writes it",
+  "todos": [
+    {
+      "id": 1,
+      "line": 39,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "refuseDelete (lines 39-44) builds its own info refusal line with journeyLogArguments, beside the existing kit.logRefusal (shared/kit.js:169), which already writes that same info line from journeyId, reason, message and details. It also destructures { journeyId, reason, ...details } only to spread them straight back, so the destructure says nothing",
+      "fix": "Must: the delete refusal is logged through kit.logRefusal, the one owner of journey refusal lines, and refuseDelete no longer calls request.logger or journeyLogArguments itself. One way: refuseDelete = (request, h, refusal) => { kit.logRefusal(request, { ...refusal, message: 'Delete refused' }); return h.redirect(dashboardPath()) }, and drop the journeyLogArguments import",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

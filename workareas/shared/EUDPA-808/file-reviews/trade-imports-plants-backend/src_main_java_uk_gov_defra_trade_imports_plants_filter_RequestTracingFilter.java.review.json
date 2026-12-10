@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/plants/filter/RequestTracingFilter.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:44:19Z",
+  "verdict": "RISKY",
+  "verdict_reason": "The filter now writes ECS-nested trace, method and path fields, but it drops the response status code and the request and response lines its animals twin logs, which breaks AC 7, and the trace header name has two homes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 36,
+      "severity": "Critical",
+      "category": "correctness",
+      "issue": "AC 7 broken: the animals twin's RequestTracingFilter logs 'Request received' and 'Response sent' with http.response.status_code (animals RequestTracingFilter doFilter), but this filter drops the status code (old MDC_HTTP_STATUS removed at lines 36-44) and logs neither line, so plants and animals do not log the same request event with the same message and fields, and plants backend logs never carry http.response.status_code",
+      "fix": "Must: the plants and animals backends log each request and response with the same messages and the same fields, http.response.status_code included, and a test asserts the plants response line carries the status code nested. One way: mirror the animals filter - log.debug(\"Request received\") before chain.doFilter and log.atDebug().addKeyValue(HTTP_RESPONSE_STATUS_CODE, status).log(\"Response sent\") after it, with HTTP_RESPONSE_STATUS_CODE added to LogFields"
+    },
+    {
+      "id": 2,
+      "line": 23,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The trace header's name has two homes: this filter (line 23) and TraceIdPropagationInterceptor read it from cdp.tracing.header-name (TRACING_HEADER, default x-cdp-request-id), while NotificationController.HEADER_TRACE_ID hard-codes \"x-cdp-request-id\" for the controllers' @RequestHeader; setting TRACING_HEADER to another value makes the filter put no trace.id in MDC while the controllers still demand the old header",
+      "fix": "Must: one owner for the trace header's name, read by this filter, the propagation interceptor and the controllers alike. One way: drop the cdp.tracing.header-name property and inject NotificationController.HEADER_TRACE_ID (or a shared constant) here, or have the controllers read the same property"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

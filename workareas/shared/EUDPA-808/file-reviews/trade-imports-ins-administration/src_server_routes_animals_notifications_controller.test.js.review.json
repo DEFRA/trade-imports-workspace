@@ -1,0 +1,21 @@
+{
+  "file": "src/server/routes/animals/notifications/controller.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The move to the shared auth-disabled server and the new exact ECS log-line test are sound and fail without the controller's log call, but the backend-page set-up stays copied between the animals and plants notifications tests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 34,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Backend-page set-up is copied between the animals and plants notifications controller tests: backendServing = (page) => answerWith(() => servesJson(page)) appears verbatim at animals controller.test.js:34 and plants controller.test.js:32, and each file defines its own pageOf builder for the same paged reference-number response (animals :24, plants :18)",
+      "fix": "Must: the paged reference-number response and the helper that serves it live once in test-helpers (beside useBackendAnswers), and both notifications controller tests import them with their local copies deleted. One way: export a servesReferenceNumberPage(referenceNumbers, overrides) from test-helpers/backend-answers.js and have both tests call it through answerWith"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,37 @@
+{
+  "file": "src/server/plugins/request-logger.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests prove the ECS request fields, the exclusions and the fixed messages, but one title claims more than it asserts, the handler set-up is repeated four times and a single-use literal sits at module scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 118,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title claims the response time is written 'for CDP to rename', but the assertions only prove responseTime is a number; the rename happens in CDP and nothing here asserts it, so the title carries rationale the test does not prove.",
+      "fix": "Must: the title states only what the assertions prove: the fixed message, path, method, id, status and a numeric responseTime. One way: drop 'for CDP to rename' from the title and keep any rationale in the repo's docs/."
+    },
+    {
+      "id": 2,
+      "line": 49,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The same handler body (request.logger.info(PAGE_SHOWN); return 'ok') is written four times, on the GET and POST /notifications/{reference}, /health and /public/app.css routes (lines 49, 57, 65, 73), so the set-up hides that every logged route does the same thing.",
+      "fix": "Must: the logging handler is defined once and every route that logs PAGE_SHOWN uses it. One way: const logPageShown = (request) => { request.logger.info(PAGE_SHOWN); return 'ok' } and pass handler: logPageShown on each route."
+    },
+    {
+      "id": 3,
+      "line": 35,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "PAGE_FAILED is declared at module scope but used only once, inside the /broken route handler (line 82); no test reads it.",
+      "fix": "Must: a literal used by one function lives in that function. One way: delete the constant and throw new Error('Page failed') inline in the /broken handler."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

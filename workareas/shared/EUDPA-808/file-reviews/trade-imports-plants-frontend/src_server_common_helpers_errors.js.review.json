@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/errors.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS migration of the 5xx log line is correct, but it adds a data.cause branch that no production Boom reaches.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 27,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "catchAll logs response.data?.cause in place of the Boom, but no production code puts a cause in Boom data: referenceDataUnavailable (app/services/reference-data-unavailable.js:11) passes the cause on the Error and data is only { dataset }, and a grep finds no other Boom built with data.cause. Only errors.test.js:212 sets it by hand, so the branch and its test cover a case the app never produces, and if it did, a cause would bypass the isErrorLogged check made on the Boom",
+      "fix": "Must: catchAll logs the error the app actually raises, with no branch only a test reaches, and errors.test.js tests only Booms production code builds. One way: log err: response (the Boom already carries its cause into the stack trace, as the reference-data test at errors.test.js:188 shows) and delete the hand-built data.cause test at errors.test.js:208",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

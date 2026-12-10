@@ -1,0 +1,45 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxReplayServiceTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log tests are sound but leave the promoted eventOf helper half-adopted, mis-spell one title, weakly assert the error line and keep narrating comments.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 177,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "eventOf(eventId, version) was added as the shared event builder (line 65), but the inline OutboxEvent.builder().eventId(..).aggregateVersion(..).build() copies remain at lines 78-79, 92, 216, and the new log test at 177-178 adds two more instead of calling the helper",
+      "fix": "Must: every test in the file builds its events through eventOf; no inline OutboxEvent.builder() chains remain. One way: replace each inline builder with eventOf(\"evt-N\", NL)."
+    },
+    {
+      "id": 2,
+      "line": 157,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments narrate the code or describe a library: the Given/When/Then narration at lines 126, 133, 136, 140, 146, 153, 161, 164, 169 restates the stubs and verifies below them, and line 157 explains Mockito's strict-stubbing behaviour rather than its own line",
+      "fix": "Must: the file has no comments that restate the code or describe Mockito; the intent is carried by test names and assertions. One way: delete the comments; if the lenient() reason matters, express it by stubbing v1 explicitly instead."
+    },
+    {
+      "id": 3,
+      "line": 192,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One concept, two spellings: the new title replay_shouldLogTheNotSerialisableEvent... uses 'Serialisable' while the sibling titles at lines 124 and 151 and the asserted log message use 'Serializable'",
+      "fix": "Must: every test title in the file spells the concept the same way as the production log message ('Serializable'). One way: rename to replay_shouldLogTheNotSerializableEventWithTheCauseAndTheBareReference."
+    },
+    {
+      "id": 4,
+      "line": 202,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The not-serializable log test takes the first ERROR line with findFirst(), so it stays green if the failure is logged twice or at another level as well; the sibling test at line 184 uses assertOneLine to prove exactly one line",
+      "fix": "Must: the test proves exactly one ERROR line is logged for the failed event, with its message, reference, tenant message and cause. One way: filter lines to Level.ERROR, assert hasSize(1) (or pass that list to assertOneLine), then check keyValues and the throwable."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

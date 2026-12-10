@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/test/run-check.test.js",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:28:15Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover argument parsing and the passing path, but not the failing-check path CI relies on, and the temp-directory set-up is copied from the sibling test without its cleanup.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 43,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "run-check.js lines 25-28 send a failing check's messages to stderr and exit with its code, but every test here checks only the passing path (status 0, stdout) or the missing --logs argument. If run-check wrote failures to stdout or always exited 0, CI would pass on broken log lines and no test would go red.",
+      "fix": "Must: a test runs run-check against a directory whose check fails and asserts exit status 1, the problem message on stderr and nothing on stdout. One way: write a line with a flat key such as lineWith({ 'http.request.method': 'GET' }) to app.log, run with --logs, and assert status 1, stderr equal to the dropped-key message and stdout ''."
+    },
+    {
+      "id": 2,
+      "line": 20,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "writeKeptLineTo (line 20) plus mkdtempSync(join(tmpdir(), ...)) at lines 43 and 53 re-implement the temp log directory set-up that check-log-directory.test.js already owns as directoryHolding, and drop its t.after rmSync cleanup, so every run leaves run-check-* directories in the temp folder.",
+      "fix": "Must: one shared helper in test/support creates a temp directory holding given log files and removes it after the test; both test files use it and no local copy remains. One way: move directoryHolding into test/support (taking an optional subpath for target/ecs-logs) and call it from both files."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

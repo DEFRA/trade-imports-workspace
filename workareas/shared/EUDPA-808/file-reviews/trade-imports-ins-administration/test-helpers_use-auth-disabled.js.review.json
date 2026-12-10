@@ -1,0 +1,21 @@
+{
+  "file": "test-helpers/use-auth-disabled.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct and small, but it adds a second auth-off test mechanism beside the existing auth-disabled-config vi.mock factory.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "useAuthDisabled is a second way to turn authentication off in tests beside the existing test-helpers/auth-disabled-config.js:14 (`get: (key) => (key === 'auth.enabled' ? false : readKey(key))`), still used through vi.mock by content-security-policy, serve-static-files, home, health, about, animals/dlq-events and animals/outbox-events controller tests; a reader now has two mechanisms for one set-up and must work out which a test uses",
+      "fix": "Must: one test helper owns turning authentication off for a server test, and every test that needs it uses that helper; the other mechanism is deleted. One way: move the seven vi.mock(authDisabledConfig) tests onto useAuthDisabled (or useAuthDisabledServer) and delete test-helpers/auth-disabled-config.js in this PR"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

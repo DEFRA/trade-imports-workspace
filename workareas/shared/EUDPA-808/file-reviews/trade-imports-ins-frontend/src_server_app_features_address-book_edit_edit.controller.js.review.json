@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/edit/edit.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tenantFields migration follows the mapping guide, but none of the six changed log lines is asserted by a test, so a regression to fields CDP drops would pass.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 82,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The six log lines this PR moves to tenantFields (lines 82, 96, 111, 122, 139, 167) are asserted by no test: edit.controller.test.js never calls recordEcsLogLines or recordModuleLogger*, unlike its siblings add.controller.test.js and list.controller.test.js, so reverting any of them to the flat { organisationId, addressId } that CDP drops leaves every test green (AC 4, AC 6)",
+      "fix": "Must: each outcome-changing log line in the edit controller (address not live on GET and POST, address gone on update, update refused, read/update failed, load failed) is asserted by a test that records the ECS line through @defra/cdp-log-pipeline, checking tenant.id holds the organisation id and tenant.message holds addressId, so a line that drops either field fails. One way: call recordEcsLogLines() in edit.controller.test.js's describe and assert each line with linesWithMessage(...) against ECS_PLATFORM_FIELDS, as add.controller.test.js does",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

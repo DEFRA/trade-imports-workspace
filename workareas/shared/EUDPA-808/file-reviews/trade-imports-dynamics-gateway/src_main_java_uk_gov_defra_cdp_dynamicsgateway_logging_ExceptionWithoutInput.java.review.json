@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/logging/ExceptionWithoutInput.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct, tested stand-in that drops input-quoting messages; one Major structure finding for a class-scope constant used by a single method.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "MESSAGE_PREFIX is a class-scope constant used only by standingInFor (line 24); the house rule says a literal used by one function lives in that function. The same class is mirrored byte-for-byte in animals-backend, plants-backend, address-book, reference-data and ins-backend, so each copy carries it.",
+      "fix": "Must: the message prefix literal lives inside standingInFor, with no class-scope constant, in every twin copy of ExceptionWithoutInput. One way: inline \"Exception whose message can quote its input: \" + original.getClass().getName() in the constructor call and delete MESSAGE_PREFIX in all six repos."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

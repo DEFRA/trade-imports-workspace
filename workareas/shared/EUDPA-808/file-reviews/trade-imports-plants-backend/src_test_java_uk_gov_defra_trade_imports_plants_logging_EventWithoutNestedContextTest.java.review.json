@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/logging/EventWithoutNestedContextTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests correctly prove the wrapper's overrides and delegations, but two titles over-claim encoder behaviour and the throwable test duplicates the class's event set-up.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Titles claim more than the assertions prove and describe another class: getThreadNameAndLoggerName_shouldBeNullSoTheEncoderLeavesThemOut (line 42) and getKeyValuePairs_shouldBeEmptySoTheEncoderWritesNoneOfThem (line 48) assert only the wrapper's return values; nothing here runs EcsEventEncoder, so the 'SoTheEncoder...' half is unproven by these tests",
+      "fix": "Must: each title states only what its assertions prove about EventWithoutNestedContext, and the encoder's omission is proven (if at all) in EcsEventEncoderTest. One way: rename to getThreadNameAndLoggerName_shouldBeNull and getKeyValuePairs_shouldBeEmptyWhenTheOriginalHasPairs"
+    },
+    {
+      "id": 2,
+      "line": 74,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "getThrowableProxy_shouldComeFromTheOriginalEvent (lines 74-86) repeats setUp's logger and LoggingEvent construction (lines 25-28: new LoggerContext().getLogger(\"some.logger\") then new LoggingEvent(Logger.class.getName(), logger, ...)), and names its wrapper 'wrapper' where the rest of the class names the same thing 'event'",
+      "fix": "Must: one place in the class builds a LoggingEvent from a logger, level, message and throwable, and the wrapped event has one name across the tests. One way: keep the logger in a field (or a private loggingEvent(level, message, throwable, args) helper) used by both setUp and this test, and name the local the same as the field"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

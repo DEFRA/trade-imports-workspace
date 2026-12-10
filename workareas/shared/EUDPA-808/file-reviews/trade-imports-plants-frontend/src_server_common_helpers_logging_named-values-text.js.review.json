@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/named-values-text.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rename to namedValuesText and the undefined return are correct and tested, but the isNamed predicate and named local mispredict what they hold.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "isNamed (line 1) predicts 'this value has a name', but its body checks the value is present: not null or undefined, not empty text, not an empty list. Every entry already has a name. The local 'named' (line 12) holds '<name> <value>' strings, not names. Both names need their bodies read to be understood, and the twin in trade-imports-animals-frontend has the same names.",
+      "fix": "Must: the predicate's name says it keeps values worth writing (present and not empty), and the local says it holds the written name-value pairs, mirrored in trade-imports-animals-frontend. One way: rename isNamed to hasWritableValue (or isPresent) and named to pairs.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

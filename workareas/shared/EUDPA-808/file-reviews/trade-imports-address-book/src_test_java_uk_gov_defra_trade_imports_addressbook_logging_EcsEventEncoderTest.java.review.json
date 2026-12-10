@@ -1,0 +1,46 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:53Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new tests prove the nesting rules, but the collision warnings are untested, one title under-claims, the set-up method name is stale and one test mixes constant and literal keys.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "startEncoders() (line 29) starts one encoder: the second EcsEncoder and the loop over both were removed, but the plural name stayed, so the name now predicts set-up that no longer exists",
+      "fix": "Must: the @BeforeEach method's name says it starts the one encoder under test. One way: rename it startEncoder()."
+    },
+    {
+      "id": 2,
+      "line": 140,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "encode_shouldWriteTheLoggerAndThreadNestedAndNotFlat (lines 133-141) also asserts log.level stays a flat top-level field (line 140), a separate rule from the encoder's Javadoc ('These stay flat: log.level ...') that the title does not name; a reader looking for where flat log.level is proven will not find it by title",
+      "fix": "Must: each test title states everything its assertions prove, one behaviour per test. One way: move the log.level assertion into its own test, e.g. encode_shouldKeepTheLogLevelFlat, and leave the logger/thread test asserting only those two fields.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 3,
+      "line": 184,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The collision rule this PR adds says the key that came second 'is not written and the encoder reports a warning to its status manager' (EcsEventEncoder Javadoc; addFieldNotWrittenWarning calls in putNestedUnlessItCollides), but encode_shouldKeepTheValue_whenAFieldInsideItIsGivenAfterIt (184) and encode_shouldKeepTheObject_whenAValueForItIsGivenAfterIt (200) assert only the kept field; deleting either addFieldNotWrittenWarning call leaves every test green, so support could silently lose the only trace of a dropped field",
+      "fix": "Must: removing either collision warning turns a test red. One way: in both collision tests, assert the status manager holds a warning naming the dropped key ('Field http.request.method is not written' and 'Field http.request is not written'), as encode_shouldNotWriteAKeyValuePairWithAnUnmappedKey_andWarnNamingTheKey already does for the unmapped key."
+    },
+    {
+      "id": 4,
+      "line": 104,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "encode_shouldNestTheMdcEntriesWithAMappedPrefix_andShareOneObjectPerFirstSegment names trace.id through LogFields.TRACE_ID (line 104, import line 4) but writes every other key as a literal, including keys LogFields also names: 'tenant.id' (TENANT_ID), 'http.request.method' (HTTP_REQUEST_METHOD), 'url.path' (URL_PATH), 'http.response.status_code' (HTTP_RESPONSE_STATUS_CODE), 'tenant.message' (TENANT_MESSAGE) at lines 105-114; one test spells the same kind of input two ways, and the line-128 assertion has('trace.id') uses the literal for the key line 104 named by constant",
+      "fix": "Must: the test spells every input key one way. One way: use the literal 'trace.id' at line 104 and drop the LogFields.TRACE_ID import, so the encoder test pins the wire keys it feeds in, as the rest of the file does."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/testsupport/CapturedLogs.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The helper works correctly, but it names one concept as both events and lines, and loggedLinesOf's branching callback is not extracted the way its twin repos do it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One concept, two names in one file: a captured ILoggingEvent is 'events'/'event' in loggedBy (line 30) and keyValues (line 74), but 'lines'/'line' in loggedLinesOf (lines 56-62) and assertThrowable (line 68), so loggedLinesOf(lines) reads as mapping lines to lines when it maps events to LoggedLine records.",
+      "fix": "Must: every parameter and local holding an ILoggingEvent in CapturedLogs uses one name. One way: rename loggedLinesOf's 'lines' to 'events', its lambda 'line' to 'event', and assertThrowable's 'line' to 'event'."
+    },
+    {
+      "id": 2,
+      "line": 58,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "loggedLinesOf's map callback (lines 58-64) takes several steps and branches (reads tenant.message from keyValues, null-checks it, toStrings it, builds the record), so the pipeline does not read as named steps; the twin CapturedLogs in address-book, plants-backend and ins-backend put the null-safe conversion in a named textOf helper, so this repo's copy of the same rule has a different shape.",
+      "fix": "Must: loggedLinesOf reads as one named step per event, and the null-safe key-value-to-text rule has one named home shaped like the twin repos' CapturedLogs. One way: extract a private static textOf(Object value) (and optionally loggedLineOf(ILoggingEvent)) and call it from .map.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/logging/EventWithoutNestedContext.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Delegation is correct and tested, but the record's name under-predicts what it hides (thread name, logger name and flat error key-value pairs as well as nested MDC).",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The name EventWithoutNestedContext predicts an event with only the nested MDC context removed, but the record also blanks getThreadName (l.16) and getLoggerName (l.21) and empties getKeyValuePairs (l.36), which drops the flat error.* pairs too (EcsEventEncoder.addCustomFields writes those flat, not nested). What it actually hides is every field EcsEventEncoder writes itself, so a reader cannot predict the null thread and logger names from the name.",
+      "fix": "Must: the record's name says it is the event with every field the encoder writes itself (nested context, logger name, thread name and key-value pairs) removed. One way: rename to EventWithoutEncoderWrittenFields (and flatMdc stays), updating EcsEventEncoder and EventWithoutNestedContextTest.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

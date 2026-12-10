@@ -1,0 +1,37 @@
+{
+  "file": "src/server/plugins/logger-options.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:16Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests prove the shared destination, but copy the shared log-capture helper, keep absence checks on removed options and one title over-claims.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 42,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 40-46 hand-roll a capture of logDestination.write (spyOn + JSON.parse into an array) that the shared helper recordLogsWrittenTo in test-helpers/ecs-log-lines.js:137 already owns, and context.test.js:139 uses it for the same set-up. The local copy also skips the helper's CDP log-pipeline check, so lines written here are not checked against CDP's schema.",
+      "fix": "Must: this test records lines through the shared test-helpers/ecs-log-lines.js helper, with no local copy of the write spy. One way: const recording = recordLogsWrittenTo(logDestination, written), and drop the hand-written vi.spyOn block."
+    },
+    {
+      "id": 2,
+      "line": 61,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Absence checks that guard options the PR removed: line 61 expect(requestLogger.options).not.toHaveProperty('stream') (test 'Should give the request logger no stream of its own', line 57) and line 73 expect(loggerOptions).not.toHaveProperty('transport'). No production line, if removed, turns either red, and the positive proof already exists: line 53 asserts requestLogger.options.instance is createLogger(), and the module logger is built with logDestination. Each test reads as before/after history of the old stream and transport options.",
+      "fix": "Must: the request logger's and pino-pretty logger's destinations are proven by exact positive assertions, with no not.toHaveProperty checks on removed options. One way: delete the 'no stream of its own' test (line 53 already proves it) and in the pino-pretty test assert that logDestination is the transport the module logger writes to (for example createLogger()[pino.symbols.streamSym] toBe logDestination) instead of the transport absence."
+    },
+    {
+      "id": 3,
+      "line": 25,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Title 'Should hand the audit logger the destination the module logger writes to' claims the module logger writes to that destination, but the test (lines 26-31) never imports or exercises the module logger; it only asserts setAuditDestination was called with the exported logDestination. Swapping the module logger in logger.js onto another stream leaves it green.",
+      "fix": "Must: the title states only what the assertions prove, or the test asserts that the module logger writes to the destination the audit logger is handed. One way: retitle to 'Should hand the audit logger the exported log destination', or import createLogger, record lines with recordLogsWrittenTo(logDestination, ...) and assert a line written through createLogger() arrives there."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

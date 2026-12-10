@@ -1,0 +1,22 @@
+{
+  "file": "src/server/plugins/request-logger.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:34:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The hapi-pino rewrite matches the updated pino-logging guide and its twin frontends and is well tested, but the ignore predicate is named as a noun rather than a question.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "pathToIgnore (lines 6-9, passed as ignoreFunc on line 40 and called on line 23) is a predicate returning a boolean, but its name reads as a noun for a path value; request-logger.test.js has to wrap it as isLeftOutOfTheRequestLog to say what it answers",
+      "fix": "Must: the ignore predicate's name reads as a question answered true or false for a request, in this repo and its twin request-logger.js in the animals, plants and ins frontends. One way: rename it isLeftOutOfRequestLog (or isUnloggedPath) and drop the test's wrapper in favour of calling it directly",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

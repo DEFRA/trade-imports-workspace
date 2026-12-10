@@ -1,0 +1,21 @@
+{
+  "file": ".github/workflows/sonarcloud.yml",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new CDP log-pipeline check step is wired correctly after the Maven build on both Dependabot and Sonar paths, but the checker's own unit tests are never run in CI.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The workflow runs only 'npm --prefix .github/scripts run check'; no workflow in the repo runs the check's own tests ('npm --prefix .github/scripts test', node --test over test/check-logs.test.js, check-log-directory.test.js, run-check.test.js), so a change that breaks the checker (e.g. checkLogDirectory passing an empty or malformed directory) can merge with green CI and the AC 6 gate silently stops guarding the logging",
+      "fix": "Must: CI fails when the log checker's own tests fail, on every path that runs the check. One way: add a step 'npm --prefix .github/scripts test' before the check step in this job"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

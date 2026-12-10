@@ -1,0 +1,39 @@
+{
+  "file": ".claude/rules/code-quality.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new logging house rule restates a partial field map that contradicts logging.md, and both its Java examples mislead (a Bad example SLF4J discards and a Good example that bypasses LogFields.withTenantMessage).",
+  "todos": [
+    {
+      "id": 1,
+      "line": 82,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Line 82 copies part of the field map from docs/best-practices/logging.md and the copy already disagrees with it: it lists only event.reference, event.reason, tenant.id and user.id, says 'anything else in tenant.message' and 'CDP drops every other field', while logging.md maps http.request.method, url.path, url.full, server.address, http.response.status_code, trace.id, error.*, error.code and event.category/action/outcome/duration to their own kept fields (and itself says 'Never copy its table here'). An agent following the house rule would put an error code, a called URL or a call outcome into tenant.message.",
+      "fix": "Must: the field-to-context map has one home, logging.md, and the house rule states the principle (fixed message, context only in the fields logging.md maps, anything unmapped in tenant.message) without a partial list or a claim that contradicts the guide. One way: replace the four-field list and 'CDP drops every other field' with 'in the field logging.md maps for it, and a value no field holds in tenant.message. CDP drops any field its schema does not list.'",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 83,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The Good example on line 83 writes the key as the literal addKeyValue(\"tenant.message\", NamedValuesText.of(...)), a second path beside the owner every service uses: LogFields.withTenantMessage(line, text) with LogFields.TENANT_MESSAGE (e.g. DlqService.java:60, OutboxPoller.java:40 in the review clones). The literal form also drops withTenantMessage's null guard, since NamedValuesText.of returns null when every value is empty. The only literal uses in the repos are in EcsEventEncoderTest.",
+      "fix": "Must: the house rule's Good example calls the same helper production code uses to write tenant.message, so an agent copying it uses LogFields and its null guard. One way: LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of(\"messageId\", messageId)).setCause(classified).log(\"Retryable error, message left for retry\").",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 3,
+      "line": 83,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The Bad example on line 83 lost its {} placeholder: log.warn(\"Retryable error, message left for retry\", classified.getMessage()) passes a String argument with no placeholder, which SLF4J silently discards, so the line logs neither the message nor the cause. It no longer shows the fault the rule names ('only its message'); it shows a different bug.",
+      "fix": "Must: the Bad example logs the error's message and not the throwable, and is otherwise valid under the fixed-message rule. One way: Bad: log.atWarn().addKeyValue(\"error.message\", classified.getMessage()).log(\"Retryable error, message left for retry\"), or keep the earlier {} form and say it breaks both rules."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

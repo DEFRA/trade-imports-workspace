@@ -1,0 +1,21 @@
+{
+  "file": ".claude/skills/ticket/references/IMPLEMENTOR.md",
+  "repo": "trade-imports-workspace",
+  "commit": "fe66270dd4d1951123f1f06796491a86e2a6ce37",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:48:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The added logging line points to the mapping guide as AC 3 asks, but it narrows the rule to ids, so non-id context has no stated home.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 116,
+      "severity": "Major",
+      "category": "correctness",
+      "issue": "The new summary line says only that 'each id' goes in a mapped field, but the house rule (.claude/rules/code-quality.md, Logging) and docs/best-practices/logging.md:25-28 map all context: event.reason for why a request was refused and tenant.message for any other value the line decided on. An implementor following this summary has no home for a status, reason or count and is left to put it in the message or in its own field, which CDP drops (AC 3, AC 4/5).",
+      "fix": "Must: the IMPLEMENTOR summary states the same rule as code-quality.md: the message is fixed text and every piece of context (ids, the reason, any other value) goes in the field docs/best-practices/logging.md maps, with nothing in fields of the service's own naming. One way: 'The message is fixed text; put every piece of context, ids and values alike, in the field docs/best-practices/logging.md maps.'"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

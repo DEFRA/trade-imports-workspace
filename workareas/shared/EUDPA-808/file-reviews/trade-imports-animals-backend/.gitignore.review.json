@@ -1,0 +1,21 @@
+{
+  "file": ".gitignore",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The node_modules ignore is right, but the fixtures negation un-ignores log files no test commits or reads.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 183,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The negation !.github/scripts/test/fixtures/**/*.log un-ignores a folder that does not exist: at 7785454 .github/scripts/test holds only *.test.js and support/ecs-line.js, and every test writes its .log files to a temp directory (check-log-directory.test.js directoryHolding, run-check.test.js writeFileSync(join(directory, 'app.log'))). The rule tells a reader there are committed log fixtures when there are none.",
+      "fix": "Must: .gitignore holds no rule for files the repo does not have; the log-check block ignores only .github/scripts/node_modules/. One way: delete line 183, or add it back in the change that first commits a .log fixture."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/NotificationControllerTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New log-line tests are sound and can fail, but the new dashboard DEBUG line is untested and the replace request set-up is copied between two method sources.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 303,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "NotificationController.findDashboardPage (NotificationController.java:174-176) gains a new DEBUG line 'Dashboard page requested' carrying page, sort and referenceNumber in tenant.message, but no test in this file (or elsewhere in src/test) asserts it; every other new controller log line is pinned here (copy at 286, the seven routes in traderRoutesLoggingTheReference at 315-335), so removing or reshaping the dashboard line leaves the build green",
+      "fix": "Must: a test fails when the dashboard log line's level, fixed message or key-values change. One way: add a test beside copy_shouldLogTheReferenceAndTheConcurrencyTokenUnderAFixedMessage that calls GET /notifications?page=2&sort=createdAt,asc&referenceNumber=REFERENCE under loggedBy(NotificationController.class, Level.DEBUG, ...) and asserts assertOneLine(lines, Level.DEBUG, \"Dashboard page requested\") with keyValues containsOnly tenant.message = \"page 2, sort createdAt,asc, referenceNumber GBN-HRP-26-ABC123\""
+    },
+    {
+      "id": 2,
+      "line": 317,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new traderRoutesLoggingTheReference source (line 317) copies the replace request set-up from traderRoutesRequiringOrganisationHeader (line 340): the same replaceBody literal {\"notification\":{\"concurrencyToken\":1}} and the same put(\"/notifications/{referenceNumber}\", REFERENCE).contentType(APPLICATION_JSON).content(replaceBody) builder, so a change to the replace request shape has to be made in two places",
+      "fix": "Must: the replace request body (and its builder) is defined once in this test class and both method sources use it. One way: a private static final REPLACE_BODY constant, or a private static replaceRequest() returning the MockHttpServletRequestBuilder, called from both traderRoutesLoggingTheReference and traderRoutesRequiringOrganisationHeader"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

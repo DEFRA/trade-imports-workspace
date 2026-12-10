@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/filter/RequestTracingFilter.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS MDC fields (trace.id, http.request.method, url.path) are correct and EcsLoggingIT covers them; one Major naming mismatch with the interceptor's header-name field",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One concept, two names: the value of cdp.tracing.header-name is 'traceIdHeaderName' here (RequestTracingFilter.java:21,23,48) and 'headerName' in TraceIdPropagationInterceptor.java:17,19, which this PR also rewrites to constructor injection",
+      "fix": "Must: the CDP trace-id header name has one name in both classes that read cdp.tracing.header-name. One way: rename TraceIdPropagationInterceptor's field and constructor parameter to traceIdHeaderName",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,31 @@
+{
+  "file": "src/config/nunjucks/context/context.test.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The updated log assertion spies on a mocked own logger instead of recording the real line through CDP's log pipeline, and its title claims a missing file while the set-up produces a JSON parse failure.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 111,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The changed log assertion still vi.mocks the service's own logger.js (line 15-17) and checks mockLoggerError with toHaveBeenCalledWith, so the 'Vite manifest not found' line is never run through CDP's log pipeline. The repo already has recordEcsLogLines in test-helpers/ecs-log-lines.js (used by request-logger.test.js) which records the real pino output and fails on a line CDP would not keep whole; this test can pass while the line CDP receives is broken (AC 6).",
+      "fix": "Must: the manifest-failure test asserts on the log line the real logger writes, recorded and checked against CDP's log pipeline, with no vi.mock of logger.js and no spy assertion. One way: drop the logger.js mock, call recordEcsLogLines() in the describe, and assert the recorded line's level, message, err and context fields as request-logger.test.js does.",
+      "best_practice": "node/testing/frontend.md"
+    },
+    {
+      "id": 2,
+      "line": 105,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title 'Should log that the Vite Manifest file is not available' (line 110) over-claims: the set-up at line 105 makes readFileSync return an Error object rather than throw, so the file is read and the logged err is the SyntaxError from JSON.parse('Error: File not found'). The test proves a parse failure, not a missing file, and expect.any(Error) at line 113 hides which.",
+      "fix": "Must: the set-up produces the case the title names (a manifest that cannot be read) and the assertion pins that error, or the title names the parse failure the set-up produces. One way: mockReadFileSync.mockImplementation(() => { throw Object.assign(new Error('File not found'), { code: 'ENOENT' }) }) and assert the recorded err carries that message.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/AddressLookupClient.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Status, outcome and duration go into tenant.message text rather than the fields the mapping guide gives them, and a single-use literal sits at class scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 127,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Context that docs/best-practices/logging.md maps to its own field is written into tenant.message text instead (AC 5: context only in the mapped fields). logRefusal (127-132) writes the address service's status as 'status 401' in tenant.message, where the guide maps 'The response status' to http.response.status_code as a number, and spring-boot.md's own Good example for this class uses addKeyValue(\"http.response.status_code\", ...). The 'Address lookup completed' line (61-68) is the only line recording this call to another system (it does not go through ExternalCallRecorder), yet writes its outcome and elapsedMs into tenant.message, where the guide maps a call to another system to event.category external-call, event.action, event.outcome and event.duration (nanoseconds), the fields ExternalCallRecorder:130-140 already writes. Support cannot filter refusals by status or group lookups by outcome or duration in OpenSearch.",
+      "fix": "Must: every log line in AddressLookupClient carries the status in http.response.status_code (a number) and the lookup call's outcome and duration in the external-call event fields (event.category, event.action, event.outcome, event.duration in ns), with tenant.message holding only values no mapped field holds (searchedBy, results); AddressLookupClientTest asserts those fields. One way: addKeyValue(LogFields.EVENT_OUTCOME, ...) / EVENT_DURATION / a new LogFields.HTTP_RESPONSE_STATUS_CODE constant on the builder before withTenantMessage.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 17,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "SEARCHED_BY = \"searchedBy\" is declared at class scope (line 17) but used only by runSearch (lines 64, 72, 79, 86). House rule: a literal value used by one function lives in that function; module scope is for values the module shares.",
+      "fix": "Must: the searchedBy name literal lives inside runSearch (or the line-building helper that uses it), with no class-scope constant. One way: extract a private helper that builds the searchedBy tenant message from mode, so the literal appears once inside it, and delete the field."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

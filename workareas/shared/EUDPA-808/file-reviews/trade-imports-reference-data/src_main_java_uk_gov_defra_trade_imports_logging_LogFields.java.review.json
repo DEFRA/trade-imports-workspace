@@ -1,0 +1,30 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/logging/LogFields.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:16Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Constants are correct, but the class lacks the twin backends' withTenantMessage null guard so callers can write a null tenant.message, and its Javadoc misdescribes the MDC keys.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 6,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The twin backends' LogFields (animals-backend, address-book: withTenantMessage, withReference) own the rule 'add tenant.message only when NamedValuesText.of returned text'; this LogFields has no such helper, so every caller here (CommoditySearchService:41/56/83, MetricsConfig:49/57/72, ProxyConfig, MdmService, AwsConfig, CertificateLoader, PortOfEntry, SpeciesCheckService, EmfMeterRegistry) passes NamedValuesText.of(...) straight to addKeyValue, and a null result (e.g. MetricsConfig's environment empty) is written as tenant.message null. One rule, mirrored in each twin repo, is broken.",
+      "fix": "Must: the rule for adding tenant.message to a line lives in LogFields here as it does in the twin backends, and no caller adds TENANT_MESSAGE with a value that can be null. One way: add LogFields.withTenantMessage(LoggingEventBuilder, String) matching animals-backend's and route every TENANT_MESSAGE caller through it."
+    },
+    {
+      "id": 2,
+      "line": 3,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The class Javadoc says these are 'the keys of the key-value pairs a log line carries its context in', but TRACE_ID, URL_PATH and HTTP_REQUEST_METHOD are MDC keys (RequestTracingFilter:38-50, HealthCheckFilter:17, GlobalExceptionHandler:136, TraceIdPropagationInterceptor:26), not key-value pairs. The doc comment is untrue of part of the class.",
+      "fix": "Must: the class doc comment states the contract true of every constant: field keys a log line carries as key-value pairs or MDC entries. One way: 'The keys of the fields CDP keeps that a log line carries its context in, as a key-value pair or an MDC entry.'",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

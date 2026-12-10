@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/metrics/ExternalCallRecorderTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests correctly prove the fixed message, ECS event fields and the carried throwable, but re-implement the shared CapturedLogs.assertOneLine assertions locally.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 51,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 51-54 and 72-74/78 hand-copy the one-line/level/message assertions that CapturedLogs.assertOneLine(lines, level, formattedMessage) already owns in the shared test helper; the file also mixes static imports (keyValues, loggedBy) with a qualified CapturedLogs.assertThrowable call",
+      "fix": "Must: both log tests assert the single line, its level and its message through the shared CapturedLogs helper, with no local copy of those assertions. One way: ILoggingEvent line = assertOneLine(lines, Level.INFO, \"External call completed\") (and Level.WARN in the failure test), and statically import assertOneLine and assertThrowable alongside keyValues and loggedBy"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

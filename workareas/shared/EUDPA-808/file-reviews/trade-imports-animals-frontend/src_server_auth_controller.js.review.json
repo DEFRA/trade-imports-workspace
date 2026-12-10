@@ -1,0 +1,22 @@
+{
+  "file": "src/server/auth/controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The userFields change is correct and tested, but two other sign-in refusals in the same handler still log without the user and organisation ids the ticket maps.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 45,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Two sign-in refusals log no ids although the user and organisation are known at that point: 'Token verification failed for /auth/sign-in-oidc' (line 45) and 'Failed to load user permissions at sign-in' (line 61) log only { err }, while profile.sub and profile.organisationId are in scope (line 32). Support cannot tell which user or organisation was refused during an incident, and AC 4 wants context carried in the mapped user.id / tenant.id fields, as line 36 now does.",
+      "fix": "Must: every sign-in refusal after the profile is read logs the user and organisation in the mapped ECS fields alongside { err }. One way: spread userFields({ userId: profile.sub }) and tenantFields({ organisationId: profile.organisationId }) into both log objects, and assert the fields in controller.test.js as the missing-organisationId test does.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

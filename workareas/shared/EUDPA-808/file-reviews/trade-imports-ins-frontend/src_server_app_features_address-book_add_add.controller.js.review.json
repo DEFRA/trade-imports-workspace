@@ -1,0 +1,30 @@
+{
+  "file": "src/server/app/features/address-book/add/add.controller.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to the mapped event/tenant fields correctly, but the add page builds its fields through a leftover flat context in three different ways and four reshaped lines have no test on their fields.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 95,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Every add-page line now builds its fields in two steps: addLogContextOf (95-103) still returns the flat { organisationId, journeyType, notificationId, fulfilmentId, addressType } shape CDP drops, carried round as logContext, and addLogFields (105-108) then reshapes it into event/tenant. Lines 205-209, 224, 291, 330 and 337 call both, while finishAddressBookAdd (316) and redirectIfNoAddressTypeChosen (242) call tenantFields directly, so the add page maps its context to fields in three ways. The name addLogFields also reads as a verb that adds fields to something, when it returns a new object.",
+      "fix": "Must: one helper, named for the fields it returns, builds the add page's log fields (event.reference from the handshake's notification id, tenant.id from the organisation, the rest in tenant.message) straight from organisationId, handshakeContext and the line's own values, and every log line in the file uses it; no intermediate flat context object remains. One way: replace addLogContextOf and addLogFields with addPageLogFields({ organisationId, handshakeContext, addressType, ...values }) returning { ...eventFields(...), ...tenantFields(...) }, and pass its inputs instead of logContext.",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 224,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "Four lines this PR moves to mapped fields have no test asserting their fields: 'Cancel handed back to the journey' (224-225), 'Address added from the address book' (316-317), 'Address book refused the new address' (329-332) and 'Failed to create address' (337). add.controller.test.js asserts only the hand-back, no-type, discarded-roles and incomplete-handshake lines, so dropping event.reference or tenant.id from the cancel or failure lines (the ones support needs in an incident) stays green.",
+      "fix": "Must: each of the four lines has a test that records it with recordEcsLogLines and asserts its exact level, message and fields (event.reference where a handshake applies, tenant.id and tenant.message, and the error on the warn and error lines). One way: add loggedWith(...) assertions to the existing cancel-from-handshake test, the successful address-book save test, and the backend 400 and 500 create tests."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

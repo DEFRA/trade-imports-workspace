@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The OutboxService.buildAggregateId to OutboxAggregateIds.aggregateIdOf swap is correct and complete, but the file keeps comments that restate assertions or carry rationale, which the house rules put in scope.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1797,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments restate the assertion below or carry rationale and other-module behaviour, against the house comment rules: :1797 'One NOTIFICATION_CREATED per notification (source + copy = 2 total)' and :1801 'Source aggregate has exactly one event (...)' restate hasSize(2)/isEqualTo(1) (the lines the PR edits sit between them); :1066 'the key is omitted rather than sent as an empty array' describes the production mapper; :1311 '(simulates re-submission scenario)'; :1406 '(REST DELETE idempotency)'; :1752-1753 'copy with the stake version 0 (eg in another browser) ... to prevent non-WYSIWYG copies' is rationale (and misspells 'stale').",
+      "fix": "Must: no comment in NotificationIT restates its assertion or explains why production behaves as it does; Given/When/Then markers describe only their own lines. One way: delete :1797, :1801 and :1066, cut :1311, :1406 and :1752-1753 to plain When/Then markers, and move any rationale worth keeping to the behaviour spec."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

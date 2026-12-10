@@ -1,0 +1,39 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/logging/EcsEventEncoder.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Nesting logic is correct and well tested, but a ThreadLocal side channel duplicates the wrapper record, dropped fields leave no runtime trace, and the Javadoc's 'nothing written both flat and nested' claim is untrue for event.dataset.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 44,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "encode() stashes the original event in a ThreadLocal (eventBeingEncoded, line 44) so addCustomFields (line 57) can read it, and ignores the ILoggingEvent it is handed (named 'view'). That parameter is an EventWithoutNestedContext, a record that already carries the original as original(): a second, hidden channel beside the one the wrapper provides, and a parameter whose name and use mislead the reader.",
+      "fix": "Must: addCustomFields reads the original event from the event it is given, with no ThreadLocal and no unused parameter. One way: in addCustomFields, take ((EventWithoutNestedContext) event).original() (or pattern-match on the record) and delete eventBeingEncoded and the try/finally in encode().",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 2,
+      "line": 133,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "A dropped field (unmapped key, line 87; collision, lines 123 and 130) is reported only through addWarn to logback's status manager. Neither logback-common.xml nor logback-console-appender.xml registers a status listener, and logback prints runtime statuses only with one, so in CDP the field silently vanishes from the line and support cannot tell during an incident that context was dropped or which key it was.",
+      "fix": "Must: a field the encoder drops leaves a trace that reaches the service's log output, naming the key and the reason. One way: register ch.qos.logback.core.status.OnConsoleStatusListener in logback-common.xml, or write the dropped keys into a field CDP keeps on the same line; and cover it with a test that reads the emitted output rather than the status manager.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 3,
+      "line": 22,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc this diff rewrites says 'Nothing is written both flat and nested' (line 22), but EcsEncoder.encode (logback-ecs-encoder 1.6.0) always writes a flat \"event.dataset\" (serializeEventDataset; eventDataset defaults to serviceName, which logback-console-appender.xml sets) beside the nested \"event\" object this encoder writes. The last paragraph (line 33, 'MDC values are strings, so a field CDP types as a number is a key-value pair') is advice to callers, not the class contract, so it belongs in docs.",
+      "fix": "Must: every line of the Javadoc is true of what the encoder writes and states only its contract. One way: either nest event.dataset into the event object (and suppress the flat one) or reword to name event.dataset as the flat exception; move the MDC-versus-key-value advice to the README or docs/best-practices/logging.md."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

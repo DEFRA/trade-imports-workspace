@@ -1,0 +1,29 @@
+{
+  "file": ".github/scripts/test/check-log-directory.test.js",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests cover every branch of checkLogDirectory, but the name-order test does not reliably fail without the sort and the temp-directory and expected-line set-up is copied across test files instead of shared.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 58,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "'Should name every failing file in name order' (lines 58-71) does not reliably fail when .sort() is removed from logFilesIn in src/check-log-directory.js: readdirSync on macOS APFS already returns names in lexical order, and on ext4 the order of two files depends on the filesystem's hash seed, so writing b.log before a.log proves nothing about the sort on the machines this runs on.",
+      "fix": "Must: the test goes red whenever checkLogDirectory stops sorting file names, on any filesystem. One way: pass the file listing through a seam the test controls (for example, have logFilesIn sort the result of an injected or exported reader the test can feed ['b.log','a.log']), or assert the order on enough names (e.g. ten shuffled names) that unsorted readdir order on ext4 cannot match by chance, and note APFS still sorts."
+    },
+    {
+      "id": 2,
+      "line": 14,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Test set-up is copied between test files instead of living in test/support: directoryHolding (lines 14-21) builds a temp log directory with cleanup, while run-check.test.js builds the same thing again with mkdtempSync + writeKeptLineTo (and never removes it); the summary text \"Log lines checked: 1, all kept whole by CDP's log pipeline\" is written out at lines 31 and 53 here and again as SUMMARY_OF_ONE_LINE in run-check.test.js; and FLAT_KEY_LINE (line 12) repeats lineWith({ 'http.request.method': 'GET' }) from check-logs.test.js.",
+      "fix": "Must: one shared helper in .github/scripts/test/support owns building a temp log directory (with its cleanup), the kept and flat-key lines, and the one-line summary text; check-log-directory.test.js and run-check.test.js both use it and keep no local copies. One way: move directoryHolding, KEPT_LINE, FLAT_KEY_LINE and a SUMMARY_OF_ONE_LINE constant into test/support/ecs-line.js (or a sibling log-directory.js) and import them in all three test files."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/metrics/ExternalCallRecorderTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:45:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests match the recorder's fixed message and throwable logging, but the failure test proves the dropped error fields with an absence check and a history-bearing title instead of an exact key set.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 77,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "recordFailure test proves the dropped error.type/error.message fields with an absence check (.doesNotContainKeys(\"error.type\", \"error.message\"), line 77) and its title names them (recordFailure_shouldLogOneWarnLineWithTheThrowableAndNoErrorKeyValues, line 64). That narrates the previous version of the line; any other stray key (or a misspelt one) would still pass. House rules: 'Prove a removal with an exact positive assertion' and no history in test titles.",
+      "fix": "Must: the failure test pins the line's exact key-value set and its title states only what the line carries now. One way: replace containsEntry/doesNotContainKeys with containsExactly(entry(\"event.category\",\"external-call\"), entry(\"event.action\",\"mongodb/find\"), entry(\"event.outcome\",\"failure\"), entry(\"event.duration\",4_000_000L)) (mirroring the success test's fields), keep assertThrowable, and rename to recordFailure_shouldLogOneWarnLineWithTheEventFieldsAndTheThrowable."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

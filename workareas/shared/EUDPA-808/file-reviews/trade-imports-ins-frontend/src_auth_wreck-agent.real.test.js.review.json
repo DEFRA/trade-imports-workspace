@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/wreck-agent.real.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions correctly prove the new ECS retry and proxy-hostname lines, but expected lines are hand-built beside the existing ecsLine helper and the retry line is duplicated.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 71,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 71-77, 100-106 and 206-212 build each expected ECS line by hand ({ ...ECS_PLATFORM_FIELDS, 'log.level', message, ...fields }), the exact shape the shared helper ecsLine({ level, message, fields }) in ecs-log-lines.js:173 already owns and other tests use; the retry warning line is also written out twice identically in the two retry tests",
+      "fix": "Must: every expected log line in this file is built through the shared ecsLine helper, and the retry warning line is defined once. One way: import ecsLine and add a local retryWarningLine(port) that returns ecsLine({ level: 'warn', message: RETRY_WARNING, fields: { server: { address: `127.0.0.1:${port}` }, error: expect.objectContaining({ code: 'ECONNREFUSED' }) } }), used by both retry tests",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

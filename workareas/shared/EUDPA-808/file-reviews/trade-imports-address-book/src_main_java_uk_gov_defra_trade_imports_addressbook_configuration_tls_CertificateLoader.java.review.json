@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/tls/CertificateLoader.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:30:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log line moves correctly to a structured tenant.message field, but no test pins the new field.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 51,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The certificate subject moved from the message text into the tenant.message field (lines 51-54), but CertificateLoaderTest (testHandlesValidCertificate) asserts only the returned certificate, so dropping or renaming the field leaves every test green; ProxyConfigTest:86 already asserts its tenant.message through CapturedLogs",
+      "fix": "Must: a test fails when the loaded-certificate line stops carrying tenant.message 'subject <subject DN>'. One way: in testHandlesValidCertificate, capture the line with CapturedLogs and assert its key-values equal exactly tenant.message = 'subject ' + the test certificate's subject name, as ProxyConfigTest does"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

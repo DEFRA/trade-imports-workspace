@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/logging/TraceContextTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests are truthful and can fail, but the url.path MDC key is a string literal beside the LogFields.URL_PATH constant the file otherwise moves to.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 38,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Lines 38 and 50 write the MDC key as the literal \"url.path\", while the diff moves the trace key onto LogFields.TRACE_ID and LogFields already names this key as URL_PATH (LogFields.java: public static final String URL_PATH = \"url.path\"). The key now has two homes in this test.",
+      "fix": "Must: the test names the url.path key only through LogFields, as it does the trace key. One way: static-import LogFields.URL_PATH and use it in the MDC.put and the assertion."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

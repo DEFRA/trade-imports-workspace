@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/helpers/start-server.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "8a7070cac3ba52421f549d50eb3d1e907204d4d1",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:47:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The port now goes in tenant.message as the mapping guide says, but the rewritten message is untrue for the proxy outside local runs and no test checks the new line's shape.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The rewritten start-up message 'Frontend is available on localhost' (line 12) is untrue for this service in two ways: the routing proxy is not a frontend, and in every CDP environment the server is not reached on localhost, so support reading the line in OpenSearch is told something false about where the service listens.",
+      "fix": "Must: the start-up line's fixed message says only what is true in every environment for the routing proxy, with the port still in tenant.message. One way: log tenantFields({ port: config.get('port') }) with 'Server listening' (or fold the port into the existing 'Server started successfully' line and drop the second line).",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 10,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The start-up line's shape changed (port moved from the message text into tenant.message via tenantFields, lines 10-13), but no test records it: start-server.test.js only asserts createServer/hapi.server were called and /health answers, and the only cdp-log-pipeline check is in request-logger.test.js. Reverting to the old template-string line, or passing an off-schema field such as { port }, keeps every test green.",
+      "fix": "Must: a test fails if the start-up lines stop carrying the port in tenant.message under a fixed message, or carry a field CDP's schema drops. One way: in start-server.test.js capture server.logger output on start and run those lines through @defra/cdp-log-pipeline the way request-logger.test.js does, asserting tenant.message is 'port 3097'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationLogFields.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "fba3748cc5d9a68fc23b914da09074b2be701c82",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Small, correct helper, but NotificationErrorHandler repeats its reference-plus-tenant-message composition instead of calling it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "withNotification owns 'reference from the aggregate ID plus named values as tenant.message', but NotificationErrorHandler.messageLine (NotificationErrorHandler.java:54-60) builds the same composition by hand: NotificationReference.fromAggregateId(...) then LogFields.withTenantMessage(LogFields.withReference(line, reference), NamedValuesText.of(\"messageId\", messageId)). Two homes for one rule about how a notification log line carries its context.",
+      "fix": "Must: every log line about one notification gets its event.reference and tenant.message from NotificationLogFields.withNotification; NotificationErrorHandler has no copy of that composition. One way: have messageLine call NotificationLogFields.withNotification(line, aggregateId == null ? null : aggregateId.toString(), \"messageId\", messageId), or drop messageLine and call withNotification at its two call sites."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/filter/IdentityHeaderFilter.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Refusal logging moves to ECS fields correctly and is tested, but the organisation-mismatch refusal is now logged two different ways (filter vs GlobalExceptionHandler) and the refusal helpers and path-org id use mixed names.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 151,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The organisation-mismatch refusal now has two homes that log it two ways. refuseOrganisationMismatch (lines 151-166) stopped using NotFoundException.organisationMismatch and hand-builds a 'Refused request' line with event.reason=organisation-mismatch, tenant.id and tenant.message 'pathOrganisation <id>'. The same refusal raised by OrganisationScope.authorise -> NotFoundException.organisationMismatch is logged by GlobalExceptionHandler.handleNotFoundException as 'Resource not found' with no event.reason, plus event.reference and 'pathOrganisation <id>, resource <kind>'. Support filtering OpenSearch on event.reason:organisation-mismatch (the ticket's aim: filter, group and count) misses every mismatch caught in the controllers, and the not-found detail text is also chosen separately in each place.",
+      "fix": "Must: an organisation mismatch is logged by one owner with one message and one set of ECS fields (event.reason included), whether the filter or OrganisationScope catches it. One way: give NotFoundException.organisationMismatch (or one LogFields helper) the reason and fields, and have both the filter and GlobalExceptionHandler build the line from it.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 135,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One concept, several names. The refusal path uses two verbs for one act: refuseWithReason (135) and refuseOrganisationMismatch (151) both call reject (169), which writes the problem response and logs the line it is handed; 'WithReason' does not tell it apart, since the mismatch refusal carries a reason too. The path organisation id is pathOrgId at line 92, pathOrganisation at line 152 and the 'pathOrganisation' log name, while the caller's id is organisationId in code but tenant.id in the log.",
+      "fix": "Must: one verb names a refusal throughout the filter, each helper's name says what distinguishes it, and the path organisation id has one name from local variable to parameter. One way: refuseBadHeader / refuseOrganisationMismatch / refuse, and pathOrganisationId at lines 92 and 152.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

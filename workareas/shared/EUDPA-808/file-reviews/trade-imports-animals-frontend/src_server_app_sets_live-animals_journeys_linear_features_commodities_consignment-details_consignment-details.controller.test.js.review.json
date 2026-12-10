@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/consignment-details.controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:41:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log assertions move correctly to the ECS event and tenant.message shape the controller now writes, but one helper passes the tenant field as an unnamed raw spread while its sibling takes a tenantMessage string.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 123,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "expectRedirectedToCommodityQuestionLogged takes { reason, ...otherFields } and spreads otherFields straight into the ECS fields, so callers (lines 645, 808) pass raw tenant: { message } objects; the name otherFields does not say it holds the line's tenant field, and the sibling expectSettledRemovalLogged (line 134) takes the same context as a tenantMessage string, so one file asserts the tenant message two ways",
+      "fix": "Must: each local log helper in this file takes the tenant context in one shape under a name that says what it holds, and callers pass no raw ECS field objects. One way: change the helper to ({ reason, tenantMessage }) and build tenant: { message: tenantMessage } only when tenantMessage is given, matching expectSettledRemovalLogged; callers pass tenantMessage: 'commodityCode 01063300'."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/auth/get-oidc-config.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:39:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS-line assertions now check only the fixed message and outcome, so they no longer prove the line names the openid-configuration call that the replaced regex and the titles claim.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 50,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Lines 50-53 and 92-96: the replaced regex proved the log line named the defra-id/openid-configuration call; the new assertions check only the fixed message and event.outcome, and onlyExternalCallLine() picks the line by event.category alone, so a line logged with the wrong or no event.action still passes, while the titles claim 'a ... defra-id openid-configuration call' is recorded. Siblings verify-token.test.js:49 and refresh-tokens.test.js:50 select their line with ecsLog.externalCallLine('defra-id/jwks' | 'defra-id/token-refresh'), so this file is the one that lost the check.",
+      "fix": "Must: both external-call assertions fail when the logged line does not carry event.action 'defra-id/openid-configuration'. One way: read the line with ecsLog.externalCallLine('defra-id/openid-configuration') as the sibling auth tests do, or assert line.event toEqual { category: 'external-call', action: 'defra-id/openid-configuration', outcome, duration: expect.any(Number) }.",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/logging/NamedValuesText.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:37:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct, tested and identical to its twins; the class Javadoc describes the caller's tenant.message use and rationale rather than what the class does.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 8-11) says the class 'Writes the values a log line decided on, which no mapped field holds, as the text of its tenant.message field'. The class only builds a string; LogFields.withTenantMessage is what adds it to the line as tenant.message. So the comment describes another class and the callers' choice of field, and carries rationale (why the values are not in mapped fields) that docs/observability.md:49 already holds. The same text is mirrored in the NamedValuesText twins in address-book, animals-backend, ins-backend, plants-backend and reference-data.",
+      "fix": "Must: the class Javadoc states only what NamedValuesText itself does (builds 'name value, name value' text from named values), with no reference to tenant.message, log-line callers or mapped fields, and every twin copy carries the same wording. One way: '/** Builds the text {@code name value, name value} from alternating names and values. */' in this file and each twin's NamedValuesText.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

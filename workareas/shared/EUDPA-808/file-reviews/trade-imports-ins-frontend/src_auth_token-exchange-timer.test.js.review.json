@@ -1,0 +1,21 @@
+{
+  "file": "src/auth/token-exchange-timer.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The ECS rewrite of the log assertion is correct but drops the action, duration and level the old message pinned, so a wrong log line would still pass.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 41,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The rewritten log assertion (lines 41-44) is looser than the message it replaced: the old message pinned 'defra-id/token-exchange' and '250 ms', but the new checks read only message, event.outcome and tenant, so a log line with the wrong event.action, a wrong event.duration or the wrong level (warn on failure, info on success) still passes. onlyExternalCallLine filters on event.category alone, so nothing else ties the line to this call",
+      "fix": "Must: the test fails when the token-exchange log line names the wrong action, duration or level, so it proves as much as the message it replaced did. One way: compare the whole line with ecsLine({ level: outcome === 'failure' ? 'warn' : 'info', message: 'External call completed', fields: { event: { category: 'external-call', action: 'defra-id/token-exchange', outcome, duration: 250_000_000 }, tenant: { message: 'interfaceId SYN-11' } } }) from ecs-log-lines.js, using toEqual, with the level and duration in the test.each rows"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

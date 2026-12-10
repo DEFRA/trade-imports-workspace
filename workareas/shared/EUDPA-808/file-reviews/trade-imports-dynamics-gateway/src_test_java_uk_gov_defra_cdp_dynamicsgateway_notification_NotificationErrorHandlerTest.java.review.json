@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationErrorHandlerTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:31:39Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new log tests correctly pin the level, message, ECS key values and throwable for both branches, but the grouped-message set-up and aggregate ID are copied from other test classes instead of a shared helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 132,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "groupedMessage() (lines 132-137) copies set-up that NotificationSqsListenerTest.discardLineFor (NotificationSqsListenerTest.java:389-391) already writes: a MessageBuilder payload with SQS_MESSAGE_GROUP_ID_HEADER set to the GBN-AG-26-001 aggregate ID, fed to a new NotificationErrorHandler and captured with loggedBy. The aggregate ID literal 'Imports.Notification.GBN-AG.GBN-AG-26-001' is also retyped here although OutboxEventFixtures.DEFAULT_AGGREGATE_ID already names it, and the reference 'GBN-AG-26-001' is repeated at lines 113 and 127.",
+      "fix": "Must: one shared test helper builds an SQS message carrying a notification's group ID, and both NotificationErrorHandlerTest and NotificationSqsListenerTest call it; the aggregate ID and its reference come from one named constant. One way: add a groupedMessage(aggregateId) factory to OutboxEventFixtures (or a testsupport class) beside DEFAULT_AGGREGATE_ID and a DEFAULT_REFERENCE, delete the local copies, and use the constants in the expected key-value maps."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

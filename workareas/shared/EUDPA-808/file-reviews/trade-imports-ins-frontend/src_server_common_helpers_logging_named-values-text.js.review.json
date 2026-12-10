@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/named-values-text.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Correct, tested and identical across twin repos, but the isNamed predicate's name mispredicts what it checks.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 1,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "isNamed(value) (line 1, used line 13) does not say whether a value is named: every entry has a name (its key). The body checks that the value is present and not empty (not null/undefined, not '', not an empty list), so the name mispredicts what it returns. The test title 'Should write nothing when no value is named' (named-values-text.test.js:43) carries the same wrong word; the twin files in animals-frontend, plants-frontend, ins-administration and routing-proxy are identical.",
+      "fix": "Must: the predicate's name says it keeps a value that has content (present and non-empty), and the test title uses the same word, mirrored in every twin repo. One way: rename isNamed to hasContent (or isWritten), and retitle the test 'Should write nothing when no value has content'.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

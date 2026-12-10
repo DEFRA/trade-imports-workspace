@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/logging/EventWithoutNestedContext.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The wrapper delegates correctly and is tested, but its name hides that it also blanks logger, thread and all key-value pairs, not only nested MDC entries.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 12,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The name EventWithoutNestedContext predicts an event with only its nested MDC entries removed, but the record also blanks getThreadName() and getLoggerName() (lines 16-23) and returns no key-value pairs at all (line 37), including the flat error.* pairs that EcsEventEncoder.addCustomFields writes back flat. What it actually removes is every field the encoder writes itself, so a reader of EcsEventEncoder.encode (line 51) cannot predict from the name that the parent EcsEncoder will write no logger, thread or error.* key-value fields.",
+      "fix": "Must: the record's name says it hides every field EcsEventEncoder writes itself (nested MDC entries, logger name, thread name and all key-value pairs), so the name predicts each value it blanks. One way: rename it to something like EventWithoutEncoderOwnedFields and rename the test class and its titles to match.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

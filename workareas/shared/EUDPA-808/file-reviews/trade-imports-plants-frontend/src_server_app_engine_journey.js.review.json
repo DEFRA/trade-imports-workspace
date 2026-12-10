@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/engine/journey.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "8df2960078f3c65c3ef210d91d10ddbb7735d803",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:52Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log lines now use fixed messages and mapped ECS fields and are tested, but logJourneyActionRefused splits its argument apart and rebuilds the same object for no reason.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 54,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "logJourneyActionRefused (journey.js:54-64) destructures { action, journeyId, reason, ...details } and rebuilds the same object { journeyId, reason, action, ...details } to pass to journeyLogArguments. The split no longer does anything now that journeyLogArguments sorts the keys itself, so the reader looks for a transformation that is not there. The animals twin (engine/journey.js:50-58) has the same shape.",
+      "fix": "Must: logJourneyActionRefused passes the refusal it receives to journeyLogArguments unchanged, with no destructure-and-rebuild, in both plants and animals frontends. One way: (request, refusal) => request.logger.info(...journeyLogArguments(refusal, 'Journey action refused'))."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

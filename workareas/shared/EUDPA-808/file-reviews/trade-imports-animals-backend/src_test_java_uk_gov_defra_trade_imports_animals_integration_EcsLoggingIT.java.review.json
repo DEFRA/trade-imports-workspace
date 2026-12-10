@@ -1,0 +1,37 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/EcsLoggingIT.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The nested-field assertions are right, but the log line is picked by position and depends on the log level, the shape is proven by absence of old keys, and the health-filter test cannot fail.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 91,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "requestLogLine (lines 91-96) returns the first console line that has url.path, not a request log line: under the integration log level (application-integration-test.yml:50, INFO) that is DocumentController's 'Document uploads requested' line, but with LOG_LEVEL=DEBUG it is RequestTracingFilter's 'Request received' (RequestTracingFilter.java:47), which is logged before TraderOrganisationHeaderFilter (order +2) puts tenant.id in the MDC, so the tenant.id and event.reference assertions at lines 55-56 go red. The name hides which line it picks and the test depends on an env var.",
+      "fix": "Must: the test selects the log line it asserts on by that line's message, and the helper's name says which line it returns. One way: rename to documentUploadsRequestedLine and filter on message equal to 'Document uploads requested'; the missing-trace test can use the same helper."
+    },
+    {
+      "id": 2,
+      "line": 59,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Lines 59-62 assert the absence of four named keys (trace.id, http.request.method, url.full, organisationId), the old flat shape of the line, and line 57 asserts log.logger only isNotBlank. The absence checks narrate the previous format and prove only that those four names are gone: any other non-schema field (a new flat key, an MDC entry with another prefix, which EcsEventEncoder writes flat) passes, so AC 5's 'carries it only in the mapped fields' is not proven. An exact positive assertion is possible for both.",
+      "fix": "Must: the test proves the line's shape with exact positive assertions: the line's top-level field names equal the expected set, and log.logger equals the logging class's name; no assertion names a key the line used to carry. One way: collect logJson.fieldNames() into a set and assert containsExactlyInAnyOrder(\"@timestamp\", \"log.level\", \"message\", \"ecs.version\", \"service.name\", \"service.version\", \"trace\", \"http\", \"url\", \"tenant\", \"event\", \"log\", \"process\"), assert log.logger isEqualTo(DocumentController.class.getName()), and delete lines 59-62."
+    },
+    {
+      "id": 3,
+      "line": 69,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "healthEndpoint_shouldBeFilteredFromLogs cannot fail: a GET /health logs nothing at INFO (RequestTracingFilter logs only at debug, lines 47 and 52, and the integration level is INFO, application-integration-test.yml:50), so removing HealthCheckFilter from logback-console-appender.xml, or HealthCheckFilter reading a key RequestTracingFilter no longer writes (this PR moved it to url.path), still leaves console.text() without '/health'. The title claims filtering the assertion does not prove.",
+      "fix": "Must: the test goes red when HealthCheckFilter is removed from the console appender or stops matching the key RequestTracingFilter writes. One way: within the capture, log an INFO line with url.path=/health in the MDC through the real console appender (or raise the RequestTracingFilter logger to DEBUG for the test) and assert no captured line has that url.path, alongside a control line for another path that does appear."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

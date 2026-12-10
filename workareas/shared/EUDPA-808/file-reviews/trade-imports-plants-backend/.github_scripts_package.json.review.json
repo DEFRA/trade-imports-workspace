@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/package.json",
+  "repo": "trade-imports-plants-backend",
+  "commit": "2fdd931268004e2279ff89e85fe2ecae3ceded88",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:43:25Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Package config is sound (pinned dependency, --ignore-scripts safe since the only install script is husky), but its test script is never run by CI, so the log checker's own tests gate nothing.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 13,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The test script (node --test) covers test/check-logs.test.js, check-log-directory.test.js and run-check.test.js, but no workflow runs it: sonarcloud.yml:56 runs only 'npm --prefix .github/scripts run check', so a change that breaks the log checker's own logic (e.g. check-logs.js failing open) merges green",
+      "fix": "Must: every pull request runs the .github/scripts test suite and fails when it is red. One way: add a 'npm --prefix .github/scripts test' step in sonarcloud.yml after Set up Node and before the check step, and make the same change in the sibling backends that copied this package (animals-backend, address-book, ins-backend, reference-data, dynamics-gateway)"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

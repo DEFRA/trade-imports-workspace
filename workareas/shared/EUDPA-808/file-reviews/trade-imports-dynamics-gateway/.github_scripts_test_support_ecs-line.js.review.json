@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/support/ecs-line.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "f40e7ee94895dce90f42de1f8f91ef15b65dd3c9",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:35:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Small, correct test helper whose SERVICE constant duplicates the service identity check-log-directory.js declares inline.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 3,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "SERVICE ({ serviceName: 'trade-imports-dynamics-gateway', serviceVersion: 'test' }) re-declares the service identity that src/check-log-directory.js:27-29 writes inline as its own literal, so the identity the CI check runs under has two homes; checkLogs tests in check-logs.test.js pass SERVICE and would keep passing if the source's identity changed. The same pair is copied in every backend twin (animals, plants, ins, address-book, reference-data).",
+      "fix": "Must: the service identity the log check runs under is declared once, in src, and both check-log-directory.js and the test support use that one value. One way: export a CHECKED_SERVICE constant from src/check-log-directory.js (or check-logs.js), have checkLogDirectory pass it, import it here in place of SERVICE and build SERVICE_NAME from its serviceName; mirror the change in each twin repo."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

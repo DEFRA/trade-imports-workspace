@@ -1,0 +1,31 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/configuration/tls/CertificateLoader.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:36:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log line now follows the mapping guide (fixed message, subject in tenant.message), but no test pins its fields, and the class Javadoc is untrue of the code.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 55,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "The certificate subject moved from the message text to tenant.message (lines 55-57), but CertificateLoaderTest.testHandlesValidCertificate asserts only assertNotNull on the certificate, so deleting the withTenantMessage call or writing the subject back into the message leaves every test green. Sibling config classes changed in this PR assert their line (ProxyConfigTest:87-88 asserts the message 'HTTP proxy configured' and tenant.message 'host proxy.example, port 3128' via CapturedLogs); the ECS pipeline check only proves the line's shape, not its fields.",
+      "fix": "Must: a test fails when the 'Successfully loaded certificate' line loses its fixed message or its tenant.message 'subject <name>'. One way: in CertificateLoaderTest's valid-certificate test, capture logs with CapturedLogs and assert one INFO line with message 'Successfully loaded certificate' and tenant.message equal to 'subject ' plus the test certificate's subject name.",
+      "best_practice": "java/spring-boot.md"
+    },
+    {
+      "id": 2,
+      "line": 18,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The class Javadoc (lines 18-24) is untrue of the code below it: it says the class loads X509 certificates (plural) from TRUSTSTORE_* environment variables, but loadCustomCertificate decodes one certificate from the injected cdp.certificate property; and 'do not prevent the application from starting' describes the caller and application start-up, not this class's contract.",
+      "fix": "Must: the Javadoc states only this public class's contract as the code has it now (one base64 PEM certificate from cdp.certificate, null when none is set or it cannot be parsed), or is deleted. One way: replace it with one sentence such as 'Reads the X509 certificate in cdp.certificate; returns null when none is set or it cannot be parsed.' on loadCustomCertificate.",
+      "best_practice": "doc-comments/javadoc.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

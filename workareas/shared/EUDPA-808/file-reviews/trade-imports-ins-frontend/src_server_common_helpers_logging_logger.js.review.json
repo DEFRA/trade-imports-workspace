@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/logging/logger.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "ecb5ff02e72b2090d0989885f578f001d5aad2d0",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:42:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The change correctly drops the swappable output for a fixed logDestination that tests spy on, but createLogger names a creation it never performs.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 7,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "createLogger() (logger.js:7-9) creates nothing: every call returns the one module-level pino logger built at line 5, so its callers (src/index.js, every feature controller, ecs-log-lines.js recordEcsLogLines) read as if each gets its own instance, and recordEcsLogLines changing logger.level only works because the name is wrong about what it returns",
+      "fix": "Must: the accessor's name says it returns the shared module logger, used by every caller under that name. One way: export the logger itself (export { logger }) or rename createLogger to getLogger, updating every import in src/"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:53Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details/consignment-details.controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "d3c2d7f727ead4b5cc263b14463182f555d31c92",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:40:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Log lines move to schema fields correctly and are tested, but the file builds journey log lines through two helpers where journeyLogArguments already owns the shape.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 91,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Two mechanisms build journey log lines in one file: the no-commodities redirect (lines 91-97) calls eventFields directly, while the stored-count warn (lines 115-124) and the identical 'Redirected to the commodity question' line in remove/post-remove.js:12-20 go through journeyLogArguments, which already owns journeyId and reason as the event",
+      "fix": "Must: every journey log line in this feature is built by journeyLogArguments, so the event/tenant/err shape has one owner. One way: replace the eventFields call at line 92 with ...journeyLogArguments({ journeyId: request.params.journeyId, reason: 'no-commodities-on-load' }, 'Redirected to the commodity question') and drop the eventFields import",
+      "best_practice": "node/pino-logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

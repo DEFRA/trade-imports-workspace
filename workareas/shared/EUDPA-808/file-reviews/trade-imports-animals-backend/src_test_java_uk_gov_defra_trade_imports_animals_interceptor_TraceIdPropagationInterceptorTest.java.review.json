@@ -1,0 +1,40 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/interceptor/TraceIdPropagationInterceptorTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "7785454a73cc09f9ab2ddcf03e6a949ba8a99d5a",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:38:35Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The constant rename and test merge are correct, but the file has forbidden Given/When/Then comments, comments that name a header the test does not use, and a redundant test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 68,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Every test labels its phases with // Given, // When, // Then and // And comments (lines 68, 73, 76, 79, 82, 96, 99, 102, 105, 111, 115, 118, 126, 129, 134, 137); the reshaped parameterized test (lines 86-107) keeps them, and the Java unit-test guide forbids them",
+      "fix": "Must: no Given/When/Then/And comments in the file; set-up, action and assertions are separated by blank lines. One way: delete the comment lines and leave a blank line between each phase.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 31,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "Comments are untrue or not allowed: lines 31, 76, 99, 126 and 137 name the header x-cdp-request-id, but the test configures TRACE_ID_HEADER = \"x-configured-trace-header\" (line 47); line 79 says execution gets 'the modified request' while line 80 verifies the same request object; the class Javadoc (lines 28-33) sits on a package-private test class, not a public API contract; line 62 restates what MDC.clear() does",
+      "fix": "Must: the file carries no comment that names a header the test does not use, no Javadoc on the test class and no comment that restates the line below. One way: delete the class Javadoc and the tearDown comment, and delete the phase comments that name x-cdp-request-id (the Given/When/Then finding removes them anyway).",
+      "best_practice": "java/modern-java.md"
+    },
+    {
+      "id": 3,
+      "line": 110,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "intercept_shouldCallExecution_withCorrectArguments (lines 109-122) proves nothing the other tests do not: verify(execution).execute(request, body) at lines 80 and 103 already fails on any production line this test guards, and 'withCorrectArguments' does not say which arguments are correct",
+      "fix": "Must: every test in the file fails on a production change no other test in the file catches, and its title names what its assertions prove. One way: delete intercept_shouldCallExecution_withCorrectArguments and its two @Captor fields, which nothing else uses.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

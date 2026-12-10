@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressServiceTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "cb3dcd0d41ea541d39e788a0f5c9231eb04051b2",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The log assertions now match the fixed-message ECS lines, but three test titles still claim the organisation id is logged when the assertions no longer check it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 102,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Titles create_logsTheNewAddressIdAndOrganisationId (102), update_logsTheAddressIdAndOrganisationId (320) and delete_ofAnActiveAddressLogsTheAddressIdAndOrganisationId (334) claim the organisation id is logged, but the reworked assertions only check the message and event.reference; the organisation id now reaches the line as tenant.id from IdentityHeaderFilter's MDC, which these unit tests never set or assert, so removing it would leave them green",
+      "fix": "Must: each test title states only what its assertions prove (message and address id as event.reference), or the test asserts tenant.id too. One way: rename to create_logsTheNewAddressIdAsTheEventReference, update_logsTheAddressIdAsTheEventReference and delete_ofAnActiveAddressLogsTheAddressIdAsTheEventReference, leaving the organisation id to IdentityHeaderFilter's tests"
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:51Z"
+}

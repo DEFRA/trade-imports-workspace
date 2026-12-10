@@ -1,0 +1,21 @@
+{
+  "file": ".gitignore",
+  "repo": "trade-imports-reference-data",
+  "commit": "96750a6c995cdbc93e9a1fecf6df3b2f486f9de0",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:46:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The node_modules ignore is correct, but the fixtures .log negation re-includes a folder the PR never creates.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 179,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The negation !.github/scripts/test/fixtures/**/*.log re-includes a folder that does not exist: git ls-files .github/scripts lists no test/fixtures, and no test under .github/scripts references fixtures (the tests build their log lines with test/support/ecs-line.js). The rule is dead and tells a reader there are committed .log fixtures when there are none.",
+      "fix": "Must: .gitignore ignores and re-includes only paths the log check script actually has. One way: delete the !.github/scripts/test/fixtures/**/*.log line, keeping .github/scripts/node_modules/; add the negation back in the change that first commits a .log fixture."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:54Z"
+}

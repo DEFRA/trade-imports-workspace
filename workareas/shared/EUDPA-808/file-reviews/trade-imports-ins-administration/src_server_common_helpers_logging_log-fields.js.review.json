@@ -1,0 +1,38 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6ca396535ad7a23e2e094da8cce894f13e17a90d",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-10T10:33:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Helpers work and are tested, but tenantFields puts organisation and free-text values in tenant.* against the mapping guide and twin repos, is misnamed for what callers pass, and eventFields renames referenceNumber.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 16,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "tenantFields (lines 1, 16-20) is a second way of placing context: it writes the organisation id to tenant.id and every other named value to tenant.message through namedValuesText, while the house mapping (pino-logging.md 'Carry the ids support searches by', LOGGING.md 'Every other line') puts the organisation and 'anything else' in the message through messageNaming, as the twin frontends do. So the admin's lines carry port, attempt, manifestName, notificationsDeleted, backend and statusText in a field the other services never use, breaking AC 7 (equivalent services log consistently) and leaving the mapping guide untrue for this repo.",
+      "fix": "Must: the admin places each value where the mapping guide says, through the same helpers the frontends use (eventFields/responseStatusFields for schema fields, messageNaming for the rest), or the mapping guide and LOGGING.md are changed in this ticket to name tenant.id/tenant.message as the home for the organisation and named values in every service. One way: replace tenantFields and named-values-text.js with a message-naming.js like the frontends' and move the callers (start-server.js, context.js, get-oidc-config-with-retry.js, both notifications controllers, log-and-throw-when-refused.js) to messageNaming('<fixed text>', { ... }).",
+      "best_practice": "node/pino-logging.md"
+    },
+    {
+      "id": 2,
+      "line": 16,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "tenantFields predicts fields about the tenant (the organisation), but every caller passes values that are not about a tenant: { port } in start-server.js:11, { manifestName } in context.js:45, { attempt } in get-oidc-config-with-retry.js:21, { notificationsDeleted } in both notifications controllers, { backend, statusText, referenceNumbers } in log-and-throw-when-refused.js:30. None of these lines has an organisationId, so the name never describes what the call writes.",
+      "fix": "Must: the helper that writes these named values has a name that says it names values for the line, and organisation fields, if kept, sit in a helper of their own. One way: fold into the messageNaming change in the structure finding; if tenant.message stays, split into organisationFields({ organisationId }) and a separately named helper for the free-text values."
+    },
+    {
+      "id": 3,
+      "line": 13,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "eventFields takes the notification's id as notificationReference, a new name for a value the repo already calls referenceNumber (117 uses in src, e.g. call.referenceNumbers in log-and-throw-when-refused.js:22-27, which renames it at the call). EUDPA-848 and the ticket also settle on referenceNumber. One concept, two names.",
+      "fix": "Must: the helper's parameter uses the repo's name for the notification id, so callers pass it without renaming. One way: eventFields({ referenceNumber, reason }), and update log-and-throw-when-refused.js, notification-client.test.js and log-fields.test.js titles to match."
+    }
+  ],
+  "reconciled_at": "2026-12-10T10:55:52Z"
+}

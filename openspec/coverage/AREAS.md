@@ -21,6 +21,7 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | germinal-products/journey-pages/confirmation | GERMINAL-CONFIRM |
 | germinal-products/journey-pages/consignment-addresses | GERMINAL-CONSIGN-ADDR |
 | germinal-products/journey-pages/declaration | GERMINAL-DECL |
+| germinal-products/journey-pages/delete-document | GERMINAL-DEL-DOC |
 | germinal-products/journey-pages/identification-details | GERMINAL-IDENT |
 | germinal-products/journey-pages/import-reason | GERMINAL-IMPORT-REASON |
 | germinal-products/journey-pages/origin-of-import | GERMINAL-ORIGIN |

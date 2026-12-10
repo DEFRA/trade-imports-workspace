@@ -246,20 +246,36 @@
     {
       "id": "REQ-GERMINAL-DOCS-008",
       "name": "The page tells the trader what to attach, above the upload form",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-DOCS-008-A",
           "name": "The guidance sits above the form",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/guidance.fit.spec.js",
               "test": "tells the trader what to attach before the upload form",
-              "strength": "full",
-              "notes": "asserts the ITAHC intro, the Other documents you may need to attach include: lead and both listed documents are visible, the intro is outside the form, and the upload form follows the intro paragraph; red with the intro paragraph removed from the template"
+              "strength": "partial",
+              "notes": "asserts the literal health-certificate opening sentence above the form; not probed red/restored green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/copy/copy.test.js",
+              "test": "Should open the guidance by naming a health certificate, then lead into the other documents and the additional documents expander",
+              "strength": "partial",
+              "notes": "the opening sentence, lead, two bullets and expander summary word for word; not probed red/restored green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/documents.spec.ts",
+              "test": "opens by naming a health certificate, then leads into the other documents and an expander holding the additional documents table",
+              "strength": "partial",
+              "notes": "through the stack; not run against the stack, not probed"
             }
           ]
         },
@@ -474,9 +490,9 @@
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/view-model/rows.test.js",
-              "test": "Should tag a document the scan refused for a reason the page has no wording for as Rejected, with Remove and no View file",
+              "test": "Should tag a document the scan refused for a reason the page has no wording for as Rejected, with a Remove link named by the reference and no View file",
               "strength": "full",
-              "notes": "asserts a REJECTED row with the reason FILE_QUARANTINED renders the red Rejected tag and an actions cell holding only the Remove button; red with an unworded reason falling to the Unknown tag and with View file offered on any settled scan"
+              "notes": "asserts a REJECTED row with the reason FILE_QUARANTINED renders the red Rejected tag and an actions cell holding only the Remove link named by the reference; red with an unworded reason falling to the Unknown tag and with View file offered on any settled scan"
             }
           ]
         },
@@ -553,35 +569,90 @@
     {
       "id": "REQ-GERMINAL-DOCS-014",
       "name": "The added-documents table lists each document with its actions, and a document can be removed",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-DOCS-014-A",
           "name": "The table shows its headings and each row's actions",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
               "test": "heads the table Document reference, Document type, Date of issue, Status and a hidden Action, and ends the row with the chosen type, View file and Remove",
-              "strength": "full",
-              "notes": "asserts, for a Commercial invoice that has finished scanning, the column headings are exactly Document reference, Document type, Date of issue, Status and Action with Action visually hidden, the row shows Commercial invoice, and its last cell holds View file for document 1 and Remove document 1; red with the row showing the type code and with the Status heading removed"
+              "strength": "partial",
+              "notes": "Remove is a link named with the reference; not probed red/restored green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/view-model/rows.test.js",
+              "test": "Should name the Remove link by the document reference",
+              "strength": "partial",
+              "notes": "not probed red/restored green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/documents.spec.ts",
+              "test": "names each Remove link by the document reference and opens the Delete this document page from it, where No, cancel keeps the document listed",
+              "strength": "partial",
+              "notes": "not run against the stack, not probed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-DOCS-014-B",
           "name": "Removing the only document empties the list",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
               "test": "removes the only document, leaving it unlisted and the File upload card with no table",
-              "strength": "full",
-              "notes": "asserts that after Remove document 1 the row is gone and the File upload card holds no added-documents table; red with the removal not saved"
+              "strength": "partial",
+              "notes": "removes through the delete page and Yes, delete; not probed red/restored green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/controller.test.js",
+              "test": "Should remove the document named by its upload id, and its upload, leaving the others",
+              "strength": "partial",
+              "notes": "not probed red/restored green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/documents.spec.ts",
+              "test": "Yes, delete returns to Upload documents without the document, including after a reload",
+              "strength": "partial",
+              "notes": "not run against the stack, not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DOCS-014-C",
+          "name": "A document still being scanned offers a Remove link named by its reference",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/view-model/rows.test.js",
+              "test": "Should offer only the Remove link while the document is still being scanned",
+              "strength": "partial",
+              "notes": "not probed red/restored green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/delete.fit.spec.js",
+              "test": "names the Remove link by the reference, while the document is scanned and after",
+              "strength": "partial",
+              "notes": "not probed red/restored green"
             }
           ]
         }
@@ -687,6 +758,36 @@
               "test": "answers a GET of the page with cache-control no-store",
               "strength": "full",
               "notes": "asserts a GET of the page answers 200 with cache-control exactly no-store; red with the no-store header removed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-DOCS-017",
+      "name": "The page has no serious or critical accessibility violations",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DOCS-017-A",
+          "name": "The page has no serious or critical accessibility violations in each state",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/a11y/germinal-products/journey-states.spec.ts",
+              "test": "arrival details, transit countries, the transporter list and Upload documents have no accessibility violations",
+              "strength": "partial",
+              "notes": "the empty state only; not run against the stack, not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/a11y/germinal-products/documents.spec.ts",
+              "test": "Upload documents in its error state and with a saved document that has scanned clean, and the delete page as it opens, have no accessibility violations",
+              "strength": "partial",
+              "notes": "error state and saved document; not run against the stack, not probed"
             }
           ]
         }

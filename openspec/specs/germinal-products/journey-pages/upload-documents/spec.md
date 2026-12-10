@@ -6,7 +6,7 @@
 
 **Page**: accompanying-documents
 
-The documents a trader attaches to a germinal products notification: the guidance on what to attach, adding a document with its reference, type, date of issue and file, the limits on file size, file type and number of files, virus scanning, viewing, removing and keeping documents, and where each save button and the back link lead. The page is titled "Upload documents" under the section caption "Documents", and a germinal products notification's documents are never listed on, or opened through, a live animals notification.
+The documents a trader attaches to a germinal products notification: the guidance on what to attach, adding a document with its reference, type, date of issue and file, the limits on file size, file type and number of files, virus scanning, viewing documents, removing a document through its own confirmation page, and keeping documents, and where each save button and the back link lead. The page is titled "Upload documents" under the section caption "Documents", and a germinal products notification's documents are never listed on, or opened through, a live animals notification.
 
 ## Requirements
 
@@ -98,13 +98,14 @@ The system MUST, when "Save and return to overview" is pressed with a document r
 
 ### Requirement: The page tells the trader what to attach, above the upload form
 **ID**: REQ-GERMINAL-DOCS-008
-The system MUST show, above the upload form, guidance saying that an ITAHC must be attached if the consignment requires one, that it can be added later, that documents should be uploaded before the consignment arrives at the UK port and that documents must be in English with all pages uploaded, followed by "Other documents you may need to attach include:" with "import licences or authorisations" and "commercial documents or invoices". The system MUST keep a table of additional documents by type of consignment behind a closed expander headed "Check which additional documents you must upload", with a link to the GOV.UK guidance that opens in a new tab.
+The system MUST show, above the upload form, the opening sentence "You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages.", followed by "Other documents you may need to attach include:" with "import licences or authorisations" and "commercial documents or invoices". The system MUST keep a table of additional documents by type of consignment behind a closed expander headed "Check which additional documents you must upload", with a link to the GOV.UK guidance that opens in a new tab.
 
 #### Scenario: The guidance sits above the form
 **ID**: SCN-GERMINAL-DOCS-008-A
 - **GIVEN** the trader opens the Upload documents page of a germinal products notification
 - **WHEN** the page loads
-- **THEN** the guidance on attaching an ITAHC and the other documents they may need is shown before the form
+- **THEN** the opening sentence "You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages." is shown before the form
+- **AND** "Other documents you may need to attach include:" follows it with the bullets "import licences or authorisations" and "commercial documents or invoices", then the expander "Check which additional documents you must upload"
 
 #### Scenario: The additional documents table is behind a closed expander with a GOV.UK link
 **ID**: SCN-GERMINAL-DOCS-008-B
@@ -231,20 +232,26 @@ The system MUST update a document's row when its own scan finishes without chang
 
 ### Requirement: The added-documents table lists each document with its actions, and a document can be removed
 **ID**: REQ-GERMINAL-DOCS-014
-The system MUST head the table of added documents "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action", MUST show each row's chosen document type, and MUST end each row with "View file" and "Remove". Removing a document MUST take it off the notification, and the File upload card MUST show no table when no documents are added.
+The system MUST head the table of added documents "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action", MUST show each row's chosen document type, and MUST end each row with "View file", once the scan has finished clean, and "Remove". "Remove" MUST be a link whose accessible name is "Remove" followed by the document's reference, shown whatever the scan status, and MUST open the confirmation page `germinal-products/journey-pages/delete-document`. Confirming there MUST take the document off the notification, and the File upload card MUST show no table when no documents are added.
 
 #### Scenario: The table shows its headings and each row's actions
 **ID**: SCN-GERMINAL-DOCS-014-A
 - **GIVEN** a document added to a germinal products notification whose scan has finished clean
 - **WHEN** the page shows the table of added documents
 - **THEN** its headings are "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action"
-- **AND** the row shows the document type chosen and ends with "View file" and "Remove"
+- **AND** the row shows the document type chosen and ends with "View file" and a "Remove" link named "Remove ITAHC-001" when the document's reference is "ITAHC-001"
 
 #### Scenario: Removing the only document empties the list
 **ID**: SCN-GERMINAL-DOCS-014-B
 - **GIVEN** a germinal products notification with one document
-- **WHEN** the trader removes it
+- **WHEN** the trader follows its "Remove" link and chooses "Yes, delete"
 - **THEN** it is no longer listed and the File upload card shows no table
+
+#### Scenario: A document still being scanned offers a Remove link named by its reference
+**ID**: SCN-GERMINAL-DOCS-014-C
+- **GIVEN** a germinal products notification holds a document with the reference "ITAHC-001" whose scan has not finished
+- **WHEN** the page shows the table of added documents
+- **THEN** the row offers a "Remove" link named "Remove ITAHC-001" and no "View file" link
 
 ### Requirement: The save buttons and the back link lead where the trader expects
 **ID**: REQ-GERMINAL-DOCS-015
@@ -285,3 +292,13 @@ The system MUST let the trader add another document after leaving the page and r
 - **GIVEN** the trader opens the Upload documents page of a germinal products notification
 - **WHEN** the page is served
 - **THEN** the response forbids the browser storing it
+
+### Requirement: The page has no serious or critical accessibility violations
+**ID**: REQ-GERMINAL-DOCS-017
+The system MUST show the page with no serious or critical accessibility violations against WCAG 2.2 AA when it is empty, in its error state and with a saved document that has scanned clean.
+
+#### Scenario: The page has no serious or critical accessibility violations in each state
+**ID**: SCN-GERMINAL-DOCS-017-A
+- **GIVEN** the Upload documents page of a germinal products notification
+- **WHEN** it is shown empty, after a "Save and add another" with nothing entered, and with a saved document that has scanned clean
+- **THEN** each has no serious or critical accessibility violations against WCAG 2.2 AA

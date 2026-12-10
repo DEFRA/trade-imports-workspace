@@ -169,6 +169,8 @@ services:
       - '3002:3002'
   trade-imports-routing-proxy:
     profiles: [frontend]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - ./shared.env
     environment:
@@ -176,6 +178,7 @@ services:
       # No NODE_ENV=development: this template's dev mode imports vite, which the
       # published image leaves out, so it keeps the image's NODE_ENV=production.
       - LOG_FORMAT=ecs
+      - TRADE_IMPORTS_INS_FRONTEND_URL=http://host.docker.internal:3002
     healthcheck:
       interval: 5s
       retries: 5

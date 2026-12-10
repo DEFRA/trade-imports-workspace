@@ -34,6 +34,7 @@ flowchart LR
   user --> PF[plants-frontend]
   user --> IF[ins-frontend]
   user --> RP[routing-proxy]
+  RP -->|/auth/next/*| IF
   staff([Internal user]) --> IA[ins-administration]
 
   AF --> AB[animals-backend]
@@ -73,7 +74,7 @@ flowchart LR
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |
-| routing-proxy | INS public entry point: it will forward each request to the INS service its path addresses, but forwarding is not built yet. Today it serves the CDP template's pages and `/health` | Signing users in, sessions, any database |
+| routing-proxy | INS public entry point: it will forward each request to the INS service its path addresses. Today it forwards `/auth/next/*` to the INS front door (ins-frontend), and serves the CDP template's pages and `/health` | Signing users in, sessions, any database |
 | ins-backend | Cross-journey notification read model, built from events | Writes to notifications; it is read-only over REST |
 | address-book | Organisation-scoped address records (system of record) | Authentication; trusts the `Trade-Imports-Organisation-Id` header |
 | reference-data | Read API for countries, ports of entry and live-animal commodity search and species checks, MDM token handling, caching | Holding data itself; it fetches from MDM |

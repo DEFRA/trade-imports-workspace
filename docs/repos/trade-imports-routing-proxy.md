@@ -6,17 +6,22 @@
 
 The public entry point for the Import Notification Service (INS). It will serve the public INS URLs and forward each request to the INS service the path addresses, for example `/gbn-ag/...` to the animals journey frontend and `/auth/...` to the INS front door, setting `X-Forwarded-Prefix` on the way. See [02 INS Auth: Scenario 0](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6619005520).
 
-Forwarding is not built yet. Today it serves the pages of the CDP Node.js frontend template it is built from. It signs no one in and holds no session: in the INS auth design, the session service signs users in and the routing proxy only forwards.
+Today it forwards one path set, `/auth/next/*`, to the INS front door in `trade-imports-ins-frontend`, for the INS sign-in spike (EUDPA-879). It also serves the pages of the CDP Node.js frontend template it is built from. It signs no one in and holds no session: in the INS auth design, the session service signs users in and the routing proxy only forwards.
 
 ## Responsibilities
 
+- Forward `/auth/next` and every path under it to `TRADE_IMPORTS_INS_FRONTEND_URL`, when that is set, through `@hapi/h2o2`. Method, path, query, body and cookies go through unchanged, and the response comes back unchanged. The forwarded paths skip this service's crumb check and content security policy, so the front door's own apply. No `X-Forwarded-Prefix` is set: the front door owns `/auth/` at the root.
 - Serve the template's pages: home at `/`, `/about`, and `/cookies`, where a user views and saves their cookie settings.
 - Serve `/health`, and static files under `/public` and `/favicon.ico`.
-- Not yet: forward requests to other INS services.
+- Not yet: forward the journeys' paths, such as `/gbn-ag/...`, with `X-Forwarded-Prefix`.
 
 ## Integrations
 
-None yet. It will forward to `trade-imports-ins-frontend` and the journey frontends.
+| Service | How |
+|---------|-----|
+| `trade-imports-ins-frontend` | HTTP forwarding of `/auth/next/*`. In the workspace stack, `TRADE_IMPORTS_INS_FRONTEND_URL` is `http://host.docker.internal:3002` |
+
+It will forward to the journey frontends too.
 
 ## Stack
 
@@ -30,7 +35,7 @@ None yet. It will forward to `trade-imports-ins-frontend` and the journey fronte
 
 ## Infrastructure dependencies
 
-None. It starts without Redis, a database or an identity provider.
+None. It starts without Redis, a database or an identity provider. Forwarded requests fail with a 502 while ins-frontend does not answer.
 
 ## How to run
 

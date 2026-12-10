@@ -23,13 +23,70 @@ Every path here is relative to the workspace root. Run Bash from there.
 
 **Bash call hygiene**: one command per Bash call. Full rule table:
 [`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
-The wait loops under "Waiting" are the one exception.
+The wait loops under "Waiting" are the one exception. The workspace hooks
+refuse some commands outright, so use the forms in "Commands the hooks
+refuse" below.
 
 `<date>` is `result.digestDate` from `tim nightly window --json`, read when
 the run starts (step 1), as "The digest" in `nightly.md` says.
 `workareas/nightly/<date>/` is the window's folder. Write test output and
 anything you need to keep between steps under
 `workareas/nightly/<date>/deps-fix/`, never in a repo.
+
+## Commands the hooks refuse
+
+The workspace's hooks (`.claude/settings.json` and `.claude/hooks/`) refuse
+these commands, and a nightly job never edits the hooks to get round them
+(see "What a job never does" in `nightly.md`). Every nightly skill and
+worker uses the allowed form instead. A refused command stalls nothing: it
+fails, so change the command, never the hook.
+
+| Refused | Why | Use instead |
+|---|---|---|
+| `&&` anywhere outside quotes, including `until A && B`, `[ .. ] && break` and `mkdir -p x && ...` | One command per Bash call | Separate Bash calls. In a wait loop, a nested `if` or `\|\|` only, as the loops under "Waiting" are written |
+| Any script run through a shell: `bash x.sh`, `zsh x.zsh`, `sh`, `bash -c`, `eval`, `exec`, `nohup` | Arbitrary code | One background Bash call with the loop inline, or the Monitor tool |
+| A script run by its path, when it is outside a repo, not committed or changed since the last commit, and `chmod` in any form | Write-then-execute guard | The same: inline loops only. Never write a wait, merge or evidence script |
+| `python`, `python3`, `node`, `node -e`, `perl`, `ruby`, `deno`, `bun`, `tsx`, `osascript`, `php` | Interpreters are code | The Edit tool for text, `jq` for JSON, `tim ...` for tim (never `node tim/src/cli.js`) |
+| `curl`, `wget` | Network | `tim deps versions <package or groupId:artifactId>` for releases, `gh api` for GitHub |
+| A literal `/Users/<name>/` path | The permission matcher compares literal text | A path relative to the workspace root. For a file the harness names by an absolute path, use the Read tool |
+| A test run piped into `tail`, `head` or `grep`: `npm test`, `npm run test*`, vitest, playwright, `mvn` | The pipe hides the exit code | Redirect to a log under the night folder (`> <log> 2>&1`), then read the log |
+| Reading `.npmrc`, `.env*`, `credentials*` or `secrets*` | Secrets | `npm --prefix <dir> config get <key>`, or ask a person in the digest |
+| `cd <dir>` and `git push` in one command | The push gate would check the wrong folder | `git -C <dir> push` |
+| `git commit --no-verify`, `--amend` on a pushed commit | Commit safety | A new commit |
+| `npx playwright test` | Use the project wrapper | The repo's own npm script |
+
+Two more limits come from Claude Code itself, not this workspace:
+
+- A foreground Bash call stops after 10 minutes. Run a longer wait in the
+  background, or with the Monitor tool, as "Waiting" says.
+- A subagent may not have the `PushNotification` tool, its push is not
+  tied to the session's Remote Control, and its Write of a report-like
+  file can be refused. So the digest job,
+  and every append to the digest, runs in the main session (see "Writing
+  to the digest").
+
+Some text trips the hooks by accident: a `|`, `;` or `&` followed by the
+path of a file that is new or changed, such as a markdown table row naming
+a log, inside a `printf`, a heredoc or a grep alternation. Never write
+digest or pull request text through Bash for this reason. Write it with the
+Write or Edit tool. Search for one pattern per `grep` call.
+
+## Writing to the digest
+
+Every nightly skill writes its digest section this way, and so does the
+one line a run writes when the kill switch is on:
+
+1. Read `workareas/nightly/<date>/digest.md` with the Read tool.
+2. If it exists, add your section after its last line with the Edit tool:
+   `old_string` is the file's last few lines, enough to be unique, and
+   `new_string` is the same lines followed by a blank line and your
+   section. Leave every other line as it was.
+3. If it does not exist, create it with the Write tool, holding only your
+   section. The Write tool creates the folder.
+
+Do it in the main session, never in a subagent. Never append with
+`cat >>`, `printf`, `echo` or a heredoc: digest text holds tables, links
+and `&`, which the hooks can refuse (see "Commands the hooks refuse").
 
 ## When to use
 
@@ -155,18 +212,30 @@ fixers never do.
 
 ## Waiting
 
-A foreground `sleep` is blocked, and a foreground Bash call stops after 10
-minutes. Every wait in this skill uses the Monitor tool, or a Bash call with
-`run_in_background` that loops until its condition holds. You are told when
-it ends. Do other work while it runs: merge in a repo that does not
-deploy, or act on a fixer that has returned. When there is none, wait in
-the foreground, as "The window" in `nightly.md` says: the same loop with a
-deadline at most 9 minutes ahead, run again until the wait's own deadline.
-Never end the run's turn while a wait or a fixer is running, or the next
-job's prompt starts in the middle of this run.
+A foreground Bash call stops after 10 minutes. Every wait in this skill
+uses the Monitor tool, or a Bash call with `run_in_background` that loops
+until its condition holds. You are told when it ends. Do other work while
+it runs: merge in a repo that does not deploy, or act on a fixer that has
+returned. When there is none, wait in the foreground, as "The window" in
+`nightly.md` says: the same loop with a deadline at most 9 minutes ahead,
+run again until the wait's own deadline. Do not use the Monitor tool or a
+background call for that wait: both leave the turn free to end. Never end
+the run's turn while a wait or a fixer is running, or the next job's prompt
+starts in the middle of this run.
 
 `gh pr checks` and `gh run list` waits can each take longer than 10
 minutes, so run them in the background too.
+
+Write each loop as one Bash call, exactly in the form below: inline, with
+no `&&` (use `||` or a nested `if`), and never in a script file. The hooks
+refuse a loop with `&&` and any script run through `bash`, `zsh` or by its
+path (see "Commands the hooks refuse"). Copy a loop and fill in its
+placeholders. The one change allowed is for a foreground wait: set `end` to
+the earlier of the loop's own deadline and now plus 540 seconds, so the
+call ends before the 10-minute limit, and run it again until the loop's own
+deadline. For the Publish run loop, which has no `end`, add
+`if [ "$now" -ge <now plus 540> ]; then break; fi` before its `sleep`.
+For a `timeout` command, give it at most 540 seconds.
 
 Give each loop a way to end even when its condition never holds: a
 deadline in epoch seconds, as every loop below has. When a loop ends at its
@@ -199,13 +268,34 @@ These are the waits this skill needs:
   If it ends at its deadline with a check still pending, the pull request
   is `waiting`.
 
+- **Checks to their end, with `gh pr checks --watch`**: the upgrade skills
+  (`npm-upgrade` U8, `govuk-upgrade` U6) watch this way. Give it the same
+  60-minute deadline with `timeout`, in the background:
+
+  ```bash
+  timeout 3600 gh pr checks <number> --repo DEFRA/<repo> --watch --interval 60
+  ```
+
+  Exit code 124 means the deadline passed with a check still pending: the
+  pull request is `waiting`. Any other exit, read the checks with
+  `gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link`. The
+  nightly jobs use the "no check pending" loop above instead, after the
+  head-commit loops.
+
 - **The Publish run has finished**: the deadline counts from the pull
   request's `mergedAt`, read with `gh pr view` as step 6 says. The loop
   ends when the run completes, when no run has appeared 10 minutes after
-  the merge, or 60 minutes after the merge:
+  the merge, or 60 minutes after the merge. Run it in the background:
 
   ```bash
-  merged=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "<mergedAt>" +%s); while :; do s=$(gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha> --json status --jq '.[0].status // ""'); now=$(date +%s); if [ "$s" = completed ] || { [ -z "$s" ] && [ "$now" -ge $(( merged + 600 )) ]; } || [ "$now" -ge $(( merged + 3600 )) ]; then echo "status=$s"; break; fi; sleep 30; done
+  merged=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "<mergedAt>" +%s); while :; do s=$(gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha> --json status --jq '.[0].status // ""'); now=$(date +%s); if [ "$s" = completed ]; then break; fi; if [ -z "$s" ]; then if [ "$now" -ge $(( merged + 600 )) ]; then break; fi; fi; if [ "$now" -ge $(( merged + 3600 )) ]; then break; fi; sleep 30; done; echo "status=$s"
+  ```
+
+  Once `gh run list` shows the run's id, waiting on it directly also
+  works, in the background, with the time left to the 60-minute deadline:
+
+  ```bash
+  timeout <seconds left> gh run watch <run id> --repo DEFRA/<repo> --exit-status
   ```
 
   Then read its `conclusion` with `gh run list`, as above. A run that never
@@ -251,7 +341,13 @@ These are the waits this skill needs:
 
   If it ends at its deadline, the pull request is `waiting`.
 
-- **The 20-minute settle**: a background `sleep 1200`.
+- **The 20-minute settle**: a background `sleep 1200`. In the foreground,
+  note the settle's end in epoch seconds and run this, at most 9 minutes
+  at a time, until that end:
+
+  ```bash
+  end=<the earlier of the settle's end and now plus 540>; until [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  ```
 
 ## Steps
 
@@ -751,9 +847,10 @@ in their return line. Put the workspace checkout back on `main`.
 
 ### 12. Write the digest section
 
-Append to `workareas/nightly/<date>/digest.md`, creating the folder and
-file if they do not exist. Head the section with the job's name and the
-weekday and time the run started, as "The digest" in `nightly.md` says:
+Add the section to `workareas/nightly/<date>/digest.md` as "Writing to the
+digest" says: the Read tool, then the Edit tool, or the Write tool when the
+file does not exist. Head the section with the job's name and the weekday
+and time the run started, as "The digest" in `nightly.md` says:
 
 ```markdown
 ## deps-fix, Tuesday 21:13
@@ -798,3 +895,5 @@ Everything `nightly.md` bans, and also:
 - treat a pull request as its own by its author
 - close a pull request that lacks either nightly mark
 - send a push notification (the digest job sends the only one)
+- run a command "Commands the hooks refuse" lists, or write a script to
+  get round one

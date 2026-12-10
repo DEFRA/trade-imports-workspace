@@ -285,12 +285,17 @@ repo already at the target has none. For each one:
 
 ### U6. Watch the checks
 
-Watch each pull request's checks until they finish. Run it in the
-background and wait for it to end.
+Watch each pull request's checks until they finish, at most 60 minutes.
+Run it in the background and wait for it to end.
 
 ```bash
-gh pr checks <n> --repo DEFRA/<repo> --watch --interval 60
+timeout 3600 gh pr checks <n> --repo DEFRA/<repo> --watch --interval 60
 ```
+
+Exit code 124 means the 60 minutes passed with a check still pending: the
+pull request is `waiting`, and a later run picks it up. This is the
+"Checks to their end" wait in
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Waiting".
 
 Then read them:
 
@@ -356,11 +361,14 @@ gh pr ready <n> --repo DEFRA/<repo> --undo
 
 ### U9. Digest
 
-Append to this job's section of
+Add to this job's section of
 `workareas/nightly/<yyyy-mm-dd>/digest.md`, in the format `nightly.md`
 sets: one line per pull request, with its link and outcome. Each draft
 also goes under "Needs you", naming the rows that need a person or the
-stop condition that was hit.
+stop condition that was hit. Write it as
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Writing to the digest"
+says: the Read tool, then the Edit tool, or the Write tool when the file
+does not exist, in the main session. Never through Bash.
 
 ## References
 

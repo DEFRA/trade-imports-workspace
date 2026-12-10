@@ -1,0 +1,84 @@
+{
+  "programme": "eudpa-853-review-can-submit-without-at",
+  "generatedFrom": [
+    "ticket:EUDPA-853",
+    "repo:tests"
+  ],
+  "ticket": "EUDPA-853",
+  "branch": "fix/EUDPA-853-review-can-submit-without-at",
+  "repos": {
+    "frontend": {
+      "path": "repos/trade-imports-animals-frontend",
+      "github": "DEFRA/trade-imports-animals-frontend"
+    },
+    "tests": {
+      "path": "repos/trade-imports-ins-tests",
+      "github": "DEFRA/trade-imports-ins-tests"
+    }
+  },
+  "increments": [
+    {
+      "id": "inc-001",
+      "title": "A live animals notification cannot be submitted until every animal has an identifier",
+      "detail": "The data dictionary asks for at least one applicable identifier per animal before submitting. Today a notification with one cattle line of 3 animals passes the review, shows Identification details as Complete on the overview and submits with 1 or 0 animals identified, because identifiers are only asked for when more than one line has a commodity with identifiers, and then only one per line. Afterwards, every animal declared on a line whose commodity has identifiers of its own must have a record with at least one identifier before the review lets the user continue; the overview reads Complete only then; and once submitted, the confirmation page warns while any identifier asked of an animal is still blank, so traders are encouraged to add the rest. The behaviour spec that allowed submission without identifiers is corrected with the fix.",
+      "acceptanceCriteria": [
+        "With none of the animals on a draft notification identified, selecting Continue on the review keeps the user on the review, shows \"There is a problem\" with an entry telling them to complete the identification details, and selecting that entry opens the Identification details page (ticket:EUDPA-853 AC1, BG3, BG5)",
+        "With 3 animals declared on a draft notification and only 1 identified, selecting Continue on the review keeps the user on the review and shows \"There is a problem\" with an entry telling them to complete the identification details (ticket:EUDPA-853 AC2, BG3)",
+        "With every animal identified and every other mandatory answer given, selecting Continue on the review opens the declaration page (ticket:EUDPA-853 AC3, BG2)",
+        "While any animal on a draft notification has no identifier, the overview's Identification details task does not read Complete (ticket:EUDPA-853 AC4, BG4)",
+        "Once every animal on a draft notification has at least one identifier, the overview's Identification details task reads Complete (ticket:EUDPA-853 AC7)",
+        "When every animal has at least one identifier but an identifier asked of an animal is blank, for example an ear tag entered and no passport, the Import notification submitted page warns that the remaining identifiers must be entered before the animals arrive (ticket:EUDPA-853 AC5, BG6, BG7)",
+        "When every identifier asked of every animal is filled in, the Import notification submitted page shows no identifier warning (ticket:EUDPA-853 AC6)",
+        "The live animals behaviour spec states that a notification cannot be submitted until every animal has an identifier, and that the confirmation warning follows blank identifier fields (ticket:EUDPA-853 SCOPE1, SCOPE2, BG1)"
+      ],
+      "dependsOn": [],
+      "status": "todo",
+      "kind": "fix",
+      "repos": [
+        "frontend",
+        "tests"
+      ],
+      "touches": [
+        "frontend:src/server/app/sets/live-animals",
+        "frontend:src/server/app/bridge/status/completeness",
+        "tests:tests/animals"
+      ],
+      "sources": [
+        {
+          "source": "ticket:EUDPA-853",
+          "ref": "AC1, AC2, AC3, AC4a, AC4b, AC5, AC6; Expected; data dictionary AnimalIdentifiers"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "tests/animals/e2e/pages/confirmation.spec.ts, tests/animals/e2e/pages/animal-identification.spec.ts"
+        }
+      ],
+      "openQuestions": [
+        "The review's error: default one entry, \"Complete identification details\", leading to the Identification details page, shown while any animal on a line with its own identifiers has none; the per-species count entry stays.",
+        "The confirmation warning's words: default keep the existing item \"complete the animal identifier information in the notification\", shown when every animal has an identifier but an identifier asked of any animal is blank.",
+        "Commodities with no identifier of their own, such as poultry: default the per-animal rule does not reach them, and their free-text identification stays optional.",
+        "Twin fix: repos/trade-imports-plants-frontend src/server/app/model/obligations/state-queries.js needs the comment lines describing the bridge's three-check pattern (:10-12) and the applyTo helpers such as equalsGate (:26-28) deleted, as finding 3 (comments describing other modules) of the inc-001 review.",
+        "A species with no number of animals and no record gets a Complete identification details entry on the review (SCN-CYA-007-L), yet the Identification details page shows no card for a species with no count (identification-details spec.md:368, :377-379), so that entry links to a page that cannot resolve it. REQ-CYA-007 has been aligned to state this behaviour; should the review instead name only Enter the number of animals for such a species? Raised by review finding 17 of inc-001."
+      ],
+      "notes": [
+        "One row: the review refusal, the overview status and the confirmation warning all follow one identifier rule in the live animals frontend, so splitting them would be a layer split.",
+        "The ticket's AC4b is statement AC7 in intake.json, because a statement id must end in digits.",
+        "The current rule is the unit-record group's floor narrowed by moreThanOne (identifiers.js) and documented in sets/live-animals/docs/services.md; see investigation.md.",
+        "Animals e2e journeys that submit with fewer identifiers than animals must be brought in line in the tests repo."
+      ],
+      "gate": null,
+      "commit": "98048ab4 854b7dd",
+      "attempt": {
+        "stage": "ladder",
+        "reason": "push-failed",
+        "at": "2026-12-09T19:08:58Z",
+        "planReviewed": true,
+        "work": {
+          "kind": "wip",
+          "branch": "fix/EUDPA-853-review-can-submit-without-at",
+          "sha": "98048ab4 854b7dd"
+        }
+      }
+    }
+  ]
+}

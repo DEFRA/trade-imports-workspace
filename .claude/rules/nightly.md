@@ -64,7 +64,11 @@ once, and 3 push-and-watch cycles on one pull request.
   it straight away, in the middle of the first job's run. When a job has
   nothing else to do during a wait, it waits in the foreground: the same
   loop, with a deadline at most 9 minutes ahead, run again until the
-  wait's own deadline.
+  wait's own deadline. It never hands that wait to the Monitor tool or a
+  background call, which end the turn. Every loop is written inline, with
+  no `&&`, as
+  [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting"
+  writes them: the hooks refuse a loop with `&&` and any wait script.
 
 ## First, every run
 
@@ -105,6 +109,8 @@ The jobs own this machine, so a job may, without asking:
 - create the `nightly` label in a repo that does not have it
 - merge a pull request when the merge policy below allows it
 - write to `workareas/nightly/`
+- publish the digest page and send the push notification (the `digest`
+  job only: see "The digest page" and "The push notification")
 
 Before switching a repo's branch, a job checks it has no uncommitted changes.
 If it has, the job leaves that repo alone and reports it in the digest. It
@@ -125,6 +131,9 @@ never stashes, resets or deletes someone else's work.
   fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
+- Run a command the hooks refuse, or write a script to get round one.
+  [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Commands the
+  hooks refuse" gives the form to use instead.
 - Create, delete or edit the stop file.
 
 ## Branches
@@ -398,7 +407,9 @@ merges the next one, in any of them, it waits for:
 
 1. the merge's Publish run to finish green:
    `gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha>`,
-   then `gh run watch <run id> --repo DEFRA/<repo>`
+   then the Publish wait in
+   [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting",
+   which ends 60 minutes after the merge at the latest
 2. the dev deployment to appear: a commit to the service's file, dated after
    the merge, in
    `gh api "repos/DEFRA/cdp-app-deployments/commits?path=environments/dev/<public or protected>/<repo>.json&per_page=1"`.
@@ -463,6 +474,12 @@ when the run started, such as `## deps-fix, Saturday 09:13`: a window
 holds several runs of each job. The `digest` job runs on weekday mornings,
 once the window has closed, and writes the summary at the top.
 
+A run writes to the digest with the Read, Edit and Write tools, in the main
+session, as
+[`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Writing to the
+digest" says: never through Bash, and never from a subagent. The one-line
+note a run writes when the kill switch is on goes the same way.
+
 ```markdown
 # Nightly digest, 18 November 2026
 
@@ -487,14 +504,69 @@ What the job did, one line per pull request, with its link and outcome.
 each with its link and the one thing a person must decide. A window with
 nothing to report still gets a digest that says so.
 
+### The digest page
+
+`digest.md` is the record the jobs append to. The person reads a Claude
+artifact page instead. Each morning, once it has written `digest.md`, the
+`digest` job publishes it as one private artifact page, titled "Nightly
+digest", updated in place at the same URL every morning, so the link never
+changes:
+
+- The URL is kept between runs in
+  `workareas/nightly/digest-artifact.json`, with the page file the job
+  rebuilds, `workareas/nightly/digest-page/index.html`. Neither is
+  committed.
+- The page is built only from that morning's
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`, with the last
+  published page as its layout. Nothing on it comes from anywhere else, and
+  nothing in the digest is left off.
+- The page follows the artifact-design guidance, loaded through the
+  Artifact tool's `quickstart`.
+- When the URL file is missing, or the artifact is gone, the job publishes
+  a new page and records its URL there. The notification says the link is
+  new.
+- When the publish is refused, the job says so in the notification line,
+  with the reason, and links `workareas/nightly/<yyyy-mm-dd>/digest.md`
+  instead. It never fails silently.
+- The page stays private. A job never shares it, pins it or deletes it.
+
+[`nightly-digest`](../skills/nightly-digest/SKILL.md) step 11 has the
+steps.
+
 ## The push notification
 
 The `digest` job sends one push notification with the `PushNotification` tool
-when it has written the digest. One line, under 200 characters, leading with
-what needs a person:
+when it has published the digest page. One line, under 200 characters,
+leading with what needs a person, ending with the page's link:
 
 ```text
-Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. workareas/nightly/2026-11-18/digest.md
+Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. https://claude.ai/artifact/9S2qFJNULijiUXTWJs4c4e
 ```
 
 No other job sends one.
+
+The person is never at the always-on Mac, so the notification must reach
+their phone. A phone push goes only through Remote Control: the tool sends
+a desktop notification otherwise, which a headless Mac never shows. So:
+
+- The always-on session runs with Remote Control on and the presence check
+  off, and the phone has the Claude app signed in to the same account.
+  [`nightly-start`](../skills/nightly-start/SKILL.md) checks this and sends
+  a test push each time it registers the jobs.
+- The digest job runs in the main session, from its own cron prompt. A
+  subagent may not have the `PushNotification` tool, its push is not tied
+  to the session's Remote Control, and its Write of the digest can be
+  refused as a report file, so a missed firing is run in the main session
+  too, never handed to a subagent.
+- The job reads the tool's result. Only a result containing "Mobile push
+  requested" means the push went to the phone. Every other result is not
+  sent, "Terminal notification sent" included: that is the desktop
+  notification a headless Mac never shows. The results that are not sent
+  are "Mobile push not sent (Remote Control inactive)", "Push not sent —
+  mobile push is disabled in /config", "Not sent — this terminal is
+  active" and an error. On those, the job waits 2 minutes in the
+  foreground and tries once more. When the tool is missing, it does not
+  retry. When the push is still not sent, it writes
+  `Push not delivered: <result>` as the first line under the digest's
+  heading, in the digest file and on the page, and ends. It never retries in a
+  loop, and never treats an unsent notification as sent.

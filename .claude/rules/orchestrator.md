@@ -72,3 +72,10 @@ A nightly run never ends its turn while an agent or workflow it launched is
 still running. It waits in the foreground, as "The window" in
 [`nightly.md`](nightly.md) says for waits. Otherwise the next job's prompt
 starts in the middle of the run.
+
+The `digest` job is never handed to an agent or a workflow, not even a
+firing that was missed and is run late: a subagent may not have the
+`PushNotification` tool, its push is not tied to the session's Remote
+Control, and its write of the digest can be refused as a report file. The
+main session runs it from its skill. Every nightly job's digest section is
+written in the main session too.

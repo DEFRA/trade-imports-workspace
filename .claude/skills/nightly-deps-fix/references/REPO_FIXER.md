@@ -32,6 +32,13 @@ repos/<repo>` and `npm --prefix repos/<repo>` rather than `cd`.
 - foreground `sleep`. A foreground Bash call stops after 10 minutes, so run
   the deadline wait loops under "Waiting" in SKILL.md with `run_in_background`, or wait with the Monitor
   tool
+- run a command the hooks refuse: `&&`, a script run through `bash` or
+  `zsh` or by its path, `chmod`, `python3`, `node`, `curl`, an absolute
+  `/Users/` path, a test run piped into `tail`, `head` or `grep`, or
+  reading `.npmrc`. "Commands the hooks refuse" in
+  [`SKILL.md`](../SKILL.md#commands-the-hooks-refuse) gives the form to use
+  instead. Never write a script to get round one
+- write to the digest: the main run does
 
 ## The window
 

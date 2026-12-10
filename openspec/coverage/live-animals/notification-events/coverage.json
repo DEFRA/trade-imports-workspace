@@ -126,12 +126,12 @@
       "scenarios": [
         {
           "id": "SCN-EVENTS-004-A",
-          "name": "Every identifier an animal holds is carried, each under its own code",
+          "name": "Every typed identifier an animal holds is carried, each under its own code",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldCarryEveryTypedIdentifierOntoTheAnimalsIdentifierList", "strength": "full", "notes": "all nine typed identifiers on one animal, each with its own typeCode and content, in order" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry the identifiers only the mapping now asks for onto the species entry", "strength": "full", "notes": "the frontend half of the chain: a ratite line's microchip, leg ring, mark or clip and unique code reach the notification payload" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry a cattle line’s identification number onto the species entry", "strength": "full", "notes": "the identification number alongside the ear tag" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldCarryEveryTypedIdentifierOntoTheAnimalsIdentifierList", "strength": "full", "notes": "all nine typed identifiers on one animal, each with its own typeCode and content, in order, and the one codelist urlId on every entry; red when addIfPresent passes null for urlId, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry the identifiers only the mapping now asks for onto the species entry", "strength": "partial", "notes": "the frontend half of the chain only: a ratite line's microchip, leg ring, mark or clip and unique code reach the notification payload, which is the mapper's input rather than the event" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry a cattle line’s identification number onto the species entry", "strength": "partial", "notes": "the frontend half only: the identification number alongside the ear tag in the notification payload, not in the event" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-notification.spec.ts", "test": "records a NotificationSubmitted outbox event on UI submission", "strength": "partial", "notes": "not probed locally — the e2e rung runs on each repo's pull request; the submitted cattle animal carries exactly EAR_TAG, PASSPORT and IDENTIFICATION_NUMBER in the Mongo outbox entry" }
           ]
         },
@@ -141,7 +141,7 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldCarryTheClassificationAdditionalDetailsAndHatchingDateOntoTheAnimalsIdentifierList", "strength": "full", "notes": "the four entries with their typeCodes and the one codelist urlId on every one" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry every identifier, the classification and the hatching date as an ISO date onto the species entry", "strength": "full", "notes": "the stored classification code unchanged and the date parts turned into 2026-03-27" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry every identifier, the classification and the hatching date as an ISO date onto the species entry", "strength": "partial", "notes": "the frontend half only: the stored classification code unchanged and the date parts turned into 2026-03-27 in the notification payload, not in the event" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-notification.spec.ts", "test": "carries a day-old-chick animal's flock ID, classification, free-text answers and hatching date on the NotificationSubmitted event", "strength": "partial", "notes": "not probed locally — the e2e rung runs on each repo's pull request; the only proof the frontend's wire keys bind to the backend's fields across the whole chain" }
           ]
         },
@@ -151,7 +151,23 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldSkipIdentifierLeftUnanswered_asTheJourneySavesItAsAnEmptyString", "strength": "full", "notes": "a blank passport beside a filled ear tag leaves one entry" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should leave a blank hatching date off the species entry altogether", "strength": "full", "notes": "an all-blank date's parts carry no hatchingDate property" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should leave a blank hatching date off the species entry altogether", "strength": "partial", "notes": "the frontend half only: an all-blank date's parts carry no hatchingDate property on the notification payload, not on the event" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-004-D",
+          "name": "A horse's name is carried as the animal's name, not as a coded entry",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldCarryAHorseNameAsTheAnimalsNameRatherThanAnIdentifierEntry", "strength": "full", "notes": "the animal's name reads Silver and its identifier list holds the passport and microchip alone" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-004-E",
+          "name": "An animal holding no answer at all carries no entries",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldCarryNoIdentifierListForAnAnimalHoldingNoAnswer", "strength": "full", "notes": "the animal's identifier list is absent rather than an empty array" }
           ]
         }
       ]

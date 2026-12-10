@@ -118,7 +118,7 @@ The system MUST accept an identifier record once a valid identifier has been ent
 
 ### Requirement: The fields offered for an animal depend on its commodity and its species, and a commodity asked for additional details is offered a description and identification details alongside any identifiers of its own
 **ID**: REQ-IDENT-006
-The system MUST show only the fields that a given commodity and species are asked for, in the order that commodity asks for them: its identifiers first, then its classification, then "Description" and "Identification details", then its hatching date, each where the commodity is asked for it. A commodity with no identifier of its own is asked for the two free-text answers alone, and so is a commodity the mapping does not cover, so that no identification card is ever left with no field on it.
+The system MUST show only the fields that a given commodity and species are asked for, in the order that commodity asks for them: its identifiers first, then its classification, then "Description" and "Identification details", then its hatching date, each where the commodity is asked for it. A commodity with no identifier of its own is still asked for whichever of those remaining fields the mapping gives it — pigeons (01063910) are asked for a classification as well as the two free-text answers, snakes (01062000) for the free-text answers alone — and a commodity the mapping does not cover is asked for the two free-text answers, so that no identification card is ever left with no field on it.
 
 #### Scenario: A commodity with typed identifiers shows only its own identifier fields
 **ID**: SCN-IDENT-006-A
@@ -135,9 +135,15 @@ The system MUST show only the fields that a given commodity and species are aske
 
 #### Scenario: A commodity asked for additional details is offered them after its own identifiers
 **ID**: SCN-IDENT-006-E
-- **GIVEN** a commodity line whose commodity carries an identifier of its own and is also asked for additional details (for example, ostriches)
+- **GIVEN** a commodity line whose commodity carries identifiers of its own and is also asked for additional details (for example, ostriches)
 - **WHEN** the user views the identification details page
-- **THEN** that line has an identification card asking for its identifier first, then "Description" then "Identification details"
+- **THEN** that line has an identification card asking for "Microchip or transponder", "Leg ring or band", "Mark or clip", "Unique code", "Classification", "Description" then "Identification details"
+
+#### Scenario: A commodity with no identifier of its own but a classification is asked for both
+**ID**: SCN-IDENT-006-G
+- **GIVEN** a commodity line whose commodity carries no identifier of its own but is given a classification (for example, pigeons)
+- **WHEN** the user views the identification details page
+- **THEN** that line has an identification card asking for "Classification", "Description" then "Identification details"
 
 #### Scenario: Two species under one commodity code are offered different identifier fields
 **ID**: SCN-IDENT-006-C
@@ -150,7 +156,7 @@ The system MUST show only the fields that a given commodity and species are aske
 **ID**: SCN-IDENT-006-D
 - **GIVEN** the user is entering identifier details for a cattle line
 - **WHEN** they view the entry form
-- **THEN** the fields are shown in the order Passport, then Ear tag
+- **THEN** the fields are shown in the order Passport, Ear tag, then Identification number
 
 #### Scenario: A day-old-chick card asks for every kind of field, in the mapping's order
 **ID**: SCN-IDENT-006-F
@@ -160,7 +166,7 @@ The system MUST show only the fields that a given commodity and species are aske
 
 ### Requirement: A field is asked in the form its kind calls for, and a date must be a real calendar date
 **ID**: REQ-IDENT-024
-The system MUST ask a typed identifier as a text box, a classification as a dropdown of its commodity's own values led by a prompt to choose one, and a hatching date as a date field in DD/MM/YYYY with an example hint. It MUST refuse a hatching date that is not a real calendar date, showing back what was typed, and MUST read a saved classification back by its label and a saved hatching date back as DD/MM/YYYY text, on the entry card's saved-animals table and on the review alike.
+The system MUST ask a typed identifier as a text box, a classification as a dropdown of its commodity's own values led by a prompt to choose one, and a hatching date as a date field with an example hint. It MUST refuse a hatching date that is not a real calendar date, showing back what was typed, and MUST read a saved classification back by its label and a saved hatching date back as d/m/yyyy text — day and month as entered, unpadded, the same as every other date the journey reads back — on the entry card's saved-animals table. It MUST refuse a classification that is not on that commodity's own list.
 
 #### Scenario: A hatching date that is not a real calendar date is refused
 **ID**: SCN-IDENT-024-A
@@ -168,11 +174,17 @@ The system MUST ask a typed identifier as a text box, a classification as a drop
 - **WHEN** they enter a hatching date that is not a real calendar date and save
 - **THEN** the save is refused with an error naming the hatching date, the typed value is shown back, and no record is saved
 
+#### Scenario: A classification that is not on the commodity's own list is refused
+**ID**: SCN-IDENT-024-C
+- **GIVEN** the user is entering identifier details for a day-old-chick line
+- **WHEN** a classification that is not on the poultry list is submitted and the record is saved
+- **THEN** the save is refused with the error "Select a classification from the list" on the classification field, and no record is saved
+
 #### Scenario: A saved classification and hatching date are read back as the user would say them
 **ID**: SCN-IDENT-024-B
 - **GIVEN** an animal on a day-old-chick line has been saved with a classification chosen and a real hatching date entered
 - **WHEN** the user reopens the identification details page
-- **THEN** the saved-animals table shows the classification by its label, not its stored code, and the hatching date as DD/MM/YYYY text
+- **THEN** the saved-animals table shows the classification by its label, not its stored code, and the hatching date as d/m/yyyy text
 
 ### Requirement: Identifier records for a species are capped at its declared animal count
 **ID**: REQ-IDENT-007
@@ -214,50 +226,58 @@ The system MUST require each animal record to carry at least one of the identify
 #### Scenario: A classification or a hatching date on its own does not satisfy the floor
 **ID**: SCN-IDENT-008-C
 - **GIVEN** a notification holds an animal record carrying only a classification, or only a hatching date
-- **WHEN** the floor is applied to that record
-- **THEN** the record counts as carrying no identifier
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "To do"
 
-### Requirement: Saving a record with no identifier given at all is refused, focusing the species' first identifier field
+### Requirement: Saving a record with no field filled in at all is refused, focusing the species' first field
 **ID**: REQ-IDENT-009
-The system MUST refuse a card's save button when every identifier field on that card is left blank, and MUST focus the species' first identifier field when the resulting error is followed.
+The system MUST refuse a card's save button when every field on that card is left blank, and MUST focus the species' first field when the resulting error is followed. A record holding only a classification, or only a hatching date, is not blank, so it saves — and the Identification details task stays "To do", as REQ-IDENT-008 requires.
 
-#### Scenario: An entirely blank record links to and focuses the first identifier field
+#### Scenario: An entirely blank record links to and focuses the first field
 **ID**: SCN-IDENT-009-A
-- **GIVEN** the user is entering identifier details for a species and fills in none of its identifier fields
+- **GIVEN** the user is entering identifier details for a species and fills in none of its fields
 - **WHEN** they press that card's save button
 - **THEN** the save is refused
 - **WHEN** they follow the resulting error
-- **THEN** that species' first identifier field is focused, and remains empty
+- **THEN** that species' first field is focused, and remains empty
+
+#### Scenario: A record holding only a classification saves, and the task stays To do
+**ID**: SCN-IDENT-009-E
+- **GIVEN** the user is entering identifier details for a day-old-chick line and chooses a classification, leaving every other field blank
+- **WHEN** they press that card's save button
+- **THEN** the record is saved with no error and appears in the saved-animals table
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "To do"
 
 #### Scenario: A species' own refusal does not depend on another species' card holding a value
 **ID**: SCN-IDENT-009-B
-- **GIVEN** one species' card holds a filled identifier field and another species' card holds none
+- **GIVEN** one species' card holds a filled field and another species' card holds none
 - **WHEN** the blank card's own save button is pressed
-- **THEN** that card's save is refused, with that species' first identifier field focused when the resulting error is followed
-- **AND** the filled card has no animal saved and its identifier field keeps its value
+- **THEN** that card's save is refused, with that species' first field focused when the resulting error is followed
+- **AND** the filled card has no animal saved and its field keeps its value
 
-#### Scenario: A page with every identifier blank passes Save and continue and Save and return to overview
+#### Scenario: A page with every field blank passes Save and continue and Save and return to overview
 **ID**: SCN-IDENT-009-C
-- **GIVEN** every identifier field on the page is blank
+- **GIVEN** every field on the page is blank
 - **WHEN** the user presses Save and continue or Save and return to overview
 - **THEN** no refusal is shown and the user is taken on
 - **AND** no animal record is saved
 
 #### Scenario: A blank save on a species' last animal still to enter is refused and that animal stays to enter
 **ID**: SCN-IDENT-009-D
-- **GIVEN** a species whose earlier animals are saved and whose card offers "Save and finish" for its last animal still to enter, with every identifier field on that card blank
+- **GIVEN** a species whose earlier animals are saved and whose card offers "Save and finish" for its last animal still to enter, with every field on that card blank
 - **WHEN** the user presses "Save and finish"
-- **THEN** the save is refused, the species' first identifier field carries the error, and that animal is still to enter with its saved animals unchanged
+- **THEN** the save is refused, the species' first field carries the error, and that animal is still to enter with its saved animals unchanged
 
 ### Requirement: A typed identifier value has a maximum length
 **ID**: REQ-IDENT-010
-The system MUST reject a typed identifier value of more than 58 characters in a form that a save submits, with the message "<identifier> must be 58 characters or less" naming Microchip, Passport, Tattoo, Ear tag, Horse name, Identification details or Description, MUST link the resulting error to and focus the field, MUST preserve the over-length value, and MUST save a value of 58 characters typed with spaces around it without them.
+The system MUST reject a typed identifier value of more than 58 characters in a form that a save submits, with the message "<identifier> must be 58 characters or less" naming the field by the label the page shows — "Microchip or transponder", "Passport", "Tattoo", "Ear tag", "Identification number", "Flock ID", "Leg ring or band", "Mark or clip", "Unique code", "Horse name", "Identification details" or "Description" — MUST link the resulting error to and focus the field, MUST preserve the over-length value, and MUST save a value of 58 characters typed with spaces around it without them.
 
 #### Scenario: An over-length identifier value blocks the save with the value preserved
 **ID**: SCN-IDENT-010-A
 - **GIVEN** the user enters a typed identifier value of more than 58 characters in a form that the save they press submits
 - **WHEN** they try to save
-- **THEN** the save is blocked and the error summary and the field read "Microchip must be 58 characters or less" (or the same for Passport, Tattoo, Ear tag or Horse name), linking to and focusing that field
+- **THEN** the save is blocked and the error summary and the field read "Microchip or transponder must be 58 characters or less" (or the same for any other typed identifier, named by its own label), linking to and focusing that field
 - **AND** the over-length value is still shown
 
 #### Scenario: A 58-character value typed with surrounding spaces saves without them
@@ -274,15 +294,15 @@ The system MUST reject a typed identifier value of more than 58 characters in a 
 - **WHEN** they replace it with a value of 58 characters and save
 - **THEN** the record is saved with no error
 
-### Requirement: The saved-animals table is headed by every identifier asked of that species, whether or not a given record filled it in
+### Requirement: The saved-animals table is headed by every field asked of that species, whether or not a given record filled it in
 **ID**: REQ-IDENT-014
-The system MUST head the saved-animals table with a column for every identifier asked of that species, not only the ones a particular record happens to hold, naming each row by its species and its number among that species' records, MUST place it below the entry form and the card button while the species still has animals to enter, and MUST limit its columns to the animal column, one column per identifier the species is asked for, and the remove action.
+The system MUST head the saved-animals table with a column for every field asked of that species, not only the ones a particular record happens to hold, naming each row by its species and its number among that species' records, MUST place it below the entry form and the card button while the species still has animals to enter, and MUST limit its columns to the animal column, one column per field the species is asked for, and the remove action.
 
-#### Scenario: The table heads every identifier asked of that species
+#### Scenario: The table heads every field asked of that species
 **ID**: SCN-IDENT-014-A
-- **GIVEN** the user has saved one record for a species asked for more than one identifier
+- **GIVEN** the user has saved one record for a species asked for more than one field
 - **WHEN** they view the saved-animals table
-- **THEN** it is headed with a column for every identifier asked of that species, not only the one the saved record used
+- **THEN** it is headed with a column for every field asked of that species, not only the one the saved record used
 
 #### Scenario: The saved-animals table sits below the entry form and the card button
 **ID**: SCN-IDENT-014-B
@@ -290,11 +310,11 @@ The system MUST head the saved-animals table with a column for every identifier 
 - **WHEN** the user views its card
 - **THEN** the entry form and the card button come first and the saved-animals table follows below them
 
-#### Scenario: A species asked for one identifier has a saved-animals table of that one column
+#### Scenario: A species asked for one field has a saved-animals table of that one column
 **ID**: SCN-IDENT-014-C
-- **GIVEN** a species is asked for one identifier only
+- **GIVEN** a species is asked for one field only (for example, domestic rabbits, asked for a microchip or transponder alone)
 - **WHEN** the user saves a record for it
-- **THEN** its saved-animals table is headed with an Animal column, that one identifier's column and a Remove action, and no other identifier column
+- **THEN** its saved-animals table is headed with an Animal column, that one field's column and a Remove action, and no other column
 
 #### Scenario: A species that needs a permanent address has a saved-animals table of its own identifiers alone
 **ID**: SCN-IDENT-014-D
@@ -302,9 +322,9 @@ The system MUST head the saved-animals table with a column for every identifier 
 - **WHEN** the user saves a record for it
 - **THEN** its saved-animals table is headed by the animal column, each identifier the pair is asked for, and a Remove action
 
-#### Scenario: A commodity with no identifier of its own has a saved-animals table of description and identification details
+#### Scenario: A commodity asked for the free-text answers alone has a saved-animals table of those two
 **ID**: SCN-IDENT-014-E
-- **GIVEN** a commodity line with no identifier of its own
+- **GIVEN** a commodity line asked for the two free-text answers and nothing else (for example, snakes)
 - **WHEN** the user saves a record for it
 - **THEN** its saved-animals table is headed by the animal column, Description, Identification details and a Remove action
 
@@ -436,23 +456,30 @@ The system MUST, when a card's button is pressed, validate every species form an
 - **THEN** nothing is saved and the first species' field shows its error
 - **AND** both typed values stay in their fields
 
-### Requirement: The identifier fields are labelled Microchip, Passport, Tattoo, Ear tag, Horse name, Identification details and Description, with no hint text
+### Requirement: Every field a commodity is asked for is labelled with the words its saved-animals column uses, and only the hatching date carries a hint
 **ID**: REQ-IDENT-022
-The system MUST label the identifier fields Microchip, Passport, Tattoo, Ear tag, Horse name, Identification details and Description, and MUST show no hint text under them.
+The system MUST label every field a commodity is asked for with the same words that head its saved-animals column, and MUST show no hint text under any of them except the hatching date, which carries the example date REQ-IDENT-024 requires.
 
-#### Scenario: The identifier fields carry their names and no hint
+#### Scenario: A cattle card's fields carry their names and no hint
 **ID**: SCN-IDENT-022-A
 - **GIVEN** the user is entering identifier details for a species whose commodity declares an identifier (for example, cattle)
 - **WHEN** they view the entry form
-- **THEN** the fields are labelled "Passport" and "Ear tag"
+- **THEN** the fields are labelled "Passport", "Ear tag" and "Identification number"
 - **AND** none of them shows hint text
 
-#### Scenario: The free-text fields carry their names and no hint
+#### Scenario: A commodity with no identifier of its own carries its names and no hint
 **ID**: SCN-IDENT-022-B
-- **GIVEN** the user is entering identifier details for a commodity with no identifier of its own
+- **GIVEN** the user is entering identifier details for a commodity with no identifier of its own and no classification (for example, snakes)
 - **WHEN** they view the entry form
 - **THEN** the fields are labelled "Description" and "Identification details"
 - **AND** neither shows hint text
+
+#### Scenario: Only the hatching date carries a hint
+**ID**: SCN-IDENT-022-C
+- **GIVEN** the user is entering identifier details for a day-old-chick line
+- **WHEN** they view the entry form
+- **THEN** the hatching date field shows the example date as its hint
+- **AND** no other field on that card shows hint text
 
 ### Requirement: Identification details and Description are each optional
 **ID**: REQ-IDENT-023

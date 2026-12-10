@@ -87,13 +87,26 @@ A notification event MUST reference each of the notification's accompanying docu
 
 ### Requirement: Every event carries each animal's own answers, one entry per answer, coded by what kind of answer it is
 **ID**: REQ-EVENTS-004
-A notification event MUST carry one entry per animal on each commodity line, and within it one entry per answer that animal holds: its identifiers, its classification, its description and identification details, and its hatching date. Each entry MUST give the kind of answer as a code from the GBN-AG animal-identifier-types codelist, a reference naming that codelist, and the answer itself — a stored classification code rather than its label, and a hatching date as `YYYY-MM-DD`. An answer the user left blank MUST NOT be carried, and an animal holding no answer at all MUST carry no entries rather than an empty list.
+A notification event MUST carry one entry per animal on each commodity line, and within it one entry per answer that animal holds: its typed identifiers, its classification, its description and identification details, and its hatching date. Each entry MUST give the kind of answer as a code from the GBN-AG animal-identifier-types codelist, a reference naming that codelist, and the answer itself — a stored classification code rather than its label, and a hatching date as `YYYY-MM-DD`. A horse name is the exception: the journey counts it among an animal's identifiers, but the event carries it as the animal's own name rather than as a coded entry, so the codelist holds no code for it. An answer the user left blank MUST NOT be carried, and an animal holding no answer at all MUST carry no entries rather than an empty list.
 
-#### Scenario: Every identifier an animal holds is carried, each under its own code
+#### Scenario: Every typed identifier an animal holds is carried, each under its own code
 **ID**: SCN-EVENTS-004-A
-- **GIVEN** an animal holds several of the identifiers its commodity asks for
+- **GIVEN** an animal holds several of the typed identifiers its commodity asks for
 - **WHEN** the outbox is checked
 - **THEN** that animal carries one entry per identifier, each giving the identifier's kind as a code, the codelist it comes from, and the value entered
+
+#### Scenario: A horse's name is carried as the animal's name, not as a coded entry
+**ID**: SCN-EVENTS-004-D
+- **GIVEN** an animal on an equine line holds a passport, a microchip and a horse name
+- **WHEN** the outbox is checked
+- **THEN** that animal carries two entries, one for the passport and one for the microchip
+- **AND** its name is the horse name
+
+#### Scenario: An animal holding no answer at all carries no entries
+**ID**: SCN-EVENTS-004-E
+- **GIVEN** an animal on a commodity line holds none of the answers its commodity asks for
+- **WHEN** the outbox is checked
+- **THEN** that animal carries no entries at all, not an empty list
 
 #### Scenario: The classification, the free-text answers and the hatching date are carried the same way
 **ID**: SCN-EVENTS-004-B

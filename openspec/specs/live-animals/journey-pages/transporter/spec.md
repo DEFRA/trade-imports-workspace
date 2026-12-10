@@ -217,9 +217,9 @@ The system MUST show a heading "Select a transporter" above the search box and t
 - **THEN** "Select a transporter" is shown once as a heading above the search box and the table
 - **AND** the transporter choices are offered as one group named "Select a transporter"
 
-### Requirement: The page has no serious or critical accessibility violations, in its plain state, with paging shown, with a refused pick, with the selected transporter shown, after Change and after Remove
+### Requirement: The page has no serious or critical accessibility violations, in its plain state, with paging shown, with a refused pick, with the selected transporter shown, after Change and after Remove, and on a second page with the chosen transporter named
 **ID**: REQ-TRANSPORTER-006
-The system MUST show the transporter page with no serious or critical accessibility violations against the WCAG 2.0, 2.1 and 2.2 A and AA rules, with nothing chosen, with the pagination shown, with a submitted pick that is not on the list refused, with the "Selected transporter" summary shown, after Change and after Remove.
+The system MUST show the transporter page with no serious or critical accessibility violations against the WCAG 2.0, 2.1 and 2.2 A and AA rules, with nothing chosen, with the pagination shown, with a submitted pick that is not on the list refused, with the "Selected transporter" summary shown, after Change and after Remove, and on a second page of results with the chosen transporter named in an inset above the table.
 
 #### Scenario: The list has no serious or critical accessibility violations, plain or with a refused pick
 **ID**: SCN-TRANSPORTER-006-A
@@ -245,6 +245,12 @@ The system MUST show the transporter page with no serious or critical accessibil
 - **THEN** the page, with the list shown, has no serious or critical accessibility violations
 - **WHEN** the user returns to the summary and chooses Remove
 - **THEN** the page, with the list shown, has no serious or critical accessibility violations
+
+#### Scenario: A second page of results with the chosen transporter named has no serious or critical accessibility violations
+**ID**: SCN-TRANSPORTER-006-D
+- **GIVEN** the user has ticked a transporter on the first page of more than eight
+- **WHEN** they move to the second page, where inset text names the chosen transporter
+- **THEN** the page has no serious or critical accessibility violations
 
 ### Requirement: Each row ends with a "View details" link to that transporter's record, whose Back returns to this list
 **ID**: REQ-TRANSPORTER-008
@@ -424,3 +430,33 @@ The system MUST, when saving the chosen transporter fails in a recoverable way, 
 - **WHEN** saving fails in a recoverable way
 - **THEN** the page is shown again with the recoverable-error message, the commercial transporter still chosen and no success banner
 - **AND** the notification still holds the private transporter
+
+### Requirement: With a transporter held as chosen, the list names it in an inset above the table on every page of results
+**ID**: REQ-TRANSPORTER-015
+The system MUST, when the list holds a transporter as chosen, show GOV.UK inset text between the search box and the table reading "Selected transporter: " followed by that transporter's name. The chosen transporter is the one ticked before the page was moved or searched, else the saved one. The inset MUST show on every page of results and after a search, including a page or search that leaves the transporter's row out. The system MUST show no inset when no transporter is held as chosen.
+
+#### Scenario: A transporter ticked on one page is named above the table on another page
+**ID**: SCN-TRANSPORTER-015-A
+- **GIVEN** the user has JavaScript on and more than eight transporters to choose from
+- **WHEN** they tick a transporter on the first page and move to the next page
+- **THEN** inset text between the search box and the table reads "Selected transporter: " and the ticked transporter's name
+- **AND** the table on that page does not hold the ticked transporter's row
+
+#### Scenario: Without JavaScript a later page names the saved transporter
+**ID**: SCN-TRANSPORTER-015-B
+- **GIVEN** the user has JavaScript off, the notification holds a transporter and there are more than eight to choose from
+- **WHEN** they choose Change and follow the pagination link to the next page
+- **THEN** inset text between the search box and the table reads "Selected transporter: " and the saved transporter's name
+
+#### Scenario: With nothing chosen the list shows no inset
+**ID**: SCN-TRANSPORTER-015-C
+- **GIVEN** the user has chosen no transporter and the notification holds none
+- **WHEN** they open the transporter list
+- **THEN** the list shows the search box, the table and any pagination, and names no transporter
+
+#### Scenario: A search that leaves the chosen transporter's row out still names it
+**ID**: SCN-TRANSPORTER-015-D
+- **GIVEN** the user has ticked a transporter in the list
+- **WHEN** they search with a term that does not match that transporter
+- **THEN** inset text between the search box and the table reads "Selected transporter: " and the ticked transporter's name
+- **AND** the table does not hold the ticked transporter's row

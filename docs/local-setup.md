@@ -193,7 +193,9 @@ opt-in `idm` profile. Nothing signs in through it by default. How to start
 it, and its test users, starting with Luke Skywalker
 (`luke.skywalker@example.com`), are in
 [`docker/stack/AGENTS.md`](../docker/stack/AGENTS.md) under "Signing in
-through the IDM stub".
+through the IDM stub". The INS auth service, `trade-imports-auth`, signs users in
+through it end to end under the opt-in `auth` profile, on port 8092; see
+"Signing in end to end through the auth service" there.
 
 ---
 
@@ -216,6 +218,7 @@ through the IDM stub".
 | Address book | 8089 |
 | INS backend | 8090 |
 | Plants backend | 8091 |
+| INS auth service (`--profile auth` only) | 8092 |
 | Trade imports stub — STS simulator (EUDPA-390, dev/local only) | 8098 |
 | cdp-uploader | 7337 |
 | Floci | 4566 |

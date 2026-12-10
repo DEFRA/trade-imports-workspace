@@ -120,6 +120,7 @@ name anchor. `tim docker up` `-f`-stacks all of them automatically.
 | `infrastructure.compose.yml` | `mssql`, `servicebus-emulator` (Azure Service Bus emulator the dynamics-gateway talks to), `toxiproxy` (sits in front of servicebus-emulator; lets you sever/restore the gateway's ASB connection for DLQ testing) | `servicebus` |
 | `stubs.compose.yml` | `trade-imports-defra-id-stub`, `trade-imports-stub` | `stubs` |
 | `stubs.compose.yml` | `customer-identity-performance-stub` (:3200), the IDM stub, built from source | `idm` (opt-in, see below) |
+| `stubs.compose.yml` | `trade-imports-auth` (:8092), the INS auth service, built from `repos/trade-imports-auth` | `auth` (opt-in, see below) |
 | `backend.compose.yml` | `trade-imports-animals-backend`, `trade-imports-dynamics-gateway`, `trade-imports-reference-data`, `trade-imports-address-book`, `trade-imports-ins-backend`, `trade-imports-plants-backend` | `backend` |
 | `frontend.compose.yml` | `trade-imports-animals-frontend`, `trade-imports-ins-administration`, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-plants-frontend`, `animals-frontend-nginx` | `frontend` |
 | `security.compose.yml` | `zap` (OWASP ZAP daemon for the tests repo's `security`/`security:active` Playwright profiles) | `security` (opt-in, see below) |
@@ -189,7 +190,7 @@ the frontend in the stack whenever the journey under test uploads a document.
 Ports for host-side runs: frontend 3000, admin 3001, ins-frontend 3002,
 plants-frontend 3003, routing-proxy 3004, defra-id-stub 3007, backend 8085, reference-data 8086,
 stub 8087, gateway 8088, address-book 8089, ins-backend 8090, plants-backend 8091, and the IDM stub
-3200 when `--profile idm` starts it.
+3200 when `--profile idm` starts it, and the auth service 8092 when `--profile auth` does.
 
 EUDPA-390 (address lookup spike, dev/local only): the STS simulator in `trade-imports-stub`
 gets its own dedicated port, 8098 — the AWS SDK's `GetWebIdentityToken` always POSTs to the
@@ -323,8 +324,10 @@ tim docker up --profile database --profile idm
 - **Our own healthcheck.** The image's own healthcheck never exits on
   Node 24, so the compose file replaces it with a `wget` of `/health/ready`,
   which answers only once the stub has reached Mongo.
-- **OIDC clients.** It registers `ins-frontend-contract`, the contract tests'
-  client, whose redirect is `http://localhost:3002/auth/callback`.
+- **OIDC clients.** It registers `trade-imports-auth`, the INS auth service,
+  whose redirect is the routing proxy's `http://localhost:3004/auth/next/callback`,
+  and `ins-frontend-contract`, the contract tests' client, whose redirect is
+  `http://localhost:3002/auth/callback`.
 - **Signing in.** The stub's login page asks only for an email address or
   CRN, with no password. Discovery is at
   `http://localhost:3200/b2c_1a_signupsignin/.well-known/openid-configuration`
@@ -359,6 +362,43 @@ Luke Skywalker plays the part John Doe plays in the INS auth scenario pages:
 - Every role is for service id `b6f7b9be-4b3e-4b1a-9c3a-111111111111`.
 - Each user holds one role at each organisation, named `Notifier` until
   INS's role names are known.
+
+### Signing in end to end through the auth service (auth profile)
+
+The `auth` profile runs `trade-imports-auth`, the INS auth service, on port
+8092. It signs users in through the IDM stub, so start both:
+
+```bash
+tim docker up --branch feat/EUDPA-879-ins-auth-sign-in --profile idm --profile auth
+```
+
+- **Built from your clone.** It has no published image yet, so compose builds
+  it from `repos/trade-imports-auth` on every start (`pull_policy: build`),
+  whatever image an earlier start left. Clone it with `tim workspace setup`.
+- **Its own profile, not `idm`.** The IDM contract test workflows start the
+  `idm` profile without this repo checked out.
+- **The chain.** The browser opens `http://localhost:3004/auth/next/sign-in`
+  on the routing proxy, which forwards `/auth/next/*` to ins-frontend. The
+  front door asks the auth service to begin a sign-in, and sends the browser
+  to the stub's login page on `localhost:3200`. Enter
+  `luke.skywalker@example.com`. The stub sends the browser back to
+  `localhost:3004/auth/next/callback`, the auth service completes the sign-in,
+  and the front door sets `__Host-ins-session` and returns Luke to `/`.
+- **Choosing an organisation.** `http://localhost:3004/auth/next/stub-users`
+  lists each user and organisation the stub holds, and signs in with that
+  organisation's `relationshipId`.
+- **The front door's settings** (`TRADE_IMPORTS_AUTH_URL`,
+  `INS_PUBLIC_BASE_URL`, `IDM_STUB_ADMIN_URL`, `IDM_STUB_ADMIN_API_KEY`) are set
+  on ins-frontend whatever profiles run. Without `--profile idm --profile auth`,
+  `/auth/next/*` answers the unable-to-sign-in page; nothing links to it, and
+  the `/auth/*` sign-in is untouched. The published `:latest` ins-frontend and
+  routing proxy ignore them until their `/auth/next` changes merge: start with
+  `--branch` as above, or `--dev`.
+- **Its stack-only values:** the client secret `stack-auth-client-secret`, and
+  a sealing key that is the Base64 of `stack-only-session-sealing-key32`.
+  Deployed keys are CDP secrets.
+- **Its data:** the `trade-imports-auth` database: `signInRoundTrips` (10
+  minutes) and `sessions`, each with a TTL index on `deleteAt`.
 
 ## Performance mode
 
@@ -594,6 +634,12 @@ hostname, `host.docker.internal` in the stack.
 | defra-id-stub | `WELL_KNOWN_HOST_OVERRIDE` | `http://localhost:3007` (browser endpoints; token endpoint auto-rewrites to h.d.i.) |
 | animals / plants frontend | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://localhost:3002` (browser follows the Address book link) |
 | routing-proxy | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
+| ins-frontend | `TRADE_IMPORTS_AUTH_URL` | `http://host.docker.internal:8092` (server-side: the front door begins and completes sign-ins there) |
+| ins-frontend | `INS_PUBLIC_BASE_URL` | `http://localhost:3004` (browser: every redirect back into INS goes to the routing proxy) |
+| ins-frontend | `IDM_STUB_ADMIN_URL` | `http://host.docker.internal:3200` (server-side: the stub users page reads the stub's Admin API) |
+| auth | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
+| auth | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
+| auth | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |
 | ins frontend | `TRADE_IMPORTS_{ANIMALS,PLANTS}_FRONTEND_URL` | `http://localhost:{3000,3003}` (browser follows the dashboard's journey links) |
 | animals frontend | `CDP_UPLOADER_BASE_URL` | `http://cdp-uploader:7337` (compose DNS — the initiate and status calls never leave the network, and cdp-uploader has no `-e` label) |
 | animals frontend | `CDP_UPLOADER_CALLBACK_URL` | `http://host.docker.internal:8085/document-uploads/pending/scan-results` (cdp-uploader resolves it from inside its own container, so it needs the backend's published port) |

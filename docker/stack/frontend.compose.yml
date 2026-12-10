@@ -155,6 +155,12 @@ services:
       - DEFRA_ID_REDIRECT_URL=http://localhost:3002/auth/sign-in-oidc
       - DEFRA_ID_SIGN_OUT_REDIRECT_URL=http://localhost:3002/auth/sign-out-oidc
       - DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED=true
+      # The sign-in under /auth/next, through trade-imports-auth and the IDM stub.
+      # Set whatever profiles run; it signs in only with --profile idm.
+      - TRADE_IMPORTS_AUTH_URL=http://host.docker.internal:8092
+      - INS_PUBLIC_BASE_URL=http://localhost:3004
+      - IDM_STUB_ADMIN_URL=http://host.docker.internal:3200
+      - IDM_STUB_ADMIN_API_KEY=stack-idm-admin-key
     healthcheck:
       # start_period covers the boot window under a CPU-contended cold start.
       interval: 5s

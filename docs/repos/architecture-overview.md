@@ -125,7 +125,7 @@ locally. Sessions live in Redis. The IDM team's own stub,
 `--profile idm`, and nothing signs in through it yet. The INS auth service,
 `trade-imports-auth`, is the INS design's only OpenID Connect client of IDM:
 the front door's `/auth/next/*` sign-in calls it to begin and complete each
-sign-in. It is not in the stack yet.
+sign-in. The stack runs it under the opt-in `auth` profile, beside the IDM stub.
 
 ## Target direction
 

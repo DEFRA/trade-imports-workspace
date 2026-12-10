@@ -124,7 +124,7 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should put numberOfPackages in scope for a line with code = '01063300' only when the code is on the package-count list", "strength": "full", "notes": "the ratite code: served but not on the package-count list" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should leave rabbits other than domestic, ratites and pigeons out of numberOfPackages scope, and no other served code", "strength": "full", "notes": "pins the served exclusions to rabbits other than domestic, ratites and pigeons" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should leave rabbits other than domestic, ratites, pigeons and hatching eggs out of numberOfPackages scope, and no other served code", "strength": "full", "notes": "pins the served exclusions to rabbits other than domestic, ratites and pigeons" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js", "test": "asks the listed species for a number of animals and a number of packages, and the served unlisted species for a number of animals alone", "strength": "full", "notes": "the unlisted half: ostrich's species heading carries the animals label alone" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/package-count-scope.spec.ts", "test": "commodity details asks for a number of packages only for a commodity that requires one, and for a number of animals for every species", "strength": "partial", "notes": "the unlisted half, against reference-data's real catalogue rather than the capture; no red probe run — the e2e rung runs on each repo's pull request" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/package-count-scope.spec.ts", "test": "the review shows a number of packages row only for the commodity that requires one", "strength": "partial", "notes": "the review half: the page and the review read one owner; no red probe run — the e2e rung runs on each repo's pull request" },
@@ -310,6 +310,55 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the ear-tag and identification-number list anti-drift pins: each exactly 0102, 0103, 010410 and 010420" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-016",
+      "name": "The hatching-egg codes are asked for an egg mark, an identification mark, a batch number, a collection date and a production date, and no other served code is",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-016-A",
+          "name": "A hatching-egg line is asked for all five, and for no identifier",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give a hatching-egg code its classification, its four additional details and its three dates, and no identifier", "strength": "full", "notes": "identificationFieldsFor(04071919) reads classification, egg mark, identification mark, description, batch number, collection date, production date, hatching date, with no identifier among them" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should render $fieldIds and head $columnHeadings for $commodityCode $speciesLatinName", "strength": "full", "notes": "the 04071919 Phasianidae row pins the card's eight field ids and its saved-animals column headings in that order" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a hatching-egg line for a classification, four marks and three dates, in the order the mapping asks them, and saves a record by its egg mark alone", "strength": "full", "notes": "the rendered label order, the example hint on all three date fields, and a record saved by its egg mark alone; red when the 04071919 row is reduced to the free-text pair in COMMODITY_FIELDS, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-016-B",
+          "name": "A line of any other code is asked for none of the five",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the egg-mark, identification-mark, batch-number, collection-date and production-date list anti-drift pins: each exactly 04071100, 04071911 and 04071919" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-017",
+      "name": "The only commodity asked for a bird breed is Psittaciformes",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-017-A",
+          "name": "A Psittaciformes line is asked for a bird breed as free text",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give a parrot code its two identifiers then its bird breed", "strength": "full", "notes": "identificationFieldsFor(01063200) reads microchip, leg ring, bird breed in that order" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should render $fieldIds and head $columnHeadings for $commodityCode $speciesLatinName", "strength": "full", "notes": "the 01063200 Psittaciformes row pins birdBreed-0 as a plain field after the two identifiers, headed 'Bird breed'" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-B",
+          "name": "A line of any other code is not asked for a bird breed",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the bird-breed list anti-drift pin: exactly 01063200" }
           ]
         }
       ]

@@ -29,7 +29,9 @@ Every path here is relative to the workspace root. Run Bash from there.
 **Bash call hygiene**: one command per Bash call. Full rule table:
 [`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
 The waits are the one exception: they use the loops in `nightly-deps-fix`
-"Waiting".
+"Waiting". The hooks refuse some commands outright: use the forms in
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Commands the hooks
+refuse", in this run and in every fixer.
 
 `<date>` is `result.digestDate` from `tim nightly window --json`, read when
 the run starts (step 1), as "The digest" in `nightly.md` says. Write logs
@@ -693,9 +695,12 @@ Write `state.json` one last time.
 
 ### 11. Write the digest section
 
-Append to `workareas/nightly/<date>/digest.md`, creating the folder and
-file if they do not exist. Head the section with the job's name and the
-weekday and time the run started, as "The digest" in `nightly.md` says:
+Add the section to `workareas/nightly/<date>/digest.md` as
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Writing to the digest"
+says: the Read tool, then the Edit tool, or the Write tool when the file
+does not exist, in the main session. Head the section with the job's name
+and the weekday and time the run started, as "The digest" in `nightly.md`
+says:
 
 ```markdown
 ## cross-repo-sets, Wednesday 22:23
@@ -736,3 +741,5 @@ Everything `nightly.md` bans, and also:
 - treat a pull request as its own by its author
 - start anything new once the window has closed
 - send a push notification (the digest job sends the only one)
+- run a command `nightly-deps-fix` "Commands the hooks refuse" lists, or
+  write a script to get round one

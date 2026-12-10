@@ -516,7 +516,8 @@ changes:
   `workareas/nightly/digest-artifact.json`, with the page file the job
   rebuilds, `workareas/nightly/digest-page/index.html`. Neither is
   committed.
-- The page is built only from that morning's `digest.md`, with the last
+- The page is built only from that morning's
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`, with the last
   published page as its layout. Nothing on it comes from anywhere else, and
   nothing in the digest is left off.
 - The page follows the artifact-design guidance, loaded through the
@@ -525,7 +526,8 @@ changes:
   a new page and records its URL there. The notification says the link is
   new.
 - When the publish is refused, the job says so in the notification line,
-  with the reason, and links `digest.md` instead. It never fails silently.
+  with the reason, and links `workareas/nightly/<yyyy-mm-dd>/digest.md`
+  instead. It never fails silently.
 - The page stays private. A job never shares it, pins it or deletes it.
 
 [`nightly-digest`](../skills/nightly-digest/SKILL.md) step 11 has the
@@ -566,5 +568,5 @@ a desktop notification otherwise, which a headless Mac never shows. So:
   foreground and tries once more. When the tool is missing, it does not
   retry. When the push is still not sent, it writes
   `Push not delivered: <result>` as the first line under the digest's
-  heading, in `digest.md` and on the page, and ends. It never retries in a
+  heading, in the digest file and on the page, and ends. It never retries in a
   loop, and never treats an unsent notification as sent.

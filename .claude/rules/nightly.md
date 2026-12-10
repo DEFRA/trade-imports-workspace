@@ -549,10 +549,12 @@ The person is never at the always-on Mac, so the notification must reach
 their phone. A phone push goes only through Remote Control: the tool sends
 a desktop notification otherwise, which a headless Mac never shows. So:
 
-- The always-on session runs with Remote Control on and the presence check
-  off, and the phone has the Claude app signed in to the same account.
+- The always-on session runs with Remote Control on, and the phone has the
+  Claude app signed in to the same account.
   [`nightly-start`](../skills/nightly-start/SKILL.md) checks this and sends
-  a test push each time it registers the jobs.
+  a test push each time it registers the jobs. Turning the presence check
+  off (`CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK=1`) may help a push
+  through while the terminal looks active, but it is not required.
 - The digest job runs in the main session, from its own cron prompt. A
   subagent may not have the `PushNotification` tool, its push is not tied
   to the session's Remote Control, and its Write of the digest can be

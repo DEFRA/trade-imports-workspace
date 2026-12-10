@@ -63,6 +63,7 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | live-animals/journey-pages/consignment-addresses | CONSIGN-ADDR |
 | live-animals/journey-pages/cph-number | CPH |
 | live-animals/journey-pages/declaration | DECLARATION |
+| live-animals/journey-pages/delete-document | DEL-DOC |
 | live-animals/journey-pages/identification-details | IDENT |
 | live-animals/journey-pages/import-reason | IMPORT-REASON |
 | live-animals/journey-pages/origin-of-import | ORIGIN |

@@ -312,7 +312,7 @@
     {
       "id": "REQ-DOCS-011",
       "name": "An uploaded document can be viewed and removed",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-DOCS-011-A",
@@ -327,10 +327,12 @@
         {
           "id": "SCN-DOCS-011-B",
           "name": "Removing a document takes it off the notification",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/upload.fit.spec.js", "test": "removes a saved document and leaves the page showing no added-documents table", "strength": "full", "notes": "the row is gone and the File upload card text ends with the Save and add another button" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-documents.spec.ts", "test": "uploads, scans, downloads and removes a document", "strength": "partial", "notes": "through the real uploader: after Remove the card ends with the Save and add another button — not probed against the stack" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/upload.fit.spec.js", "test": "removes a saved document and leaves the page showing no added-documents table", "strength": "partial", "notes": "removal goes through the Yes, delete step; the row is gone and the File upload card text ends with the Save and add another button; not probed red/restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "Yes, delete removes the document for good, with no success banner, an empty add form and its file no longer served", "strength": "partial", "notes": "row gone before and after a reload, no notification banner, empty add form, View file address answers 404; not probed red/restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-documents.spec.ts", "test": "uploads, scans, downloads and removes a document", "strength": "partial", "notes": "through the real uploader: removal through the confirmation page, then the card ends with the Save and add another button — not probed against the stack" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/documents-delete.spec.ts", "test": "Yes, delete removes the document after a reload and stops its file being served", "strength": "partial", "notes": "through the real uploader and backend: gone after a reload, the View file address no longer answers 200; not probed against the stack" }
           ]
         }
       ]
@@ -420,7 +422,8 @@
           "name": "The guidance sits above the form",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/guidance.fit.spec.js", "test": "tells the trader what to attach, above the form", "strength": "full", "notes": "" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/guidance.fit.spec.js", "test": "tells the trader what to attach, above the form", "strength": "full", "notes": "" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/copy/copy.test.js", "test": "Should carry the pre-form guidance the trader needs to act on", "strength": "partial", "notes": "pins the opening sentence naming a health certificate; not probed red/restored green" }
           ]
         },
         {
@@ -556,16 +559,16 @@
     {
       "id": "REQ-DOCS-018",
       "name": "The added-documents table is headed and keeps each row's actions at its end",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-DOCS-018-A",
           "name": "The table shows five headings with each row's actions at its end",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/upload.fit.spec.js", "test": "lists the document under five headings with View file and Remove in the last cell of the row, lined up with each other once they wrap", "strength": "full", "notes": "the five column headings, View file and Remove in the last cell, and at the phone viewport Remove wrapped below View file with the two right edges within a pixel; the right alignment is in the Upload documents screenshot; red probe: a trailing gap on the link offsets them by 15px and the test names both edges" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/upload.fit.spec.js", "test": "lists the document under five headings with View file and Remove in the last cell of the row, lined up with each other once they wrap", "strength": "partial", "notes": "Remove is now a link named by the reference, so the earlier red probe no longer applies and it has not been repeated; the five column headings, View file and Remove in the last cell, and at the phone viewport Remove wrapped below View file with the two right edges within a pixel; the right alignment is in the Upload documents screenshot; red probe: a trailing gap on the link offsets them by 15px and the test names both edges" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/visual/upload-documents.visual.spec.ts", "test": "shows expected page appearance with one scanned document listed", "strength": "partial", "notes": "baseline with one document listed, the actions column right-aligned; not probed against a changed alignment" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/rows.test.js", "test": "Should separate the two actions with a gap before Remove and none after View file, so both end on the cell edge they are aligned to", "strength": "full", "notes": "the actions cell's exact html and its text-align-right class, so the gap is pinned to the leading edge of Remove; red probe: a trailing gap on the link fails the comparison" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/rows.test.js", "test": "Should put a gap before Remove and none after View file, so both end on the cell edge they are aligned to", "strength": "partial", "notes": "Remove is now a link to the delete page named by the reference, so the earlier red probe no longer applies and it has not been repeated; the actions cell's exact html and its text-align-right class, so the gap is pinned to the leading edge of Remove; red probe: a trailing gap on the link fails the comparison" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/promoted-documents.spec.ts", "test": "lists an added document under five headings with View file and Remove at the end of the row", "strength": "partial", "notes": "through the real uploader: the five headings and the last cell holding View file and Remove — not probed against the stack" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/upload.fit.spec.js", "test": "keeps a long reference inside the card with View file and Remove on the row", "strength": "partial", "notes": "JavaScript off: View file and Remove are in the row's last cell — does not assert the header text" }
           ]
@@ -573,9 +576,18 @@
         {
           "id": "SCN-DOCS-018-B",
           "name": "A row rebuilt when its scan completes keeps its two actions on the same right-hand edge",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/scan-status.fit.spec.js", "test": "updates one settled row in place, announces it, leaves a still-pending row alone and lines up the actions it rebuilds", "strength": "full", "notes": "the row settles while the page is open, so the client builds the View file link itself; at the phone viewport Remove wrapped below it with the two right edges within a pixel; red probe: a trailing gap in the client's class list offsets them by 15px while the server-rendered assertion stays green" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/scan-status.fit.spec.js", "test": "updates one settled row in place, announces it, leaves a still-pending row alone and lines up the actions it rebuilds", "strength": "partial", "notes": "the client now keeps the server-built Remove link, so the earlier red probe no longer applies and it has not been repeated; the row settles while the page is open, so the client builds the View file link itself; at the phone viewport Remove wrapped below it with the two right edges within a pixel; red probe: a trailing gap in the client's class list offsets them by 15px while the server-rendered assertion stays green" }
+          ]
+        },
+        {
+          "id": "SCN-DOCS-018-C",
+          "name": "A document still being scanned offers Remove and no View file",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/view-model/rows.test.js", "test": "Should offer only the Remove link while the document is still being scanned", "strength": "partial", "notes": "the actions cell holds the Remove link and no View file link for a pending scan; not probed red/restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "names the Remove link by the reference, while the document is scanned and after", "strength": "partial", "notes": "the link is named Remove followed by the reference while the row shows Scanning for virus and after Check completed; not probed red/restored green" }
           ]
         }
       ]

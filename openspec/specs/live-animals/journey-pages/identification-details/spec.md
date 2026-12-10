@@ -167,9 +167,9 @@ The system MUST let the user add identifier records up to the declared number of
 - **WHEN** the user removes enough records to be at or under the new count
 - **THEN** the lower count then saves successfully
 
-### Requirement: Every animal record must carry at least one identifier
+### Requirement: Every animal a line declares must have a record carrying at least one identifier
 **ID**: REQ-IDENT-008
-The system MUST require each animal record to carry at least one of the identifiers open to it — a microchip, passport, tattoo, ear tag or horse name, or for a commodity with none of its own, identification details or description — and MUST leave the Identification details task on Overview reading "To do" while any record carries none.
+The system MUST require each animal record to carry at least one of the identifiers open to it — a microchip, passport, tattoo, ear tag or horse name, or for a commodity with none of its own, identification details or description. On a line whose commodity has identifiers of its own, the system MUST require a record carrying an identifier for every animal the line declares, and MUST leave the Identification details task on Overview reading "To do" until then, and "Complete" once every animal has one, including when the line holds more records than its count. A commodity with no identifiers of its own is not asked for records.
 
 #### Scenario: A record carrying no identifier leaves the Identification details task To do
 **ID**: SCN-IDENT-008-A
@@ -182,6 +182,30 @@ The system MUST require each animal record to carry at least one of the identifi
 - **GIVEN** a notification holds an animal record on a commodity with no identifier of its own, carrying neither Identification details nor Description
 - **WHEN** the user opens Overview
 - **THEN** the Identification details task reads "To do"
+
+#### Scenario: A line with fewer animals identified than declared leaves the task To do
+**ID**: SCN-IDENT-008-C
+- **GIVEN** a notification holds a line declaring 3 animals with 1 identified
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "To do"
+
+#### Scenario: A line with every declared animal identified completes the task
+**ID**: SCN-IDENT-008-D
+- **GIVEN** a notification holds a line declaring 3 animals with all 3 identified
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "Complete"
+
+#### Scenario: A line of a commodity with no identifiers of its own is not asked for records
+**ID**: SCN-IDENT-008-E
+- **GIVEN** a notification holds a line of a commodity with no identifiers of its own, declaring 2 animals with no record
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "Complete"
+
+#### Scenario: A line holding more identified records than animals declared completes the task
+**ID**: SCN-IDENT-008-F
+- **GIVEN** a notification holds a line declaring 2 animals and 3 records, each with an identifier
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "Complete"
 
 ### Requirement: Saving a record with no identifier given at all is refused, focusing the species' first identifier field
 **ID**: REQ-IDENT-009

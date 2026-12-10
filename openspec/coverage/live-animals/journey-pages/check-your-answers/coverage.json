@@ -104,9 +104,7 @@
           "id": "SCN-CYA-001-J",
           "name": "Every card is a region a screen reader announces by the card's own title",
           "coverage": "partial",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "names every card as a region by its own title", "strength": "partial", "notes": "not probed red" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "names every card as a region by its own title", "strength": "partial", "notes": "not probed red" }]
         }
       ]
     },
@@ -153,9 +151,7 @@
           "id": "SCN-CYA-002-D",
           "name": "A blank answer on any document card of an unfinished documents task is left blank",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should mark every document card unfinished and hide its blanks while a later document is unfinished, anchoring only the first", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should mark every document card unfinished and hide its blanks while a later document is unfinished, anchoring only the first", "strength": "full", "notes": "" }]
         }
       ]
     },
@@ -177,9 +173,7 @@
           "id": "SCN-CYA-003-B",
           "name": "The submitted view's back link opens the dashboard",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should go Back to the dashboard from a submitted notification", "strength": "full", "notes": "Probed: the submitted fallback in check-answers/controller.js resolved to Overview turns this case red and restoring it turns it green" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should go Back to the dashboard from a submitted notification", "strength": "full", "notes": "Probed: the submitted fallback in check-answers/controller.js resolved to Overview turns this case red and restoring it turns it green" }]
         },
         {
           "id": "SCN-CYA-003-C",
@@ -299,16 +293,14 @@
           "id": "SCN-CYA-005-C",
           "name": "A draft's header actions work without JavaScript",
           "coverage": "partial",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Copy as new opens a different draft overview and Delete opens the delete confirmation when JavaScript is off", "strength": "partial", "notes": "not probed red" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Copy as new opens a different draft overview and Delete opens the delete confirmation when JavaScript is off", "strength": "partial", "notes": "not probed red" }]
         }
       ]
     },
     {
       "id": "REQ-CYA-006",
       "name": "Continuing from a ready draft notification moves on to the declaration",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-CYA-006-A",
@@ -323,8 +315,24 @@
           "id": "SCN-CYA-006-B",
           "name": "Transit countries are not owed for submission",
           "coverage": "full",
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "a draft by road with no transit country added continues to the declaration", "strength": "full", "notes": "red probe: blank the optional status on transitedCountries in obligations/sections/transport.js and the review names Complete transit countries" }]
+        },
+        {
+          "id": "SCN-CYA-006-C",
+          "name": "A line declaring 3 animals, each identified, opens the declaration",
+          "coverage": "partial",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "a draft by road with no transit country added continues to the declaration", "strength": "full", "notes": "red probe: blank the optional status on transitedCountries in obligations/sections/transport.js and the review names Complete transit countries" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "Continue with all 3 identified moves on to the declaration", "strength": "partial", "notes": "probe: removing the minimum rule leaves this test green; it witnesses the positive case only" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/refusal.test.js", "test": "Should not refuse a draft whose line declares 3 animals and has 3 identified", "strength": "partial", "notes": "positive case" }
+          ]
+        },
+        {
+          "id": "SCN-CYA-006-D",
+          "name": "A line holding more identified records than animals declared opens the declaration",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/refusal.test.js", "test": "Should not refuse a draft whose line declares 2 animals and holds 3 identified records", "strength": "full", "notes": "probe: comparing for equality in the minimum rule turned this test red, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name nothing when a line holds more identified records than the animals it declares", "strength": "full", "notes": "probe: comparing for equality in the minimum rule turned this test red, restored green" }
           ]
         }
       ]
@@ -386,9 +394,7 @@
           "id": "SCN-CYA-007-E",
           "name": "Incomplete consignment details name commodity details and link to the first commodity card",
           "coverage": "partial",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should link commodity details to the first commodity card and mark no commodity card", "strength": "partial", "notes": "not probed red; the section-heading fallback is probed in a separate test" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should link commodity details to the first commodity card and mark no commodity card", "strength": "partial", "notes": "not probed red; the section-heading fallback is probed in a separate test" }]
         },
         {
           "id": "SCN-CYA-007-F",
@@ -401,20 +407,21 @@
         },
         {
           "id": "SCN-CYA-007-G",
-          "name": "A species with a count and no identifier is named and linked to its block",
+          "name": "Unidentified animals are named once and linked to the Identification details page",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a species with a count and no identifier and link it to its block", "strength": "full", "notes": "" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "groups two cattle species under one commodity card and names each one short of an identifier, linking to its block", "strength": "full", "notes": "probe: removed tabindex from the species block in the template; this test went red on the focus assertion, restored green" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts", "test": "the review names each of two cattle species short of an identifier and links to its species block", "strength": "full", "notes": "probe: removed tabindex from the species block in the template; this test went red on toBeFocused, restored green" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name identification details once for two species with a count and no identifier, linking to the identification page", "strength": "full", "notes": "probe: restoring the combined commodity entry turned this test red, restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "groups two cattle species under one commodity card and names identification details once, linking to its page", "strength": "partial", "notes": "not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts", "test": "names identification details once for two unidentified cattle species and links to Identification details", "strength": "full", "notes": "probe: standing the identifier floor down turned this test red, restored green" }
           ]
         },
         {
           "id": "SCN-CYA-007-H",
-          "name": "A single identified species with no identifier is not named",
+          "name": "A single species with a count and no animal identified is refused with identification details named",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name no species when a single identified species has a count and no identifier", "strength": "full", "notes": "" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should keep the user on the review naming identification details when a species has a count and no identifier", "strength": "full", "notes": "probe: restoring the combined commodity entry turned this test red, restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "Continue with no animal identified stays put, names identification details and its link opens Identification details", "strength": "full", "notes": "probe: standing the identifier floor down turned this test red, restored green" }
           ]
         },
         {
@@ -430,9 +437,24 @@
           "id": "SCN-CYA-007-J",
           "name": "A main import reason missing a follow-up answer it asks gives one error summary entry for the main import reason card",
           "coverage": "full",
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name only the main import reason card and leave the missing follow-up answer blank", "strength": "full", "notes": "probed: the main import reason card's row emptied went red, restored went green" }]
+        },
+        {
+          "id": "SCN-CYA-007-K",
+          "name": "A line with fewer animals identified than declared is refused",
+          "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name only the main import reason card and leave the missing follow-up answer blank", "strength": "full", "notes": "probed: the main import reason card's row emptied went red, restored went green" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should keep the user on the review naming identification details when a line declares 3 animals and 1 is identified", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name identification details and not commodity details when only the identification row is unfinished", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/refusal.test.js", "test": "Should refuse a draft whose line declares 3 animals and has 1 identified", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "Continue with 1 of 3 identified stays put and names identification details", "strength": "full", "notes": "probe: dropping the minimum rule turned this test red, restored green" }
           ]
+        },
+        {
+          "id": "SCN-CYA-007-L",
+          "name": "A single species with no count and no animal identified names three entries in order",
+          "coverage": "full",
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name commodity details, then identification details, then the species count for a single line with no count and no identifier", "strength": "full", "notes": "probe: standing the identifier floor down turned this test red, restored green" }]
         }
       ]
     },
@@ -466,9 +488,7 @@
           "id": "SCN-CYA-008-C",
           "name": "Delete opens the delete confirmation",
           "coverage": "full",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Delete on the submitted view opens the delete confirmation", "strength": "full", "notes": "red probe: point deleteButtonFor in check-answers/view-model/view-header.js at the copy page and the confirmation heading is not shown" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Delete on the submitted view opens the delete confirmation", "strength": "full", "notes": "red probe: point deleteButtonFor in check-answers/view-model/view-header.js at the copy page and the confirmation heading is not shown" }]
         },
         {
           "id": "SCN-CYA-008-D",
@@ -504,9 +524,7 @@
           "id": "SCN-CYA-009-A",
           "name": "Copy as new opens a distinct new draft",
           "coverage": "full",
-          "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "copies the submitted notification to a new draft", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-view-states.spec.ts", "test": "copies the submitted notification to a new draft", "strength": "full", "notes": "" }]
         }
       ]
     },
@@ -539,9 +557,7 @@
           "id": "SCN-CYA-010-C",
           "name": "The error summary links to the first of several document cards",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should link the error summary to the first of two document cards that both carry a scan error", "strength": "full", "notes": "seeds two rejected documents, drives the refused Continue, asserts the one summary link is the first card's anchor and the second card carries none; fails if the anchor moves to the second card" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should link the error summary to the first of two document cards that both carry a scan error", "strength": "full", "notes": "seeds two rejected documents, drives the refused Continue, asserts the one summary link is the first card's anchor and the second card carries none; fails if the anchor moves to the second card" }]
         },
         {
           "id": "SCN-CYA-010-D",
@@ -635,33 +651,25 @@
           "id": "SCN-CYA-013-B",
           "name": "The port of entry row reads the port's name, a dash and its code",
           "coverage": "full",
-          "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts", "test": "after completing every section the check-your-answers page renders the answered rows", "strength": "full", "notes": "Port of entry row equals the fixture's 'Aberdeen Harbour - GB ABD'" }
-          ]
+          "tests": [{ "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/hub-groups-and-cya-rows.spec.ts", "test": "after completing every section the check-your-answers page renders the answered rows", "strength": "full", "notes": "Port of entry row equals the fixture's 'Aberdeen Harbour - GB ABD'" }]
         },
         {
           "id": "SCN-CYA-013-C",
           "name": "A territory destination country is named with its country",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a destination territory with its parent country", "strength": "full", "notes": "ES-CN reads 'Canary Islands (Spain)'" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a destination territory with its parent country", "strength": "full", "notes": "ES-CN reads 'Canary Islands (Spain)'" }]
         },
         {
           "id": "SCN-CYA-013-D",
           "name": "A document's type row reads the option the user chose",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a CITES_PERMIT_OR_CERTIFICATE document with the label the documents page offers it under", "strength": "full", "notes": "one case per label shape, each asserting the rendered row against the documents feature's own types map; red probe: delete the type's entry from the documents copy module and the row falls back to undefined" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a CITES_PERMIT_OR_CERTIFICATE document with the label the documents page offers it under", "strength": "full", "notes": "one case per label shape, each asserting the rendered row against the documents feature's own types map; red probe: delete the type's entry from the documents copy module and the row falls back to undefined" }]
         },
         {
           "id": "SCN-CYA-013-E",
           "name": "A transited territory is named with its country",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a transited territory with its parent country", "strength": "full", "notes": "ES-CN and FR read 'Canary Islands (Spain), France'" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should name a transited territory with its parent country", "strength": "full", "notes": "ES-CN and FR read 'Canary Islands (Spain), France'" }]
         }
       ]
     },
@@ -684,9 +692,7 @@
           "id": "SCN-CYA-014-B",
           "name": "The species is not named before the user continues",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should not name a species not listed under its code until Continue is refused", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should not name a species not listed under its code until Continue is refused", "strength": "full", "notes": "" }]
         },
         {
           "id": "SCN-CYA-014-C",
@@ -754,17 +760,13 @@
           "id": "SCN-CYA-016-B",
           "name": "A temporary admission shows its exit date and port of exit, and no destination country",
           "coverage": "partial",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "shows the exit date and port of exit a temporary admission collected", "strength": "partial", "notes": "no red probe run against this assertion" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "shows the exit date and port of exit a temporary admission collected", "strength": "partial", "notes": "no red probe run against this assertion" }]
         },
         {
           "id": "SCN-CYA-016-C",
           "name": "A reason that asks none of the exit answers shows none of their rows",
           "coverage": "partial",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "leaves all three rows off the review for a reason that asks none of them", "strength": "partial", "notes": "no red probe run against this assertion" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "leaves all three rows off the review for a reason that asks none of them", "strength": "partial", "notes": "no red probe run against this assertion" }]
         }
       ]
     },
@@ -808,9 +810,7 @@
           "id": "SCN-CYA-017-D",
           "name": "Identification details is a heading one level below its species heading",
           "coverage": "partial",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "renders one entry per cat in the Consignment addresses card Permanent address subsection, keyed by its common name and number, and heads its identification details with a small heading one level under the species heading, over the identifiers alone", "strength": "partial", "notes": "not probed red" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "renders one entry per cat in the Consignment addresses card Permanent address subsection, keyed by its common name and number, and heads its identification details with a small heading one level under the species heading, over the identifiers alone", "strength": "partial", "notes": "not probed red" }]
         }
       ]
     },
@@ -833,17 +833,13 @@
           "id": "SCN-CYA-020-B",
           "name": "An animal that still owes a permanent address has no entry, while commodity details and consignment addresses are both still reported outstanding",
           "coverage": "partial",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should list the answered animal alone in the subsection and name both commodity details and consignment addresses as outstanding", "strength": "partial", "notes": "not red-probed after the merge of main" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should list the answered animal alone in the subsection and name both identification details and consignment addresses as outstanding", "strength": "partial", "notes": "not red-probed after the merge of main" }]
         },
         {
           "id": "SCN-CYA-020-C",
           "name": "A line needing a permanent address with no animal counted gives no Permanent address subsection",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should show no Permanent address subsection when a line needing one holds no animal identifier records", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should show no Permanent address subsection when a line needing one holds no animal identifier records", "strength": "full", "notes": "" }]
         }
       ]
     },
@@ -904,17 +900,13 @@
           "id": "SCN-CYA-022-C",
           "name": "An air notification has no transit countries subsection",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give the arrival details card no group when transited countries do not apply", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give the arrival details card no group when transited countries do not apply", "strength": "full", "notes": "" }]
         },
         {
           "id": "SCN-CYA-022-D",
           "name": "A submitted notification's transit countries row has no Change link",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give a submitted notification a transit countries row with no action", "strength": "full", "notes": "the submitted notification's row holds no actions" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give a submitted notification a transit countries row with no action", "strength": "full", "notes": "the submitted notification's row holds no actions" }]
         }
       ]
     },
@@ -937,25 +929,19 @@
           "id": "SCN-CYA-023-B",
           "name": "Two species of one commodity share one code",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should list each species of a commodity once in the selection read-back, and the code once", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should list each species of a commodity once in the selection read-back, and the code once", "strength": "full", "notes": "" }]
         },
         {
           "id": "SCN-CYA-023-C",
           "name": "Each species under other live mammals adds its own code and common name",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should add each species its own code and common name under other live mammals", "strength": "full", "notes": "" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should add each species its own code and common name under other live mammals", "strength": "full", "notes": "" }]
         },
         {
           "id": "SCN-CYA-023-D",
           "name": "A submitted notification's card has no Change link",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give a submitted notification no Change action on the commodity cards, species blocks or identification details", "strength": "full", "notes": "probes: made the commodity card header action, then the What are you importing? card action, render on a submitted review; this test went red each time, restored green" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give a submitted notification no Change action on the commodity cards, species blocks or identification details", "strength": "full", "notes": "probes: made the commodity card header action, then the What are you importing? card action, render on a submitted review; this test went red each time, restored green" }]
         }
       ]
     },
@@ -970,7 +956,7 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should hold one commodity card, titled by its code, with one block per species", "strength": "full", "notes": "" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "groups two cattle species under one commodity card and names each one short of an identifier, linking to its block", "strength": "partial", "notes": "not probed red" }
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "groups two cattle species under one commodity card and names identification details once, linking to its page", "strength": "partial", "notes": "not probed red" }
           ]
         },
         {
@@ -1004,9 +990,7 @@
           "id": "SCN-CYA-024-E",
           "name": "A submitted notification's commodity cards and blocks have no Change links",
           "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give a submitted notification no Change action on the commodity cards, species blocks or identification details", "strength": "full", "notes": "probes: made the species block first-row action, then the commodity card header action, render on a submitted review; this test went red each time, restored green" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.test.js", "test": "Should give a submitted notification no Change action on the commodity cards, species blocks or identification details", "strength": "full", "notes": "probes: made the species block first-row action, then the commodity card header action, render on a submitted review; this test went red each time, restored green" }]
         },
         {
           "id": "SCN-CYA-024-F",
@@ -1038,9 +1022,7 @@
           "id": "SCN-CYA-025-B",
           "name": "A stored CPH number that is not nine digits reads exactly as stored",
           "coverage": "partial",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/shape.test.js", "test": "Should read a stored value whose digits do not number nine exactly as stored", "strength": "partial", "notes": "displayedCphNumber is the formatter the review card uses; asserts a value of fewer than nine digits, not one of more" }
-          ]
+          "tests": [{ "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/shape.test.js", "test": "Should read a stored value whose digits do not number nine exactly as stored", "strength": "partial", "notes": "displayedCphNumber is the formatter the review card uses; asserts a value of fewer than nine digits, not one of more" }]
         }
       ]
     },
@@ -1243,9 +1225,7 @@
           "id": "SCN-CYA-030-B",
           "name": "The values read as text and no button shows without JavaScript",
           "coverage": "partial",
-          "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "shows the import reference numbers as text with no button when JavaScript is off", "strength": "partial", "notes": "not probed red" }
-          ]
+          "tests": [{ "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "shows the import reference numbers as text with no button when JavaScript is off", "strength": "partial", "notes": "not probed red" }]
         },
         {
           "id": "SCN-CYA-030-C",

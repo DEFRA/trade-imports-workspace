@@ -1,0 +1,146 @@
+{
+  "ticket": "EUDPA-853",
+  "updated": "2026-12-09T16:33:23.883+0000",
+  "readiness": {
+    "verdict": "READY",
+    "reasons": [
+      "The description names the business rule, the data dictionary entry behind it and a reproduction with reference numbers.",
+      "Every acceptance criterion is a testable Given, When, Then, and the comment thread settled the overview case as AC4b before it was set ready for dev.",
+      "The change sits in one rule in one frontend that drives the review, the overview and the confirmation page, so it can be estimated."
+    ]
+  },
+  "statements": [
+    {
+      "id": "AC1",
+      "kind": "acceptance criterion",
+      "text": "AC1 – No animal has an identifier. Given none of the animals on my draft notification has an identifier, When I select “Continue” on the “Review” page, Then I should remain on the “Review” page, And I should see the “There is a problem” message telling me to complete the identification details, And selecting the error takes me to the “Identification details” page",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "AC2",
+      "kind": "acceptance criterion",
+      "text": "AC2 – Some animals have no identifier. Given my draft notification has 3 animals and only 1 has an identifier, When I select “Continue” on the “Review” page, Then I should remain on the “Review” page, And I should see the “There is a problem” message telling me to complete the identification details",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "AC3",
+      "kind": "acceptance criterion",
+      "text": "AC3 – Every animal has an identifier. Given every animal on my draft notification has at least one identifier, And all other mandatory data has been provided, When I select “Continue” on the “Review” page, Then I am taken to the “Declaration” page",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "AC4",
+      "kind": "acceptance criterion",
+      "text": "AC4a – Overview status: an animal has no identifier. Given any animal on my draft notification has no identifier, When I view the notification overview, Then “Identification details” should not show “Complete”",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "AC7",
+      "kind": "acceptance criterion",
+      "text": "AC4b – Overview status: every animal has an identifier. Given every animal on my draft notification has at least one identifier, When I view the notification overview, Then “Identification details” should show “Complete”",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "AC5",
+      "kind": "acceptance criterion",
+      "text": "AC5 – Identifier fields still blank. Given every animal on my notification has at least one identifier, And some identifier fields are blank, for example an ear tag is entered but no passport, When I am on the “Import notification submitted” page, Then I should see a warning that the remaining identifiers must be entered before the animals arrive",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "AC6",
+      "kind": "acceptance criterion",
+      "text": "AC6 – All identifier fields complete. Given every identifier field is complete for every animal on my notification, When I am on the “Import notification submitted” page, Then I should not see the identifier warning",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "SCOPE1",
+      "kind": "scope",
+      "text": "Expected: I cannot submit until every animal has at least one identifier. After submitting, I am warned about any identifier fields still blank.",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "SCOPE2",
+      "kind": "scope",
+      "text": "It was built to a behaviour spec that allows submission without identifiers, so the spec needs correcting with the fix.",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "BG1",
+      "kind": "background",
+      "text": "The data dictionary says: “Provide at least one applicable identifier per animal or germinal unit before submitting”.",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "BG2",
+      "kind": "background",
+      "text": "AC5 and AC6 replace AC3 of EUDPA-842. One identifier per animal is enough to submit; the warning encourages traders to add more.",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "BG3",
+      "kind": "background",
+      "text": "Actual: The notification is submitted, with 1 of 3 animals identified (GBN-AG-26-WSXKQQ) and with none (GBN-AG-26-KGV0FE).",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "BG4",
+      "kind": "background",
+      "text": "“Identification details” shows “Complete” on the overview in both cases.",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "BG5",
+      "kind": "background",
+      "text": "The “Review” page shows no error. With no identifiers, it shows no identification details at all.",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "BG6",
+      "kind": "background",
+      "text": "Only the “Import notification submitted” page says to complete the animal identifier information.",
+      "coveredBy": ["inc-001"]
+    },
+    {
+      "id": "BG7",
+      "kind": "background",
+      "text": "When every animal has an identifier but other identifier fields are blank, that page gives no warning (GBN-AG-26-JKS8HT).",
+      "coveredBy": ["inc-001"]
+    }
+  ],
+  "repos": {
+    "frontend": "The live animals frontend holds the identifier rule that drives the review refusal, the overview status and the confirmation warning, and has no backend gate behind it.",
+    "tests": "The tests repo proves the review, overview and confirmation behaviour end to end, and holds animals journeys that submit with fewer identifiers than animals and must be brought in line."
+  },
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "What should the review's error say, and where should it lead?",
+      "readings": [
+        "One entry, \"Complete identification details\", in the same words as the other unfinished sections, leading to the Identification details page.",
+        "Keep one entry per species, \"Enter at least 1 animal identifier for <species>\", but lead each to the Identification details page instead of the species block on the review."
+      ],
+      "default": "One entry, \"Complete identification details\", leading to the Identification details page, shown while any animal on a line with its own identifiers has none; the per-species count entry stays as it is.",
+      "holdsLaunch": false
+    },
+    {
+      "id": "Q2",
+      "question": "What words should the confirmation page use to warn that identifier fields are still blank?",
+      "readings": [
+        "Keep the item already on the page, \"complete the animal identifier information in the notification\", under \"Before the consignment is imported\", now shown when an identifier field is blank.",
+        "New words saying the remaining identifiers must be entered before the animals arrive."
+      ],
+      "default": "Keep the existing item and its words, shown when every animal has an identifier but an identifier asked of any animal is blank.",
+      "holdsLaunch": false
+    },
+    {
+      "id": "Q3",
+      "question": "Does the one-identifier-per-animal rule reach commodities with no identifier of their own, such as poultry, which are asked only for free-text identification details and a description?",
+      "readings": [
+        "No: the rule covers commodities whose animals are asked for a microchip, passport, tattoo, ear tag or horse name, as the confirmation warning already does.",
+        "Yes: every animal or germinal unit needs identification details or a description before submitting."
+      ],
+      "default": "The rule covers only commodities with identifiers of their own; free-text identification stays optional.",
+      "holdsLaunch": false
+    }
+  ]
+}

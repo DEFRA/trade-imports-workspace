@@ -15,9 +15,16 @@ export const nightlyJob = (overrides = {}) => ({
   name: 'digest',
   skill: 'nightly-digest',
   prompt: 'Run the nightly-digest skill unattended.',
-  cron: '53 5 * * *',
+  cron: '13 7 * * 1-5',
   enabled: true,
   purpose: 'Write the morning digest.',
+  ...overrides
+})
+
+export const nightlyWindow = (overrides = {}) => ({
+  start: '21:00',
+  end: '07:00',
+  weekends: true,
   ...overrides
 })
 
@@ -64,15 +71,15 @@ export const commitWorkspaceFile = async (root, relativePath, text) => {
 
 /**
  * A committed, clean workspace repo holding `config/nightly-jobs.json` with
- * the given jobs, ignoring `repos/`, and `workareas/` apart from
- * `workareas/shared/`, as the real workspace does.
+ * the default window and the given jobs, ignoring `repos/`, and `workareas/`
+ * apart from `workareas/shared/`, as the real workspace does.
  *
  * @param {object[]} [jobs]
  * @returns {Promise<string>} The workspace root
  */
 export const createNightlyWorkspace = async (jobs = [nightlyJob()]) => {
   const root = createCliWorkspace('tim-nightly-')
-  writeNightlyJobs(root, { jobs })
+  writeNightlyJobs(root, { window: nightlyWindow(), jobs })
   writeFileSync(
     join(root, '.gitignore'),
     '/repos/\nworkareas/*\n!workareas/shared/\n'

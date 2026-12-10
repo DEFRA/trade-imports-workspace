@@ -27,6 +27,7 @@ import {
   discoverUpgrades,
   freshRowsOf,
   mergeWithEarlierRows,
+  pinnedUpgrade,
   renderDiscoverText,
   repoNameOf,
   upgradeTypeOf
@@ -268,5 +269,88 @@ describe('#repoNameOf', () => {
     ['/w/repos/trade-imports-stub/src', 'trade-imports-stub']
   ])('Should name %s %s', (path, name) => {
     expect(repoNameOf(path)).toBe(name)
+  })
+})
+
+describe('#discoverUpgrades with a pinned target', () => {
+  const frontend = () =>
+    join(staged.root, 'repos', 'trade-imports-animals-frontend')
+
+  const discoverPinned = (version, published = ['8.57.0', '9.1.0', '9.2.0']) =>
+    discoverUpgrades({
+      workspaceRoot: staged.root,
+      runId: 'EUDPA-802-eslint-9',
+      repoPath: frontend(),
+      strategy: 'latest',
+      packages: ['eslint'],
+      pin: { package: 'eslint', version },
+      publishedVersions: async () => published,
+      runNcu: async () => NCU_UPGRADES,
+      ncuVersion: NCU_VERSION,
+      log: () => undefined
+    })
+
+  test("Should record the version asked for as the package's target, in place of what npm-check-updates proposes", async () => {
+    staged = stageDiscoverWorkspace({ command: 'discover' })
+
+    const { state } = await discoverPinned('9.1.0')
+
+    expect(
+      state.packages.map((row) => ({
+        name: row.package,
+        current: row.current,
+        target: row.target,
+        upgradeType: row.upgrade_type
+      }))
+    ).toEqual([
+      {
+        name: 'eslint',
+        current: '8.57.0',
+        target: '9.1.0',
+        upgradeType: 'major'
+      }
+    ])
+  })
+
+  test('Should refuse a version that is not newer than the repo has', async () => {
+    staged = stageDiscoverWorkspace({ command: 'discover' })
+
+    await expect(discoverPinned('8.57.0')).rejects.toMatchObject({
+      code: 'USAGE',
+      message:
+        '--to 8.57.0 is not newer than eslint 8.57.0 in package.json. Give a later version.'
+    })
+  })
+
+  test('Should refuse a version the registry has not published', async () => {
+    staged = stageDiscoverWorkspace({ command: 'discover' })
+
+    await expect(discoverPinned('9.9.9')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message:
+        'The npm registry has no eslint 9.9.9. Give a published version with --to.'
+    })
+  })
+
+  test('Should refuse a target that is not an exact version', async () => {
+    staged = stageDiscoverWorkspace({ command: 'discover' })
+
+    await expect(discoverPinned('^9.1.0')).rejects.toMatchObject({
+      code: 'USAGE',
+      message:
+        '--to must be an exact version, such as 10.0.2. You gave "^9.1.0".'
+    })
+  })
+})
+
+describe('#pinnedUpgrade', () => {
+  test('Should give no upgrade for a repo whose package.json does not list the package', async () => {
+    const upgrade = await pinnedUpgrade({
+      pin: { package: 'cssnano', version: '8.0.1' },
+      packageJson: { dependencies: { lodash: '4.17.21' } },
+      publishedVersions: async () => ['8.0.1']
+    })
+
+    expect(upgrade).toEqual({})
   })
 })

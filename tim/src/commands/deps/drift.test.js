@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { z } from 'zod'
 import { createDepsWorkspace } from '../../test-support/deps-workspace.js'
 import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
-import { renderDriftText } from './drift.js'
+import { renderDriftText, renderMavenDriftText } from './drift.js'
 
 const FRONTEND = 'trade-imports-animals-frontend'
 
@@ -188,6 +188,103 @@ describe('tim deps drift', () => {
     expect(result.exitCode).toBe(2)
     expect(result.stderr).toContain(
       'trade-imports-animals-backend is not in scope for the dependency sets.'
+    )
+  })
+})
+
+describe('#renderMavenDriftText', () => {
+  test('Should give each repo its counts, then each package with its jump, policy and where the POM sets it', () => {
+    const text = renderMavenDriftText({
+      ref: 'origin/main',
+      repos: [
+        {
+          repo: 'trade-imports-dynamics-gateway',
+          read: true,
+          counts: { major: 1, minor: 0, patch: 0 },
+          packages: [
+            {
+              package: 'org.testcontainers:testcontainers-bom',
+              current: '1.21.4',
+              proposed: '2.0.5',
+              jump: 'major',
+              policy: 'changelog-driven',
+              source: {
+                kind: 'managed-override',
+                property: 'testcontainers.version',
+                line: 36
+              }
+            }
+          ],
+          notChecked: [
+            { package: 'uk.gov.defra:internal-only', current: '1.0.0' }
+          ]
+        },
+        {
+          repo: 'trade-imports-stub',
+          read: false,
+          counts: { major: 0, minor: 0, patch: 0 },
+          packages: [],
+          notChecked: []
+        }
+      ]
+    })
+
+    expect(text).toBe(
+      [
+        'Maven packages behind their newest stable release, at origin/main:',
+        'trade-imports-dynamics-gateway: 1 major, 0 minor, 0 patch',
+        '  org.testcontainers:testcontainers-bom 1.21.4 to 2.0.5: major, changelog-driven (managed-override testcontainers.version, pom.xml line 36)',
+        '  not checked: uk.gov.defra:internal-only 1.0.0',
+        'trade-imports-stub: no pom.xml to read'
+      ].join('\n')
+    )
+  })
+})
+
+describe('tim deps drift --maven', () => {
+  test('Should report a Java service with no pom.xml at origin/main as not read, in the JSON envelope', async () => {
+    root = createDepsWorkspace({ cloned: ['trade-imports-animals-backend'] })
+
+    const result = await runTimInWorkspace(root, [
+      'deps',
+      'drift',
+      '--maven',
+      '--json'
+    ])
+
+    expect({
+      exitCode: result.exitCode,
+      repos: envelopeOf(result).result.repos
+    }).toEqual({
+      exitCode: 0,
+      repos: [
+        {
+          repo: 'trade-imports-animals-backend',
+          read: false,
+          packages: [],
+          notChecked: [],
+          counts: { major: 0, minor: 0, patch: 0 }
+        }
+      ]
+    })
+  })
+
+  test('Should refuse a repo out of scope for Maven updates with exit 2', async () => {
+    root = createDepsWorkspace()
+
+    const result = await runTimInWorkspace(root, [
+      'deps',
+      'drift',
+      '--maven',
+      '--repo',
+      FRONTEND
+    ])
+
+    expect({ exitCode: result.exitCode, stderr: result.stderr.trim() }).toEqual(
+      {
+        exitCode: 2,
+        stderr: `${FRONTEND} is not in scope for Maven updates. Repos in scope: trade-imports-animals-backend.`
+      }
     )
   })
 })

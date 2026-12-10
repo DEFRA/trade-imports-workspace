@@ -77,6 +77,10 @@ It reads which services call the service directly from the stack's compose wirin
 
 A pull request runs the `@cross-browser` tests in Chromium, with the rest of the e2e specs. The Firefox, WebKit and iPhone runs are not part of a pull request: they run on [CDP](e2e-tests-cdp.md#scheduled-runs).
 
+### Dependabot branches with the same name
+
+A PR run tests each service on its branch image when that service's repo has a branch of the same name and an image tagged with it, and on `:latest` otherwise. Dependabot often gives a group the same branch name in several repos, such as `dependabot/npm_and_yarn/<group>`. So one repo's Dependabot pull request can run against another repo's branch image built from an old `main`, and go red for a reason that is not its own. When that happens, comment `@dependabot rebase` on each same-named pull request that is behind its `main` and wait for its "Publish Branch Image" run. Then rebase the red pull request, or rerun its failed E2E if it is not behind. The run also checks out the workspace (tim) and the performance tests at a branch of the same name. A stale same-named Dependabot branch there is fixed by rebasing it alone, with no image to wait for. The nightly deps-fix job does this before it treats a red E2E as real.
+
 ## Merging a tests-repo change with its service change
 
 When a change needs a pull request in `trade-imports-ins-tests` and one in a service on the same branch name, merge the service's first. Wait for the service's `Publish` run on `main` to finish, because that run pushes the service's `:latest` image. Then merge the tests-repo pull request.

@@ -33,7 +33,7 @@ const mapStatus = (status, action) => {
  *
  * @param {object} [opts]
  * @param {string} [opts.registry]
- * @returns {{latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>, publishTimes: (name: string) => Promise<Record<string, string>>}}
+ * @returns {{packageRecord: (name: string) => Promise<object>, latestVersion: (name: string) => Promise<string>, publishedVersions: (name: string) => Promise<string[]>, publishTimes: (name: string) => Promise<Record<string, string>>}}
  */
 export const createNpmRegistryClient = ({
   registry = process.env.npm_config_registry || DEFAULT_REGISTRY
@@ -59,6 +59,15 @@ export const createNpmRegistryClient = ({
   }
 
   return {
+    /**
+     * The package's whole registry record: its dist-tags, its versions
+     * with each version's manifest, its repository and its publish times.
+     *
+     * @param {string} name
+     * @returns {Promise<object>}
+     */
+    packageRecord: (name) => packageDocument(name, `packageRecord(${name})`),
+
     /**
      * The version the package's `latest` dist-tag points at.
      *

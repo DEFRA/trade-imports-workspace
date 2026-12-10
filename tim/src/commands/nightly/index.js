@@ -1,7 +1,13 @@
 import { z } from 'zod'
 import { OK, MISSING_DEP } from '../../constants/exitCodes.js'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
+import { readNightlyRegistry } from '../../nightly/jobs.js'
 import { checkNightlyReadiness, readStopFile } from '../../nightly/readiness.js'
+import {
+  machineTimeZone,
+  nightlyWindowAt,
+  parseLocalIso
+} from '../../nightly/window.js'
 import { makeRunAction } from '../_run-action.js'
 import { parseOptions } from '../backlog/shared.js'
 
@@ -11,6 +17,16 @@ const checkOptionsSchema = z.object({
 })
 
 const stoppedOptionsSchema = z.object({
+  workspace: z.string().optional()
+})
+
+const windowOptionsSchema = z.object({
+  at: z.string().optional(),
+  margin: z
+    .string()
+    .regex(/^\d+$/, '--margin must be a whole number of minutes, such as 80')
+    .transform(Number)
+    .optional(),
   workspace: z.string().optional()
 })
 
@@ -44,6 +60,61 @@ export const renderStoppedText = ({ stopped, path, reason }) => {
   if (!stopped) return `Not stopped. ${path} is absent.`
   return reason ? `Stopped: ${reason}` : `Stopped. ${path} exists.`
 }
+
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday'
+]
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+]
+
+const describeLocalIso = (localIso) => {
+  const [date, time] = localIso.split('T')
+  const [year, month, day] = date.split('-').map(Number)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  return `${time.slice(0, 5)} on ${WEEKDAY_NAMES[weekday]} ${day} ${MONTH_NAMES[month - 1]} ${year}`
+}
+
+const describeMargin = ({ margin, hasMargin }) => {
+  if (margin === null) return []
+  return [
+    hasMargin
+      ? `At least ${margin} minutes are left.`
+      : `Fewer than ${margin} minutes are left.`
+  ]
+}
+
+/**
+ * The plain-text report of `tim nightly window`.
+ *
+ * @param {{open: boolean, opensAt: string|null, closesAt: string, minutesLeft: number, margin: number|null, hasMargin: boolean|null}} state
+ * @returns {string}
+ */
+export const renderWindowText = (state) =>
+  [
+    state.open
+      ? `Open. The window closes at ${describeLocalIso(state.closesAt)}, in ${state.minutesLeft} minutes.`
+      : `Closed. The window opens at ${describeLocalIso(state.opensAt)}.`,
+    ...describeMargin(state)
+  ].join('\n')
 
 const registerCheck = (nightly, { timVersion }) =>
   nightly
@@ -93,6 +164,47 @@ const registerStopped = (nightly, { timVersion }) =>
       })
     )
 
+const readWindowState = (parsed) => {
+  const timeZone = machineTimeZone()
+  const now = parsed.at ? parseLocalIso(parsed.at, timeZone) : new Date()
+  const { window } = readNightlyRegistry(
+    resolveWorkspaceRoot({ explicit: parsed.workspace })
+  )
+  return nightlyWindowAt({
+    window,
+    now,
+    timeZone,
+    margin: parsed.margin ?? null
+  })
+}
+
+const registerWindow = (nightly, { timVersion }) =>
+  nightly
+    .command('window')
+    .description(
+      'Report whether the out-of-hours window in config/nightly-jobs.json is open now, in the local time zone of this machine. Open, it gives when the window closes and the whole minutes left. Closed, it gives when the window next opens and closes. The window opens at its start time and closes at its end time the next morning. With weekends on, it stays open from Friday at its start time to Monday at its end time. Every nightly job asks this rather than reading a clock. Exits 0 whether the window is open or closed.'
+    )
+    .option(
+      '--at <time>',
+      'Answer for this local date and time instead of now, such as 2026-12-11T21:00'
+    )
+    .option(
+      '--margin <minutes>',
+      'Also say whether at least this many minutes are left (hasMargin in --json)'
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n  tim nightly window\n  tim nightly window --json --margin 80\n  tim nightly window --at 2026-12-11T21:00 --json'
+    )
+    .action(
+      makeRunAction({
+        parseOptions: (opts) => parseOptions(windowOptionsSchema, opts),
+        run: async (_context, parsed) => readWindowState(parsed),
+        renderText: renderWindowText,
+        timVersion
+      })
+    )
+
 export const register = (program, { timVersion }) => {
   const nightly = program
     .command('nightly')
@@ -102,4 +214,5 @@ export const register = (program, { timVersion }) => {
 
   registerCheck(nightly, { timVersion })
   registerStopped(nightly, { timVersion })
+  registerWindow(nightly, { timVersion })
 }

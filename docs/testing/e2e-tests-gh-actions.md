@@ -19,16 +19,6 @@ Playwright splits shards by test count, in file order, so with equal shards the 
 
 A new push to a workspace pull request cancels that pull request's run still in progress. A caller's run is cancelled by the caller's own concurrency group, not by this workflow.
 
-### The first run of a cross-repo branch can pair old tests with new services
-
-The workflow picks its images by branch tag, and falls back to `latest` for each one the branch does not have. It picks them at two different moments: the `Resolve branch tag` step probes for the tests image near the top of the job, and `tim docker up --branch` probes for each service image a couple of minutes later. Both probe Dockerhub, so both see only what has been published by then.
-
-Raise pull requests across several repos on one branch and every repo starts building its branch image at once. A run that begins in that window resolves whichever images are not published yet to `latest`. The tests image is the one to watch, because it is probed first and because the result is the confusing kind: `main`'s tests against the branch's services. Those tests assert the behaviour the branch changed, so they fail, and the failures read as though the change is broken.
-
-Tell the two apart by the test titles in the run log. The titles come from the image that ran, so a failure quoting wording the branch rewrote is `main`'s tests, not the branch's. The job also logs its choice, as `Tests image: latest (no branch tag)` or `Tests image: branch (<tag>)`. Check that line before reading any failure on the first run of a cross-repo branch.
-
-The fix is a rerun once every repo's `Publish branch-tagged index` is green, not a change to the code. Nothing merges on that first run anyway.
-
 ```json
 "trade-imports-animals-backend": {
   "suites": ["tests/animals/", "tests/admin-animals/"],
@@ -86,6 +76,24 @@ It reads which services call the service directly from the stack's compose wirin
 ### Cross-browser tests
 
 A pull request runs the `@cross-browser` tests in Chromium, with the rest of the e2e specs. The Firefox, WebKit and iPhone runs are not part of a pull request: they run on [CDP](e2e-tests-cdp.md#scheduled-runs).
+
+### The first run of a cross-repo branch can pair old tests with new services
+
+The workflow picks its images by branch tag and falls back to `latest` for each one the branch does not have. It probes Dockerhub three times, so an image that is still building when the job starts is not always lost:
+
+- the `Resolve branch tag` step probes for the tests image, near the top of the job;
+- `tim docker up --branch` probes for every service image when it starts the stack;
+- `tim docker up` probes for them **again** once the stack is healthy, and recreates any service whose branch image has appeared since, logging `switched to branch (<tag>)` (`tim/src/stack/start.js`, `recheckBranchImages`).
+
+Raise pull requests across several repos on one branch and every repo starts building its branch image at once. The service side recovers by itself: the post-health re-check picks up any branch image published while the stack came up. The tests image is the one to watch, because it is the only one with no second probe. So the failure this produces is always the same shape — `main`'s tests against the branch's services. Those tests assert the behaviour the branch changed, so they fail, and the failures read as though the change is broken.
+
+Tell the two apart by the test titles in the run log. The titles come from the image that ran, so a failure quoting wording the branch rewrote is `main`'s tests, not the branch's. The job also logs its choice, in one of three forms:
+
+- `Tests image: branch (<tag>)` — the branch's own tests ran.
+- `Tests image: latest (no branch tag)` — the branch exists in `trade-imports-ins-tests` but its image was not published yet. This is the race.
+- `Tests image: latest (no branch <branch> in trade-imports-ins-tests)` — the branch has no tests-repo counterpart at all, so `main`'s tests are the right ones. This is the usual line on a workspace-only or service-only pull request, and it is not the race.
+
+Check that line before reading any failure on the first run of a cross-repo branch. The fix for the middle case is a rerun once the tests repo's `Publish branch-tagged index` is green, not a change to the code. Nothing merges on that first run anyway.
 
 ## Merging a tests-repo change with its service change
 

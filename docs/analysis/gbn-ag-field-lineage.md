@@ -203,7 +203,11 @@ page, including its own "Out of Scope Data Elements" table, while scoping EUDPA-
   `IDENTIFICATION_DETAILS` and `DESCRIPTION`, and the classification and hatching date
   share the same slot as `CLASSIFICATION` and `HATCHING_DATE`. Every one of them is in
   `schemas/codelists/gbn-ag-animal-identifier-types.json`, and `pims-data-mapping.md`
-  says so. Nothing on this row is owed any more.
+  says so. The codelist is now the one home of that value space: `gbn-ag-v1.schema.json`,
+  the current PIMS profile `gbn-ag-pims-v0.4.0.schema.json` and
+  `gbn-ag-data-dictionary.md` each point at it rather than enumerating a subset, and a new
+  coherence check (C7) fails when a `urlId` const pins a list no codelist file declares.
+  Nothing on this row is owed any more.
 - **`exchangedDocument.issuer` / "Person Responsible for Load"** (superseded 2026-11-20,
   EUDPA-776: `issuer` was removed rather than filled) — refines the §2
   correction below: this field *is* on the V4 page, explicitly marked "Consumed on
@@ -661,10 +665,10 @@ fields. **Establish which `schemaVersion` a complaint refers to before investiga
 - **Backend population of `exchangedDocument.referenceDocument[]`** — the new §2 gap. Not
   covered by EUDPA-310 / 380 / 429 / 430, all of which assume the array is already
   populated. See §2's ticket-landscape table for who to talk to and why it stayed hidden.
-- ~~**`LEG_RING`** — either implement it or strike it from `pims-data-mapping.md`'s
-  "established typeCodes" list (§1 correction).~~ Closed 2026-12-09 by EUDPA-811:
+- **`LEG_RING`** — either implement it or strike it from `pims-data-mapping.md`'s
+  "established typeCodes" list (§1 correction). Update (2026-12-09, EUDPA-811): it was
   implemented, along with four more typeCodes, the free-text pair, the classification
-  and the hatching date, all listed in the codelist file.
+  and the hatching date, all listed in the codelist file, so nothing is owed here.
 - **Responsible Person for Load + Contact Address** (`exchangedDocument.issuer`) —
   Update (2026-11-20, EUDPA-776): the contact page and `issuer` were removed from the
   journey, the internal schema and PIMS v0.4.0, so nothing is owed here. The 2026-09-14
@@ -699,7 +703,7 @@ decision D8). They are included so §6 covers everything v0.3.0 needs to carry.
 | 3 | Purpose (reason for import) | `PURPOSE` clause, `content` = one of 5 camelCase keys | No published list; docs and samples spell it `INTERNAL_MARKET`, the code sends `internalMarket` | Agree one spelling, a codelist, `urlId` on the clause | schemas, backend, gateway, PIMS schema |
 | 4 | Person responsible | **Nothing** | Update (2026-11-20, EUDPA-776): `exchangedDocument.issuer` is no longer on the internal GBN-AG schema or PIMS v0.4.0, and the gateway omits it | Update (2026-11-20, EUDPA-776): the contact page and `issuer` were removed rather than mapped, so nothing is owed | backend, gateway, PIMS schema |
 | 5 | Document type | `referenceDocument[].typeCode` from the 14-code Defra list, **without** `urlId` | The codelist exists in schemas but isn't published anywhere PIMS can read; v0.2.0 drops `urlId` (EUDPA-310 D8) | Share or host the codelist; carry `urlId` in v0.3.0 | schemas, gateway, PIMS schema |
-| 6 | Animal identifier | `identifier[]` entries with `typeCode` (`EAR_TAG`, `PASSPORT`, `MICROCHIP`, `TATTOO`) and `content`, **no** `urlId` | No codelist file; backend sends `urlId: null` against a `const` in the generic schema; docs list `LEG_RING`, `IDENTIFICATION_DETAILS`, `DESCRIPTION`, which are never sent | A codelist of the 4 values, `urlId` populated, stale codes struck from the docs | schemas, backend, gateway, PIMS schema |
+| 6 | Animal identifier | `identifier[]` entries with `typeCode` and `content`, **no** `urlId`. Update (2026-12-09, EUDPA-811): thirteen typeCodes, each carrying `urlId` | No codelist file; backend sends `urlId: null` against a `const` in the generic schema; docs list `LEG_RING`, `IDENTIFICATION_DETAILS`, `DESCRIPTION`, which are never sent | Update (2026-12-09, EUDPA-811): the codelist file holds all thirteen, `urlId` is populated, and the docs point at the codelist rather than listing a subset. What is still owed is PIMS's agreement that `identifier[]` is the right home for the classification and the hatching date | schemas, backend, gateway, PIMS schema |
 | 7 | Document URL | **Nothing** | No event carries a storage id or a link, and there is no caseworker-facing document view anywhere | A decision (static link vs PIMS builds it), a caseworker-accessible download route, and a slot in v0.3.0 | backend (+ a viewer), schemas, gateway, PIMS schema |
 | — | Country subdivision | `subordinateTradeCountrySubDivision` (single object, `106`) — on the EUDPA-614 branch, now the MDM subdivision code, not the region of origin code | EUDPA-614 changed what the `106` entry means | v0.3.0 must say so, and decide whether it stays one object or becomes the generic event's array | schemas, gateway |
 | — | Region of origin code | **Nothing** | New generic field from EUDPA-614; v0.2.0 has no slot | Add `originCountry.regionOfOriginCode` | schemas, gateway |
@@ -863,6 +867,21 @@ characters, with no format check for any type.
 | Cat, dog (`01061900`) | Microchip, passport, tattoo, plus permanent address (mandatory) |
 | Fish (`0301`) | None |
 
+**Correction (2026-12-09, EUDPA-811): "What's sent" and the table above are superseded.**
+`identifiersOf` emits thirteen typeCodes, not four: the five typed identifiers
+`EAR_TAG`, `PASSPORT`, `MICROCHIP`, `TATTOO` and `IDENTIFICATION_NUMBER`, the four avian
+ones `FLOCK_ID`, `LEG_RING`, `MARK_CLIP` and `UNIQUE_CODE`, the free-text pair
+`IDENTIFICATION_DETAILS` and `DESCRIPTION`, and `CLASSIFICATION` and `HATCHING_DATE`,
+which are per-animal answers sharing the slot. Horse name still goes in the instance's
+`name` and permanent address in `permanentLocation`. `content` is no longer free text for
+every type: a classification is one value from the commodity's own list and a hatching
+date is a validated date sent as `YYYY-MM-DD`; the 58-character cap covers the typed
+identifiers and the free-text pair. The commodity rows have moved too — cattle are asked
+for passport, ear tag and identification number, and horses for passport, microchip and
+horse name, each in that order. `COMMODITY_FIELDS` in the frontend's
+`services/commodities/rules.js` is the one place that says which fields a commodity asks
+for, so read it there rather than from a table here.
+
 **What's documented but never sent.** `gbn-ag-v1.schema.json`, the data dictionary and
 `pims-data-mapping.md` list `LEG_RING`, which has no frontend field or backend constant.
 `pims-data-mapping.md` also still lists `IDENTIFICATION_DETAILS` and `DESCRIPTION` (removed
@@ -880,6 +899,13 @@ them the same fields as cats and dogs.
 `null`, and the record has no `@JsonInclude(NON_NULL)`. The gateway drops the null, so PIMS
 gets no pointer to any list. No `animal_identifier_types` codelist file exists, and the docs
 use two different placeholder hosts (`codelists.tbc…` and `refdata.tbc…`).
+
+**Correction (2026-12-09, EUDPA-811): the `urlId` paragraph above is superseded.**
+`addIfPresent` passes `ANIMAL_IDENTIFIER_TYPES` on every entry, so each identifier carries
+the pointer rather than a null. `schemas/codelists/gbn-ag-animal-identifier-types.json`
+exists and holds all thirteen codes, and every animal-identifier reference in the schemas
+repo now uses the `codelists.tbc…` host the codelist's `$id` and the generic schema's
+`const` already used.
 
 **A competing model.** The generic schema also describes identifiers as trade-line
 `additionalInformationNote` entries with TRACES subject code
@@ -952,7 +978,7 @@ stays a consumer-side concern; not added to the schema", which this request reve
    EUDPA-429 ownership question) (items 1–3, 5, 6).
 4. Person responsible: Update (2026-11-20, EUDPA-776): removed rather than mapped, so confirm that no named
    person is acceptable (item 4).
-5. ~~`LEG_RING`: implement it or strike it (item 6).~~ Closed 2026-12-09 by EUDPA-811:
+5. `LEG_RING`: implement it or strike it (item 6). Update (2026-12-09, EUDPA-811): it was
    implemented. What is still owed on item 6 is PIMS's agreement that `identifier[]` is
    the right home for the classification and the hatching date.
 6. Document URL: who builds it, and where caseworkers open documents (item 7). The route is

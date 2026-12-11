@@ -120,8 +120,8 @@ name anchor. `tim docker up` `-f`-stacks all of them automatically.
 | `infrastructure.compose.yml` | `mssql`, `servicebus-emulator` (Azure Service Bus emulator the dynamics-gateway talks to), `toxiproxy` (sits in front of servicebus-emulator; lets you sever/restore the gateway's ASB connection for DLQ testing) | `servicebus` |
 | `stubs.compose.yml` | `trade-imports-defra-id-stub`, `trade-imports-stub` | `stubs` |
 | `stubs.compose.yml` | `customer-identity-performance-stub` (:3200), the IDM stub, built from source | `idm` (opt-in, see below) |
-| `stubs.compose.yml` | `trade-imports-auth` (:8092), the INS auth service, built from `repos/trade-imports-auth` | `auth` (opt-in, see below) |
 | `backend.compose.yml` | `trade-imports-animals-backend`, `trade-imports-dynamics-gateway`, `trade-imports-reference-data`, `trade-imports-address-book`, `trade-imports-ins-backend`, `trade-imports-plants-backend` | `backend` |
+| `backend.compose.yml` | `trade-imports-auth` (:8092), the INS auth service, built from `repos/trade-imports-auth` | `auth` (opt-in, see below) |
 | `frontend.compose.yml` | `trade-imports-animals-frontend`, `trade-imports-ins-administration`, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-plants-frontend`, `animals-frontend-nginx` | `frontend` |
 | `security.compose.yml` | `zap` (OWASP ZAP daemon for the tests repo's `security`/`security:active` Playwright profiles) | `security` (opt-in, see below) |
 | `monitoring.compose.yml` | `prometheus` (:9090), `grafana` (:3030) — local view of Micrometer meters | `monitoring` (opt-in, see below) |
@@ -369,7 +369,7 @@ The `auth` profile runs `trade-imports-auth`, the INS auth service, on port
 8092. It signs users in through the IDM stub, so start both:
 
 ```bash
-tim docker up --branch feat/EUDPA-879-ins-auth-sign-in --profile idm --profile auth
+tim docker up --branch <your-branch> --profile idm --profile auth
 ```
 
 - **Built from your clone.** It has no published image yet, so compose builds
@@ -391,9 +391,9 @@ tim docker up --branch feat/EUDPA-879-ins-auth-sign-in --profile idm --profile a
   `INS_PUBLIC_BASE_URL`, `IDM_STUB_ADMIN_URL`, `IDM_STUB_ADMIN_API_KEY`) are set
   on ins-frontend whatever profiles run. Without `--profile idm --profile auth`,
   `/auth/next/*` answers the unable-to-sign-in page; nothing links to it, and
-  the `/auth/*` sign-in is untouched. The published `:latest` ins-frontend and
-  routing proxy ignore them until their `/auth/next` changes merge: start with
-  `--branch` as above, or `--dev`.
+  the `/auth/*` sign-in is untouched. The sign-in needs ins-frontend and
+  routing-proxy images that carry `/auth/next`: start with `--branch` as
+  above, or `--dev`.
 - **Its stack-only values:** the client secret `stack-auth-client-secret`, and
   a sealing key that is the Base64 of `stack-only-session-sealing-key32`.
   Deployed keys are CDP secrets.
@@ -631,16 +631,16 @@ hostname, `host.docker.internal` in the stack.
 | frontend / admin | `DEFRA_ID_SIGN_OUT_REDIRECT_URL` | `…/auth/sign-out-oidc` (browser) |
 | animals / plants frontend / admin | `DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED` | `true` (flips h.d.i. → localhost for browser-visible sign-out URL) |
 | ins frontend | `DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED` | `true` (flips h.d.i. → localhost for the browser-visible sign-out URL and the CSP form-action origin; keeps the server-side token and key endpoints on h.d.i., the discovery hostname) |
+| ins frontend | `TRADE_IMPORTS_{ANIMALS,PLANTS}_FRONTEND_URL` | `http://localhost:{3000,3003}` (browser follows the dashboard's journey links) |
+| ins frontend | `TRADE_IMPORTS_AUTH_URL` | `http://host.docker.internal:8092` (server-side: the front door begins and completes sign-ins there) |
+| ins frontend | `INS_PUBLIC_BASE_URL` | `http://localhost:3004` (browser: every redirect back into INS goes to the routing proxy) |
+| ins frontend | `IDM_STUB_ADMIN_URL` | `http://host.docker.internal:3200` (server-side: the stub users page reads the stub's Admin API) |
 | defra-id-stub | `WELL_KNOWN_HOST_OVERRIDE` | `http://localhost:3007` (browser endpoints; token endpoint auto-rewrites to h.d.i.) |
 | animals / plants frontend | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://localhost:3002` (browser follows the Address book link) |
 | routing-proxy | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
-| ins-frontend | `TRADE_IMPORTS_AUTH_URL` | `http://host.docker.internal:8092` (server-side: the front door begins and completes sign-ins there) |
-| ins-frontend | `INS_PUBLIC_BASE_URL` | `http://localhost:3004` (browser: every redirect back into INS goes to the routing proxy) |
-| ins-frontend | `IDM_STUB_ADMIN_URL` | `http://host.docker.internal:3200` (server-side: the stub users page reads the stub's Admin API) |
-| auth | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
-| auth | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
-| auth | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |
-| ins frontend | `TRADE_IMPORTS_{ANIMALS,PLANTS}_FRONTEND_URL` | `http://localhost:{3000,3003}` (browser follows the dashboard's journey links) |
+| auth service | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
+| auth service | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
+| auth service | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |
 | animals frontend | `CDP_UPLOADER_BASE_URL` | `http://cdp-uploader:7337` (compose DNS — the initiate and status calls never leave the network, and cdp-uploader has no `-e` label) |
 | animals frontend | `CDP_UPLOADER_CALLBACK_URL` | `http://host.docker.internal:8085/document-uploads/pending/scan-results` (cdp-uploader resolves it from inside its own container, so it needs the backend's published port) |
 

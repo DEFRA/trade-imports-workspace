@@ -55,48 +55,6 @@ services:
       timeout: 5s
     ports:
       - '3200:3200'
-  trade-imports-auth:
-    # Its own profile, so the idm profile stays the IDM stub alone, which the IDM
-    # contract tests start without this repo checked out. Start both together.
-    profiles: [auth]
-    # No published image yet, so it is built from repos/trade-imports-auth on every
-    # start, whatever image an earlier start left.
-    build:
-      context: ../../repos/trade-imports-auth
-      target: production
-    pull_policy: build
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      mongodb:
-        condition: service_healthy
-        required: false
-      customer-identity-performance-stub:
-        condition: service_healthy
-        required: false
-    env_file:
-      - ./shared.env
-    environment:
-      - PORT=8092
-      - SPRING_PROFILES_ACTIVE=local
-      - MONGO_DATABASE=trade-imports-auth
-      - AWS_EMF_AGENT_ENDPOINT=http://host.docker.internal:4566
-      # It reaches the IDM stub across containers; the browser reaches it on localhost.
-      - IDM_DISCOVERY_URL=http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration
-      - IDM_BROWSER_FACING_ORIGIN=http://localhost:3200
-      - IDM_CLIENT_ID=trade-imports-auth
-      - IDM_CLIENT_SECRET=stack-auth-client-secret
-      - IDM_REDIRECT_URL=http://localhost:3004/auth/next/callback
-      # Base64 of "stack-only-session-sealing-key32"; real keys are CDP secrets.
-      - SESSION_SEALING_KEY=c3RhY2stb25seS1zZXNzaW9uLXNlYWxpbmcta2V5MzI=
-    healthcheck:
-      interval: 5s
-      retries: 20
-      start_period: 30s
-      test: ['CMD', 'curl', '-f', 'http://localhost:8092/health']
-      timeout: 5s
-    ports:
-      - '8092:8092'
   trade-imports-stub:
     profiles: [stubs]
     extra_hosts:

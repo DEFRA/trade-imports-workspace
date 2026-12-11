@@ -251,3 +251,47 @@ describe('tim workspace install CLI', () => {
     expect(payload.result[0].repo).toBe('trade-imports-animals-frontend')
   }, 60_000)
 })
+
+describe('tim workspace install, Java repos', () => {
+  const installFakeMvnFailingWithoutJacocoSkip = () => {
+    const binDir = join(workspace, 'bin')
+    mkdirSync(binDir)
+    writeFileSync(
+      join(binDir, 'mvn'),
+      '#!/bin/sh\ncase "$*" in *-Djacoco.skip=true*) exit 0 ;; *) echo "Coverage checks have not been met." >&2; exit 1 ;; esac\n',
+      { mode: 0o755 }
+    )
+    return binDir
+  }
+
+  test('installs a Maven repo without running its coverage check', async () => {
+    const repoDir = join(workspace, 'repos', 'trade-imports-stub')
+    mkdirSync(repoDir, { recursive: true })
+    writeFileSync(join(repoDir, 'pom.xml'), '<project/>')
+    const binDir = installFakeMvnFailingWithoutJacocoSkip()
+
+    const { stdout, exitCode } = await execa(
+      'node',
+      [
+        cliPath,
+        'workspace',
+        'install',
+        '--workspace',
+        workspace,
+        '--java-only',
+        '--repo',
+        'trade-imports-stub',
+        '--json'
+      ],
+      {
+        reject: false,
+        env: { PATH: `${binDir}:${process.env.PATH}` }
+      }
+    )
+
+    expect(exitCode).toBe(0)
+    expect(JSON.parse(stdout.trim()).result).toEqual([
+      expect.objectContaining({ repo: 'trade-imports-stub', ok: true })
+    ])
+  }, 60_000)
+})

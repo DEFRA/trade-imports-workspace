@@ -112,6 +112,26 @@ The pipeline drops `temp_log/logger`, a copy it makes of the nested
 joins the list only when the first pipeline run shows the formatter writes it
 and the service cannot stop it. Record it here.
 
+### What the Java check cannot see
+
+`EcsEventEncoder` leaves a field off the line, and nothing fails, when:
+
+- a key-value pair's key has none of the prefixes this guide maps
+- an `error.*` key-value pair is on a line that carries a throwable
+- a key collides with a field already on the line, such as `event.reason`
+  beside `event.reason.code`
+- a caller sets `event.dataset`, a reserved field
+
+The encoder reports each one only as a warning to logback's status manager,
+and nothing reads that. The line it writes is still whole, so the
+`.github/scripts` check passes, and the value never reaches OpenSearch. A test
+that reads the line's key-value pairs with `CapturedLogs.keyValues` still sees
+the key, because it reads what the code logged, not what the encoder wrote.
+
+So before you add a key to a Java log line, check that this guide maps it and
+that no other field on the line has it as a prefix. If neither is true, the
+value is lost without any sign.
+
 Run the same check locally: `npm --prefix repos/<repo>/.github/scripts run
 check` after `mvn verify`, and `npm --prefix repos/<repo> test` for Node.
 

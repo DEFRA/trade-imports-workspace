@@ -14,10 +14,14 @@ Write it where the call is recorded, in `ExternalCallRecorder`, so every
 measured call has one. It does not depend on `aws.emf.enabled`.
 
 ```
+External call succeeded
+External call failed
 External call completed
 ```
 
-The message is fixed text: `External call completed`. The call's dependency, operation and outcome
+The message is fixed text. A Java service logs `External call succeeded` for a
+successful call and `External call failed` for a failed one. A Node service
+logs `External call completed` for both. The call's dependency, operation and outcome
 are in `event.action` and `event.outcome`, its duration in `event.duration`,
 and a Node line's interface id, such as `SYN-12` on a Defra ID call, in
 `tenant.message` as `interfaceId SYN-12` (`NODE.md` → "Dependency layer").
@@ -115,8 +119,10 @@ Two pieces, the first in address-book and the second in animals-backend
 
 1. **Set the fields as SLF4J key-value pairs**, with the duration as a
    `long`. A successful call logs at INFO. A failed call logs at WARN
-   and attaches the throwable with `setCause(cause)` so the ECS encoder
-   writes `error.type`, `error.message` and `error.stack_trace`.
+   and carries the cause's class name as `error.type` and its message,
+   when it has one, as `error.message`, with no throwable attached. The
+   exception is rethrown, and the code that handles it logs its stack
+   trace once.
 
    ```java
    LoggingEventBuilder line =
@@ -126,9 +132,12 @@ Two pieces, the first in address-book and the second in animals-backend
            .addKeyValue("event.outcome", outcome)
            .addKeyValue("event.duration", elapsed.toNanos());
    if (cause != null) {
-     line.setCause(cause);
+     line.addKeyValue("error.type", cause.getClass().getName());
+     if (cause.getMessage() != null) {
+       line.addKeyValue("error.message", cause.getMessage());
+     }
    }
-   line.log("External call completed");
+   line.log("failure".equals(outcome) ? "External call failed" : "External call succeeded");
    ```
 
 2. **Copy animals-backend's `EcsEventEncoder`** into the service's `logging` package and name it
@@ -136,10 +145,11 @@ Two pieces, the first in address-book and the second in animals-backend
    `co.elastic.logging.logback.EcsEncoder`. It extends the ECS encoder
    and overrides its `addCustomFields` hook to write the line's `event.*`,
    `tenant.*`, `user.*`, `http.*`, `url.*` and `trace.*` key-value pairs and
-   MDC keys as nested objects, with a `Number` written as a JSON number. It
-   writes `error.*` key-value pairs as flat top-level fields when the line
-   carries no throwable. A line with none of those comes out exactly as the
-   ECS encoder writes it. Every field it writes must be one CDP keeps:
+   MDC keys as nested objects, with a `Number` written as a JSON number. Its
+   class Javadoc states the full contract: what it nests, what stays flat,
+   and the fields it leaves off a line with only a status-manager warning
+   ([`logging.md`](../../../../docs/best-practices/logging.md) → "What the
+   Java check cannot see"). Every field it writes must be one CDP keeps:
    [`logging.md`](../../../../docs/best-practices/logging.md) lists them.
 
 ### What was learned on reference-data
@@ -154,11 +164,11 @@ Two pieces, the first in address-book and the second in animals-backend
   the lines, and Grafana's "Slowest dependency calls" panel shows them sorted by `event.duration` as a
   number. `[UNPROVEN]` that CDP's "Log Ingestion Errors" alert stays
   quiet for the service.
-- **One flat `event.*` key is left on every line.** The ECS encoder
-  (1.6.0) always writes `"event.dataset":"<service>"` flat, so the call
-  line holds that flat key and the nested `event` object side by side.
-  CDP indexes the line with the mix (the nested fields arrive), but if
-  "Log Ingestion Errors" fires, this is the first suspect.
+- **The ECS encoder writes `event.dataset` flat.** Left to itself it
+  writes `"event.dataset":"<service>"` beside the nested `event` object.
+  `EcsEventEncoder` writes it inside `event` instead. CDP's pipeline drops
+  `event.dataset` in either form, so the log check allows the nested
+  `event/dataset`.
 - **The first tests passed while the fields were being dropped.** They
   read the MDC on the captured log event, not the JSON the encoder
   writes. Test the encoded JSON (see Tests).
@@ -171,7 +181,8 @@ Two pieces, the first in address-book and the second in animals-backend
   the reason.
 - **Animals-backend's `EcsEventEncoder` nests ECS fields.** It
   nests `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*`, `trace.*`,
-  `log.logger`, `process.thread.name` and `error.code`. It writes
+  `log.logger`, `process.thread.name`, `error.code` and the service name
+  as `event.dataset`. It writes
   `http.response.status_code` as a JSON number, which
   `RequestTracingFilter` sets. `log.level` and `error.type`,
   `error.message` and `error.stack_trace` stay flat. Reference-data sets

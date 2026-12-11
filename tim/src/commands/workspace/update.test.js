@@ -5,11 +5,13 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
-import { isWorkspaceBranchSynced } from '../../constants/repos.js'
-import { bundledRoster, timWorkspaceRoot } from '../../test-support/roster.js'
+import {
+  bundledRoster,
+  exemptRepos,
+  syncedRepos
+} from '../../test-support/roster.js'
 
 const { repos: REPOS } = bundledRoster
-const isSynced = (repo) => isWorkspaceBranchSynced(timWorkspaceRoot, repo)
 import {
   createBareRepo,
   createFatClone,
@@ -18,9 +20,6 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
-
-const syncedRepos = REPOS.filter(isSynced)
-const exemptRepos = REPOS.filter((repo) => !isSynced(repo))
 
 let workspace
 let fixturesDir
@@ -69,12 +68,14 @@ describe('tim workspace update CLI', () => {
 
     const without = await runUpdate()
     const withoutPayload = JSON.parse(without.stdout.trim())
-    expect(withoutPayload.skipped).toEqual([exempt])
+    expect(withoutPayload.skipped).toEqual(exemptRepos)
     expect(withoutPayload.result.some((r) => r.repo === exempt)).toBe(false)
 
     const withIncluded = await runUpdate(['--include', exempt])
     const withPayload = JSON.parse(withIncluded.stdout.trim())
-    expect(withPayload.skipped).toEqual([])
+    expect(withPayload.skipped).toEqual(
+      exemptRepos.filter((repo) => repo !== exempt)
+    )
     expect(withPayload.result.some((r) => r.repo === exempt)).toBe(true)
   }, 30_000)
 

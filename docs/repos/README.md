@@ -29,6 +29,7 @@ and its stack — lives in the root [`CLAUDE.md`](../../CLAUDE.md).
 | `trade-imports-ins-backend` | [trade-imports-ins-backend.md](trade-imports-ins-backend.md) |
 | `trade-imports-plants-frontend` | [trade-imports-plants-frontend.md](trade-imports-plants-frontend.md) |
 | `trade-imports-plants-prototype` | [trade-imports-plants-prototype.md](trade-imports-plants-prototype.md) |
+| `trade-imports-prototype` | [trade-imports-prototype.md](trade-imports-prototype.md) |
 | `trade-imports-plants-backend` | [trade-imports-plants-backend.md](trade-imports-plants-backend.md) |
 | `trade-imports-schemas` | [trade-imports-schemas.md](trade-imports-schemas.md) |
 

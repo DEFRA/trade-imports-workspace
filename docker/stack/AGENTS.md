@@ -639,7 +639,7 @@ hostname, `host.docker.internal` in the stack.
 | ins frontend | `IDM_STUB_ADMIN_URL` | `http://host.docker.internal:3200` (server-side: the stub users page reads the stub's Admin API) |
 | defra-id-stub | `WELL_KNOWN_HOST_OVERRIDE` | `http://localhost:3007` (browser endpoints; token endpoint auto-rewrites to h.d.i.) |
 | animals / plants frontend | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://localhost:3002` (browser follows the Address book link) |
-| routing-proxy | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
+| routing-proxy | `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
 | auth service | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
 | auth service | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
 | auth service | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |

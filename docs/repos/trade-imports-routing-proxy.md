@@ -10,7 +10,7 @@ Today it forwards one path set, `/auth/next/*`, to the INS front door in `trade-
 
 ## Responsibilities
 
-- Forward `/auth/next` and every path under it to `TRADE_IMPORTS_INS_FRONTEND_URL`, when that is set, through `@hapi/h2o2`. Method, path, query, body and cookies go through unchanged, and the response comes back unchanged. It adds `X-Forwarded-For`, `X-Forwarded-Port`, `X-Forwarded-Proto` and `X-Forwarded-Host` (h2o2's `xforward`), but no `X-Forwarded-Prefix`: the front door owns `/auth/` at the root. The forwarded paths skip this service's crumb check and content security policy, so the front door's own apply.
+- Forward `/auth/next` and every path under it to `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL`, when that is set, through `@hapi/h2o2`. Method, path, query, body and cookies go through unchanged, and the response comes back unchanged. It adds `X-Forwarded-For`, `X-Forwarded-Port`, `X-Forwarded-Proto` and `X-Forwarded-Host` (h2o2's `xforward`), but no `X-Forwarded-Prefix`: the front door owns `/auth/` at the root. The forwarded paths skip this service's crumb check and content security policy, so the front door's own apply.
 - Serve the template's pages: home at `/`, `/about`, and `/cookies`, where a user views and saves their cookie settings.
 - Serve `/health`, and static files under `/public` and `/favicon.ico`.
 - Not yet: forward the journeys' paths, such as `/gbn-ag/...`, with `X-Forwarded-Prefix`.
@@ -19,7 +19,7 @@ Today it forwards one path set, `/auth/next/*`, to the INS front door in `trade-
 
 | Service | How |
 |---------|-----|
-| `trade-imports-ins-frontend` | HTTP forwarding of `/auth/next/*`. In the workspace stack, `TRADE_IMPORTS_INS_FRONTEND_URL` is `http://host.docker.internal:3002` |
+| `trade-imports-ins-frontend` | HTTP forwarding of `/auth/next/*`. In the workspace stack, `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` is `http://host.docker.internal:3002` |
 
 It will forward to the journey frontends too.
 

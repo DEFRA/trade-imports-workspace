@@ -232,6 +232,7 @@ services:
     env_file:
       - ./shared.env
     environment:
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=50.0 -XX:TieredStopAtLevel=1
       - PORT=8092
       - SPRING_PROFILES_ACTIVE=local
       - MONGO_DATABASE=trade-imports-auth
@@ -250,5 +251,6 @@ services:
       start_period: 30s
       test: ['CMD', 'curl', '-f', 'http://localhost:8092/health']
       timeout: 5s
+    mem_limit: 1g
     ports:
       - '8092:8092'

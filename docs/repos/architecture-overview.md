@@ -129,7 +129,7 @@ client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
 complete each sign-in. It keeps its own sessions in MongoDB, and checks one for
 a page that shows it: ins-administration's unlinked `/next/session`, which the
 routing proxy serves at `/administration/next/session`. The stack runs it
-under the opt-in `auth` profile; start it with `--profile idm --profile auth`.
+under the opt-in `auth` profile; start it with `--with idm --with auth`.
 
 ## Target direction
 

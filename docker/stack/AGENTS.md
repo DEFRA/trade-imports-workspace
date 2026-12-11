@@ -207,6 +207,10 @@ Repeatable. Valid: `database`, `infrastructure`, `servicebus`, `stubs`, `backend
 redis (which in turn depends on `infrastructure` services). Spell out the dependency
 chain you need.
 
+`--with <profile>` (repeatable) adds an opt-in profile to the default set, or to the
+`--profile` set when one is named: `tim docker up --with idm --with auth` starts the
+default profiles plus those two. It takes only opt-in profiles.
+
 `security` is opt-in because nothing in the default stack depends on ZAP, so a plain
 `tim docker up` never starts it; request it explicitly with `--profile security`. Bring-up is additive:
 `tim docker up` always calls `up` with an explicit, resolved service list and never runs
@@ -371,12 +375,12 @@ through the routing proxy and ins-frontend, so start the default profiles
 with both:
 
 ```bash
-tim docker up --branch <your-branch> --profile database --profile infrastructure --profile servicebus --profile stubs --profile backend --profile frontend --profile idm --profile auth
+tim docker up --branch <your-branch> --with idm --with auth
 ```
 
-`--profile idm --profile auth` alone starts only those two, and leaves every
-other container as it is: a front door from an earlier start keeps running its
-old image.
+`--with` adds an opt-in profile to the default ones. `--profile idm --profile
+auth` instead starts only those two, and leaves every other container as it
+is: a front door from an earlier start keeps running its old image.
 
 - **Built from your clone.** It has no published image yet, so it is built
   from `repos/trade-imports-auth`. Every `tim docker up` that names
@@ -408,7 +412,7 @@ old image.
   profiles run.
 - **The front door's settings** (`TRADE_IMPORTS_AUTH_URL`,
   `INS_PUBLIC_BASE_URL`, `IDM_STUB_ADMIN_URL`, `IDM_STUB_ADMIN_API_KEY`) are set
-  on ins-frontend whatever profiles run. Without `--profile idm --profile auth`,
+  on ins-frontend whatever profiles run. Without `--with idm --with auth`,
   `/auth/next/*` answers the unable-to-sign-in page; nothing links to it, and
   the `/auth/*` sign-in is untouched. The sign-in needs ins-frontend and
   routing-proxy images that carry `/auth/next`: start with `--branch` as

@@ -1328,6 +1328,7 @@ tim docker up                        # start the stack from published Dockerhub 
 tim docker up -b feat/EUDPA-123-x    # run each service's branch-tagged image where one exists
 tim docker dev                       # build the repo-backed services from local source
 tim docker up -e backend             # leave the backend out, to run it with tim start backend
+tim docker up --with idm --with auth # the default profiles, and the IDM stub and auth service too
 tim docker restart -d                # stop the stack, wipe its volumes, start it from source
 tim docker bounce-backend            # rebuild and recreate the backend container only
 tim docker service rebuild <svc...>  # dev stack: rebuild and recreate these services, wait until healthy
@@ -1338,7 +1339,7 @@ tim docker down                      # stop the stack and wipe its volumes
 ```
 
 `up`, `dev` and `restart` take the stack's start flags: `-b`,
-`-e`, `--profile`, `-d` and `--perf`. Run `tim docker up --help` for the full
+`-e`, `--profile`, `--with`, `-d` and `--perf`. Run `tim docker up --help` for the full
 list.
 
 `tim start <service>` runs one service from source in the foreground:

@@ -195,7 +195,7 @@ it, and its test users, starting with Luke Skywalker
 [`docker/stack/AGENTS.md`](../docker/stack/AGENTS.md) under "Signing in
 through the IDM stub". The INS auth service, `trade-imports-auth`, signs users in
 through it end to end on port 8092, and signs in only with
-`--profile idm --profile auth`; see
+`--with idm --with auth`; see
 "Signing in end to end through the auth service" there.
 
 ---

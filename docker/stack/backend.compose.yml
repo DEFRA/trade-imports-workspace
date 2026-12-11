@@ -215,12 +215,11 @@ services:
     # Its own profile, so the idm profile stays the IDM stub alone, which the IDM
     # contract tests start without this repo checked out. Start both together.
     profiles: [auth]
-    # No published image yet, so it is built from repos/trade-imports-auth on every
-    # start, whatever image an earlier start left.
+    # No published image yet, so it is built from repos/trade-imports-auth. tim
+    # passes --build whenever this profile starts (LOCAL_BUILD_PROFILES).
     build:
       context: ../../repos/trade-imports-auth
       target: production
-    pull_policy: build
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

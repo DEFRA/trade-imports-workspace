@@ -340,6 +340,19 @@ describe('tim docker up', () => {
     })
   })
 
+  test.each([
+    [['--profile', 'idm', '--profile', 'auth'], true],
+    [['--profile', 'idm'], false],
+    [[], false]
+  ])(
+    'Should build what the stack builds from a local clone when started with %j: %s',
+    async (profileArgs, builds) => {
+      const run = await recordTimStackRun(['up', ...profileArgs])
+
+      expect(run.sequence.at(-1).args.includes('--build')).toBe(builds)
+    }
+  )
+
   test('Should keep the profiles named with --profile on a domain run', async () => {
     const named = [
       'database',

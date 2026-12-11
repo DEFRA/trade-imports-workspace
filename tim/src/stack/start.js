@@ -6,6 +6,7 @@ import { run } from '../exec/exec.js'
 import { composeArgs, devBuildPlatform } from './compose.js'
 import {
   ALL_PROFILES,
+  LOCAL_BUILD_PROFILES,
   SERVICES,
   servicesForDomains,
   SIDECARS
@@ -450,7 +451,10 @@ const bringUp = async ({ workspaceRoot, flags, output, env, repoUrl }) => {
     }
     await pulls.finish('third-party')
     await pulls.finish('service')
-    const upArgs = [...UP_FOR_GOOD, ...(flags.dev ? ['--build'] : [])]
+    const buildsLocally =
+      flags.dev ||
+      profilesToRead.some((profile) => LOCAL_BUILD_PROFILES.includes(profile))
+    const upArgs = [...UP_FOR_GOOD, ...(buildsLocally ? ['--build'] : [])]
     const up = await output.docker(
       [...compose, ...upArgs, ...flags.extra, ...plan.up],
       upEnv,

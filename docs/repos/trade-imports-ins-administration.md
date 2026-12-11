@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Internal administration interface for the Import Notification Service. It lets internal users list notifications, delete them by reference or by checkbox, clear every notification of a journey at once behind a typed confirmation, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each route carries the journey it acts on and no journey is the implicit default.
+Internal administration interface for the Import Notification Service. It lets internal users list notifications, delete them by reference or by checkbox, clear every notification of a journey at once behind a typed confirmation, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each journey page carries the journey it acts on and no journey is the implicit default.
 
 | Page | What it does |
 |------|--------------|
@@ -15,6 +15,7 @@ Internal administration interface for the Import Notification Service. It lets i
 | `/about` | About page |
 | `/plants/notifications` | Lists plant notification reference numbers, and deletes the ones you choose |
 | `/auth/*` | Sign-in and sign-out through Defra ID (`DEFRA_ID_*` settings, switched on by `AUTH_ENABLED`) |
+| `/next/session` | Unlinked, and needs no Defra ID sign-in. Shows the INS session `__Host-ins-session` names, as the INS auth service's session check answers it. With no session, sends the browser to the INS front door's sign-in and back. Served only when `TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` are both set. The routing proxy serves it at `/administration/next/session` |
 
 Outbox and DLQ pages for plants wait on the plants journey raising events.
 
@@ -40,6 +41,7 @@ Outbox and DLQ pages for plants wait on the plants journey raising events.
 | trade-imports-plants-backend (`TRADE_IMPORTS_PLANTS_BACKEND_URL`, default `localhost:8091`) | Plant notification reference numbers and delete |
 | trade-imports-dynamics-gateway (`TRADE_IMPORTS_DYNAMICS_GATEWAY_URL`, default `localhost:8088`) | The dead-letter queue: `/dlq/notifications`, `/replay-all` and `/delete-all` |
 | Defra ID (OIDC) | Authentication |
+| trade-imports-auth (`TRADE_IMPORTS_AUTH_URL`, unset by default) | `POST /sessions/checks`, for `/next/session` |
 
 Every call that changes data (delete, replay, replay-all, delete-all) sends a shared admin secret in a header, one per backend: `Trade-Imports-Animals-Admin-Secret` (`TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`) and `Trade-Imports-Plants-Admin-Secret` (`TRADE_IMPORTS_PLANTS_ADMIN_SECRET`). The read calls do not. Each default must match the backend's own default, so the stack needs no explicit value.
 
@@ -71,4 +73,4 @@ The template ties both asset decisions to `NODE_ENV`, taking "not production" to
 
 ## Tests
 
-Its pages are covered end to end in [`trade-imports-ins-tests`](trade-imports-ins-tests.md): sign-in and the dashboard by the `admin` domain, each journey's pages by `admin-animals` and `admin-plants`, and the dead-letter queue page by `admin-animals-dlq`. All run against this service.
+Its pages are covered end to end in [`trade-imports-ins-tests`](trade-imports-ins-tests.md): sign-in and the dashboard by the `admin` domain, each journey's pages by `admin-animals` and `admin-plants`, the dead-letter queue page by `admin-animals-dlq`, and `/next/session`, through the routing proxy, by the `ins` domain's `@idm` sign-in spec. All run against this service.

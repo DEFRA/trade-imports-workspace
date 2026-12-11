@@ -102,6 +102,10 @@ services:
       - DEFRA_ID_REDIRECT_URL=http://localhost:3005/auth/sign-in-oidc
       - DEFRA_ID_SIGN_OUT_REDIRECT_URL=http://localhost:3005/auth/sign-out-oidc
       - DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED=true
+      # The session page under /next/session, through trade-imports-auth.
+      # Set whatever profiles run; it shows a session only with --profile idm --profile auth.
+      - TRADE_IMPORTS_AUTH_URL=http://host.docker.internal:8092
+      - INS_PUBLIC_BASE_URL=http://localhost:3004
     healthcheck:
       # start_period covers the boot window under a CPU-contended cold start.
       interval: 5s
@@ -155,6 +159,12 @@ services:
       - DEFRA_ID_REDIRECT_URL=http://localhost:3002/auth/sign-in-oidc
       - DEFRA_ID_SIGN_OUT_REDIRECT_URL=http://localhost:3002/auth/sign-out-oidc
       - DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED=true
+      # The sign-in under /auth/next, through trade-imports-auth and the IDM stub.
+      # Set whatever profiles run; it signs in only with --profile idm --profile auth.
+      - TRADE_IMPORTS_AUTH_URL=http://host.docker.internal:8092
+      - INS_PUBLIC_BASE_URL=http://localhost:3004
+      - IDM_STUB_ADMIN_URL=http://host.docker.internal:3200
+      - IDM_STUB_ADMIN_API_KEY=stack-idm-admin-key
     healthcheck:
       # start_period covers the boot window under a CPU-contended cold start.
       interval: 5s
@@ -169,6 +179,8 @@ services:
       - '3002:3002'
   trade-imports-routing-proxy:
     profiles: [frontend]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - ./shared.env
     environment:
@@ -176,6 +188,8 @@ services:
       # No NODE_ENV=development: this template's dev mode imports vite, which the
       # published image leaves out, so it keeps the image's NODE_ENV=production.
       - LOG_FORMAT=ecs
+      - TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL=http://host.docker.internal:3002
+      - TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL=http://host.docker.internal:3005
     healthcheck:
       interval: 5s
       retries: 5

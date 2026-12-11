@@ -17,14 +17,15 @@ There are two journeys today, and the INS, which is not a journey.
 | Live animals | `trade-imports-animals-frontend` | `trade-imports-animals-backend` | The most complete journey; the only one with an outbox to PIMS. |
 | High-risk plants | `trade-imports-plants-frontend` | `trade-imports-plants-backend` | Persists notifications only. No outbox, no gateway. |
 
-The **INS** (`trade-imports-ins-frontend`, `trade-imports-ins-backend`, with
+The **INS** (`trade-imports-ins-frontend`, `trade-imports-ins-backend`,
+`trade-imports-auth` and `trade-imports-routing-proxy`, with
 `trade-imports-address-book`) is the front door and holds the capabilities shared
 across journeys. Today that is the notifications dashboard (a read model over
-notification events) and the address-book UI. It does not create notifications
-itself.
+notification events), the address-book UI and sign-in. It does not create
+notifications itself.
 
 `trade-imports-ins-administration` is the internal administration UI for every
-journey, so each of its routes carries the journey it acts on.
+journey, so each of its journey pages carries the journey it acts on.
 
 ## Service map
 
@@ -34,7 +35,12 @@ flowchart LR
   user --> PF[plants-frontend]
   user --> IF[ins-frontend]
   user --> RP[routing-proxy]
+  RP -->|/auth/next/*| IF
+  RP -->|/administration/next/*| IA
+  IF -->|/auth/next/* sign-in| AU[auth]
+  AU -.->|OIDC| IDM[IDM or IDM stub]
   staff([Internal user]) --> IA[ins-administration]
+  IA -->|/sessions/checks| AU
 
   AF --> AB[animals-backend]
   IA --> AB
@@ -73,7 +79,8 @@ flowchart LR
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |
-| routing-proxy | INS public entry point: it will forward each request to the INS service its path addresses, but forwarding is not built yet. Today it serves the CDP template's pages and `/health` | Signing users in, sessions, any database |
+| routing-proxy | INS public entry point: it will forward each request to the INS service its path addresses. Today it forwards `/auth/next/*` to the INS front door (ins-frontend) and `/administration/next/*` to INS administration (ins-administration), each when its internal URL is set, and serves the CDP template's pages and `/health` | Signing users in, sessions, any database |
+| auth | INS sign-in with IDM, as its only OpenID Connect client, and the session it keeps and checks for a page: today ins-administration's `/next/session` | Cookies, redirects and pages (the front door's) |
 | ins-backend | Cross-journey notification read model, built from events | Writes to notifications; it is read-only over REST |
 | address-book | Organisation-scoped address records (system of record) | Authentication; trusts the `Trade-Imports-Organisation-Id` header |
 | reference-data | Read API for countries, ports of entry and live-animal commodity search and species checks, MDM token handling, caching | Holding data itself; it fetches from MDM |
@@ -116,9 +123,15 @@ entry, and the animals frontend also for commodity search and species checks. re
 animals backend does not use it.
 
 **Sign-in.** The four UIs use Defra ID OIDC, or `trade-imports-defra-id-stub`
-locally. Sessions live in Redis. The IDM team's own stub,
+locally, and keep their sessions in Redis. The IDM team's own stub,
 `customer-identity-performance-stub`, runs in the stack only under
-`--profile idm`, and nothing signs in through it yet.
+`--profile idm`, and only `trade-imports-auth` signs in through it. The INS
+auth service, `trade-imports-auth`, is the INS design's only OpenID Connect
+client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
+complete each sign-in. It keeps its own sessions in MongoDB, and checks one for
+a page that shows it: ins-administration's unlinked `/next/session`, which the
+routing proxy serves at `/administration/next/session`. The stack runs it
+under the opt-in `auth` profile; start it with `--with idm --with auth`.
 
 ## Target direction
 
@@ -142,7 +155,8 @@ intended direction, stated by the team, and is not yet reflected in the code.
   with the address handshake.
 
 What this means for agents working today: put new cross-journey behaviour in the
-INS repos (`ins-frontend`, `ins-backend`, `address-book`), not in a single
+INS repos (`ins-frontend`, `ins-backend`, `auth`, `routing-proxy`,
+`address-book`), not in a single
 journey's frontend or backend. Do not add address-management pages to a journey
 frontend. Where today's code differs from this direction (for example the routing
 questions not existing yet), treat the code as the current state, not as the

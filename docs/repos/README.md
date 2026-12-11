@@ -27,6 +27,7 @@ and its stack — lives in the root [`CLAUDE.md`](../../CLAUDE.md).
 | `trade-imports-ins-frontend` | [trade-imports-ins-frontend.md](trade-imports-ins-frontend.md) |
 | `trade-imports-routing-proxy` | [trade-imports-routing-proxy.md](trade-imports-routing-proxy.md) |
 | `trade-imports-ins-backend` | [trade-imports-ins-backend.md](trade-imports-ins-backend.md) |
+| `trade-imports-auth` | [trade-imports-auth.md](trade-imports-auth.md) |
 | `trade-imports-plants-frontend` | [trade-imports-plants-frontend.md](trade-imports-plants-frontend.md) |
 | `trade-imports-plants-prototype` | [trade-imports-plants-prototype.md](trade-imports-plants-prototype.md) |
 | `trade-imports-plants-backend` | [trade-imports-plants-backend.md](trade-imports-plants-backend.md) |

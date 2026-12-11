@@ -340,6 +340,37 @@ describe('tim docker up', () => {
     })
   })
 
+  test.each([
+    [
+      'build the auth service alone',
+      ['--with', 'idm', '--with', 'auth'],
+      [['trade-imports-auth']]
+    ],
+    ['build nothing', ['--with', 'idm'], []],
+    ['build nothing', [], []]
+  ])(
+    'Should %s, then bring the stack up without --build, when started with %j',
+    async (_outcome, profileArgs, builtServices) => {
+      const run = await recordTimStackRun(['up', ...profileArgs])
+      const builds = run.sequence.filter(({ args }) => args.includes('build'))
+      const ups = run.sequence.filter(isComposeCall('up', '--wait'))
+
+      expect({
+        exitCode: run.exitCode,
+        builtServices: builds.map(({ args }) =>
+          args.slice(args.indexOf('build') + 1)
+        ),
+        reachedUp: ups.length > 0,
+        anUpBuilds: ups.some(({ args }) => args.includes('--build'))
+      }).toEqual({
+        exitCode: 0,
+        builtServices,
+        reachedUp: true,
+        anUpBuilds: false
+      })
+    }
+  )
+
   test('Should keep the profiles named with --profile on a domain run', async () => {
     const named = [
       'database',

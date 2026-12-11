@@ -356,7 +356,7 @@ relationships and no roles, but `currentRelationshipId` is still the
 
 ### Why it matters
 
-The INS session service stores the organisation by `organisationId`, and
+The INS auth service stores the organisation by `organisationId`, and
 keeps `currentRelationshipId` as IDM's handle for the user's link, to send
 back as `relationshipId` when the user returns to an organisation. It
 refuses a sign-in whose `currentRelationshipId` is not one of the token's

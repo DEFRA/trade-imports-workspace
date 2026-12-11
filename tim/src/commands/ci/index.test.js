@@ -162,3 +162,68 @@ describe('tim ci --json', () => {
     })
   })
 })
+
+describe('tim ci idm', () => {
+  const runIdm = (env, flags = []) =>
+    runCi({ command: 'idm', config: 'idmEntries', env }, flags)
+
+  test("Should print idm=true from the repo's own entry, naming that entry on stderr", async () => {
+    const run = await runIdm({ REPOSITORY: 'DEFRA/trade-imports-ins-frontend' })
+
+    expect(outcomeOf(run)).toEqual({
+      exitCode: OK,
+      stdout: 'idm=true\n',
+      stderr:
+        '@idm specs from the trade-imports-ins-frontend entry in config/e2e-tests-pr-scope.json: run\n'
+    })
+  })
+
+  test('Should print idm=false for a repo with no entry when the default entry has no idm, naming the default entry on stderr', async () => {
+    const run = await runIdm({ REPOSITORY: 'DEFRA/trade-imports-stub' })
+
+    expect(outcomeOf(run)).toEqual({
+      exitCode: OK,
+      stdout: 'idm=false\n',
+      stderr:
+        '@idm specs from the default entry in config/e2e-tests-pr-scope.json: not run\n'
+    })
+  })
+
+  test('Should fail a manual run that does not set IDM', async () => {
+    const run = await runIdm({
+      MANUAL: 'true',
+      REPOSITORY: 'DEFRA/trade-imports-workspace'
+    })
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
+      exitCode: ERROR,
+      stderr: '::error::Set the IDM environment variable. It can be empty.\n'
+    })
+  })
+
+  test('Should take IDM on a manual run, and say where the choice came from', async () => {
+    const run = await runIdm(
+      {
+        MANUAL: 'true',
+        IDM: 'true',
+        REPOSITORY: 'DEFRA/trade-imports-workspace'
+      },
+      ['--json']
+    )
+
+    expect({ exitCode: run.exitCode, result: envelopeOf(run).result }).toEqual({
+      exitCode: OK,
+      result: { where: 'the workflow inputs', idm: true }
+    })
+  })
+
+  test('Should fail the run on an idm that is not true or false', async () => {
+    const run = await runIdm({ REPOSITORY: 'DEFRA/trade-imports-not-a-flag' })
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
+      exitCode: ERROR,
+      stderr:
+        '::error::The trade-imports-not-a-flag entry in config/e2e-tests-pr-scope.json has an idm value that is not true or false.\n'
+    })
+  })
+})

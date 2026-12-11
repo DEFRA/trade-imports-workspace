@@ -6,7 +6,7 @@ For the runs the CDP Portal triggers, see [E2E tests: CDP](e2e-tests-cdp.md). Fo
 
 ## Pull requests
 
-Only a repo that calls [`.github/workflows/e2e-tests.yml`](../../.github/workflows/e2e-tests.yml) gets ins-tests e2e tests on its pull requests. [Repos that do not call it](#repos-that-do-not-call-the-workflow) run none. A PR run is e2e only: it excludes specs carrying `@a11y`, `@active` or `@dynamics`.
+Only a repo that calls [`.github/workflows/e2e-tests.yml`](../../.github/workflows/e2e-tests.yml) gets ins-tests e2e tests on its pull requests. [Repos that do not call it](#repos-that-do-not-call-the-workflow) run none. A PR run is e2e only: its shards exclude specs carrying `@a11y`, `@active`, `@dynamics` or `@idm`. The `@idm` specs run in [a job of their own](#the-idm-job) for the repos that ask for them.
 
 For a repo that does, the workflow takes its entry from the scope file and runs it. An entry has two lists:
 
@@ -37,6 +37,17 @@ This runs the animals and admin-animals suites, then any other spec tagged `@ani
 - **Tags only**: set `tags` and leave `suites` out or empty (`"suites": []`). Only the tagged tests run, and a shard with none passes.
 - **No entry**: a repo missing from the file uses `default`, which runs everything. An entry whose suites and tags are both empty or missing fails the run, such as `{ "suites": [], "tags": [] }` or `{}`.
 - **Manual runs**: a manual run of the workflow in the workspace repo takes its suites and tags from the run inputs instead of the scope file, under the same rules.
+- **The `@idm` specs**: `"idm": true` runs them too, in a job of their own (below). An entry without `idm` runs none.
+- **Characters**: a suite is a path under `tests/` of letters, digits, `.`, `_`, `-` and `/`, with no `..`, and a tag is `@` and letters, digits, `_` or `-`. Each reaches `docker run`, and the tags a `--grep` pattern, so anything else fails the run.
+
+### The `@idm` job
+
+The `@idm` specs sign in through the INS auth service, so they need the stack's opt-in `idm` and `auth` profiles, which the shards' stack leaves out. For an entry with `"idm": true`, the workflow's `idm` job starts its own stack with `tim docker up --with idm --with auth`, every default profile plus those two, and runs them once, unsharded, through `npm run test:docker-compose:idm:ci`. The `resolve` job reads the entry with `tim ci idm`, so for an entry without it the `idm` job shows as skipped and takes no runner.
+
+- The auth service publishes no image until its `main` does, so the job checks out `trade-imports-auth` into `repos/` on the same branch name, or `main`, and the `auth` profile builds it. For the same reason the auth service's own caller runs on its pull requests directly, as the workspace's run does; every other service caller runs once its branch image publishes. It reports the same E2E Tests check through `report-e2e-status`, which reads the pull requests from either event.
+- The repos whose changes can break the sign-in set it: the workspace, the tests repo, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-auth` and `trade-imports-ins-administration`.
+- It doesn't gate merges yet: the job has `continue-on-error`, so a failure shows in the run but leaves the caller's E2E Tests check green. It becomes required when the sign-in leaves `/auth/next`.
+- A manual run of the workflow in the workspace repo runs it when its `idm` input is ticked.
 
 A service runs its own suite plus the specs carrying its tag. A missing tag loses extra coverage, never the service's own suite.
 
@@ -46,12 +57,12 @@ A deployment on CDP runs a whole [family](e2e-tests-cdp.md#families) of domains;
 
 ### Repos that run everything
 
-These repos use the `default` entry, which runs every suite. If pull-request run time grows too long, a tag could narrow them instead.
+These repos run every suite: most through the `default` entry, and the workspace and the tests repo through entries of their own, which also set `idm`. If pull-request run time grows too long, a tag could narrow them instead.
 
 | Repo | Why | Future consideration |
 |---|---|---|
 | dynamics-gateway | Forwards notification events from the stack to Azure Service Bus; only animals publishes today, but any journey may use it. | `@dynamics-gateway` (to add) — event routing and admin outbox/replay specs. |
-| defra-id-stub | OIDC sign-in stub; all four UIs depend on it. | `@auth` (exists) — sign-in specs in each domain. |
+| defra-id-stub | OIDC sign-in stub; all four UIs depend on it. | `@defra-id-sign-in` (exists) — sign-in specs in each domain. |
 | reference-data | Shared countries and ports; multiple frontends read it. | `@reference-data` (to add) — specs that load countries or ports of entry. |
 | stub | Stub for upstream trade-platform and MDM; stack-wide. | `@trade-platform` (to add) — specs that call this repo's trade-platform or MDM endpoints. |
 | workspace | Holds the shared e2e workflow and Docker Compose stack. | `@smoke` (exists) — a cheap "stack + front doors" signal (Compose up, minimal journey per domain); not the full e2e suite. |
@@ -71,7 +82,7 @@ These repos do not call the workflow, so their pull requests run no ins-tests e2
 
 The `service-tag` skill tags the specs in other domains that a service's pull request should also run, and keeps each entry's `tags` in `config/e2e-tests-pr-scope.json` in step. Ask for "tag specs for `<service>`", or `service-tag` for every entry except `default`. It skips the `default` entry, so the future tags in [Repos that run everything](#repos-that-run-everything) aren't covered.
 
-It reads which services call the service directly from the stack's compose wiring, searches those callers' domains (minus the ones the service already runs by path) for specs that use the service's fixtures, and tags only the ones that exercise it. It skips specs carrying `@a11y`, `@active` or `@dynamics`, which the PR run filters out. How a spec reaches each service, the links the wiring can't show, and the specs ruled out are in [`service-decisions.md`](../../.claude/skills/service-tag/references/service-decisions.md). At the start it asks whether to leave changes unstaged, commit, or branch first, and it never pushes.
+It reads which services call the service directly from the stack's compose wiring, searches those callers' domains (minus the ones the service already runs by path) for specs that use the service's fixtures, and tags only the ones that exercise it. It skips specs carrying `@a11y`, `@active`, `@dynamics` or `@idm`, which the PR run filters out. How a spec reaches each service, the links the wiring can't show, and the specs ruled out are in [`service-decisions.md`](../../.claude/skills/service-tag/references/service-decisions.md). At the start it asks whether to leave changes unstaged, commit, or branch first, and it never pushes.
 
 ### Cross-browser tests
 

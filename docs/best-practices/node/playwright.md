@@ -43,9 +43,10 @@ The tests repo's README and `config/service-tags.ts` hold the full lists.
 | `@compose` | Requires the full workspace stack |
 | `@visual` | Visual regression snapshots |
 | `@dynamics` | Dynamics checks, run by the CDP `dynamics` profile; pull-request runs leave them out |
+| `@idm` | Sign-in through the INS auth service and the IDM stub. How these run: [Test and spec vocabulary](../../testing/test-and-spec-vocabulary.md) |
 | `@mongodb` | Reads Mongo directly, so skips itself outside the compose stack |
 | `@smoke` | Broad and shallow: touches the app's critical paths to show the build works at all, not that any feature is right |
-| `@auth` | Sign-in specs, one set per domain |
+| `@defra-id-sign-in` | Defra ID sign-in specs, one set per domain |
 | Service tags (`@ins-backend`, …) | A spec another service's pull request should also run. See [Test and spec vocabulary](../../testing/test-and-spec-vocabulary.md); add them with the `service-tag` skill, not by hand |
 
 Fixtures are named per domain, as in `fixtures/ui.ts`: `animalsPages`,

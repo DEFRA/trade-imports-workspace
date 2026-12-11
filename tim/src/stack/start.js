@@ -6,6 +6,7 @@ import { run } from '../exec/exec.js'
 import { composeArgs, devBuildPlatform } from './compose.js'
 import {
   ALL_PROFILES,
+  LOCAL_BUILD_PROFILES,
   SERVICES,
   servicesForDomains,
   SIDECARS
@@ -189,6 +190,32 @@ const narrowToDomains = ({ active, domains, output }) => {
     return null
   }
   return active.filter((service) => wanted.includes(service))
+}
+
+const buildFromLocalClones = async ({
+  output,
+  compose,
+  composeFor,
+  profiles,
+  plan,
+  env
+}) => {
+  const localBuildProfiles = profiles.filter((profile) =>
+    LOCAL_BUILD_PROFILES.includes(profile)
+  )
+  if (localBuildProfiles.length === 0) return 0
+  const services = await servicesFromConfig({
+    compose: composeFor(localBuildProfiles),
+    env,
+    output
+  })
+  if (!services) return 1
+  const toBuild = services.filter((service) => plan.up.includes(service))
+  if (toBuild.length === 0) return 0
+  const build = await output.docker([...compose, 'build', ...toBuild], env, {
+    extendEnv: false
+  })
+  return build.exitCode
 }
 
 const planServices = ({ active, excluded }) => {
@@ -450,6 +477,17 @@ const bringUp = async ({ workspaceRoot, flags, output, env, repoUrl }) => {
     }
     await pulls.finish('third-party')
     await pulls.finish('service')
+    if (!flags.dev) {
+      const built = await buildFromLocalClones({
+        output,
+        compose,
+        composeFor,
+        profiles,
+        plan,
+        env: upEnv
+      })
+      if (built !== 0) return built
+    }
     const upArgs = [...UP_FOR_GOOD, ...(flags.dev ? ['--build'] : [])]
     const up = await output.docker(
       [...compose, ...upArgs, ...flags.extra, ...plan.up],

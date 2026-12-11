@@ -6,7 +6,7 @@ For the runs the CDP Portal triggers, see [E2E tests: CDP](e2e-tests-cdp.md). Fo
 
 ## Pull requests
 
-Only a repo that calls [`.github/workflows/e2e-tests.yml`](../../.github/workflows/e2e-tests.yml) gets ins-tests e2e tests on its pull requests. [Repos that do not call it](#repos-that-do-not-call-the-workflow) run none. A PR run is e2e only: it excludes specs carrying `@a11y`, `@active` or `@dynamics`.
+Only a repo that calls [`.github/workflows/e2e-tests.yml`](../../.github/workflows/e2e-tests.yml) gets ins-tests e2e tests on its pull requests. [Repos that do not call it](#repos-that-do-not-call-the-workflow) run none. A PR run is e2e only: it excludes specs carrying `@a11y`, `@active`, `@dynamics` or `@idm` (see [Test and spec vocabulary](test-and-spec-vocabulary.md) for where `@idm` specs run).
 
 For a repo that does, the workflow takes its entry from the scope file and runs it. An entry has two lists:
 
@@ -71,7 +71,7 @@ These repos do not call the workflow, so their pull requests run no ins-tests e2
 
 The `service-tag` skill tags the specs in other domains that a service's pull request should also run, and keeps each entry's `tags` in `config/e2e-tests-pr-scope.json` in step. Ask for "tag specs for `<service>`", or `service-tag` for every entry except `default`. It skips the `default` entry, so the future tags in [Repos that run everything](#repos-that-run-everything) aren't covered.
 
-It reads which services call the service directly from the stack's compose wiring, searches those callers' domains (minus the ones the service already runs by path) for specs that use the service's fixtures, and tags only the ones that exercise it. It skips specs carrying `@a11y`, `@active` or `@dynamics`, which the PR run filters out. How a spec reaches each service, the links the wiring can't show, and the specs ruled out are in [`service-decisions.md`](../../.claude/skills/service-tag/references/service-decisions.md). At the start it asks whether to leave changes unstaged, commit, or branch first, and it never pushes.
+It reads which services call the service directly from the stack's compose wiring, searches those callers' domains (minus the ones the service already runs by path) for specs that use the service's fixtures, and tags only the ones that exercise it. It skips specs carrying `@a11y`, `@active`, `@dynamics` or `@idm`, which the PR run filters out. How a spec reaches each service, the links the wiring can't show, and the specs ruled out are in [`service-decisions.md`](../../.claude/skills/service-tag/references/service-decisions.md). At the start it asks whether to leave changes unstaged, commit, or branch first, and it never pushes.
 
 ### Cross-browser tests
 

@@ -159,7 +159,7 @@ No hits and no indirect signal: nothing to tag and nothing to say. Otherwise:
 - Choose the **smallest set that covers the link**. Prefer a spec that crosses the service
   boundary end to end. Once a link is covered, stop. If one service and domain pair
   reaches more than about five specs, pause and ask whether each earns its place.
-- **Skip any spec carrying `@a11y`, `@active` or `@dynamics`.** The PR run
+- **Skip any spec carrying `@a11y`, `@active`, `@dynamics` or `@idm`.** The PR run
   (`test:docker-compose:ci` in the tests repo's `package.json`) filters those out, so a
   service tag on them never runs. Check each spec's `tags` in the `result` list `tim service-tag specs` prints. This
   includes `@dynamics` specs that sit under `e2e/` (for example `animals/e2e/journeys/dynamics/`).

@@ -17,11 +17,12 @@ There are two journeys today, and the INS, which is not a journey.
 | Live animals | `trade-imports-animals-frontend` | `trade-imports-animals-backend` | The most complete journey; the only one with an outbox to PIMS. |
 | High-risk plants | `trade-imports-plants-frontend` | `trade-imports-plants-backend` | Persists notifications only. No outbox, no gateway. |
 
-The **INS** (`trade-imports-ins-frontend`, `trade-imports-ins-backend`, with
+The **INS** (`trade-imports-ins-frontend`, `trade-imports-ins-backend`,
+`trade-imports-auth` and `trade-imports-routing-proxy`, with
 `trade-imports-address-book`) is the front door and holds the capabilities shared
 across journeys. Today that is the notifications dashboard (a read model over
-notification events) and the address-book UI. It does not create notifications
-itself.
+notification events), the address-book UI and sign-in. It does not create
+notifications itself.
 
 `trade-imports-ins-administration` is the internal administration UI for every
 journey, so each of its routes carries the journey it acts on.
@@ -120,12 +121,13 @@ entry, and the animals frontend also for commodity search and species checks. re
 animals backend does not use it.
 
 **Sign-in.** The four UIs use Defra ID OIDC, or `trade-imports-defra-id-stub`
-locally. Sessions live in Redis. The IDM team's own stub,
+locally, and keep their sessions in Redis. The IDM team's own stub,
 `customer-identity-performance-stub`, runs in the stack only under
-`--profile idm`, and nothing signs in through it yet. The INS auth service,
-`trade-imports-auth`, is the INS design's only OpenID Connect client of IDM:
-the front door's `/auth/next/*` sign-in calls it to begin and complete each
-sign-in. The stack runs it under the opt-in `auth` profile, beside the IDM stub.
+`--profile idm`, and only `trade-imports-auth` signs in through it. The INS
+auth service, `trade-imports-auth`, is the INS design's only OpenID Connect
+client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
+complete each sign-in. It keeps its own sessions in MongoDB. The stack runs it
+under the opt-in `auth` profile; start it with `--profile idm --profile auth`.
 
 ## Target direction
 
@@ -149,7 +151,8 @@ intended direction, stated by the team, and is not yet reflected in the code.
   with the address handshake.
 
 What this means for agents working today: put new cross-journey behaviour in the
-INS repos (`ins-frontend`, `ins-backend`, `address-book`), not in a single
+INS repos (`ins-frontend`, `ins-backend`, `auth`, `routing-proxy`,
+`address-book`), not in a single
 journey's frontend or backend. Do not add address-management pages to a journey
 frontend. Where today's code differs from this direction (for example the routing
 questions not existing yet), treat the code as the current state, not as the

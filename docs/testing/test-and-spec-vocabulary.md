@@ -17,6 +17,8 @@ A domain's tests live in `tests/<domain>/`, and a test type in `tests/<domain>/<
 
 `@dynamics` is a tag, not a test type. Its specs sit inside `e2e/` (for example `tests/animals/e2e/journeys/dynamics/`) and the `dynamics` profile runs them. Pull-request runs exclude them, like `@a11y` and `@active`.
 
+`@idm` is a tag too. It marks specs that sign in through the INS auth service and the IDM stub, so they need the stack started with `--profile idm --profile auth`. Pull-request runs exclude them, and the tests repo's `npm run test:docker-compose:idm` runs only them.
+
 ## Why tests are grouped by domain
 
 The e2e tests describe what a user sees, so each lives with the frontend that shows it: `animals` is animals-frontend, the `admin` domains are the admin app, `ins` is ins-frontend and `plants` is plants-frontend. Backends and the core services have no tests of their own; they are tested through the frontends that use them. So a service's runs cover the domains of the frontends that use it. Within a domain, tests are split by test type.

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Internal administration interface for the Import Notification Service. It lets internal users list notifications, delete them by reference or by checkbox, clear every notification of a journey at once behind a typed confirmation, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each route carries the journey it acts on and no journey is the implicit default.
+Internal administration interface for the Import Notification Service. It lets internal users list notifications, delete them by reference or by checkbox, clear every notification of a journey at once behind a typed confirmation, replay a notification's outbox events and manage the dynamics gateway's dead-letter queue. One admin service serves every journey, so each journey page carries the journey it acts on and no journey is the implicit default.
 
 | Page | What it does |
 |------|--------------|
@@ -73,4 +73,4 @@ The template ties both asset decisions to `NODE_ENV`, taking "not production" to
 
 ## Tests
 
-Its pages are covered end to end in [`trade-imports-ins-tests`](trade-imports-ins-tests.md): sign-in and the dashboard by the `admin` domain, each journey's pages by `admin-animals` and `admin-plants`, and the dead-letter queue page by `admin-animals-dlq`. All run against this service.
+Its pages are covered end to end in [`trade-imports-ins-tests`](trade-imports-ins-tests.md): sign-in and the dashboard by the `admin` domain, each journey's pages by `admin-animals` and `admin-plants`, the dead-letter queue page by `admin-animals-dlq`, and `/next/session`, through the routing proxy, by the `ins` domain's `@idm` sign-in spec. All run against this service.

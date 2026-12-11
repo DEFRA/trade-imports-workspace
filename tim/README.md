@@ -140,6 +140,11 @@ TAGS="@ins-backend @gateway" tim ci tags
   no entry uses `default`). With `MANUAL=true` it takes `SUITES` and `TAGS`
   instead. `all` runs every suite and stands alone. It notes where the
   scope came from on stderr.
+- `idm` prints `idm=true` or `idm=false`: whether the run also takes the
+  `@idm` specs, from the `idm` value of the repo's entry (or of `default`).
+  An entry without one runs none. With `MANUAL=true` it takes `IDM`, which
+  must be `true` or `false`. It refuses an entry whose `idm` is not true or
+  false, and notes where the choice came from on stderr.
 - `suites` prints one Playwright path per line, giving a folder a trailing
   slash so `tests/admin-animals` cannot also select `tests/admin-animals-dlq/`. It
   refuses a path outside `tests/`, with `..`, or with characters other than

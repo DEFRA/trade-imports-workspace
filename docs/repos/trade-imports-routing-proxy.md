@@ -37,7 +37,7 @@ It will forward to the journey frontends too.
 
 ## Infrastructure dependencies
 
-None. It starts without Redis, a database or an identity provider. Forwarded requests fail with a 502 while ins-frontend does not answer.
+None. It starts without Redis, a database or an identity provider. A forwarded request fails with a 502 while the service its path goes to, ins-frontend or ins-administration, does not answer.
 
 ## How to run
 

@@ -1,6 +1,6 @@
 ---
 name: service-tag
-description: 'Tag the trade-imports-ins-tests specs in other domains that a service''s pull request should also run, and keep config/e2e-tests-pr-scope.json in step with those tags. For each non-default entry in the scope file it works out which domains call the service directly from the stack wiring, finds the specs there that reach the service, tags only the ones that exercise it, checks the tag map and fixtures table for drift, runs npm run lint, and leaves the changes unstaged, commits them or branches first, as the user chooses at the start. Use when asked to add or refresh service tags (triggers: "tag specs for <service>", "service-tag", "tag service specs", "add service tags"). NOT for writing new tests — use spec-cover. NOT for the future tags on the default entry (@auth, @smoke, @gateway and so on) — this skill skips that entry. NOT for changing which domains a service runs by path — edit the scope file by hand.'
+description: 'Tag the trade-imports-ins-tests specs in other domains that a service''s pull request should also run, and keep config/e2e-tests-pr-scope.json in step with those tags. For each non-default entry in the scope file it works out which domains call the service directly from the stack wiring, finds the specs there that reach the service, tags only the ones that exercise it, checks the tag map and fixtures table for drift, runs npm run lint, and leaves the changes unstaged, commits them or branches first, as the user chooses at the start. Use when asked to add or refresh service tags (triggers: "tag specs for <service>", "service-tag", "tag service specs", "add service tags"). NOT for writing new tests — use spec-cover. NOT for the future tags on the default entry (@defra-id-sign-in, @smoke, @gateway and so on) — this skill skips that entry. NOT for changing which domains a service runs by path — edit the scope file by hand.'
 ---
 
 A service tag marks a spec in another domain that a service's pull request should
@@ -160,11 +160,12 @@ No hits and no indirect signal: nothing to tag and nothing to say. Otherwise:
   boundary end to end. Once a link is covered, stop. If one service and domain pair
   reaches more than about five specs, pause and ask whether each earns its place.
 - **Skip any spec carrying `@a11y`, `@active`, `@dynamics` or `@idm`.** The PR run
-  (`test:docker-compose:ci` in the tests repo's `package.json`) filters those out, so a
+  (`test:docker-compose:ci` sets `LEAVE_OUT_OPT_IN_TAGS`, and `OPT_IN_TAGS` in the tests
+  repo's `utils/playwright/opt-in-tags.ts` lists the tags) filters those out, so a
   service tag on them never runs. Check each spec's `tags` in the `result` list `tim service-tag specs` prints. This
   includes `@dynamics` specs that sit under `e2e/` (for example `animals/e2e/journeys/dynamics/`).
   Report each one skipped for this reason as a near-miss. `@compose` specs **do** run on
-  PRs, so they are fine to tag. If `package.json` changes that filter, follow it.
+  PRs, so they are fine to tag. If `OPT_IN_TAGS` changes, follow it.
 - **Never tag a spec in a domain the service runs by path** — the lint rejects it.
 - Tag at the **narrowest unit**: a single test when only some tests in a describe are
   related, the describe when all are.

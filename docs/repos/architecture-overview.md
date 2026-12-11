@@ -25,7 +25,7 @@ notification events), the address-book UI and sign-in. It does not create
 notifications itself.
 
 `trade-imports-ins-administration` is the internal administration UI for every
-journey, so each of its routes carries the journey it acts on.
+journey, so each of its journey pages carries the journey it acts on.
 
 ## Service map
 
@@ -36,9 +36,11 @@ flowchart LR
   user --> IF[ins-frontend]
   user --> RP[routing-proxy]
   RP -->|/auth/next/*| IF
+  RP -->|/administration/next/*| IA
   IF -->|/auth/next/* sign-in| AU[auth]
   AU -.->|OIDC| IDM[IDM or IDM stub]
   staff([Internal user]) --> IA[ins-administration]
+  IA -->|/sessions/checks| AU
 
   AF --> AB[animals-backend]
   IA --> AB
@@ -77,8 +79,8 @@ flowchart LR
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |
-| routing-proxy | INS public entry point: it will forward each request to the INS service its path addresses. Today it forwards `/auth/next/*` to the INS front door (ins-frontend), and serves the CDP template's pages and `/health` | Signing users in, sessions, any database |
-| auth | INS sign-in with IDM, as its only OpenID Connect client, and the session it keeps. Nothing reads a session yet | Cookies, redirects and pages (the front door's) |
+| routing-proxy | INS public entry point: it will forward each request to the INS service its path addresses. Today it forwards `/auth/next/*` to the INS front door (ins-frontend) and `/administration/next/*` to INS administration (ins-administration), each when its internal URL is set, and serves the CDP template's pages and `/health` | Signing users in, sessions, any database |
+| auth | INS sign-in with IDM, as its only OpenID Connect client, and the session it keeps and checks for a page: today ins-administration's `/next/session` | Cookies, redirects and pages (the front door's) |
 | ins-backend | Cross-journey notification read model, built from events | Writes to notifications; it is read-only over REST |
 | address-book | Organisation-scoped address records (system of record) | Authentication; trusts the `Trade-Imports-Organisation-Id` header |
 | reference-data | Read API for countries, ports of entry and live-animal commodity search and species checks, MDM token handling, caching | Holding data itself; it fetches from MDM |

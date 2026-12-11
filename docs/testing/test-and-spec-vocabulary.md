@@ -17,7 +17,7 @@ A domain's tests live in `tests/<domain>/`, and a test type in `tests/<domain>/<
 
 `@dynamics` is a tag, not a test type. Its specs sit inside `e2e/` (for example `tests/animals/e2e/journeys/dynamics/`) and the `dynamics` profile runs them. Pull-request runs exclude them, like `@a11y` and `@active`.
 
-`@idm` is a tag too. It marks specs that sign in through the INS auth service and the IDM stub, so they need the stack started with `--profile idm --profile auth`. A pull request's shards exclude them; the e2e workflow's `idm` job runs them for the repos whose scope entry sets `idm` (see [E2E tests: GitHub Actions](e2e-tests-gh-actions.md#the-idm-job)), and the tests repo's `npm run test:docker-compose:idm` runs only them locally.
+`@idm` is a tag too. It marks specs that sign in through the INS auth service and the IDM stub, so they need the stack started with the default profiles plus `idm` and `auth`: `tim docker up --with idm --with auth` (see [`docker/stack/AGENTS.md`](../../docker/stack/AGENTS.md)). A pull request's shards exclude them; the e2e workflow's `idm` job runs them for the repos whose scope entry sets `idm` (see [E2E tests: GitHub Actions](e2e-tests-gh-actions.md#the-idm-job)), and the tests repo's `npm run test:docker-compose:idm` runs only them locally.
 
 ## Why tests are grouped by domain
 

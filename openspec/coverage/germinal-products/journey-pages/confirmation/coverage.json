@@ -1,0 +1,168 @@
+{
+  "capability": "germinal-products/journey-pages/confirmation",
+  "areaCode": "GERMINAL-CONFIRM",
+  "specFile": "openspec/specs/germinal-products/journey-pages/confirmation/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-CONFIRM-001",
+      "name": "The confirmation shows the transport guidance and the ITAHC reminder",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CONFIRM-001-A",
+          "name": "The transport section holds two paragraphs and is followed by how to view or amend",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.test.js",
+              "test": "Should show exactly the two transport paragraphs, with no list, then How to view or amend this notification",
+              "strength": "full",
+              "notes": "Renders a submitted notification's confirmation through the GET handler and asserts the elements under Transporting the consignment are exactly the two paragraphs, word for word, and that the next heading is How to view or amend this notification. Probed red with the paragraph line removed from the template and with the How to view or amend heading removed."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts",
+              "test": "lists the outstanding, transporting, view or amend and help sections in that order",
+              "strength": "partial",
+              "notes": "Asserts the main section headings are Before the consignment is imported, Transporting the consignment, How to view or amend this notification and Getting help, in that order, so How to view or amend follows the transport section. Does not assert the transport paragraphs. Read, not run: no stack."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts",
+              "test": "shows the two transport paragraphs and the ITAHC reminder",
+              "strength": "partial",
+              "notes": "Asserts each of the two transport paragraphs is visible after the Transporting the consignment heading, and that the outstanding list is exactly the ITAHC reminder. Does not assert there are no other elements under the heading or which heading comes next. Read, not run: no stack."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONFIRM-001-B",
+          "name": "The ITAHC reminder is shown while no ITAHC is uploaded",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.test.js",
+              "test": "Should open with the outstanding heading and the ITAHC reminder when no document of that type is uploaded",
+              "strength": "full",
+              "notes": "Submits a notification with no documents and asserts the first heading is Before the consignment is imported, followed by exactly You still need to: and a list holding only the ITAHC reminder. Probed red with the reminder dropped from the outstanding items and with the intro removed from the template."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.fit.spec.js",
+              "test": "shows the two transport paragraphs and the ITAHC reminder",
+              "strength": "full",
+              "notes": "Declares and submits with no ITAHC, then asserts the Before the consignment is imported heading, You still need to: and the ITAHC reminder bullet are visible, as are the transport heading and paragraphs. Probed red with the reminder dropped from the outstanding items and with the intro removed from the template."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts",
+              "test": "shows the two transport paragraphs and the ITAHC reminder",
+              "strength": "partial",
+              "notes": "Asserts the list under Before the consignment is imported is exactly the ITAHC reminder. Does not assert You still need to:. Read, not run: no stack."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts",
+              "test": "lists the outstanding, transporting, view or amend and help sections in that order",
+              "strength": "partial",
+              "notes": "Asserts Before the consignment is imported is the first section heading. Does not assert You still need to: or the reminder bullet. Read, not run: no stack."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONFIRM-001-C",
+          "name": "The ITAHC reminder is still shown when only another veterinary certificate is uploaded",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.fit.spec.js",
+              "test": "still reminds the trader to upload the ITAHC when only another veterinary certificate was uploaded",
+              "strength": "full",
+              "notes": "Submits with one document of type VETERINARY_HEALTH_CERTIFICATE (Other veterinary certificate / veterinary declaration) and asserts the ITAHC reminder bullet is visible. Probed red with the ITAHC type check inverted, so any other type counted as an ITAHC."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.test.js",
+              "test": "Should still remind the trader to upload the ITAHC when only a veterinary health certificate is stored",
+              "strength": "full",
+              "notes": "Submits with one document of type VETERINARY_HEALTH_CERTIFICATE and asserts the outstanding list is exactly the ITAHC reminder. Probed red with the ITAHC type check inverted."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-CONFIRM-001-D",
+          "name": "The transport section comes first once an ITAHC is uploaded",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.fit.spec.js",
+              "test": "opens straight on Transporting the consignment once an ITAHC was uploaded and every species identified",
+              "strength": "full",
+              "notes": "Submits with an ITAHC uploaded and every species identified, then asserts the first level 2 heading is Transporting the consignment and the ITAHC reminder is absent. Probed red with the ITAHC type check pointed at another type."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.test.js",
+              "test": "Should open on Transporting the consignment with nothing outstanding once an ITAHC is uploaded",
+              "strength": "full",
+              "notes": "Submits with one document of type ITAHC and asserts the first heading after the panel is Transporting the consignment and the outstanding list is empty. Probed red with the ITAHC type check pointed at another type."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-CONFIRM-002",
+      "name": "The confirmation returns to the germinal products list",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-CONFIRM-002-A",
+          "name": "The dashboard link opens the germinal products list",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.test.js",
+              "test": "Should link Return to your dashboard to the germinal products notification list",
+              "strength": "full",
+              "notes": "Asserts the Return to your dashboard link's href is the germinal products set base, where its list of notifications is served. Probed red with the controller handing the template no dashboard href."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.fit.spec.js",
+              "test": "returns to the germinal list from the dashboard link",
+              "strength": "full",
+              "notes": "Follows Return to your dashboard and asserts the URL is the germinal products set base. Probed red with the controller handing the template no dashboard href."
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/confirmation.spec.ts",
+              "test": "returns to the germinal products list from the dashboard link",
+              "strength": "partial",
+              "notes": "Follows Return to your dashboard and asserts the germinal products dashboard heading is visible. Read, not run: no stack."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

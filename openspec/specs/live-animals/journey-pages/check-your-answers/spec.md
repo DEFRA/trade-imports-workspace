@@ -294,6 +294,12 @@ The system MUST refuse to continue from the review of a draft while any card sti
 - **THEN** the error summary holds the single entry "Complete main import reason", linking to the main import reason card
 - **AND** the missing answer is left blank
 
+#### Scenario: A saved number of packages that fails its rule refuses Continue
+**ID**: SCN-CYA-007-K
+- **GIVEN** a draft notification whose commodity line holds an animals count and a saved number of packages of 0
+- **WHEN** the user continues from the review
+- **THEN** they remain on the review page
+
 ### Requirement: A submitted notification's view offers Amend this notification, Copy as new and Delete in its header
 **ID**: REQ-CYA-008
 The system MUST offer, in the header of a submitted notification's view, a link "Amend this notification" styled as the primary action that opens the notification's amend confirmation page, a secondary "Copy as new" button beside it, and a red "Delete" link that opens the delete confirmation. "Amend this notification" and "Delete" MUST each be a link to their own confirmation page, and "Copy as new" MUST post from a form of its own carrying only what that action needs, with no action inside another action's form. Every action MUST work without JavaScript. The view MUST NOT offer cancel-amendment, or a submit or continue action to submit it again. A draft's review MUST NOT offer "Amend this notification".

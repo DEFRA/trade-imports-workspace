@@ -44,31 +44,19 @@ columns this skill actually uses:
 |---|---|---|---|---|---|
 | animals (`live-animals-frontend`) | `repos/trade-imports-animals-frontend` | `sets/live-animals` | `test:live-animals` | `sets/live-animals/docs/` | `live-animals/` |
 | plants (`high-risk-plants-frontend`) | `repos/trade-imports-plants-frontend` | `sets/high-risk-plants` | `test:high-risk-plants` | `sets/high-risk-plants/docs/` | `plants/` |
-| germinal products | `repos/trade-imports-animals-frontend` | `sets/germinal-products` | `test:germinal-products` | `sets/germinal-products/docs/` | `germinal-products/` |
+| germinal products | `repos/trade-imports-animals-frontend` | `sets/germinal-products` | `test:germinal-products` | `sets/live-animals/docs/` | `germinal-products/` |
 
-The germinal products row is ahead of the code. The set is not on `main`
-yet: the Design Release 2.1 programme builds it by copying the
-live-animals feature folders into `sets/germinal-products`. Its unit
-script, its recipes and its `openspec/specs/germinal-products/` entries
-all arrive with the set. The script follows the live-animals pattern —
-`TZ=UTC vitest run src/server/app/sets/germinal-products --no-coverage`
-in the repo's `package.json` — and the increment that creates the set
-adds it. Until `package.json` has it, Steps 2 and 4 run the full `test`,
-which picks up any vitest file under `sets/`, or the explicit
-`TZ=UTC vitest run src/server/app/sets/germinal-products --no-coverage`.
-Do not use `test:live-animals` for a germinal change: it is scoped to
-`sets/live-animals` and runs none of the germinal code.
+The germinal products set exists on `main` with its own unit script,
+`test:germinal-products` (`TZ=UTC vitest run src/server/app/sets/germinal-products
+--no-coverage`), the live-animals recipes under `sets/live-animals/docs/` and its
+`openspec/specs/germinal-products/` entries. Steps 2 and 4 run that script for a
+germinal change. Do not use `test:live-animals` for a germinal change: it is
+scoped to `sets/live-animals` and runs none of the germinal code.
 
-The fit suites do not reach the germinal set yet. In
-`playwright.config.js` the default `testDir` is `./fit` and the
-`features` project's `testDir` is hard-coded to
-`./src/server/app/sets/live-animals/journeys/linear/features`, so a
-`*.fit.spec.js` under `sets/germinal-products` never runs. The increment
-that creates the set must also extend `playwright.config.js` — either a
-germinal features project with `testDir`
-`./src/server/app/sets/germinal-products/journeys/linear/features`, or a
-wider `testDir`. Until then, germinal fit specs do not run. Before
-treating Step 4 as green for a germinal change, check that the fit
+`playwright.config.js` has a `germinal-products-features` project whose
+`testDir` is `./src/server/app/sets/germinal-products/journeys/linear/features`,
+beside the live-animals `features` project. Before treating Step 4 as green for a
+germinal change, check that the fit
 report lists the germinal specs; if it does not, Step 4 has not passed.
 
 Both repos ship the platform (`docs/README.md`, `architecture.md`,
@@ -237,8 +225,9 @@ tests pass):
   locators, no page objects, auto-waiting (no sleeps).
 - **Tests reuse the shared helpers.** Set-up two tests need goes in
   `src/server/app/engine/test-support.js` for unit tests, or the repo's
-  `fit/` helpers for feature specs (`fit/live-animals-journey.js` in
-  animals, `fit/high-risk-plants-journey.js`, `fit/set-base.js` and
+  journey helpers for feature specs (each set's
+  `src/server/app/sets/<set>/fit/journey.js` in animals, with the framework
+  steps in `fit/page-steps.js`; `fit/high-risk-plants-journey.js`, `fit/set-base.js` and
   `fit/seed-fields.js` in plants). Extending
   one is in scope. Never write a local copy of a helper's body.
   "Self-contained" means each spec builds its own state, through these

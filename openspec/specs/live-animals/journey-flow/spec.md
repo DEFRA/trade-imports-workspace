@@ -468,3 +468,14 @@ The system MUST send the user to the transporter type question, rather than show
 - **WHEN** the user opens or posts to the commercial transporter form
 - **THEN** the transporter type question is shown instead
 - **AND** nothing is saved
+
+### Requirement: The journey offers no approved commercial transporter register page
+**ID**: REQ-FLOW-020
+The system MUST NOT offer the approved commercial transporter register page, "Search for an approved commercial transporter". The transporter list is the one place a transporter is chosen, and a request for the register page's address MUST show the service's page not found at HTTP 404.
+
+#### Scenario: The transporters/select address shows page not found
+**ID**: SCN-FLOW-020-A
+- **GIVEN** the user is signed in
+- **WHEN** they open the transporters/select address
+- **THEN** the response is HTTP 404
+- **AND** the page is headed "404" and reads "Page not found"

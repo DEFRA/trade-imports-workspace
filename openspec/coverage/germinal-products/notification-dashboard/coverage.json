@@ -1,0 +1,273 @@
+{
+  "capability": "germinal-products/notification-dashboard",
+  "areaCode": "GERMINAL-DASH",
+  "specFile": "openspec/specs/germinal-products/notification-dashboard/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-DASH-001",
+      "name": "The germinal products set root shows its own notification list",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DASH-001-A",
+          "name": "The list shows its parts and names germinal products in its introduction",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "shows the Dashboard caption, the heading, an introduction naming germinal products, the start button, the search and the sort with its Update sort button",
+              "strength": "full",
+              "notes": "Asserts the rendered caption \"Dashboard\", the h1, the introduction containing \"germinal products\", the start button, the notifications and filter headings, the search field and button, and the Sort by select with its Update sort button. Probed: blanking the caption line in template.njk turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should head the list with the Dashboard caption and an introduction naming germinal products",
+              "strength": "partial",
+              "notes": "Asserts the view context caption is \"Dashboard\" and the introduction copy names germinal products and not live animals; says nothing of the heading, start button, search or sort. Probed: blanking the caption line in controller.js turned it red; restored green."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-B",
+          "name": "A notification card shows its facts, status and actions",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "a draft card shows its reference, the Draft tag and Resume, Copy as new and Delete",
+              "strength": "full",
+              "notes": "Starts a draft from the list and asserts its card, found by its reference heading, has the tag \"Draft\" and exactly the actions Resume, Copy as new and Delete in that order. Probed: dropping the draft copy action in view-model/row/actions.js turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should list a draft row with a Draft tag, its created date and Resume, Copy and Delete actions",
+              "strength": "partial",
+              "notes": "Asserts the view-model row: reference, Draft tag and class, a created date, an empty submitted date, and Resume, Copy as new and Delete with their targets; not the rendered card. Probed: dropping the draft copy action in view-model/row/actions.js turned it red; restored green."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-C",
+          "name": "Results are counted, paged and sorted",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "counts the results on each page, and Next and Previous move between pages keeping the chosen sort",
+              "strength": "full",
+              "notes": "Starts 21 notifications, picks Date created (oldest to newest), and asserts \"Showing 1 to 20 of 21 Results\" with no Previous link, that Next opens ?page=2&sort=createdAt%2Casc reading \"Showing 21 of 21 Results\" with no Next link, and that Previous returns to ?sort=createdAt%2Casc. Probed: blanking the sort parameter line in notification-helper.js turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should build result ranges and previous and next links while preserving sort",
+              "strength": "partial",
+              "notes": "Asserts the view context results labels for pages 1 and 2 of 21 and the next and previous hrefs carrying the sort; not the rendered links. Probed: blanking the sort parameter line in notification-helper.js turned it red; restored green."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-D",
+          "name": "A search with no match and an empty list say so",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "says no notifications have been started on an empty list, and No notifications found for a search that matches none",
+              "strength": "full",
+              "notes": "Asserts a fresh session's list shows \"You have not started any notifications in this session.\", then that a search for an unknown reference shows \"No notifications found\", hides the empty-list text and hides the started draft's card. Probed red and restored green twice: blanking the empty-text line in template.njk, and swapping the no-match label in controller.js."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should say no notifications were found when a reference has no match",
+              "strength": "partial",
+              "notes": "Asserts the view context for an unmatched reference: no rows, results label \"No notifications found\", no pagination; says nothing of the empty-list text. Probed: swapping the no-match label in controller.js turned it red; restored green."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-E",
+          "name": "The deletion banner follows a deletion",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "deleting a notification from its card returns to the list under a banner saying it has been deleted",
+              "strength": "full",
+              "notes": "Presses Delete on a draft's card, confirms with Yes, delete, and asserts the success banner reads \"Notification deleted\" and \"The notification has been deleted.\" and the card is gone. Probed: blanking the successBanner line in controller.js turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should show the delete success banner only after a delete redirect",
+              "strength": "partial",
+              "notes": "Asserts the view context has no banner on an ordinary load and the deletion banner copy with ?deleted=1; not the rendered banner or a real deletion. Probed: blanking the successBanner line in controller.js turned it red; restored green."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-F",
+          "name": "A submitted notification's card offers view, amend, copy and delete",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "a submitted card shows the Submitted tag, its date submitted and View, Amend, Copy as new and Delete",
+              "strength": "full",
+              "notes": "Submits a complete notification and asserts its card has the tag \"Submitted\", a date submitted in the form \"4 Dec 2026\", and exactly the actions View, Amend, Copy as new and Delete in that order. Probed: blanking the submitted line in view-model/row/index.js turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should list a submitted row with a Submitted tag, its dates and View and Amend actions",
+              "strength": "partial",
+              "notes": "Asserts the view-model row: Submitted tag and class, a submitted date, and View, Amend, Copy as new and Delete with the View and Amend targets; not the rendered card. Probed: blanking the submitted line in view-model/row/index.js turned it red; restored green."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-G",
+          "name": "A notification being amended offers resume and cancel amendment",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "a card being amended shows the Amend tag and Resume, Copy as new, Cancel amendment and Delete",
+              "strength": "full",
+              "notes": "Submits a notification, starts an amendment, and asserts its card has the tag \"Amend\" and exactly the actions Resume, Copy as new, Cancel amendment and Delete in that order. Probed: blanking the Cancel amendment text line in view-model/row/actions.js turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should list an amending journey with a yellow Amend tag and Resume and Cancel amendment actions",
+              "strength": "partial",
+              "notes": "Asserts the view-model row: Amend tag with the yellow class, Resume, Copy as new, Cancel amendment and Delete, and the cancel-amend target; not the rendered card. Probed: blanking the Cancel amendment text line in view-model/row/actions.js turned it red; restored green."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-001-H",
+          "name": "The list is ordered four ways, newest arrival first by default",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/dashboard.fit.spec.js",
+              "test": "offers the four orders under Sort by with Arrival (newest to oldest) chosen until another is picked",
+              "strength": "full",
+              "notes": "Asserts the Sort by options read, in order, the four orders the scenario names, that \"Arrival (newest to oldest)\" is selected on first load, and that after choosing Date created (oldest to newest) and Update sort that order is selected. Probed: changing the default sort in notification-helper.js turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should offer the four sort options with their labels",
+              "strength": "partial",
+              "notes": "Asserts the view context sort options carry the four labels in order; not which is chosen. Probed: dropping the Arrival (oldest to newest) option in notification-helper.js turned it red; restored green."
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/dashboard/controller.test.js",
+              "test": "Should default invalid page and sort query values",
+              "strength": "partial",
+              "notes": "Asserts an invalid page and sort fall back to page 1 and arrivalDate,desc in the view context; not the rendered selection. Probed: changing the default sort in notification-helper.js turned it red; restored green."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-DASH-002",
+      "name": "The start button starts a germinal products notification",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DASH-002-A",
+          "name": "The start button opens the germinal products origin page",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-list.spec.ts",
+              "test": "its start button opens germinal products origin",
+              "strength": "partial",
+              "notes": "Opens the germinal products list through the journey, presses Start a new notification and asserts the origin of the import heading is visible; does not check the notification is stored as germinal products. Read, not run: no stack."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-DASH-003",
+      "name": "Each list shows only its own category's notifications",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-DASH-003-A",
+          "name": "A germinal products notification reaches only the germinal products list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-list.spec.ts",
+              "test": "each list shows its own set notification and not the other set notification started in the same session",
+              "strength": "partial",
+              "notes": "Starts a live animals and a germinal products notification in one session, searches each list for each reference, and asserts each list reads \"Showing 1 Result\" with one card for its own reference and \"No notifications found\" for the other set's. Read, not run: no stack."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "findAll_shouldListEachCategoryOnItsOwn",
+              "strength": "partial",
+              "notes": "Asserts through the API that the germinal-products category lists only the germinal notification, live-animals lists the live and uncategorised ones, and a reference search finds the germinal notification only under its own category; proves the store, not the lists a trader sees. Red probe not run: its Testcontainers need Docker, which is not running."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DASH-003-B",
+          "name": "A notification with no category is on the live animals list only",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "findAll_shouldListEachCategoryOnItsOwn",
+              "strength": "full",
+              "notes": "probed: live animals no longer matching a stored null category turns the live animals list assertion red; restored green"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

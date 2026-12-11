@@ -391,3 +391,14 @@ The delete confirmation page MUST show a GOV.UK summary list of the notification
 **ID**: SCN-LIFECYCLE-012-I
 - **GIVEN** the delete confirmation page is open, for a notification in any deletable status
 - **THEN** its heading is the first thing in the page's content, with no status tag, reference number or Cancel amendment control above it
+
+### Requirement: A notification stored with no category opens, saves and submits as live animals
+**ID**: REQ-LIFECYCLE-013
+The system MUST open, save and submit a notification whose record holds no category in the live animals set, and MUST show "Page not found" for it through a germinal products page.
+
+#### Scenario: A record with no category is a live animals notification
+**ID**: SCN-LIFECYCLE-013-A
+- **GIVEN** a notification whose record holds no category
+- **WHEN** the trader opens, saves and submits it in the live animals set, and opens it through a germinal products page
+- **THEN** it opens, saves and submits in the live animals set
+- **AND** "Page not found" is shown through the germinal products page

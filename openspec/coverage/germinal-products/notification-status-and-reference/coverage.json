@@ -1,0 +1,50 @@
+{
+  "capability": "germinal-products/notification-status-and-reference",
+  "areaCode": "GERMINAL-STATUS-REF",
+  "specFile": "openspec/specs/germinal-products/notification-status-and-reference/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-STATUS-REF-001",
+      "name": "A germinal products draft has a GBN-AG reference and the strip names its category",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-STATUS-REF-001-A",
+          "name": "Starting from the set creates a draft with a GBN-AG reference",
+          "coverage": "partial",
+          "tests": [
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "starting from the set list creates a draft with a GBN-AG reference and lands on Origin of the import", "strength": "partial", "notes": "end to end, cannot be probed without the stack: starts from the germinal list, asserts the reference matches GBN-AG-<two digits>-<six Crockford characters>, the Origin of the import heading, the strip's Draft tag and its text \"Germinal products - <reference>\"" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "opens first, under the new notification in the germinal products set, when a notification is started from the list", "strength": "partial", "notes": "red-probed: with the start redirect sent to the cancel-amendment path it fails. Proves Start opens Origin of the import under a new germinal notification; the reference is the stub's, so it does not prove the GBN-AG form" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/ReferenceNumberGeneratorTest.java", "test": "generate_shouldReturnReferenceNumberInCorrectFormat", "strength": "partial", "notes": "red-probed: with the GBN-AG prefix changed it fails. Proves the minted reference matches GBN-AG-<two digits>-<six Crockford characters>, for every notification, not the germinal start" }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-STATUS-REF-001-B",
+          "name": "The strip names the category beside the reference",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js", "test": "shows the Draft status and the germinal products label beside the reference", "strength": "full", "notes": "red-probed twice: with the germinal strip label returning nothing it fails on \"Germinal products - <reference>\", and with the draft status text swapped for Submitted it fails on Draft. Asserts the strip on Origin of the import contains Draft and \"Germinal products - <reference>\"" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/set.spec.ts", "test": "starting from the set list creates a draft with a GBN-AG reference and lands on Origin of the import", "strength": "partial", "notes": "end to end, cannot be probed without the stack: asserts the strip's tag reads exactly Draft and its reference reads exactly \"Germinal products - <reference>\" on Origin of the import" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/shared/kit.test.js", "test": "Should read \"<label> - <reference>\" for a set that supplies a label", "strength": "partial", "notes": "red-probed: with journeyStrip returning the bare reference it fails. Proves the strip reads \"<label> - <reference>\" for a stand-in set, not the germinal set's own label" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-STATUS-REF-002",
+      "name": "While a germinal products notification is being amended the strip offers Cancel amend",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-STATUS-REF-002-A",
+          "name": "The strip reads Amend and offers Cancel amend",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/germinal-products/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js", "test": "the overview strip reads Amend with a Cancel amend link that opens the cancel-amendment page", "strength": "full", "notes": "red-probed twice: with the amend status text swapped for Submitted it fails on Amend, and with the Cancel amend link sent to the view it fails on the cancel-amendment page. Asserts the overview strip contains Amend, and its Cancel amend link opens the germinal cancel-amend path with its heading and title" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts", "test": "Cancel amend on the overview strip asks first and confirming returns to the view, submitted, with the submitted answers", "strength": "partial", "notes": "end to end, cannot be probed without the stack: follows the overview strip's Cancel amend link to the cancel-amendment heading, confirms, and asserts the view's reference, Submitted tag and submitted quantity. It does not assert the strip reads Amend" }
+          ]
+        }
+      ]
+    }
+  ]
+}

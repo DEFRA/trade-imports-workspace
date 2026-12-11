@@ -191,19 +191,44 @@ describe('tim ci idm', () => {
     })
 
   test.each([
-    ['DEFRA/trade-imports-ins-frontend', 'idm=true'],
-    ['DEFRA/trade-imports-stub', 'idm=false']
+    [
+      'DEFRA/trade-imports-ins-frontend',
+      'idm=true',
+      '@idm specs from the trade-imports-ins-frontend entry in config/e2e-tests-pr-scope.json: run'
+    ],
+    [
+      'DEFRA/trade-imports-stub',
+      'idm=false',
+      '@idm specs from the default entry in config/e2e-tests-pr-scope.json: not run'
+    ]
   ])(
-    'Should print the idm line for $GITHUB_OUTPUT from the entry for %s',
-    async (repository, line) => {
+    'Should print the idm line for $GITHUB_OUTPUT from the entry for %s, and say where it came from on stderr',
+    async (repository, line, note) => {
       const run = await runIdm({ REPOSITORY: repository })
 
-      expect({ exitCode: run.exitCode, stdout: run.stdout }).toEqual({
+      expect({
+        exitCode: run.exitCode,
+        stdout: run.stdout,
+        stderr: run.stderr
+      }).toEqual({
         exitCode: OK,
-        stdout: line
+        stdout: line,
+        stderr: note
       })
     }
   )
+
+  test('Should fail a manual run that does not set IDM', async () => {
+    const run = await runIdm({
+      MANUAL: 'true',
+      REPOSITORY: 'DEFRA/trade-imports-workspace'
+    })
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+      exitCode: ERROR,
+      stderr: '::error::Set the IDM environment variable. It can be empty.'
+    })
+  })
 
   test('Should take IDM on a manual run, and say where the choice came from', async () => {
     const run = await runIdm(

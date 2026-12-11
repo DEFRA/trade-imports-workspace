@@ -57,7 +57,7 @@ const idmOf = (env, { workspace }) => {
   return resolveIdm({
     repository: env.REPOSITORY ?? '',
     manual,
-    idm: env.IDM,
+    idm: manual ? requiredVariable(env, 'IDM') : undefined,
     readScopeConfig: readScopeConfig(workspace)
   })
 }

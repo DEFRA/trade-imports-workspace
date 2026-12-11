@@ -132,6 +132,13 @@ const idmFromConfig = ({ repository, scopeConfig }) => {
   )
 }
 
+const idmFromInput = (idm) => {
+  if (idm !== 'true' && idm !== 'false') {
+    throw invalid(`Set IDM to true or false, not '${idm ?? ''}'.`)
+  }
+  return { where: 'the workflow inputs', idm: idm === 'true' }
+}
+
 /**
  * Whether an e2e run also runs the `@idm` specs, which need the stack's
  * opt-in `idm` and `auth` profiles. A direct manual run takes the workflow's
@@ -141,14 +148,14 @@ const idmFromConfig = ({ repository, scopeConfig }) => {
  * @param {object} args
  * @param {string} args.repository - owner/name of the calling repo
  * @param {boolean} args.manual
- * @param {string} [args.idm] - The workflow input, `true` to run them, read only when manual
+ * @param {string} [args.idm] - The workflow input, `true` or `false`, read only when manual
  * @param {() => unknown} args.readScopeConfig - The parsed scope file, read only when not manual
  * @returns {{where: string, idm: boolean}}
- * @throws {TimError} PARSE when the scope file has no usable entry, or an `idm` that is not true or false
+ * @throws {TimError} PARSE when the scope file has no usable entry, or the input or the entry's `idm` is not true or false
  */
 export const resolveIdm = ({ repository, manual, idm, readScopeConfig }) =>
   manual
-    ? { where: 'the workflow inputs', idm: idm === 'true' }
+    ? idmFromInput(idm)
     : idmFromConfig({ repository, scopeConfig: readScopeConfig() })
 
 /**

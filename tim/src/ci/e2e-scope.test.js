@@ -110,9 +110,7 @@ describe('#resolveIdm', () => {
 
   test.each([
     ['true', true],
-    ['false', false],
-    ['', false],
-    [undefined, false]
+    ['false', false]
   ])(
     'Should take the workflow input %j as idm %s on a manual run without reading the scope file',
     (input, idm) => {
@@ -128,6 +126,22 @@ describe('#resolveIdm', () => {
       ).toEqual({ where: 'the workflow inputs', idm })
     }
   )
+
+  test.each([
+    ['', ''],
+    ['True', 'True'],
+    ['yes', 'yes'],
+    [undefined, '']
+  ])('Should refuse the workflow input %j on a manual run', (input, shown) => {
+    expect(() =>
+      resolveIdm({
+        repository: 'DEFRA/trade-imports-workspace',
+        manual: true,
+        idm: input,
+        readScopeConfig: () => ({})
+      })
+    ).toThrow(`Set IDM to true or false, not '${shown}'.`)
+  })
 })
 
 describe('#idmNote and #idmOutputLine', () => {

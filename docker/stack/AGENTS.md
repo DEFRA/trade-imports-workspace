@@ -366,11 +366,17 @@ Luke Skywalker plays the part John Doe plays in the INS auth scenario pages:
 ### Signing in end to end through the auth service (auth profile)
 
 The `auth` profile runs `trade-imports-auth`, the INS auth service, on port
-8092. It signs users in through the IDM stub, so start both:
+8092. It signs users in through the IDM stub, and the browser reaches it
+through the routing proxy and ins-frontend, so start the default profiles
+with both:
 
 ```bash
-tim docker up --branch <your-branch> --profile idm --profile auth
+tim docker up --branch <your-branch> --profile database --profile infrastructure --profile servicebus --profile stubs --profile backend --profile frontend --profile idm --profile auth
 ```
+
+`--profile idm --profile auth` alone starts only those two, and leaves every
+other container as it is: a front door from an earlier start keeps running its
+old image.
 
 - **Built from your clone.** It has no published image yet, so it is built
   from `repos/trade-imports-auth`. Every `tim docker up` that names

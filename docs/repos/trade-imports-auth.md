@@ -47,6 +47,6 @@ IDM_CLIENT_SECRET=<secret> SESSION_SEALING_KEY=$(openssl rand -base64 32) mvn sp
 mvn clean verify                         # unit and Testcontainers integration tests
 ```
 
-It does not start without `IDM_CLIENT_SECRET` and `SESSION_SEALING_KEY`. The other IDM settings default to the workspace stack's IDM stub. The workspace stack runs it under the opt-in `auth` profile: `tim docker up --profile idm --profile auth` (see `docker/stack/AGENTS.md`).
+It does not start without `IDM_CLIENT_SECRET` and `SESSION_SEALING_KEY`. The other IDM settings default to the workspace stack's IDM stub. The workspace stack runs it under the opt-in `auth` profile, started with the default profiles and `idm` (see "Signing in end to end through the auth service" in `docker/stack/AGENTS.md`).
 
 Port: **8092** (`PORT`).

@@ -1,5 +1,5 @@
 name: Report E2E Status
-description: Creates or updates a GitHub check run and PR comment with E2E test status
+description: Creates or updates a GitHub check run and PR comment with E2E test status, on the pull requests of the workflow_run or pull_request event that started the run
 
 inputs:
   e2e-result:
@@ -32,7 +32,9 @@ runs:
           const e2eResult = '${{ steps.result.outputs.value }}';
           const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
           const reportUrl = '${{ inputs.report-url }}';
-          const prs = context.payload.workflow_run.pull_requests;
+          const prs =
+            context.payload.workflow_run?.pull_requests ??
+            [context.payload.pull_request].filter(Boolean);
           const checkName = 'E2E Tests';
 
           if (e2eResult === 'pending') {
@@ -118,7 +120,9 @@ runs:
             `🔗 [Workflow Run](${runUrl})`,
           ].filter(Boolean).join('\n');
 
-          const prs = context.payload.workflow_run.pull_requests;
+          const prs =
+            context.payload.workflow_run?.pull_requests ??
+            [context.payload.pull_request].filter(Boolean);
           for (const pr of prs) {
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,

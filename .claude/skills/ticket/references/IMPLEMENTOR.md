@@ -113,7 +113,7 @@ you write or touch. In short:
   into a test file.
 - Every branch that changes an outcome logs once, with the ids support
   searches by. Log the throwable or `{ err }`, never only
-  `getMessage()`. No request or response bodies at INFO.
+  `getMessage()`. No request or response bodies at INFO. The message is fixed text and each id goes in the field `docs/best-practices/logging.md` maps.
 - A test title states what its assertions prove, and the test fails
   without the change it covers.
 - Follow tech-specific best practices at `docs/best-practices/`: `gds/`, `java/`, `node/`, `playwright/`, `k6/`, `rest-api/`, `doc-comments/`, `docker-compose.md`. Where a nearby file breaks a house rule, do not copy it.

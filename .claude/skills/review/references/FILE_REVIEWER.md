@@ -294,6 +294,8 @@ support, and importing a sibling feature's helper is fine.
   notification reference, user, port code, dataset or status.
   Example: `ExternalCallMetrics` logging "failure in 5 ms" with no
   cause.
+- **Context outside the mapped fields.** Context in the message text or
+  in a field `docs/best-practices/logging.md` does not map.
 - **Lost cause.** `getMessage()` or `err.message` logged in place of
   the throwable or `{ err }`.
 - **Bodies at INFO.** A request or response body logged at INFO.

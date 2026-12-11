@@ -73,7 +73,8 @@ Where the plan is wrong about the tree, do the smallest thing that meets the acc
 ## Step 2 — read the house rules, then the standards for what you touch
 
 Read `<workspace>/.claude/rules/code-quality.md` in full before you write anything. Its house rules bind
-every line of code, comment, name, test title and log line you write, and they win over any guide,
+every line of code, comment, name, test title and log line you write (a log line puts its context in the
+fields `docs/best-practices/logging.md` maps), and they win over any guide,
 exemplar, recipe, plan or neighbouring file that says otherwise. Every reviewer judges your change against
 them, and a breach is a defect to fix in this change. The prompt that pointed you here repeats them.
 

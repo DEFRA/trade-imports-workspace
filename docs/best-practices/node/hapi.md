@@ -41,11 +41,11 @@ export const createServer = async () => {
 // src/index.js — start script (separate from server factory)
 import { createServer } from './server/server.js'
 import { logger } from './server/common/helpers/logging/logger.js'
-import { messageNaming } from './server/common/helpers/logging/message-naming.js'
+import { tenantFields } from './server/common/helpers/logging/log-fields.js'
 
 const server = await createServer()
 await server.start()
-logger.info(messageNaming('Server started', { port: server.info.port }))
+logger.info(tenantFields({ port: server.info.port }), 'Server started')
 
 // Graceful shutdown
 process.on('SIGTERM', async () => {
@@ -231,7 +231,7 @@ handler: async (request, h) => {
 
 **`onPreResponse`** — the catch-all error handler. It runs for every response, including errors.
 
-The catch-all logs a server error once, as the error and `http.response.status_code`, at `error`. It does not log a 4xx: hapi-pino's request-complete line already carries the status, and a refusal is logged with its ids where the handler decided it (see `pino-logging.md` §4a).
+The catch-all logs a server error once, as the error and `http.response.status_code`, at `error`. It does not log a 4xx: hapi-pino's request-complete line already carries the status, and a refusal is logged with its ids where the handler decided it (see `pino-logging.md` §4a and [`../logging.md`](../logging.md)).
 
 ```js
 server.ext('onPreResponse', (request, h) => {
@@ -244,9 +244,18 @@ server.ext('onPreResponse', (request, h) => {
   const statusCode = response.output.statusCode
 
   if (statusCode >= statusCodes.internalServerError) {
-    request.logger.error(
-      { ...errFieldUnlessLogged(response), ...responseStatusFields(statusCode) },
+    const err = response.data?.cause ?? response
+    const [fields, message] = journeyLogArguments(
+      {
+        journeyId: request.params?.journeyId,
+        err,
+        dataset: response.data?.dataset
+      },
       'Request failed'
+    )
+    request.logger.error(
+      { ...fields, ...responseStatusFields(statusCode) },
+      message
     )
   }
 
@@ -254,7 +263,7 @@ server.ext('onPreResponse', (request, h) => {
 })
 ```
 
-Bad (`src/server/common/helpers/errors.js` in the animals frontend): two lines for one failure, the first a bare stack string with no status, the second a message built from the cause.
+Bad: two lines for one failure, the first a bare stack string with no status, the second a message built from the cause.
 
 ```js
 request.logger.error(response?.stack)
@@ -588,8 +597,8 @@ Log the error once, where the outcome is decided, as `{ err }` with the ids. Do 
 // Good
 } catch (err) {
   request.logger.error(
-    { err, ...responseStatusFields(err.status), ...uploadFields({ uploadId }) },
-    messageNaming('Failed to fetch document', { referenceNumber })
+    { err, ...responseStatusFields(err.status), ...eventFields({ journeyId: referenceNumber }), ...tenantFields({ uploadId }) },
+    'Failed to fetch document'
   )
   return h.redirect(documentsPath(referenceNumber))
 }
@@ -734,15 +743,15 @@ server.route({
 
 ## 12. Pino + hapi-pino
 
-Register hapi-pino as [`pino-logging.md`](pino-logging.md) section 9 shows: the frontends bind `url.path`, `http.request.method` and `http.request.id`, take `trace.id` from the logger's mixin, register with `instance`, `ignoreFunc` and `logEvents`, and log their own start and stop.
+Register hapi-pino as [`pino-logging.md`](pino-logging.md) section 9 shows: the frontends record `url.path`, `http.request.method` and `http.request.id` against the request's logger and read them, with `trace.id`, through the logger's mixin, register with `instance`, `ignoreFunc` and `logEvents`, and log their own start and stop.
 
 Usage inside handlers:
 
 ```js
 handler: async (request, h) => {
-  // Bound with url.path, http.request.method and http.request.id; trace.id comes from the logger's mixin
-  request.logger.info(messageNaming('Saving notification', { referenceNumber }))
-  request.logger.error({ err }, messageNaming('Save failed', { referenceNumber }))
+  // url.path, http.request.method, http.request.id and trace.id come from the logger's mixin
+  request.logger.info(eventFields({ journeyId: referenceNumber }), 'Saving notification')
+  request.logger.error({ err, ...eventFields({ journeyId: referenceNumber }) }, 'Save failed')
 }
 ```
 

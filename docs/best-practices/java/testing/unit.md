@@ -325,7 +325,7 @@ Before you call a test done, undo the production change it covers (or invert the
 
 ### No tests that pin diagnostic log lines
 
-Do not write a test that pins a diagnostic, spike or temporary log line, its level or its fields. Coverage work tests the outcome the branch changes, not the line that reports it. A log line is pinned only when support depends on it: an outcome-changing branch that must log its ids.
+Do not write a test that pins a diagnostic, spike or temporary log line, its level or its fields. Coverage work tests the outcome the branch changes, not the line that reports it. A log line is pinned only when support depends on it: an outcome-changing branch that must log its ids in the fields [`../../logging.md`](../../logging.md) maps.
 
 ### Layout: no Given / When / Then comments
 
@@ -540,7 +540,7 @@ private MethodArgumentNotValidException createValidationException(FieldError... 
 | `AwsCallRecorderTest` | 5 | AWS SDK call timing through the execution interceptor, which the SNS client uses |
 | `MongoCallRecorderTest` | 6 | MongoDB command timing through the driver's `CommandListener`, and which replies count as failures |
 | `MongoAvailabilityTest`, `DependencyAvailabilityMetricsTest` | 16, 6 | `external.dependency.available` for MongoDB, S3 and SNS |
-| `EcsEventEncoderTest` | 8 | `event.*` key-value pairs written as the nested event object |
+| `EcsEventEncoderTest` | 11 | the nested `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*` and `trace.*` pairs and MDC keys, flat `log.level` and `error.*`, numbers as numbers |
 | `CertificateLoaderTest` | ~5 | null/empty/valid/invalid certificate paths |
 | `CacheConfigTest` | ~3 | Caffeine spec construction, CacheManager bean |
 | `ApplicationTest` | 0 | Placeholder only — no assertions |

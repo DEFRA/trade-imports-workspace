@@ -12,7 +12,7 @@ in `plan.md` before any code exists.
 | 4 | **Right layer** | Something lands in a layer the repo's `docs/` or layer rules keep it out of, such as journey-set codes in shared engine code. |
 | 5 | **Test support** | New tests would copy set-up that a shared helper already holds, or set-up used by two tests has no shared helper named. |
 | 6 | **Tests can fail** | A test row has no production line whose removal turns it red, or proves an absence where an exact positive assertion would do. |
-| 7 | **Operability** | A branch that changes an outcome (refusal, redirect, retry, fallback, state switch) has no log line and ids named. |
+| 7 | **Operability** | A branch that changes an outcome (refusal, redirect, retry, fallback, state switch) has no log line, or no ids named in the fields `docs/best-practices/logging.md` maps. |
 | 8 | **Docs this makes untrue** | The section is empty, or says "None" without the grep that was run. |
 | 9 | **Departures** | The plan breaks a written rule in `docs/best-practices/` or the repo's docs without quoting it. |
 | 10 | **Reachable only** | Something is built for a later ticket or an unreachable state without a named consumer in this PR. |

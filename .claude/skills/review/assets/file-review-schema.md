@@ -31,7 +31,7 @@ workareas/reviews/EUDPA-XXXXX/file-reviews/{repo}/{encoded_path}.review.json
       "severity": "Critical",          // Critical | Major | Minor
       "category": "logging",           // one of the categories below
       "issue": "Logger emits err.message only, with no reference number",
-      "fix": "Must: the failure log carries the error and the notification reference. One way: logger.error({ err, ...journeyEventFields({ journeyId }) }, messageNaming('Failed to save notification', { referenceNumber }))",
+      "fix": "Must: the failure log carries the error and the notification reference. One way: logger.error({ err, ...eventFields({ journeyId: referenceNumber }) }, 'Failed to save notification')",
       "best_practice": "node/pino-logging.md"  // optional, relative path
     }
   ]
@@ -61,7 +61,7 @@ and `tim review items add` refuse any other word.
 | Code quality | `comments` | A comment or doc comment that is stale, describes other code or decodes a name; a doc, recipe or JSDoc the change makes untrue |
 | Code quality | `structure` | Formatting, idiom, convention, the wrong layer, a second mechanism beside an existing one |
 | Code quality | `duplication` | One rule, format or guard written in two places; test set-up copied between tests |
-| Code quality | `logging` | An outcome-changing branch with no log, a log without the ids support searches by, a lost cause, a body at INFO |
+| Code quality | `logging` | An outcome-changing branch with no log, a log without the ids support searches by, a lost cause, a body at INFO, context put in the message text or in a field [`docs/best-practices/logging.md`](../../../../docs/best-practices/logging.md) does not map |
 | Code quality | `test-readability` | A test title that claims more than its assertions prove; a test that cannot fail |
 | Code quality | `history` | A ticket key, backlog or ruling id, release name, or before-and-after narration in code |
 | Design | `design` | Copy, layout or a component where a guide such as the GDS style guide disagrees with the design source, the design source sets two different things for one element, or it does not show the case the code handles. Carries the design source and the code at file:line, the guide rule's link, and the question with its options. Never fixed in code: it goes to the designer |

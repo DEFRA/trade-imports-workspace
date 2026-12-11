@@ -104,8 +104,9 @@ red test, not a surprise in OpenSearch.
   the build on a rejected line or a dropped path other than the exceptions. A
   step in `sonarcloud.yml` runs it after `mvn verify` on every path.
 
-The exceptions are `event.dataset` in both languages, a field the log format
-writes and the service cannot stop, and `temp_log/logger` in the Java check.
+The exceptions are `event.dataset` in the Node check and the nested
+`event/dataset` in the Java check, a field the log format writes and the service
+cannot stop, and `temp_log/logger` in the Java check.
 The pipeline drops `temp_log/logger`, a copy it makes of the nested
 `log.logger` each Java `EcsEventEncoder` writes as this guide requires. A path
 joins the list only when the first pipeline run shows the formatter writes it

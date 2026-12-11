@@ -130,6 +130,8 @@ never stashes, resets or deletes someone else's work.
 - Add an audit allowlist entry other than as "An advisory the Security audit
   fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
+- Change the design prototype's `content/` folder
+  (`repos/trade-imports-prototype`). That folder is the designers' own work.
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
 - Run a command the hooks refuse, or write a script to get round one.
   [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Commands the
@@ -419,7 +421,8 @@ merges the next one, in any of them, it waits for:
 3. 20 minutes more after both, for the deployment's test runs to finish. A
    repo with no run after a deployment in
    [`docs/testing/e2e-tests-cdp.md`](../../docs/testing/e2e-tests-cdp.md),
-   such as the routing proxy and the plants prototype, skips this wait
+   such as the routing proxy, the plants prototype and the design prototype
+   (`trade-imports-prototype`), skips this wait
 
 A job finishes these waits once it has started them, even after the window
 closes. It starts a merge here only when the window has the margin "The

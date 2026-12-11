@@ -1,0 +1,911 @@
+{
+  "programme": "prototype-tooling-comparison",
+  "generatedFrom": [
+    "ruling:sam-2026-12-10-build-now",
+    "ruling:sam-2026-12-10",
+    "ruling:sam-2026-12-10-parity",
+    "ruling:sam-2026-12-10-data-walkthroughs-traces-fresh",
+    "document:their-setup",
+    "document:our-setup",
+    "document:feature-comparison",
+    "document:plan-bridge",
+    "document:plan-fork",
+    "document:plan-graft",
+    "document:judge-ucd",
+    "document:judge-engineering",
+    "document:fresh-from-main-options",
+    "document:fresh-from-main-spike",
+    "document:judge-combination-ucd",
+    "document:judge-combination-engineering",
+    "repo:content-driven-prototype",
+    "repo:nrf-prototypes",
+    "repo:heroku",
+    "repo:plantsproto",
+    "repo:plantsfrontend",
+    "repo:animalsfrontend",
+    "repo:workspace",
+    "repo:cdp-node-prototype-template"
+  ],
+  "invariants": [
+    "Words on content pages and custom pages live in page files: a content page's in its markdown page file or journey.yaml, a custom page's in its page file's hint, errors and text:, never in code. A plain Kit page lifted from Heroku keeps its words inline in its Nunjucks view until it is converted, and the lift's fidelity table says which pages still do (document:their-setup 'Three ways to build a page'; repo:content-driven-prototype content/README.md 'Settings by page type').",
+    "Parity first: nothing a designer can do in the Heroku prototype today is lost when they move. A page the engine cannot express becomes a custom page or a plain Kit page, never dropped, and new engine page types are improvements, not a gate (ruling:sam-2026-12-10-parity).",
+    "Every custom page lists the pages its template links to in links:, so it shows on the flow diagram and screen wall (repo:nrf-prototypes app/lib/journey-engine/loader.js buildLinks, flow.js getEdges).",
+    "Every file copied from NRF credits it in its header, as their licences ask (repo:content-driven-prototype LICENSES/).",
+    "The tool loads nothing from a CDN: every script it needs is vendored (document:their-setup 'Research and review tools').",
+    "Tests read copy from content, and the meta-test that fails hard-coded copy stays green (repo:content-driven-prototype tests/e2e/test-conventions.spec.js).",
+    "The hosted address and its password never appear in a public repo (plants prototype pull request 26).",
+    "Nothing is written to a CDP platform repo; Sam creates and removes services in the CDP Portal (CLAUDE.md rule 3).",
+    "The data the light tool shows comes from the real frontends' stubs through a sync, never a hand copy. Heroku's data is used only where the real stubs have nothing, such as the postcode lookup (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh).",
+    "Every prototype on the real-journey base runs on a pinned image tag or commit, never a floating latest (document:judge-combination-engineering condition 9).",
+    "A write-through placeholder never answers a field an applyTo gate reads, so a placeholder never picks a branch (document:judge-combination-engineering condition 4).",
+    "Words reach the real frontends only through frontend-change, so the full verification ladder runs and Welsh leaves are marked [Welsh needed] (repo:plantsfrontend src/server/app/copy-parity.test.js).",
+    "Our extensions to the content engine sit in their own files, so taking a later change from DEFRA/content-driven-prototype touches little, and the repo keeps a way to take it from the commit it recorded. Offering changes upstream is a person's step, listed in deferred.md (document:plan-graft).",
+    "A real frontend in stub mode is reachable only through the design prototype's password: in the built image, which runs in production mode, a request with no password gets the password challenge, and locally and in the image each real frontend listens on loopback only, so a request to its port from outside is refused. Stub mode hands a session to any caller and any notification reference opens by URL (repo:plantsfrontend src/server/common/services/mode.js; document:fresh-from-main-spike 'Surprises'; ruling:sam-2026-12-10-build-now).",
+    "Build now, no gates: no row waits for a pilot, a judge's condition, a second spike or another team's answer. Building a possibly wrong thing is better than waiting (ruling:sam-2026-12-10-build-now).",
+    "Germinal products is read from a pinned commit on its branch until its pull request merges, then from main (repo:animalsfrontend pull request 529).",
+    "Heroku (defra-design/GB-notification-service), DEFRA/nrf-prototypes and DEFRA/content-driven-prototype are sources only: a row reads them from a read-only clone in a scratch folder and writes nothing to them."
+  ],
+  "repos": {
+    "designproto": {
+      "path": "repos/trade-imports-prototype",
+      "github": "DEFRA/trade-imports-prototype"
+    },
+    "plantsfrontend": {
+      "path": "repos/trade-imports-plants-frontend",
+      "github": "DEFRA/trade-imports-plants-frontend"
+    },
+    "animalsfrontend": {
+      "path": "repos/trade-imports-animals-frontend",
+      "github": "DEFRA/trade-imports-animals-frontend"
+    }
+  },
+  "branch": "feat/NO_JIRA-design-prototype",
+  "increments": [
+    {
+      "id": "inc-025",
+      "title": "The workspace knows the design prototype: its roster entry, gate rungs and doc page",
+      "detail": "The build loop can only branch, gate and build a repo the workspace knows. DEFRA/trade-imports-prototype is a new prototype repo that Sam creates from the CDP Portal with the CDP prototype template, cloned at repos/trade-imports-prototype. Like the plants prototype it has no Docker stack service and deploys from the CDP Portal. Afterwards every later row can build in it under the gate, and anyone reading the workspace learns what the repo is, how it is hosted and who merges what.",
+      "acceptanceCriteria": [
+        "repos.json lists trade-imports-prototype as a node repo with dockerStack null, workspaceBranchSync false and npmUpgradeDefault false, as it lists the plants prototype (repo:workspace repos.json; ruling:sam-2026-12-10-build-now).",
+        "gates.json gives trade-imports-prototype unit-phase rungs for its format check and the duplication check, the scripts its template already has, and no e2e rung; the npm test and fit rungs come with the scripts in inc-002 (repo:workspace .claude/skills/requirements-pipeline/references/gates.json).",
+        "npm --prefix tim test passes with the new repos.json entry and gates.json rungs, including the tests of every tim command that reads either file (repo:workspace tim/src/constants/repos.test.js, tim/src/build/gates.test.js).",
+        "docs/repos/trade-imports-prototype.md, in the shape of docs/repos/trade-imports-plants-prototype.md, says what the repo is; that it started from DEFRA/cdp-node-prototype-template with DEFRA/content-driven-prototype's engine brought in; that it is hosted on CDP with basic auth on, its password a CDP secret and USE_HTTPS=false; that its hosted address and password are never written in a public repo; and that the real frontends run in stub mode inside its own container, reachable only through that password (repo:workspace docs/repos/trade-imports-plants-prototype.md; repo:content-driven-prototype README.md 'Hosting on CDP'; ruling:sam-2026-12-10-build-now).",
+        "CLAUDE.md's repo map has a row for the design prototype, and rule 2 says that designers' content changes, and a journey's own custom templates, hooks, plain Kit pages and taken pages, go on the designer's own branch and are self-merged on a green check with no go, while engine changes follow the same-name branch rule and the workspace merge rule (repo:workspace CLAUDE.md rules 2 and 3; document:their-setup 'Who does what now').",
+        ".claude/rules/nightly.md says a nightly job never changes the design prototype's content/ folder, and names the design prototype among the repos with no test run after a deployment, so a nightly merge there skips the 20-minute wait (repo:workspace .claude/rules/nightly.md 'One merge at a time in a repo that deploys').",
+        "docs/testing/e2e-tests-cdp.md says the design prototype runs no test suite after a deployment (repo:workspace docs/testing/e2e-tests-cdp.md; .claude/rules/nightly.md 'One merge at a time in a repo that deploys')."
+      ],
+      "dependsOn": [],
+      "status": "done",
+      "kind": "chore",
+      "repos": [],
+      "gatePhases": [],
+      "touches": [
+        "workspace:repos.json",
+        "workspace:.claude/skills/requirements-pipeline/references/gates.json",
+        "workspace:docs/repos/trade-imports-prototype.md",
+        "workspace:CLAUDE.md",
+        "workspace:.claude/rules/nightly.md",
+        "workspace:docs/testing/e2e-tests-cdp.md"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-10-build-now",
+          "ref": "point 3: the repo; the factory row"
+        },
+        {
+          "source": "repo:workspace",
+          "ref": "repos.json, gates.json, docs/repos/trade-imports-plants-prototype.md, CLAUDE.md rule 2"
+        },
+        {
+          "source": "document:plan-fork",
+          "ref": "Workspace rules"
+        }
+      ],
+      "notes": [
+        "The factory row. Stands alone: it changes only the workspace, and every row that builds the design prototype needs its gate rungs first (BUILD.md, 'Add a repo's rungs to gates.json before the first increment that builds it').",
+        "Takes the workspace half of the old stand-up row: the roster entry, the rule-2 exemption and the nightly line. The rungs name the npm test and test:fit:ci scripts that inc-002 gives the repo.",
+        "It cannot launch until the design prototype exists and is cloned, like every row. The branch lifecycle needs feat/NO_JIRA-design-prototype open, with a pull request, in every repo the envelope names, and tim build branch --open refuses every repo while one is not cloned. So the whole run waits for Sam to create the repo in the CDP Portal and clone it (deferred.md).",
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
+      ]
+    },
+    {
+      "id": "inc-002",
+      "title": "Stand up the design prototype on the CDP template with the content engine, hardened",
+      "detail": "The UCD team needs NRF's content-driven prototype as its own repo, DEFRA/trade-imports-prototype, created from the CDP prototype template (Prototype Kit 14) so it hosts on CDP as NRF's does, with NRF's fresh content engine brought in, the NRF fixes the fresh engine lacks, and the engine's known weaknesses fixed: one broken journey takes down every content page, a condition typo fails open, a shared preview link overwrites the visitor's answers, and errors off has no test. It supports all three ways to build a page from day one: content pages in markdown and journey.yaml, custom pages with a hand-written template and hooks, and plain Kit pages. It is set up for the three ways our designers work: Claude Code on the web, Claude Code desktop and Cursor. Afterwards a designer can change words and flow in markdown and journey.yaml, by hand or with their own agent, share a preview link that never overwrites anyone's answers, run research with errors off, and see it live on a password-protected address.",
+      "acceptanceCriteria": [
+        "The repo runs GOV.UK Prototype Kit 14 from DEFRA/cdp-node-prototype-template, with DEFRA/content-driven-prototype's content engine, tools and tests brought in at a commit the repo records, and it can take DEFRA/content-driven-prototype's later engine changes from that commit by merge, in one step a person runs; a content page, a custom page and a plain Kit page each load in its tests (ruling:sam-2026-12-10-build-now; repo:content-driven-prototype content/README.md 'Settings by page type'; repo:plantsproto sync:upstream).",
+        "NRF's fixes the fresh engine lacks are in, each with a test: links: for custom pages, the background git snapshot for handoff history, changed-since-handoff by contents, same-day handoff, UK postcode and email checks, the includes condition, :::each and the | list filter, screen wall branch rows and lazy loading, the JPG export fixes, and survey and journey-wide research links (document:their-setup; repo:nrf-prototypes app/lib/journey-engine/).",
+        "A custom page whose journey.yaml entry lists links: shows on the flow diagram and the screen wall with an edge to each page it lists (repo:nrf-prototypes app/lib/journey-engine/loader.js buildLinks, flow.js getEdges).",
+        "The flow diagram renders in a test that blocks every request off the prototype's own origin (document:their-setup 'Research and review tools').",
+        "A broken journey file stops only that journey loading; every other journey and content page still loads (repo:content-driven-prototype app/lib/journey-engine/loader.js answerLabels).",
+        "A typo in an :::if or row condition is refused at load time with the reason, rather than treated as true (document:plan-fork).",
+        "Opening a shared preview link never changes the answers in the visitor's own session (repo:content-driven-prototype app/lib/journey-engine/router.js keepSampleAnswers).",
+        "Submitting any question page blank shows its error state through the engine's own validation, and errors off is a session switch, proven by NRF's errors-off test ported to run on any journey (document:plan-graft; repo:nrf-prototypes tests/e2e/nrf-request-to-use-1-1.spec.js 'with errors switched off').",
+        "The smoke test runs axe on every page and fails on a violation (document:plan-fork).",
+        "npm test runs the engine and tool unit tests, and npm run test:fit:ci runs the Playwright suite against the repo's own dev server on the port PORT names, as the workspace gate expects (repo:workspace .claude/skills/requirements-pipeline/references/gates.json).",
+        "A pull request that changes content markdown alone, with no journey.yaml change, runs a smaller check of the loader, the smoke spec and axe; every other change runs the full suite; a failing check's message says whether the content or the engine is at fault and names the engine owner; every pull request runs a job named Run Pull Request Checks, which main's ruleset requires before a merge (document:their-setup 'Straight to main, published on every push'; plan.md 'When a check blocks a change').",
+        "A merge to main publishes an image through the CDP template's publish workflow only once the checks pass; the image sets USE_HTTPS=false itself, so no CDP variable is needed, and answers a request with no password with the password challenge; neither the hosted address nor a password is written in the repo (repo:content-driven-prototype README.md 'Hosting on CDP'; repo:plantsproto pull request 26; ruling:sam-2026-12-10-build-now).",
+        "A test handoff date merged to main creates the tag handoff/<journey>/<date> in CI, and the published image serves /handoffs/<journey>/latest/<page> (document:their-setup 'Handoff: git as the database', run 39936269882).",
+        "Opening the repo in Claude Code starts the editor's preview of the prototype; the written-copy and latest-version guard scripts are in .claude/hooks/ and tested, while the .claude/settings.json that wires them and the pull-on-start hook is a person's step (deferred.md), because agents may not write that file; an agent asks before it edits an old version of a journey or shared copy; the agent is told to cut the day's branch, pull before every push, and stop and ask when two people changed the same page; Cursor asks the same shared-copy and pull-first questions; and the pull request check lists any change to shared content (repo:heroku .claude/launch.json; repo:nrf-prototypes .claude/hooks/; document:our-setup 'How designers work in it now').",
+        "A one-page designer guide in the shape of content-driven-prototype's content/README.md explains how to change words, flow and handoff dates, says who does what (the content designer in markdown and journey.yaml, the interaction designer in custom templates, hooks and plain Kit pages with their agent), and says each content journey has one live version, with old versions reached through their handoff tag and frozen copy (repo:content-driven-prototype content/README.md; document:their-setup 'Who does what now'; document:plan-fork).",
+        "gates.json gives trade-imports-prototype a unit-phase rung for its npm test and a fit rung that runs test:fit:ci against its own dev server on a port no other fit rung and no workspace stack service uses, added in the same change as those scripts, so every later row is gated on them (repo:workspace .claude/skills/requirements-pipeline/references/gates.json)."
+      ],
+      "dependsOn": [
+        "inc-025"
+      ],
+      "status": "done",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-10-build-now",
+          "ref": "points 1 to 3"
+        },
+        {
+          "source": "repo:content-driven-prototype",
+          "ref": "app/lib/journey-engine/, README.md 'Hosting on CDP'"
+        },
+        {
+          "source": "repo:cdp-node-prototype-template",
+          "ref": "Dockerfile, .github/workflows/publish.yml"
+        },
+        {
+          "source": "repo:nrf-prototypes",
+          "ref": "app/lib/journey-engine/, .claude/hooks/"
+        },
+        {
+          "source": "document:their-setup",
+          "ref": "Handoff: git as the database"
+        },
+        {
+          "source": "document:plan-fork",
+          "ref": "harden the engine"
+        }
+      ],
+      "notes": [
+        "Combines the old stand-up row and the old hardening row (inc-003): the same repo and the same engine files, and every hardening fix needs the engine in place first. 15 criteria, at the limit.",
+        "Reads DEFRA/content-driven-prototype, DEFRA/nrf-prototypes and defra-design/GB-notification-service as sources: clone each read-only from GitHub into a scratch folder, never into repos/.",
+        "Offering each fix and links: upstream to DEFRA/content-driven-prototype is another team's repo, so it is in deferred.md. Our extensions still sit in their own files, so an upstream merge touches little.",
+        "Branch protection on main (a content pull request merges only on a green check) is a GitHub setting Sam applies: deferred.md.",
+        "Waits for Sam to create the repo from the CDP Portal with the prototype template, and for the session to open feat/NO_JIRA-design-prototype in it (deferred.md).",
+        "Path prefixes and the full set-up are in plan.md, increment 2 ('Stand up the light tool').",
+        "Plan stage, agent set-up: .claude/launch.json runs npm run dev on port 3000 for the preview, as Heroku's does; a SessionStart hook in .claude/settings.json runs git pull --rebase origin main; NRF's latest-version and shared-copy guard hooks go in .claude/hooks; a short CLAUDE.md and two .cursor/rules files carry the prose rules (plan.md increment 2, 'Designers' tools and branches').",
+        "Plan stage, upstream: an upstream remote at the recorded commit, or a sync script in the shape of the plants prototype's sync:upstream, so a later NRF engine fix arrives by merge, not by hand copy.",
+        "Plan stage, hosting: the Dockerfile sets USE_HTTPS=false, so Sam sets no CDP variable. The PASSWORD secret is Sam's, in the CDP Portal (deferred.md).",
+        "People's checks, in deferred.md: launch.json and the pull-on-start hook shown working in a Claude Code on the web session, and the engine owner fixing an engine fault before the designer's next session.",
+        "Takes the npm test and fit rungs from inc-025: the gate refuses a rung whose script does not exist, and the template has none until this row. The format and duplication rungs were registered before the run, so the first baseline has rungs for the repo.",
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch.",
+        "ATTEMPT FAILED: red verification ladder, designproto fit copy-variants spec line 107 (copy sticks for the session) and animals fit transporters.fit.spec.js line 781; no merge was in progress so none aborted; local commits none (ahead 0 in all three repos) so none moved back; patches at workareas/shared/prototype-tooling-comparison/logs/inc-002-preserve-designproto.staged.patch (unstaged patch empty), status and unresolved files alongside in the same logs folder; stash stash@{1} holds the staged work and stash@{0} the leftover untracked test output, both failed-inc-002 in repos/trade-imports-prototype; openspec had nothing to stash",
+        "ATTEMPT FAILED: ladder red. Plan 5 guards not wired, since the prototype has no .claude/settings.json (a person must create it); Plan 5 handoff-latest check skipped (0 run, work uncommitted, so no committed handoff to read). Merge aborted in none: no repo was mid-merge. Local commits in none: all three repos were 0 ahead of origin. Prototype repo work moved out of the tree: 206 staged files stashed as stash@{1}, plus untracked playwright-report and test-results stashed as stash@{0}. Patches and unresolved paths at workareas/shared/prototype-tooling-comparison/logs/inc-002-preserve-designproto.staged.patch (the unstaged patch is empty) and inc-002-preserve-designproto.unresolved.txt (empty). Workspace openspec had no changes, so no openspec stash.",
+        "The handoff spec (tests/e2e/handoffs-frozen.spec.js) reads handoff dates from git, so it skips while the work is uncommitted. That skip is expected at the ladder and is not a failure: the PR check runs it with full history after the commit, and CI is the proof for the handoff-latest criterion.",
+        "Agents may not write .claude/settings.json (a workspace hook protects it), so wiring the guards and the pull-on-start hook is a person's step in deferred.md, not this row's."
+      ],
+      "openQuestions": [
+        "Sam to add .claude/settings.json in trade-imports-prototype (SessionStart git pull --rebase --autostash origin main; PreToolUse running guard-written-copy.sh and guard-latest-version.sh): agent writes to it were refused"
+      ],
+      "commit": "322ed39555b82d761cc67e9a0f24b808dfa306b3",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-prototype/pull/3",
+          "repo": "designproto",
+          "number": 3
+        }
+      ]
+    },
+    {
+      "id": "inc-008",
+      "title": "Real-journey base: the real plants and animals frontends in stub mode under the design prototype, pinned, behind its password",
+      "detail": "Sam ruled that starting fresh from main is a core feature for designers. A designer starts a prototype from what the real service does today: the real frontend runs in stub mode underneath the light tool, pinned to a commit, and every page they have not taken is the real page. Sam's build-now ruling settles hosting: the real frontends run inside the design prototype's own container on CDP, behind its basic-auth password, as NRF's prototype is hosted. The plants spike ran this on the published image with no change to the real app, and found that dashboards come from each participant's own cookies, so examples are seeded into each participant's browser session. Afterwards a designer can start a prototype from today's real germinal products, live animals or plants journey with one command, locally or on the hosted copy.",
+      "acceptanceCriteria": [
+        "A prototype on the base has an overlay manifest naming the frontend, the set and a pinned commit, which may be on any branch the frontend's origin has; the prototype refuses to start a manifest whose pin is a branch name or latest rather than a commit (document:judge-combination-engineering condition 9).",
+        "One command writes a new overlay pinned to the frontend's current main commit; for germinal products it pins the head commit of its branch until its pull request merges, then main (ruling:sam-2026-12-10-build-now; repo:animalsfrontend pull request 529).",
+        "npm run dev starts each pinned real frontend from a checkout at its pin, in stub mode, on the Node version its .nvmrc names and with its frontend build, then the light tool in front of it, with no Docker asked of a designer (document:judge-combination-ucd condition 5; repo:plantsfrontend package.json engines; repo:animalsfrontend package.json engines).",
+        "The image built from the repo's Dockerfile runs the light tool and each pinned real frontend in one container, and a container test opens a real journey page through the light tool (ruling:sam-2026-12-10-build-now).",
+        "The real frontends are reachable only through the prototype's password: in the built image, which runs in production mode, a request through the light tool with no password gets the password challenge; locally and in the image each real frontend listens on loopback only, and a request to its port from outside is refused (ruling:sam-2026-12-10-build-now; repo:plantsfrontend src/server/common/services/mode.js; document:fresh-from-main-spike 'Surprises').",
+        "Each real frontend runs in stub mode behind the light tool, with its templates compiled once and cached rather than watched (document:fresh-from-main-spike check 1).",
+        "Every path the overlay does not own passes through unchanged, /auth/*, /public/* and /health included, and form bodies the Kit has already parsed are re-serialised before they are passed on (document:fresh-from-main-spike check 2).",
+        "Stub sign-in's redirect to / is sent on to the real dashboard (document:fresh-from-main-spike check 7).",
+        "Examples are seeded by replaying a set's happy-path.json against the real routes into each participant's own browser session, so that participant's dashboard lists them; germinal products, which has no happy-path.json on its branch, is seeded from a scenario in the same shape kept in the design prototype until the frontend has one (document:fresh-from-main-spike check 4; repo:plantsfrontend src/server/app/sets/high-risk-plants/journeys/linear/flow/fixtures/happy-path.json).",
+        "The screen wall and flow diagram of an overlay list the real journey's pages at the pin, read from the real navigation, each with a take action (repo:plantsproto service map; repo:content-driven-prototype app/lib/journey-engine/flow.js).",
+        "The real plants FIT journey smoke passes through the light tool, password included, and a germinal products walk from sign-in to confirmation, an accompanying documents upload included, passes through it at its pinned commit (document:fresh-from-main-spike check 7; document:judge-combination-engineering condition 1).",
+        "A contract test in each frontend checks the request contract the proxy relies on: URL shape, crumb, concurrency token, from=, stub sign-in, and the /public and /auth root paths (document:judge-combination-engineering condition 6)."
+      ],
+      "dependsOn": [
+        "inc-002"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "plantsfrontend",
+        "animalsfrontend",
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-10-build-now",
+          "ref": "point 2: hosting"
+        },
+        {
+          "source": "document:fresh-from-main-spike",
+          "ref": "checks 1 to 9"
+        },
+        {
+          "source": "document:judge-combination-engineering",
+          "ref": "conditions 1, 6 and 9"
+        },
+        {
+          "source": "repo:plantsfrontend",
+          "ref": "src/server/common/services/mode.js"
+        },
+        {
+          "source": "repo:animalsfrontend",
+          "ref": "feat/EUDPA-854-design-release-2-1-germinal-products"
+        }
+      ],
+      "notes": [
+        "Stands alone: three repos, and the base every later fresh-from-main row builds on.",
+        "Takes over from the dropped second spike (inc-017) what is worth building: the germinal products walk with its upload, and the seed scenario germinal products lacks. The germinal journey smoke and happy-path.json in the animals frontend itself belong on the germinal products branch, not this one, because germinal products is not on the animals frontend's main yet: deferred.md.",
+        "Dropped by Sam's ruling: the hosted-shaped security settings, the CDP platform's answer, a designer trial and a hosted base per designer. The one guard kept is that the real app is reachable only through the prototype's password.",
+        "The animals frontend's contract test runs against live animals on main; germinal products reaches it when its pull request merges.",
+        "Canary: germinal products pinned to its branch, then plants, then live animals.",
+        "Plan stage, settings: the spike found each real frontend needs NODE_ENV=development, STUB_MODE=true, NUNJUCKS_WATCH=false and NUNJUCKS_NO_CACHE=false, and the light tool USE_HTTPS=false (fresh-from-main/spike.md check 1; content-driven-prototype README.md 'Hosting on CDP').",
+        "The Kit asks for a password only in production mode, so npm run dev asks for none. Locally, the loopback-only listen is the guard."
+      ]
+    },
+    {
+      "id": "inc-018",
+      "title": "Take a page: a designer changes one real page and walks on through the real journey",
+      "detail": "A designer takes one real page into the light tool and changes it the Kit way, while the real journey after it keeps working. Without write-through a taken required question loops, because nextStepLanding sends the user back to the page that asks for the missing answer, and a taken commodity type blocks the whole journey at the entry guard (repo:plantsfrontend src/server/app/flow/navigation.js; src/server/app/sets/high-risk-plants/journeys/linear/flow/entry-guard.js). The plants spike proved write-through for radio questions, a confirmation page, a refusal and a removed question. Afterwards a designer can change a page in markdown or GOV.UK macros, or add a new page between two real pages, and walk on through the real journey.",
+      "acceptanceCriteria": [
+        "tim exports one real page's words, fields, options and errors at the pin: copy as data, function leaves as Nunjucks strings with their argument names (fresh-from-main/options/shared-definitions.md).",
+        "Taking a page writes a markdown page or a GOV.UK-macro custom page at the real URL, records the base commit and a hash of what it came from, and reads any list it needs, such as the origin countries, from the real frontend at the pin (fresh-from-main/options/shared-definitions.md).",
+        "A taken page posts every answer the real form has a field for to the real URL, with the crumb from the participant's cookie and a fresh concurrency token from a background GET, relays the real 302 and any cookies the real app set, and keeps the real Back link (document:fresh-from-main-spike check 5).",
+        "Write-through has tests on radio, confirmation, free-text, date and type-ahead pages, on plants and on germinal products (document:fresh-from-main-spike 'What it means for the recommendation').",
+        "A refused answer shows the real error messages on the taken page's own error summary and fields (document:fresh-from-main-spike check 5).",
+        "A required answer the design removed is committed as a stated placeholder under its real field name, except for a field an applyTo gate reads: that page is refused and listed as 'needs a person', so a placeholder never picks a branch (document:judge-combination-engineering condition 4).",
+        "Answers with no real field stay in the Kit session (fresh-from-main/options/proxy-overlay.md).",
+        "Letting a taken page go returns the real page (fresh-from-main/options/proxy-overlay.md).",
+        "A designer can add a new page between two real pages without taking a live-data page: the overlay sends one real redirect to the new page first, then on to the real target (document:judge-combination-ucd condition 7).",
+        "Taken pages render in the real app's header, service name, phase banner and footer, on the real app's govuk-frontend version (document:judge-combination-ucd condition 8; document:fresh-from-main-spike 'Surprises').",
+        "Taking check answers, the hub, the dashboard or a picker at a pin whose frontend gives no view model is refused with a plain reason (fresh-from-main/ground/real-app-shape.md)."
+      ],
+      "dependsOn": [
+        "inc-008"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:fresh-from-main-spike",
+          "ref": "check 5"
+        },
+        {
+          "source": "document:judge-combination-engineering",
+          "ref": "condition 4"
+        },
+        {
+          "source": "document:judge-combination-ucd",
+          "ref": "conditions 7 and 8"
+        }
+      ],
+      "notes": [
+        "Stands alone: it needs the base, and the rows after it need taking a page. Reordering real pages is not planned.",
+        "The origin country list now comes from the real frontend at the pin rather than the data sync, so this row no longer waits for the sync.",
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
+      ]
+    },
+    {
+      "id": "inc-019",
+      "title": "Reality back and the ledger: a designer moves to a newer main and reads what changed and what the real service refused",
+      "detail": "Engineering changes reach a prototype already in progress, a design engineering built differently is put back in front of the designer, and the proxy, which sees every request, says where a design asks for something the real service will not do. The plants spike bumped a pin from 2f2b07f to 05cad0c: untouched pages showed the new amend page with no other step, and a taken page listed 4 key changes and a template change while keeping the designer's words. Its ledger was noisy: 10 of 11 'sent back' entries were the empty commodities list's normal redirect on GET. Afterwards a designer moves their prototype to a newer main and reads, in plain words, what changed under it, and a designer and a researcher read what the real service refused and what is not built yet.",
+      "acceptanceCriteria": [
+        "A pin bump command moves an overlay to a newer commit, restarts the base, and writes a plain-words report (document:fresh-from-main-spike check 6).",
+        "Taken pages get a key-by-key merge of words and options against their recorded base, and the designer's own words are kept (fresh-from-main/options/shared-definitions.md).",
+        "A page-model diff lists each taken page's shape changes, template changes included, as 'changed since you took it' (fresh-from-main/options/trace-crawl.md).",
+        "When a taken page's design has been built differently, the report offers let go or re-take, and the ledger moves the item from 'not built yet' to 'built differently' (fresh-from-main/options.md 'A prototype already in progress').",
+        "A prototype-only list names every page, field and option the real service lacks (fresh-from-main/options/static-export.md).",
+        "The ledger lists refused answers, guard redirects, placeholders and answers with no real field, under 'refused by the real service', 'not built yet', 'answered by the prototype' and 'built differently' (fresh-from-main/options/proxy-overlay.md 'The reality ledger').",
+        "Each set has a list of its normal GET branches, such as the commodities list sending an empty list on to commodity details, so a normal branch is never reported as a guard (document:fresh-from-main-spike check 8).",
+        "Obligation checks on taken pages cite openspec requirement ids and are worded 'needs engineering' (fresh-from-main/options/shared-definitions.md).",
+        "The ledger page says it cannot see backend, PIMS or IPAFFS rules the stub accepts (fresh-from-main/options/proxy-overlay.md)."
+      ],
+      "dependsOn": [
+        "inc-018"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:fresh-from-main-spike",
+          "ref": "checks 6 and 8"
+        },
+        {
+          "source": "fresh-from-main/options/proxy-overlay.md",
+          "ref": "The reality ledger"
+        }
+      ],
+      "notes": [
+        "Combines reality back and the ledger (inc-020): the same proxy records both, and the pin bump writes the ledger's 'built differently' entries.",
+        "The data sync adds itself to the pin bump when it lands (inc-023).",
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
+      ]
+    },
+    {
+      "id": "inc-022",
+      "title": "Taking a live-data page: check answers, the hub, the dashboard and the pickers show the participant's own answers",
+      "detail": "19 of 44 screens show live answers or lists: check answers, the task list hub, the dashboard and the pickers (fresh-from-main/ground/real-app-shape.md). Both real plants design rounds rebuilt the dashboard. A Kit page cannot read the real app's in-memory store. The plants spike read the real check answers context through a 20-line stub-mode extension in a scratch copy of main, and found the Kit already keeps every relayed answer in its session. Afterwards a designer can take check answers, the hub, the dashboard or a picker and still see the participant's own answers, and a research round can run on the base.",
+      "acceptanceCriteria": [
+        "Each frontend, only in stub mode, returns a page's view context as JSON when the request carries x-prototype-view-model: 1, and a test in each frontend shows it absent when NODE_ENV=production (document:fresh-from-main-spike check 9; document:judge-combination-engineering condition 5).",
+        "At a pin whose frontend gives no view model, such as germinal products' branch before its pull request takes the read, the light tool uses the answers mirror: the Kit's own stored copy of every relayed answer, by field name (document:fresh-from-main-spike 'Surprises').",
+        "The design prototype's tests pin each frontend at a commit on feat/NO_JIRA-design-prototype that has the view-model read, so the read itself is exercised on every live-data page below; the answers mirror serves only pins that lack it (document:fresh-from-main-spike check 9).",
+        "A taken check answers page renders the participant's real answers, passing the real rows to govukSummaryList (document:fresh-from-main-spike check 9).",
+        "Every question a participant answered, on taken pages included, appears on a taken check answers page (document:judge-combination-ucd conditions 2 and 3).",
+        "With research mode on, check answers hides or marks every placeholder row the ledger lists as 'answered by the prototype' (document:judge-combination-ucd condition 3).",
+        "A taken dashboard, task list hub or picker renders the participant's own notifications, statuses and choices from the same read (fresh-from-main/ground/real-app-shape.md)."
+      ],
+      "dependsOn": [
+        "inc-018",
+        "inc-019"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "plantsfrontend",
+        "animalsfrontend",
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:fresh-from-main-spike",
+          "ref": "check 9"
+        },
+        {
+          "source": "document:judge-combination-ucd",
+          "ref": "conditions 2 and 3"
+        },
+        {
+          "source": "fresh-from-main/ground/real-app-shape.md",
+          "ref": "19 of 44 screens"
+        }
+      ],
+      "notes": [
+        "Stands alone: it changes both real frontends, and needs taking a page and the ledger first.",
+        "Research rounds are no longer gated by a row: the criteria that once said 'no round runs until' are now behaviour the tests check.",
+        "The read lands on feat/NO_JIRA-design-prototype in each frontend and reaches main only when that branch merges, so a main pin has no read until then. The base lets a manifest pin a commit on any branch the frontend's origin has, which is what these tests use."
+      ]
+    },
+    {
+      "id": "inc-014",
+      "title": "Lift the Heroku prototype: everything designers do in Heroku today, in the design prototype",
+      "detail": "Sam ruled that full feature parity with the Heroku prototype comes first. Heroku is the same GOV.UK Prototype Kit as the new repo's base (13.20.7 against 14.0.1), with the same Nunjucks views, Express routes and Design System macros, so its views and routes can move across nearly as they are, as plain Kit pages. The known Kit 14 breaks are Express 5's named wildcards, the rebrand setting, Node 22 or later, and a lockfile from Kit 14's own create; NRF's closed pull request 43 made the same wildcard change, and its check failed only because its CI ran Node 20, before any test ran (run 44133868834). Heroku's one routes file becomes one hand-coded journey, and its index moves to /heroku because the fresh repo's homepage owns /. Afterwards a designer can do everything they do in Heroku today in the design prototype, locally and on its hosted copy.",
+      "acceptanceCriteria": [
+        "Heroku's routes, views, version mount, example data, client JavaScript and Sass run in the design prototype as one hand-coded journey, and every route and every version Heroku registers answers at the same path as on Heroku (repo:heroku app/routes.js, app/lib/version-mount.js; repo:content-driven-prototype app/routes.js, app/config/shared/journeys.yaml).",
+        "Heroku's index, with its status groups, 'Last updated' and 'Design changes', opens at /heroku from the journey's homepage card (repo:heroku app/routes.js line 14005; repo:content-driven-prototype app/routes/index.js).",
+        "Every lifted version is a live plain Kit page, and the latest-version guard hook covers lifted version folders, so an agent asks before editing any version older than the latest of its journey (repo:nrf-prototypes .claude/hooks/guard-latest-version.sh).",
+        "Heroku's three bare '*' routes use Express 5's named wildcard form (repo:heroku app/routes.js lines 13447, 13448 and 13454; repo:nrf-prototypes pull request 43).",
+        "A smoke test opens every GET route Heroku registers, in every mounted version, and none returns a server error (repo:heroku app/lib/version-mount.js copyRouterStack).",
+        "MoJ Frontend 9 loads as a Kit 14 plugin, and the prototype config has no rebrand setting (repo:heroku app/config.json; repo:content-driven-prototype ISSUES.md).",
+        "CI and the image run the Node version .nvmrc names, 22 or later (repo:content-driven-prototype .nvmrc, ISSUES.md; repo:nrf-prototypes .github/workflows/test.yml).",
+        "npm ci passes in CI on a package-lock.json updated from the one the repo started with, never deleted and regenerated (repo:content-driven-prototype ISSUES.md).",
+        "Every govuk-frontend changelog item from 6.3.0 to 6.6.0 is checked against the lifted views, and each one that applies is fixed or listed in the fidelity table (repo:heroku package.json; repo:content-driven-prototype package.json).",
+        "The commodity search and the Companies House postcode lookup work in the published image as they do on Heroku, and a fresh clone does not download the 122 MB of postcode files (repo:heroku app/data/generated/, scripts/build-postcode-addresses/).",
+        "Heroku's routes win a clash with a content journey, and the prototype's homepage, tools and research routes win a clash with Heroku's; every clash either way is listed in the fidelity table (repo:content-driven-prototype app/routes.js).",
+        "A fidelity table in the repo lists each lifted version, Heroku's index and every difference from Heroku that a smoke test or walkthrough found, each fixed or written in with why (ruling:sam-2026-12-10-parity).",
+        "The lift records the Heroku commit it came from; running it again from Heroku's main copies every page not yet converted, never copies a converted page again, and lists in the fidelity table every Heroku change to a converted page since the recorded commit (ruling:sam-2026-12-10-parity).",
+        "Heroku's journey-demo/ folder is not lifted (repo:heroku journey-demo/)."
+      ],
+      "dependsOn": [
+        "inc-002"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-10-parity",
+          "ref": "parity first"
+        },
+        {
+          "source": "repo:heroku",
+          "ref": "app/routes.js, app/lib/version-mount.js"
+        },
+        {
+          "source": "repo:content-driven-prototype",
+          "ref": "app/routes.js, ISSUES.md"
+        }
+      ],
+      "notes": [
+        "Stands alone: 14 criteria, and the work around the journey converts what it lifts.",
+        "Reads Heroku (defra-design/GB-notification-service) as a source: clone it read-only from GitHub into a scratch folder. Nothing is written to it.",
+        "Each designer opening their own latest work on the hosted copy is a person's check, not a criterion: deferred.md. Heroku is no longer frozen by a pilot; it stays the designers' tool until they move.",
+        "Plan stage, the route file: a single heroku entry in the hand-coded journeys list, whose route file holds Heroku's app/routes.js as it is, with only its require paths changed and its router exported, and calls the version mount as Heroku does (Heroku app/routes.js lines 16910 to 16916; content-driven-prototype app/routes.js lines 43 to 58)."
+      ]
+    },
+    {
+      "id": "inc-007",
+      "title": "Around the journey: dashboards, address book, templates and sign-in as custom pages with words in markdown",
+      "detail": "Most of what our designers change now is around the journey: dashboards, address book, templates and sign-in (document:our-setup 'How designers work in it now'). After the Heroku lift these pages already work in the new repo as plain Kit pages, so this increment converts them rather than building them: each becomes a custom page in a content journey whose template is the lifted Heroku view, whose words move into its page file, and whose behaviour moves from Heroku's routes.js into the journey's hooks. Afterwards a designer can change dashboard, address book, templates and sign-in words alone in markdown, see those pages on the flow diagram and screen wall, and change their layout through their agent.",
+      "acceptanceCriteria": [
+        "The dashboard, address book, templates, transporters and sign-in pages designers change now run as custom pages in content journeys, each template taken from the lifted Heroku view (repo:heroku app/views/cross-journey/, app/views/entry/).",
+        "Their words come from each page file's text:, hint and errors (repo:content-driven-prototype content/README.md 'Settings by page type').",
+        "Their behaviour lives in each journey's hooks, taken from Heroku's routes.js, not in a second copy of routes.js (repo:content-driven-prototype app/lib/journey-engine/router.js).",
+        "Every custom page lists the pages its template links to in links:, so the flow diagram and screen wall show it (repo:nrf-prototypes app/lib/journey-engine/loader.js buildLinks).",
+        "Defra ID sign-in starts from NRF's mock pages, 21 files (repo:nrf-prototypes content/shared/defra-id/).",
+        "The plain Kit copy of each converted page is removed in the same change, so each page has one live version (document:plan-fork).",
+        "Every Heroku change to a page this row converts, made since the lift's recorded commit, is applied to its custom page and listed in the fidelity table (plan.md increment 3, 'The last lift').",
+        "The homepage groups journeys by status, with 'Last updated' and 'Design changes' (repo:heroku app/views/index.html)."
+      ],
+      "dependsOn": [
+        "inc-014"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:our-setup",
+          "ref": "How designers work in it now"
+        },
+        {
+          "source": "repo:heroku",
+          "ref": "app/views/cross-journey/, app/views/entry/, app/views/index.html"
+        },
+        {
+          "source": "repo:nrf-prototypes",
+          "ref": "content/shared/defra-id/"
+        }
+      ],
+      "notes": [
+        "Stands alone: it converts what the lift moved, so it needs the lift landed, and the lift is already 14 criteria.",
+        "Takes the homepage criterion from the dropped germinal products pilot slice (inc-005). Reading the real stub addresses and transporters moved to the data sync row (inc-023), which comes after it.",
+        "Reads Heroku and NRF as sources: clone each read-only from GitHub into a scratch folder."
+      ]
+    },
+    {
+      "id": "inc-023",
+      "title": "Realistic data from the real services, kept in step with main by a sync",
+      "detail": "Sam ruled that the light tool shows the real frontends' stub data, kept in step with main by a sync rather than a hand copy, with Heroku's data only where the real stubs have nothing. Checked on origin/main of both frontends: the app-level stubs are under src/server/app/services/ (address-book/stub/index.js, countries/stub.js, ports/stub.js, the _capture/fixtures/ JSON for countries, origin countries and ports of entry). persistence/records/stub/ is an in-memory store and a reference-number generator, and persistence/session/stub.js reads the known-journeys cookie: neither holds fixture records, so neither is synced. Example notifications come from each set's flow/fixtures/happy-path.json, synced as data. The animals frontend adds stubs for transporters, document types, document uploads, the CDP uploader, certification purposes, import reason purpose and transport reference, and a _capture/fixtures/commodities.json. Set-level data sits under each set: sets/high-risk-plants/services/commodities/index.js in plants, sets/live-animals/services/commodities/ in animals, and sets/germinal-products/services/commodities/stub.js on the germinal products branch only. Neither frontend has a postcode lookup, so Heroku's Companies House lookup stays. Afterwards a designer's lifted pages, the work around the journey and taken pages on the base show the same commodities, countries, ports, addresses and transporters as the real service, and a change on main reaches the light tool without anyone copying it.",
+      "acceptanceCriteria": [
+        "npm run data:sync reads each real frontend's stub modules and _capture fixtures at a named commit and writes them as data files under app/data/<frontend>/, with the commit recorded beside them; nothing under app/data/<frontend>/ is edited by hand (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh; repo:plantsfrontend src/server/app/services/; repo:animalsfrontend src/server/app/services/).",
+        "The sync covers the address book, countries, origin countries, ports of entry, transporters, document types and each set's commodities (repo:plantsfrontend src/server/app/sets/high-risk-plants/services/commodities/index.js; repo:animalsfrontend src/server/app/sets/live-animals/services/commodities/stub.js).",
+        "Example notifications come from each set's flow/fixtures/happy-path.json, synced as data; the sync does not claim stored notifications, sessions or reference numbers (repo:plantsfrontend src/server/app/services/persistence/records/stub/store/state.js, src/server/app/sets/high-risk-plants/journeys/linear/flow/fixtures/happy-path.json).",
+        "Where a stub holds values only, as the plants commodity vocabulary does, the sync takes each label from the English copy module of the page that shows it (repo:plantsfrontend src/server/app/sets/high-risk-plants/services/commodities/index.js header).",
+        "Germinal products is synced from a pinned commit on its branch until its pull request merges, then from main (repo:animalsfrontend feat/EUDPA-854-design-release-2-1-germinal-products src/server/app/sets/germinal-products/services/commodities/stub.js).",
+        "A scheduled workflow runs the sync against each frontend's main every week and opens a pull request when anything changed; the sync runs on the Node version the frontend's .nvmrc names (repo:plantsfrontend .nvmrc).",
+        "A pin bump on the real-journey base runs the sync at the new pin (fresh-from-main/options.md).",
+        "Lifted Heroku pages and the pages around the journey read the synced data wherever it covers the same thing; the address book and transporter pages list the real stub addresses and transporters; Heroku's data stays only where the real stubs have nothing, the postcode lookup first, and every such place is listed in the fidelity table (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh; document:feature-comparison 'Search and lookup pages').",
+        "A test fails when a page that reads synced data cannot read the sync's output."
+      ],
+      "dependsOn": [
+        "inc-008",
+        "inc-014",
+        "inc-007"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-10-data-walkthroughs-traces-fresh",
+          "ref": "realistic data"
+        },
+        {
+          "source": "repo:plantsfrontend",
+          "ref": "src/server/app/services/"
+        },
+        {
+          "source": "repo:animalsfrontend",
+          "ref": "src/server/app/services/"
+        }
+      ],
+      "notes": [
+        "Stands alone: it repoints pages the lift and the work around the journey made, and the pin bump the base made, so it comes after all three.",
+        "Reads both real frontends as sources at a commit; it changes neither."
+      ]
+    },
+    {
+      "id": "inc-011",
+      "title": "Walkthroughs and the demo page, on content journeys, lifted Heroku journeys and the base",
+      "detail": "Sam ruled for Playwright walkthroughs that drive and document the journey, because they prove parity and feed demos. The plants prototype already makes them: npm run designer:walkthrough walks every example in a set page by page, in a Playwright report with a picture of each page, a video and a trace, generated each run from the set's own examples so nothing is checked in per release (repo:plantsproto fit/walkthroughs/walkthroughs.walkthrough.spec.js; scripts/designer/walkthrough/). Its demo page is built by scripts/reports/demo/. This row ports both to the light tool's scenarios and examples, and runs them through the real-journey base, where the plants spike ran the real FIT journey smoke unchanged through the Kit, 9 of 9. Afterwards a designer runs one command and gets, for every scenario, a video, a picture of each page, a trace and a demo page to send stakeholders.",
+      "acceptanceCriteria": [
+        "One command walks every scenario and example in the design prototype page by page, in a Playwright report with a picture of each page, a video and a trace, at the existing human pace (repo:plantsproto scripts/designer/walkthrough/pace.js, human-pace.js, plan.js, run.js, verdict.js).",
+        "Walkthroughs are generated each run from each journey's own scenarios and examples, so nothing is checked in per journey and a new journey is walked the first time it runs (repo:plantsproto fit/walkthroughs/walkthroughs.walkthrough.spec.js).",
+        "A walkthrough fails only when a page refuses its answers or cannot be reached (repo:plantsproto fit/walkthroughs/walkthroughs.walkthrough.spec.js header).",
+        "The latest version of each lifted Heroku journey is walked from its demo start route, and each walk is cited in the fidelity table (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh).",
+        "A prototype on the base is walked through the proxy by the walkthroughs, the real FIT journey smoke and each set's happy-path.json, at the existing human pace, and overlay-only pages are marked reached through a small flow addendum (document:fresh-from-main-spike check 7).",
+        "Each run keeps its trace set in a folder named for the journey and the commit, readable by tim distil trace (repo:workspace tim distil --help).",
+        "The demo page, leading with featured journeys and their videos, is served by the published image, not GitHub Pages (repo:plantsproto scripts/reports/demo/; document:our-setup 'What is broken').",
+        "A push to main makes no videos unless asked, so videos never block a publish (repo:plantsproto pull request 26)."
+      ],
+      "dependsOn": [
+        "inc-008",
+        "inc-014"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-10-data-walkthroughs-traces-fresh",
+          "ref": "walkthroughs"
+        },
+        {
+          "source": "repo:plantsproto",
+          "ref": "scripts/designer/walkthrough/, scripts/reports/demo/"
+        },
+        {
+          "source": "document:fresh-from-main-spike",
+          "ref": "check 7"
+        }
+      ],
+      "notes": [
+        "Takes the walkthrough half of the old walkthroughs-through-the-base row (inc-021); its tim capture half went to the trace-based bridge (inc-010).",
+        "Stands alone: the trace-based bridge after it changes tim and the handoff, a different code area.",
+        "Reads the plants prototype at repos/trade-imports-plants-prototype as a source; it changes nothing there."
+      ]
+    },
+    {
+      "id": "inc-010",
+      "title": "Handoff as a trace-based source for the requirements pipeline",
+      "detail": "Sam ruled that the bridge to requirements is trace-based. Engineering already turns a design into built work by tracing a pinned Heroku commit with Playwright (157 traces for the last design release), distilling it into a build-loop backlog, building it in themes and snagging it (document:our-setup section 3b). DISTIL takes Playwright trace sets and compares built things (repo:workspace .claude/skills/requirements-pipeline/SKILL.md). So a handoff becomes two trace sets that DISTIL compares: the light tool's walkthrough traces of the handed-over pages, and the real app's traces from tim capture. Handoff dates and tags stay the 'this page is ready' signal. It replaces the pinned Heroku commit and builds no new story path beside it. Afterwards a designer can hand pages over and see engineering build from the comparison of their walkthrough with the real app.",
+      "acceptanceCriteria": [
+        "A handoff date tags and freezes the pages; the tag handoff/<journey>/<date> is the signal that a page is ready (document:their-setup 'Handoff: git as the database').",
+        "At a handoff tag, the walkthrough of the handed-over journey runs and its trace set is named as a DISTIL trace source in the design release's sources.json, with the tag and frozen URLs as its provenance, and tim distil check passes on it (repo:workspace workareas/shared/design-release-2-1/sources.json prototype:dr2-1-source, trace:prototype-dr2-1).",
+        "The real app's trace set for the same journey comes from tim capture at a recorded commit and is named as the second source, so DISTIL compares the two built things (repo:workspace tim capture --help; .claude/skills/requirements-pipeline/SKILL.md).",
+        "tim capture gains a pinned commit option, a base URL option, a run with no webServer and a storage-state option for the prototype's password cookie, each with --help and tests, and a capture through the proxy gives a trace set DISTIL accepts (repo:workspace tim/src/capture/fit-run.js; document:fresh-from-main-spike 'What had to change'; CLAUDE.md rule 8).",
+        "Where a journey runs on the real-journey base, its traces pair with the real app's by URL; otherwise the handoff writes a map from the journey's pages to real URLs (fresh-from-main/options.md 'Playwright walkthroughs and traces').",
+        "The ledger and the prototype-only list are named as sources beside the two trace sets (fresh-from-main/options/proxy-overlay.md; fresh-from-main/options/static-export.md).",
+        "'Changed since handoff' turns on when the page's markdown, its journey.yaml rules or its copy variants change in content, not on any later commit (document:their-setup 'Handoff: git as the database').",
+        "The screen wall has a 'Ready for development' table with each page's date, tag, changed flag and frozen pictures (document:plan-graft).",
+        "Maturity and signed-off dates from the real app are shown in handoff state (repo:workspace .claude/rules/signed-off-pages.md).",
+        "Each page's 'as built' differences are generated from the page-model diff of the two trace sets; the hand-written notes the lift carried across stay until a page has one (repo:heroku app/views/design-release-1-built/_build-differences.html; fresh-from-main/options.md 'Playwright walkthroughs and traces')."
+      ],
+      "dependsOn": [
+        "inc-011",
+        "inc-019"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-10-data-walkthroughs-traces-fresh",
+          "ref": "trace-based bridge"
+        },
+        {
+          "source": "repo:workspace",
+          "ref": "tim/src/capture/fit-run.js, .claude/skills/requirements-pipeline/"
+        },
+        {
+          "source": "document:fresh-from-main-spike",
+          "ref": "What had to change"
+        }
+      ],
+      "notes": [
+        "Takes the tim capture half of the old walkthroughs-through-the-base row (inc-021), so tim capture changes once.",
+        "Stories still come from the built theme through theme-ticket, as today; that is how the pipeline runs, not a criterion here.",
+        "Stands alone: it changes tim and the handoff, and needs the walkthroughs and the ledger first.",
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
+      ]
+    },
+    {
+      "id": "inc-004",
+      "title": "Date, reveal, task list and add-another page types for the content designer",
+      "detail": "A content-designer improvement. Until it lands, date pages, conditional reveals, the task list hub and repeating lists are custom pages with hooks: a content designer can edit their words in markdown, but changing their fields, bounds, rows or list limits needs the interaction designer. Germinal products has four repeating lists: commodity lines, transit countries, transporters and documents (document:our-setup section 3a), and their engine has no list concept. Afterwards a content designer can build and change date pages, conditional reveals, a task list hub and repeating items without code, and every custom page of those kinds is converted.",
+      "acceptanceCriteria": [
+        "A date page renders a date input with optional earliest and latest dates and shows required, invalid, before and after errors from its page file; the page file chooses govukDateInput or the MoJ date picker germinal products uses (document:our-setup section 3a).",
+        "An option on a radio or checkbox question can reveal fields beneath it, and the loader refuses a revealed field with no session key (plan.md increment 11).",
+        "A task list hub shows rows from journey.yaml with a status worked out from the answers stored, and the loader refuses a row that points at an unknown page (plan.md increment 11).",
+        "A designer can describe an add-another list page and its item page in markdown and journey.yaml; items are stored as a list with a smallest and largest number allowed, and the loader refuses an add-another page whose item page or limits are missing (plan.md increment 12).",
+        "Each type has Playwright tests that read copy from content, and the meta-test that fails hard-coded copy stays green (repo:content-driven-prototype tests/e2e/test-conventions.spec.js).",
+        "Every custom date, reveal, task list and list page in the work around the journey and the lifted pages designers edit now runs on the new type with the same behaviour, and its template and hooks are removed (ruling:sam-2026-12-10-parity)."
+      ],
+      "dependsOn": [
+        "inc-007"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:our-setup",
+          "ref": "section 3a"
+        },
+        {
+          "source": "plan.md",
+          "ref": "increments 11 and 12"
+        }
+      ],
+      "notes": [
+        "Combines the old date, reveal and task list row with the add-another row (inc-006): the same loader and engine files, and the same conversion pass.",
+        "Call made: the page file chooses govukDateInput or the MoJ date picker, so nothing waits for the designers to choose.",
+        "Asking Henry's team what shape upstream would accept, and offering the types upstream, are in deferred.md. Our types sit in their own files beside the engine."
+      ]
+    },
+    {
+      "id": "inc-009",
+      "title": "Words back: changed words on taken pages become a copy patch for the real frontend",
+      "detail": "Words are the one part that can cross back into the real service safely (document:our-setup 'How close it is to the content-driven model'). On the real-journey base, words on untouched pages are already real, so only taken pages need a patch. Afterwards a designer can change words and see them reach the real service through a pull request they did not write.",
+      "acceptanceCriteria": [
+        "tim prototype words --release <journey> lists every string that changed on taken pages against their recorded base; untouched pages need no patch (fresh-from-main/options.md 'Changes to the plan').",
+        "Each changed string becomes a change to its English copy leaf with the Welsh leaf marked [Welsh needed], and a test applies a sample patch to a frontend fixture whose copy parity test then passes (repo:plantsfrontend src/server/app/copy-parity.test.js).",
+        "Copy that is a function or keyed by state is listed for an engineer, not written (document:plan-bridge).",
+        "A page split or merged in the release is listed for a person with the reason, and no patch is written for it (document:judge-engineering).",
+        "The words list is named as a DISTIL source beside the handoff's trace sets, so words are not distilled twice (fresh-from-main/options.md 'Changes to the plan')."
+      ],
+      "dependsOn": [
+        "inc-018",
+        "inc-010"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [],
+      "sources": [
+        {
+          "source": "document:plan-bridge",
+          "ref": "words back"
+        },
+        {
+          "source": "repo:plantsfrontend",
+          "ref": "src/server/app/copy-parity.test.js"
+        }
+      ],
+      "notes": [
+        "Stands alone: it changes tim only. A patch reaches a real frontend later, through frontend-change, as its own increment (invariant).",
+        "It no longer lists the real frontends among its repos: the row writes the patch; applying one is a later frontend-change increment.",
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
+      ],
+      "gatePhases": []
+    },
+    {
+      "id": "inc-024",
+      "title": "Adopt a content journey onto the base",
+      "detail": "A content journey made before the base, such as a lifted and converted Heroku journey, moves onto an overlay of today's real journey. It is its own row because matching pages by heading and fields is untested and could drop designer work silently (document:judge-combination-ucd; document:judge-combination-engineering condition 7). Afterwards a designer's earlier journey runs on today's real journey, keeping their changes.",
+      "acceptanceCriteria": [
+        "adopt matches each content page to a real URL by heading and fields: matched pages become taken pages that keep the designer's words, unmatched pages become new pages, and pages with no designer change since the port return to the real page (fresh-from-main/options.md 'A prototype already in progress').",
+        "adopt writes a list of every page and what happens to it, and removes nothing from the old journey until it is run again to confirm that list (document:judge-combination-engineering condition 7).",
+        "adopt refuses a journey whose journey.yaml marks a research round as open, because the round's data is pinned (document:judge-combination-ucd)."
+      ],
+      "dependsOn": [
+        "inc-018",
+        "inc-007"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:judge-combination-engineering",
+          "ref": "condition 7"
+        },
+        {
+          "source": "fresh-from-main/options.md",
+          "ref": "A prototype already in progress"
+        }
+      ],
+      "notes": [
+        "Stands alone, as the engineering judge asked: an untested match that could drop designer work silently gets its own checks.",
+        "No longer waits for a pilot round: a journey marked as in a research round is refused instead."
+      ]
+    },
+    {
+      "id": "inc-003",
+      "title": "Harden the engine",
+      "detail": "Their engine has known weaknesses that would hurt designers in research: one broken journey takes down every content page, a condition typo fails open, a shared preview link overwrites the visitor's answers, and the fresh repo's errors-off switch has no test. Afterwards a designer can share a preview link that never overwrites anyone's answers, run research with errors off, and see error states without writing them.",
+      "acceptanceCriteria": [
+        "A broken journey file stops only that journey loading; every other journey and content page still loads (repo:content-driven-prototype app/lib/journey-engine/loader.js answerLabels).",
+        "A typo in an :::if or row condition is refused at load time with the reason, rather than treated as true (document:plan-fork).",
+        "Opening a shared preview link never changes the answers in the visitor's own session (repo:content-driven-prototype app/lib/journey-engine/router.js keepSampleAnswers).",
+        "Any question page shows its error state by submitting it blank through the engine's own validation (document:plan-graft).",
+        "Errors off is a session switch, proven by NRF's errors-off test ported and made to work for any journey (repo:nrf-prototypes tests/e2e/nrf-request-to-use-1-1.spec.js 'with errors switched off'; repo:content-driven-prototype app/lib/journey-engine/router.js errorsOff).",
+        "The smoke test runs axe on every page and fails on a violation (document:plan-fork).",
+        "Each fix is offered upstream to content-driven-prototype as its own pull request (plan.md 'With Henry's team')."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "feat",
+      "status": "merged-into",
+      "risk": "medium",
+      "notes": [
+        "Merged into inc-002 on 10 December 2026 (Sam's build-now ruling): the hardening fixes are built with the engine. Offering each fix upstream is in deferred.md."
+      ]
+    },
+    {
+      "id": "inc-020",
+      "title": "Ledger",
+      "detail": "The proxy sees every request, taken pages' relayed posts included, so it can say where a design asks for something the real service will not do. The plants spike's ledger was noisy: 10 of 11 'sent back' entries were the empty commodities list's normal redirect on GET. Afterwards a designer and a researcher can read, per prototype, what the real service refused and what is not built yet.",
+      "acceptanceCriteria": [
+        "The ledger lists refused answers, guard redirects, placeholders and answers with no real field, under 'refused by the real service', 'not built yet', 'answered by the prototype' and 'built differently' (fresh-from-main/options/proxy-overlay.md 'The reality ledger').",
+        "Each set has a list of its normal GET branches, such as the commodities list sending an empty list on to commodity details, so a normal branch is never reported as a guard (document:fresh-from-main-spike check 8).",
+        "Obligation checks on taken pages cite openspec requirement ids and are worded 'needs engineering'.",
+        "The ledger page says it cannot see backend, PIMS or IPAFFS rules the stub accepts.",
+        "The ledger is accepted as a DISTIL source beside the trace sets (inc-010)."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "feat",
+      "status": "merged-into",
+      "risk": "low",
+      "notes": [
+        "Merged into inc-019 on 10 December 2026: the same proxy records reality back and the ledger."
+      ]
+    },
+    {
+      "id": "inc-021",
+      "title": "Walkthroughs and traces through the base",
+      "detail": "Prototype walkthroughs and traces keep the real URLs, so they pair with the real app's for demo videos and DISTIL. The plants spike ran the real FIT journey smoke unchanged through the Kit, 9 of 9, and its request sequences paired with a direct run by URL. Afterwards a designer sends a walkthrough video of a prototype on the base, and engineering distils its traces beside the real app's.",
+      "acceptanceCriteria": [
+        "inc-011's walkthroughs, the real FIT journey smoke and happy-path.json drive a prototype on the base through the proxy, at the existing human pace (repo:plantsproto scripts/designer/walkthrough/pace.js; document:fresh-from-main-spike check 7).",
+        "tim capture runs through the proxy and its trace set is accepted as a DISTIL source beside the real app's (repo:workspace tim capture --help).",
+        "tim capture gains a base URL option, a run with no webServer, a storage-state option for the Kit password cookie, and a pinned commit or image, each with --help and tests, because today it runs the repo's own FIT script with that config's webServer at the current checkout (repo:workspace tim/src/capture/fit-run.js; document:fresh-from-main-spike 'What had to change'; CLAUDE.md rule 8).",
+        "Overlay-only pages are marked reached through a small flow addendum."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "feat",
+      "status": "merged-into",
+      "risk": "low",
+      "notes": [
+        "Merged on 10 December 2026: its walkthroughs through the base went to inc-011 and its tim capture options to inc-010."
+      ]
+    },
+    {
+      "id": "inc-006",
+      "title": "Add-another page type",
+      "detail": "A content-designer improvement, not a gate. Germinal products has four repeating lists: commodity lines, transit countries, transporters and documents (document:our-setup section 3a). Their engine has no list concept, so until this lands those lists are custom pages with hooks. Afterwards a content designer can build repeating items, such as commodities, without code, and every custom list page is converted.",
+      "acceptanceCriteria": [
+        "A designer can describe a list page and an item page in markdown and journey.yaml; items are stored as a list with a smallest and largest number allowed (plan.md increment 12).",
+        "The loader refuses an add-another page whose item page or limits are missing (plan.md increment 12).",
+        "Every custom list page in the germinal products journey and the work around it, commodity lines, transit countries, transporters and documents wherever the port made them custom pages, now runs on the new type with the same behaviour, and its template and hooks are removed (inc-005; inc-007; document:our-setup section 3a).",
+        "The type is offered upstream (plan.md 'With Henry's team')."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "feat",
+      "status": "merged-into",
+      "risk": "high",
+      "notes": [
+        "Merged into inc-004 on 10 December 2026: one row for all four engine page types. Offering it upstream is in deferred.md."
+      ]
+    },
+    {
+      "id": "inc-005",
+      "title": "The germinal products pilot slice",
+      "detail": "Pilot A needs a real, hard slice of germinal products in the new repo. Design release 2.1's germinal products path is settled and being built for real (workareas/shared/design-release-2-1/themes/germinal-products), so its port is for comparing fidelity, not new design; Pilot A's research round is the next germinal design work made on top of it. Question pages the engine can express become content pages. The rest, the task list hub, date pages, reveals, commodity search and list and address finder, become custom pages from the lifted Heroku views, so nothing waits on new engine page types. Afterwards a designer can run a crit and a research round on germinal products in the new repo.",
+      "acceptanceCriteria": [
+        "The germinal products path of Design release 2.1 runs as a content journey, including the task list hub, date pages, reveals, a commodity search and list, and an address finder (repo:heroku app/views/design-release-2.1/, app/views/testing4/).",
+        "Pages the engine can express are content pages; the task list hub, date pages, reveals, commodity search and list and address finder are custom pages whose templates come from the lifted Heroku views, with their words in their page files (ruling:sam-2026-12-10-parity; document:feature-comparison 'Search and lookup pages').",
+        "Every custom page lists links:, so the whole path shows on the flow diagram and screen wall (repo:nrf-prototypes app/lib/journey-engine/flow.js getEdges).",
+        "Commodity search reads germinal products' real commodity stub, synced by inc-023 from its branch; the address finder uses the Companies House postcode lookup the lift moved, because neither real frontend has one (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh; repo:heroku scripts/build-postcode-addresses/).",
+        "Every ported page has a row in a fidelity table saying what moved and what did not; if the germinal products theme has merged, the table also compares each page with the as-built page (document:plan-fork; document:our-setup section 3a).",
+        "Every Heroku change to a page this row ports, made since the lift's recorded commit, is applied by hand to its content or custom page and listed in the fidelity table (plan.md increment 3, 'The last lift').",
+        "The homepage groups journeys by status, with 'Last updated' and 'Design changes' (repo:heroku app/views/index.html)."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "feat",
+      "status": "dropped",
+      "risk": "medium",
+      "notes": [
+        "Dropped on 10 December 2026 by Sam's build-now ruling: it was Pilot A's hard germinal slice. The real-journey base (inc-008) gives germinal products as the real journey with every page takeable, and the lift (inc-014) keeps Heroku's germinal pages as plain Kit pages. Its homepage criterion moved to inc-007, its commodity data to inc-023."
+      ]
+    },
+    {
+      "id": "inc-016",
+      "title": "Germinal journey smoke and happy-path.json",
+      "detail": "The real-journey base seeds examples and drives walkthroughs by replaying happy-path.json, and germinal products has neither a journey smoke nor that fixture: its 317 feature tests seed state and jump (fresh-from-main/options/trace-crawl.md). Checked on its branch: live-animals has flow/fixtures/happy-path.json and germinal products has none. Engineering gains a journey-level check too. Afterwards a germinal products prototype can be seeded and walked end to end.",
+      "acceptanceCriteria": [
+        "trade-imports-animals-frontend has a germinal products journey smoke FIT spec that walks from sign-in to confirmation through the real routes, an accompanying documents upload included (fresh-from-main/options/trace-crawl.md 'What a crawl cannot carry'; document:fresh-from-main-spike check 2).",
+        "A germinal products flow/fixtures/happy-path.json holds at least one scenario per commodity branch, in the shape plants uses (repo:plantsfrontend src/server/app/sets/high-risk-plants/journeys/linear/flow/fixtures/happy-path.json)."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "chore",
+      "status": "deferred",
+      "risk": "low",
+      "notes": [
+        "Deferred on 10 December 2026: germinal products is not on the animals frontend's main yet, so its journey smoke and happy-path.json belong on its own branch (pull request 529), not feat/NO_JIRA-design-prototype. The base seeds germinal products from its own scenario until then. See deferred.md."
+      ]
+    },
+    {
+      "id": "inc-001",
+      "title": "Repair the plants prototype",
+      "detail": "The plants prototype stays live until the light tool has realistic data, walkthroughs and fresh from main (inc-012), so it must work. Today its GitHub Pages publishing has failed silently since 28 October, its sync is 52 upstream commits behind, its settings call deleted hooks, its guide says it is not deployed, and a designer's request has been open since 28 October. Afterwards a designer can open a deployed plants prototype that matches today's real service, with a current demo page, at an address kept out of the public repo.",
+      "acceptanceCriteria": [
+        "A failed publish to GitHub Pages turns the plants prototype's check red instead of passing silently (document:our-setup 'What is broken').",
+        "The open weekly sync pull request 42 is merged with a merge commit, or closed with the reason recorded (repo:workspace docs/repos/trade-imports-plants-prototype.md).",
+        "The designer's pull request 26, 'a push to main can skip the walkthrough videos, and the deployed address stays private', and its workspace twin pull request 181 are merged with their red 'Design release canary' check fixed first, because it is the only open request from a real designer and it keeps the deployed address out of the public repo (repo:plantsproto pull request 26).",
+        "The prototype's .claude/settings.json calls no hook that no longer exists (document:our-setup 'What is broken').",
+        "PROTOTYPE.md no longer says the prototype is not deployed, and does not write the deployed address into the repo (document:our-setup 'Deployment and sharing')."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "chore",
+      "status": "deferred",
+      "risk": "low",
+      "notes": [
+        "Deferred on 10 December 2026: the design prototype does not need the plants prototype repaired, and the plants prototype is not a repo this backlog builds. See deferred.md."
+      ]
+    },
+    {
+      "id": "inc-012",
+      "title": "Retire the plants prototype and slim down",
+      "detail": "Sam ruled that the plants prototype retires only once the light tool has realistic data, walkthroughs and fresh from main. This backlog builds all three. Retiring it then waits only on Sam's decision that designers have moved, as deferred.md says. Its weekly sync runs until it is archived. Heroku retires on its own row. Afterwards a designer works in one place, from one short guide.",
+      "acceptanceCriteria": [
+        "The light tool has realistic data from the real services, walkthroughs and the demo page, and fresh from main, and a designer has started a prototype from today's main in it (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh).",
+        "Engineers' use of the plants prototype is covered by the real plants frontend in stub mode: the published image ran in stub mode with no change and passed the real FIT journey smoke (document:fresh-from-main-spike checks 1 and 7; repo:plantsfrontend src/server/common/services/mode.js).",
+        "The plants prototype's weekly sync stops, it is archived, and Sam removes its CDP deployments in the Portal (plan.md 'The plants prototype and its designer suite').",
+        "The workspace prototype skill routes to the light tool, the base and the bridge commands only (document:our-setup section 4).",
+        "trade-imports-workspace CLAUDE.md and docs/repos/trade-imports-plants-prototype.md describe the new set-up (repo:workspace CLAUDE.md)."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "chore",
+      "status": "deferred",
+      "risk": "low technically, medium for people",
+      "notes": [
+        "Deferred on 10 December 2026: retiring the plants prototype is a person's decision. See deferred.md."
+      ]
+    },
+    {
+      "id": "inc-015",
+      "title": "Retire the Heroku prototype",
+      "detail": "Heroku stays the designers' tool until they have moved to the design prototype. Retiring it waits only on Sam's decision, with the UCD team, that they have, as deferred.md says, and never on the bridge. Heroku's postcode lookup lives on in the light tool, as the one Heroku data the real services lack. Afterwards a designer stops keeping two prototypes: Heroku is archived read-only, with past research rounds still at their URLs.",
+      "acceptanceCriteria": [
+        "Heroku is archived on GitHub once Sam and the UCD team decide the designers have moved, and the Heroku app stays read-only with its past research rounds still reachable at their URLs while research notes link to it (plan.md 'The Heroku prototype').",
+        "journey-demo's CI is switched off when Heroku is archived (repo:heroku journey-demo/; plan.md 'The Heroku prototype').",
+        "trade-imports-workspace docs that point designers at Heroku point them at the new repo instead (repo:workspace CLAUDE.md)."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "chore",
+      "status": "deferred",
+      "risk": "low technically, medium for people",
+      "notes": [
+        "Deferred on 10 December 2026: retiring the Heroku prototype is a person's decision, in another organisation's repo. See deferred.md."
+      ]
+    },
+    {
+      "id": "inc-013",
+      "title": "A shared tools package with NRF",
+      "detail": "Their own plan wants an npm package; one package of engine-agnostic tools would let both teams share fixes without copying. It depends on Henry's team agreeing. Afterwards a designer gets NRF's wall and export fixes without us copying them by hand.",
+      "acceptanceCriteria": [
+        "A package of the screen wall, compare page, picture export, research footer, handoff tags and history is proposed to Henry's team, with us offering to do the packaging (repo:content-driven-prototype PLAN.md).",
+        "Each engine supplies a small adapter: its pages, its flow as a graph, and a preview URL per page and state (repo:content-driven-prototype app/lib/journey-engine/flow.js toFlowJson)."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "kind": "feat",
+      "openQuestions": [
+        "Will Henry's team take a shared package? Default: offer it; if they decline, keep the tools in our repo and carry on the monthly comparison."
+      ],
+      "status": "deferred",
+      "risk": "high: depends on another team",
+      "notes": [
+        "Deferred on 10 December 2026: a shared tools package needs NRF's team and their repo. See deferred.md."
+      ]
+    }
+  ]
+}

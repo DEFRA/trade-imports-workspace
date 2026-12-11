@@ -81,11 +81,16 @@ const buildNodeTask = (dir, repo) => {
 }
 
 const buildJavaTask = (dir, repo) => {
-  const task = { id: repo, repo, label: `${repo} — mvn install -DskipTests` }
+  const installArgs = ['install', '-DskipTests', '-Djacoco.skip=true']
+  const task = {
+    id: repo,
+    repo,
+    label: `${repo} — mvn ${installArgs.join(' ')}`
+  }
   task.run = async () =>
     toResultRecord(
       task,
-      await run('mvn', ['-f', join(dir, 'pom.xml'), 'install', '-DskipTests'])
+      await run('mvn', ['-f', join(dir, 'pom.xml'), ...installArgs])
     )
   return task
 }
@@ -123,7 +128,7 @@ export const register = (parent, { timVersion }) => {
   parent
     .command('install')
     .description(
-      'Install dependencies in every repo (npm ci; mvn install -DskipTests). A repo that pins an npm version installs through that exact version.'
+      'Install dependencies in every repo (npm ci; mvn install -DskipTests -Djacoco.skip=true, so no coverage check runs without tests). A repo that pins an npm version installs through that exact version.'
     )
     .option('--node-only', 'Skip Java repos')
     .option('--java-only', 'Skip Node.js repos')

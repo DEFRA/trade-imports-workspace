@@ -2244,13 +2244,13 @@ project, pullRequest, branch}` in `result` on stdout. Without `--hook`, a
 
 Not every repo under `repos/` follows the workspace's cross-repo
 branch-parity rule (`CLAUDE.md` rule 2) — `trade-imports-plants-prototype`
-has no Docker stack image to keep in step with. `repos.json` marks such a
-repo `"workspaceBranchSync": false`, and `tim workspace reset|branch|update`
-skip it by default, printing one plain skip line and listing it under
+and `trade-imports-prototype` have no Docker stack image to keep in step
+with. `repos.json` marks such a repo `"workspaceBranchSync": false`, and
+`tim workspace reset|branch|update` skip it by default, printing one plain skip line and listing it under
 `skipped` in `--json`:
 
 ```bash
-tim workspace update                                           # skips trade-imports-plants-prototype, updates every other repo
+tim workspace update                                           # skips every workspaceBranchSync: false repo, updates the rest
 tim workspace update --include trade-imports-plants-prototype  # names it explicitly, so it updates too
 tim workspace install --repo trade-imports-plants-prototype    # installs just this repo, using its own pinned npm version if `packageManager` differs from the one running
 ```

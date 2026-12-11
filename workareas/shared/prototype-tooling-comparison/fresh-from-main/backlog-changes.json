@@ -1,0 +1,161 @@
+{
+  "about": "Proposed changes to workareas/shared/prototype-tooling-comparison/backlog.json from the fresh-from-main options paper (fresh-from-main/options.md, 'Changes to the plan' and 'Cost'). Rows use backlog.json's increment shape. Merge only after both judges have scored the recommended combination. Then regenerate plan.md's increments table.",
+  "source": "document:fresh-from-main-options",
+  "add": [
+    {
+      "id": "inc-016",
+      "title": "Germinal journey smoke and happy-path.json",
+      "detail": "The real-journey base seeds examples and drives walkthroughs by replaying happy-path.json, and germinal products has neither a journey smoke nor that fixture: its 317 feature tests seed state and jump (fresh-from-main/options/trace-crawl.md). Engineering gains a journey-level check too. Afterwards a germinal products prototype can be seeded and walked end to end.",
+      "acceptanceCriteria": [
+        "trade-imports-animals-frontend has a germinal products journey smoke FIT spec that walks from sign-in to confirmation through the real routes (fresh-from-main/options/trace-crawl.md 'What a crawl cannot carry').",
+        "A germinal products flow/fixtures/happy-path.json holds at least one scenario per commodity branch, in the shape plants uses (repo:plantsfrontend src/server/app/sets/high-risk-plants/journeys/linear/flow/fixtures/happy-path.json)."
+      ],
+      "dependsOn": [],
+      "repos": ["animalsfrontend"],
+      "kind": "chore",
+      "status": "todo",
+      "risk": "low"
+    },
+    {
+      "id": "inc-017",
+      "title": "Real-journey base spike",
+      "detail": "A checkpoint in scratch, no merges. It proves the published frontend image serves stub mode behind a Prototype Kit 14 pass-through on one origin, that a taken page writes its answers through to the real journey, and that a pin bump reaches an in-progress prototype. Independent, like inc-001; it can run before Pilot A. Scope and stop rules: fresh-from-main/options.md 'What a first spike should prove'.",
+      "acceptanceCriteria": [
+        "The published plants frontend image serves stub mode with NODE_ENV=development, NUNJUCKS_WATCH=false and NUNJUCKS_NO_CACHE=false, or the paper says exactly what it needs (repo:plantsfrontend src/config/config.js).",
+        "A Kit 14 app passes /high-risk-plants/..., /auth/* and /public/* through, settles the /public clash by exact path, and the real journey completes from sign-in to sign-out with an upload (repo:plantsfrontend src/server/app/co-residency.test.js).",
+        "Replaying happy-path.json seeds examples, and organisationId on stub sign-in gives two browsers separate dashboards (repo:plantsfrontend src/server/auth/stub-sign-in.js).",
+        "A taken commodity type page commits its answer and every later page opens past the entry guard (repo:plantsfrontend src/server/app/sets/high-risk-plants/journeys/linear/flow/entry-guard.js).",
+        "A taken required mid-journey question is answered and its answer shows on the real check answers page; a refused answer shows the real error and is in the ledger; a removed required field is committed as a placeholder the ledger lists.",
+        "A pin bump from an older main commit to today shows the new amend page and delete changes on untouched pages with no other step, and lists a copy change on the taken page while keeping the designer's own word change.",
+        "The real FIT journey smoke passes through the proxy and its traces pair with real-app traces by URL.",
+        "A stub-mode view-model read is tried on check answers; the result decides inc-022."
+      ],
+      "dependsOn": [],
+      "repos": [],
+      "gate": "Passes on spike steps 1, 2, 4, 5, 6 and 7. Steps 1 or 2 fail with no fix in the real app's own config: drop inc-018 to inc-022 and keep inc-008 as the as-built exporter, as written. Step 5 fails: keep inc-008 as the base for untouched pages, drop inc-018's write-through and take pages through the plan's exporter and words back. Step 6 fails: inc-019 re-takes pages from the new base instead of merging. Step 9 fails: inc-022 tries the answers mirror only.",
+      "status": "todo",
+      "risk": "medium"
+    },
+    {
+      "id": "inc-018",
+      "title": "Take a page",
+      "detail": "A designer takes one real page into the light tool and changes it the Kit way, while the real journey after it keeps working. Without write-through a taken required question loops, because nextStepLanding sends the user back to the page that asks for the missing answer, and a taken commodity type blocks the whole journey at the entry guard (repo:plantsfrontend src/server/app/flow/navigation.js; src/server/app/sets/high-risk-plants/journeys/linear/flow/entry-guard.js). Afterwards a designer can change a page in markdown or GOV.UK macros and walk on through the real journey.",
+      "acceptanceCriteria": [
+        "tim exports one page's words, fields, options and errors: copy as data, function leaves as Nunjucks strings with argument names (fresh-from-main/options/shared-definitions.md).",
+        "The light tool writes a markdown page or a GOV.UK-macro custom page at the real URL, and records the base commit and a hash of what it came from.",
+        "A taken page posts every answer the real form has a field for to the real URL, with the crumb and a fresh concurrency token, and follows the real 302.",
+        "A refused answer shows the real error messages on the taken page; a required answer the design removed is committed as a stated placeholder under its real field name; answers with no real field stay in the Kit session.",
+        "let go returns the real page; adopt moves a content journey made before the base onto an overlay, matching pages to real URLs by heading and fields.",
+        "Live-data pages (check answers, the hub, the dashboard, the pickers) are refused with a plain reason until inc-022 lands.",
+        "One contract test per frontend checks the request contract the proxy and the export rely on."
+      ],
+      "dependsOn": ["inc-008"],
+      "repos": ["workspace", "designproto", "plantsfrontend", "animalsfrontend"],
+      "kind": "feat",
+      "status": "todo",
+      "risk": "high"
+    },
+    {
+      "id": "inc-019",
+      "title": "Reality back",
+      "detail": "Engineering changes reach a prototype already in progress, and a design engineering built differently is put back in front of the designer. Afterwards a designer moves their prototype to a newer main and reads, in plain words, what changed under it.",
+      "acceptanceCriteria": [
+        "A pin bump command moves an overlay to a newer image or commit and writes a plain-words report.",
+        "Taken pages get a key-by-key merge of words and options against their recorded base (fresh-from-main/options/shared-definitions.md).",
+        "A page-model diff lists each taken page's shape changes as 'changed since you took it' (fresh-from-main/options/trace-crawl.md).",
+        "When a taken page's handed-over design has been built differently, the report offers let go or re-take, and the ledger moves the item from 'not built yet' to 'built differently'.",
+        "A prototype-only list names every page, field and option the real service lacks (fresh-from-main/options/static-export.md)."
+      ],
+      "dependsOn": ["inc-018"],
+      "repos": ["workspace", "designproto"],
+      "kind": "feat",
+      "status": "todo",
+      "risk": "medium"
+    },
+    {
+      "id": "inc-020",
+      "title": "Ledger",
+      "detail": "The proxy sees every request, taken pages' relayed posts included, so it can say where a design asks for something the real service will not do. Afterwards a designer and a researcher can read, per prototype, what the real service refused and what is not built yet.",
+      "acceptanceCriteria": [
+        "The ledger lists refused answers, guard redirects, placeholders and answers with no real field, under 'refused by the real service', 'not built yet', 'answered by the prototype' and 'built differently' (fresh-from-main/options/proxy-overlay.md 'The reality ledger').",
+        "Obligation checks on taken pages cite openspec requirement ids and are worded 'needs engineering'.",
+        "The ledger page says it cannot see backend, PIMS or IPAFFS rules the stub accepts."
+      ],
+      "dependsOn": ["inc-018"],
+      "repos": ["designproto"],
+      "kind": "feat",
+      "status": "todo",
+      "risk": "low"
+    },
+    {
+      "id": "inc-021",
+      "title": "Walkthroughs and traces through the base",
+      "detail": "Prototype walkthroughs and traces keep the real URLs, so they pair with the real app's for demo videos and DISTIL. Afterwards a designer sends a walkthrough video of their prototype and engineering distils its traces beside the real app's.",
+      "acceptanceCriteria": [
+        "The real FIT journey smoke and happy-path.json drive the prototype through the proxy, at the existing human pace (repo:plantsproto scripts/designer/walkthrough/pace.js).",
+        "tim capture runs through the proxy and its trace set is accepted as a DISTIL source beside the real app's.",
+        "Overlay-only pages are marked reached through a small flow addendum."
+      ],
+      "dependsOn": ["inc-008", "inc-011"],
+      "repos": ["workspace", "designproto"],
+      "kind": "feat",
+      "status": "todo",
+      "risk": "low"
+    },
+    {
+      "id": "inc-022",
+      "title": "Taking a live-data page",
+      "detail": "19 of 44 screens show live answers or lists, and they are the pages designers change most: check answers has 62 file changes (fresh-from-main/ground/real-app-shape.md). A Kit page cannot read the real app's in-memory store. Afterwards a designer can take check answers, the hub, the dashboard or a picker and still see the participant's own answers.",
+      "acceptanceCriteria": [
+        "Each frontend, in stub mode only, returns a page's view context as JSON when the light tool asks, through an onPreResponse extension reading the @hapi/vision response (repo:plantsfrontend package.json) — or, if inc-017 step 9 failed, the light tool keeps an answers mirror of every relayed answer.",
+        "A taken check answers page renders the participant's real answers, not a recorded walkthrough's.",
+        "The stub-mode read is off whenever stub mode is off, with a test in each frontend."
+      ],
+      "dependsOn": ["inc-018", "inc-017"],
+      "repos": ["plantsfrontend", "animalsfrontend", "designproto"],
+      "kind": "feat",
+      "status": "todo",
+      "risk": "medium"
+    }
+  ],
+  "replace": [
+    {
+      "id": "inc-008",
+      "title": "Real-journey base",
+      "detail": "Designers start a prototype from what the real service does today by running the real frontend in stub mode underneath the light tool, pinned to a main commit, instead of exporting it. Every page they have not taken is the real page. Afterwards a designer can start a prototype from today's real germinal products, live animals or plants journey with one command.",
+      "acceptanceCriteria": [
+        "An overlay manifest names the frontend, the set and the pinned image tag or commit; npm run dev starts the real frontend in stub mode and the light tool in front of it.",
+        "Every path the overlay does not own passes through unchanged, /auth/* and /public/* included.",
+        "Examples are seeded by replaying happy-path.json against the real routes, and each participant gets their own stub organisation (repo:plantsfrontend src/server/auth/stub-sign-in.js).",
+        "A pin bump is a manifest change and a restart.",
+        "The canary is germinal products pinned to its branch until it merges; then plants, then live animals.",
+        "Sam owns the proxy contract, with an animals frontend engineer named second owner before work starts."
+      ],
+      "dependsOn": ["inc-pilot-a", "inc-017", "inc-016"],
+      "repos": ["workspace", "designproto"],
+      "kind": "feat",
+      "status": "todo",
+      "risk": "medium"
+    }
+  ],
+  "update": [
+    {
+      "id": "inc-009",
+      "change": "Read taken pages against their recorded base, not an export. Words on untouched pages need no patch.",
+      "dependsOn": ["inc-018"]
+    },
+    {
+      "id": "inc-010",
+      "change": "Add the ledger and the prototype-only list to the DISTIL sources, beside the flow diff and the words patch."
+    },
+    {
+      "id": "inc-012",
+      "change": "The stub-mode check moves into inc-017. The plants prototype's weekly sync stops once inc-008 is live, not after Pilot B."
+    },
+    {
+      "id": "inc-pilot-b",
+      "change": "What: one design release from the live germinal products base, with one taken page and one words change into the real service. Expect: 44 of 44 real on day one; taken pages 13 to 15 markdown, the rest custom. Pass adds: a taken page's answer showed on the real check answers page, and a pin bump reached the in-progress prototype with a report the designer understood. Fail also drops inc-022.",
+      "dependsOn": ["inc-009", "inc-019", "inc-020"]
+    }
+  ]
+}

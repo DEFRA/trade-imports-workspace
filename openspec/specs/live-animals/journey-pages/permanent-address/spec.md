@@ -44,13 +44,13 @@ The system MUST show one card for each animal, on a commodity line whose commodi
 
 ### Requirement: Each card insets the identifiers already entered for that animal
 **ID**: REQ-PERM-ADDR-004
-The system MUST show, inside each card, the identifiers already entered for that animal as "label: value", such as "Microchip: MICROCHIP-1", one per entered identifier, leaving out any identifier the animal was not given.
+The system MUST show, inside each card, the identifiers already entered for that animal as "label: value", such as "Microchip or transponder: MICROCHIP-1", one per entered identifier, leaving out any identifier the animal was not given.
 
 #### Scenario: A card insets only the identifiers the animal carries
 **ID**: SCN-PERM-ADDR-004-A
 - **GIVEN** an animal with a microchip entered and no passport or tattoo
 - **WHEN** the user views its card
-- **THEN** the card insets "Microchip: MICROCHIP-1" alone
+- **THEN** the card insets "Microchip or transponder: MICROCHIP-1" alone
 
 ### Requirement: Each card asks whether the animal lives at the place of destination or at a new address
 **ID**: REQ-PERM-ADDR-005

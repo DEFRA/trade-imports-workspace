@@ -97,21 +97,19 @@ describe('the stack definition matches the compose files', () => {
     )
   })
 
-  test('Should hold only the IDM stub in the opt-in idm profile', async (context) => {
-    if (!(await dockerComposeAnswers())) context.skip()
-    const idmServices = await servicesDefinedFor(['idm'])
+  test.for([
+    ['idm', ['customer-identity-performance-stub']],
+    ['auth', ['trade-imports-auth']]
+  ])(
+    'Should hold only its own services in the opt-in %s profile',
+    async ([profile, expectedServices], context) => {
+      if (!(await dockerComposeAnswers())) context.skip()
+      const profileServices = await servicesDefinedFor([profile])
 
-    expect(OPT_IN_PROFILES).toContain('idm')
-    expect(idmServices).toEqual(['customer-identity-performance-stub'])
-  })
-
-  test('Should hold only the auth service in the opt-in auth profile', async (context) => {
-    if (!(await dockerComposeAnswers())) context.skip()
-    const authServices = await servicesDefinedFor(['auth'])
-
-    expect(OPT_IN_PROFILES).toContain('auth')
-    expect(authServices).toEqual(['trade-imports-auth'])
-  })
+      expect(OPT_IN_PROFILES).toContain(profile)
+      expect(profileServices).toEqual(expectedServices)
+    }
+  )
 })
 
 describe('#servicesForDomain', () => {

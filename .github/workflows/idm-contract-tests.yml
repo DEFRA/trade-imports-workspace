@@ -44,7 +44,7 @@ jobs:
             exit 0
           fi
           changed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
-          if grep -qE '^(docker/stack/stubs\.compose\.yml$|docker/stack/idm/|tim/src/stack/|\.github/workflows/idm-contract-tests\.yml$)' <<< "$changed"; then
+          if grep -qE '^(docker/stack/|tim/src/stack/|tim/src/commands/docker/|tim/package(-lock)?\.json$|\.github/workflows/idm-contract-tests\.yml$)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "This pull request changes neither the IDM stub nor how tim starts it"

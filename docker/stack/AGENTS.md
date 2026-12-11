@@ -200,8 +200,8 @@ simulators. Published in `stubs.compose.yml` alongside 8087.
 ## `--profile` semantics (strict)
 
 Repeatable. Valid: `database`, `infrastructure`, `servicebus`, `stubs`, `backend`, `frontend`, `monitoring`,
-`security`, `idm`. Defaults to `database`, `infrastructure`, `servicebus`, `stubs`, `backend` and
-`frontend`; `security`, `monitoring` and `idm` are opt-in and start only when named (the `servicebus` profile brings up mssql
+`security`, `idm`, `auth`. Defaults to `database`, `infrastructure`, `servicebus`, `stubs`, `backend` and
+`frontend`; `security`, `monitoring`, `idm` and `auth` are opt-in and start only when named (the `servicebus` profile brings up mssql
 + the ASB emulator that the dynamics-gateway connects to). Strict — if you pass only
 `--profile frontend`, compose won't auto-include `database` even though frontend depends_on
 redis (which in turn depends on `infrastructure` services). Spell out the dependency
@@ -446,7 +446,7 @@ To run what a repo's PR runs, look up its entry in [`config/e2e-tests-pr-scope.j
 - `tim docker down`, `tim docker restart`, `tim docker bounce-backend` and
   `tim docker service` run from tim too, with the compose files and profiles
   in `tim/src/stack/definition.js`. `down` names every profile, the opt-in
-  `security`, `monitoring` and `idm` ones too, so nothing is left running.
+  `security`, `monitoring`, `idm` and `auth` ones too, so nothing is left running.
   `restart` takes the stack down the way `down` does, then starts it the
   way `tim docker up` does with its flags, even when the stop fails.
 - CI starts the stack with `node tim/src/cli.js docker up --branch <name>`,

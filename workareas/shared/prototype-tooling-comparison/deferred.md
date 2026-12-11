@@ -109,3 +109,16 @@ Who merges: Sam, or the orchestrating session on green under Sam's rule for merg
 | Pilot A and Pilot B | Sam's ruling: build now, no pilot gates. The UCD team plays with what is built |
 | The second spike (inc-017) | Its checks on germinal products became tests in the base row (inc-008). The designer trial, the hosted-shaped start and the CDP platform's answer went with the ruling: hosting is solved the way NRF does it |
 | The germinal products pilot slice (inc-005) | It was Pilot A's hard slice. The base gives germinal products as the real journey |
+
+## Follow-ups from the real-journey base
+
+The build loop raised these when the real plants and animals frontends went under the design prototype. None blocks the next rows.
+
+- Let a set hold more than one overlay at once: decide how two overlays of one set share one origin (a host per overlay, or versioned overlays where the latest runs).
+- Show each real page live on an overlay's screen wall, on one of the participant's seeded examples, and draw the gates' branches on its flow diagram.
+- Add a gate rung for the design prototype's `test:base`, on port 3057, so the loop runs the base on every row that touches it.
+- Pin each frontend's `scripts/lighthouse/seed-notification.js` and `journey-client.js` exports in its contract test, since the prototype's seeding imports them.
+- Delete the prototype's kept germinal scenario and seeder once the animals frontend's germinal set has its own `happy-path.json` and seeder on main.
+- Make the plants frontend's `src/server/app/docs/test-ownership.md` true about what `fit/` holds (it says only `sign-in.js`).
+- Give the Node runtime in the prototype's image one source, so a frontend `.nvmrc` bump moves the Dockerfile `ARG` with it.
+- Give each overlay of one frontend its own `SESSION_CACHE_NAME` as well as its own `AUTH_SESSION_COOKIE_NAME`. Today every overlay's yar cookie is called `session` on one origin, so overlays overwrite each other's session.

@@ -20,6 +20,48 @@ Written 10 December 2026, for Sam's ruling to build the combined proposal now.
 | Give the service a `PASSWORD` secret in the CDP Portal | Basic auth is on by default for prototypes in CDP, so the hosted copy needs a password. It is never written in the repo | Sam, in the CDP Portal | Done 11 December: set for dev and ext-test |
 | Protect `main` in the design prototype so a pull request merges only on a green check | A GitHub repo setting, not code | Claude, with gh | Done 11 December: ruleset "Protect main branch", as the plants frontend has: no deletion, no force push, the "Run Pull Request Checks" check required (inc-002 adds it) |
 
+## Sam: wire the prototype's Claude Code hooks
+
+Agents may not write `.claude/settings.json` (a workspace hook protects it), so this one file is Sam's. Once inc-002 has landed the two guard scripts, create `repos/trade-imports-prototype/.claude/settings.json` on `feat/NO_JIRA-design-prototype` with the contents below, commit and push. It merges NRF's two guards with a session-start pull of `main` that never blocks the session.
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git -C \"$CLAUDE_PROJECT_DIR\" pull --rebase --autostash origin main || true",
+            "timeout": 60,
+            "statusMessage": "Pulling the latest main"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-written-copy.sh",
+            "timeout": 10,
+            "statusMessage": "Checking for written-copy changes"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-latest-version.sh",
+            "timeout": 10,
+            "statusMessage": "Checking the journey version"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
 `USE_HTTPS=false` needs nothing from Sam: the image sets it itself (inc-002), so no `DEFRA/cdp-app-config` change is needed.
 
 Not chosen: landing the factory row first, by launching once with `designproto` taken out of both the envelope and the args, then putting it back before inc-002. It edits the envelope twice for one workspace-only row, and creating the repo is one Portal step.

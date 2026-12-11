@@ -418,7 +418,8 @@ is: a front door from an earlier start keeps running its old image.
   routing-proxy images that carry `/auth/next`: start with `--branch` as
   above, or `--dev`.
 - **Its stack-only values:** the client secret `stack-auth-client-secret`, and
-  a sealing key that is the Base64 of `stack-only-session-sealing-key32`.
+  a sealing key that is the Base64 of `stack-only-session-sealing-key32`, at
+  key version 1 (`SESSION_SEALING_KEY_VERSION`), which the e2e specs expect.
   Deployed keys are CDP secrets.
 - **Its data:** the `trade-imports-auth` database: `signInRoundTrips` (10
   minutes) and `sessions`, each with a TTL index on `deleteAt`.
@@ -649,10 +650,10 @@ hostname, `host.docker.internal` in the stack.
 
 | Service | Env | Value |
 |---|---|---|
-| frontend / admin | `DEFRA_ID_OIDC_CONFIGURATION_URL` | `http://host.docker.internal:3007/…` (server-side) |
-| frontend / admin | `DEFRA_ID_REDIRECT_URL` | `http://localhost:{3000,3001}/auth/sign-in-oidc` (browser) |
-| frontend / admin | `DEFRA_ID_SIGN_OUT_REDIRECT_URL` | `…/auth/sign-out-oidc` (browser) |
-| animals / plants frontend / admin | `DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED` | `true` (flips h.d.i. → localhost for browser-visible sign-out URL) |
+| animals frontend / ins administration | `DEFRA_ID_OIDC_CONFIGURATION_URL` | `http://host.docker.internal:3007/…` (server-side) |
+| animals frontend / ins administration | `DEFRA_ID_REDIRECT_URL` | `http://localhost:{3000,3005}/auth/sign-in-oidc` (browser) |
+| animals frontend / ins administration | `DEFRA_ID_SIGN_OUT_REDIRECT_URL` | `…/auth/sign-out-oidc` (browser) |
+| animals / plants frontend / ins administration | `DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED` | `true` (flips h.d.i. → localhost for browser-visible sign-out URL) |
 | ins frontend | `DEFRA_ID_BROWSER_FACING_HOSTNAME_REWRITE_ENABLED` | `true` (flips h.d.i. → localhost for the browser-visible sign-out URL and the CSP form-action origin; keeps the server-side token and key endpoints on h.d.i., the discovery hostname) |
 | ins frontend | `TRADE_IMPORTS_{ANIMALS,PLANTS}_FRONTEND_URL` | `http://localhost:{3000,3003}` (browser follows the dashboard's journey links) |
 | ins frontend | `TRADE_IMPORTS_AUTH_URL` | `http://host.docker.internal:8092` (server-side: the front door begins and completes sign-ins there) |
@@ -662,8 +663,8 @@ hostname, `host.docker.internal` in the stack.
 | animals / plants frontend | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://localhost:3002` (browser follows the Address book link) |
 | ins administration | `TRADE_IMPORTS_AUTH_URL` | `http://host.docker.internal:8092` (server-side: the session page asks the auth service to check the session) |
 | ins administration | `INS_PUBLIC_BASE_URL` | `http://localhost:3004` (browser: the session page sends the browser to sign in on the routing proxy) |
-| routing-proxy | `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
-| routing-proxy | `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL` | `http://host.docker.internal:3005` (server-side: the proxy forwards `/administration/next/*` there, as `/next/*`) |
+| routing proxy | `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
+| routing proxy | `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL` | `http://host.docker.internal:3005` (server-side: the proxy forwards `/administration/next/*` there, as `/next/*`) |
 | auth service | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
 | auth service | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
 | auth service | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |

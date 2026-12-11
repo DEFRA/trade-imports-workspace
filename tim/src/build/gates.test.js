@@ -120,7 +120,8 @@ describe('the workspace gates.json', () => {
     expect(fitPorts).toEqual({
       'trade-imports-plants-frontend': [3053],
       'trade-imports-animals-frontend': [3050],
-      'trade-imports-ins-frontend': [3052]
+      'trade-imports-ins-frontend': [3052],
+      'trade-imports-prototype': [3054]
     })
   })
 

@@ -14,6 +14,11 @@ on:
         required: false
         type: string
         default: ''
+      idm:
+        description: 'Also run the @idm specs, in a stack with the IDM stub and the auth service'
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       branch:
@@ -35,14 +40,68 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # One run, sharded for wall-clock. Each shard stands up its own stack, then
-  # emits a blob report; merge-reports stitches the blobs back into one HTML
-  # report.
-  e2e:
+  # What the test jobs run against: the workspace and auth service refs, and
+  # the tests image.
+  resolve:
     if: >
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'workflow_call' ||
       !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    outputs:
+      workspace-ref: ${{ steps.refs.outputs.workspace }}
+      auth-ref: ${{ steps.refs.outputs.auth }}
+      tests-tag: ${{ steps.branch-tag.outputs.tests-tag }}
+    steps:
+      - name: Resolve the workspace and auth service refs
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.branch || (github.event_name == 'pull_request' && github.head_ref || github.ref_name) }}
+        run: |
+          ref_enc=$(printf 'heads/%s' "$REQUESTED" | jq -sRr @uri)
+          for output_and_repo in workspace:trade-imports-workspace auth:trade-imports-auth; do
+            output="${output_and_repo%%:*}"
+            repo="${output_and_repo#*:}"
+            if gh api "repos/DEFRA/${repo}/git/ref/${ref_enc}" >/dev/null 2>&1; then
+              echo "${output}=${REQUESTED}" >> "$GITHUB_OUTPUT"
+              echo "${repo} ref: ${REQUESTED}"
+            else
+              echo "${output}=main" >> "$GITHUB_OUTPUT"
+              echo "${repo} ref: main (no branch ${REQUESTED})"
+            fi
+          done
+
+      - name: Resolve branch tag
+        id: branch-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAW_BRANCH: ${{ inputs.branch || github.head_ref || github.ref_name }}
+        run: |
+          raw="$RAW_BRANCH"
+          tag="${raw//\//-}"
+          tag="$(printf '%s' "$tag" | tr -cd 'a-zA-Z0-9_.-')"
+          tag="$(printf '%s' "$tag" | tr '[:upper:]' '[:lower:]')"
+          while [[ "$tag" == [.-]* ]]; do tag="${tag:1}"; done
+          tag="${tag:0:128}"
+
+          ref_enc=$(printf 'heads/%s' "$raw" | jq -sRr @uri)
+          if ! gh api "repos/DEFRA/trade-imports-ins-tests/git/ref/${ref_enc}" >/dev/null 2>&1; then
+            echo "tests-tag=latest" >> "$GITHUB_OUTPUT"
+            echo "Tests image: latest (no branch ${raw} in trade-imports-ins-tests)"
+          elif docker manifest inspect "defradigital/trade-imports-ins-tests:${tag}" >/dev/null 2>&1; then
+            echo "tests-tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "Tests image: branch ($tag)"
+          else
+            echo "tests-tag=latest" >> "$GITHUB_OUTPUT"
+            echo "Tests image: latest (no branch tag)"
+          fi
+
+  # One run, sharded for wall-clock. Each shard stands up its own stack, then
+  # emits a blob report; merge-reports stitches the blobs back into one HTML
+  # report.
+  e2e:
+    needs: resolve
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -54,27 +113,11 @@ jobs:
         shardTotal: ${{ fromJSON(format('[{0}]', inputs.shard-total || 3)) }}
 
     steps:
-      - name: Resolve workspace ref
-        id: workspace-ref
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REQUESTED: ${{ inputs.branch || (github.event_name == 'pull_request' && github.head_ref || github.ref_name) }}
-        run: |
-          requested="$REQUESTED"
-          ref_enc=$(printf 'heads/%s' "$requested" | jq -sRr @uri)
-          if gh api "repos/DEFRA/trade-imports-workspace/git/ref/${ref_enc}" >/dev/null 2>&1; then
-            echo "ref=${requested}" >> "$GITHUB_OUTPUT"
-            echo "Workspace ref: ${requested}"
-          else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
-            echo "Workspace ref: main (no branch ${requested})"
-          fi
-
       - name: Checkout
         uses: actions/checkout@v7
         with:
           repository: DEFRA/trade-imports-workspace
-          ref: ${{ steps.workspace-ref.outputs.ref }}
+          ref: ${{ needs.resolve.outputs.workspace-ref }}
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -98,35 +141,9 @@ jobs:
           MANUAL: ${{ github.repository == 'DEFRA/trade-imports-workspace' && github.event_name == 'workflow_dispatch' }}
         run: node tim/src/cli.js ci scope --workspace "$GITHUB_WORKSPACE" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve branch tag
-        id: branch-tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RAW_BRANCH: ${{ inputs.branch || github.head_ref || github.ref_name }}
-        run: |
-          raw="$RAW_BRANCH"
-          tag="${raw//\//-}"
-          tag="$(printf '%s' "$tag" | tr -cd 'a-zA-Z0-9_.-')"
-          tag="$(printf '%s' "$tag" | tr '[:upper:]' '[:lower:]')"
-          while [[ "$tag" == [.-]* ]]; do tag="${tag:1}"; done
-          tag="${tag:0:128}"
-          echo "sanitised=$tag" >> "$GITHUB_OUTPUT"
-
-          ref_enc=$(printf 'heads/%s' "$raw" | jq -sRr @uri)
-          if ! gh api "repos/DEFRA/trade-imports-ins-tests/git/ref/${ref_enc}" >/dev/null 2>&1; then
-            echo "tests-tag=latest" >> "$GITHUB_OUTPUT"
-            echo "Tests image: latest (no branch ${raw} in trade-imports-ins-tests)"
-          elif docker manifest inspect "defradigital/trade-imports-ins-tests:${tag}" >/dev/null 2>&1; then
-            echo "tests-tag=$tag" >> "$GITHUB_OUTPUT"
-            echo "Tests image: branch ($tag)"
-          else
-            echo "tests-tag=latest" >> "$GITHUB_OUTPUT"
-            echo "Tests image: latest (no branch tag)"
-          fi
-
       - name: Start pulling the tests image
         env:
-          IMAGE: defradigital/trade-imports-ins-tests:${{ steps.branch-tag.outputs.tests-tag }}
+          IMAGE: defradigital/trade-imports-ins-tests:${{ needs.resolve.outputs.tests-tag }}
         run: |
           (
             if docker pull "$IMAGE"; then status=0; else status=1; fi
@@ -153,7 +170,7 @@ jobs:
             --network host \
             --user root \
             --entrypoint npm \
-            defradigital/trade-imports-ins-tests:${{ steps.branch-tag.outputs.tests-tag }} \
+            defradigital/trade-imports-ins-tests:${{ needs.resolve.outputs.tests-tag }} \
             run _assert_stack
 
       # No reseed here. The runner is ephemeral, so "Start stack" above created
@@ -216,7 +233,7 @@ jobs:
               -v ${{ github.workspace }}/artifacts/test-results:/app/test-results \
               -v ${{ github.workspace }}/artifacts/allure-results:/app/allure-results \
               --entrypoint npm \
-              defradigital/trade-imports-ins-tests:${{ steps.branch-tag.outputs.tests-tag }} \
+              defradigital/trade-imports-ins-tests:${{ needs.resolve.outputs.tests-tag }} \
               run test:docker-compose:ci -- \
                 "$@" \
                 --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
@@ -267,6 +284,93 @@ jobs:
 
       # No teardown step: the runner is ephemeral and takes every container,
       # network and volume with it when the job ends.
+
+  # The @idm specs need the stack's opt-in idm and auth profiles, so they run
+  # once, unsharded, on a stack of their own, for the callers whose entry in
+  # config/e2e-tests-pr-scope.json sets idm. continue-on-error keeps a failure
+  # here out of the caller's E2E check until the sign-in leaves /auth/next.
+  idm:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      TIM_NO_AUTO_PULL: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          repository: DEFRA/trade-imports-workspace
+          ref: ${{ needs.resolve.outputs.workspace-ref }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: tim/package-lock.json
+
+      - name: Install tim
+        working-directory: tim
+        run: npm ci
+
+      - name: Resolve whether the @idm specs run
+        id: idm
+        env:
+          REPOSITORY: ${{ github.repository }}
+          IDM: ${{ inputs.idm }}
+          MANUAL: ${{ github.repository == 'DEFRA/trade-imports-workspace' && github.event_name == 'workflow_dispatch' }}
+        run: node tim/src/cli.js ci idm --workspace "$GITHUB_WORKSPACE" >> "$GITHUB_OUTPUT"
+
+      # The auth service publishes no image until its main does, so the auth
+      # profile builds it from repos/trade-imports-auth.
+      - name: Checkout the auth service
+        if: steps.idm.outputs.idm == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: DEFRA/trade-imports-auth
+          ref: ${{ needs.resolve.outputs.auth-ref }}
+          path: repos/trade-imports-auth
+
+      - name: Start stack
+        if: steps.idm.outputs.idm == 'true'
+        env:
+          BRANCH: ${{ inputs.branch || github.head_ref || github.ref_name }}
+        run: >
+          node tim/src/cli.js docker up --workspace "$GITHUB_WORKSPACE" --branch "$BRANCH"
+          --profile database --profile infrastructure --profile servicebus --profile stubs
+          --profile backend --profile frontend --profile idm --profile auth
+
+      - name: Run the @idm specs
+        if: steps.idm.outputs.idm == 'true'
+        run: |
+          docker run --rm \
+            --network host \
+            --user root \
+            -v ${{ github.workspace }}/artifacts/test-results:/app/test-results \
+            --entrypoint npm \
+            defradigital/trade-imports-ins-tests:${{ needs.resolve.outputs.tests-tag }} \
+            run test:docker-compose:idm:ci
+
+      - name: Upload test results
+        if: failure() && steps.idm.outputs.idm == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: idm-test-results
+          path: artifacts/test-results/
+          retention-days: 14
+
+      - name: Capture stack logs
+        if: failure() && steps.idm.outputs.idm == 'true'
+        run: docker compose -p trade-imports logs --no-color --timestamps > stack-logs.txt 2>&1 || true
+
+      - name: Upload stack logs
+        if: failure() && steps.idm.outputs.idm == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: stack-logs-idm
+          path: stack-logs.txt
+          retention-days: 14
 
   # The performance suite's k6 smoke run, beside the E2E shards on a runner and
   # stack of its own so neither run's load skews the other. The stubs answer at

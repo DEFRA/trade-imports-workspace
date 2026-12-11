@@ -162,3 +162,72 @@ describe('tim ci --json', () => {
     })
   })
 })
+
+describe('tim ci idm', () => {
+  let root
+
+  beforeAll(() => {
+    root = createCliWorkspace('tim-ci-idm-')
+    const scopeFile = join(root, SCOPE_CONFIG_PATH)
+    mkdirSync(dirname(scopeFile), { recursive: true })
+    writeFileSync(
+      scopeFile,
+      `${JSON.stringify({
+        default: { suites: ['all'] },
+        'trade-imports-ins-frontend': { suites: ['tests/ins/'], idm: true },
+        'trade-imports-not-a-flag': { suites: ['tests/ins/'], idm: 'yes' }
+      })}\n`
+    )
+  })
+
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  const runIdm = (env, flags = []) =>
+    execa('node', [TIM_CLI_PATH, 'ci', 'idm', '--workspace', root, ...flags], {
+      reject: false,
+      env: { ...env, TIM_NO_AUTO_PULL: '1' }
+    })
+
+  test.each([
+    ['DEFRA/trade-imports-ins-frontend', 'idm=true'],
+    ['DEFRA/trade-imports-stub', 'idm=false']
+  ])(
+    'Should print the idm line for $GITHUB_OUTPUT from the entry for %s',
+    async (repository, line) => {
+      const run = await runIdm({ REPOSITORY: repository })
+
+      expect({ exitCode: run.exitCode, stdout: run.stdout }).toEqual({
+        exitCode: OK,
+        stdout: line
+      })
+    }
+  )
+
+  test('Should take IDM on a manual run, and say where the choice came from', async () => {
+    const run = await runIdm(
+      {
+        MANUAL: 'true',
+        IDM: 'true',
+        REPOSITORY: 'DEFRA/trade-imports-workspace'
+      },
+      ['--json']
+    )
+
+    expect({ exitCode: run.exitCode, result: envelopeOf(run).result }).toEqual({
+      exitCode: OK,
+      result: { where: 'the workflow inputs', idm: true }
+    })
+  })
+
+  test('Should fail the run on an idm that is not true or false', async () => {
+    const run = await runIdm({ REPOSITORY: 'DEFRA/trade-imports-not-a-flag' })
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+      exitCode: ERROR,
+      stderr:
+        '::error::The trade-imports-not-a-flag entry in config/e2e-tests-pr-scope.json has an idm value that is not true or false.'
+    })
+  })
+})

@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
+  idmNote,
+  idmOutputLine,
   normaliseSuites,
   normaliseTags,
+  resolveIdm,
   resolveScope,
   scopeNote,
   scopeOutputLines,
@@ -71,7 +74,95 @@ describe('#resolveScope', () => {
   })
 })
 
+describe('#resolveIdm', () => {
+  const idmFor = (repository, scopeConfig) =>
+    resolveIdm({
+      repository,
+      manual: false,
+      readScopeConfig: () => scopeConfig
+    })
+
+  test.each([
+    [{ x: { suites: ['all'], idm: true } }, true],
+    [{ x: { suites: ['all'], idm: false } }, false],
+    [{ x: { suites: ['all'] } }, false]
+  ])('Should read the repo entry %j as idm %s', (scopeConfig, idm) => {
+    expect(idmFor('DEFRA/x', scopeConfig)).toEqual({
+      where: 'the x entry in config/e2e-tests-pr-scope.json',
+      idm
+    })
+  })
+
+  test("Should read the default entry's idm for a repo with no entry", () => {
+    expect(
+      idmFor('DEFRA/y', { default: { suites: ['all'], idm: true } })
+    ).toEqual({
+      where: 'the default entry in config/e2e-tests-pr-scope.json',
+      idm: true
+    })
+  })
+
+  test('Should refuse an idm that is not true or false', () => {
+    expect(() => idmFor('DEFRA/x', { x: { idm: 'yes' } })).toThrow(
+      'The x entry in config/e2e-tests-pr-scope.json has an idm value that is not true or false.'
+    )
+  })
+
+  test.each([
+    ['true', true],
+    ['false', false],
+    ['', false],
+    [undefined, false]
+  ])(
+    'Should take the workflow input %j as idm %s on a manual run without reading the scope file',
+    (input, idm) => {
+      expect(
+        resolveIdm({
+          repository: 'DEFRA/trade-imports-workspace',
+          manual: true,
+          idm: input,
+          readScopeConfig: () => {
+            throw new Error('read the scope file')
+          }
+        })
+      ).toEqual({ where: 'the workflow inputs', idm })
+    }
+  )
+})
+
+describe('#idmNote and #idmOutputLine', () => {
+  test('Should say whether the @idm specs run, and print idm=true or idm=false', () => {
+    const runs = { where: 'the workflow inputs', idm: true }
+    const doesNotRun = { where: 'the workflow inputs', idm: false }
+
+    expect([
+      idmNote(runs),
+      idmOutputLine(runs),
+      idmNote(doesNotRun),
+      idmOutputLine(doesNotRun)
+    ]).toEqual([
+      '@idm specs from the workflow inputs: run',
+      'idm=true',
+      '@idm specs from the workflow inputs: not run',
+      'idm=false'
+    ])
+  })
+})
+
 describe('the committed scope file', () => {
+  test.each(Object.keys(committedScope))(
+    'Should give %s an idm choice that resolves',
+    (key) => {
+      expect(
+        typeof resolveIdm({
+          repository: `DEFRA/${key}`,
+          manual: false,
+          readScopeConfig: () => committedScope
+        }).idm
+      ).toBe('boolean')
+    }
+  )
+
   test.each(Object.keys(committedScope))(
     'Should give %s a scope whose suites and tags normalise',
     (key) => {

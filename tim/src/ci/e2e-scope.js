@@ -43,7 +43,7 @@ const listIn = (entry, field, key) => {
   return value.join(' ')
 }
 
-const scopeFromConfig = ({ repository, scopeConfig }) => {
+const entryFor = ({ repository, scopeConfig }) => {
   const isObject =
     scopeConfig !== null &&
     typeof scopeConfig === 'object' &&
@@ -59,6 +59,11 @@ const scopeFromConfig = ({ repository, scopeConfig }) => {
       `No scope for ${repo} in ${SCOPE_PATH}, and no default entry.`
     )
   }
+  return { key, entry }
+}
+
+const scopeFromConfig = ({ repository, scopeConfig }) => {
+  const { key, entry } = entryFor({ repository, scopeConfig })
   return {
     where: `the ${key} entry in ${SCOPE_PATH}`,
     suites: scopeWords(listIn(entry, 'suites', key)),
@@ -115,6 +120,53 @@ export const resolveScope = ({
   checkScope(scope)
   return scope
 }
+
+const idmFromConfig = ({ repository, scopeConfig }) => {
+  const { key, entry } = entryFor({ repository, scopeConfig })
+  const where = `the ${key} entry in ${SCOPE_PATH}`
+  if (entry.idm === undefined || typeof entry.idm === 'boolean') {
+    return { where, idm: entry.idm === true }
+  }
+  throw invalid(
+    `The ${key} entry in ${SCOPE_PATH} has an idm value that is not true or false.`
+  )
+}
+
+/**
+ * Whether an e2e run also runs the `@idm` specs, which need the stack's
+ * opt-in `idm` and `auth` profiles. A direct manual run takes the workflow's
+ * input; any other run takes the calling repo's `idm` in the scope file, or
+ * its `default` entry's, and an entry without one runs none.
+ *
+ * @param {object} args
+ * @param {string} args.repository - owner/name of the calling repo
+ * @param {boolean} args.manual
+ * @param {string} [args.idm] - The workflow input, `true` to run them, read only when manual
+ * @param {() => unknown} args.readScopeConfig - The parsed scope file, read only when not manual
+ * @returns {{where: string, idm: boolean}}
+ * @throws {TimError} PARSE when the scope file has no usable entry, or an `idm` that is not true or false
+ */
+export const resolveIdm = ({ repository, manual, idm, readScopeConfig }) =>
+  manual
+    ? { where: 'the workflow inputs', idm: idm === 'true' }
+    : idmFromConfig({ repository, scopeConfig: readScopeConfig() })
+
+/**
+ * The note a resolved `@idm` choice prints to stderr.
+ *
+ * @param {{where: string, idm: boolean}} choice
+ * @returns {string}
+ */
+export const idmNote = ({ where, idm }) =>
+  `@idm specs from ${where}: ${idm ? 'run' : 'not run'}`
+
+/**
+ * The `idm=` line for `$GITHUB_OUTPUT`.
+ *
+ * @param {{idm: boolean}} choice
+ * @returns {string}
+ */
+export const idmOutputLine = ({ idm }) => `idm=${idm}`
 
 /**
  * The note a resolved scope prints to stderr.

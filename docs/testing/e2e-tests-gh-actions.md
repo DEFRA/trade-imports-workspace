@@ -6,7 +6,7 @@ For the runs the CDP Portal triggers, see [E2E tests: CDP](e2e-tests-cdp.md). Fo
 
 ## Pull requests
 
-Only a repo that calls [`.github/workflows/e2e-tests.yml`](../../.github/workflows/e2e-tests.yml) gets ins-tests e2e tests on its pull requests. [Repos that do not call it](#repos-that-do-not-call-the-workflow) run none. A PR run is e2e only: it excludes specs carrying `@a11y`, `@active`, `@dynamics` or `@idm` (see [Test and spec vocabulary](test-and-spec-vocabulary.md) for where `@idm` specs run).
+Only a repo that calls [`.github/workflows/e2e-tests.yml`](../../.github/workflows/e2e-tests.yml) gets ins-tests e2e tests on its pull requests. [Repos that do not call it](#repos-that-do-not-call-the-workflow) run none. A PR run is e2e only: its shards exclude specs carrying `@a11y`, `@active`, `@dynamics` or `@idm`. The `@idm` specs run in [a job of their own](#the-idm-job) for the repos that ask for them.
 
 For a repo that does, the workflow takes its entry from the scope file and runs it. An entry has two lists:
 
@@ -37,6 +37,16 @@ This runs the animals and admin-animals suites, then any other spec tagged `@ani
 - **Tags only**: set `tags` and leave `suites` out or empty (`"suites": []`). Only the tagged tests run, and a shard with none passes.
 - **No entry**: a repo missing from the file uses `default`, which runs everything. An entry whose suites and tags are both empty or missing fails the run, such as `{ "suites": [], "tags": [] }` or `{}`.
 - **Manual runs**: a manual run of the workflow in the workspace repo takes its suites and tags from the run inputs instead of the scope file, under the same rules.
+- **The `@idm` specs**: `"idm": true` runs them too, in a job of their own (below). An entry without `idm` runs none.
+
+### The `@idm` job
+
+The `@idm` specs sign in through the INS auth service, so they need the stack's opt-in `idm` and `auth` profiles, which the shards' stack leaves out. For an entry with `"idm": true`, the workflow's `idm` job starts its own stack, with every default profile plus `idm` and `auth`, and runs them once, unsharded, through `npm run test:docker-compose:idm:ci`. `tim ci idm` reads the entry.
+
+- The auth service publishes no image until its `main` does, so the job checks out `trade-imports-auth` into `repos/` on the same branch name, or `main`, and the `auth` profile builds it.
+- The repos whose changes can break the sign-in set it: the workspace, the tests repo, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-auth` and `trade-imports-ins-administration`.
+- It doesn't gate merges yet: the job has `continue-on-error`, so a failure shows in the run but leaves the caller's E2E Tests check green. It becomes required when the sign-in leaves `/auth/next`.
+- A manual run of the workflow in the workspace repo runs it when its `idm` input is ticked.
 
 A service runs its own suite plus the specs carrying its tag. A missing tag loses extra coverage, never the service's own suite.
 

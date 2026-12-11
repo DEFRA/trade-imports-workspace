@@ -130,6 +130,7 @@ exits 1. `--json` gives the result as one envelope instead.
 
 ```bash
 REPOSITORY=DEFRA/trade-imports-ins-backend tim ci scope >> "$GITHUB_OUTPUT"
+REPOSITORY=DEFRA/trade-imports-ins-frontend tim ci idm >> "$GITHUB_OUTPUT"
 SUITES="tests/ins tests/animals" tim ci suites
 TAGS="@ins-backend @gateway" tim ci tags
 ```

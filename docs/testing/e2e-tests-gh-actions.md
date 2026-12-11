@@ -43,7 +43,7 @@ This runs the animals and admin-animals suites, then any other spec tagged `@ani
 
 The `@idm` specs sign in through the INS auth service, so they need the stack's opt-in `idm` and `auth` profiles, which the shards' stack leaves out. For an entry with `"idm": true`, the workflow's `idm` job starts its own stack, with every default profile plus `idm` and `auth`, and runs them once, unsharded, through `npm run test:docker-compose:idm:ci`. `tim ci idm` reads the entry.
 
-- The auth service publishes no image until its `main` does, so the job checks out `trade-imports-auth` into `repos/` on the same branch name, or `main`, and the `auth` profile builds it.
+- The auth service publishes no image until its `main` does, so the job checks out `trade-imports-auth` into `repos/` on the same branch name, or `main`, and the `auth` profile builds it. For the same reason the auth service's own caller runs on its pull requests directly, where every other caller runs once its branch image publishes.
 - The repos whose changes can break the sign-in set it: the workspace, the tests repo, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-auth` and `trade-imports-ins-administration`.
 - It doesn't gate merges yet: the job has `continue-on-error`, so a failure shows in the run but leaves the caller's E2E Tests check green. It becomes required when the sign-in leaves `/auth/next`.
 - A manual run of the workflow in the workspace repo runs it when its `idm` input is ticked.
@@ -56,7 +56,7 @@ A deployment on CDP runs a whole [family](e2e-tests-cdp.md#families) of domains;
 
 ### Repos that run everything
 
-These repos use the `default` entry, which runs every suite. If pull-request run time grows too long, a tag could narrow them instead.
+These repos run every suite: most through the `default` entry, and the workspace and the tests repo through entries of their own, which also set `idm`. If pull-request run time grows too long, a tag could narrow them instead.
 
 | Repo | Why | Future consideration |
 |---|---|---|

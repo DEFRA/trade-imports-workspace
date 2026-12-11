@@ -126,7 +126,9 @@ locally, and keep their sessions in Redis. The IDM team's own stub,
 `--profile idm`, and only `trade-imports-auth` signs in through it. The INS
 auth service, `trade-imports-auth`, is the INS design's only OpenID Connect
 client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
-complete each sign-in. It keeps its own sessions in MongoDB. The stack runs it
+complete each sign-in. It keeps its own sessions in MongoDB, and checks one for
+a page that shows it: ins-administration's unlinked `/next/session`, which the
+routing proxy serves at `/administration/next/session`. The stack runs it
 under the opt-in `auth` profile; start it with `--profile idm --profile auth`.
 
 ## Target direction

@@ -395,6 +395,16 @@ old image.
 - **Choosing an organisation.** `http://localhost:3004/auth/next/stub-users`
   lists each user and organisation the stub holds, and signs in with that
   organisation's `relationshipId`.
+- **Seeing the session.** `http://localhost:3004/administration/next/session`
+  reaches ins-administration's `/next/session` through the routing proxy, which
+  strips `/administration` and sends it in `X-Forwarded-Prefix`. The page asks
+  the auth service to check `__Host-ins-session`, and shows the name,
+  organisation, roles and last-seen time. With no session it sends the browser
+  to sign in, and back to the page. Through the proxy it is unstyled: its
+  stylesheets are at root paths the proxy doesn't forward.
+  ins-administration's `TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL`, and
+  the proxy's `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL`, are set whatever
+  profiles run.
 - **The front door's settings** (`TRADE_IMPORTS_AUTH_URL`,
   `INS_PUBLIC_BASE_URL`, `IDM_STUB_ADMIN_URL`, `IDM_STUB_ADMIN_API_KEY`) are set
   on ins-frontend whatever profiles run. Without `--profile idm --profile auth`,
@@ -645,7 +655,10 @@ hostname, `host.docker.internal` in the stack.
 | ins frontend | `IDM_STUB_ADMIN_URL` | `http://host.docker.internal:3200` (server-side: the stub users page reads the stub's Admin API) |
 | defra-id-stub | `WELL_KNOWN_HOST_OVERRIDE` | `http://localhost:3007` (browser endpoints; token endpoint auto-rewrites to h.d.i.) |
 | animals / plants frontend | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://localhost:3002` (browser follows the Address book link) |
+| ins administration | `TRADE_IMPORTS_AUTH_URL` | `http://host.docker.internal:8092` (server-side: the session page asks the auth service to check the session) |
+| ins administration | `INS_PUBLIC_BASE_URL` | `http://localhost:3004` (browser: the session page sends the browser to sign in on the routing proxy) |
 | routing-proxy | `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
+| routing-proxy | `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL` | `http://host.docker.internal:3005` (server-side: the proxy forwards `/administration/next/*` there, as `/next/*`) |
 | auth service | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
 | auth service | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
 | auth service | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |

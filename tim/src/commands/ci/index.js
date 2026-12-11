@@ -41,23 +41,26 @@ const readScopeConfig = (workspace) => () => {
   }
 }
 
+const runOriginOf = (env) => ({
+  repository: env.REPOSITORY ?? '',
+  manual: env.MANUAL === 'true'
+})
+
 const scopeOf = (env, { workspace }) => {
-  const manual = env.MANUAL === 'true'
+  const origin = runOriginOf(env)
   return resolveScope({
-    repository: env.REPOSITORY ?? '',
-    manual,
-    suites: manual ? requiredVariable(env, 'SUITES') : undefined,
-    tags: manual ? requiredVariable(env, 'TAGS') : undefined,
+    ...origin,
+    suites: origin.manual ? requiredVariable(env, 'SUITES') : undefined,
+    tags: origin.manual ? requiredVariable(env, 'TAGS') : undefined,
     readScopeConfig: readScopeConfig(workspace)
   })
 }
 
 const idmOf = (env, { workspace }) => {
-  const manual = env.MANUAL === 'true'
+  const origin = runOriginOf(env)
   return resolveIdm({
-    repository: env.REPOSITORY ?? '',
-    manual,
-    idm: manual ? requiredVariable(env, 'IDM') : undefined,
+    ...origin,
+    idm: origin.manual ? requiredVariable(env, 'IDM') : undefined,
     readScopeConfig: readScopeConfig(workspace)
   })
 }

@@ -165,15 +165,15 @@ describe('#idmNote and #idmOutputLine', () => {
 
 describe('the committed scope file', () => {
   test.each(Object.keys(committedScope))(
-    'Should give %s an idm choice that resolves',
+    'Should resolve the idm choice of %s without a refusal',
     (key) => {
-      expect(
-        typeof resolveIdm({
+      expect(() =>
+        resolveIdm({
           repository: `DEFRA/${key}`,
           manual: false,
           readScopeConfig: () => committedScope
-        }).idm
-      ).toBe('boolean')
+        })
+      ).not.toThrow()
     }
   )
 

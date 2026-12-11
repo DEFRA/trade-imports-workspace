@@ -164,59 +164,30 @@ describe('tim ci --json', () => {
 })
 
 describe('tim ci idm', () => {
-  let root
-
-  beforeAll(() => {
-    root = createCliWorkspace('tim-ci-idm-')
-    const scopeFile = join(root, SCOPE_CONFIG_PATH)
-    mkdirSync(dirname(scopeFile), { recursive: true })
-    writeFileSync(
-      scopeFile,
-      `${JSON.stringify({
-        default: { suites: ['all'] },
-        'trade-imports-ins-frontend': { suites: ['tests/ins/'], idm: true },
-        'trade-imports-not-a-flag': { suites: ['tests/ins/'], idm: 'yes' }
-      })}\n`
-    )
-  })
-
-  afterAll(() => {
-    rmSync(root, { recursive: true, force: true })
-  })
-
   const runIdm = (env, flags = []) =>
-    execa('node', [TIM_CLI_PATH, 'ci', 'idm', '--workspace', root, ...flags], {
-      reject: false,
-      env: { ...env, TIM_NO_AUTO_PULL: '1' }
+    runCi({ command: 'idm', config: 'idmEntries', env }, flags)
+
+  test("Should print idm=true from the repo's own entry, naming that entry on stderr", async () => {
+    const run = await runIdm({ REPOSITORY: 'DEFRA/trade-imports-ins-frontend' })
+
+    expect(outcomeOf(run)).toEqual({
+      exitCode: OK,
+      stdout: 'idm=true\n',
+      stderr:
+        '@idm specs from the trade-imports-ins-frontend entry in config/e2e-tests-pr-scope.json: run\n'
     })
+  })
 
-  test.each([
-    [
-      'DEFRA/trade-imports-ins-frontend',
-      'idm=true',
-      '@idm specs from the trade-imports-ins-frontend entry in config/e2e-tests-pr-scope.json: run'
-    ],
-    [
-      'DEFRA/trade-imports-stub',
-      'idm=false',
-      '@idm specs from the default entry in config/e2e-tests-pr-scope.json: not run'
-    ]
-  ])(
-    'Should print the idm line for $GITHUB_OUTPUT from the entry for %s, and say where it came from on stderr',
-    async (repository, line, note) => {
-      const run = await runIdm({ REPOSITORY: repository })
+  test('Should print idm=false for a repo with no entry when the default entry has no idm, naming the default entry on stderr', async () => {
+    const run = await runIdm({ REPOSITORY: 'DEFRA/trade-imports-stub' })
 
-      expect({
-        exitCode: run.exitCode,
-        stdout: run.stdout,
-        stderr: run.stderr
-      }).toEqual({
-        exitCode: OK,
-        stdout: line,
-        stderr: note
-      })
-    }
-  )
+    expect(outcomeOf(run)).toEqual({
+      exitCode: OK,
+      stdout: 'idm=false\n',
+      stderr:
+        '@idm specs from the default entry in config/e2e-tests-pr-scope.json: not run\n'
+    })
+  })
 
   test('Should fail a manual run that does not set IDM', async () => {
     const run = await runIdm({
@@ -224,9 +195,9 @@ describe('tim ci idm', () => {
       REPOSITORY: 'DEFRA/trade-imports-workspace'
     })
 
-    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: ERROR,
-      stderr: '::error::Set the IDM environment variable. It can be empty.'
+      stderr: '::error::Set the IDM environment variable. It can be empty.\n'
     })
   })
 
@@ -249,10 +220,10 @@ describe('tim ci idm', () => {
   test('Should fail the run on an idm that is not true or false', async () => {
     const run = await runIdm({ REPOSITORY: 'DEFRA/trade-imports-not-a-flag' })
 
-    expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: ERROR,
       stderr:
-        '::error::The trade-imports-not-a-flag entry in config/e2e-tests-pr-scope.json has an idm value that is not true or false.'
+        '::error::The trade-imports-not-a-flag entry in config/e2e-tests-pr-scope.json has an idm value that is not true or false.\n'
     })
   })
 })

@@ -38,6 +38,7 @@ This runs the animals and admin-animals suites, then any other spec tagged `@ani
 - **No entry**: a repo missing from the file uses `default`, which runs everything. An entry whose suites and tags are both empty or missing fails the run, such as `{ "suites": [], "tags": [] }` or `{}`.
 - **Manual runs**: a manual run of the workflow in the workspace repo takes its suites and tags from the run inputs instead of the scope file, under the same rules.
 - **The `@idm` specs**: `"idm": true` runs them too, in a job of their own (below). An entry without `idm` runs none.
+- **Characters**: a suite is a path under `tests/` of letters, digits, `.`, `_`, `-` and `/`, with no `..`, and a tag is `@` and letters, digits, `_` or `-`. Each reaches `docker run`, and the tags a `--grep` pattern, so anything else fails the run.
 
 ### The `@idm` job
 

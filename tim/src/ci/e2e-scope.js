@@ -5,10 +5,10 @@ export const SCOPE_PATH = 'config/e2e-tests-pr-scope.json'
 const SUITE_PATTERN = /^tests\/[A-Za-z0-9._/-]+$/
 const TAG_PATTERN = /^@[A-Za-z0-9_-]+$/
 
+const WORKFLOW_INPUTS = 'the workflow inputs'
+
 const invalid = (message) => new TimError('PARSE', message)
 
-// The Bash split a list on commas and on the shell's default IFS (space,
-// tab and newline), so these do the same and nothing more.
 const entriesOf = (list) =>
   list
     .replaceAll(',', ' ')
@@ -18,9 +18,8 @@ const entriesOf = (list) =>
 const unique = (entries) => [...new Set(entries)]
 
 /**
- * A space- or comma-separated list as single-space-separated words. Only
- * the first line counts: the Bash read the list with `read`, which stops
- * at a newline.
+ * A space- or comma-separated list as single-space-separated words, from its
+ * first line only.
  *
  * @param {string} list
  * @returns {string}
@@ -59,13 +58,13 @@ const entryFor = ({ repository, scopeConfig }) => {
       `No scope for ${repo} in ${SCOPE_PATH}, and no default entry.`
     )
   }
-  return { key, entry }
+  return { key, entry, where: `the ${key} entry in ${SCOPE_PATH}` }
 }
 
 const scopeFromConfig = ({ repository, scopeConfig }) => {
-  const { key, entry } = entryFor({ repository, scopeConfig })
+  const { key, entry, where } = entryFor({ repository, scopeConfig })
   return {
-    where: `the ${key} entry in ${SCOPE_PATH}`,
+    where,
     suites: scopeWords(listIn(entry, 'suites', key)),
     tags: scopeWords(listIn(entry, 'tags', key))
   }
@@ -112,7 +111,7 @@ export const resolveScope = ({
 }) => {
   const scope = manual
     ? {
-        where: 'the workflow inputs',
+        where: WORKFLOW_INPUTS,
         suites: scopeWords(suites),
         tags: scopeWords(tags)
       }
@@ -122,8 +121,7 @@ export const resolveScope = ({
 }
 
 const idmFromConfig = ({ repository, scopeConfig }) => {
-  const { key, entry } = entryFor({ repository, scopeConfig })
-  const where = `the ${key} entry in ${SCOPE_PATH}`
+  const { key, entry, where } = entryFor({ repository, scopeConfig })
   if (entry.idm === undefined || typeof entry.idm === 'boolean') {
     return { where, idm: entry.idm === true }
   }
@@ -136,14 +134,13 @@ const idmFromInput = (idm) => {
   if (idm !== 'true' && idm !== 'false') {
     throw invalid(`Set IDM to true or false, not '${idm ?? ''}'.`)
   }
-  return { where: 'the workflow inputs', idm: idm === 'true' }
+  return { where: WORKFLOW_INPUTS, idm: idm === 'true' }
 }
 
 /**
- * Whether an e2e run also runs the `@idm` specs, which need the stack's
- * opt-in `idm` and `auth` profiles. A direct manual run takes the workflow's
- * input; any other run takes the calling repo's `idm` in the scope file, or
- * its `default` entry's, and an entry without one runs none.
+ * Whether an e2e run also runs the `@idm` specs. A direct manual run takes
+ * the workflow's input; any other run takes the calling repo's `idm` in the
+ * scope file, or its `default` entry's, and an entry without one runs none.
  *
  * @param {object} args
  * @param {string} args.repository - owner/name of the calling repo
@@ -200,7 +197,7 @@ export const scopeOutputLines = ({ suites, tags }) =>
  *
  * @param {string} list - Space- and/or comma-separated paths under tests/
  * @returns {string[]}
- * @throws {TimError} PARSE when a path is outside tests/, contains `..` or uses other characters: the value reaches `docker run`
+ * @throws {TimError} PARSE when a path is outside tests/, contains `..` or uses other characters
  */
 export const normaliseSuites = (list) =>
   unique(
@@ -221,7 +218,7 @@ export const normaliseSuites = (list) =>
  *
  * @param {string} list - Space- and/or comma-separated tags
  * @returns {{tags: string[], pattern: string}}
- * @throws {TimError} PARSE when a tag is not @ followed by letters, digits, '_' or '-': the value reaches `docker run` as a regex
+ * @throws {TimError} PARSE when a tag is not @ followed by letters, digits, '_' or '-'
  */
 export const normaliseTags = (list) => {
   const tags = unique(

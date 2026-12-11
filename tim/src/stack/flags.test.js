@@ -53,7 +53,26 @@ describe('#parseStartFlags', () => {
         ['-d', '--', '--timeout', '5', '--help'],
         { dev: true, extra: ['--timeout', '5', '--help'] }
       ],
-      [['-b', '--help'], { branch: '--help' }]
+      [['-b', '--help'], { branch: '--help' }],
+      [
+        ['--with', 'idm', '--with=auth'],
+        {
+          profiles: [
+            'database',
+            'infrastructure',
+            'servicebus',
+            'stubs',
+            'backend',
+            'frontend',
+            'idm',
+            'auth'
+          ]
+        }
+      ],
+      [
+        ['--profile', 'database', '--with', 'idm'],
+        { profiles: ['database', 'idm'] }
+      ]
     ])('Should read %j', (args, expected) => {
       expect(parseStartFlags(args, { env: {} })).toEqual({
         ...NO_FLAGS,
@@ -102,6 +121,12 @@ describe('#parseStartFlags', () => {
         false
       ],
       [['--domain'], 'error: --domain requires a value', false],
+      [['--with'], 'error: --with requires a value', false],
+      [
+        ['--with', 'database'],
+        "error: unknown --with profile 'database'; valid: security, monitoring, idm, auth",
+        false
+      ],
       [
         ['--domain', 'germinal'],
         "error: unknown --domain name 'germinal'; valid: animals, admin, admin-animals, admin-animals-dlq, admin-plants, ins, plants",

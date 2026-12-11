@@ -12,7 +12,7 @@ const PROFILE_NAMES = [...ALL_PROFILES, ...OPT_IN_PROFILES]
 
 /** `tim docker up --help`, and the start flags `dev` and `restart` take. */
 export const START_USAGE = [
-  'Usage: tim docker up [-b|--branch <name>] [-e|--exclude <label>]... [--profile <name>]... [--domain <name>]... [-d|--dev] [--perf] [--force] [-- <docker compose up args>]',
+  'Usage: tim docker up [-b|--branch <name>] [-e|--exclude <label>]... [--profile <name>]... [--with <profile>]... [--domain <name>]... [-d|--dev] [--perf] [--force] [-- <docker compose up args>]',
   '',
   'Starts the workspace stack and waits until every service is healthy.',
   'Images are pulled fresh every time, so a stale :latest or branch tag',
@@ -36,6 +36,9 @@ export const START_USAGE = [
   '                         A service whose dependency is in a profile you',
   '                         leave out will not have it, so use this only when',
   '                         you run that dependency yourself.',
+  '  --with <profile>       Start an opt-in profile as well: beside the default',
+  '                         profiles, or beside the ones --profile names. Can',
+  `                         be given more than once. Opt-in profiles: ${OPT_IN_PROFILES.join(', ')}.`,
   '  --domain <name>        Start only the services a test domain needs,',
   '                         instead of the whole stack. Can be given more',
   `                         than once, and starts what they need between them. Domains: ${DOMAIN_NAMES.join(', ')}.`,
@@ -69,6 +72,7 @@ export const START_USAGE = [
   '  tim docker up -b feat/EUDPA-123',
   '  tim docker dev -e backend',
   '  tim docker up --profile database --profile infrastructure',
+  '  tim docker up --branch feat/EUDPA-123 --with idm --with auth',
   ''
 ].join('\n')
 
@@ -87,20 +91,25 @@ const VALUED_FLAGS = {
   '-e': 'exclude',
   '--exclude': 'exclude',
   '--profile': 'profile',
-  '--domain': 'domain'
+  '--domain': 'domain',
+  '--with': 'with'
 }
 
 const LONG_NAMES = {
   branch: '--branch',
   exclude: '--exclude',
   profile: '--profile',
-  domain: '--domain'
+  domain: '--domain',
+  with: '--with'
 }
 
 const withValue = (flags, name, value) => {
   if (name === 'branch') return { ...flags, branch: value }
   if (name === 'domain') {
     return { ...flags, domains: [...flags.domains, value] }
+  }
+  if (name === 'with') {
+    return { ...flags, added: [...flags.added, value] }
   }
   if (name === 'exclude') {
     return { ...flags, excluded: [...flags.excluded, value] }
@@ -109,7 +118,7 @@ const withValue = (flags, name, value) => {
 }
 
 const inlineValue = (arg) => {
-  const match = /^--(branch|exclude|profile|domain)=(.*)$/s.exec(arg)
+  const match = /^--(branch|exclude|profile|domain|with)=(.*)$/s.exec(arg)
   return match ? { name: match[1], value: match[2] } : null
 }
 
@@ -120,6 +129,7 @@ const readArgs = (args) => {
     excluded: [],
     profiles: [],
     domains: [],
+    added: [],
     dev: false,
     perf: false,
     extra: []
@@ -180,6 +190,7 @@ const checkFlags = (flags, env) => {
   checkEach(flags.excluded, SERVICE_LABELS, '--exclude label')
   checkEach(flags.profiles, PROFILE_NAMES, '--profile name')
   checkEach(flags.domains, DOMAIN_NAMES, '--domain name')
+  checkEach(flags.added, OPT_IN_PROFILES, '--with profile')
 }
 
 /**
@@ -192,10 +203,12 @@ const checkFlags = (flags, env) => {
  * @param {object} [opts]
  * @param {Record<string, string | undefined>} [opts.env=process.env] - STUB_PROFILE is checked under --perf
  * @returns {{help: boolean, branch: string, excluded: string[], profiles: string[], domains: string[], dev: boolean, perf: boolean, extra: string[]}}
- * @throws {StartFlagError} when a flag is unknown, lacks its value, names an unknown label, profile or domain, or clashes with another
+ * @throws {StartFlagError} when a flag is unknown, lacks its value, names an unknown label, profile or domain, --with names a profile that is not opt-in, or a flag clashes with another
  */
 export const parseStartFlags = (args, { env = process.env } = {}) => {
-  const flags = readArgs(args)
-  if (!flags.help) checkFlags(flags, env)
-  return flags
+  const { added, ...flags } = readArgs(args)
+  if (!flags.help) checkFlags({ ...flags, added }, env)
+  if (added.length === 0) return flags
+  const base = flags.profiles.length > 0 ? flags.profiles : ALL_PROFILES
+  return { ...flags, profiles: [...base, ...added] }
 }

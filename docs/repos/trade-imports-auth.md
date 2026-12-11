@@ -6,7 +6,7 @@
 
 The INS auth service. In the INS auth design it is the only OpenID Connect client of IDM (Defra Customer Identity): it begins and completes each sign-in for the INS front door, and keeps the session. The INS auth sequence diagrams call it the session service: [Scenario 0, John signs in](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6619005520) and [Scenario 1, a page load on a live session](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6619071158).
 
-It begins and completes sign-ins and creates the session. Its API is described in the repo's [`docs/openapi/api-contract.locked.yaml`](https://github.com/DEFRA/trade-imports-auth/blob/main/docs/openapi/api-contract.locked.yaml), which its `ApiContractIT` holds it to. Nothing reads a session yet: the session assertion the journey frontends call is still to come.
+It begins and completes sign-ins, creates the session, and checks it for a journey frontend serving a page (`POST /sessions/checks`), moving `lastSeenAt` on for the user's own page loads. Its API is described in the repo's [`docs/openapi/api-contract.locked.yaml`](https://github.com/DEFRA/trade-imports-auth/blob/main/docs/openapi/api-contract.locked.yaml), which its `ApiContractIT` holds it to. The check answers the session's fields; the signed session assertion that backends would check is not built.
 
 ## Responsibilities
 
@@ -28,6 +28,7 @@ It begins and completes sign-ins and creates the session. Its API is described i
 | Direction | System | Mechanism | Purpose |
 |-----------|--------|-----------|---------|
 | Inbound | trade-imports-ins-frontend | REST `POST /sign-ins`, `POST /sign-ins/completions` | Begin and complete a sign-in |
+| Inbound | A journey frontend | REST `POST /sessions/checks` | Check the session a page request carries |
 | Outbound | IDM, or the IDM stub (`customer-identity-performance-stub`) where IDM is stubbed | OpenID Connect over HTTPS | Discovery, keys and the code exchange |
 | Outbound | MongoDB | Spring Data MongoDB | Sign-in round trips and sessions |
 

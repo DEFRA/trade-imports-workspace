@@ -380,9 +380,10 @@ old image.
 
 - **Built from your clone.** It has no published image yet, so it is built
   from `repos/trade-imports-auth`. Every `tim docker up` that names
-  `--profile auth` passes `--build` (`LOCAL_BUILD_PROFILES` in
-  `tim/src/stack/definition.js`), so it runs your clone's current code. A plain
-  `docker compose up` does not rebuild it. Clone it with `tim workspace setup`.
+  `--profile auth` builds that profile's services first (`LOCAL_BUILD_PROFILES`
+  in `tim/src/stack/definition.js`), so it runs your clone's current code; the
+  IDM stub builds only when its image is missing. A plain `docker compose up`
+  does not rebuild it. Clone it with `tim workspace setup`.
 - **Its own profile, not `idm`.** The IDM contract test workflows start the
   `idm` profile without this repo checked out.
 - **The chain.** The browser opens `http://localhost:3004/auth/next/sign-in`

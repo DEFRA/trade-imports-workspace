@@ -341,15 +341,21 @@ describe('tim docker up', () => {
   })
 
   test.each([
-    [['--profile', 'idm', '--profile', 'auth'], true],
-    [['--profile', 'idm'], false],
-    [[], false]
+    [['--profile', 'idm', '--profile', 'auth'], [['trade-imports-auth']]],
+    [['--profile', 'idm'], []],
+    [[], []]
   ])(
-    'Should build what the stack builds from a local clone when started with %j: %s',
-    async (profileArgs, builds) => {
+    'Should build only the services built from a local clone, and start without --build, when started with %j',
+    async (profileArgs, builtServices) => {
       const run = await recordTimStackRun(['up', ...profileArgs])
+      const builds = run.sequence.filter(({ args }) => args.includes('build'))
 
-      expect(run.sequence.at(-1).args.includes('--build')).toBe(builds)
+      expect({
+        builtServices: builds.map(({ args }) =>
+          args.slice(args.indexOf('build') + 1)
+        ),
+        upBuilds: run.sequence.at(-1).args.includes('--build')
+      }).toEqual({ builtServices, upBuilds: false })
     }
   )
 

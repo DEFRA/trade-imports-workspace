@@ -64,8 +64,8 @@ Status is **In place** or **Planned** (agreed, not built yet).
 
 | Contract test | Repo | What it checks | Status |
 |---|---|---|---|
-| IDM sign-in | `trade-imports-ins-frontend` | Signing in by direct HTTP requests gives the same answers from the stub and from real IDM in cpdev | In place |
-| MDM | `trade-imports-contract-tests` | The MDM stub has the same shape as real MDM, for the calls reference data makes | Planned |
+| IDM sign-in | `trade-imports-ins-frontend` | Signing in by direct HTTP requests gives the same responses from the stub and from real IDM in cpdev | In place |
+| MDM | `trade-imports-contract-tests` | `trade-imports-stub` has the same shape as real MDM, for the calls reference data makes | Planned ([EUDPA-889](https://eaflood.atlassian.net/browse/EUDPA-889)) |
 
 The IDM contract tests (`npm run test:contract`,
 [workflow](../../repos/trade-imports-ins-frontend/.github/workflows/idm-contract-tests.yml))
@@ -82,9 +82,10 @@ the sign-in code (`trade-imports-ins-frontend`, `trade-imports-animals-frontend`
 scope and claims as the tests.
 
 MDM has two stubs today, `trade-imports-stub` and reference data's own, and they
-disagree on shape. The MDM contract tests will use `trade-imports-stub`, and
-reference data's own stub will go. GitHub Actions can't reach real MDM, so the
-scheduled run against it will be on CDP.
+disagree on shape. The MDM contract tests will check `trade-imports-stub` against
+real MDM. Reference data's own stub will be brought in line once, but they won't
+check it. GitHub Actions can't reach real MDM, so the scheduled run against it
+will be on CDP.
 
 ### Outside consumers
 

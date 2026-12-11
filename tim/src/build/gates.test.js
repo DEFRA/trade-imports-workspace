@@ -214,7 +214,8 @@ describe('the workspace gates.json', () => {
       'trade-imports-stub',
       'trade-imports-defra-id-stub',
       'trade-imports-performance-tests',
-      'trade-imports-ins-tests'
+      'trade-imports-ins-tests',
+      'trade-imports-prototype'
     ])
   })
 

@@ -71,7 +71,7 @@
       "detail": "The build loop can only branch, gate and build a repo the workspace knows. DEFRA/trade-imports-prototype is a new prototype repo that Sam creates from the CDP Portal with the CDP prototype template, cloned at repos/trade-imports-prototype. Like the plants prototype it has no Docker stack service and deploys from the CDP Portal. Afterwards every later row can build in it under the gate, and anyone reading the workspace learns what the repo is, how it is hosted and who merges what.",
       "acceptanceCriteria": [
         "repos.json lists trade-imports-prototype as a node repo with dockerStack null, workspaceBranchSync false and npmUpgradeDefault false, as it lists the plants prototype (repo:workspace repos.json; ruling:sam-2026-12-10-build-now).",
-        "gates.json gives trade-imports-prototype unit-phase rungs for its format check, the duplication check and its npm test, and a fit rung that runs its Playwright suite against its own dev server on a port no other fit rung and no workspace stack service uses; it has no e2e rung (repo:workspace .claude/skills/requirements-pipeline/references/gates.json).",
+        "gates.json gives trade-imports-prototype unit-phase rungs for its format check and the duplication check, the scripts its template already has, and no e2e rung; the npm test and fit rungs come with the scripts in inc-002 (repo:workspace .claude/skills/requirements-pipeline/references/gates.json).",
         "npm --prefix tim test passes with the new repos.json entry and gates.json rungs, including the tests of every tim command that reads either file (repo:workspace tim/src/constants/repos.test.js, tim/src/build/gates.test.js).",
         "docs/repos/trade-imports-prototype.md, in the shape of docs/repos/trade-imports-plants-prototype.md, says what the repo is; that it started from DEFRA/cdp-node-prototype-template with DEFRA/content-driven-prototype's engine brought in; that it is hosted on CDP with basic auth on, its password a CDP secret and USE_HTTPS=false; that its hosted address and password are never written in a public repo; and that the real frontends run in stub mode inside its own container, reachable only through that password (repo:workspace docs/repos/trade-imports-plants-prototype.md; repo:content-driven-prototype README.md 'Hosting on CDP'; ruling:sam-2026-12-10-build-now).",
         "CLAUDE.md's repo map has a row for the design prototype, and rule 2 says that designers' content changes, and a journey's own custom templates, hooks, plain Kit pages and taken pages, go on the designer's own branch and are self-merged on a green check with no go, while engine changes follow the same-name branch rule and the workspace merge rule (repo:workspace CLAUDE.md rules 2 and 3; document:their-setup 'Who does what now').",
@@ -134,7 +134,8 @@
         "A merge to main publishes an image through the CDP template's publish workflow only once the checks pass; the image sets USE_HTTPS=false itself, so no CDP variable is needed, and answers a request with no password with the password challenge; neither the hosted address nor a password is written in the repo (repo:content-driven-prototype README.md 'Hosting on CDP'; repo:plantsproto pull request 26; ruling:sam-2026-12-10-build-now).",
         "A test handoff date merged to main creates the tag handoff/<journey>/<date> in CI, and the published image serves /handoffs/<journey>/latest/<page> (document:their-setup 'Handoff: git as the database', run 39936269882).",
         "Opening the repo in Claude Code starts the editor's preview of the prototype, and every Claude Code session starts on the latest main; an agent asks before it edits an old version of a journey or shared copy; the agent is told to cut the day's branch, pull before every push, and stop and ask when two people changed the same page; Cursor asks the same shared-copy and pull-first questions; and the pull request check lists any change to shared content (repo:heroku .claude/launch.json; repo:nrf-prototypes .claude/hooks/; document:our-setup 'How designers work in it now').",
-        "A one-page designer guide in the shape of content-driven-prototype's content/README.md explains how to change words, flow and handoff dates, says who does what (the content designer in markdown and journey.yaml, the interaction designer in custom templates, hooks and plain Kit pages with their agent), and says each content journey has one live version, with old versions reached through their handoff tag and frozen copy (repo:content-driven-prototype content/README.md; document:their-setup 'Who does what now'; document:plan-fork)."
+        "A one-page designer guide in the shape of content-driven-prototype's content/README.md explains how to change words, flow and handoff dates, says who does what (the content designer in markdown and journey.yaml, the interaction designer in custom templates, hooks and plain Kit pages with their agent), and says each content journey has one live version, with old versions reached through their handoff tag and frozen copy (repo:content-driven-prototype content/README.md; document:their-setup 'Who does what now'; document:plan-fork).",
+        "gates.json gives trade-imports-prototype a unit-phase rung for its npm test and a fit rung that runs test:fit:ci against its own dev server on a port no other fit rung and no workspace stack service uses, added in the same change as those scripts, so every later row is gated on them (repo:workspace .claude/skills/requirements-pipeline/references/gates.json)."
       ],
       "dependsOn": [
         "inc-025"
@@ -142,7 +143,8 @@
       "status": "todo",
       "kind": "feat",
       "repos": [
-        "designproto"
+        "designproto",
+        "workspace"
       ],
       "sources": [
         {
@@ -180,7 +182,8 @@
         "Plan stage, agent set-up: .claude/launch.json runs npm run dev on port 3000 for the preview, as Heroku's does; a SessionStart hook in .claude/settings.json runs git pull --rebase origin main; NRF's latest-version and shared-copy guard hooks go in .claude/hooks; a short CLAUDE.md and two .cursor/rules files carry the prose rules (plan.md increment 2, 'Designers' tools and branches').",
         "Plan stage, upstream: an upstream remote at the recorded commit, or a sync script in the shape of the plants prototype's sync:upstream, so a later NRF engine fix arrives by merge, not by hand copy.",
         "Plan stage, hosting: the Dockerfile sets USE_HTTPS=false, so Sam sets no CDP variable. The PASSWORD secret is Sam's, in the CDP Portal (deferred.md).",
-        "People's checks, in deferred.md: launch.json and the pull-on-start hook shown working in a Claude Code on the web session, and the engine owner fixing an engine fault before the designer's next session."
+        "People's checks, in deferred.md: launch.json and the pull-on-start hook shown working in a Claude Code on the web session, and the engine owner fixing an engine fault before the designer's next session.",
+        "Takes the npm test and fit rungs from inc-025: the gate refuses a rung whose script does not exist, and the template has none until this row. The format and duplication rungs were registered before the run, so the first baseline has rungs for the repo."
       ]
     },
     {

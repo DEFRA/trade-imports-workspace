@@ -2262,7 +2262,9 @@ running setup again reports "already set up" rather than erroring.
 ### `tim prototype setup`
 
 Onboards a Claude Code session at the workspace root for a designer working
-on the plants prototype, in one idempotent command:
+on the plants prototype, in one idempotent command. The other `tim prototype`
+commands below work on the design prototype
+(`trade-imports-prototype`):
 
 ```bash
 tim prototype setup          # add the CLAUDE.local.md designer note, the upstream remote, install, and check Jira and Confluence readiness
@@ -2276,6 +2278,69 @@ blocks scoped to just `trade-imports-plants-prototype`, and reports
 Jira and Confluence auth readiness via the same probes `tim auth` uses — without
 failing the command when Jira isn't configured yet. It never touches Jira
 and never pushes.
+
+### `tim prototype export-page` — one real page as JSON
+
+Prints what the design prototype needs to know about one real page: its
+words as data, each field with its obligation, whether it is mandatory and
+whether an `applyTo` gate reads it, the page kind, the pinned commit and a
+content hash. It needs the prototype running (`npm run dev`).
+
+```bash
+tim prototype export-page high-risk-plants arrival-status --json   # the export in the --json envelope
+tim prototype export-page high-risk-plants arrival-status --custom # force a custom page
+```
+
+`--prototype-url` says where the prototype runs and defaults to
+`http://localhost:3000`. With `--json` the export is the envelope's `result`.
+It writes no files.
+
+### `tim prototype take` — take a real page into the design prototype
+
+Takes one real page of an overlay, so a designer can change it the Kit way
+and walk on through the real journey behind it. It runs the same export as
+`export-page`, then writes into the design prototype's `overlays/<overlay>/`:
+
+- `pages/<page>.md`, the page file with the real words
+- `taken/<page>.json`, the base record: the pin, the content hash and each field's `mandatory` and `gateRead`
+- `views/<page>.html`, the template, for a custom page only
+- `journey.yaml`, the page's entry. The first take sets `start:` to that page
+
+```bash
+tim prototype take high-risk-plants arrival-status          # write the page files
+tim prototype take high-risk-plants arrival-details --custom # take it as a custom page
+tim prototype take high-risk-plants arrival-status --json   # result: { overlayId, pageId, files }
+```
+
+`--prototype-url` defaults to `http://localhost:3000`. The prototype must be
+running: with nothing answering, take says to run `npm run dev` there.
+
+Take refuses, and writes nothing, when:
+
+| Cause                                                        | Exit | Reason it gives                                      |
+| ------------------------------------------------------------ | ---- | ---------------------------------------------------- |
+| The page is a live-data page, such as the dashboard          | 1    | The page shows the participant's own answers         |
+| A required field the page drops is read by an `applyTo` gate | 1    | `needs a person: <field> is read by an applyTo gate` |
+| The page is already taken                                    | 2    | Run `tim prototype let-go <overlay> <page>` first    |
+| A name has more than lower-case letters, numbers and hyphens | 2    | The name is not valid                                |
+| The prototype does not answer                                | 1    | Run `npm run dev` in the prototype first             |
+
+A required field the page drops that no gate reads is written under
+`placeholders:` in `journey.yaml` with a stated placeholder value.
+
+### `tim prototype let-go` — give a taken page back
+
+Removes a taken page's `pages/`, `taken/` and `views/` files and its entry in
+`journey.yaml`, so the next request reaches the real page. `start:` moves to
+the first page left. With no page left it removes `journey.yaml` and the
+three folders.
+
+```bash
+tim prototype let-go high-risk-plants arrival-status          # remove the page's files
+tim prototype let-go high-risk-plants arrival-status --json   # result: { overlayId, pageId, removed }
+```
+
+It does not need the prototype running.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

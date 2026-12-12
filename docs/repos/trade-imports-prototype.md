@@ -24,6 +24,19 @@ The real frontends run in stub mode inside the prototype's own container. They l
 
 Stub mode hands a session to any caller. The password is the only gate.
 
+## Taking a page
+
+`tim prototype take` writes a real page into an overlay, and the page answers at the real URL.
+
+- The taken page posts the real form's answers to the real URL and relays the real 302 and cookies.
+- Answers with no real field stay in the Kit session.
+- A removed required answer is committed as a stated placeholder, unless an `applyTo` gate reads it. Then the page needs a person.
+- Live-data pages are refused, because they show the participant's own answers.
+- `tim prototype let-go` returns the real page.
+- A taken page keeps the real header, Back link, footer and error messages.
+
+The commands and their refusals are in the [`tim prototype take` section of the tim README](../../tim/README.md#tim-prototype-take--take-a-real-page-into-the-design-prototype).
+
 ## Stack
 
 A Node.js GOV.UK Prototype Kit with CDP running capabilities, built on `DEFRA/cdp-node-prototype-template`. It runs the engine from `DEFRA/content-driven-prototype`, with its extensions in their own files and the commit taken recorded, so later upstream changes can be taken.

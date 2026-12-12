@@ -1,11 +1,16 @@
 import { register as registerSetup } from './setup.js'
+import { registerExportPage } from './export-page.js'
+import { registerTake, registerLetGo } from './take.js'
 
 export const register = (program, { timVersion }) => {
   const prototype = program
     .command('prototype')
     .description(
-      'Commands for a designer working on the plants prototype from the workspace'
+      'Commands for a designer working on the plants prototype or the design prototype from the workspace'
     )
 
   registerSetup(prototype, { timVersion })
+  registerExportPage(prototype, { timVersion })
+  registerTake(prototype, { timVersion })
+  registerLetGo(prototype, { timVersion })
 }

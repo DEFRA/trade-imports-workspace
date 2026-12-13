@@ -72,6 +72,17 @@ const isWithin = (path, prefix) =>
   prefix === WHOLE_REPO || path === prefix || path.startsWith(`${prefix}/`)
 
 /**
+ * Whether one code area holds another: the same repo, and the inner path the
+ * same as, or inside, the outer one.
+ *
+ * @param {{repoKey: string, path: string}} outer
+ * @param {{repoKey: string, path: string}} inner
+ * @returns {boolean}
+ */
+export const touchCovers = (outer, inner) =>
+  outer.repoKey === inner.repoKey && isWithin(inner.path, outer.path)
+
+/**
  * Whether two code areas overlap: the same repo, and one path the same as,
  * or inside, the other.
  *
@@ -418,9 +429,13 @@ const externalDependenciesOf = (row) =>
       )
     : []
 
+const waitsOnDroppedRow = (row, readWorkareaBacklog, workarea, id) =>
+  UNBUILT_STATUSES.has(row.status) &&
+  builtStatusOf(readWorkareaBacklog, workarea, id) === 'dropped'
+
 /**
- * Every `externalDependsOn` that names a backlog that is not there, or a row
- * that backlog does not have.
+ * Every `externalDependsOn` that names a backlog that is not there, a row
+ * that backlog does not have, or, on a row still to build, a dropped row.
  *
  * @param {object} backlog
  * @param {(workarea: string) => object|null} readWorkareaBacklog - The
@@ -438,7 +453,13 @@ export const externalDependencyProblems = (backlog, readWorkareaBacklog) =>
             `${row.id} depends on ${id} in ${workarea}, which has no backlog.json.`
           ]
         }
-        if (rowsOf(other).some((candidate) => candidate.id === id)) return []
+        if (rowsOf(other).some((candidate) => candidate.id === id)) {
+          return waitsOnDroppedRow(row, readWorkareaBacklog, workarea, id)
+            ? [
+                `${row.id} depends on ${id} in ${workarea}, which is dropped, so it can never start. Point the externalDependsOn at the row that replaced it, or remove it.`
+              ]
+            : []
+        }
         const moved = movedOutOf(other).find((pointer) =>
           asTextList(pointer.increments).includes(id)
         )

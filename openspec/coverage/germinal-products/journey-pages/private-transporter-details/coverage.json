@@ -1,0 +1,333 @@
+{
+  "capability": "germinal-products/journey-pages/private-transporter-details",
+  "areaCode": "GERMINAL-PRIVATE-TRANS",
+  "specFile": "openspec/specs/germinal-products/journey-pages/private-transporter-details/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-001",
+      "name": "A complete set of private transporter details is saved as one record, returns to the transporter list with it chosen, and reloads into the form",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-001-A",
+          "name": "Saving the details returns to the list with the transporter chosen",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "saving lands on the transporter list with the new transporter checked, and saving the list moves on to Upload documents keeping the saved name, country and email address",
+              "strength": "full",
+              "notes": "asserts a complete private form saves onto the transporter list with the new transporter's radio checked under the added banner; red with the transporter's name left out of the saved record"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "adds a private transporter and lists it with the added banner",
+              "strength": "partial",
+              "notes": "asserts the added transporter is listed under the added banner, not that its radio is checked; red with the transporter's name left out of the saved record"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-001-B",
+          "name": "Returning to the page shows the saved details in the form",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "returning through Add a transporter and Private shows every saved detail in the form",
+              "strength": "full",
+              "notes": "asserts the name, both address lines, town, county, postcode, country, email address and phone number saved are each the value of their field on return; red with the saved name left out of the form values"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-002",
+      "name": "The page asks for the transporter's name, full address and contact details, with two fields optional",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-002-A",
+          "name": "The page presents its questions in order, marking two fields optional",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "opens on the name or organisation name field directly under its heading, labels its fields in the page order with two optional, and hints the phone number",
+              "strength": "full",
+              "notes": "asserts the first control after the h1 is the name field, the nine labels in page order with Address line 2 and County marked (optional), and the phone hint as its accessible description; red with the county labelled as the town and with the phone hint removed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "heads the contact details \"Enter contact details\" between the country and the email address",
+              "strength": "full",
+              "notes": "asserts an h2 Enter contact details sits between the country select and the email and phone fields; red with the contact heading removed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-003",
+      "name": "The Country select opens with the United Kingdom chosen and offers only country names, in alphabetical order",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-003-A",
+          "name": "The Country select opens on the United Kingdom among country names in alphabetical order",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "opens the country select on the United Kingdom, offering every country name in alphabetical order",
+              "strength": "full",
+              "notes": "asserts the options are exactly the United Kingdom and the stub's country names sorted alphabetically, with the United Kingdom selected; red with the select opening on the first country and with the options reversed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-004",
+      "name": "A saved private transporter survives the transporter list's own save",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-004-A",
+          "name": "Saving the list keeps the new transporter's details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "saving lands on the transporter list with the new transporter checked, and saving the list moves on to Upload documents keeping the saved name, country and email address",
+              "strength": "full",
+              "notes": "asserts saving the list opens Upload documents and the private form then shows the saved name, country and email address; red with the list's private record saved without its address"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-005",
+      "name": "The page ends with exactly a primary save and a secondary cancel, which abandons the add and leaves the chosen transporter alone",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-005-A",
+          "name": "The page offers exactly the primary and the cancel control",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "ends with exactly Save and continue and Cancel and return to dashboard, offering no overview return",
+              "strength": "full",
+              "notes": "asserts the form's buttons are exactly Save and continue then Cancel and return to dashboard, the primary last, with no save-and-return or cancel-to-overview control; red with the cancel button relabelled"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-005-B",
+          "name": "Cancelling leaves the chosen transporter alone and shows no error",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "cancelling returns to the dashboard with no error, adds no transporter and leaves the chosen one checked",
+              "strength": "full",
+              "notes": "asserts cancel opens the notification list with no error summary, the saved private transporter is still checked on the list and no transporter with the typed name is listed; red with the cancel action falling through to the save"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-006",
+      "name": "Values a refused save left behind are shown again until the form is saved or cancelled",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-006-A",
+          "name": "Leaving a refused form and returning to it shows what was entered",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "a refused save shows what was entered, not the saved answer, when the trader leaves and opens the form again",
+              "strength": "full",
+              "notes": "asserts after a refused save, the overview and a reopen, the form shows the refused name and blank address line 1 rather than the saved ones; red with the stored entered values ignored on GET"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-007",
+      "name": "A blank mandatory field, an over-length one, and an invalid country are each rejected in their own way",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-007-A",
+          "name": "A blank mandatory field blocks the save without losing the rest of the form",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "a blank townOrCity is refused with an error that links to and focuses it, keeping every other field",
+              "strength": "full",
+              "notes": "one of six tests, one per mandatory field; each asserts the summary holds only that field's required error, its link focuses the field, and every other field keeps its value; red with the town's required error swapped and, for the blank name, with address line 2 rendered empty"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-007-B",
+          "name": "An over-length field blocks the save with its value preserved",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "an over-length townOrCity is refused with \"Town or city must be 100 characters or less\", linking to and focusing it with its value kept",
+              "strength": "full",
+              "notes": "one of eight tests, one per text field at one over its limit (255 name and address lines, 100 town and county, 12 postcode, 254 email, 20 phone); each asserts the summary holds only that field's length error, its link focuses the field, and the over-length value is kept; red with the town and county limit raised to 101"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-007-C",
+          "name": "An invalid country blocks the save and reopens the select on the United Kingdom",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "a country not in the list is refused with \"Select a country from the list\", reopening the select on the United Kingdom and keeping every other field",
+              "strength": "full",
+              "notes": "asserts a country added to the select outside the list is refused with only Select a country from the list, whose link focuses the select, the select back on the United Kingdom and every other field kept; red with the out-of-list error swapped and with the select opening on the first country"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-008",
+      "name": "The mandatory fields are required outright, not only once another has been filled in",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-008-A",
+          "name": "Saving a wholly blank form is refused, naming every required field in order",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "refuses a wholly blank form, keeping the trader on it and naming every required field in order",
+              "strength": "full",
+              "notes": "asserts a blank save shows the error summary listing exactly the six required errors in page order and stays on Add a private transporter; red with the phone number made optional"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-009",
+      "name": "The back link returns to the transporter type question",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-009-A",
+          "name": "The back link opens the transporter type question",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "the back link opens the transporter type question",
+              "strength": "full",
+              "notes": "asserts following Back shows the transporter type question's h1; red with the back link pointed at the transporter list"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-010",
+      "name": "A saved country that is no longer offered is cleared and flagged when the page opens",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-010-A",
+          "name": "Opening the page with a country no longer offered shows the error",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should open the country select on the United Kingdom, offering no option for the saved country, with the country-no-longer-available error",
+              "strength": "full",
+              "notes": "asserts a GET holding a country not offered blanks the country value, offers no option for it, selects only the United Kingdom, and carries exactly the saved-country-no-longer-available error; red with the error dropped and with the select opening on the first country"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-PRIVATE-TRANS-011",
+      "name": "The page opens only when the private transporter type is chosen",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-011-A",
+          "name": "Opening the page without the private type chosen goes to the type question",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "opening the form before a transporter type is chosen lands on the transporter type question",
+              "strength": "full",
+              "notes": "asserts opening the private form's URL with no type chosen shows the transporter type question's h1; red with the own-type guard always letting the page open"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/private-transporter-details.fit.spec.js",
+              "test": "opening the form with the commercial type chosen lands on the transporter type question",
+              "strength": "full",
+              "notes": "asserts opening the private form's URL with the commercial type chosen shows the transporter type question's h1; red with the own-type guard always letting the page open"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

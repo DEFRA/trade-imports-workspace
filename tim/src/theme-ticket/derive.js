@@ -8,6 +8,7 @@ const GITHUB_BLOB = 'https://github.com/DEFRA/trade-imports-workspace/blob'
 
 const SPEC_AREA_DOMAIN = {
   'live-animals': 'animals',
+  'germinal-products': 'animals',
   plants: 'plants',
   ins: 'ins',
   admin: 'admin'

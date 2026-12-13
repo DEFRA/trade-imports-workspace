@@ -600,6 +600,20 @@ whose workarea already has a backlog, or a result that fails `tim backlog check`
 for every moved row through `externalDependsOn` and merges `origin/<new branch>` into each repo through its `merge`
 field ([`BUILD.md`](BUILD.md#branch-lifecycle)). Make the old theme's final row depend on it.
 
+**Into a theme that is already building.** When another theme should finish the rows on its own branch, give
+`--into <theme id>` instead of `--to`:
+
+```bash
+tim backlog split <workarea>/themes/<theme id> --rows <id>,<id> --into <other theme id> --json           # what moves, what waits on what
+tim backlog split <workarea>/themes/<theme id> --rows <id>,<id> --into <other theme id> --write --json   # move them
+```
+
+The rows join the other theme's backlog, before its first row that waits for them, on its branch. A wait between the
+two backlogs becomes a `dependsOn`; a moved row keeps every wait on a row left behind, done or not, as an
+`externalDependsOn`, because the other branch is not cut from this one. The other theme takes on the repos and code
+areas the rows name; this theme gives up each code area only they named, and keeps a `movedOut` pointer. Both keep
+their wave in `themes.json`.
+
 ## Done means
 
 - `tim backlog check` and `tim distil coverage` both pass.

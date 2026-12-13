@@ -1,0 +1,281 @@
+{
+  "capability": "germinal-products/journey-pages/transporter",
+  "areaCode": "GERMINAL-TRANSPORTER",
+  "specFile": "openspec/specs/germinal-products/journey-pages/transporter/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-001",
+      "name": "The page lists the transporters and offers a new one to add",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-A",
+          "name": "The page is headed and offers Add a new transporter",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "heads the transporter list with its caption and offers a transporter to add",
+              "strength": "full",
+              "notes": "asserts the caption Transport and arrival directly above the h1 Transporter details, and an Add a transporter button; red with the caption line removed, with the h1 showing other words and with the button showing other words"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-B",
+          "name": "The list shows every transporter's key facts under the right column",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "lists the transporters the service ships in headed columns, each row showing its name, address, approval number, type and status",
+              "strength": "full",
+              "notes": "asserts one column headed each of Select, Name, Address, Approval number, Type, Status and Action, and, for every shipped transporter, one row with a radio then its name, address, approval number (Not applicable where it has none), type word and status word by cell position; red with the Address heading replaced by Name and with the Not applicable label blanked"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "every row ends with a View details link naming its own transporter",
+              "strength": "full",
+              "notes": "asserts every shipped transporter's row ends in a cell holding the link named View details followed by that transporter's name; red with the View details words removed from the link"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-C",
+          "name": "An approved transporter is tagged green, a newly added one magenta",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "tags an approved transporter with the green tag and a newly added one with the magenta tag",
+              "strength": "full",
+              "notes": "asserts an Approved transporter's Approved tag has the classes govuk-tag govuk-tag--green and a New transporter's New tag govuk-tag govuk-tag--magenta; red with New tagged green and with Approved tagged magenta"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-D",
+          "name": "Searching narrows the list by name, address, approval number, type or status",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searching by name leaves only the matching transporter on the list",
+              "strength": "full",
+              "notes": "JavaScript off: asserts searching Aberdeen Livestock Ltd leaves its row and drops García Livestock Transport SL; red with the server search not narrowing and with the name left out of the search text"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searching by address finds the transporter at it",
+              "strength": "full",
+              "notes": "JavaScript off: asserts searching the postcode AB11 5DQ leaves Aberdeen Livestock Ltd and drops García Livestock Transport SL; red with the server search not narrowing and with the address and approval number left out of the search text"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searching by approval number finds the transporter it belongs to",
+              "strength": "full",
+              "notes": "JavaScript off: asserts searching ES-T2-45001294 leaves García Livestock Transport SL and drops Aberdeen Livestock Ltd; red with the server search not narrowing and with the address and approval number left out of the search text"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searching by type leaves only the transporters of that type on the list",
+              "strength": "full",
+              "notes": "JavaScript off: asserts searching Commercial leaves García Livestock Transport SL and drops Aberdeen Livestock Ltd; red with the server search not narrowing and with the type word left out of the search text"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searching by status leaves only the transporters of that status on the list",
+              "strength": "full",
+              "notes": "JavaScript off: asserts searching New leaves Romanian Agri Exports SRL and drops García Livestock Transport SL; red with the server search not narrowing and with the status word left out of the search text"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "narrows the list to the transporters of a type when its word is typed",
+              "strength": "full",
+              "notes": "JavaScript on: asserts typing Private leaves Aberdeen Livestock Ltd and drops García Livestock Transport SL; red with the type word left out of the search text"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "narrows the list to the transporters of a status when its word is typed",
+              "strength": "full",
+              "notes": "JavaScript on: asserts typing New leaves Romanian Agri Exports SRL and drops García Livestock Transport SL; red with the status word left out of the search text"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-E",
+          "name": "A search matching nothing says so, rather than showing an empty table",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "says so when nothing matches, rather than showing an empty table or an error",
+              "strength": "full",
+              "notes": "JavaScript off: asserts No transporters match your search. is shown inside the Select a transporter group, the table is hidden and there is no error summary; red with the message blanked, with the table left unhidden and with the server search not narrowing"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "says so and hides the table when the typed term matches nothing",
+              "strength": "full",
+              "notes": "JavaScript on: asserts No transporters match your search. is shown inside the Select a transporter group and the table is hidden; red with the message blanked"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-F",
+          "name": "Add a transporter opens the transporter type question",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "opens the transporter type question with its two options",
+              "strength": "full",
+              "notes": "asserts pressing Add a transporter on the list opens the h1 Choose a transporter type under the caption Add a new transporter, with a Commercial radio and a Private transporter radio; red with the button pointed back at the list"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-G",
+          "name": "Two transporters added under one name show as one row, the newest, checked for a transporter saved under that name",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should list one row of the name, the newest record, and check it for a notification holding that name",
+              "strength": "partial",
+              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/listed-transporters.test.js",
+              "test": "Should list one row, the newest, when the organisation has added one name twice",
+              "strength": "partial",
+              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-H",
+          "name": "An added transporter is shown in place of a shipped one of the same name",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/listed-transporters.test.js",
+              "test": "Should replace a shipped transporter with an added one of the same name, however it is typed",
+              "strength": "partial",
+              "notes": "asserts the listing the page shows; not probed because the probe refuses uncommitted files"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-002",
+      "name": "A chosen transporter is saved and the Upload documents page follows",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-002-A",
+          "name": "Choosing a listed transporter opens Upload documents",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "chooses a listed transporter and moves on to the documents page",
+              "strength": "full",
+              "notes": "asserts choosing García Livestock Transport SL and pressing Save and continue opens the page headed Upload documents; red with the save redirecting back to the list"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-002-B",
+          "name": "An added transporter is listed with the success banner",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "adds a commercial transporter and lists it with the added banner",
+              "strength": "full",
+              "notes": "asserts that after adding a commercial transporter the list shows its radio and a Success banner reading the sentence-cased name followed by transporter added; red with the banner not passed to the list, with the banner text naming no transporter and with the list showing only the shipped transporters"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "adds a private transporter and lists it with the added banner",
+              "strength": "full",
+              "notes": "asserts that after adding a private transporter the list shows its radio and a Success banner reading the sentence-cased name followed by transporter added; red with the banner not passed to the list, with the banner text naming no transporter and with the list showing only the shipped transporters"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-003",
+      "name": "Save and return to overview makes the same checks as Save and continue",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-003-A",
+          "name": "Save and return to overview refuses no transporter chosen",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "with nothing chosen stays on the list with the message in the summary and inline, leaves every transporter unchosen and saves nothing",
+              "strength": "full",
+              "notes": "asserts pressing Save and return to overview with nothing chosen keeps the h1 Transporter details, the error summary's only link reads Select a transporter from the list, the Select a transporter group is described by Error: Select a transporter from the list, no radio is checked, and on reopening the list no radio is checked; red with the refusal skipped for Save and return and with the message replaced"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
+              "test": "on Transport details stays on the page with its refused answer's messages in the summary and inline, keeps what was entered and saves nothing",
+              "strength": "partial",
+              "notes": "asserts Save and return to overview with nothing chosen gives an error summary reading only Select a transporter from the list, one inline message with those words, no overview heading, the listed transporter's row shown unchecked, and unchecked again on reopening by reference number; read, not run, as no stack was up"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

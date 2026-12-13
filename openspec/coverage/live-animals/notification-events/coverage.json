@@ -171,6 +171,23 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-EVENTS-005",
+      "name": "A species line's number of animals is published as its trade line quantity exactly as entered",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-EVENTS-005-A",
+          "name": "A number of animals above 2,147,483,647 is published as entered",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldPublishATradeLineQuantityAboveTheLargestInteger", "strength": "partial", "notes": "not probed" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldPublishATradeLineQuantityAboveTheLargestInteger", "strength": "partial", "notes": "not probed; backend integration test against real Mongo (recorded as unit, the nearest type)" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-notification.spec.ts", "test": "stores a species line of 3,000,000,000 animals as entered and publishes that count as the trade line quantity", "strength": "partial", "notes": "not probed" }
+          ]
+        }
+      ]
     }
   ]
 }

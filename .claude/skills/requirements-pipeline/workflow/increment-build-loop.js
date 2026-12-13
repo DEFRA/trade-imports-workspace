@@ -710,6 +710,7 @@ const HOUSE_RULES = `**Comments**
 
 - One rule, one owner: each display or business rule lives in one function, mirrored in each twin repo. Bad: three formatters for one port label.
 - Extend the mechanism that exists. Do not add a second one beside it. When a new class or path mirrors one you are editing, extract the shared part in the same change.
+- Pages belong to their set. Each set (live animals, germinal products, plants) keeps its own full copy of every page it shows: controller, template, copy and validation. Keep the copy even when two sets' pages are identical, so one set's page can change without touching the other. Never extract a page that two sets show into \`shared/\` with a per-set binding, flag or branch. That grows into one page with a conditional for every flow. Only the framework every set runs on is shared, and it knows nothing about a set: the engine, flow, kit, layout and error templates, paths, paging, the generic validators and test plumbing (sign-in, the accessibility check, base page objects). Anything that carries a page, page wording, a business rule or a page-specific test helper stays inside its set, even when it looks set-neutral: an arrival date window, upload limits, an address summary, a totals card, action slugs. The rule above on extracting a shared part applies inside one set, and to the framework. Bad: \`shared/origin-page/controller.js\` bound by each set. Good: \`sets/live-animals/…/origin/\` and \`sets/germinal-products/…/origin/\`, each complete.
 - A pipeline whose callbacks branch or take several steps gets named helpers, so the top function reads as a few named steps.
 - Build only what this change makes reachable.
 - A literal value used by one function lives in that function. Module scope is for values the module shares, and for module set-up such as a logger, a template path or a value a test imports.
@@ -1697,6 +1698,19 @@ BEFORE ANY COMMIT OR PUSH, prove you are on the branch you think you are:
 ${HEAD_BRANCH_CHECK}
 If that prints anything other than the work branch — \`${BASE_BRANCH}\` above all — STOP and report ok:false.
 Do not commit "just this once" and sort the branch out afterwards.`
+
+const WORKSPACE_PUSH = `git -C ${TILDE} push origin refs/heads/${BASE_BRANCH}:refs/heads/${BASE_BRANCH}`
+
+const workspaceOnGitHubStep = () => `THE WORKSPACE BRANCH ON GITHUB. CI builds every pull request's stack from the workspace's \`${BASE_BRANCH}\` on GitHub,
+   not from this machine. A workspace commit that is only here, a main merge above all, runs every pull request on a
+   stale stack. In the workspace repo (\`${TILDE}\`), one Bash call per command:
+   a. \`git -C ${TILDE} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\`. Otherwise report it and push nothing.
+   b. \`git -C ${TILDE} fetch origin ${BASE_BRANCH}\`
+   c. \`git -C ${TILDE} rev-list --left-right --count origin/${BASE_BRANCH}...HEAD\` prints two counts: commits only on
+      GitHub, then commits only here.
+      - \`0 0\` → GitHub holds what is here. Nothing to push.
+      - only the second above 0 → push it: \`${WORKSPACE_PUSH}\`. Never \`--force\`, never a bare \`git push\`.
+      - the first above 0 → somebody else pushed the workspace branch. Push nothing and report it: a person reconciles it.`
 
 const testsImageFirstRule = (id, branch) => {
   if (!TESTS_KEY) return ''
@@ -4705,6 +4719,7 @@ const MAIN_SYNC_SCHEMA = {
       }
     },
     loopScriptChanged: { type: 'boolean', description: 'Whether the merge changed the build loop\'s own script in the workspace repo' },
+    workspacePushed: { type: 'boolean', description: 'The workspace branch on GitHub holds the workspace HEAD here, after the sync' },
     summary: { type: 'string' }
   },
   additionalProperties: false
@@ -4738,10 +4753,15 @@ PROVING IT. A repo you resolved a conflict in must be proved before you commit: 
 (\`npm --prefix <repo> test\`, or the repo's own, redirected to ${WORKAREA_TILDE}/logs/${id}-sync-<repo>.log) and put
 the command and its last line in \`proof\`. Red → outcome:failed, naming the red test. Never weaken or skip a test.
 COMMITTING. \`git -C <repo> add -A\` then \`git -C <repo> commit --no-edit\`, which keeps git's merge message and both
-parents. Record the commit. Never \`--force\`, never rebase, never push: the land stage pushes.
+parents. Record the commit. Never \`--force\`, never rebase. Never push a repo other than the workspace: the land
+stage pushes those.
+PUSHING THE WORKSPACE, after every repo above, whatever the workspace's outcome except failed. Already-in counts too:
+an earlier sync may have merged it here and never pushed it.
+${workspaceOnGitHubStep()}
+   GitHub holding the workspace HEAD afterwards → workspacePushed:true. Anything else → workspacePushed:false, saying why.
 LAST, in the workspace repo only: \`git -C ${TILDE} diff --name-only HEAD@{1}..HEAD -- .claude/skills/requirements-pipeline/workflow/\`
 Anything printed → loopScriptChanged:true. The loop running now was read before that merge, so it is the old one.
-ok:true only when every repo is already-in, merged-clean or merged-after-conflicts.
+ok:true only when every repo is already-in, merged-clean or merged-after-conflicts, and workspacePushed is true.
 Return the structured output only.`
 
 // Every configured repo and the workspace, because openspec and the loop's own
@@ -4886,7 +4906,8 @@ TASK:
 5a. ${SPEC_RULE} If it has changes, they are part of this increment: commit them in the workspace with the same
    subject and trailer, and nothing else from the workspace. Two commands, the pathspec on both:
    \`git -C ${TILDE} add -- openspec/\` then \`git -C ${TILDE} commit -m "<message>" -- openspec/\`.
-   Do NOT push the workspace. Name the spec commit in your summary, separately from the repo commits.
+   Do NOT push the workspace here: the pull request stage pushes it before CI is watched. Name the spec commit in
+   your summary, separately from the repo commits.
    Anything else changed in the workspace, under workareas/ above all, is the orchestrator's to commit: leave it exactly
    as it is.
 6. Record the commit BEFORE you push: \`${setRow(id, '--commit "<sha, or several in the order of the configured repos, space separated>"')}\`.
@@ -4940,7 +4961,9 @@ For EACH repo:
    - exactly one → that is the repo's PR. Persist it at once: \`${setRow(id, `--pr '{"repo":"<repo>","url":"<url>","number":<n>}'`)}\`.
    - none → put the repo in missing[] and ok:false. Do NOT create one.
    - more than one → ok:false naming them all.
-Report prs[] in the same order. ok:true only when every repo has exactly one open PR.
+THEN, before CI is watched: ${workspaceOnGitHubStep()}
+   A workspace that is not on \`${BASE_BRANCH}\`, a rejected push or commits only on GitHub → ok:false, saying which.
+Report prs[] in the same order. ok:true only when every repo has exactly one open PR and GitHub holds the workspace HEAD.
 Return the structured output only.`
 
 const BRANCH_CI_SCHEMA = {
@@ -4999,6 +5022,10 @@ WHAT THE WATCHER SAW:
 ${seen}
 
 TASK:
+0. FIRST, before you read a failure: ${workspaceOnGitHubStep()}
+   When you pushed it, every red check ran on the old stack: re-run the failed jobs
+   (\`gh run rerun <run-id> --repo <ghRepo> --failed\`), change no code, and report ok:true saying you pushed the
+   workspace. Commits only on GitHub → ok:false saying so.
 1. READ THE ACTUAL FAILURE, not a summary of it. \`gh pr checks <url> --repo <ghRepo>\` names the failing run;
    \`gh run view <run-id> --repo <ghRepo> --log-failed > ${WORKAREA_TILDE}/logs/${id}-ci-fail-${attempt}.log 2>&1\`
    gives you the log. Read that file ONCE.
@@ -5151,9 +5178,16 @@ const markDoneOnBranch = (id, commit) =>
 run has no ticket, and nothing is merged.
 ${guardrails()}
 ${SET_ROW_RULE}
-Run exactly one command: \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
-It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there.
-Report ok:true only when tim exited 0 and its JSON reports ok:true.
+1. \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
+   It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there.
+2. \`git -C ${TILDE} ls-files --error-unmatch ${BACKLOG_TILDE}\`. A non-zero exit means git does not track the
+   backlog: stop here, with nothing to commit.
+3. \`git -C ${TILDE} commit -m "chore(${SCOPE}): record ${id} as landed" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- ${BACKLOG_TILDE}\`
+   The pathspec commits the backlog alone, whatever else is staged or changed. The next row's main sync refuses a
+   workspace with an uncommitted change, so a record left uncommitted here stops the run. Never push: the land stage
+   pushes.
+Report ok:true only when step 1's tim exited 0 and its JSON reports ok:true, and step 3 committed whenever step 2
+found the backlog tracked.
 Return the structured output only.`,
     light({ label: `${id} done`, phase: 'Done', schema: incrementSchema })
   )
@@ -6661,7 +6695,7 @@ while (stopped === null) {
   // the same drift caught at the pull request costs the whole increment.
   if (IS_BRANCH) {
     const sync = await syncWithMain(id, SYNC_REPOS)
-    if (!sync || !sync.ok) {
+    if (!sync || !sync.ok || sync.workspacePushed === false) {
       const detail = sync?.summary ?? 'the main sync agent died'
       log(`${id}: MAIN SYNC FAILED — ${detail}`)
       results.push({

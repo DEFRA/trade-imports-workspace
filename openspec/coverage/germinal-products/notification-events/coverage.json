@@ -1,0 +1,113 @@
+{
+  "capability": "germinal-products/notification-events",
+  "areaCode": "GERMINAL-EVENTS",
+  "specFile": "openspec/specs/germinal-products/notification-events/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-EVENTS-001",
+      "name": "A germinal products notification writes no outbox event at any step",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-EVENTS-001-A",
+          "name": "A created, saved and submitted germinal products notification is stored with no outbox event",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "lifecycle_shouldStoreAGerminalNotificationAtEveryStepAndWriteNoOutboxEvent",
+              "strength": "partial",
+              "notes": "Testcontainers integration test: creates, saves, submits, amends, cancels the amendment, copies and deletes a germinal notification and asserts the stored category and an empty outbox for both references; not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/certified-for.spec.ts",
+              "test": "stores a submitted germinal products notification certified for germinal-products and writes no outbox event",
+              "strength": "partial",
+              "notes": "walks the journey to confirmation and asserts the stored category, status and certified-for answer and an empty outbox; compose stack only; not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "stores every answer the journey captures, the commodity code and temperature on the commodity and the rest on its species line, and writes no outbox event",
+              "strength": "partial",
+              "notes": "walks the journey to the submitted view and asserts the stored category and answers and an empty outbox; compose stack only; not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-EVENTS-001-B",
+          "name": "A started and cancelled amendment writes no outbox event",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "lifecycle_shouldStoreAGerminalNotificationAtEveryStepAndWriteNoOutboxEvent",
+              "strength": "partial",
+              "notes": "Testcontainers integration test: asserts the amending status after the amendment starts, the submitted status after it is cancelled and an empty outbox; not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "submit, amend, cancel amend, copy as new and delete store each germinal notification and write no outbox event",
+              "strength": "partial",
+              "notes": "walks submit, amend and cancel amend and asserts an empty outbox for the reference; compose stack only; not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-EVENTS-001-C",
+          "name": "A copied and deleted germinal products notification writes no outbox event",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java",
+              "test": "lifecycle_shouldStoreAGerminalNotificationAtEveryStepAndWriteNoOutboxEvent",
+              "strength": "partial",
+              "notes": "Testcontainers integration test: asserts the copy keeps the category and the deleted source is soft deleted, with an empty outbox for both; not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/notification-actions.spec.ts",
+              "test": "submit, amend, cancel amend, copy as new and delete store each germinal notification and write no outbox event",
+              "strength": "partial",
+              "notes": "asserts the copy is stored as a germinal draft, the source as deleted and an empty outbox for both references; compose stack only; not probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-EVENTS-002",
+      "name": "Each outbox event not written for a germinal products notification is logged",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-EVENTS-002-A",
+          "name": "Submitting a germinal products notification logs the submission event not written",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-backend",
+              "file": "src/test/java/uk/gov/defra/trade/imports/animals/notification/NotificationServiceTest.java",
+              "test": "submitNotification_shouldStoreSubmittedAndLogOneSkippedSubmittedEvent_whenSubmittingAGerminalNotification",
+              "strength": "partial",
+              "notes": "asserts submitting a germinal draft logs exactly one line naming the reference, germinal-products and NOTIFICATION_SUBMITTED, saves no outbox event and stores status SUBMITTED; not probed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

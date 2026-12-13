@@ -10,11 +10,20 @@ const PAGE_LINE = /^\*\*Page\*\*: (\S+)$/
 
 const linesOf = (text) => text.split(/\r\n|\r|\n/)
 
+const ANIMALS_FRONTEND = 'trade-imports-animals-frontend'
+
 const frontendOf = (specPrefix) =>
   ({
-    'live-animals': 'trade-imports-animals-frontend',
-    plants: 'trade-imports-plants-frontend',
-    ins: 'trade-imports-ins-frontend'
+    'live-animals': {
+      repo: ANIMALS_FRONTEND,
+      sourceDir: 'src/server/app/sets/live-animals'
+    },
+    'germinal-products': {
+      repo: ANIMALS_FRONTEND,
+      sourceDir: 'src/server/app/sets/germinal-products'
+    },
+    plants: { repo: 'trade-imports-plants-frontend', sourceDir: 'src' },
+    ins: { repo: 'trade-imports-ins-frontend', sourceDir: 'src' }
   })[specPrefix] ?? null
 
 const quotedField = (objectText, field) =>
@@ -34,12 +43,12 @@ const pageFilesUnder = (sourcePath) =>
     .filter((path) => basename(path) === 'page.js')
     .sort()
 
-const readPages = (repoPath) => {
-  const sourcePath = join(repoPath, 'src')
+const readPages = (repoPath, sourceDir) => {
+  const sourcePath = join(repoPath, sourceDir)
   if (!existsSync(sourcePath)) return new Map()
   const declarations = pageFilesUnder(sourcePath).flatMap((path) =>
     pagesDeclaredIn(readFileSync(join(sourcePath, path), 'utf8')).map(
-      (page) => ({ ...page, file: `src/${path}` })
+      (page) => ({ ...page, file: `${sourceDir}/${path}` })
     )
   )
   return new Map(
@@ -53,24 +62,29 @@ const readPages = (repoPath) => {
 }
 
 /**
- * Reads the pages each frontend declares in its `page.js` files under
- * `src/`, once per repo per lint run. A page is an object literal holding
- * a quoted `id` and a quoted `maturity`. `declarationsOf` lists every
- * page that declares an id, in file order, and is empty when none does.
+ * Reads the pages each frontend declares in its `page.js` files under a
+ * source folder of the repo, once per repo and folder per lint run. A page
+ * is an object literal holding a quoted `id` and a quoted `maturity`.
+ * `declarationsOf` lists every page that declares an id in that folder, in
+ * file order, and is empty when none does.
  *
  * @param {string} workspaceRoot
- * @returns {{ repoCheckedOut: (repo: string) => boolean, declarationsOf: (repo: string, pageId: string) => {maturity: string, file: string}[] }}
+ * @returns {{ repoCheckedOut: (repo: string) => boolean, declarationsOf: (repo: string, sourceDir: string, pageId: string) => {maturity: string, file: string}[] }}
  */
 export const pageMaturityReader = (workspaceRoot) => {
-  const pagesByRepo = new Map()
+  const pagesBySource = new Map()
   const repoPath = (repo) => join(workspaceRoot, 'repos', repo)
-  const pagesOf = (repo) => {
-    if (!pagesByRepo.has(repo)) pagesByRepo.set(repo, readPages(repoPath(repo)))
-    return pagesByRepo.get(repo)
+  const pagesOf = (repo, sourceDir) => {
+    const key = `${repo}/${sourceDir}`
+    if (!pagesBySource.has(key)) {
+      pagesBySource.set(key, readPages(repoPath(repo), sourceDir))
+    }
+    return pagesBySource.get(key)
   }
   return {
     repoCheckedOut: (repo) => existsSync(repoPath(repo)),
-    declarationsOf: (repo, pageId) => pagesOf(repo).get(pageId) ?? []
+    declarationsOf: (repo, sourceDir, pageId) =>
+      pagesOf(repo, sourceDir).get(pageId) ?? []
   }
 }
 
@@ -132,9 +146,10 @@ export const checkPageLine = (capability) => {
   return pageLineFindings(capability, mentions[0])
 }
 
-const maturityFindings = (capability, level, repo, reader) => {
+const maturityFindings = (capability, level, frontend, reader) => {
+  const { repo, sourceDir } = frontend
   const pageId = pageIdOf(capability)
-  const declarations = reader.declarationsOf(repo, pageId)
+  const declarations = reader.declarationsOf(repo, sourceDir, pageId)
   if (declarations.length === 0) {
     return [
       finding(
@@ -173,13 +188,13 @@ const maturityFindings = (capability, level, repo, reader) => {
  */
 export const checkPageMaturityMatchesFrontend = (capability, reader) => {
   const level = specMaturityOf(capability)
-  const repo = level && frontendOf(pageSpecDomain(capability.path))
-  if (!repo) return { findings: [], uncheckedRepos: [] }
-  if (!reader.repoCheckedOut(repo)) {
-    return { findings: [], uncheckedRepos: [repo] }
+  const frontend = level && frontendOf(pageSpecDomain(capability.path))
+  if (!frontend) return { findings: [], uncheckedRepos: [] }
+  if (!reader.repoCheckedOut(frontend.repo)) {
+    return { findings: [], uncheckedRepos: [frontend.repo] }
   }
   return {
-    findings: maturityFindings(capability, level, repo, reader),
+    findings: maturityFindings(capability, level, frontend, reader),
     uncheckedRepos: []
   }
 }

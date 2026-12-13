@@ -226,25 +226,25 @@ The system MUST keep, after a removal, the numbers already typed into the rows t
 - **WHEN** the same removal is submitted again
 - **THEN** the commodity details page is shown holding the rows the first removal left, with nothing further removed
 
-### Requirement: A number of animals or a number of packages above the largest the service stores is refused on its own field
+### Requirement: A number of animals or a number of packages above its largest figure is refused on its own field
 **ID**: REQ-COMMODITY-DETAILS-013
-The system MUST refuse a number of animals, and a number of packages, above 2,147,483,647, the largest figure the service stores for either, with an error against that species' own field — "Number of animals must be 2,147,483,647 or fewer" or "Number of packages must be 2,147,483,647 or fewer" — keeping what the user typed, and MUST accept either number at or below that figure.
+The system MUST refuse a number of animals above 9,223,372,036,854,775,807 with the error "Number of animals must be 9,223,372,036,854,775,807 or fewer", and a number of packages above 2,147,483,647 with the error "Number of packages must be 2,147,483,647 or fewer", each against that species' own field and keeping what the user typed, and MUST accept either number at or below its figure and show a saved number of animals again exactly as entered.
 
 #### Scenario: A number of animals above the largest the service stores is refused on its own field
 **ID**: SCN-COMMODITY-DETAILS-013-A
 **Signed off**: 2026-11-11
 - **GIVEN** the user is entering a number of animals for one species
-- **WHEN** they enter a number above 2,147,483,647 and save
-- **THEN** the save is blocked, with the error "Number of animals must be 2,147,483,647 or fewer" against that species' own field
+- **WHEN** they enter 9,223,372,036,854,775,808 and save
+- **THEN** the save is blocked, with the error "Number of animals must be 9,223,372,036,854,775,807 or fewer" in the error summary and against that species' own field
 - **AND** the field still shows the digits they typed
 
 #### Scenario: A number of animals at the largest the service stores is accepted
 **ID**: SCN-COMMODITY-DETAILS-013-B
 **Signed off**: 2026-11-11
 - **GIVEN** the user is entering a number of animals for one species
-- **WHEN** they enter 2,147,483,647 and save
+- **WHEN** they enter 9,223,372,036,854,775,807 and save
 - **THEN** the save is not blocked and the journey moves on
-- **AND** reopening the page shows the figure that was saved
+- **AND** reopening the page shows exactly the digits that were entered
 
 #### Scenario: A number of packages above the largest the service stores is refused on its own field
 **ID**: SCN-COMMODITY-DETAILS-013-C

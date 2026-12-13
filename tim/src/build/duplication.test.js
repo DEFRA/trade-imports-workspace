@@ -94,6 +94,79 @@ describe('findNewTestClones', () => {
     }).toEqual({ changedTestFiles: ['src/a.test.js'], clones: [] })
   })
 
+  describe('set copies', () => {
+    const setsRoot = 'src/server/app/sets'
+    const pagePath = 'journeys/origin/controller.test.js'
+
+    const outcomeOfCopy = async ({ from, to }) => {
+      await branchedRepoWith({ [from]: testFileWithSetUp('first', 'a') })
+      writeFiles(root, { [to]: testFileWithSetUp('second', 'b') })
+      await commitAll(root, 'copy the set-up')
+      const { setCopies, clones } = await findNewTestClones({ repoPath: root })
+      return { setCopies, clones: clonePairs({ clones }) }
+    }
+
+    test('counts a copy at the same path in two different sets as a set copy, not a clone', async () => {
+      const outcome = await outcomeOfCopy({
+        from: `${setsRoot}/live-animals/${pagePath}`,
+        to: `${setsRoot}/germinal-products/${pagePath}`
+      })
+
+      expect(outcome).toEqual({ setCopies: 1, clones: [] })
+    })
+
+    test('reports a copy between a set and shared code', async () => {
+      const outcome = await outcomeOfCopy({
+        from: `src/server/app/shared/${pagePath}`,
+        to: `${setsRoot}/germinal-products/${pagePath}`
+      })
+
+      expect(outcome).toEqual({
+        setCopies: 0,
+        clones: [
+          [
+            `${setsRoot}/germinal-products/${pagePath}:${SET_UP_FIRST_LINE}`,
+            `src/server/app/shared/${pagePath}:${SET_UP_FIRST_LINE}`
+          ]
+        ]
+      })
+    })
+
+    test('reports a copy between two files in one set', async () => {
+      const outcome = await outcomeOfCopy({
+        from: `${setsRoot}/live-animals/${pagePath}`,
+        to: `${setsRoot}/live-animals/journeys/destination/controller.test.js`
+      })
+
+      expect(outcome).toEqual({
+        setCopies: 0,
+        clones: [
+          [
+            `${setsRoot}/live-animals/journeys/destination/controller.test.js:${SET_UP_FIRST_LINE}`,
+            `${setsRoot}/live-animals/${pagePath}:${SET_UP_FIRST_LINE}`
+          ]
+        ]
+      })
+    })
+
+    test('reports a copy between two sets at different paths', async () => {
+      const outcome = await outcomeOfCopy({
+        from: `${setsRoot}/live-animals/${pagePath}`,
+        to: `${setsRoot}/germinal-products/journeys/destination/controller.test.js`
+      })
+
+      expect(outcome).toEqual({
+        setCopies: 0,
+        clones: [
+          [
+            `${setsRoot}/germinal-products/journeys/destination/controller.test.js:${SET_UP_FIRST_LINE}`,
+            `${setsRoot}/live-animals/${pagePath}:${SET_UP_FIRST_LINE}`
+          ]
+        ]
+      })
+    })
+  })
+
   test('ignores duplication in files that are not tests', async () => {
     await branchedRepoWith({ 'src/a.js': testFileWithSetUp('first', 'a') })
     writeFiles(root, { 'src/b.js': testFileWithSetUp('second', 'b') })

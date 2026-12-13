@@ -7246,6 +7246,42 @@ describe('increment-build-loop', () => {
           )
         })
 
+        test('pushes the workspace branch after the merge, even when main was already in', async () => {
+          const run = await runSync({})
+          const prompt = promptOf(run, 'inc-900 main sync').replace(/\s+/g, ' ')
+
+          expect({
+            pushes: prompt.includes(
+              `git -C ~/ws push origin refs/heads/${WORKING_BRANCH}:refs/heads/${WORKING_BRANCH}`
+            ),
+            alreadyInToo: prompt.includes('Already-in counts too'),
+            pushesAfterMerging:
+              prompt.indexOf('merge --no-ff origin/main') <
+              prompt.indexOf('PUSHING THE WORKSPACE')
+          }).toEqual({
+            pushes: true,
+            alreadyInToo: true,
+            pushesAfterMerging: true
+          })
+        })
+
+        test('stops the row at sync-failed when the workspace branch did not reach GitHub', async () => {
+          const run = await runSync({
+            default: {
+              ok: true,
+              repos: [{ repo: 'workspace', outcome: 'merged-clean' }],
+              workspacePushed: false,
+              summary: 'workspace push rejected as non-fast-forward'
+            }
+          })
+
+          expect(run.result.stopped).toEqual({
+            reason: 'sync-failed',
+            detail: 'inc-900: workspace push rejected as non-fast-forward'
+          })
+          expect(labelsOf(run)).not.toContain('inc-900 baseline')
+        })
+
         test('stops the row at sync-failed rather than building on a repo it could not sync', async () => {
           const run = await runSync({
             default: {
@@ -7959,6 +7995,20 @@ describe('increment-build-loop', () => {
         expect(touchesAPr).toEqual([])
       })
 
+      test('pushes the workspace branch at the pull request stage, before CI is watched', async () => {
+        const run = await runMergeRow(FOUND, CI_GREEN, MARKED_DONE, NO_GATE)
+        const prompt = promptOf(run, 'inc-900 pr')
+
+        expect({
+          pushes: prompt.includes(
+            `git -C ~/ws push origin refs/heads/${WORKING_BRANCH}:refs/heads/${WORKING_BRANCH}`
+          ),
+          beforeTheWatch:
+            labelsOf(run).indexOf('inc-900 pr') <
+            labelsOf(run).indexOf('inc-900 ci watch')
+        }).toEqual({ pushes: true, beforeTheWatch: true })
+      })
+
       test('stops with no-open-pr when a repo has no open PR for the branch', async () => {
         const run = await runMergeRow({
           ok: false,
@@ -8372,6 +8422,30 @@ describe('increment-build-loop', () => {
         expect(prompt).toContain(
           'the run stops so a person lands the fix on main'
         )
+      })
+
+      test('has the branch CI fixer check GitHub holds the workspace HEAD before it reads a failure', async () => {
+        const prompt = flattened(await ciFixPrompt())
+
+        expect({
+          checksFirst:
+            prompt.indexOf('THE WORKSPACE BRANCH ON GITHUB') <
+            prompt.indexOf('READ THE ACTUAL FAILURE'),
+          compares: prompt.includes(
+            `rev-list --left-right --count origin/${WORKING_BRANCH}...HEAD`
+          ),
+          pushes: prompt.includes(
+            `git -C ~/ws push origin refs/heads/${WORKING_BRANCH}:refs/heads/${WORKING_BRANCH}`
+          ),
+          reruns: prompt.includes('re-run the failed jobs'),
+          changesNoCode: prompt.includes('change no code')
+        }).toEqual({
+          checksFirst: true,
+          compares: true,
+          pushes: true,
+          reruns: true,
+          changesNoCode: true
+        })
       })
 
       test('has the branch CI fixer prove its fix by the failing spec files alone', async () => {

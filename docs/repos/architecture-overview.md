@@ -87,9 +87,11 @@ flowchart LR
 ## Data flows worth knowing
 
 **Notification submission (animals).** The animals frontend calls the animals
-backend. The backend writes the notification and an outbox event together. A
-poller publishes outbox events to an SNS FIFO topic, with the aggregate id as the
-message group so events for one notification stay in order.
+backend. For a live animals notification the backend writes the notification and
+an outbox event together. A germinal products notification is stored and writes
+no outbox event, so nothing is published for it. A poller publishes outbox
+events to an SNS FIFO topic, with the aggregate id as the message group so
+events for one notification stay in order.
 
 **Fan-out from the topic.** Two SQS FIFO queues subscribe:
 

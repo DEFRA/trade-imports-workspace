@@ -1,0 +1,752 @@
+h3. Background
+
+Design Release 2.1 gives germinal products (semen, ova and embryos) a journey of their own in the live animals service. A trader notifying an import of germinal products now does it in a germinal products set, beside live animals, with its own notifications list, its own pages and its own GBN-AG reference. The set asks the germinal questions (commodity, quantity, packages, weight, temperature and identification) and then follows the live animals journey through transport, documents, addresses, review and submission.
+
+*No event is sent for a germinal products notification.* By the ruling of 8 December 2026, the live animals service stores a germinal products notification in the same collection as live animals notifications, with a category that the frontend supplies. It writes no outbox event for it: not on create, save, submit, amend, cancel, copy or delete. Live animals notifications send their events exactly as before.
+
+*What is lost until EUDPA-882:* INS and PIMS receive nothing for a germinal products notification, so it appears in no INS view that is built from events. EUDPA-882 designs the germinal event on its own schema and sends it.
+
+The germinal journey does not ask everything live animals asks. It has no Additional details, county parish holding number or permanent address steps, no exit date under Transit, and no number of animals. It is certified for "Germinal products" from the start, with no Change link.
+
+Some of the theme is not done:
+
+* *Transporters for a germinal notification* wait on the prototype catch-up theme's transporter rows.
+* *The germinal Upload documents page's delete page and wording* wait on the prototype catch-up theme's delete page row.
+* *The selected panel on "What are you importing?"* is blocked until reference data serves a commodity name and product type for each germinal line.
+* *Germinal products templates* are deferred with the rest of templates.
+
+The Import notification service front door's change, the type question's Germinal products option, has its own ticket, EUDPA-883. This work is on the branch feat/EUDPA-854-design-release-2-1-germinal-products and is not yet merged to main.
+
+h3. What changes for the user
+
+h4. Its own list, its own start and its own reference
+
+The germinal products set has its own notifications list, a copy of today's live animals list, that shows only germinal products notifications. Its start button, or Germinal products on the front door's type question, creates a draft with a GBN-AG reference and opens "Origin of the import". The status strip reads "Germinal products" beside the reference. A germinal notification cannot be opened through a live animals page, and a live animals one cannot be opened through a germinal page.
+
+h4. Stored with its category, and no event sent
+
+Every germinal notification is stored with the category germinal products, and keeps it through save, submit, amend and copy. A record with no category is a live animals notification. Submitting a germinal notification writes one log line saying the submission event was not written.
+
+h4. What are you importing, and the main import reason
+
+The commodity search lists only germinal commodities, with a hint naming semen, ova and embryos; embryos and ova appear as one line. The main import reason offers only Internal market, with four purposes, and Transit, with a port of exit and destination country. No exit date is asked.
+
+h4. Commodity details
+
+Each species is asked a required quantity (1 to 1,000 units or pieces), an optional number of packages and an optional total gross weight in kg (above 0, up to 1,000, two decimal places). One Temperature question (Ambient, Chilled or Frozen) follows, and is optional. Errors are listed by question. No page asks a total gross weight for the whole consignment.
+
+h4. Identification details
+
+Each species gets one form asking for the donor name or ID, the collection date, the production date and the identification number or mark. Dates are typed as DD/MM/YYYY or picked from a "Choose date" calendar. Every field is optional on the page, but a species counts as identified only once it has at least one of them, and the notification cannot be submitted until every species is identified.
+
+h4. Transport, documents and addresses
+
+These follow the live animals journey. Transit countries are asked for Rail or Road, up to 12. The transporter list, its add pages and the five consignment address pickers work as they do for live animals, and stay under the germinal notification. The germinal set has its own Upload documents page, and a document added to a germinal notification is never listed on a live animals one.
+
+h4. Overview, review and submission
+
+The overview has five sections and two total cards, "Units/pieces" and "Packages/boxes". The review shows each species' quantity, packages, weight and identifiers, and the "Certified for" row reads "Germinal products". Continue is refused while a species has no quantity or no identifier, or while a document is still being scanned or was rejected. The confirmation page reminds the trader to upload the ITAHC until one is uploaded.
+
+h4. After submission: amend, cancel, copy and delete
+
+A submitted germinal notification can be amended, its amendment cancelled, copied as new and deleted, each on its own germinal page. A copy keeps the trade answers and asks for the shipment answers again.
+
+h4. What changes for live animals
+
+The live animals list no longer shows germinal notifications. A saved number of packages of 0 now keeps the live animals Commodity details task To do and refuses Continue on the review. A number of animals above 2,147,483,647 is stored and published as entered.
+
+h3. Acceptance criteria
+
+Copied from the service's behaviour specification. The theme added 281 scenarios for this journey. The 92 below are each a distinct behaviour. The rest are close variants: the same check on another field, the same page title or Welsh check on another page, or the same rule seen from the overview and from the review. Every file is linked under "Where this is specified".
+
+h4. Its own list, its own start and its own reference
+
+h5. The list shows its parts and names germinal products in its introduction
+
+* *GIVEN* a signed-in trader
+* *WHEN* they open the germinal products set's root
+* *THEN* the list shows the caption "Dashboard", its heading, an introduction naming germinal products, the start button, the search, the sort and its "Update sort" button
+
+h5. The start button opens the germinal products origin page
+
+* *GIVEN* the trader is on the germinal products list
+* *WHEN* they press the start button
+* *THEN* a germinal products notification is started and the origin of the import page is shown
+
+h5. A germinal products notification reaches only the germinal products list
+
+* *GIVEN* the trader has started a germinal products notification and a live animals notification
+* *WHEN* they search each list for each reference
+* *THEN* each list finds its own notification and none finds the other's
+
+h5. A notification with no category is on the live animals list only
+
+* *GIVEN* a notification is stored with no category
+* *WHEN* the trader views the live animals list and the germinal products list
+* *THEN* the live animals list shows it and the germinal products list does not
+
+h5. Starting from the set creates a draft with a GBN-AG reference
+
+* *GIVEN* a signed-in trader
+* *WHEN* they start a notification from the germinal products set's list
+* *THEN* a draft is created with a reference of the form GBN-AG-<two-digit year>-<six characters>
+* *AND* the page headed "Origin of the import" is shown
+
+h5. The strip names the category beside the reference
+
+* *GIVEN* the trader is on a page of a germinal products notification
+* *WHEN* they read the status strip
+* *THEN* it reads "Draft", then "Germinal products - " followed by the notification's reference
+
+h5. Following the service name or Dashboard shows the germinal products list
+
+* *GIVEN* a trader on a germinal products notification page
+* *WHEN* they follow the service name or the dashboard item
+* *THEN* the germinal products list is shown with its heading and introduction
+
+h5. A germinal products notification opened under a live animals page is not found
+
+* *GIVEN* a germinal products notification
+* *WHEN* it is opened through a live animals page
+* *THEN* "Page not found" is shown and the notification is unchanged
+
+h5. Back opens the germinal products list when started from the list
+
+* *GIVEN* the user has started a notification from the germinal products list's own start button
+* *WHEN* they follow the Back link on the origin page
+* *THEN* the germinal products list is shown
+
+h5. Back opens the Import Notification Service question when started from the start address
+
+* *GIVEN* the user has started a germinal products notification at the address the Import Notification Service hands the choice to
+* *WHEN* they follow the Back link on the origin page
+* *THEN* the Import Notification Service's "What are you importing?" question is shown for this notification, with germinal products as the current type
+
+h4. Stored with its category, and no event sent
+
+h5. A created, saved and submitted germinal products notification is stored with no outbox event
+
+* *GIVEN* a trader creates a germinal products notification, saves it and submits it
+* *WHEN* the stored notification and the outbox are checked
+* *THEN* the notification is stored with the category germinal products and the status submitted
+* *AND* no outbox event exists for its reference number
+
+h5. A started and cancelled amendment writes no outbox event
+
+* *GIVEN* a submitted germinal products notification has an amendment started on it, which is then cancelled
+* *WHEN* the stored notification and the outbox are checked
+* *THEN* the notification was stored as amending and is stored again as submitted
+* *AND* no outbox event exists for its reference number
+
+h5. A copied and deleted germinal products notification writes no outbox event
+
+* *GIVEN* a submitted germinal products notification is copied as new and the original is then deleted
+* *WHEN* the stored notifications and the outbox are checked
+* *THEN* the copy is stored as a germinal products draft and the original is stored as deleted
+* *AND* no outbox event exists for either reference number
+
+h5. Submitting a germinal products notification logs the submission event not written
+
+* *GIVEN* a draft germinal products notification
+* *WHEN* it is submitted
+* *THEN* one INFO log line names its reference number, the category germinal products and the submission event type
+
+h5. Each set's create stores its own category
+
+* *GIVEN* a germinal products draft and a live animals draft have been created
+* *WHEN* the stored records are read
+* *THEN* the first holds the category germinal products and the second the category live animals
+
+h5. The read returns the category, live animals for a record that has none
+
+* *GIVEN* a germinal products draft and a record that holds no category
+* *WHEN* the animals frontend opens each
+* *THEN* the first is returned as germinal products and the second as live animals
+
+h5. Saving, submitting, amending and cancelling an amendment leave the category
+
+* *GIVEN* a germinal products notification
+* *WHEN* it is saved with a request naming another category, submitted, amended and its amendment cancelled
+* *THEN* its stored category is still germinal products after each
+
+h5. A submitted germinal products notification holds each answer as entered
+
+* *GIVEN* a germinal products notification with every answer its journey captures, submitted
+* *WHEN* the stored notification is read
+* *THEN* it holds each answer as it was entered
+* *AND* the collection date and the production date are held as day, month and year
+
+h5. A new draft holds Germinal products before any page is answered
+
+* *GIVEN* a trader starts a germinal products notification from the set's list or from its start address
+* *WHEN* the draft opens, before any journey page is answered
+* *THEN* the notification holds "Germinal products" as what the consignment is certified for
+
+h4. What are you importing, and the main import reason
+
+h5. The search hint names semen, ova and embryos
+
+* *GIVEN* the user is on the germinal products "What are you importing?" page
+* *WHEN* the page loads
+* *THEN* the search hint reads "You can search for semen, ova or embryos, or by common name (for example, cattle), Latin name (Bos taurus) or commodity code (05119985)."
+
+h5. Searching for cattle lists germinal commodities and no live animal commodity
+
+* *GIVEN* the user is on the germinal products "What are you importing?" page
+* *WHEN* they search for "cattle" and press "Search"
+* *THEN* the results hold the germinal commodity groups with "Bos taurus (Domestic Cattle)" under each
+* *AND* no live animal commodity group is listed
+
+h5. Embryos and ova appear as one combined line
+
+* *GIVEN* the commodity data holds embryos and ova together under one germinal code
+* *WHEN* the user searches and the results are shown
+* *THEN* embryos and ova appear as one combined line under that code
+* *AND* not as separate lines for embryos and for ova
+
+h5. Nothing chosen shows Select a commodity
+
+* *GIVEN* the user is on the germinal products "What are you importing?" page with nothing chosen
+* *WHEN* they save and continue
+* *THEN* the error summary shows "Select a commodity"
+* *AND* nothing is saved
+
+h5. The two reasons are offered in order with their hints
+
+* *GIVEN* the user is on the germinal products main import reason page
+* *WHEN* the page loads
+* *THEN* the reasons offered are Internal market then Transit
+* *AND* Internal market shows the hint "For consignments intended for sale or use in Great Britain (England, Scotland or Wales)."
+* *AND* Transit shows the hint "For consignments moving through Great Britain for direct travel to a third country, that will enter Great Britain at one port or airport and leave from a different one within England, Scotland or Wales."
+
+h5. The four purposes are revealed in order with their hints
+
+* *GIVEN* the user is on the germinal products main import reason page
+* *WHEN* they choose Internal market
+* *THEN* "Purpose in the internal market" offers Transfer of ownership - Sale/gift, Breeding, Research and Production in that order
+* *AND* Transfer of ownership - Sale/gift shows the hint "Any movement of a consignment that has as its aim the sale of or the transfer of ownership of the consignment from one person or entity to another."
+* *AND* Breeding shows the hint "Consignments for reproduction. This includes animals and germinal products intended to contribute to the genetic pool of a breeding program, improve livestock quality, or produce offspring."
+* *AND* Research shows the hint "Animals and germinal products for use in scientific or medical research."
+* *AND* Production shows the hint "Animals and germinal products that are farmed for the production of meat, milk, eggs, wool or any other animal product or by-product."
+
+h5. The port of exit and destination country are revealed in order
+
+* *GIVEN* the user is on the germinal products main import reason page
+* *WHEN* they choose Transit
+* *THEN* "Port of exit" is shown, then "Destination country"
+* *AND* each opens on "Select one" with no hint
+
+h5. Both unanswered are refused in order
+
+* *GIVEN* the user has chosen Transit and answered neither
+* *WHEN* they save and continue
+* *THEN* the error summary lists "Select a port of exit" then "Select a destination country"
+* *AND* each message is shown by its field
+
+h5. Re-entry is refused and nothing is chosen on reopening
+
+* *GIVEN* a request that names Re-entry as the reason
+* *WHEN* it is saved
+* *THEN* the page is shown again with an error
+* *AND* reopening the page shows no reason chosen
+
+h5. No exit date question applies under either reason
+
+* *GIVEN* a germinal products notification whose reason is Internal market, and another whose reason is Transit
+* *WHEN* their questions are evaluated
+* *THEN* no exit date question applies to either
+
+h4. Commodity details
+
+h5. Each species is asked its quantity first with no hint
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* the page loads
+* *THEN* each species block asks "Quantity (unit/pieces)" before any other question
+* *AND* the quantity question shows no hint
+* *AND* no species block asks for a number of animals
+
+h5. A blank quantity is refused
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* they leave a species' quantity blank and press Save and continue
+* *THEN* the error summary links to that species' quantity with "Enter the quantity"
+* *AND* the message is shown above that field
+
+h5. A quantity that is not a whole number of 1 or more is refused
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* they enter "x" or 0 as a species' quantity and press Save and continue
+* *THEN* the error summary links to that species' quantity with "Enter a whole number greater than 0"
+* *AND* the message is shown above that field
+
+h5. A quantity above 1,000 is refused and 1,000 saves
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* they enter 1001 as a species' quantity and press Save and continue
+* *THEN* the error summary links to that species' quantity with "Quantity must be 1,000 or less"
+* *AND* entering 1000 saves
+
+h5. A blank number of packages saves
+
+* *GIVEN* the user is on the germinal products Commodity details page with a valid quantity for every species
+* *WHEN* they leave every number of packages blank and press Save and continue
+* *THEN* the page saves with no error summary
+
+h5. A number of packages that is not a whole number of 1 or more is refused
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* they enter "x" or 0 as a species' number of packages and press Save and continue
+* *THEN* the error summary links to that species' number of packages with "Number of packages must be a whole number greater than 0"
+* *AND* the message is shown above that field
+
+h5. The total gross weight is asked last with the suffix kg
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* the page loads
+* *THEN* every species block asks "Total gross weight" after its other questions
+* *AND* the input shows the suffix "kg"
+
+h5. A figure that is not a number greater than 0 is refused
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* they enter 0 or "abc" as a species' total gross weight and press Save and continue
+* *THEN* the error summary titled "There is a problem" links to that species' weight with "Enter a number greater than 0"
+* *AND* the message is shown after the "Error:" prefix above that field
+* *AND* what was entered is kept in the field
+
+h5. A figure above 1,000 is refused and 1,000 saves
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* they enter 1000.01 as a species' total gross weight and press Save and continue
+* *THEN* the error summary links to that species' weight with "Total gross weight must be 1,000kg or less"
+* *AND* entering 1000 saves
+
+h5. The Temperature question offers three options after the groups
+
+* *GIVEN* the user is on the germinal products Commodity details page
+* *WHEN* the page loads
+* *THEN* after the species groups a section break is followed by the legend "Temperature" with the hint "How the products will be stored."
+* *AND* the options are Ambient, Chilled and Frozen in that order
+
+h5. Errors are listed quantity, then number of packages, then total gross weight
+
+* *GIVEN* two species each with a quantity, a number of packages and a total gross weight that are refused
+* *WHEN* the user presses Save and continue
+* *THEN* the error summary lists both quantity errors, then both number of packages errors, then both total gross weight errors
+* *AND* each links to its own field
+
+h5. No page asks a total gross weight for the whole consignment
+
+* *GIVEN* the germinal products journey
+* *WHEN* its pages are listed
+* *THEN* none of them asks a total gross weight for the whole consignment
+
+h4. Identification details
+
+h5. One form is shown for each species
+
+* *GIVEN* a germinal products notification with a chosen species
+* *WHEN* the Identification details page loads
+* *THEN* the species' panel holds one form headed "Enter details for" and the species name
+* *AND* the page shows no table other than "Selected commodities"
+
+h5. The four questions are asked in order
+
+* *GIVEN* a germinal products notification with a chosen species
+* *WHEN* the Identification details page loads
+* *THEN* the species' form asks "Donor name/ID", "Collection date", "Production date" and "Identification number/mark" in that order
+* *AND* the page has no other text field
+
+h5. Both dates show the example hint
+
+* *GIVEN* a germinal products notification with a chosen species
+* *WHEN* the Identification details page loads
+* *THEN* the collection date and the production date each show the hint "For example, 27/03/2026"
+
+h5. A wholly blank form saves and opens Arrival details
+
+* *GIVEN* a germinal products notification on the Identification details page with every field blank
+* *WHEN* the trader presses Save and continue
+* *THEN* no error summary is shown
+* *AND* the Arrival details page is shown
+
+h5. A donor of 59 characters is refused
+
+* *GIVEN* a germinal products notification on the Identification details page
+* *WHEN* the trader types 59 characters as the donor and presses Save and continue
+* *THEN* the error summary and the donor field show "Donor name/ID must be 58 characters or less"
+* *AND* the page stays open with the donor as typed and nothing saved
+
+h5. A collection date in the wrong form is refused
+
+* *GIVEN* a germinal products notification on the Identification details page
+* *WHEN* the trader types 2026-09-01 as the collection date and presses Save and continue
+* *THEN* the error summary and the collection date field show "Enter a collection date in the format DD/MM/YYYY"
+
+h5. A collection date that is not real is refused
+
+* *GIVEN* a germinal products notification on the Identification details page
+* *WHEN* the trader types 99/99/2026 as the collection date and presses Save and continue
+* *THEN* the error summary and the collection date field show "Collection date must be a real date"
+
+h5. Four refused answers are listed in field order
+
+* *GIVEN* a germinal products notification on the Identification details page
+* *WHEN* the trader types an over-long donor, a collection date of 2026-09-01, a production date of 31/02/2026 and an over-long mark and presses Save and continue
+* *THEN* the error summary titled "There is a problem" lists the donor, collection date, production date and mark messages in that order
+* *AND* each entry links to its own field, which shows its message and what was typed
+
+h5. A picked day fills the input
+
+* *GIVEN* a germinal products notification on the Identification details page
+* *WHEN* the trader opens a date's "Choose date" calendar and picks a day
+* *THEN* the calendar offers previous and next year and month buttons, "Select" and "Close"
+* *AND* the date's input holds the picked day as day, month and four-digit year
+
+h5. Both buttons show the same errors in the same order
+
+* *GIVEN* a germinal products notification on the Identification details page
+* *WHEN* the trader types a donor over 58 characters and a collection date that is not real and presses Save and return to overview
+* *THEN* the page stays open and the error summary lists the donor message then the collection date message, as Save and continue does
+
+h5. A lone species with one identifier completes the task
+
+* *GIVEN* a germinal products notification whose only species has just a donor saved
+* *WHEN* the trader opens the overview
+* *THEN* the task "Identification details" is tagged "Complete"
+
+h5. Two species with only one identified leave the task To do
+
+* *GIVEN* a germinal products notification with two species where only the first has an identifier
+* *WHEN* the trader opens the overview
+* *THEN* the task "Identification details" is tagged "To do"
+
+h4. Transport, documents and addresses
+
+h5. The additional details, county parish holding number and permanent address pages are not offered
+
+* *GIVEN* a germinal products notification
+* *WHEN* the trader opens the additional details page, the county parish holding number page or the permanent address page
+* *THEN* "Page not found" is shown
+
+h5. Saving arrival details by Rail or Road opens the transit countries page
+
+* *GIVEN* the trader is on the arrival details page of a germinal products notification
+* *WHEN* they save and continue with the means of transport Rail or Road
+* *THEN* the transit countries page of that notification is shown
+
+h5. Saving arrival details by Air or Sea opens the transporter list
+
+* *GIVEN* the trader is on the arrival details page of a germinal products notification
+* *WHEN* they save and continue with the means of transport Air or Sea
+* *THEN* the transporter list of that notification is shown
+
+h5. The Transit countries task is listed for Rail or Road and tagged by the countries added
+
+* *GIVEN* a germinal products notification whose saved means of transport is Road
+* *WHEN* the trader opens the overview
+* *THEN* "3. Transport and arrival" lists "Arrival details", then "Transit countries", then "Transport details"
+* *AND* the Transit countries task is tagged "To do" until a country is added and "Complete" after
+
+h5. Twelve countries replace the search with the limit message
+
+* *GIVEN* the trader has added twelve countries on the transit countries page of a germinal products notification
+* *WHEN* the page is shown
+* *THEN* it shows "Maximum of 12 countries reached. Remove a country to add another." in place of the search and the Add country button
+
+h5. Choosing a listed transporter opens Upload documents
+
+* *GIVEN* the trader has chosen a listed transporter on a germinal products notification
+* *WHEN* they save and continue
+* *THEN* the Upload documents page is shown
+
+h5. The list offers the thirteen types in order
+
+* *GIVEN* the Upload documents page of a germinal products notification
+* *WHEN* the trader opens the Document type list
+* *THEN* it offers "Select one" followed by the thirteen types in the order given
+
+h5. A germinal document is not listed on a live animals notification
+
+* *GIVEN* a document added on a germinal products notification and a new live animals notification
+* *WHEN* the trader opens the live animals notification's Upload documents page
+* *THEN* the document is not listed
+
+h5. The page shows the five party sections in order with their hints and add links
+
+* *GIVEN* the trader has saved the origin page of a germinal products notification
+* *WHEN* the consignment addresses page is shown
+* *THEN* the caption "Addresses", the heading "Consignment addresses" and the introduction "Add all the addresses that are involved in the consignment." are shown
+* *AND* the sections Place of origin, Consignor, Consignee, Importer and Place of destination are shown in that order, and no other section
+* *AND* each section offers its add link, "Add a place of origin", "Add a consignor", "Add a consignee", "Add an importer" or "Add a place of destination"
+
+h5. The place of origin and place of destination hints use germinal wording
+
+* *GIVEN* the consignment addresses page of a germinal products notification
+* *WHEN* the page is shown
+* *THEN* the place of origin hint reads "The address where the consignment begins its journey to Great Britain"
+* *AND* the place of destination hint reads "This is where the consignment will be unloaded. If a health certificate is required, it will show this address."
+
+h5. Pressing a same-as control copies the address
+
+* *GIVEN* a place of origin has been chosen and the consignor is empty
+* *WHEN* the trader presses "Same as place of origin"
+* *THEN* the Consignor section shows the place of origin's address
+
+h5. Saving and selecting returns to the germinal consignment addresses page with the address
+
+* *GIVEN* the trader has opened the INS add-address page from the consignor picker of a germinal products notification
+* *WHEN* they save the new address and select it
+* *THEN* the germinal consignment addresses page of that notification shows the address in the Consignor section with the added banner
+* *AND* the address book holds the address with the consignor role
+
+h4. Overview, review and submission
+
+h5. The overview lists the five sections and their tasks
+
+* *GIVEN* a germinal products notification with a commodity chosen
+* *WHEN* the trader opens the overview
+* *THEN* the sections read "1. About the consignment", "2. Description of the goods", "3. Transport and arrival", "4. Documents" and "5. Addresses"
+* *AND* the tasks run "Where is this consignment coming from?", "What are you importing?", "Main import reason", "Commodity details", "Identification details", "Arrival details", "Transport details", "Upload documents" and "Consignment addresses"
+
+h5. The cards total the saved quantities and numbers of packages
+
+* *GIVEN* two germinal commodity lines with quantities 12 and 8 and numbers of packages 3 and 1
+* *WHEN* the trader opens the overview
+* *THEN* the "Units/pieces" card reads "20" and the "Packages/boxes" card reads "4"
+
+h5. The Commodity details task is tagged Complete with a quantity, packages of 1 or more and a weight above 0
+
+* *GIVEN* a germinal products notification whose chosen species each have a quantity, a number of packages of 1 or more and a total gross weight above 0
+* *WHEN* the trader opens the overview
+* *THEN* the task "Commodity details" is tagged "Complete"
+
+h5. The Additional details card reads Germinal products with no Change link
+
+* *GIVEN* a germinal products notification, draft or submitted
+* *WHEN* the trader opens the review
+* *THEN* the last card of "2. Description of the goods" is "Additional details" with the single row "Certified for" reading "Germinal products"
+* *AND* neither the card nor the row has a Change link
+
+h5. The species block shows the weight in kilograms, the quantity and the number of packages
+
+* *GIVEN* a germinal species with a total gross weight of 12.5, a quantity of 12 and 3 packages
+* *WHEN* the trader opens the review
+* *THEN* its block shows "Total gross weight" as "12.5 kg", "Quantity (unit/pieces)" as "12" and "Number of packages" as "3"
+
+h5. The identification list shows every identifier field in the page's order
+
+* *GIVEN* a germinal species with a donor name and a collection date saved
+* *WHEN* the trader opens the review
+* *THEN* its "Identification details" list shows "Donor name/ID", "Collection date", "Production date" and "Identification number/mark" in that order
+* *AND* the donor name and collection date show their saved values while the other two read "Not applicable"
+* *AND* one Change link opens the Identification details page
+
+h5. A species with no quantity is named
+
+* *GIVEN* a selected germinal species with no quantity
+* *WHEN* the trader opens the review
+* *THEN* the error summary names "Enter the quantity for <species>" and links to the species' block
+
+h5. The only species, with a quantity and no identifier, is named
+
+* *GIVEN* one selected germinal species with a quantity and no identifier
+* *WHEN* the trader opens the review
+* *THEN* the error summary names "Enter at least 1 animal identifier for <species>" and links to the species' block
+
+h5. Continue is refused and the document card is marked when a document's scan was rejected
+
+* *GIVEN* a complete germinal products notification, open on the review, with a document whose scan was rejected as infected
+* *WHEN* the trader continues
+* *THEN* they are returned to the review, which marks the document card as holding an infected document
+
+h5. Confirming the declaration submits the notification
+
+* *GIVEN* the trader is on the declaration page of a complete germinal products notification
+* *WHEN* they confirm the declaration and continue
+* *THEN* the confirmation page "Import notification submitted" is shown
+
+h5. The ITAHC reminder is shown while no ITAHC is uploaded
+
+* *GIVEN* a germinal products notification submitted with no uploaded document of type ITAHC
+* *WHEN* the trader opens its confirmation page
+* *THEN* it shows the heading "Before the consignment is imported", "You still need to:" and the bullet "upload the ITAHC and any other required documents"
+
+h5. The transport section comes first once an ITAHC is uploaded
+
+* *GIVEN* a germinal products notification submitted with a document of type ITAHC uploaded and an identifier saved for every selected species
+* *WHEN* the trader opens its confirmation page
+* *THEN* "Transporting the consignment" is the first heading after the reference panel
+
+h4. After submission: amend, cancel, copy and delete
+
+h5. The view carries the reference, the status and the actions
+
+* *GIVEN* a submitted germinal products notification
+* *WHEN* the trader opens its view
+* *THEN* the page is headed with the notification's reference beside the status "Submitted"
+* *AND* the date submitted is shown
+* *AND* "Amend this notification" is a link to the amend page, "Delete" is a link to the delete page and "Copy as new" is a form that holds no other action
+
+h5. The view ends with the import reference numbers
+
+* *GIVEN* a submitted germinal products notification
+* *WHEN* the trader opens its view
+* *THEN* the section "Import reference numbers" shows the notification reference and the customs document code "C640"
+
+h5. The amend page identifies the notification
+
+* *GIVEN* a submitted germinal products notification
+* *WHEN* the trader chooses "Amend this notification" on its view
+* *THEN* the page headed "Amend this notification?" opens with a summary list of "Reference number", "Commodity", "Number" and "Origin"
+* *AND* the "Commodity" row names each commodity by its code with its Latin names in brackets
+* *AND* the "Number" row shows the total quantity in units or pieces across the notification's lines
+* *AND* the page reads "Confirm that you want to amend this notification." and shows no status strip
+
+h5. Yes, amend opens the review being amended and No, cancel returns to the view
+
+* *GIVEN* the amend page of a submitted germinal products notification, with JavaScript turned on or off
+* *WHEN* the trader chooses "Yes, amend"
+* *THEN* the review of the notification opens with the status strip reading "Amend"
+* *AND* choosing "No, cancel" or Back instead returns to the notification's view with the notification still submitted
+
+h5. Confirming returns to the view with the submitted answers
+
+* *GIVEN* a submitted germinal products notification being amended
+* *WHEN* the trader opens "Cancel amend" on the status strip and confirms
+* *THEN* the notification's view opens with the notification submitted
+* *AND* the answers it was submitted with are shown
+
+h5. Yes, delete opens the list without the notification
+
+* *GIVEN* the delete page of a germinal products notification
+* *WHEN* the trader chooses "Yes, delete"
+* *THEN* the germinal products list opens
+* *AND* the list no longer shows the notification
+
+h5. Copy as new opens a new germinal products draft
+
+* *GIVEN* a submitted germinal products notification
+* *WHEN* the trader chooses "Copy as new" on its view or on its card in the list
+* *THEN* a draft with a new GBN-AG reference is made
+* *AND* its overview opens in the germinal products set
+
+h5. The copy keeps the trade answers and asks for the shipment answers again
+
+* *GIVEN* a copy of a germinal products notification whose temperature is Chilled
+* *WHEN* the trader opens the copy's review and its Commodity details
+* *THEN* "Certified for" reads "Germinal products" and the temperature Chilled is selected
+* *AND* the quantity is empty and the identification, arrival, transport and documents tasks read "To do"
+
+h5. The strip reads Amend and offers Cancel amend
+
+* *GIVEN* a submitted germinal products notification that the trader is amending
+* *WHEN* they open its overview
+* *THEN* the status strip reads "Amend"
+* *AND* it offers a "Cancel amend" link that opens the germinal products cancel-amendment page
+
+h4. What changes for live animals
+
+h5. A germinal products notification does not reach the live animals list
+
+* *GIVEN* the trader has a germinal products notification, a live animals notification and a notification stored with no category
+* *WHEN* they open the live animals list
+* *THEN* it shows the live animals notification and the one stored with no category
+* *AND* it does not show the germinal products notification
+
+h5. A record with no category is a live animals notification
+
+* *GIVEN* a notification whose record holds no category
+* *WHEN* the trader opens, saves and submits it in the live animals set, and opens it through a germinal products page
+* *THEN* it opens, saves and submits in the live animals set
+* *AND* "Page not found" is shown through the germinal products page
+
+h5. A missing address under no set shows Page not found linking to the service root
+
+* *GIVEN* a signed-in user
+* *WHEN* they open an address that falls under no set
+* *THEN* "Page not found" is shown
+* *AND* the service name links to the service root
+
+h5. A number of animals above 2,147,483,647 is published as entered
+
+* *GIVEN* a notification whose species line holds 3,000,000,000 animals
+* *WHEN* it is saved, submitted and read back
+* *THEN* the species line still holds 3,000,000,000 animals
+* *AND* the submission event's trade line carries the quantity 3,000,000,000
+
+h5. A saved number of packages that fails its rule refuses Continue
+
+* *GIVEN* a draft notification whose commodity line holds an animals count and a saved number of packages of 0
+* *WHEN* the user continues from the review
+* *THEN* they remain on the review page
+
+h5. Commodity details stays To do while a saved number of packages fails its rule
+
+* *GIVEN* a commodity line holds an animals count and a saved number of packages of 0
+* *WHEN* the user views Overview
+* *THEN* Commodity details shows To do
+
+h3. The work behind this change
+
+The table holds the 10 rows that are done, 2 still to do, 1 blocked and 1 deferred. Twelve more rows were folded into these while they were planned, and are named beside the row that carries them. One row that changed only the test suite, the end-to-end proof from create to submitted, was folded into inc-183.
+
+||Row||What it changed||State||
+|inc-176|A germinal products notification starts in its own set, from its own notifications list, with its own draft reference, stored category, service navigation and cross-set guard, and an origin page whose Back link returns to where it was started. Carries inc-141 and inc-280|Done|
+|inc-016|"What are you importing?" offers germinal commodities only, with its own search hint, and the main import reason offers two reasons, four purposes, the Transit answers and no exit date. Carries inc-024|Done|
+|inc-017|Commodity details asks and checks the quantity, number of packages, total gross weight and temperature, lists its errors by question, and the record holds them. It also put the quantity in the published event, which inc-358 has since replaced: no germinal event is sent. Carries inc-177 and part of inc-281|Done|
+|inc-052|Identification details asks once per species for the donor, the dates and the identification number, and the record holds them. A species line holds any number of animals up to 9,223,372,036,854,775,807. Carries inc-356 and part of inc-281|Done|
+|inc-183|Identification dates as text inputs with a "Choose date" calendar, their format, real-date and length checks, both save buttons checking alike, and a species counted as identified once it has one identifier. Carries inc-053, inc-244 and inc-184|Done|
+|inc-182|The journey follows live animals without the Additional details, county parish holding and permanent address steps, asks transit countries for Rail and Road, has its own Upload documents page, and is certified for "Germinal products" from the start. Carries inc-179 and inc-283|Done|
+|inc-181|The consignment addresses page, its five party pickers, the hand-off to the address book and the overview's Addresses task|Done|
+|inc-099|The overview, review and confirmation pages: the two total cards, the Commodity details completeness rule, germinal answers in their species blocks, the unfinished-species messages, the shorter addresses card and the ITAHC reminder. Carries inc-105 and part of inc-281|Done|
+|inc-185|Amend, cancel amendment, copy as new and delete for germinal products notifications|Done|
+|inc-358|A germinal products notification is stored with its category and sends no outbox event, while live animals events are unchanged. This replaces the published quantity inc-017 added|Done|
+|inc-178|A germinal products notification picks its transporter from the germinal set's own transporter list|To do: waits on the prototype catch-up theme's transporter rows|
+|inc-357|The germinal Upload documents page names a health certificate in its opening sentence, gives each Remove link the document's reference, and removes a document through its own "Delete this document?" page|To do: waits on the prototype catch-up theme's delete page row|
+|inc-191|Germinal selections read as live animal ones do: the selected panel with a count, the commodity name and code, and a Remove button per species|Blocked: reference data serves no commodity name or product type for a germinal line|
+|inc-186|A germinal products template is answered on the germinal pages, saved, listed, changed and used to start a germinal products notification|Deferred with the rest of templates|
+
+inc-178 also changes the front door, so it appears on EUDPA-883 too. That is the programme's design, not duplication. The theme has 27 rows in all: these 14, the 12 folded into them, and the front door's type question row, which is on EUDPA-883 only. The criteria on type codes in the published event that inc-191 once held moved to EUDPA-882 under the 8 December ruling.
+
+h3. Where this is specified
+
+The full behaviour lives in the service's behaviour specification, in the workspace repository. Each link opens the file as it stands on the theme's branch.
+
+||Specification||New scenarios||
+|[germinal-products/journey-pages/commodity-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commodity-details/spec.md]|28|
+|[germinal-products/journey-pages/overview|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/overview/spec.md]|28|
+|[germinal-products/journey-pages/identification-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/identification-details/spec.md]|26|
+|[germinal-products/journey-pages/check-your-answers|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/check-your-answers/spec.md]|25|
+|[germinal-products/notification-lifecycle|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-lifecycle/spec.md]|21|
+|[germinal-products/journey-flow|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-flow/spec.md]|17|
+|[germinal-products/journey-pages/import-reason|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/import-reason/spec.md]|15|
+|[germinal-products/journey-pages/commodity-selection|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commodity-selection/spec.md]|13|
+|[germinal-products/journey-pages/consignment-addresses|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/consignment-addresses/spec.md]|13|
+|[germinal-products/addresses|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/addresses/spec.md]|12|
+|[germinal-products/journey-pages/upload-documents|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/upload-documents/spec.md]|9|
+|[germinal-products/journey-pages/origin-of-import|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/origin-of-import/spec.md]|8|
+|[germinal-products/notification-dashboard|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-dashboard/spec.md]|8|
+|[germinal-products/journey-pages/transited-countries|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transited-countries/spec.md]|7|
+|[germinal-products/page-titles|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/page-titles/spec.md]|7|
+|[germinal-products/journey-obligations/import-reason|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-obligations/import-reason/spec.md]|5|
+|[germinal-products/journey-pages/confirmation|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/confirmation/spec.md]|5|
+|[germinal-products/service-navigation|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/service-navigation/spec.md]|5|
+|[germinal-products/journey-pages/arrival-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/arrival-details/spec.md]|4|
+|[germinal-products/journey-pages/transporter|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transporter/spec.md]|4|
+|[germinal-products/notification-events|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-events/spec.md]|4|
+|[germinal-products/notification-status-and-reference|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-status-and-reference/spec.md]|3|
+|[germinal-products/journey-obligations/arrival-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-obligations/arrival-details/spec.md]|2|
+|[germinal-products/journey-pages/declaration|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/declaration/spec.md]|2|
+|[germinal-products/journey-pages/transporter-type|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transporter-type/spec.md]|2|
+|[germinal-products/journey-pages/commercial-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commercial-transporter-details/spec.md]|1|
+|[germinal-products/journey-pages/private-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/private-transporter-details/spec.md]|1|
+|[live-animals/journey-pages/check-your-answers|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/journey-pages/check-your-answers/spec.md]|1|
+|[live-animals/journey-pages/overview|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/journey-pages/overview/spec.md]|1|
+|[live-animals/notification-dashboard|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-dashboard/spec.md]|1|
+|[live-animals/notification-events|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-events/spec.md]|1|
+|[live-animals/notification-lifecycle|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-lifecycle/spec.md]|1|
+|[live-animals/service-navigation|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/service-navigation/spec.md]|1|
+
+The germinal products journey gained 281 scenarios in 33 files: 275 in the germinal products specification and 6 in the live animals one. Across the theme's two tickets that is 287 scenarios in 34 files: 281 here and 6 for the front door on EUDPA-883. This description is generated from that specification. If it changes, this ticket is regenerated to match.

@@ -277,3 +277,14 @@ The backend MUST scope trader notification list reads to the organisation named 
 - **GIVEN** organisation A has submitted a notification
 - **WHEN** organisation B requests the notification list
 - **THEN** the list contains no notifications owned by organisation A
+
+### Requirement: The live animals list shows only live animals notifications, one stored with no category among them
+**ID**: REQ-DASH-014
+The system MUST show only live animals notifications on the live animals list, counting a notification stored with no category as live animals, and MUST keep germinal products notifications off it.
+
+#### Scenario: A germinal products notification does not reach the live animals list
+**ID**: SCN-DASH-014-A
+- **GIVEN** the trader has a germinal products notification, a live animals notification and a notification stored with no category
+- **WHEN** they open the live animals list
+- **THEN** it shows the live animals notification and the one stored with no category
+- **AND** it does not show the germinal products notification

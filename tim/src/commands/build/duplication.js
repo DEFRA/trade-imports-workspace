@@ -31,21 +31,34 @@ const changedFilesCount = (count) =>
 const duplicationSummary = ({ clones, base }) =>
   `${clones.length} duplicated ${clones.length === 1 ? 'block' : 'blocks'} in changed test files that ${base} does not have`
 
+const setCopiesLines = (setCopies) => {
+  if (setCopies === 0) return []
+  return [
+    setCopies === 1
+      ? '1 block is a set copy the set rule requires, so it does not count.'
+      : `${setCopies} blocks are set copies the set rule requires, so they do not count.`
+  ]
+}
+
 /**
  * The plain-text report of `tim build duplication`.
  *
- * @param {{base: string, changedTestFiles: string[], clones: object[]}} outcome
+ * @param {{base: string, changedTestFiles: string[], setCopies: number, clones: object[]}} outcome
  * @returns {string}
  */
 export const renderDuplicationText = (outcome) => {
-  const { clones, changedTestFiles, base } = outcome
+  const { clones, changedTestFiles, base, setCopies } = outcome
   if (clones.length === 0) {
-    return `No new duplicated blocks in the ${changedFilesCount(changedTestFiles.length)} since ${base}.`
+    return [
+      `No new duplicated blocks in the ${changedFilesCount(changedTestFiles.length)} since ${base}.`,
+      ...setCopiesLines(setCopies)
+    ].join('\n')
   }
   return [
     `${duplicationSummary(outcome)}:`,
     ...clones.map(describeClone),
-    'Move each block into the shared test helper, and delete the copies.'
+    'Move each block into the shared test helper, and delete the copies.',
+    ...setCopiesLines(setCopies)
   ].join('\n')
 }
 
@@ -96,7 +109,7 @@ export const registerDuplication = (build, timVersion) =>
       DEFAULT_BASE
     )
     .description(
-      `Find blocks of test code copied between test files (${TEST_FILE_GLOBS.join(', ')}) that the branch adds: blocks of ${MIN_CLONE_LINES} lines or more, found with jscpd across every test file in the repo, where one side is a test file changed since --base (committed or not) and --base does not already have the copy. Set-up used by two tests belongs in the shared test helper. Exits 1 when it finds one.`
+      `Find blocks of test code copied between test files (${TEST_FILE_GLOBS.join(', ')}) that the branch adds: blocks of ${MIN_CLONE_LINES} lines or more, found with jscpd across every test file in the repo, where one side is a test file changed since --base (committed or not) and --base does not already have the copy. Set-up used by two tests belongs in the shared test helper. A block at the same path under two different sets/<set>/ folders does not count, because each set keeps its own full copy of every page and its tests; the report gives how many there are. Exits 1 when it finds one that counts.`
     )
     .addHelpText(
       'after',

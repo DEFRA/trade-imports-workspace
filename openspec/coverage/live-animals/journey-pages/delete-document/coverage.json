@@ -1,0 +1,166 @@
+{
+  "capability": "live-animals/journey-pages/delete-document",
+  "areaCode": "DEL-DOC",
+  "specFile": "openspec/specs/live-animals/journey-pages/delete-document/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-DEL-DOC-001",
+      "name": "The page asks whether to delete the document and shows what will be deleted",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DEL-DOC-001-A",
+          "name": "The page shows the document being deleted",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "shows the document being deleted with the warning, the Yes, delete button and the No, cancel link in the two-thirds journey layout", "strength": "partial", "notes": "browser title, heading in the two-thirds column, inset, four rows in order, no row actions, warning, button group, no caption and no status strip; not probed red/restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/delete/controller.test.js", "test": "Should show the document being deleted in four rows, in order, with no row actions", "strength": "partial", "notes": "the four rows' exact text and no row actions; not probed red/restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/documents-delete.spec.ts", "test": "names the document on its own page, and No, cancel returns with it still listed", "strength": "partial", "notes": "through the real uploader: heading, inset and the four rows with the real values; not run against the stack, not probed" }
+          ]
+        },
+        {
+          "id": "SCN-DEL-DOC-001-B",
+          "name": "A document saved with no date of issue shows Not applicable",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/delete/controller.test.js", "test": "Should show Not applicable for a document saved with no date of issue", "strength": "partial", "notes": "seeded document with no date of issue; not probed red/restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/delete/view-model/summary.test.js", "test": "Should give Not applicable for a document with no date of issue", "strength": "partial", "notes": "not probed red/restored green" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DEL-DOC-002",
+      "name": "Cancelling leaves the document listed",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DEL-DOC-002-A",
+          "name": "No, cancel and Back return to the documents page with the document listed",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "No, cancel and Back each return to the documents page with the document listed and an empty add form, even after a reference was typed", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/documents-delete.spec.ts", "test": "names the document on its own page, and No, cancel returns with it still listed", "strength": "partial", "notes": "No, cancel only; not run against the stack, not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DEL-DOC-003",
+      "name": "Confirming deletes the document and its uploaded file",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DEL-DOC-003-A",
+          "name": "Yes, delete removes the document for good",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "Yes, delete removes the document for good, with no success banner, an empty add form and its file no longer served", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.test.js", "test": "Should remove the document named by its upload id, and its upload, leaving the others", "strength": "partial", "notes": "the others stay and the upload service is asked to delete the upload; not probed red/restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/documents-delete.spec.ts", "test": "Yes, delete removes the document after a reload and stops its file being served", "strength": "partial", "notes": "through the real uploader and backend; not run against the stack, not probed" }
+          ]
+        },
+        {
+          "id": "SCN-DEL-DOC-003-B",
+          "name": "A document the notification does not hold shows Upload documents",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/delete/controller.test.js", "test": "Should show the documents page and log once for a document the notification does not hold", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "shows the documents page, with the remaining documents and no error, when the document was already deleted in another tab", "strength": "partial", "notes": "its closing step reopens the deleted document's address; not probed red/restored green" }
+          ]
+        },
+        {
+          "id": "SCN-DEL-DOC-003-C",
+          "name": "A document already deleted in another tab returns to Upload documents without an error",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "shows the documents page, with the remaining documents and no error, when the document was already deleted in another tab", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.test.js", "test": "Should return to the documents page and log once when the upload id is not held, deleting nothing", "strength": "partial", "notes": "not probed red/restored green" }
+          ]
+        },
+        {
+          "id": "SCN-DEL-DOC-003-D",
+          "name": "A delete posted after the notification changed elsewhere keeps the document and says so",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.test.js", "test": "Should return to the documents page with the stale-action message, keeping the document and its upload and logging once, when the notification changed after the delete page was shown", "strength": "partial", "notes": "drives the documents POST with an older concurrency token: the redirect carries staleAction=1, the document and its upload stay, one stale line is logged; probed red without the token check (removed the document and its upload, no staleAction) and restored green; the banner text itself is the layout's, not asserted here" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DEL-DOC-004",
+      "name": "Every way back leaves Upload documents going back to where the user came from",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DEL-DOC-004-A",
+          "name": "Opened from the overview, every way back keeps the overview as Back",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "No, cancel returns to the documents page whose Back link goes to the overview, when it was opened from the overview", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "Back returns to the documents page whose Back link goes to the overview, when it was opened from the overview", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "Yes, delete returns to the documents page whose Back link goes to the overview, when it was opened from the overview", "strength": "partial", "notes": "not probed red/restored green" }
+          ]
+        },
+        {
+          "id": "SCN-DEL-DOC-004-B",
+          "name": "Opened from a review Change link, every way back keeps the review as Back",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "No, cancel returns to the documents page whose Back link goes to the review, when it was opened from a review Change link", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "Back returns to the documents page whose Back link goes to the review, when it was opened from a review Change link", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "Yes, delete returns to the documents page whose Back link goes to the review, when it was opened from a review Change link", "strength": "partial", "notes": "not probed red/restored green" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DEL-DOC-005",
+      "name": "The page works without JavaScript",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DEL-DOC-005-A",
+          "name": "With JavaScript off, Remove and Yes, delete remove the document",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "works with JavaScript turned off", "strength": "partial", "notes": "not probed red/restored green" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DEL-DOC-006",
+      "name": "A delete without the page's request-forgery token is refused",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DEL-DOC-006-A",
+          "name": "A post without the token is refused",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/controller.test.js", "test": "Should refuse a remove POST with no CSRF crumb, and keep the document when its delete page is opened", "strength": "partial", "notes": "403 from the crumb plugin on the documents page's post; not probed red/restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/documents-delete.spec.ts", "test": "refuses a remove posted without the request-forgery token and keeps the document listed", "strength": "partial", "notes": "against the real stack; not run against the stack, not probed" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DEL-DOC-007",
+      "name": "The page has no serious or critical accessibility violations",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DEL-DOC-007-A",
+          "name": "The page opens with no serious or critical accessibility violations",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/documents/fit/delete.fit.spec.js", "test": "has no serious or critical axe violations as it opens", "strength": "partial", "notes": "not probed red/restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/a11y/documents-delete.spec.ts", "test": "the delete document page has no accessibility violations as it opens", "strength": "partial", "notes": "not run against the stack, not probed" }
+          ]
+        }
+      ]
+    }
+  ]
+}

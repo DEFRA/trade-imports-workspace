@@ -1,0 +1,281 @@
+{
+  "capability": "germinal-products/journey-pages/commercial-transporter-details",
+  "areaCode": "GERMINAL-COMMERCIAL-TRANS",
+  "specFile": "openspec/specs/germinal-products/journey-pages/commercial-transporter-details/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-001",
+      "name": "A complete set of commercial transporter details is saved and returns to the transporter list",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-001-A",
+          "name": "Saving the details returns to the list with the transporter chosen",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "saving lands on the transporter list with the new transporter checked, and saving the list moves on to Upload documents keeping the saved authorisation number",
+              "strength": "full",
+              "notes": "Fills every field, saves and asserts the transporter list opens with the new transporter's radio checked. Probed red with the save redirected to the transporter type question and with the saved record emptied."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "adds a commercial transporter and lists it with the added banner",
+              "strength": "partial",
+              "notes": "Fills every field, saves and asserts the transporter list opens with the new transporter's radio and the added banner. Probed red with the save redirected to the transporter type question. It does not assert the radio is checked."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-001-B",
+          "name": "Returning to the page shows the saved details in the form",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "returning through Add a transporter and Commercial shows the saved name and authorisation number",
+              "strength": "full",
+              "notes": "Saves a transporter, then from the list presses Add a transporter, chooses Commercial and asserts the name and authorisation number fields hold the saved values. Probed red with the saved record emptied and with the saved authorisation number left out of the form."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-002",
+      "name": "The page asks for the transporter's authorisation number, name, address and contact details, showing the country fixed to Northern Ireland",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-002-A",
+          "name": "The page presents its questions with the country fixed",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "is headed \"Add a commercial transporter\" and labels its fields in the page order, with the phone hint",
+              "strength": "full",
+              "notes": "Asserts the level 1 heading, the form's labels in order (Country between Postcode or Zip code and Email address) and the phone number's hint as its accessible description. Probed red with the town or city labelled as the county and with the phone hint removed."
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "shows the country as Northern Ireland in a control the trader cannot change",
+              "strength": "full",
+              "notes": "Asserts the country control is disabled, holds Northern Ireland and offers no other option. Probed red with the control enabled."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-003",
+      "name": "The page carries the transporter authorisation guidance in a banner titled \"Important\"",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-003-A",
+          "name": "The page carries the authorisation guidance in a banner titled \"Important\"",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "carries the authorisation guidance in a banner titled \"Important\" that opens with its own heading",
+              "strength": "full",
+              "notes": "Asserts the Important banner's headings are Important then Help with transporter authorisation, that it holds the authorisation lead, every condition and the DAERA and EU sentences, and that its guidance link has the guidance href and opens in a new tab. Probed red with the DAERA sentence removed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-004",
+      "name": "A blank mandatory field or an over-length one is rejected, preserving every other field entered",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-004-A",
+          "name": "A blank mandatory field blocks the save without losing the rest of the details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "a blank approvalNumber is refused with an error that links to and focuses it, keeping every other field",
+              "strength": "full",
+              "notes": "Saves with only the authorisation number blank and asserts the summary holds its one required message, that following it focuses the field, and that every other field keeps its value. The spec runs the same test for each of the seven required fields. Probed red with the entered values dropped from the refused form."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-004-B",
+          "name": "An over-length field blocks the save with its value preserved",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "an over-length phone is refused with \"Phone number must be 20 characters or less\", linking to and focusing it with its value kept",
+              "strength": "full",
+              "notes": "Saves a 21-character phone number and asserts the summary holds its one length message, that following it focuses the field, and that the field keeps the over-length value. The spec runs the same test for every field at one over its maximum. Probed red with the entered values dropped from the refused form."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-004-C",
+          "name": "An over-length Postcode or Zip code is refused with the message that names the field as the form labels it",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "an over-length postcode is refused with \"Postcode or Zip code must be 12 characters or less\", linking to and focusing it with its value kept",
+              "strength": "full",
+              "notes": "Saves a 13-character postcode and asserts the summary's one message is Postcode or Zip code must be 12 characters or less. Probed red with the postcode maximum raised to 13."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-005",
+      "name": "The mandatory fields are required outright, not only once another has been filled in",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-005-A",
+          "name": "Saving a wholly blank form is refused, naming every required field in order",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "refuses a wholly blank form, keeping the trader on it and naming every required field in order",
+              "strength": "full",
+              "notes": "Saves the blank form and asserts the error summary's links are the seven required messages in field order and the page heading is still Add a commercial transporter. Probed red with the email address given the phone number's required message."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-006",
+      "name": "A saved commercial transporter returns the trader to the transporter list already chosen, and survives the list's own save",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-006-A",
+          "name": "The save puts the trader straight on the list with the new transporter checked, surviving the list's own save",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "saving lands on the transporter list with the new transporter checked, and saving the list moves on to Upload documents keeping the saved authorisation number",
+              "strength": "full",
+              "notes": "Saves a transporter, asserts the list opens with its radio checked, saves the list unchanged, asserts Upload documents opens, then reopens the commercial form and asserts it still holds the saved authorisation number. Probed red with the save redirected to the transporter type question and with the list's save dropping the authorisation number."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-007",
+      "name": "The page ends with exactly a primary save and a secondary cancel, which abandons the add and leaves the chosen transporter alone",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-007-A",
+          "name": "The page offers exactly the primary and the cancel control",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "ends with exactly Save and continue and Cancel and return to dashboard, offering no overview return",
+              "strength": "full",
+              "notes": "Asserts the form's buttons are exactly Save and continue then Cancel and return to dashboard, both in the form's last element, with no save-and-return or cancel-to-overview control. Probed red with the overview return controls switched on."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-007-B",
+          "name": "Cancelling leaves the chosen transporter alone and shows no error",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "cancelling returns to the dashboard with no error, adds no transporter and leaves the chosen one checked",
+              "strength": "full",
+              "notes": "With a transporter saved, types a new authorisation number into the form, cancels and asserts the notification list opens with no error summary, then that the transporter list still has the saved transporter checked and no row with the typed number. Probed red with the cancel action handled as a save."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-008",
+      "name": "Values a refused save left behind are shown again until the form is saved or cancelled",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-008-A",
+          "name": "Leaving a refused form and returning to it shows what was entered",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "a refused save shows what was entered, not the saved answer, when the trader leaves and opens the form again",
+              "strength": "full",
+              "notes": "With a transporter saved, adds another with a new name and a blank authorisation number, has it refused, opens the overview, reopens the form and asserts it shows the new name and the blank number rather than the saved ones. Probed red with the remembered values ignored on open."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-COMMERCIAL-TRANS-009",
+      "name": "The back link returns to the transporter type question",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-009-A",
+          "name": "The back link opens the transporter type question",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "the back link opens the transporter type question",
+              "strength": "full",
+              "notes": "Follows the back link and asserts the transporter type question's heading. Probed red with the back link pointed at the transporter list."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

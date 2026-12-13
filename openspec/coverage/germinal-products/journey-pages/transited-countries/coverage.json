@@ -1,0 +1,315 @@
+{
+  "capability": "germinal-products/journey-pages/transited-countries",
+  "areaCode": "GERMINAL-TRANSIT",
+  "specFile": "openspec/specs/germinal-products/journey-pages/transited-countries/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-TRANSIT-001",
+      "name": "The page asks for countries one at a time by search",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-001-A",
+          "name": "The page words its heading, caption and search for germinal products",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "heads transit countries with its caption, browser title, search label and hint",
+              "strength": "partial",
+              "notes": "asserts the browser title, the h1 Which countries will the consignment travel through?, the Movement text somewhere in main, the Enter a country label and the hint; does not place the caption above the heading. E2E, read only: no stack to probe against"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "heads transit countries with its caption, browser title, search label and hint",
+              "strength": "full",
+              "notes": "asserts the browser title, the caption Movement directly above the h1 Which countries will the consignment travel through?, the Enter a country label and the hint Enter each country that the consignment will travel through, each as a literal; red with the hint reworded and with the caption reworded"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-001-B",
+          "name": "The search offers the countries and subdivisions in alphabetical order",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "offers each country and territory the live-animals search offers, each territory named with its country",
+              "strength": "partial",
+              "notes": "asserts the select's options are exactly Select a country then the reference data's countries and territories, each territory named with its country, in the canned order; runs only on the compose stack. E2E, read only: no stack to probe against"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "offers every country and subdivision, each subdivision as \"<territory> (<parent>)\", in alphabetical order by that label",
+              "strength": "full",
+              "notes": "asserts the select's options are exactly Select a country then every stub country and subdivision, each subdivision as <territory> (<parent>), sorted alphabetically, and that a subdivision can be added under that label; red with the options sorted in reverse and with subdivisions offered under their bare name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-002",
+      "name": "Added countries are listed in the order added with a Remove control each",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-002-A",
+          "name": "Added countries are listed in order and again on return",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "lists added countries in the order added, each with a Remove control, and lists them again in that order on return",
+              "strength": "partial",
+              "notes": "asserts France then Belgium are listed in that order before and after save and return, and a Remove France control; does not check the Country heading or Remove Belgium. E2E, read only: no stack to probe against"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "lists added countries under a Country heading in the order added, each with its own Remove control, and again on return",
+              "strength": "full",
+              "notes": "asserts a Country column heading, Remove France and Remove Belgium controls, and France then Belgium listed in that order after save and return; red with each added country put first and with the Remove control's hidden country name dropped"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-002-B",
+          "name": "Removing a country takes only that row away",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "takes away only France when its Remove control is used, leaving Belgium listed",
+              "strength": "full",
+              "notes": "asserts that after adding France then Belgium and using Remove France, only Belgium is listed and its Remove control remains; red with Remove taking away the last row instead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-003",
+      "name": "No more than twelve countries are added",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-003-A",
+          "name": "Twelve countries replace the search with the limit message",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "shows the limit message in place of the search and the Add country button once twelve countries are added",
+              "strength": "partial",
+              "notes": "asserts the limit message is shown (first match, so the status region can satisfy it), with no Add country button and no search field. E2E, read only: no stack to probe against"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the limit message in place of the search once twelve countries are added",
+              "strength": "full",
+              "notes": "asserts after twelve adds the exact text Maximum of 12 countries reached. Remove a country to add another. is shown, with no Enter a country search and no Add country button; red with the search always shown and with the limit paragraph left out"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-003-B",
+          "name": "Saving more than twelve countries is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries/transit-countries.controller.test.js",
+              "test": "Should refuse saving more than twelve countries with Select up to 12 countries, committing nothing",
+              "strength": "full",
+              "notes": "probed: raising the cap turns it red"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-003-C",
+          "name": "Removing a country at the limit brings the search back",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the search and the Add country button again once a country is removed at the limit",
+              "strength": "full",
+              "notes": "asserts after twelve adds and one Remove, the Enter a country search and the Add country button are shown again; red with Remove leaving the list unchanged"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-004",
+      "name": "Saving with no country added is accepted",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-004-A",
+          "name": "Saving with none added opens the transporter list",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "partial",
+              "notes": "asserts Save and continue with no country added shows the transporter list's heading. E2E, read only: no stack to probe against"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "opens the transporter list on Save and continue with no country added",
+              "strength": "full",
+              "notes": "asserts Save and continue with no country added shows the Transporter details heading; red with an empty list refused on save"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-005",
+      "name": "Every string the page shows is shown in Welsh",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-005-A",
+          "name": "The Welsh copy matches the English copy string for string",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/copy-parity.test.js",
+              "test": "Should give cy the same paths, leaf kinds and function arities as en",
+              "strength": "full",
+              "notes": "asserts every feature's Welsh copy, the germinal transport copy included, has exactly the English copy's paths, each the same kind and arity; red with a Welsh-only transit string added and with a Welsh transit string removed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/copy/copy.test.js",
+              "test": "Should hold a non-empty string or copy function at every %s leaf",
+              "strength": "partial",
+              "notes": "asserts every English and Welsh transport leaf renders non-blank text, not that the two hold the same strings; red with a Welsh transit string blanked"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/copy-parity.test.js",
+              "test": "Should translate every string leaf unless allowlisted as identical",
+              "strength": "partial",
+              "notes": "asserts each English string leaf differs from its Welsh leaf, not that every English string has one; red with a Welsh transit string left in English"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-006",
+      "name": "Adding a country is refused when nothing is chosen, it is not offered or it is already added",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-006-A",
+          "name": "Pressing Add country with nothing chosen is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries/transit-countries.controller.test.js",
+              "test": "Should refuse adding %s with its message, adding nothing to the list",
+              "strength": "full",
+              "notes": "the nothing chosen case asserts an add with the search empty answers 400 with Enter a country to add on the field and lists no country; red with the nothing-chosen check removed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-006-B",
+          "name": "An entry that is not offered is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries/transit-countries.controller.test.js",
+              "test": "Should refuse adding %s with its message, adding nothing to the list",
+              "strength": "full",
+              "notes": "the not-offered case asserts an add of a code outside the offered list answers 400 with Select countries from the list on the field and lists no country; red with the not-on-the-list message swapped for the nothing-chosen one"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSIT-006-C",
+          "name": "A country already added is refused by name",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transit-countries/transit-countries.controller.test.js",
+              "test": "Should refuse adding %s with its message, adding nothing to the list",
+              "strength": "full",
+              "notes": "the France case asserts adding FR with FR already listed answers 400 with You have already added France and lists FR once; red with the already-added check removed and with the refused country appended to the list"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSIT-007",
+      "name": "The page is shown only when the consignment arrives by Rail or Road",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSIT-007-A",
+          "name": "Opening the page with Air saved shows Overview",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "partial",
+              "notes": "asserts opening transit countries with Air saved shows the overview's heading. E2E, read only: no stack to probe against"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "shows the overview when opened with air saved as the means of transport",
+              "strength": "full",
+              "notes": "asserts opening transit countries with Air saved lands on the notification's overview URL; red with the means-of-transport guard removed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

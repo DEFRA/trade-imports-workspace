@@ -3902,6 +3902,16 @@ describe('increment-build-loop', () => {
           '57:17. **Sync failures are logged once, by `atStep`.** Every fetch, extract, node runtime and stub reader failure goes through `atStep` (`checkout.js:64`), which already `console.warn`s the failure with its cause and rethrows. Its subject names the frontend, the set (or "frontend-level data") and the commit, so that one line carries every id. The sync\'s entry and `overlay-new.js` set a non-zero exit code on that failure and log nothing more. `overlay-new.js` keeps its own one line for a `runOverlayCommand` failure, which is not a sync failure. Rejected: `overlay-new.js` printing the set and pin again, which would log one failure twice.'
         const LOG_CALL_SPAN_WARNS_A_QUOTE =
           '58:- `atStep` already `console.warn`s "Sync failed for the set" with its cause.'
+        const CITED_ROUTE_FILE_WARNS =
+          '72:    - The legacy `heroku` journey (`app/config/shared/journeys.yaml:40`): `require(\'./routes/heroku.js\')` throws inside `app/routes.js:66-76`, which warns "Could not load route file for journey …" with the error and does not mount it. Every lifted Heroku version path then answers 404.'
+        const CITED_CONTENT_JOURNEY_WARNS =
+          '73:    - The Sign-in to dashboard content journey: its hooks require `../../routes/heroku` (`app/lib/sign-in-to-dashboard/hooks.js:1`), loaded through `hooksFor` inside `app/routes.js:49-60`, which warns "Could not mount content journey …" with the error and skips it. Its pages answer 404.'
+        const LOG_DICTATED_AFTER_A_CITATION =
+          '74:- In `app/routes.js:66`, log "Mounted the content journey" once with the journey id.'
+        const WARNING_DICTATED_AT_A_CITATION =
+          '75:- Make `app/routes.js:66-76` warn "Route file missing for journey" with the error.'
+        const LOG_DICTATED_BESIDE_A_CITED_WARNING =
+          '76:- `app/routes.js:66-76` warns "Could not load route file for journey …"; also log "Mounted the content journey" once it mounts.'
         const GREP_CHECK =
           '61:- `grep -rn "it(\'should show the cap" fit/` finds no test the row renames.'
         const JQ_CHECK =
@@ -4180,6 +4190,58 @@ describe('increment-build-loop', () => {
               replan.includes(line.replace(/^\d+:/, '').trim())
             )
           ).toEqual([MODULE_WITH_A_COMMENT, LOG_CALL_SPAN_WARNS_A_QUOTE])
+        })
+
+        test('passes a plan that quotes what cited existing code logs, and still sends back a log line it tells the implementor to write', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                CITED_ROUTE_FILE_WARNS,
+                CITED_CONTENT_JOURNEY_WARNS,
+                LOG_DICTATED_AFTER_A_CITATION,
+                WARNING_DICTATED_AT_A_CITATION,
+                LOG_DICTATED_BESIDE_A_CITED_WARNING
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [
+              CITED_ROUTE_FILE_WARNS,
+              CITED_CONTENT_JOURNEY_WARNS,
+              LOG_DICTATED_AFTER_A_CITATION,
+              WARNING_DICTATED_AT_A_CITATION,
+              LOG_DICTATED_BESIDE_A_CITED_WARNING
+            ].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual([
+            LOG_DICTATED_AFTER_A_CITATION,
+            WARNING_DICTATED_AT_A_CITATION,
+            LOG_DICTATED_BESIDE_A_CITED_WARNING
+          ])
+        })
+
+        test('passes without a replan a plan whose only log lines quote what cited existing code logs', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                CITED_ROUTE_FILE_WARNS,
+                CITED_CONTENT_JOURNEY_WARNS
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(stageLabels(run)).not.toContain('inc-900 replan')
+          expect(stageLabels(run)).toContain('inc-900 implement')
         })
 
         test('passes without a replan a plan whose only code-text-like lines comment on a pull request or quote a label after a log call span', async () => {

@@ -3890,6 +3890,14 @@ describe('increment-build-loop', () => {
           "53:13. **The weekly workflow follows the plants prototype's `sync-upstream.yml`**: a Monday cron and `workflow_dispatch`, `contents: write` and `pull-requests: write`, checkout, setup-node from the prototype's `.nvmrc`, `npm ci`, the Playwright browser install, the bot git identity, then one step running `npm run data:sync -- --push` with `GH_TOKEN`. As in `sync:upstream -- --push` there, **the `data:sync` script owns pushing the branch and opening and closing pull requests**; the workflow owns only the environment. With `--push`, the script: syncs at main heads; when nothing under `app/data/<frontend>/` changed, opens nothing; else runs `npm test` and the synced-data FIT spec (a pull request opened with the workflow's token starts no `check-pull-request.yml` run), and when either is red opens nothing and exits non-zero; else commits on a new branch per run, pushes, opens a pull request against `main` through `gh`, and closes any earlier open data-sync pull request with a comment pointing at the new one. Its git and `gh` calls go in one module of the sync, structured after `scripts/sync-upstream/git.js` in the plants prototype (`pushBranch`, `createPullRequest`). The branch carries the `NO_JIRA` key with a data-refresh slug and the run's date. Rejected: the workflow owning push and pull requests in YAML shell steps, which the exemplar does not do and which no unit test could reach; and a fixed branch name, which would force-push over an open pull request."
         const MODULE_WITH_A_COMMENT =
           '54:- Open `git.js` with a comment pointing at `scripts/sync-upstream/git.js`.'
+        const COMMENT_ON_AN_ISSUE_DATE_FIELD =
+          '55:- Add a comment to the issue date field explaining the format.'
+        const DOC_COMMENT_ON_A_PULL_REQUEST_BUILDER =
+          '56:- Add a JSDoc comment on the pull request builder.'
+        const ISSUE_RESOLVED_WITH_A_DOC_COMMENT =
+          '59:- Resolve the issue with a doc comment above `openPr`.'
+        const PULL_REQUEST_COMMENT_AND_A_JSDOC =
+          '60:- Add a comment on the old pull request and a JSDoc above `openPr`.'
         const QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN =
           '57:17. **Sync failures are logged once, by `atStep`.** Every fetch, extract, node runtime and stub reader failure goes through `atStep` (`checkout.js:64`), which already `console.warn`s the failure with its cause and rethrows. Its subject names the frontend, the set (or "frontend-level data") and the commit, so that one line carries every id. The sync\'s entry and `overlay-new.js` set a non-zero exit code on that failure and log nothing more. `overlay-new.js` keeps its own one line for a `runOverlayCommand` failure, which is not a sync failure. Rejected: `overlay-new.js` printing the set and pin again, which would log one failure twice.'
         const LOG_CALL_SPAN_WARNS_A_QUOTE =
@@ -4189,6 +4197,34 @@ describe('increment-build-loop', () => {
 
           expect(stageLabels(run)).not.toContain('inc-900 replan')
           expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('sends back a code comment whose object only starts with a pull request or issue word, and a code comment after a pull-request one', async () => {
+          const codeComments = [
+            COMMENT_ON_AN_ISSUE_DATE_FIELD,
+            DOC_COMMENT_ON_A_PULL_REQUEST_BUILDER,
+            ISSUE_RESOLVED_WITH_A_DOC_COMMENT,
+            PULL_REQUEST_COMMENT_AND_A_JSDOC
+          ]
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                PULL_REQUEST_COMMENT,
+                ...codeComments
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [PULL_REQUEST_COMMENT, ...codeComments].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual(codeComments)
         })
 
         test('passes without a replan a plan whose only comment line has names carry what the comments said', async () => {

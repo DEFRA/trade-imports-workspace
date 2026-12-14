@@ -3682,11 +3682,15 @@ const PLAN_LINT_PREFILTER = '^## |comment|jsdoc|javadoc|docblock|arrange|title|t
 
 const COMMENT_WORDS = '(comments?|jsdoc|javadoc|doc comments?|docblocks?)'
 
+const PULL_REQUEST_WORDS = '(pull requests?|PRs?|issues?)'
+
+const CODE_COMMENT_WORDS = `(?<!\\b(${PULL_REQUEST_WORDS}|review|gh pr) )${COMMENT_WORDS}\\b(?!\\s+(on|to)\\s+(the |a |an |its |each |that |this )?([^ .;:]+ ){0,2}${PULL_REQUEST_WORDS}\\b)`
+
 const NOT_IN_A_RELATIVE_CLAUSE = '(?<!\\b(what|which|whatever|how|why|where|who|whose)( [^ .;:]+){0,2} )'
 
 const OPEN_QUOTE = `["“\`']`
 
-const QUOTED_TEXT = '(["“][A-Za-z]+ [A-Za-z][^"”]*["”]|`[A-Za-z]+ [A-Za-z][^`]*`|(?<![A-Za-z`])\'[A-Za-z]+ [A-Za-z][^\']*\')'
+const QUOTED_TEXT = '(["“][A-Za-z]+ [A-Za-z][^"”]*["”]|(?<!\\w)`[A-Za-z]+ [A-Za-z][^`]*`|(?<![A-Za-z`])\'[A-Za-z]+ [A-Za-z][^\']*\')'
 
 const SOURCE_REFERENCE =
   '(\\S+\\.(md|js|mjs|ts|java|njk|json|ya?ml)(:\\d+(-\\d+)?)?`?|§ ?\\d+\\w*`?|\\b(house rules?|rules?|guides?|standards?|best[- ]practices?)\\b)'
@@ -3718,7 +3722,7 @@ const CODE_TEXT_DIRECTIVES = [
   {
     kind: 'a comment or doc comment to add, keep, copy or reword',
     pattern: new RegExp(
-      `\\b(add|adds|adding|write|writes|insert|inserts|put|keep|keeps|carry|carries|copy|copies|mirror|mirrors|rewrite|rewrites|reword|rewords)( [^ .;:,]+){0,4} ${NOT_IN_A_RELATIVE_CLAUSE}${COMMENT_WORDS}\\b|\\bwith (a|an|one) ([^ .;:]+ )?${COMMENT_WORDS}\\b`,
+      `\\b(add|adds|adding|write|writes|insert|inserts|put|keep|keeps|carry|carries|copy|copies|mirror|mirrors|rewrite|rewrites|reword|rewords)( [^ .;:,]+){0,4} ${NOT_IN_A_RELATIVE_CLAUSE}${CODE_COMMENT_WORDS}|(?<!\\b${PULL_REQUEST_WORDS} )\\bwith (a|an|one) ([^ .;:]+ )?${CODE_COMMENT_WORDS}`,
       'i'
     )
   },
@@ -3726,7 +3730,7 @@ const CODE_TEXT_DIRECTIVES = [
     kind: 'dictated comment or doc comment text',
     dictation: true,
     pattern: new RegExp(
-      `\\b(update|updates|change|changes|edit|edits|correct|corrects|amend|amends|fix|fixes|extend|extends|expand|expands)\\b[^;]{0,60}?\\b${NOT_IN_A_RELATIVE_CLAUSE}${COMMENT_WORDS}\\b[^;]{0,80}?\\b(to say|saying|to read|to explain|explaining|to state|stating|to note|noting|to mention|mentioning|to describe|describing)\\b`,
+      `\\b(update|updates|change|changes|edit|edits|correct|corrects|amend|amends|fix|fixes|extend|extends|expand|expands)\\b[^;]{0,60}?\\b${NOT_IN_A_RELATIVE_CLAUSE}${CODE_COMMENT_WORDS}[^;]{0,80}?\\b(to say|saying|to read|to explain|explaining|to state|stating|to note|noting|to mention|mentioning|to describe|describing)\\b`,
       'i'
     )
   },
@@ -3747,7 +3751,7 @@ const CODE_TEXT_DIRECTIVES = [
     kind: 'a quoted log message',
     dictation: true,
     pattern: new RegExp(
-      `(\\blogger\\.\\w+\\([^"“\`')]{0,60}?|\\b(log|logs|logged|warn|warns)\\b(?!\\s+(shows?|showed|names?|named|lists?|listed|has|had|holds?|records?|recorded)\\b)[^"“\`'.;:()]{0,30}?\\s*(:|saying|reading|that (reads|says)|with (the )?(message|text|wording)|as)?\\s*)${QUOTED_TEXT}`,
+      `(\\blogger\\.\\w+\\([^"“\`')]{0,60}?|\\b(log|logs|logged|warn|warns)\\b(\`s)?(?!\\s+(shows?|showed|names?|named|lists?|listed|has|had|holds?|records?|recorded)\\b)[^"“\`'.;:()]{0,30}?\\s*(:|saying|reading|that (reads|says)|with (the )?(message|text|wording)|as)?\\s*)${QUOTED_TEXT}`,
       'i'
     )
   }

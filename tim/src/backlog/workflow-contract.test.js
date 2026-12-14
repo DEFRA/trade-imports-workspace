@@ -3886,6 +3886,14 @@ describe('increment-build-loop', () => {
         const KEPT_COMMENT = '110:- Keep the comment above `decorateCard`.'
         const COPIED_DOC_COMMENT =
           '111:- Copy the doc comment from `decorateRow` onto the new export.'
+        const PULL_REQUEST_COMMENT =
+          "53:13. **The weekly workflow follows the plants prototype's `sync-upstream.yml`**: a Monday cron and `workflow_dispatch`, `contents: write` and `pull-requests: write`, checkout, setup-node from the prototype's `.nvmrc`, `npm ci`, the Playwright browser install, the bot git identity, then one step running `npm run data:sync -- --push` with `GH_TOKEN`. As in `sync:upstream -- --push` there, **the `data:sync` script owns pushing the branch and opening and closing pull requests**; the workflow owns only the environment. With `--push`, the script: syncs at main heads; when nothing under `app/data/<frontend>/` changed, opens nothing; else runs `npm test` and the synced-data FIT spec (a pull request opened with the workflow's token starts no `check-pull-request.yml` run), and when either is red opens nothing and exits non-zero; else commits on a new branch per run, pushes, opens a pull request against `main` through `gh`, and closes any earlier open data-sync pull request with a comment pointing at the new one. Its git and `gh` calls go in one module of the sync, structured after `scripts/sync-upstream/git.js` in the plants prototype (`pushBranch`, `createPullRequest`). The branch carries the `NO_JIRA` key with a data-refresh slug and the run's date. Rejected: the workflow owning push and pull requests in YAML shell steps, which the exemplar does not do and which no unit test could reach; and a fixed branch name, which would force-push over an open pull request."
+        const MODULE_WITH_A_COMMENT =
+          '54:- Open `git.js` with a comment pointing at `scripts/sync-upstream/git.js`.'
+        const QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN =
+          '57:17. **Sync failures are logged once, by `atStep`.** Every fetch, extract, node runtime and stub reader failure goes through `atStep` (`checkout.js:64`), which already `console.warn`s the failure with its cause and rethrows. Its subject names the frontend, the set (or "frontend-level data") and the commit, so that one line carries every id. The sync\'s entry and `overlay-new.js` set a non-zero exit code on that failure and log nothing more. `overlay-new.js` keeps its own one line for a `runOverlayCommand` failure, which is not a sync failure. Rejected: `overlay-new.js` printing the set and pin again, which would log one failure twice.'
+        const LOG_CALL_SPAN_WARNS_A_QUOTE =
+          '58:- `atStep` already `console.warn`s "Sync failed for the set" with its cause.'
         const GREP_CHECK =
           '61:- `grep -rn "it(\'should show the cap" fit/` finds no test the row renames.'
         const JQ_CHECK =
@@ -4135,6 +4143,52 @@ describe('increment-build-loop', () => {
               replan.includes(line.replace(/^\d+:/, '').trim())
             )
           ).toEqual([KEPT_COMMENT, COPIED_DOC_COMMENT])
+        })
+
+        test('passes a plan that comments on a pull request or quotes a label after a log call span, and still sends back a comment or a log line it dictates', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                PULL_REQUEST_COMMENT,
+                MODULE_WITH_A_COMMENT,
+                QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN,
+                LOG_CALL_SPAN_WARNS_A_QUOTE
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [
+              PULL_REQUEST_COMMENT,
+              MODULE_WITH_A_COMMENT,
+              QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN,
+              LOG_CALL_SPAN_WARNS_A_QUOTE
+            ].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual([MODULE_WITH_A_COMMENT, LOG_CALL_SPAN_WARNS_A_QUOTE])
+        })
+
+        test('passes without a replan a plan whose only code-text-like lines comment on a pull request or quote a label after a log call span', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                PULL_REQUEST_COMMENT,
+                QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(stageLabels(run)).not.toContain('inc-900 replan')
+          expect(stageLabels(run)).toContain('inc-900 implement')
         })
 
         test('passes without a replan a plan whose only comment line has names carry what the comments said', async () => {

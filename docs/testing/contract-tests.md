@@ -51,8 +51,8 @@ are in [gh-actions-slack.md](gh-actions-slack.md).
 |---|---|---|---|
 | [Outside providers](#outside-providers) | IDM, MDM | consumer | the real service's behaviour |
 | [Outside consumers](#outside-consumers) | PIMS, TDS (route not decided) | provider | a versioned schema |
-| [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | the backward-compatibility rule (message contract tests deferred) |
-| [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backward-compatibility rule (OpenAPI contract tests deferred) |
+| [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | the backward-compatibility rule |
+| [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backward-compatibility rule |
 
 CDP platform services, such as `cdp-uploader`, are out of scope: CDP owns them, and
 our stack runs CDP's own image rather than a stub.

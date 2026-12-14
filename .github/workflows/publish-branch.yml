@@ -94,7 +94,7 @@ jobs:
             defra.cdp.${{ inputs.run-mode == 'job' && 'testsuite' || 'service' }}.name=${{ inputs.image-name }}
             defra.cdp.build.run_id=${{ github.run_id }}
             defra.cdp.run_mode=${{ inputs.run-mode }}
-            git.hash=${{ github.sha }}
+            git.hash=${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Record the digest
         if: ${{ !inputs.layer-cache-write-only }}

@@ -1,6 +1,6 @@
 # GitHub Actions — Best Practices
 
-Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), how to read a red or missing E2E or Lighthouse check (§8), the rule that protects `main` (§9), and how to rebuild a published commit with a hotfix (§10). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
+Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), how to read a red or missing E2E or Lighthouse check (§8), the rule that protects `main` (§9), how to rebuild a published commit with a hotfix (§10), and where branch images are published (§11). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
 
 ---
 
@@ -214,6 +214,18 @@ gh run view <run-id> --repo DEFRA/<repo> --log | grep -E "Skipping|naming to doc
 If it says `Skipping`, the image went out under an existing version. Deploy that version again everywhere it runs, and check each service's startup log rather than its version number.
 
 Refusing to publish over an existing version is a fix for `DEFRA/cdp-build-action`, which the CDP platform team owns.
+
+---
+
+## 11. Branch images go to Docker Hub only
+
+Every service repo's `publish-branch.yml` calls the workspace reusable `.github/workflows/publish-branch.yml` on each pull request push. It publishes one multi-arch image to Docker Hub (`defradigital/<repo>`), tagged with the sanitised branch name. Each push moves the tag to the new image.
+
+ECR gets no branch images. Its tags are immutable, so a branch tag could not move, and nothing reads a branch image from ECR.
+
+Everything that reads a branch image reads Docker Hub: `tim docker up --branch` (`tim/src/stack/start.js`), the workspace `e2e-tests.yml` tests-image probe and the repos' `lighthouse.yml`.
+
+Release images from `main` go to ECR through each repo's own `publish.yml`. The branch workflow does not touch them.
 
 ---
 

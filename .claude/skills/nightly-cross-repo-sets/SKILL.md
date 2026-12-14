@@ -1,0 +1,745 @@
+---
+name: nightly-cross-repo-sets
+description: 'The nightly cross-repo-sets job: inside the out-of-hours window tim nightly window gives, taking turns with deps-fix and changelog-driven, it moves each cross-repo set other than govuk-frontend (today Playwright: playwright, playwright-core and @playwright/*) to its newest installable release in every repo that is behind, tim included, on one branch name, with the version pins outside package.json (a Docker image tag, a script default) moved too. It brings its own open pull requests up to date with main, fixes red ones with mechanical changes only, and merges a move only once every pull request in it is green at once and the window has room for them all: every repo in the same window, or none. It keeps its state across runs in workareas/nightly/cross-repo-sets/state.json and appends a "## cross-repo-sets" section to the window''s digest. Triggers: "[nightly:cross-repo-sets]", "run the nightly cross-repo-sets job". NOT for govuk-frontend (the changelog-driven job), NOT for the Node set (a person, for now), NOT for a set inside one repo such as eslint or vitest (deps-fix or changelog-driven), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+---
+
+Some packages must be on one version in every repo. A Playwright trace
+opens only in a Playwright at least as new as the one that recorded it,
+and the frontends record traces that the tests repo and tim read. So each
+repo's generated Dependabot config ignores every version update of a
+cross-repo set member, and this job moves the set instead: one version,
+one branch name, every repo behind, merged in the same window.
+
+It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md). That
+file says what a job may and may never do, how a nightly pull request is
+marked, what a mechanical change is, when to stop, and the merge policy,
+including "A cross-repo set moves together" and "One merge at a time in a
+repo that deploys". This skill applies those sections. Where a step names
+a section, follow it as written.
+
+It shares its machinery with the other two work jobs. Where a section here
+names [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) or
+[`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md), follow
+that section, with the changes this one gives.
+
+## Path conventions
+
+Every path here is relative to the workspace root. Run Bash from there.
+
+**Bash call hygiene**: one command per Bash call. Full rule table:
+[`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
+The waits are the one exception: they use the loops in `nightly-deps-fix`
+"Waiting". The hooks refuse some commands outright: use the forms in
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Commands the hooks
+refuse", in this run and in every fixer.
+
+`<date>` is `result.digestDate` from `tim nightly window --json`, read when
+the run starts (step 1), as "The digest" in `nightly.md` says. Write logs
+and anything you need only in this run under
+`workareas/nightly/<date>/cross-repo-sets/`. What must last from one run to
+the next lives under `workareas/nightly/cross-repo-sets/` (see "State
+across runs"). Never write either into a repo.
+
+## When to use
+
+| Trigger | What to do |
+|---|---|
+| A cron prompt starting `[nightly:cross-repo-sets]` | Steps 1 to 11, unattended. Ask nothing |
+| "run the nightly cross-repo-sets job" in an attended session | Steps 1 to 11, but stop before step 8 and before each merge, and ask. The window does not apply: a person is there |
+
+## What this job owns
+
+The sets whose `scope` is `cross-repo` in `config/dependency-sets.json`:
+
+| Set | Owner |
+|---|---|
+| `playwright` (`playwright`, `playwright-core`, `@playwright/*`) | This job, in every repo `tim deps drift` lists as behind on it, tim included |
+| `govuk-frontend` | The changelog-driven job |
+| `node` (no npm members: `.nvmrc`, `engines.node`, the Dockerfile `PARENT_VERSION` and `setup-node`) | A person, for now. This job does nothing with it |
+| A set member a hold covers (`held` in the drift) | Nobody: the set waits on its hold. One digest line |
+| Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency through `sync:upstream`. `tim deps drift` leaves it out already |
+
+The `playwright` set is `ci-is-enough`, so a move inside one major merges
+on green CI. A Playwright major, or a new 0.x minor of `@playwright/cli`,
+is `changelog-driven` (`tim deps policy` says so): this job parks it for a
+person (step 8).
+
+Today the set lives in five places:
+
+| Repo | Members in `package.json` | Pins outside `package.json` |
+|---|---|---|
+| tim (`tim/package.json`) | `@playwright/test`, `playwright` | none |
+| `trade-imports-animals-frontend` | `@playwright/test` | none |
+| `trade-imports-ins-frontend` | `@playwright/test` | none |
+| `trade-imports-plants-frontend` | `@playwright/test` | none |
+| `trade-imports-ins-tests` | `@playwright/test`, `@playwright/cli` | `Dockerfile` (`FROM mcr.microsoft.com/playwright:v<version>-jammy`) and `bin/update-visual-baselines-linux.sh` (the `PLAYWRIGHT_IMAGE` default) |
+
+Step 8 finds the repos and the pins afresh each time; this table is only
+what to expect.
+
+`@playwright/cli` is on a version line of its own (0.1.x) and installs its
+own prerelease Playwright inside it. Move it to its own newest installable
+release; its inner Playwright is not this job's to align.
+
+tim's own test (`tim/src/distil/trace.test.js`, "is at least as new as the
+Playwright every workspace repo records traces with") reads the
+`@playwright/test` each `repos/<repo>/package.json` checkout pins and fails
+when one is newer than tim's installed Playwright. So tim moves first, in
+every move, and never falls behind a repo.
+
+## The queue
+
+The queue is this job's open pull requests from earlier runs, then a new
+move for each set that is behind and ready. Run one move at a time: step 8
+switches the checkouts of every repo in it, the workspace included. There
+is no limit on how many moves it makes in a window.
+
+A move is the exception to taking turns (see "The window" in `nightly.md`):
+once every pull request in it is green, it merges them all in one run.
+
+## The window and the kill switch
+
+Do [`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md) "The
+window and the kill switch": the same reads, before each merge, each push,
+each fixer you start, each new move and each repo of a move. Go to step 10
+where it says step 11.
+
+Before the first merge of a move, read the window with the margin for
+every repo in it that deploys (step 7). Before each later merge in a repo
+that deploys, read it with `--margin 80`.
+
+A wait already running when the window closes is finished, not cut short,
+and so is a move step 8 has started. What the run did not reach waits for
+the next window.
+
+### The other nightly jobs
+
+Do `nightly-changelog-driven` "The other nightly jobs". This job fires a
+few minutes after changelog-driven, as `config/nightly-jobs.json` sets.
+deps-fix and changelog-driven never move a cross-repo set member other
+than govuk-frontend, and never touch this job's pull requests.
+
+## Before you switch a checkout's branch
+
+Do [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Before you switch a
+checkout's branch" for every branch switch: each `repos/<repo>`, and the
+workspace checkout for tim. Note the branch each checkout was on the first
+time this run touches it, so step 10 can put it back. Unlike
+changelog-driven, this job does switch the workspace checkout, because tim
+is in every move.
+
+## Raising a pull request
+
+Do [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Raising a pull
+request", with these changes:
+
+- The body's first line is exactly:
+
+  ```text
+  Raised by the nightly cross-repo-sets job.
+  ```
+
+  Then what, why and checks: each member, from and to; the pins outside
+  `package.json` it moved; why the set moves together (the set's `reason`
+  in `config/dependency-sets.json`); and the local checks and their
+  results. End with the attribution lines the session gives for pull
+  requests. Do not link the move's pull requests in the other repos: a
+  description holds no notes about other branches (CLAUDE.md rule 2).
+  The state and the digest list them.
+- Write the body to
+  `workareas/nightly/cross-repo-sets/<run-id>/<repo>/pr-body.md`, where
+  later runs can edit it. The run id is the branch without `chore/`, and
+  `<repo>` is `trade-imports-workspace` for tim.
+- The title is `chore(EUDPA-802): move <set> to <version>`.
+
+## Waiting
+
+Do [`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md)
+"Waiting": the `nightly-deps-fix` wait loops with their deadlines (new
+checks after a push or `gh pr update-branch`, the Publish run, the dev
+deployment and the 20-minute settle), the `mergeable` is `UNKNOWN` wait,
+and "Is it behind `main`?". Never end the run's turn while a wait or a
+fixer is running.
+
+Two more, from [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md)
+"Waiting", each with its loop, its conclusion read and what a run that
+never appeared means:
+
+- "A partner's branch image has published", after a push or
+  `gh pr update-branch` in a repo of the move that publishes a branch image
+  (see step 5.3).
+- "A rerun E2E run has finished", after `gh run rerun` in step 5.3.
+
+## State across runs
+
+`workareas/nightly/cross-repo-sets/state.json` holds what one run hands
+the next. `workareas/` is not committed, so it lives only on the always-on
+Mac. Read it with the Read tool and write it with the Write tool after
+every change to a move. Create it as `{"runs": {}, "parked": []}` when it
+does not exist.
+
+```json
+{
+  "runs": {
+    "EUDPA-802-playwright-1.65.2-cli-0.1.25": {
+      "set": "playwright",
+      "branch": "chore/EUDPA-802-playwright-1.65.2-cli-0.1.25",
+      "opened": "2026-12-09",
+      "targets": {
+        "@playwright/test": "1.65.2",
+        "playwright": "1.65.2",
+        "@playwright/cli": "0.1.25"
+      },
+      "allPassed": false,
+      "repos": {
+        "trade-imports-workspace": {
+          "moves": ["@playwright/test 1.65.0 to 1.65.2", "playwright 1.65.0 to 1.65.2"],
+          "pins": [],
+          "pr": 421,
+          "pushes": 1,
+          "outcome": "open",
+          "reason": "",
+          "localBranch": false
+        },
+        "trade-imports-ins-tests": {
+          "moves": ["@playwright/test 1.65.0 to 1.65.2", "@playwright/cli 0.1.22 to 0.1.25"],
+          "pins": ["Dockerfile:13", "bin/update-visual-baselines-linux.sh:15"],
+          "pr": 190,
+          "pushes": 1,
+          "outcome": "open",
+          "reason": "",
+          "localBranch": false
+        }
+      }
+    }
+  },
+  "parked": [
+    {
+      "set": "playwright",
+      "targets": { "@playwright/test": "2.0.0" },
+      "reason": "changelog-driven: a new major",
+      "date": "2026-12-15"
+    }
+  ]
+}
+```
+
+- `trade-imports-workspace` stands for tim: its pull request is in
+  `DEFRA/trade-imports-workspace`.
+- `pushes` counts push-and-watch cycles across runs. The first push counts
+  as one. A `gh pr update-branch` does not count.
+- A repo's `outcome` is `open`, `merged`, `draft`, `stopped` (no pull
+  request: the local checks or the push gate stayed red, or the move was
+  not ready) or `closed` (a person closed its pull request).
+- `localBranch` is true only when step 10 left a local run branch it could
+  not delete, because it holds commits this job did not make. A person
+  clears it.
+- `allPassed` turns true when every repo in the move has a ready, green
+  pull request at once. It stays true if the window closes part-way
+  through the merges, so the next window merges the rest first.
+- `parked` lists moves that need a person. Step 8 does not start a move
+  that matches a parked entry until a newer target appears or a person
+  removes the entry.
+
+A move stays in the state while any repo is `open` or `draft`. Drop it
+once every repo is `merged`, `closed` or `stopped`.
+
+## Steps
+
+### 1. First steps
+
+Do "First, every run" in `nightly.md`: the window, then the kill switch,
+then read `nightly.md` and this skill. In an unattended run, if the window
+is closed, end the run and write nothing. An attended run skips the window
+checks throughout. If the kill switch is on, write the one digest line
+under this run's `## cross-repo-sets` heading (step 11) and end the run.
+
+### 2. List the repos and how each merges
+
+Do [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 2: which repos
+deploy, in which `environments/dev/` folder, and which skip the 20-minute
+settle. Of the repos the `playwright` set lives in, the workspace and
+`trade-imports-ins-tests` do not deploy.
+
+### 3. Read the holds and the state
+
+```bash
+tim deps holds --json
+```
+
+Keep `result.holds`. Then read `workareas/nightly/cross-repo-sets/state.json`.
+
+### 4. Find this job's open pull requests
+
+For every repo in the state whose outcome is `open` or `draft`:
+
+```bash
+gh pr view <pr> --repo DEFRA/<repo> --json state,isDraft,headRefOid,mergeable
+```
+
+| What you see | What to do |
+|---|---|
+| `MERGED` | Record `merged` |
+| `CLOSED` | A person refused it. Record `closed`. If the move is not `allPassed`, make every other open pull request of it a draft with the reason "a person closed <repo>'s pull request", and add a `parked` entry for the move |
+| Open and a draft | A person decides it. Record `draft`, one digest line naming the reason its description gives |
+| Open, not a draft, recorded `draft` | A person took it out of draft. Record `open` |
+
+Then, for each repo in `repos.json` plus `trade-imports-workspace`, list
+the open pull requests with the `nightly` label:
+
+```bash
+gh pr list --repo DEFRA/<repo> --state open --label nightly --json number,title,url,isDraft,headRefName,body
+```
+
+Keep only those whose body's first line is exactly `Raised by the nightly
+cross-repo-sets job.`. Never go by the author: this session signs in to
+GitHub as a person. One with no move in the state cannot be checked: make
+it a draft with the reason "state lost" (step 5, "Make it a draft"), one
+digest line.
+
+Drop each move that is now done (see "State across runs"), keeping its
+branch and repos in this run's notes for step 10 to tidy.
+
+### 5. Bring every open pull request of a move up to date, and sort it
+
+The E2E run tests each service on its branch image when the repo has a
+branch of the move's name, so the pull requests of one move test each
+other. Keep them all on the current `main` together. For each move with
+`open` pull requests, earliest first:
+
+1. **Update every one that is behind** `main` (see "Waiting"): read the
+   window and the kill switch, note its `headRefOid`, then
+
+   ```bash
+   gh pr update-branch <number> --repo DEFRA/<repo>
+   ```
+
+   Run the first loop of the "New checks" wait in the foreground (it ends
+   within 10 minutes) until the head moves. If it has not moved by its
+   deadline, the pull request is `waiting` in this run. Then start the rest
+   of the "New checks" wait in the background, and, in a repo that
+   publishes a branch image (see 5.3), "A partner's branch image has
+   published". Note the time of each update: 5.3 reads it.
+2. **Sort it**, once its checks have concluded. Read `mergeable` again with
+   `gh pr view`, waiting while it is `UNKNOWN`, then:
+
+   ```bash
+   gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link
+   ```
+
+   Take the first row that matches:
+
+   | What you see | What to do |
+   |---|---|
+   | `mergeable` is `CONFLICTING` | "Resolve a conflict" below |
+   | "E2E Tests" `fail` or `cancel`, and this run has not done 5.3 for it | 5.3 |
+   | Any check `fail` or `cancel` | Red: step 6 |
+   | Checks still pending at the wait's deadline | `waiting`: a later run sorts it again |
+   | At least one check listed, every check `pass` or `skipping`, "E2E Tests" among them in a repo that has it | Green |
+
+3. **A red "E2E Tests": rebase the partners first.** A partner on a stale
+   branch image can turn this pull request's E2E red, and 5.1 updates a
+   move's pull requests together, so each E2E run can start before its
+   partners' new images exist. Do this once per pull request in a run,
+   pushing nothing:
+   1. Sort the move's other open pull requests with the partner table in
+      [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 5 "First, a
+      red E2E Tests with a same-named partner", sub-step 1. A draft partner
+      is left alone, with one digest line naming it as a possible stale
+      image. The workspace (tim) is a source partner: wait for its new head
+      only, never for a branch image, because the workspace publishes none.
+   2. Update each partner that is behind `main`, as 5.1 does. Wait for its
+      new head, then, for an image partner, "A partner's branch image has
+      published" (see "Waiting"). An image partner whose latest "Publish
+      Branch Image" run on its current head did not conclude `success`, or
+      a partner whose head never moved, leaves the failure unexplained: on
+      to step 6, with a digest line naming the partner.
+   3. Rerun this pull request's failed E2E run once, whether or not 5.1
+      updated it: its run started before its partners' images were
+      current. Do that sub-step 4 of the deps-fix section: find the run id
+      in the check's summary, because the check's link is the Playwright
+      report when the tests ran, note the run's attempt, then
+      `gh run rerun <run id> --repo DEFRA/<repo> --failed`. Do not wait on
+      `gh pr checks`: a rerun leaves "E2E Tests" red until it finishes.
+      Wait with "A rerun E2E run has finished" (see "Waiting"), then read
+      `gh pr checks` again.
+   4. Green: sort it again (5.2). Still red: the failure is real, step 6.
+
+**Resolve a conflict.** Do it while the window is open, and when the next
+push would not be the fourth:
+
+1. Do "Before you switch a checkout's branch". Then put the checkout on
+   the move's branch:
+
+   ```bash
+   git -C repos/<repo> fetch origin <branch>
+   ```
+
+   ```bash
+   git -C repos/<repo> checkout <branch>
+   ```
+
+   ```bash
+   git -C repos/<repo> merge --ff-only origin/<branch>
+   ```
+
+   For tim, the same on the workspace checkout, with `git` in place of
+   `git -C repos/<repo>`. A refused fast-forward is someone's work: make
+   the pull request a draft with that reason.
+2. Do [`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md)
+   "Resolve a conflict" steps 1 to 3, its npm row only. Regenerate the
+   lockfile with `tim npm exec --repo <repo> -- install`, or
+   `npm --prefix tim install` for tim. Any other conflict: abort the merge
+   and make it a draft, naming the conflicted files.
+3. Run step 8.4's local checks for the repo. A red one a mechanical change
+   cannot fix: `git -C repos/<repo> merge --abort` (the merge is not
+   committed yet), and make it a draft. Skip changelog-driven's evidence recount: this job keeps no
+   evidence.
+4. `git add` the resolved files, commit the merge with the attribution
+   lines, add one to `pushes`, push, and wait as after any push.
+
+A move whose pull requests are all green at once gets `allPassed: true`.
+
+**Make it a draft**: write the reason into the body under "Why this is a
+draft", update it with `gh pr edit`, then
+`gh pr ready <number> --repo DEFRA/<repo> --undo`. Record `draft` and the
+reason. A draft is a person's from now on: never take one out of draft.
+When a repo of a move becomes a draft, `stopped` or `closed` before
+`allPassed`, make every other open pull request of the move a draft too,
+with a reason naming that repo, so no later run works them again.
+
+### 6. Fix the red ones
+
+While the window is open. Every change is mechanical (see "A mechanical
+change" in `nightly.md`), and anything on "When to stop" makes the pull
+request a draft. A failing visual comparison is an assertion: never update
+a snapshot or baseline; make it a draft naming the spec.
+
+**Service repos.** Start one fixer subagent per repo with red pull
+requests, all at once, as [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md)
+step 5 "Then start the fixers" does: a `general-purpose` Task following
+[`nightly-deps-fix/references/REPO_FIXER.md`](../nightly-deps-fix/references/REPO_FIXER.md)
+in `red` mode. Its prompt begins:
+
+```text
+Follow the instructions in .claude/skills/nightly-deps-fix/references/REPO_FIXER.md.
+
+**Workspace root:** the folder this session runs in
+**Repo:** <repo>
+**Mode:** red
+**Pull requests:** <number> <headRefName> <link of each failing check>, one pull request per line
+**Night folder:** workareas/nightly/<date>/cross-repo-sets/
+**Job:** cross-repo-sets. These are this job's own branches, not Dependabot's. A failing visual comparison is an assertion: return stop. Never run npm test in trade-imports-ins-tests: it runs the suite against a stack. Reproduce there with npm run format:check, npm run lint and npm run typecheck only.
+```
+
+Each failing check's link comes from 5.2's `gh pr checks` and holds the
+Actions run id the fixer reads the log from. A red "E2E Tests" check links
+to the Playwright report instead, so pass the run's link
+(`https://github.com/DEFRA/<repo>/actions/runs/<run id>`), with the run id
+read from the check's summary as 5.3 does.
+
+Act on each line it returns:
+
+| Fixer outcome | What to do |
+|---|---|
+| `fixed` | Set the repo's `pushes` from the line, then sort it again (5.2) once its "New checks" wait ends |
+| `hold` | The set is not ready: a member clashes with another package. Make every pull request of the move a draft naming the package and the clash, add a `parked` entry, and list it under "Needs you". Do not run `tim deps hold`: Dependabot already ignores every set member |
+| `cooldown` or `no-fix` | A red Security audit, and `nightly.md` "An advisory the Security audit fails on" says not to wait for a person. First read whether the GHSA is open on `main`: `gh api "repos/DEFRA/<repo>/dependabot/alerts?state=open&per_page=100" --jq '.[].security_advisory.ghsa_id'`. If it is, `main` has it too, and deps-fix writes its allowlist entry there: the pull request is `waiting`, and once that entry merges, step 5 updates it from `main`. One digest line. If not, the move brought it: put the repo's checkout on the move's branch ("Resolve a conflict" step 1), then write the entry there, as that section's step 1.2 says (`--owner "Sam Farrington"`, `--until-installable` for `cooldown`, `--expiry-days 7` with any `--blocked-by` for `no-fix`), run the repo's Security audit script, commit `audit-ci.jsonc` with the attribution lines, add one to `pushes` and push. List the entry under "Waiting". Park the move, as `hold` does, only when `tim npm audit allow` refuses the entry or the next push would be the fourth |
+| `stop` | The fixer made it a draft. Write this job's body again (see "Raising a pull request") with the fixer's reason under "Why this is a draft", update it with `gh pr edit`, record `draft`, and make the move's other pull requests drafts |
+| `waiting` | Leave it for the next window. One digest line |
+
+**The workspace (tim).** Fix it in this run, as `nightly-deps-fix` step 5
+"The workspace's own red pull requests" does, on this move's branch, with
+the same outcomes.
+
+### 7. Merge a move whose pull requests are all green
+
+Only a move with `allPassed` true, under "A cross-repo set moves together"
+in `nightly.md`:
+
+1. Count the move's repos that deploy and have not merged. Before its
+   first merge, read the window with room for them all:
+
+   ```bash
+   tim nightly window --margin <80 times that count> --json
+   ```
+
+   If `result.hasMargin` is false, merge none of them in this run, and say
+   so in the digest. A move part-way through its merges skips this read.
+2. Merge the repos that do not deploy first (the workspace, then
+   `trade-imports-ins-tests`), then the ones that deploy, one at a time.
+   For each, straight before its merge:
+   1. Check it is still up to date with `main`. If `main` moved, do step 5
+      again for it. A red result stops the rest of the move's merges.
+   2. Read the window and the kill switch, with `--margin 80` in a repo
+      that deploys.
+   3. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
+      sub-steps 2 and 3: the cross-job check, `gh pr checks` straight
+      before the merge,
+      `gh pr merge <number> --repo DEFRA/<repo> --squash --delete-branch`,
+      the empty-commit rule, and the waits after a merge in a repo that
+      deploys.
+   4. Record `merged`.
+3. Do not hand the turn to another job until the last has merged, or the
+   move is cut short. When it is cut short, the merged repos stay merged,
+   and the digest says under "Needs you" which repos are on which version.
+   The next window merges the rest first, after step 5 has updated each.
+
+### 8. Start a new move
+
+Only while the window is open, and only when no move in the state for the
+same set has a repo `open` or `draft`. Read the drift:
+
+```bash
+tim deps drift --fetch --json
+```
+
+Take each entry of `result.setsBehind` whose `set` is not `govuk-frontend`.
+Its `behind` list has one row per repo and member: `repo` (`tim` is the
+workspace), `package`, `current`, `proposed` and `held`. `proposed` is
+npm-check-updates' proposal, not the target.
+
+1. **Held.** If any row is `held: true`, the set waits on its hold. One
+   digest line; no move.
+2. **Targets.** For each member package in the rows:
+
+   ```bash
+   tim deps versions <package> --installable --json
+   ```
+
+   `result.versions` lists the stable releases past the cooldown. A
+   member's target is the newest of them in the same major as the rows'
+   `current` (the same minor for a 0.x version). `playwright`,
+   `playwright-core` and `@playwright/test` release together, so they take
+   one target: the newest version installable for each one of them.
+
+   A member with no such release newer than some repo's `current` keeps
+   its version in this move. When a newer major, or a new 0.x minor, is
+   installable, it is never the target: add a `parked` entry once,
+   "changelog-driven: a new major", and say so in the digest.
+3. **Policy.** For each row whose `current` is below its member's target:
+
+   ```bash
+   tim deps policy <package> --from <current> --to <target> --repo <repo> --json
+   ```
+
+   A `result.policy` other than `ci-is-enough` parks the move.
+4. **Parked.** A move whose targets match a `parked` entry waits for a
+   person.
+
+The move's repos are every repo with a row below its target. The branch
+names every member's target, so two moves never share a name:
+`chore/EUDPA-802-<set>-<version>`, where `<version>` is the target of the
+set's main member (`@playwright/test` for `playwright`), followed by
+`-<short name>-<target>` for each other member on a version line of its
+own, such as `chore/EUDPA-802-playwright-1.65.2-cli-0.1.25`. Add the move
+to the state now, every repo `open` with `pushes` 0.
+
+Then move each repo, **tim first** (see "What this job owns"), one at a
+time. Read the window and the kill switch before each repo:
+
+- A closed window: carry on. Once the move has started, finish it in every
+  repo, as `nightly.md` allows for an upgrade already started: opening a
+  pull request merges and deploys nothing.
+- The kill switch on: push no more repos. Make the move's open pull
+  requests drafts with the reason "the kill switch came on", and go to
+  step 10.
+
+1. **Check out.** Do "Before you switch a checkout's branch". Then:
+
+   ```bash
+   git -C repos/<repo> fetch origin main
+   ```
+
+   ```bash
+   git -C repos/<repo> checkout -b <branch> origin/main
+   ```
+
+   For tim, the same on the workspace checkout, with `git` in place of
+   `git -C repos/<repo>`. If the branch already exists, locally or on
+   `origin`, the repo is `stopped` with that reason.
+
+2. **Move the members** this repo declares, each at its target, in one
+   install:
+
+   ```bash
+   tim npm exec --repo <repo> -- install <package>@<target> <package>@<target> --save-exact
+   ```
+
+   For tim:
+
+   ```bash
+   npm --prefix tim install <package>@<target> <package>@<target> --save-exact
+   ```
+
+   npm refuses a release inside the cooldown, and a peer range the new
+   versions do not meet. Never retry with `--force` or
+   `--legacy-peer-deps`: the repo is `stopped`, "a member of a coupled set
+   is not ready" (see "When to stop").
+
+   Check the diff:
+
+   ```bash
+   git -C repos/<repo> diff --stat
+   ```
+
+   Only `package.json` and `package-lock.json` may change, and in
+   `package.json` only the members' lines.
+
+3. **Move the pins outside `package.json`.** Search for each old version of
+   a member:
+
+   ```bash
+   git -C repos/<repo> grep -n -F "<old version>" -- ':!package-lock.json' ':!package.json' ':!CHANGELOG.md'
+   ```
+
+   A line that names that member or its image, such as
+   `FROM mcr.microsoft.com/playwright:v1.65.0-jammy` or
+   `PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.65.0-jammy}"`,
+   moves to the target, with the Edit tool. Check the image is published
+   first:
+
+   ```bash
+   docker manifest inspect mcr.microsoft.com/playwright:v<target>-<suffix>
+   ```
+
+   Not published: the move is not ready, and the repo is `stopped`. A line
+   that only holds the same digits, or names another package, stays. Note
+   each pin moved, as `<file>:<line>`, in the repo's `pins`.
+
+4. **Check it locally**, as the repo's CI does. Write each command's
+   output to `workareas/nightly/<date>/cross-repo-sets/<repo>-<script>.log`
+   and read the file:
+
+   | Repo | Checks |
+   |---|---|
+   | tim | `npm --prefix tim run format:check`, `npm --prefix tim run lint`, `npm --prefix tim run coverage` (as `tim-ci.yml` runs it, with the coverage thresholds) |
+   | `trade-imports-ins-tests` | `tim npm exec --repo trade-imports-ins-tests -- run format:check`, then `run lint`, then `run typecheck`. Never `npm test` here: it runs the suite against a stack |
+   | A frontend | `tim npm exec --repo <repo> -- run format:check`, then `run lint`, then `test` (its `pretest` builds the frontend) |
+
+   Every repo but tim also runs `run security-audit`. The pre-push gate
+   runs the format, lint and test checks again on push.
+
+   A red check a mechanical change cannot fix makes the repo `stopped`:
+   put the checkout back clean with `git -C repos/<repo> checkout -- .`
+   (`git checkout -- tim` for tim), keep the log, and list it under "Needs
+   you".
+
+5. **Commit and push.** Stage the files the move changed by name, then
+   commit once, ending the message with the attribution lines the session
+   gives for commits:
+
+   ```bash
+   git -C repos/<repo> add package.json package-lock.json <each pin file>
+   ```
+
+   ```bash
+   git -C repos/<repo> commit -m "chore(EUDPA-802): move <set> to <version>" -m "<attribution lines>"
+   ```
+
+   For tim, `git add tim/package.json tim/package-lock.json` on the
+   workspace checkout. Add one to `pushes`, then push:
+
+   ```bash
+   git -C repos/<repo> push -u origin <branch>
+   ```
+
+   The pre-push gate may refuse it: the repo is `stopped`, with the log.
+   Step 10 deletes the local branch.
+
+6. **Raise the pull request** (see "Raising a pull request"), record its
+   number, and start its "New checks" wait.
+
+A repo `stopped` stops the move: push no more repos, make the pull
+requests already open drafts naming the repo, add a `parked` entry, and
+list the move under "Needs you". A move with no pull request at all is
+dropped from the state once the checkouts are back.
+
+### 9. Watch this move's pull requests
+
+While the window is open, sort each pull request as its wait ends (step
+5.2), and fix a red one (step 6). When every one is green at once, set
+`allPassed` and merge (step 7).
+
+The run ends when nothing is left to start and every wait and fixer has
+ended, or when the window closes and every wait and move already running
+has ended.
+
+### 10. Put the checkouts back
+
+For each checkout this run or a fixer switched, switch it back to the
+branch it was on before, once its tree is clean. Fixers return that branch
+as `originalBranch`.
+
+Then tidy the local run branches: this run's, and those of every move
+step 4 found merged or closed. List the remote branch with
+`git -C repos/<repo> ls-remote --heads origin <branch>`, and the commits
+the local branch holds beyond `main` with
+`git -C repos/<repo> log --format=%B origin/main..<branch>` (`git` for the
+workspace). Take the first row that matches:
+
+| What you see | What to do |
+|---|---|
+| The pull request is open | Leave the branch: its remote is in use |
+| The pull request is merged or closed, and the remote branch is gone | Delete it with `git -C repos/<repo> branch -D <branch>`. The merge was a squash, so `-d` refuses it |
+| No commits beyond `main`: the move stopped before step 8.5 committed | Delete it, as above |
+| No remote branch, and every commit beyond `main` carries this session's commit attribution lines | Delete it, as above |
+| Anything else | Someone's work: leave it, set `localBranch` true and name it in the digest |
+
+After the workspace checkout is back, put tim's installed packages back in
+step with its `package.json`, because every later job runs this clone's
+tim. `npm ci` needs the shell inside `tim`, so run each as its own call:
+`cd tim`, then `npm ci`, then `cd ..`.
+
+Write `state.json` one last time.
+
+### 11. Write the digest section
+
+Add the section to `workareas/nightly/<date>/digest.md` as
+[`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Writing to the digest"
+says: the Read tool, then the Edit tool, or the Write tool when the file
+does not exist, in the main session. Head the section with the job's name
+and the weekday and time the run started, as "The digest" in `nightly.md`
+says:
+
+```markdown
+## cross-repo-sets, Wednesday 22:23
+
+- Move started: playwright to 1.65.2 (@playwright/cli to 0.1.25) on chore/EUDPA-802-playwright-1.65.2-cli-0.1.25, in tim, animals-frontend, ins-frontend, ins-tests and plants-frontend. Pull requests: <links>.
+- trade-imports-ins-tests #190: playwright 1.65.2, red "E2E Tests": partners rebased, rerun green. <link>
+- trade-imports-plants-frontend #612: playwright 1.65.2, red "Run Pull Request Checks", fixed (2 of 3 cycles), waiting. <link>
+- playwright 1.65.2: every pull request green, merged in all five, the last deployed to dev 01:40. <links>
+- Parked: @playwright/test 2.0.0, a new major. Needs a person.
+```
+
+One line per pull request the run touched or opened, with its repo,
+number, set, version, outcome and link. Add one for each move started,
+merged, parked, cut short or waiting on a hold, and one if the run stopped
+early because the window closed or had too little margin, the kill switch
+or a failed Publish run.
+
+Leave the other jobs' sections as they are. The digest job writes the
+summary at the top.
+
+## What this job never does
+
+Everything `nightly.md` bans, and also:
+
+- merge one repo of a move before `allPassed` is true, or start a move's
+  merges without the margin for every repo in it that deploys
+- merge without reading `gh pr checks` straight before it
+- move a set member in one repo alone, or two sets in one move
+- move a member to a new major, or a 0.x member to a new minor
+- let tim's Playwright fall behind a repo's
+- update a visual snapshot or baseline
+- run `npm test` in `trade-imports-ins-tests`, or start the Docker stack
+- run `tim deps hold` for a set member
+- move govuk-frontend, the Node set or anything in
+  `trade-imports-plants-prototype`
+- push a fourth time to one pull request, across all runs
+- take a pull request out of draft
+- treat a pull request as its own by its author
+- start anything new once the window has closed
+- send a push notification (the digest job sends the only one)
+- run a command `nightly-deps-fix` "Commands the hooks refuse" lists, or
+  write a script to get round one

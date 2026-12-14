@@ -11,7 +11,7 @@
       "prompt": "Run the nightly-deps-fix skill unattended, under .claude/rules/nightly.md.",
       "cron": "13 * * * *",
       "enabled": true,
-      "purpose": "Fix red ci-is-enough Dependabot PRs and merge each one that goes green after mechanical changes only, until none is left or the window closes. Fires at 13 minutes past every hour; a firing outside the window ends at once, and inside it the job takes its turn with changelog-driven."
+      "purpose": "Fix red ci-is-enough Dependabot PRs and merge each one that goes green after mechanical changes only, until none is left or the window closes. Fires at 13 minutes past every hour; a firing outside the window ends at once, and inside it the job takes its turn with changelog-driven and cross-repo-sets."
     },
     {
       "name": "changelog-driven",
@@ -19,15 +19,15 @@
       "prompt": "Run the nightly-changelog-driven skill unattended, under .claude/rules/nightly.md.",
       "cron": "17 * * * *",
       "enabled": true,
-      "purpose": "Merge its own clean, green pull requests, then start changelog-driven upgrades (govuk-frontend up one version, or an npm or Maven major), with an evidence row for every changelog item, until none is left or the window closes. Fires at 17 minutes past every hour; a firing outside the window ends at once, and inside it the job takes its turn with deps-fix."
+      "purpose": "Merge its own clean, green pull requests, then start changelog-driven upgrades (govuk-frontend up one version, or an npm or Maven major), with an evidence row for every changelog item, until none is left or the window closes. Fires at 17 minutes past every hour; a firing outside the window ends at once, and inside it the job takes its turn with deps-fix and cross-repo-sets."
     },
     {
       "name": "cross-repo-sets",
       "skill": "nightly-cross-repo-sets",
       "prompt": "Run the nightly-cross-repo-sets skill unattended, under .claude/rules/nightly.md.",
-      "cron": "23 3 * * *",
-      "enabled": false,
-      "purpose": "Move a set that spans repos (Playwright, Node) once every member is ready, on one branch name, merging only when every repo is green."
+      "cron": "23 * * * *",
+      "enabled": true,
+      "purpose": "Move a set that spans repos, other than govuk-frontend, once every member is ready: today Playwright. One branch name in every repo the set is behind in, merged in the same window in every repo, or none, once every pull request is green. Fires at 23 minutes past every hour; a firing outside the window ends at once, and inside it the job takes its turn with deps-fix and changelog-driven."
     },
     {
       "name": "docs",

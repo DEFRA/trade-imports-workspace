@@ -35,6 +35,12 @@ rather than `cd`. `<evidence>` below is
 - run `tim docker` or start the Docker Compose stack. Testcontainers in
   `mvn verify` is allowed
 - foreground `sleep`
+- run a command the hooks refuse (`&&`, a script run through `bash` or
+  `zsh` or by its path, `chmod`, `python3`, `node`, `curl`, an absolute
+  `/Users/` path, `mvn` piped into `tail`, `head` or `grep`), or write a
+  script to get round one.
+  [`nightly-deps-fix`](../../nightly-deps-fix/SKILL.md#commands-the-hooks-refuse)
+  "Commands the hooks refuse" gives the form to use instead
 - leave the checkout dirty, whatever you return (step 8)
 
 ## The window and the kill switch

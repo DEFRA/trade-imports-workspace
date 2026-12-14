@@ -23,13 +23,70 @@ Every path here is relative to the workspace root. Run Bash from there.
 
 **Bash call hygiene**: one command per Bash call. Full rule table:
 [`docs/agent-skills.md`](../../../docs/agent-skills.md) → "Bash call hygiene".
-The wait loops under "Waiting" are the one exception.
+The wait loops under "Waiting" are the one exception. The workspace hooks
+refuse some commands outright, so use the forms in "Commands the hooks
+refuse" below.
 
 `<date>` is `result.digestDate` from `tim nightly window --json`, read when
 the run starts (step 1), as "The digest" in `nightly.md` says.
 `workareas/nightly/<date>/` is the window's folder. Write test output and
 anything you need to keep between steps under
 `workareas/nightly/<date>/deps-fix/`, never in a repo.
+
+## Commands the hooks refuse
+
+The workspace's hooks (`.claude/settings.json` and `.claude/hooks/`) refuse
+these commands, and a nightly job never edits the hooks to get round them
+(see "What a job never does" in `nightly.md`). Every nightly skill and
+worker uses the allowed form instead. A refused command stalls nothing: it
+fails, so change the command, never the hook.
+
+| Refused | Why | Use instead |
+|---|---|---|
+| `&&` anywhere outside quotes, including `until A && B`, `[ .. ] && break` and `mkdir -p x && ...` | One command per Bash call | Separate Bash calls. In a wait loop, a nested `if` or `\|\|` only, as the loops under "Waiting" are written |
+| Any script run through a shell: `bash x.sh`, `zsh x.zsh`, `sh`, `bash -c`, `eval`, `exec`, `nohup` | Arbitrary code | One background Bash call with the loop inline, or the Monitor tool |
+| A script run by its path, when it is outside a repo, not committed or changed since the last commit, and `chmod` in any form | Write-then-execute guard | The same: inline loops only. Never write a wait, merge or evidence script |
+| `python`, `python3`, `node`, `node -e`, `perl`, `ruby`, `deno`, `bun`, `tsx`, `osascript`, `php` | Interpreters are code | The Edit tool for text, `jq` for JSON, `tim ...` for tim (never `node tim/src/cli.js`) |
+| `curl`, `wget` | Network | `tim deps versions <package or groupId:artifactId>` for releases, `gh api` for GitHub |
+| A literal `/Users/<name>/` path | The permission matcher compares literal text | A path relative to the workspace root. For a file the harness names by an absolute path, use the Read tool |
+| A test run piped into `tail`, `head` or `grep`: `npm test`, `npm run test*`, vitest, playwright, `mvn` | The pipe hides the exit code | Redirect to a log under the night folder (`> <log> 2>&1`), then read the log |
+| Reading `.npmrc`, `.env*`, `credentials*` or `secrets*` | Secrets | `npm --prefix <dir> config get <key>`, or ask a person in the digest |
+| `cd <dir>` and `git push` in one command | The push gate would check the wrong folder | `git -C <dir> push` |
+| `git commit --no-verify`, `--amend` on a pushed commit | Commit safety | A new commit |
+| `npx playwright test` | Use the project wrapper | The repo's own npm script |
+
+Two more limits come from Claude Code itself, not this workspace:
+
+- A foreground Bash call stops after 10 minutes. Run a longer wait in the
+  background, or with the Monitor tool, as "Waiting" says.
+- A subagent may not have the `PushNotification` tool, its push is not
+  tied to the session's Remote Control, and its Write of a report-like
+  file can be refused. So the digest job,
+  and every append to the digest, runs in the main session (see "Writing
+  to the digest").
+
+Some text trips the hooks by accident: a `|`, `;` or `&` followed by the
+path of a file that is new or changed, such as a markdown table row naming
+a log, inside a `printf`, a heredoc or a grep alternation. Never write
+digest or pull request text through Bash for this reason. Write it with the
+Write or Edit tool. Search for one pattern per `grep` call.
+
+## Writing to the digest
+
+Every nightly skill writes its digest section this way, and so does the
+one line a run writes when the kill switch is on:
+
+1. Read `workareas/nightly/<date>/digest.md` with the Read tool.
+2. If it exists, add your section after its last line with the Edit tool:
+   `old_string` is the file's last few lines, enough to be unique, and
+   `new_string` is the same lines followed by a blank line and your
+   section. Leave every other line as it was.
+3. If it does not exist, create it with the Write tool, holding only your
+   section. The Write tool creates the folder.
+
+Do it in the main session, never in a subagent. Never append with
+`cat >>`, `printf`, `echo` or a heredoc: digest text holds tables, links
+and `&`, which the hooks can refuse (see "Commands the hooks refuse").
 
 ## When to use
 
@@ -90,13 +147,13 @@ as `waiting` in the digest. The next window takes it.
 
 The jobs share this session, and a prompt that fires while another job
 runs waits and starts when that job ends. This job fires every hour, and
-the changelog-driven job a few minutes after it, as
+the changelog-driven and cross-repo-sets jobs a few minutes after it, as
 `config/nightly-jobs.json` sets. A firing outside the window finds it
-closed and ends. Inside it, the two take turns, so the window and the
+closed and ends. Inside it, the three take turns, so the window and the
 weekend are shared between them. The digest job fires on weekday mornings,
 once the window has closed. Each run starts from what GitHub shows, so a
-later run takes up whatever an earlier one left. The crons for
-cross-repo-sets and docs are off today.
+later run takes up whatever an earlier one left. The cron for docs is off
+today.
 
 "One merge at a time in a repo that deploys" holds across jobs, so before
 each merge in a repo that deploys, do the cross-job check that section
@@ -155,18 +212,30 @@ fixers never do.
 
 ## Waiting
 
-A foreground `sleep` is blocked, and a foreground Bash call stops after 10
-minutes. Every wait in this skill uses the Monitor tool, or a Bash call with
-`run_in_background` that loops until its condition holds. You are told when
-it ends. Do other work while it runs: merge in a repo that does not
-deploy, or act on a fixer that has returned. When there is none, wait in
-the foreground, as "The window" in `nightly.md` says: the same loop with a
-deadline at most 9 minutes ahead, run again until the wait's own deadline.
-Never end the run's turn while a wait or a fixer is running, or the next
-job's prompt starts in the middle of this run.
+A foreground Bash call stops after 10 minutes. Every wait in this skill
+uses the Monitor tool, or a Bash call with `run_in_background` that loops
+until its condition holds. You are told when it ends. Do other work while
+it runs: merge in a repo that does not deploy, or act on a fixer that has
+returned. When there is none, wait in the foreground, as "The window" in
+`nightly.md` says: the same loop with a deadline at most 9 minutes ahead,
+run again until the wait's own deadline. Do not use the Monitor tool or a
+background call for that wait: both leave the turn free to end. Never end
+the run's turn while a wait or a fixer is running, or the next job's prompt
+starts in the middle of this run.
 
 `gh pr checks` and `gh run list` waits can each take longer than 10
 minutes, so run them in the background too.
+
+Write each loop as one Bash call, exactly in the form below: inline, with
+no `&&` (use `||` or a nested `if`), and never in a script file. The hooks
+refuse a loop with `&&` and any script run through `bash`, `zsh` or by its
+path (see "Commands the hooks refuse"). Copy a loop and fill in its
+placeholders. The one change allowed is for a foreground wait: set `end` to
+the earlier of the loop's own deadline and now plus 540 seconds, so the
+call ends before the 10-minute limit, and run it again until the loop's own
+deadline. For the Publish run loop, which has no `end`, add
+`if [ "$now" -ge <now plus 540> ]; then break; fi` before its `sleep`.
+For a `timeout` command, give it at most 540 seconds.
 
 Give each loop a way to end even when its condition never holds: a
 deadline in epoch seconds, as every loop below has. When a loop ends at its
@@ -199,13 +268,34 @@ These are the waits this skill needs:
   If it ends at its deadline with a check still pending, the pull request
   is `waiting`.
 
+- **Checks to their end, with `gh pr checks --watch`**: the upgrade skills
+  (`npm-upgrade` U8, `govuk-upgrade` U6) watch this way. Give it the same
+  60-minute deadline with `timeout`, in the background:
+
+  ```bash
+  timeout 3600 gh pr checks <number> --repo DEFRA/<repo> --watch --interval 60
+  ```
+
+  Exit code 124 means the deadline passed with a check still pending: the
+  pull request is `waiting`. Any other exit, read the checks with
+  `gh pr checks <number> --repo DEFRA/<repo> --json name,bucket,link`. The
+  nightly jobs use the "no check pending" loop above instead, after the
+  head-commit loops.
+
 - **The Publish run has finished**: the deadline counts from the pull
   request's `mergedAt`, read with `gh pr view` as step 6 says. The loop
   ends when the run completes, when no run has appeared 10 minutes after
-  the merge, or 60 minutes after the merge:
+  the merge, or 60 minutes after the merge. Run it in the background:
 
   ```bash
-  merged=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "<mergedAt>" +%s); while :; do s=$(gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha> --json status --jq '.[0].status // ""'); now=$(date +%s); if [ "$s" = completed ] || { [ -z "$s" ] && [ "$now" -ge $(( merged + 600 )) ]; } || [ "$now" -ge $(( merged + 3600 )) ]; then echo "status=$s"; break; fi; sleep 30; done
+  merged=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "<mergedAt>" +%s); while :; do s=$(gh run list --repo DEFRA/<repo> --workflow publish.yml --commit <merge sha> --json status --jq '.[0].status // ""'); now=$(date +%s); if [ "$s" = completed ]; then break; fi; if [ -z "$s" ]; then if [ "$now" -ge $(( merged + 600 )) ]; then break; fi; fi; if [ "$now" -ge $(( merged + 3600 )) ]; then break; fi; sleep 30; done; echo "status=$s"
+  ```
+
+  Once `gh run list` shows the run's id, waiting on it directly also
+  works, in the background, with the time left to the 60-minute deadline:
+
+  ```bash
+  timeout <seconds left> gh run watch <run id> --repo DEFRA/<repo> --exit-status
   ```
 
   Then read its `conclusion` with `gh run list`, as above. A run that never
@@ -224,7 +314,40 @@ These are the waits this skill needs:
   If it ends at its deadline with no newer commit, the deployment has not
   appeared: merge nothing more in the repos that deploy for the rest of the window.
 
-- **The 20-minute settle**: a background `sleep 1200`.
+- **A partner's branch image has published**: the "Publish Branch Image"
+  run on the partner's new head has completed, at most 30 minutes, in the
+  background:
+
+  ```bash
+  end=$(( $(date +%s) + 1800 )); until [ "$(gh run list --repo DEFRA/<repo> --workflow publish-branch.yml --commit <new headRefOid> --json status --jq '.[0].status // ""')" = completed ] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  ```
+
+  Then read its `conclusion`:
+
+  ```bash
+  gh run list --repo DEFRA/<repo> --workflow publish-branch.yml --commit <new headRefOid> --json conclusion --jq '.[0].conclusion // ""'
+  ```
+
+  A run that never appeared, did not complete or did not conclude
+  `success` means the image did not publish.
+
+- **A rerun E2E run has finished**: the run's attempt is past the one you
+  noted and its status is `completed`, at most 60 minutes, in the
+  background:
+
+  ```bash
+  end=$(( $(date +%s) + 3600 )); until [ "$(gh run view <run id> --repo DEFRA/<repo> --json attempt,status --jq 'if .attempt > <old attempt> and .status == "completed" then "done" else "" end')" = done ] || [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  ```
+
+  If it ends at its deadline, the pull request is `waiting`.
+
+- **The 20-minute settle**: a background `sleep 1200`. In the foreground,
+  note the settle's end in epoch seconds and run this, at most 9 minutes
+  at a time, until that end:
+
+  ```bash
+  end=<the earlier of the settle's end and now plus 540>; until [ "$(date +%s)" -ge "$end" ]; do sleep 30; done
+  ```
 
 ## Steps
 
@@ -365,6 +488,114 @@ per pull request with its repo, number, link, packages and queue.
 
 ### 5. Start the fixers for the red ones
 
+#### First, a red "E2E Tests" with a same-named partner
+
+The E2E run tests each service on its branch image when that service's repo
+has a branch of the same name and an image tagged with it, and on `:latest`
+otherwise. Dependabot often gives a group the same branch name in several
+repos, so a red "E2E Tests" may come from another repo's stale branch image,
+not from this pull request. The run also checks out the workspace (tim)
+and the performance tests at a branch of the same name when one exists.
+Before a red "E2E Tests" on a Dependabot pull request goes to a fixer, do
+this once per pull request in a run:
+
+1. Find its partners: every other repo in step 2's list with an open
+   Dependabot pull request on the same branch name.
+
+   ```bash
+   gh pr list --repo DEFRA/<other repo> --head <headRefName> --state open --app dependabot --json number,headRefOid,isDraft
+   ```
+
+   Sort each partner by how E2E reads its repo:
+
+   | Partner | What E2E reads | What to wait for |
+   |---|---|---|
+   | A draft | Nothing changes: a person decides it | Leave it. One digest line naming it as a possible stale image |
+   | A repo with `.github/workflows/publish-branch.yml` on `main`: the services and the tests repo | Its branch image | Its new head, then its "Publish Branch Image" run |
+   | `trade-imports-workspace` or `trade-imports-performance-tests` | Its branch's source | Its new head only |
+   | Any other repo, such as `trade-imports-schemas` or `trade-imports-plants-prototype` | Nothing by branch name | Leave it |
+
+   Check for the workflow with:
+
+   ```bash
+   gh api repos/DEFRA/<other repo>/contents/.github/workflows/publish-branch.yml --jq .name
+   ```
+
+   With no partner left to act on, the failure is this pull request's own:
+   on to the fixers.
+2. For each partner left, read how far its head is behind `main`:
+
+   ```bash
+   gh api repos/DEFRA/<repo>/compare/main...<headRefName> --jq .behind_by
+   ```
+
+   If none is behind, the partners are current: on to the fixers. On each
+   one more than 0 behind, read the window and the kill switch, note its
+   `headRefOid`, then update it as "Updating a Dependabot branch" below
+   says.
+3. Wait for each updated partner's new head with the first loop of "New
+   checks after a push" under "Waiting". For an image partner, then wait
+   for its image with "A partner's branch image has published". A partner
+   whose head never changes, or whose image did not publish green, leaves
+   this pull request's failure unexplained: on to the fixers, with a digest
+   line naming the partner.
+4. Only now, with the partners current, act on this pull request. Read how
+   far it is behind `main`, as in step 2. If it is behind, update it as
+   "Updating a Dependabot branch" says: its new head starts its own
+   "Publish Branch Image" and "E2E Tests", so watch its checks as "New
+   checks after a push" says. Otherwise rerun its failed E2E run once. Find
+   the run id in the check's summary, because the check's link is the
+   Playwright report when the tests ran:
+
+   ```bash
+   gh api "repos/DEFRA/<repo>/commits/<headRefOid>/check-runs?check_name=E2E%20Tests&filter=latest" --jq '.check_runs[0].output.summary | capture("actions/runs/(?<id>[0-9]+)").id'
+   ```
+
+   Note its attempt:
+
+   ```bash
+   gh run view <run id> --repo DEFRA/<repo> --json attempt --jq .attempt
+   ```
+
+   Then rerun it:
+
+   ```bash
+   gh run rerun <run id> --repo DEFRA/<repo> --failed
+   ```
+
+   A rerun leaves the "E2E Tests" check red until the run finishes, so do
+   not wait on `gh pr checks`. Wait with "A rerun E2E run has finished",
+   then read the checks again with step 4's `gh pr checks`.
+5. Green: the pull request joins step 6's queue. Still red: the failure is
+   real, so it goes to a fixer with the new failing links.
+
+The job commits nothing here, so this uses none of the pull request's 3
+push-and-watch cycles. It runs once per pull request in a run: a second red
+E2E goes straight to a fixer. Write one digest line for each partner
+updated.
+
+**Updating a Dependabot branch.** Dependabot does not rebase a branch
+someone else has pushed to, so decide before asking. List the branch's
+commit authors:
+
+```bash
+gh pr view <number> --repo DEFRA/<repo> --json commits --jq '[.commits[].authors[].login] | unique'
+```
+
+If every author is `dependabot[bot]`, comment once:
+
+```bash
+gh pr comment <number> --repo DEFRA/<repo> --body "@dependabot rebase"
+```
+
+Otherwise update it from `main`:
+
+```bash
+gh pr update-branch <number> --repo DEFRA/<repo>
+```
+
+#### Then start the fixers
+
 Start one fixer subagent per service repo that has red pull requests, all
 at once, so they work while step 6 merges. Each fixer follows
 [`references/REPO_FIXER.md`](references/REPO_FIXER.md) and works only in
@@ -382,7 +613,11 @@ Follow the instructions in .claude/skills/nightly-deps-fix/references/REPO_FIXER
 ```
 
 Each failing check's link comes from step 4's `gh pr checks` and holds the
-Actions run id the fixer reads the log from.
+Actions run id the fixer reads the log from. A red "E2E Tests" check links
+to the Playwright report instead, so pass the run's link
+(`https://github.com/DEFRA/<repo>/actions/runs/<run id>`), with the run id
+read from the check's summary as the partner check above does before a
+rerun.
 
 A fixer never merges, never comments on or raises a pull request and never
 touches the workspace checkout. It returns one JSON line per pull request,
@@ -612,9 +847,10 @@ in their return line. Put the workspace checkout back on `main`.
 
 ### 12. Write the digest section
 
-Append to `workareas/nightly/<date>/digest.md`, creating the folder and
-file if they do not exist. Head the section with the job's name and the
-weekday and time the run started, as "The digest" in `nightly.md` says:
+Add the section to `workareas/nightly/<date>/digest.md` as "Writing to the
+digest" says: the Read tool, then the Edit tool, or the Write tool when the
+file does not exist. Head the section with the job's name and the weekday
+and time the run started, as "The digest" in `nightly.md` says:
 
 ```markdown
 ## deps-fix, Tuesday 21:13
@@ -659,3 +895,5 @@ Everything `nightly.md` bans, and also:
 - treat a pull request as its own by its author
 - close a pull request that lacks either nightly mark
 - send a push notification (the digest job sends the only one)
+- run a command "Commands the hooks refuse" lists, or write a script to
+  get round one

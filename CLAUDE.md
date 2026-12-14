@@ -94,6 +94,10 @@ Config at the workspace root (MCP servers, hooks, settings) goes in a committed 
 
 A correction about code, tests, tooling or process is an edit to its committed home: `.claude/rules/`, `docs/best-practices/`, a skill, a repo's `docs/`, or lint. Make the edit and commit it. A programme's state goes in its workarea handover (`workareas/shared/<programme>/`).
 
+### 11. The main session orchestrates
+
+The main session talks to the user, scopes, briefs, launches, watches and reports. It delegates the work to subagents and workflows, and does only a handful of tool calls itself. Authoring goes through a workflow with an author stage and an independent review stage. The user has opted in to workflows, so it does not ask first. This rule wins over a skill step that has "the parent" do the work: hand that step to an agent. A scheduled nightly run follows its own skill instead. The detail is in [`.claude/rules/orchestrator.md`](.claude/rules/orchestrator.md).
+
 ## Repo map
 
 | Folder                                  | GitHub repo                           | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Stack                |

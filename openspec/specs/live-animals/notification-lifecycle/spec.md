@@ -46,7 +46,7 @@ The system MUST create a distinct new draft notification each time an unchanged 
 - **GIVEN** a fully answered notification
 - **WHEN** it is copied
 - **THEN** the new draft's commodity details, identification details, arrival details, transport details and upload documents tasks show as To do
-- **AND** its running total of animals reads 0, and its running total of packages shows its label and caption with no figure
+- **AND** its running total of animals reads 0, and its running total of packages reads 0
 - **AND** no transit countries task is shown
 
 #### Scenario: Copying a notification being amended copies its submitted version

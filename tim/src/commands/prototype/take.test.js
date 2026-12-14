@@ -134,15 +134,25 @@ describe('tim prototype take', () => {
     )
   })
 
-  test('Should exit 1 naming a live-data page and write no files', async () => {
-    const { exitCode, stderr } = await tim(...takeArgs('dashboard'))
+  test('Should take a live-data page as a custom page with the live-data starter and mark its base record', async () => {
+    const { exitCode } = await tim(...takeArgs('dashboard'))
 
-    expect(exitCode).toBe(1)
-    expect(stderr).toContain(
-      "Page dashboard shows the participant's own answers"
+    expect(exitCode).toBe(0)
+    expect(readFileSync(overlayFile('views/dashboard.html'), 'utf8')).toContain(
+      '{{ govukSummaryList({ rows: list.rows }) }}'
     )
-    expect(existsSync(overlayFile('journey.yaml'))).toBe(false)
-    expect(existsSync(overlayFile('pages'))).toBe(false)
+    expect(
+      JSON.parse(readFileSync(overlayFile('taken/dashboard.json'), 'utf8'))
+        .export
+    ).toMatchObject({ kind: 'custom', liveData: true, fields: [] })
+    expect(
+      yaml.load(readFileSync(overlayFile('journey.yaml'), 'utf8')).pages
+    ).toContainEqual(
+      expect.objectContaining({
+        id: 'dashboard',
+        template: `${OVERLAY}/views/dashboard`
+      })
+    )
   })
 
   test('Should exit 1 and write no files when an applyTo gate reads a field the page drops', async () => {

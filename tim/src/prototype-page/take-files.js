@@ -21,7 +21,7 @@ const fieldOf = ({
 })
 
 export const takenRecordOf = ({ exported, pin }) => ({
-  page: { id: exported.page.id, slug: exported.page.slug },
+  page: exported.page,
   pin,
   hash: exported.hash,
   fields: exported.fields.map(fieldOf),

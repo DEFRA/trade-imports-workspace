@@ -173,6 +173,23 @@ describe('tim prototype pin-bump', () => {
     expect(existsSync(overlayFile('pin-bump.json'))).toBe(false)
   })
 
+  test('Should re-export a taken live-data page with its mark and leave its unchanged starter template as it was', async () => {
+    await startStandIn()
+    await tim(...withUrl(['take', OVERLAY, 'dashboard']))
+    const starter = readFileSync(overlayFile('views/dashboard.html'), 'utf8')
+
+    const { exitCode } = await bump()
+
+    expect(exitCode).toBe(0)
+    expect(readJson('taken/dashboard.json')).toMatchObject({
+      pin: FIXTURE_PIN_NEWER,
+      export: { pin: FIXTURE_PIN_NEWER, liveData: true }
+    })
+    expect(readFileSync(overlayFile('views/dashboard.html'), 'utf8')).toBe(
+      starter
+    )
+  })
+
   describe('after a move that merges the page you took', () => {
     const bumpAfterEditingHeading = async () => {
       await startStandIn()

@@ -31,7 +31,7 @@ Stub mode hands a session to any caller. The password is the only gate.
 - The taken page posts the real form's answers to the real URL and relays the real 302 and cookies.
 - Answers with no real field stay in the Kit session.
 - A removed required answer is committed as a stated placeholder, unless an `applyTo` gate reads it. Then the page needs a person.
-- Live-data pages are refused, because they show the participant's own answers.
+- Live-data pages are taken as custom pages fed by the view-model read, or by the answers mirror where the pinned frontend has no read. Research mode hides placeholder rows on check answers.
 - `tim prototype let-go` returns the real page.
 - A taken page keeps the real header, Back link, footer and error messages.
 - `tim prototype pin-bump` moves an overlay to a newer real commit while the prototype runs, merges the real page's changes into each taken page key by key, and writes a plain-words report.

@@ -40,7 +40,7 @@ const boundFieldOf =
 /**
  * The fields a feature folder's evaluation binds, each with its
  * obligation's name, whether it is mandatory, and whether some obligation's
- * `applyTo` gate reads it.
+ * `applyTo` gate reads it. A folder with no evaluation binds no fields.
  *
  * @param {object} args
  * @param {string} args.setDir - The set's folder in the checkout
@@ -48,6 +48,9 @@ const boundFieldOf =
  * @returns {Promise<{ fields: object[], unrecognisedGates: string[] }>}
  */
 export const boundFieldsOf = async ({ setDir, folder }) => {
+  if (!existsSync(join(folder, 'evaluation.js'))) {
+    return { fields: [], unrecognisedGates: [] }
+  }
   const { evaluationBindings } = await importModule(
     join(folder, 'evaluation.js')
   )

@@ -49,3 +49,14 @@ describe('#boundFieldsOf', () => {
     ])
   })
 })
+
+describe('#boundFieldsOf a folder with no evaluation', () => {
+  test('Should bind no fields', async () => {
+    const result = await boundFieldsOf({
+      setDir,
+      folder: folderOf('dashboard')
+    })
+
+    expect(result).toEqual({ fields: [], unrecognisedGates: [] })
+  })
+})

@@ -2320,11 +2320,12 @@ Take refuses, and writes nothing, when:
 
 | Cause                                                        | Exit | Reason it gives                                      |
 | ------------------------------------------------------------ | ---- | ---------------------------------------------------- |
-| The page is a live-data page, such as the dashboard          | 1    | The page shows the participant's own answers         |
 | A required field the page drops is read by an `applyTo` gate | 1    | `needs a person: <field> is read by an applyTo gate` |
 | The page is already taken                                    | 2    | Run `tim prototype let-go <overlay> <page>` first    |
 | A name has more than lower-case letters, numbers and hyphens | 2    | The name is not valid                                |
 | The prototype does not answer                                | 1    | Run `npm run dev` in the prototype first             |
+
+A live-data page, such as the dashboard, the hub, check answers or a picker, is always taken as a custom page. Its template starts from the live-data starter: the heading, each real summary list through `govukSummaryList`, and the rows for answers the real rows cannot show, with the real submit form when the real page has one. The base record's export carries `liveData: true`, so `pin-bump` regenerates the starter from it.
 
 A required field the page drops that no gate reads is written under
 `placeholders:` in `journey.yaml` with a stated placeholder value.

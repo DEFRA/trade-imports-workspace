@@ -134,3 +134,11 @@ export const registrationFor =
         }
       })
   }
+
+/**
+ * Whether a page is one of its set's live-data pages: a page that shows the
+ * participant's own answers or lists, such as check answers, the hub or the
+ * dashboard.
+ */
+export const isLiveDataPage = ({ liveDataPages = [] }, pageId) =>
+  liveDataPages.includes(pageId) || pageId === 'hub'

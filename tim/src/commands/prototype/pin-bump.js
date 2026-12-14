@@ -136,7 +136,13 @@ const mergeTakenPage = async ({
   kitOnlyFields
 }) => {
   const isCustom = isCustomPage(overlayDir, pageId)
-  const next = await exportPage({ client, overlayId, pageId, custom: isCustom })
+  const next = await exportPage({
+    client,
+    overlayId,
+    pageId,
+    custom: isCustom,
+    liveData: base.liveData === true
+  })
   const merged = mergePageFile({
     base: pageMarkdownOf(base),
     next: pageMarkdownOf(next),

@@ -51,6 +51,13 @@ export const ORIGIN_FORM = {
   submitControls: [{ name: null, value: null, text: 'Save and continue' }]
 }
 
+export const DASHBOARD_FORM = {
+  title: 'Your notifications - Notification - GOV.UK',
+  heading: 'Your notifications',
+  fields: [],
+  submitControls: []
+}
+
 export const FIXTURE_CHECKOUT_NEWER = fixtureCheckout('frontend-newer')
 export const FIXTURE_PIN_NEWER = 'c'.repeat(40)
 
@@ -68,6 +75,11 @@ export const ARRIVAL_STATUS_FORM_NEWER = {
   ]
 }
 
+export const DASHBOARD_FORM_NEWER = {
+  ...DASHBOARD_FORM,
+  heading: 'Your notifications today'
+}
+
 export const ORIGIN_FORM_NEWER = {
   ...ORIGIN_FORM,
   heading: 'Which country did the consignment come from?',
@@ -82,16 +94,21 @@ export const ORIGIN_FORM_NEWER = {
 const PINS = {
   [FIXTURE_PIN]: {
     checkoutDir: FIXTURE_CHECKOUT,
-    forms: { 'arrival-status': ARRIVAL_STATUS_FORM, origin: ORIGIN_FORM },
-    pageIds: ['arrival-status', 'origin']
+    forms: {
+      'arrival-status': ARRIVAL_STATUS_FORM,
+      origin: ORIGIN_FORM,
+      dashboard: DASHBOARD_FORM
+    },
+    pageIds: ['arrival-status', 'origin', 'dashboard']
   },
   [FIXTURE_PIN_NEWER]: {
     checkoutDir: FIXTURE_CHECKOUT_NEWER,
     forms: {
       'arrival-status': ARRIVAL_STATUS_FORM_NEWER,
-      origin: ORIGIN_FORM_NEWER
+      origin: ORIGIN_FORM_NEWER,
+      dashboard: DASHBOARD_FORM_NEWER
     },
-    pageIds: ['arrival-status', 'origin', 'declaration']
+    pageIds: ['arrival-status', 'origin', 'declaration', 'dashboard']
   }
 }
 

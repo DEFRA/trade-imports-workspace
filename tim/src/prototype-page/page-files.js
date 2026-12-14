@@ -70,17 +70,42 @@ const macroInputOf = (field) => {
   }
 }
 
-export const customTemplateOf = (exported) =>
+const formOf = (exported, leading = []) => {
+  const controls = [
+    ...leading,
+    ...shownFieldsOf(exported).map(macroInputOf),
+    `{{ govukButton({ text: ${JSON.stringify(buttonTextOf(exported))} }) }}`
+  ]
+  return `<form action="{{ page.path }}" method="post" novalidate>
+  {% include "journey-engine/_error-summary.html" %}
+  ${controls.join('\n  ')}
+</form>`
+}
+
+const hasSubmitForm = (exported) =>
+  exported.submitControls.length > 0 || shownFieldsOf(exported).length > 0
+
+const liveDataTemplateOf = (exported) =>
   `{% extends "journey-engine/_page.html" %}
 {% block pageBody %}
-<form action="{{ page.path }}" method="post" novalidate>
-  {% include "journey-engine/_error-summary.html" %}
-  <h1 class="govuk-heading-l">{{ content.heading }}</h1>
-  ${shownFieldsOf(exported).map(macroInputOf).join('\n  ')}
-  {{ govukButton({ text: ${JSON.stringify(buttonTextOf(exported))} }) }}
-</form>
+<h1 class="govuk-heading-l">{{ content.heading }}</h1>
+{% for list in liveData.summaryLists %}
+{{ govukSummaryList({ rows: list.rows }) }}
+{% endfor %}
+{{ govukSummaryList({ rows: liveData.answerRows }) }}
+${hasSubmitForm(exported) ? formOf(exported) : ''}
 {% endblock %}
 `
+
+const formTemplateOf = (exported) =>
+  `{% extends "journey-engine/_page.html" %}
+{% block pageBody %}
+${formOf(exported, ['<h1 class="govuk-heading-l">{{ content.heading }}</h1>'])}
+{% endblock %}
+`
+
+export const customTemplateOf = (exported) =>
+  exported.liveData ? liveDataTemplateOf(exported) : formTemplateOf(exported)
 
 export const journeyEntryOf = ({ exported, placeholders }) => {
   const [only] = shownFieldsOf(exported)

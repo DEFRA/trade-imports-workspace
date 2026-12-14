@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { createPrototypeClient } from '../../clients/prototype-client.js'
 import {
@@ -6,11 +8,13 @@ import {
 } from '../../test-support/http-mock.js'
 import {
   ARRIVAL_STATUS_FORM,
+  DASHBOARD_FORM,
   FIXTURE_CHECKOUT,
   FIXTURE_PIN,
   FIXTURE_SET,
   ORIGIN_FORM
 } from '../../test-support/prototype-stand-in.js'
+import { hashOf } from './content-hash.js'
 import { exportPage } from './index.js'
 
 const ORIGIN = 'http://localhost:3000'
@@ -41,6 +45,38 @@ const exportOf = (pageId, options = {}) =>
   })
 
 describe('#exportPage', () => {
+  test('Should export a live-data page with no evaluation as a custom page carrying the live-data mark and no bound fields', async () => {
+    serveForm('dashboard', DASHBOARD_FORM)
+
+    const exported = await exportOf('dashboard', { liveData: true })
+
+    expect(exported).toMatchObject({
+      kind: 'custom',
+      liveData: true,
+      fields: [],
+      heading: 'Your notifications'
+    })
+    const dashboardFolder = join(
+      FIXTURE_CHECKOUT,
+      'src/server/app/sets',
+      FIXTURE_SET,
+      'journeys/linear/features/dashboard'
+    )
+    expect(exported.sourceHash).toBe(
+      hashOf([
+        readFileSync(join(dashboardFolder, 'page.js'), 'utf8'),
+        readFileSync(join(dashboardFolder, 'copy', 'copy.en.js'), 'utf8')
+      ])
+    )
+    expect(exported.hash).toEqual(expect.any(String))
+  })
+
+  test('Should leave the live-data mark off an export taken without it', async () => {
+    serveForm('dashboard', DASHBOARD_FORM)
+
+    expect(await exportOf('dashboard')).not.toHaveProperty('liveData')
+  })
+
   test('Should join each rendered field to its obligation, mandatory flag and gate read', async () => {
     serveForm('arrival-status', ARRIVAL_STATUS_FORM)
 

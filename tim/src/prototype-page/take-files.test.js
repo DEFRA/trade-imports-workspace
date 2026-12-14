@@ -76,6 +76,23 @@ describe('#writeTakenPage', () => {
     })
   })
 
+  test('Should write the location of an exported page into the base record', () => {
+    const page = { id: 'hub', slug: '', location: 'notification' }
+
+    writeTakenPage({ overlayDir, exported: exportedOf('hub', { page }) })
+
+    expect(JSON.parse(fileIn('taken/hub.json')).page).toEqual(page)
+  })
+
+  test('Should write a base record page with no location for an exported page that has none', () => {
+    writeTakenPage({ overlayDir, exported: exportedOf('arrival') })
+
+    expect(JSON.parse(fileIn('taken/arrival.json')).page).toEqual({
+      id: 'arrival',
+      slug: 'arrival'
+    })
+  })
+
   test('Should write a page file with the real heading and options', () => {
     writeTakenPage({ overlayDir, exported: exportedOf('arrival') })
 

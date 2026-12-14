@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { TimError } from '../../errors.js'
 import { exportPage } from '../../prototype-page/export/index.js'
 import { placeholdersFor } from '../../prototype-page/placeholders.js'
 import { writeRequirements } from '../../prototype-page/requirements.js'
@@ -8,16 +7,12 @@ import {
   removeTakenPage,
   writeTakenPage
 } from '../../prototype-page/take-files.js'
-import { overlayDirOf, registrationFor, setEntryOf } from './overlay-set.js'
-
-const refuseLiveDataPage = ({ liveDataPages = [] }, pageId) => {
-  if (liveDataPages.includes(pageId)) {
-    throw new TimError(
-      'REFUSED',
-      `Page ${pageId} shows the participant's own answers, so it cannot be taken. Its real page stays in use.`
-    )
-  }
-}
+import {
+  isLiveDataPage,
+  overlayDirOf,
+  registrationFor,
+  setEntryOf
+} from './overlay-set.js'
 
 const pinOf = (overlayDir, exported) => {
   const manifestFile = join(overlayDir, 'overlay.json')
@@ -35,8 +30,13 @@ export const takePage = async ({
   custom
 }) => {
   const setEntry = setEntryOf(workspaceRoot, overlayId)
-  refuseLiveDataPage(setEntry, pageId)
-  const exported = await exportPage({ client, overlayId, pageId, custom })
+  const exported = await exportPage({
+    client,
+    overlayId,
+    pageId,
+    custom,
+    liveData: isLiveDataPage(setEntry, pageId)
+  })
   const inventoryRows = await client.inventory(overlayId)
   const overlayDir = overlayDirOf(workspaceRoot, overlayId)
   const files = writeTakenPage({

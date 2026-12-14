@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { markWorkspaceRoot } from '../../test-support/workspace-marker.js'
 import {
   DESIGN_PROTOTYPE_REPO,
+  isLiveDataPage,
   overlayDirOf,
   registrationFor,
   setEntryOf
@@ -98,5 +99,17 @@ describe('#registrationFor', () => {
 
     expect(command.usage()).toBe('[options] <overlay>')
     expect(optionFlags(command)).toEqual([])
+  })
+})
+
+describe('#isLiveDataPage', () => {
+  test('Should count a listed page and the hub, which no set lists, and no other page', () => {
+    const setEntry = { liveDataPages: ['dashboard'] }
+
+    expect(
+      ['dashboard', 'hub', 'arrival-status'].map((pageId) =>
+        isLiveDataPage(setEntry, pageId)
+      )
+    ).toEqual([true, true, false])
   })
 })

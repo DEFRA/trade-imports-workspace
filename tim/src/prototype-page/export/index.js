@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { copyAsData } from '../copy-data.js'
@@ -12,7 +12,11 @@ const SETS_FOLDER = join('src', 'server', 'app', 'sets')
 const SOURCE_FILES = ['page.js', join('copy', 'copy.en.js'), 'evaluation.js']
 
 const sourceHashOf = (folder) =>
-  hashOf(SOURCE_FILES.map((file) => readFileSync(join(folder, file), 'utf8')))
+  hashOf(
+    SOURCE_FILES.filter((file) => existsSync(join(folder, file))).map((file) =>
+      readFileSync(join(folder, file), 'utf8')
+    )
+  )
 
 const templateHashOf = (folder) =>
   hashOf(
@@ -39,13 +43,15 @@ const englishCopyIn = async (folder) => {
  * @param {string} args.overlayId
  * @param {string} args.pageId
  * @param {boolean} [args.custom] - Force a custom page
+ * @param {boolean} [args.liveData] - The page shows the participant's own answers, so it is a custom page that carries the live-data mark
  * @returns {Promise<object>}
  */
 export const exportPage = async ({
   client,
   overlayId,
   pageId,
-  custom = false
+  custom = false,
+  liveData = false
 }) => {
   const { set, pin, checkoutDir, page, form } = await client.pageForm(
     overlayId,
@@ -70,8 +76,13 @@ export const exportPage = async ({
   return {
     overlay: overlayId,
     set,
-    page: { id: page.id, slug: page.slug },
-    kind: pageKindOf(rendered, { custom }),
+    page: {
+      id: page.id,
+      slug: page.slug,
+      ...(page.location && { location: page.location })
+    },
+    kind: pageKindOf(rendered, { custom: custom || liveData }),
+    ...(liveData && { liveData }),
     title: form.title ?? '',
     errors: words.errors ?? {},
     unrecognisedGates,

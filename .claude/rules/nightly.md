@@ -530,7 +530,8 @@ morning's report:
 - This workspace is public, and open Dependabot alerts are visible only to
   a repo's admins. So the report gives an alert only as its repo, its link
   and what a person decides: never the package, severity, advisory summary
-  or fixed-in version. Those stay in `digest.md`, which is not committed.
+  or fixed-in version. Those stay in the digest file, which is not
+  committed.
 - It is Markdown, so GitHub shows it formatted. Each job's run section is
   folded under its own `<details>` block.
 - `main` takes no direct push, so the report goes through a pull request

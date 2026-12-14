@@ -1006,6 +1006,9 @@ the workarea, and says which of the journey's pages the suite reached.
 ```bash
 tim capture shared/my-programme --app animals-frontend          # run the suite, keep the traces
 tim capture shared/my-programme --app animals-frontend --json   # the same, as one JSON line
+tim capture shared/my-programme --app plants-frontend --commit <sha> \
+  --base-url http://localhost:3059 --no-web-server --storage-state password.json
+                                                                  # a pinned commit, through a proxy
 ```
 
 The workarea's `capture.json` names each app it can capture. Each entry gives
@@ -1041,8 +1044,26 @@ reporting a clean run over partial evidence.
 
 The command reads the flow module before the suite starts, so a `capture.json`
 naming the wrong flow is refused in a second rather than after a browser run.
-Playwright has to be installed in the app's own repo; the suite is run there,
-not here.
+Playwright has to be installed in the app's own repo; without `--commit` the
+suite is run there, not here. The repo's own config and specs are never edited.
+Artifacts go to a folder tim owns, and the suite streams on stderr so `--json`
+stays one line.
+
+#### A pinned commit through a proxy
+
+| Option                  | What it does                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `--commit <sha>`        | Captures that full sha. tim extracts it with `git archive` into a temporary folder, runs `npm ci` there, runs the suite there and removes the folder. The capture folder is named by the sha |
+| `--base-url <url>`      | Opens every page on this address, such as a proxy in front of the app                              |
+| `--no-web-server`       | Drops the repo config's `webServer`. Needs `--base-url`                                            |
+| `--storage-state <file>` | Gives every project a saved Playwright storage state, such as a password cookie                   |
+
+The three proxy options need `--commit`. tim writes a Playwright config into
+the extracted folder that imports the repo's own config and sets `baseURL` and
+`storageState` on every project, so nothing is written into a workspace repo.
+A commit the repo does not have, or a failed install, is refused naming the
+commit, the repo and the step. `manifest.json` records the commit, whether a
+web server ran, the base URL and whether a storage state was used.
 
 ### `tim backlog` — programme backlogs
 

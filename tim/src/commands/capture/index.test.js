@@ -147,6 +147,78 @@ describe('tim capture', () => {
     })
   }, 30_000)
 
+  test.each([
+    [
+      'a commit that is not a full sha',
+      ['--commit', 'abc123'],
+      'Give --commit the full 40-character sha.'
+    ],
+    [
+      'a base URL without a commit',
+      ['--base-url', 'http://localhost:3059'],
+      '--base-url needs --commit, so tim can run the suite from a folder it owns.'
+    ],
+    [
+      'a storage state without a commit',
+      ['--storage-state', '/tmp/state.json'],
+      '--storage-state needs --commit, so tim can run the suite from a folder it owns.'
+    ],
+    [
+      'no web server without a commit',
+      ['--no-web-server'],
+      '--no-web-server needs --commit, so tim can run the suite from a folder it owns.'
+    ],
+    [
+      'no web server without a base URL',
+      ['--commit', 'a'.repeat(40), '--no-web-server'],
+      '--no-web-server needs --base-url, so the suite knows where the app is.'
+    ],
+    [
+      'a base URL that is not http',
+      ['--commit', 'a'.repeat(40), '--base-url', 'localhost:3059'],
+      'Give --base-url an http or https address, such as http://localhost:3059.'
+    ],
+    [
+      'a storage state file that is missing',
+      ['--commit', 'a'.repeat(40), '--storage-state', '/nowhere/state.json'],
+      "Can't find the storage state file /nowhere/state.json."
+    ]
+  ])(
+    'refuses %s before anything runs',
+    async (_name, options, message) => {
+      await seedWorkspace()
+
+      const run = await runTim([
+        'capture',
+        WORKAREA,
+        '--app',
+        'animals-frontend',
+        ...options
+      ])
+
+      expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+        exitCode: 2,
+        stderr: message
+      })
+    },
+    30_000
+  )
+
+  test('lists the four options in its help', async () => {
+    await seedWorkspace()
+
+    const run = await runTim(['capture', '--help'])
+
+    expect(
+      [
+        '--commit <sha>',
+        '--base-url <url>',
+        '--no-web-server',
+        '--storage-state <file>'
+      ].filter((option) => !run.stdout.includes(option))
+    ).toEqual([])
+  }, 30_000)
+
   test('says where it looked when the workarea has no capture.json', async () => {
     await seedWorkspace()
 

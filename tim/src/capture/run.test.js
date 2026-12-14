@@ -1,7 +1,9 @@
 import { describe, test, expect, afterEach } from 'vitest'
 import { execa } from 'execa'
+import { run as execRun } from '../exec/exec.js'
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -194,6 +196,116 @@ describe('runCapture', () => {
 
     await expect(capture()).rejects.toThrow('There is already a capture of')
   }, 60_000)
+
+  describe('with a commit', () => {
+    const installing = (exitCode = 0) => {
+      const commands = []
+      return {
+        commands,
+        run: async (command, args, opts) => {
+          if (command === 'npm') {
+            commands.push({ command, args, cwd: opts.cwd })
+            return {
+              exitCode,
+              stdout: '',
+              stderr: 'npm ERR! boom',
+              durationMs: 1
+            }
+          }
+          return execRun(command, args, opts)
+        }
+      }
+    }
+
+    const commitEverything = async (repoPath) => {
+      await execa('git', ['add', '.'], { cwd: repoPath })
+      await execa(
+        'git',
+        [
+          '-c',
+          'user.name=tim-test',
+          '-c',
+          'user.email=tim-test@example.invalid',
+          'commit',
+          '--quiet',
+          '-m',
+          'flow'
+        ],
+        { cwd: repoPath }
+      )
+      const { stdout } = await execa('git', ['rev-parse', 'HEAD'], {
+        cwd: repoPath
+      })
+      return stdout.trim()
+    }
+
+    test('runs the suite in an extracted copy of that commit and records how it ran', async () => {
+      const { repoPath } = await seedWorkspace()
+      const sha = await commitEverything(repoPath)
+      const { commands, run } = installing()
+      const suiteRuns = []
+
+      const result = await capture({
+        commit: sha,
+        baseUrl: 'http://localhost:3059',
+        noWebServer: true,
+        run,
+        runFit: async (args) => {
+          suiteRuns.push({
+            repoPath: args.repoPath,
+            configPath: args.configPath,
+            holdsFlow: existsSync(join(args.repoPath, 'src', 'flow', 'flow.js'))
+          })
+          return fitRunLeaving([TRACE_TEST])(args)
+        }
+      })
+
+      expect({
+        captureDir: result.captureDir,
+        install: commands.map(({ command, args }) => [command, ...args]),
+        suiteRunsInCopy: suiteRuns.map(
+          ({ repoPath: runDir, holdsFlow }) => runDir !== repoPath && holdsFlow
+        ),
+        configIsProxyConfig: suiteRuns.map(({ configPath }) =>
+          configPath.endsWith('tim-proxy.playwright.config.mjs')
+        ),
+        manifest: JSON.parse(
+          readFileSync(join(result.captureDir, 'manifest.json'), 'utf8')
+        )
+      }).toEqual({
+        captureDir: join(root, 'workareas', WORKAREA, 'traces', APP, sha),
+        install: [['npm', 'ci']],
+        suiteRunsInCopy: [true],
+        configIsProxyConfig: [true],
+        manifest: expect.objectContaining({
+          sha,
+          webServer: false,
+          baseUrl: 'http://localhost:3059',
+          storageStateUsed: false
+        })
+      })
+      expect(existsSync(suiteRuns[0].repoPath)).toBe(false)
+    }, 60_000)
+
+    test('refuses a commit the repo does not have, naming the commit, the repo and the step', async () => {
+      await seedWorkspace()
+      const missingSha = 'f'.repeat(40)
+
+      await expect(capture({ commit: missingSha })).rejects.toThrow(
+        `Can't capture ${missingSha} of repos/animals-frontend: the extract step failed.`
+      )
+    }, 60_000)
+
+    test('refuses when the install fails and removes the copy', async () => {
+      const { repoPath } = await seedWorkspace()
+      const sha = await commitEverything(repoPath)
+      const { run } = installing(1)
+
+      await expect(capture({ commit: sha, run })).rejects.toThrow(
+        `Can't capture ${sha} of repos/animals-frontend: the install step failed. npm ci exited 1. npm ERR! boom`
+      )
+    }, 60_000)
+  })
 
   test('refuses an app capture.json does not have', async () => {
     await seedWorkspace()

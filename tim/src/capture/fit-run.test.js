@@ -25,6 +25,14 @@ describe('fitArgs', () => {
   })
 })
 
+describe('fitArgs with a config path', () => {
+  test('ends with the config the suite runs with', () => {
+    expect(
+      fitArgs({ ...SUITE, configPath: '/run/proxy.config.mjs' }).slice(-2)
+    ).toEqual(['--config', '/run/proxy.config.mjs'])
+  })
+})
+
 describe('runFitSuite', () => {
   const fakeRun = (exitCode) => {
     const calls = []

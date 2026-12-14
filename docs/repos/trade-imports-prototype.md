@@ -14,6 +14,7 @@ Owns:
 - A journey's own custom templates, hooks, plain Kit pages and taken pages.
 - The engine, tools, tests, CI and dependencies that run the prototype.
 - The lifted Heroku journey (`/heroku`): `npm run lift:heroku` copies it from `defra-design/GB-notification-service`, and `heroku.json` and `docs/heroku-lift.md` in the prototype record its commit and every difference from Heroku.
+- Two converted journeys, Sign-in to dashboard (`/entry`) and Cross-journey dashboard (`/cross-journey`): the pages around the notification journey as content journeys, with their words in `content/`, templates in `app/views/<id>/` and hooks in `app/lib/<id>/` that call Heroku's own handlers. Sign-in to dashboard signs in through the shared mock One Login, Government Gateway and Defra ID registration pages (`content/shared/defra-id/`, from `DEFRA/nrf-prototypes`).
 
 Does NOT own:
 

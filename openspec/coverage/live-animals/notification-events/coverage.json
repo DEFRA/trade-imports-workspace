@@ -171,6 +171,101 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-EVENTS-005",
+      "name": "Every event names the published schema it was recorded against",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-EVENTS-005-A",
+          "name": "A submission event names its own schema at the published release and declares the contract version",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "appendEvent_shouldWriteEventWithVersionOne_whenNoExistingEvents", "strength": "full", "notes": "the stored event's schema location written out in full at the shipped release, and the contract version 1.0.0; red when the contract version was lowered and again when the raw-content host was changed, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfigTest.java", "test": "outboxConfig_shouldBindTheShippedReleaseTag_whenNoEnvironmentValueIsSet", "strength": "full", "notes": "the release the service ships with is a published release rather than a branch; red when the shipped default was pointed at a branch, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/OutboxConfigTest.java", "test": "rawContentUrl_shouldAddressTheFileOnTheRawContentHostAtTheConfiguredTag", "strength": "full", "notes": "the schema location addresses the raw-content host at the configured release; red when the host was changed, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldWriteOutboxEventWithCorrectEnvelope", "strength": "partial", "notes": "backend integration test against real Mongo (recorded as unit, the nearest type): the stored submission event's schema location and contract version; needs Docker, so not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-notification.spec.ts", "test": "records a NotificationSubmitted outbox event on UI submission", "strength": "partial", "notes": "the contract version only — the deployed service's stored event reads 1.0.0, and the schema location is not asserted; the e2e rung runs on each repo's pull request" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-005-B",
+          "name": "Each event names the schema of its own event type",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxEventTypeTest.java", "test": "notificationAmendmentRequested_schemaFileName_matchesGoverningSchema", "strength": "full", "notes": "red when that event type was pointed at the amendment-cancelled schema, restored green; the file pins one schema file per event type the same way" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "amend_shouldWriteOutboxEventWithCorrectEnvelope", "strength": "partial", "notes": "backend integration test (recorded as unit, the nearest type): the amendment-started event names the amendment-requested schema; needs Docker, so not probed" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submitFromAmend_shouldClearPreAmendSnapshot_andKeepEditedContent", "strength": "partial", "notes": "the resubmission event names the submission-amended schema; needs Docker, so not probed" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldWriteOutboxEventWithCorrectEnvelope", "strength": "partial", "notes": "the submission event names the submitted schema; with its two siblings above, three event types and three distinct schema files; needs Docker, so not probed" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-005-C",
+          "name": "A subscriber reads the schema location and the contract version from the message's own attributes",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishServiceTest.java", "test": "shouldPublishFullEnvelopeWithMessageAttributes_andSetPublishedAt", "strength": "full", "notes": "the published message's schema-location and contract-version attributes against the event's own; red when the schema-location attribute was given a fixed value, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/outbox/OutboxPollerIT.java", "test": "publishUnpublishedEvents_shouldDeliverToSnsAndMarkPublishedAt", "strength": "partial", "notes": "backend integration test through a real SNS (recorded as unit, the nearest type): the delivered message's attributes carry the same schema location and contract version as its body; needs Docker, so not probed" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-005-D",
+          "name": "An event describes itself with the correlation identifier, the contract version and the schema location alone",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishServiceTest.java", "test": "shouldPublishFullEnvelopeWithMessageAttributes_andSetPublishedAt", "strength": "full", "notes": "the serialised event's self-describing field set is exactly the correlation identifier, the contract version and the schema location; red when a fourth field was added, restored green" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-EVENTS-006",
+      "name": "Every event carries the notification's submission revision number as text",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-EVENTS-006-A",
+          "name": "A first submission's event carries revision number 1 as text",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldSendTheDocumentRevisionNumberAsAJsonString", "strength": "full", "notes": "the serialised revision number is textual and reads 1; red when the conversion returned another value, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "versionId_shouldBeOne_forFirstNotificationSubmitted", "strength": "full", "notes": "the stored event's revision number reads 1 as text; red when the conversion returned another value, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldSetVersionIdToOne_onFirstSubmission", "strength": "partial", "notes": "backend integration test against real Mongo (recorded as unit, the nearest type): reads the stored revision number as text; needs Docker, so not probed" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/outbox/OutboxPollerIT.java", "test": "publishUnpublishedEvents_shouldDeliverToSnsAndMarkPublishedAt", "strength": "partial", "notes": "the delivered message's revision number reads 1 as a JSON string; needs Docker, so not probed" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-006-B",
+          "name": "A resubmission's event carries the next revision number",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "versionId_shouldIncrementForNotificationSubmissionAmended", "strength": "full", "notes": "the resubmission's event reads 2 as text after one earlier submission; red when the conversion returned another value, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldIncrementVersionId_onResubmission", "strength": "partial", "notes": "backend integration test (recorded as unit, the nearest type): the two stored submission events read 1 then 2 as text; needs Docker, so not probed" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-006-C",
+          "name": "An event recorded between submissions carries the last submitted revision number",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "versionId_shouldCarryForward_forNotificationAmendmentRequested", "strength": "full", "notes": "red when the conversion returned another value, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "versionId_shouldCarryForward_forNotificationAmendmentCancelled", "strength": "full", "notes": "red when the conversion returned another value, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "versionId_shouldCarryForward_forNotificationSubmissionDeleted", "strength": "full", "notes": "red when the conversion returned another value, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "softDelete_shouldWriteNotificationSubmissionDeletedEvent_whenSubmitted", "strength": "partial", "notes": "backend integration test (recorded as unit, the nearest type): the submission-deletion event reads 1 as text; needs Docker, so not probed" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-deleted.spec.ts", "test": "writes a NotificationSubmissionDeleted event when a submitted notification is soft-deleted", "strength": "partial", "notes": "the deployed service's stored event carries the last submission's revision number as text; the e2e rung runs on each repo's pull request" }
+          ]
+        },
+        {
+          "id": "SCN-EVENTS-006-D",
+          "name": "An event recorded before a notification is ever submitted carries no revision number",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "versionId_shouldBeAbsent_forNotificationCreated", "strength": "full", "notes": "the creation event carries no revision number key at all; red when the set of events that carry none was inverted, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxServiceTest.java", "test": "versionId_shouldBeAbsent_forNotificationDeleted", "strength": "full", "notes": "the draft-deletion event carries no revision number key at all; red when the set of events that carry none was inverted, restored green" }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -92,21 +92,20 @@ will be on CDP.
 | Contract test | Provider | Outside consumer | What it checks | Status |
 |---|---|---|---|---|
 | GBN-AG notification event | `trade-imports-animals-backend` | TDS | Every event version it sends matches its `gbn-ag-event-*-v1` schema | Planned |
-| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | PIMS | Every PIMS message version it sends matches its `gbn-ag-pims-v0.x` schema | Planned |
+| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | PIMS | Every PIMS message version it sends matches its `gbn-ag-pims-v0.x` schema | Planned ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
 
 The providers' tests will check each message against its schema with
 [networknt json-schema-validator](https://github.com/networknt/json-schema-validator).
 
-A schema's version is in its file name, such as `gbn-ag-pims-v0.4.0.schema.json`,
-and each message links to that file on `main`. Until a schema has consumers in
-production, any change can be made to its file. Today, the dynamics gateway sends
-each PIMS message version side by side, and PIMS chooses which to take.
+Today, a schema's version is in its file name, such as
+`gbn-ag-pims-v0.4.0.schema.json`, and each message links to GitHub's web page for
+that file on `main`, which can still change. The dynamics gateway sends each PIMS
+message version side by side, and PIMS chooses which to take.
 
-Once a schema has consumers in production, a break reaches real users or outside
-teams, so the file stops changing freely. Either every change gets a new file, or
-only a breaking change does, enforced by a pull request check in
-`trade-imports-schemas`. If TDS or PIMS need a schema link whose file never changes,
-messages link to a tag, not `main`.
+[DR-EUDP-008](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6638011289/DR-EUDP-008+Release+Process+for+trade-imports-schemas)
+proposes a release process for the schemas, where each release is a fixed tag. Once
+a schema is on it, each message will link to its schema at a release tag, and the
+provider's tests will check against that tag.
 
 Whether TDS and PIMS validate against the schemas is up to them.
 

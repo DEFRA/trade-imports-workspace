@@ -23,6 +23,7 @@ import {
 } from './challenge.js'
 import { problemsError, schemaProblems } from './problems.js'
 import { claimStandings } from './standings.js'
+import { joinedWithAnd } from '../utils/joined-with-and.js'
 
 const REQUIREMENT_STATUSES = ['adopted', 'question', 'out-of-scope']
 const DELTAS = ['new', 'change', 'exists']
@@ -143,7 +144,7 @@ const overruledCitationProblems = (requirement, overruledBy) =>
         .filter((claimId) => overruledBy.has(claimId))
         .map(
           (claimId) =>
-            `${requirement.id} rests on ${claimId}, which ${overruledBy.get(claimId).join(' and ')} overruled. Take it out of claims, and reword the requirement to what the conflict adopted.`
+            `${requirement.id} rests on ${claimId}, which ${joinedWithAnd(overruledBy.get(claimId))} overruled. Take it out of claims, and reword the requirement to what the conflict adopted.`
         )
     : []
 
@@ -347,7 +348,7 @@ const overruledRowProblems = (editable, overruledBy) =>
       .filter(([claimId]) => namesId(text, claimId))
       .map(
         ([claimId, conflictIds]) =>
-          `${increment.id} still names ${claimId}, which ${conflictIds.join(' and ')} overruled. Rewrite the row to what ${conflictIds.join(' and ')} adopted, and take the claim out of it.`
+          `${increment.id} still names ${claimId}, which ${joinedWithAnd(conflictIds)} overruled. Rewrite the row to what ${joinedWithAnd(conflictIds)} adopted, and take the claim out of it.`
       )
   })
 

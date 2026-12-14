@@ -15,6 +15,7 @@ import {
 } from './intake.js'
 import { INCREMENT_FIELDS, REFUSED_FIELDS } from './requirements-v2.classes.js'
 import { parseV2Backlog } from './requirements-v2.js'
+import { joinedWithAnd } from '../../utils/joined-with-and.js'
 
 /** DESIGN 3.5's `class` enum. */
 export const INCREMENT_CLASSES = [
@@ -463,7 +464,7 @@ export const checkOneIncrementPerAtom = ({ rows, context }) => {
         const claimants = claimantsOf(atomRow.id, rows)
         return claimants.length === 0
           ? `${atomRow.key} is not claimed by any increment.`
-          : `${atomRow.key} is claimed by ${claimants.join(' and ')}.`
+          : `${atomRow.key} is claimed by ${joinedWithAnd(claimants)}.`
       })
       .join(' ')
   )

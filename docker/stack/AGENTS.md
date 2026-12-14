@@ -119,6 +119,7 @@ name anchor. `tim docker up` `-f`-stacks all of them automatically.
 | `infrastructure.compose.yml` | `floci`, `floci-init`, `redis`, `cdp-uploader` | `infrastructure` |
 | `infrastructure.compose.yml` | `mssql`, `servicebus-emulator` (Azure Service Bus emulator the dynamics-gateway talks to), `toxiproxy` (sits in front of servicebus-emulator; lets you sever/restore the gateway's ASB connection for DLQ testing) | `servicebus` |
 | `stubs.compose.yml` | `trade-imports-defra-id-stub`, `trade-imports-stub` | `stubs` |
+| `stubs.compose.yml` | `customer-identity-performance-stub` (:3200), the IDM stub, built from source | `idm` (opt-in, see below) |
 | `backend.compose.yml` | `trade-imports-animals-backend`, `trade-imports-dynamics-gateway`, `trade-imports-reference-data`, `trade-imports-address-book`, `trade-imports-ins-backend`, `trade-imports-plants-backend` | `backend` |
 | `frontend.compose.yml` | `trade-imports-animals-frontend`, `trade-imports-ins-administration`, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-plants-frontend`, `animals-frontend-nginx` | `frontend` |
 | `security.compose.yml` | `zap` (OWASP ZAP daemon for the tests repo's `security`/`security:active` Playwright profiles) | `security` (opt-in, see below) |
@@ -171,7 +172,8 @@ them yourself; the rest of the stack reaches them via
 `host.docker.internal:<port>`.
 
 **Excluding a service also removes its sidecar**, so one label can take two
-services out. `SIDECARS` in `tim/src/stack/definition.js` holds the pairings and the run
+services out. Left in, the sidecar would hold the port the natively-run service
+binds and forward to a container that is no longer up. `SIDECARS` in `tim/src/stack/definition.js` holds the pairings and the run
 prints each removal in its startup summary.
 
 | Service label | Sidecar removed with it | What a host-side run loses |
@@ -186,7 +188,8 @@ the frontend in the stack whenever the journey under test uploads a document.
 
 Ports for host-side runs: frontend 3000, admin 3001, ins-frontend 3002,
 plants-frontend 3003, routing-proxy 3004, defra-id-stub 3007, backend 8085, reference-data 8086,
-stub 8087, gateway 8088, address-book 8089, ins-backend 8090, plants-backend 8091.
+stub 8087, gateway 8088, address-book 8089, ins-backend 8090, plants-backend 8091, and the IDM stub
+3200 when `--profile idm` starts it.
 
 EUDPA-390 (address lookup spike, dev/local only): the STS simulator in `trade-imports-stub`
 gets its own dedicated port, 8098 — the AWS SDK's `GetWebIdentityToken` always POSTs to the
@@ -196,15 +199,15 @@ simulators. Published in `stubs.compose.yml` alongside 8087.
 ## `--profile` semantics (strict)
 
 Repeatable. Valid: `database`, `infrastructure`, `servicebus`, `stubs`, `backend`, `frontend`, `monitoring`,
-`security`. Defaults to all six except the opt-in `security` and `monitoring` (the `servicebus` profile brings up mssql
+`security`, `idm`. Defaults to `database`, `infrastructure`, `servicebus`, `stubs`, `backend` and
+`frontend`; `security`, `monitoring` and `idm` are opt-in and start only when named (the `servicebus` profile brings up mssql
 + the ASB emulator that the dynamics-gateway connects to). Strict — if you pass only
 `--profile frontend`, compose won't auto-include `database` even though frontend depends_on
 redis (which in turn depends on `infrastructure` services). Spell out the dependency
 chain you need.
 
-`security` is opt-in only — deliberately excluded from the default six, unlike every
-other profile. Nothing in the default stack depends on ZAP, so a plain `tim docker up`
-never starts it; request it explicitly with `--profile security`. Bring-up is additive:
+`security` is opt-in because nothing in the default stack depends on ZAP, so a plain
+`tim docker up` never starts it; request it explicitly with `--profile security`. Bring-up is additive:
 `tim docker up` always calls `up` with an explicit, resolved service list and never runs
 `down`, so running `--profile security` against an already-running default stack starts
 only the `zap` container and leaves everything else untouched.
@@ -285,6 +288,72 @@ Deployed environments use CDP's Grafana over **CloudWatch**, fed by
 names match dev, but the queries don't, so a dashboard here is for checking
 meters, not for promoting. Config lives in `docker/stack/monitoring/`.
 
+## Signing in through the IDM stub (idm profile)
+
+The `idm` profile runs `customer-identity-performance-stub`, the IDM
+(Defra Customer Identity) team's stub, on port 3200. Nothing in the default
+stack uses it, so a plain `tim docker up`, and every repo's PR e2e run,
+leaves it out. Start it beside a running stack:
+
+```bash
+tim docker up --profile idm
+```
+
+It uses the stack's MongoDB, in its own `cidm-stub` database, and waits for
+it to be healthy before it starts. On a machine with no stack running, start
+both together:
+
+```bash
+tim docker up --profile database --profile idm
+```
+
+- **Built, not pulled.** The stub publishes no image yet, so compose builds
+  it from GitHub at the commit `trade-imports-ins-frontend`'s IDM contract
+  tests pin (`IDM_STUB_COMMIT`), which owns it: bump that first, then
+  `stubs.compose.yml`. `tim/src/stack/definition.test.js` fails while they
+  differ and `repos/trade-imports-ins-frontend` is cloned. The first start takes a minute or two;
+  later ones use the built image. When the IDM team publish an image,
+  `build:` becomes `image:` and nothing else changes.
+- **Our own healthcheck.** The image's own healthcheck never exits on
+  Node 24, so the compose file replaces it with a `wget` of `/health/ready`,
+  which answers only once the stub has reached Mongo.
+- **No OIDC client yet.** The first service to sign in through it registers
+  one.
+- **Signing in.** The stub's login page asks only for an email address or
+  CRN, with no password. Discovery is at
+  `http://localhost:3200/b2c_1a_signupsignin/.well-known/openid-configuration`
+  (the stub knows only the `b2c_1a_signupsignin`, `…alt` and `…sfi` policies).
+- **The Admin API** is at `/admin/accounts`, with header
+  `api-key: stack-idm-admin-key`.
+
+### Test users
+
+The stub seeds its users from [`idm/accounts.json`](idm/accounts.json) when
+it starts. The file is insert-only: an account already in Mongo, matched by
+`sub`, is left as it is. To change a seeded user, delete them through the
+Admin API, or drop the `cidm-stub` database, then restart the stub.
+
+Test users are Star Wars characters, so people remember who belongs where.
+Luke Skywalker plays the part John Doe plays in the INS auth scenario pages:
+
+| Scenario pages | Seed | Luke's roles for the INS service |
+|---|---|---|
+| John Doe | Luke Skywalker, `luke.skywalker@example.com` | |
+| Northgate Produce Ltd | Rebels | `Notifier`, status 3 (approved) |
+| Riverside Imports Ltd | Jedi | `Notifier`, status 3 (approved) |
+| The unnamed third organisation | Empire | `Notifier`, status 2 (Pending) |
+
+- Rebels is Luke's first relationship, so a sign-in that sends no
+  `relationshipId` makes Rebels current. The stub has no organisation picker.
+- Every id is fixed: users `0000000a-…-00000000000N`, organisations
+  `0000000b-…-00000000000N` (1 Rebels, 2 Jedi, 3 Empire), relationships
+  `0000000c-…-0000000000UO` (user U at organisation O), contacts
+  `0000000d-…-00000000000N`. A second character at Rebels reuses Rebels'
+  `organisationId` with a `relationshipId` of their own.
+- Every role is for service id `b6f7b9be-4b3e-4b1a-9c3a-111111111111`.
+- Each user holds one role at each organisation, named `Notifier` until
+  INS's role names are known.
+
 ## Performance mode
 
 `tim docker up --perf` starts the stack as a performance target: both stubs
@@ -331,7 +400,7 @@ To run what a repo's PR runs, look up its entry in [`config/e2e-tests-pr-scope.j
 - `tim docker down`, `tim docker restart`, `tim docker bounce-backend` and
   `tim docker service` run from tim too, with the compose files and profiles
   in `tim/src/stack/definition.js`. `down` names every profile, the opt-in
-  `security` and `monitoring` ones too, so nothing is left running.
+  `security`, `monitoring` and `idm` ones too, so nothing is left running.
   `restart` takes the stack down the way `down` does, then starts it the
   way `tim docker up` does with its flags, even when the stop fails.
 - CI starts the stack with `node tim/src/cli.js docker up --branch <name>`,
@@ -536,6 +605,8 @@ hostname, `host.docker.internal` in the stack.
   provisioning the `monitoring` profile mounts.
 - `toxiproxy/` — the proxy definition that sits in front of the ASB emulator
   (`toxiproxy.json`).
+- `idm/` — the IDM stub's seed accounts (`accounts.json`), read once at
+  start-up, insert-only.
 - `scripts/mongodb/` — workspace-owned mongo replica-set init (`10-database-setup.js`).
 - `.staged/` — generated by `tim/src/stack/stage-init-scripts.js` on every
   stack start / mongo bounce; gitignored. Contains staged mongo seed fixtures,

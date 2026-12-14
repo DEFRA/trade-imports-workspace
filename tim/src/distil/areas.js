@@ -4,6 +4,7 @@ import { TimError } from '../errors.js'
 import { writeJsonAtomic } from '../backlog/io.js'
 import { splitOffOf } from '../backlog/split-off.js'
 import { countOf } from '../utils/count-of.js'
+import { joinedWithAnd } from '../utils/joined-with-and.js'
 import {
   DISTIL_SCHEMA_FILES,
   areaFilesOf,
@@ -240,13 +241,13 @@ const ownershipProblems = (plan, field, existingIds, noun) => {
       .filter(([, areas]) => areas.length > 1)
       .map(
         ([id, areas]) =>
-          `${AREAS_LABEL} gives ${id} to ${areas.join(' and ')}. Each existing ${noun} belongs to one area.`
+          `${AREAS_LABEL} gives ${id} to ${joinedWithAnd(areas)}. Each existing ${noun} belongs to one area.`
       ),
     ...[...owners.keys()]
       .filter((id) => !existingIds.has(id))
       .map(
         (id) =>
-          `${AREAS_LABEL} gives ${id} to ${owners.get(id).join(' and ')}, but distil/${field}.json has no ${id}.`
+          `${AREAS_LABEL} gives ${id} to ${joinedWithAnd(owners.get(id))}, but distil/${field}.json has no ${id}.`
       ),
     ...[...existingIds]
       .filter((id) => !owners.has(id))

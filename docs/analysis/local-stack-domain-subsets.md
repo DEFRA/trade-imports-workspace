@@ -174,6 +174,9 @@ DLQ specs into `admin-animals` would bring back either the chain
 (mssql on every animals admin run) or the errors and dead-letter messages
 above.
 
+This is why a test folder is the unit of service requirements: specs that
+reach a service the rest of their domain does not get a folder of their own.
+
 The DLQ specs put their message straight onto the dead-letter queue, so it has
 no source queue for a replay to move it back to, and replaying it never
 reaches the gateway's forwarding either.

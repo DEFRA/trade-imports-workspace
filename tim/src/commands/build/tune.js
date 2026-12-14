@@ -15,6 +15,7 @@ import {
   tuneMachine,
   writeMachineFile
 } from '../../build/tune/tune.js'
+import { joinedWithAnd } from '../../utils/joined-with-and.js'
 
 const emit = (text) => process.stdout.write(`${text}\n`)
 const emitError = (text) => process.stderr.write(`${text}\n`)
@@ -64,11 +65,6 @@ const describeRung = ({ key, workers, reason, trials }) => [
   ...trials.map(describeTrial)
 ]
 
-const listOf = (counts) =>
-  counts.length === 1
-    ? `${counts[0]}`
-    : `${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}`
-
 /**
  * The plain-text report of `tim build tune`.
  *
@@ -88,7 +84,7 @@ export const renderTuneText = ({
     return `Nothing was timed: tim could not take the workspace stack. ${refused.reason}`
   }
   return [
-    `Timed ${rungs.length} rungs at ${listOf(counts)} workers each, with the workspace stack up.`,
+    `Timed ${rungs.length} rungs at ${joinedWithAnd(counts)} workers each, with the workspace stack up.`,
     ...rungs.flatMap(describeRung),
     wrote
       ? `Wrote these counts to ${machineFile}. The gate and the build loop use them from their next run.`

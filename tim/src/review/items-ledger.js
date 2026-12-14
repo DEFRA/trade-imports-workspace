@@ -11,6 +11,7 @@ import {
 import { refuseCategoryOutside } from './finding-categories.js'
 import { itemsFilePath, reviewDir } from './paths.js'
 import { readReviewItems, writeJsonAtomic } from './store.js'
+import { joinedWithAnd } from '../utils/joined-with-and.js'
 
 const DISPOSITION_BY_FILTER = {
   pending: '',
@@ -656,7 +657,7 @@ export const editReviewItem = ({
  */
 export const renderEditedText = ({ repo, item, edited }) => {
   const labels = { issue: 'Issue', fix: 'Fix' }
-  return `Edited #${item.id} in ${repo}: ${edited.map((field) => labels[field]).join(' and ')} replaced`
+  return `Edited #${item.id} in ${repo}: ${joinedWithAnd(edited.map((field) => labels[field]))} replaced`
 }
 
 /**

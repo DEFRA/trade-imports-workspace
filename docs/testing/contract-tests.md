@@ -49,9 +49,11 @@ are in [gh-actions-slack.md](gh-actions-slack.md).
 | Boundary | Examples | Our role | The contract |
 |---|---|---|---|
 | [Outside providers](#outside-providers) | IDM, MDM | consumer | the real service's behaviour |
-| [Outside consumers](#outside-consumers) | TDS, PIMS | provider | a versioned schema |
-| [Messages between our services](#messages-between-our-services) | animals backend → dynamics gateway, ins-backend | provider and consumer | a versioned schema |
+| [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | a versioned schema |
+| [Outside consumers](#outside-consumers) | PIMS, TDS (route not decided) | provider | a versioned schema |
 | [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backward-compatibility rule (OpenAPI contract tests deferred) |
+
+Both message boundaries share the flow diagram under [Messages](#messages).
 
 CDP platform services, such as `cdp-uploader`, are out of scope: CDP owns them, and
 our stack runs CDP's own image rather than a stub.
@@ -62,10 +64,10 @@ Status is **In place** or **Planned** (agreed, not built yet).
 
 ### Outside providers
 
-| Contract test | Repo | What it checks | Status |
-|---|---|---|---|
-| IDM sign-in | `trade-imports-ins-frontend` | Signing in by direct HTTP requests gives the same responses from the stub and from real IDM in cpdev | In place |
-| MDM | `trade-imports-contract-tests` | `trade-imports-stub` has the same shape as real MDM, for the calls reference data makes | Planned ([EUDPA-889](https://eaflood.atlassian.net/browse/EUDPA-889)) |
+| Contract | Repo | Our role | What it checks | Status |
+|---|---|---|---|---|
+| IDM sign-in | `trade-imports-ins-frontend` | consumer | Signing in by direct HTTP requests gives the same responses from the stub and from real IDM in cpdev | In place |
+| MDM | `trade-imports-contract-tests` | consumer | `trade-imports-stub` has the same shape as real MDM, for the calls reference data makes | Planned ([EUDPA-889](https://eaflood.atlassian.net/browse/EUDPA-889)) |
 
 The IDM contract tests (`npm run test:contract`,
 [workflow](../../repos/trade-imports-ins-frontend/.github/workflows/idm-contract-tests.yml))
@@ -87,41 +89,60 @@ real MDM. Reference data's own stub will be brought in line once, but they won't
 check it. GitHub Actions can't reach real MDM, so the scheduled run against it
 will be on CDP.
 
-### Outside consumers
+### Messages
 
-| Contract test | Provider | Outside consumer | What it checks | Status |
-|---|---|---|---|---|
-| GBN-AG notification event | `trade-imports-animals-backend` | TDS | Every event version it sends matches its `gbn-ag-event-*-v1` schema | Planned |
-| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | PIMS | Every PIMS message version it sends matches its `gbn-ag-pims-v0.x` schema | Planned ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
+Notification events and PIMS messages. The flow shows where checks 1 to 4 sit.
+They're listed in the two sections below.
 
-The providers' tests will check each message against its schema with
+```mermaid
+flowchart LR
+  AB[animals-backend] -->|"outbox, 1: provider check"| SNS{{SNS FIFO topic}}
+  SNS --> SQS1{{SQS: gateway queue}}
+  SNS --> SQS2{{SQS: ins-backend queue}}
+  SQS1 -->|"2: consumer check"| GW[dynamics-gateway]
+  SQS2 -->|"3: consumer check"| IB[ins-backend]
+  GW -->|"4: provider check"| ASB{{Azure Service Bus}}
+  ASB --> PIMS[PIMS]
+  IB -->|HTTP| INSFE[ins-frontend]
+```
+
+Checks 1 and 4 validate each message against its schema with
 [networknt json-schema-validator](https://github.com/networknt/json-schema-validator).
 
 Today, a schema's version is in its file name, such as
 `gbn-ag-pims-v0.4.0.schema.json`, and each message links to GitHub's web page for
-that file on `main`, which can still change. The dynamics gateway sends each PIMS
-message version side by side, and PIMS chooses which to take.
+that file on `main`, which can still change. `trade-imports-dynamics-gateway` sends
+each PIMS message version side by side, and PIMS chooses which to take.
 
 [DR-EUDP-008](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6638011289/DR-EUDP-008+Release+Process+for+trade-imports-schemas)
 proposes a release process for the schemas, where each release is a fixed tag. Once
 a schema is on it, each message will link to its schema at a release tag, and the
-provider's tests will check against that tag.
+provider checks will use that tag.
 
-Whether TDS and PIMS validate against the schemas is up to them.
+#### Messages between our services
 
-### Messages between our services
-
-| Contract test | Repo | What it checks | Status |
-|---|---|---|---|
-| GBN-AG notification event | `trade-imports-animals-backend` | The events it sends match their schemas. The same test as for TDS above | Planned |
-| Gateway consumes schema examples | `trade-imports-dynamics-gateway` | Its tests use the schemas repo's example events, not its own frozen copies | Planned |
-| ins-backend consumes schema examples | `trade-imports-ins-backend` | Its tests use the schemas repo's example events, not its own frozen copies | Planned |
+| Contract | Repo | Our role | What it checks | Status |
+|---|---|---|---|---|
+| GBN-AG notification event | `trade-imports-animals-backend` | provider | Every event it sends matches its `gbn-ag-event-*-v1` schema (check 1) | Planned |
+| GBN-AG notification event | `trade-imports-dynamics-gateway` | consumer | It accepts every example event (check 2) | Planned |
+| GBN-AG notification event | `trade-imports-ins-backend` | consumer | It accepts every example event (check 3) | Planned |
 
 The consumers test against frozen copies of events in their own repos today. Those
 copies can repeat the provider's mistakes, so both sides agree and are both wrong.
-The consumers will test with the schemas repo's example events instead, read from
-`main`. The schemas repo checks every example against its schema. Schemas are
-versioned as in [Outside consumers](#outside-consumers).
+The consumers will test with every example event in the schemas repo instead, read
+from `main`, including a new minimal one with only the required fields. The schemas
+repo checks every example against its schema.
+
+#### Outside consumers
+
+| Contract | Repo | Our role | Outside consumer | What it checks | Status |
+|---|---|---|---|---|---|
+| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | provider | PIMS | Every PIMS message version it sends matches its `gbn-ag-pims-v0.x` schema (check 4) | Planned ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
+
+TDS will receive the GBN-AG notification event once its route is decided. Check 1
+covers that event. If TDS gets a message mapped for it, as PIMS does, that message
+will need its own provider check. Whether PIMS and TDS validate against the schemas
+is up to them.
 
 ### HTTP calls between our services
 

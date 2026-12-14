@@ -2,10 +2,11 @@
 
 > **Deferred.** We've decided not to use these contract tests for now, because one
 > team owns both sides of these calls.
-> [HTTP calls between our services](contract-tests.md#http-calls-between-our-services)
-> sets out the approach we use instead, and why. Revisit this if the frontends and
-> backends come to be owned by different teams, or if the backward-compatibility rule
-> stops preventing breaks.
+> [HTTP calls between our services](../contract-tests.md#http-calls-between-our-services)
+> sets out the approach we use instead, building on
+> [Messages between our services](../contract-tests.md#messages-between-our-services),
+> which explains why. Revisit this if the frontends and backends come to be owned by
+> different teams, or if a backend change breaks a frontend despite the rule.
 
 This page records what the checks would be, so they're ready if we revisit.
 

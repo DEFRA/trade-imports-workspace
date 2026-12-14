@@ -1,6 +1,6 @@
 # GitHub Actions — Best Practices
 
-Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), how to read a red or missing E2E or Lighthouse check (§8), the rule that protects `main` (§9), how to rebuild a published commit with a hotfix (§10), and where branch images are tagged (§11). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
+Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), how to read a red or missing E2E or Lighthouse check (§8), the rule that protects `main` (§9), how to rebuild a published commit with a hotfix (§10), and where branch images are published (§11). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
 
 ---
 
@@ -217,20 +217,15 @@ Refusing to publish over an existing version is a fix for `DEFRA/cdp-build-actio
 
 ---
 
-## 11. Branch images: the Docker Hub tag moves, the ECR tag does not
+## 11. Branch images go to Docker Hub only
 
-Every service repo's `publish-branch.yml` calls the workspace reusable `.github/workflows/publish-branch.yml` on each pull request push. It publishes one multi-arch image to two registries, under different tags:
+Every service repo's `publish-branch.yml` calls the workspace reusable `.github/workflows/publish-branch.yml` on each pull request push. It publishes one multi-arch image to Docker Hub (`defradigital/<repo>`), tagged with the sanitised branch name. Each push moves the tag to the new image.
 
-| Registry | Tag | On the next push to the branch |
-|---|---|---|
-| Docker Hub (`defradigital/<repo>`) | `<branch tag>`, the sanitised branch name | moves to the new image |
-| ECR | `<branch tag, cut to 119 characters>-<first 8 characters of the head commit>` | a new tag; the old one stays |
+ECR gets no branch images. Its tags are immutable, so a branch tag could not move, and nothing reads a branch image from ECR.
 
-ECR tags are immutable, so a second push under the same tag fails. Docker Hub tags are not.
+Everything that reads a branch image reads Docker Hub: `tim docker up --branch` (`tim/src/stack/start.js`), the workspace `e2e-tests.yml` tests-image probe and the repos' `lighthouse.yml`.
 
-Everything that reads a branch image reads Docker Hub: `tim docker up --branch` (`tim/src/stack/start.js`), the workspace `e2e-tests.yml` tests-image probe and the repos' `lighthouse.yml`. Nothing reads the ECR tag. Read a branch image from Docker Hub, never from ECR.
-
-A rerun of the same commit finds its ECR tag already there and leaves it, then moves the Docker Hub tag.
+Release images from `main` go to ECR through each repo's own `publish.yml`. The branch workflow does not touch them.
 
 ---
 

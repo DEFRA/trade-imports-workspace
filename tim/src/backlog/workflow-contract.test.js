@@ -3912,6 +3912,12 @@ describe('increment-build-loop', () => {
           '75:- Make `app/routes.js:66-76` warn "Route file missing for journey" with the error.'
         const LOG_DICTATED_BESIDE_A_CITED_WARNING =
           '76:- `app/routes.js:66-76` warns "Could not load route file for journey …"; also log "Mounted the content journey" once it mounts.'
+        const WARNING_CHANGED_AT_A_CITATION =
+          '77:- Change `app/routes.js:66` so it warns "Route file missing for journey" with the error.'
+        const WARNING_PROMISED_AT_A_CITATION =
+          '78:- After this row, `app/routes.js:66-76` now warns "Could not load route file for journey …".'
+        const WARNING_ADDED_AT_A_CITATION =
+          '79:- Add to `app/routes.js:66` a line that warns "Mounted the content journey".'
         const GREP_CHECK =
           '61:- `grep -rn "it(\'should show the cap" fit/` finds no test the row renames.'
         const JQ_CHECK =
@@ -4200,7 +4206,10 @@ describe('increment-build-loop', () => {
                 CITED_CONTENT_JOURNEY_WARNS,
                 LOG_DICTATED_AFTER_A_CITATION,
                 WARNING_DICTATED_AT_A_CITATION,
-                LOG_DICTATED_BESIDE_A_CITED_WARNING
+                LOG_DICTATED_BESIDE_A_CITED_WARNING,
+                WARNING_CHANGED_AT_A_CITATION,
+                WARNING_PROMISED_AT_A_CITATION,
+                WARNING_ADDED_AT_A_CITATION
               )
             },
             BASELINE_ANSWER,
@@ -4216,14 +4225,20 @@ describe('increment-build-loop', () => {
               CITED_CONTENT_JOURNEY_WARNS,
               LOG_DICTATED_AFTER_A_CITATION,
               WARNING_DICTATED_AT_A_CITATION,
-              LOG_DICTATED_BESIDE_A_CITED_WARNING
+              LOG_DICTATED_BESIDE_A_CITED_WARNING,
+              WARNING_CHANGED_AT_A_CITATION,
+              WARNING_PROMISED_AT_A_CITATION,
+              WARNING_ADDED_AT_A_CITATION
             ].filter((line) =>
               replan.includes(line.replace(/^\d+:/, '').trim())
             )
           ).toEqual([
             LOG_DICTATED_AFTER_A_CITATION,
             WARNING_DICTATED_AT_A_CITATION,
-            LOG_DICTATED_BESIDE_A_CITED_WARNING
+            LOG_DICTATED_BESIDE_A_CITED_WARNING,
+            WARNING_CHANGED_AT_A_CITATION,
+            WARNING_PROMISED_AT_A_CITATION,
+            WARNING_ADDED_AT_A_CITATION
           ])
         })
 

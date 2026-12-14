@@ -810,7 +810,7 @@ no more. Wider clean-up goes in section 7 as a follow-up for the backlog.
 **The plan is linted for code text.** After each plan a light agent runs one `grep` over the plan file and copies
 what it printed. The loop flags a line that adds, keeps, copies or rewords a comment or doc comment, dictates its
 text, prescribes Arrange/Act/Assert comments or a test title, or quotes a log message. A comment on a pull request or
-an issue is not a code comment, when that word ends its noun: "a comment on the issue date field" still is. And the text between two code spans is not a quote. Nor is a quote tied to the file:line it cites, such as "`app/routes.js:66-76`, which warns \"…\"" or "`a.js:12` logs \"…\"": that reports what the code says today. "In `app/routes.js:66`, log \"…\"" still tells the implementor what to write. A line that deletes or
+an issue is not a code comment, when that word ends its noun: "a comment on the issue date field" still is. And the text between two code spans is not a quote. Nor is a log line quoted in a relative clause on the file:line it cites, such as "`app/routes.js:66-76`, which warns \"…\"" or "`a.js:12`, which logs \"…\"": that reports what the code says today. "In `app/routes.js:66`, log \"…\"", "Change `a.js:12` so it warns \"…\"" and "`a.js:12` now warns \"…\"" still tell the implementor what to write. A line that deletes or
 forbids is never flagged, and nor is a line of section 7 or section 12 that reports code text already in the tree:
 those two sections exist to name what the row leaves alone and the doc comments and test titles its change makes
 untrue, so only a dictated form counts in them — text a line tells the implementor to write, a title it renames one

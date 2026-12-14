@@ -94,7 +94,7 @@ jobs:
             defra.cdp.${{ inputs.run-mode == 'job' && 'testsuite' || 'service' }}.name=${{ inputs.image-name }}
             defra.cdp.build.run_id=${{ github.run_id }}
             defra.cdp.run_mode=${{ inputs.run-mode }}
-            git.hash=${{ github.sha }}
+            git.hash=${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Record the digest
         if: ${{ !inputs.layer-cache-write-only }}
@@ -167,6 +167,7 @@ jobs:
         working-directory: /tmp/digests
         env:
           TAG: ${{ steps.tag.outputs.tag }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           ECR_REPO: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ inputs.image-name }}
           HUB_REPO: defradigital/${{ inputs.image-name }}
         run: |
@@ -176,9 +177,16 @@ jobs:
             echo "::error::expected 2 per-arch digests, found ${#digests[@]}"
             exit 1
           fi
-          for repo in "$ECR_REPO" "$HUB_REPO"; do
-            sources=()
+          create_index() {
+            local repo="$1" tag="$2" sources=() d
             for d in "${digests[@]}"; do sources+=("${repo}@sha256:${d}"); done
-            docker buildx imagetools create -t "${repo}:${TAG}" "${sources[@]}"
-            docker buildx imagetools inspect "${repo}:${TAG}"
-          done
+            docker buildx imagetools create -t "${repo}:${tag}" "${sources[@]}"
+            docker buildx imagetools inspect "${repo}:${tag}"
+          }
+          ecr_tag="${TAG:0:119}-${HEAD_SHA:0:8}"
+          if docker buildx imagetools inspect "${ECR_REPO}:${ecr_tag}" >/dev/null 2>&1; then
+            echo "ECR already has ${ecr_tag} from an earlier attempt at this commit; leaving it as it is"
+          else
+            create_index "$ECR_REPO" "$ecr_tag"
+          fi
+          create_index "$HUB_REPO" "$TAG"

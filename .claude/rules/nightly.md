@@ -79,8 +79,7 @@ once, and 3 push-and-watch cycles on one pull request.
    and write nothing: the work jobs fire every hour so they can work
    through the weekend, and outside the window they find it closed. The
    digest job is the exception: it only reads, apart from committing its
-   report to this workspace, which does not deploy, so it runs after the
-   window closes.
+   report to this workspace, so it runs after the window closes.
 2. Run `tim nightly stopped --json`. If `result.stopped` is true, write one
    line to the digest dated `result.digestDate` from step 1, saying the job
    did not run and why, then end the run. Do nothing else.
@@ -374,6 +373,10 @@ pull request.
 A job that cannot merge leaves the pull request as a draft, with the reason in
 its description, and reports it in the digest.
 
+The `digest` job's report pull request changes no package, so it has no
+policy here. The job merges it when every check is `pass` or `skipping`,
+and leaves it open, not as a draft, when it cannot (see "The report").
+
 ### A cross-repo set moves together
 
 A set whose `scope` is `cross-repo` in `config/dependency-sets.json` moves in
@@ -522,7 +525,12 @@ morning's report:
 
 - The report is built only from that morning's
   `workareas/nightly/<yyyy-mm-dd>/digest.md`. Nothing in it comes from
-  anywhere else, and nothing in the digest is left out.
+  anywhere else, and nothing in the digest is left out, with one
+  exception.
+- This workspace is public, and open Dependabot alerts are visible only to
+  a repo's admins. So the report gives an alert only as its repo, its link
+  and what a person decides: never the package, severity, advisory summary
+  or fixed-in version. Those stay in `digest.md`, which is not committed.
 - It is Markdown, so GitHub shows it formatted. Each job's run section is
   folded under its own `<details>` block.
 - `main` takes no direct push, so the report goes through a pull request
@@ -579,5 +587,8 @@ a desktop notification otherwise, which a headless Mac never shows. So:
   foreground and tries once more. When the tool is missing, it does not
   retry. When the push is still not sent, it writes
   `Push not delivered: <result>` as the first line under the digest's
-  heading, in the digest file and in the report, and ends. It never retries in a
-  loop, and never treats an unsent notification as sent.
+  heading, in the digest file and in the report, and ends. The report
+  carries the line through a second pull request. If that one does not
+  merge, no second push is sent, and the line stays in the digest file and
+  that pull request. It never retries in a loop, and never treats an
+  unsent notification as sent.

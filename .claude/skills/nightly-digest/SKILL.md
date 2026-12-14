@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the report's GitHub link, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the GitHub link to the report, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -130,7 +130,9 @@ gh pr list --repo DEFRA/<repo> --state open --label nightly --json number,title,
 ```
 
 Keep one only when the first line of its body is `Raised by the nightly
-<job> job.`, as "Marking a nightly pull request" in `nightly.md` says. One
+<job> job.`, as "Marking a nightly pull request" in `nightly.md` says.
+Leave out this job's own report pull requests, on
+`chore/EUDPA-802-digest-*` in this workspace: step 11 replaces them. One
 with the label and not that line, or that line and not the label, is a
 person's. Never go by the author: the nightly session signs in to GitHub as
 a person.
@@ -399,7 +401,8 @@ does not deploy, so there is no Publish run or settle to wait for.
    gh pr close <number> --repo DEFRA/trade-imports-workspace --delete-branch --comment "Replaced by the report for <date>."
    ```
 
-   Step 3 has already listed it in the digest.
+   Job step 3 leaves these out of the digest, so nothing lists a closed
+   pull request as open.
 
 3. **Make the branch.** Fetch `main`:
 
@@ -444,7 +447,11 @@ does not deploy, so there is no Publish run or settle to wait for.
    | Job runs (count) | `## Job runs (<count>)`, then each job's section folded under its own `<details>` block, in the digest's order. The section's heading becomes the block's `<summary>`, such as `changelog-driven, Wed 21:26`. Leave a blank line after `</summary>` and before `</details>`, or GitHub shows the Markdown inside as plain text |
 
    Leave nothing in the digest out of the report, and add nothing the
-   digest does not say. Shorten a repo's name by dropping
+   digest does not say, with one exception. This workspace is public, and
+   open Dependabot alerts are visible only to a repo's admins, so a step 6
+   line keeps only the repo, the alert's link and the decision: never the
+   package, severity, advisory summary or fixed-in version. Those stay in
+   `digest.md`, which is not committed. Shorten a repo's name by dropping
    `trade-imports-` in the text, never in a link. Link a pull request the
    job runs repeat once, under "Needs you" or where it first appears, not
    in every run.
@@ -514,6 +521,19 @@ does not deploy, so there is no Publish run or settle to wait for.
    gh pr update-branch <number> --repo DEFRA/trade-imports-workspace
    ```
 
+   When every check is green, the branch is up to date and the merge is
+   still refused with "the base branch policy prohibits the merge", do as
+   "Merge policy" in `nightly.md` says, once: on `<branch>`, push an empty
+   commit, wait again as 7 says and merge once more:
+
+   ```bash
+   git commit --allow-empty -m "chore(EUDPA-802): rerun the checks for the nightly digest"
+   ```
+
+   ```bash
+   git push origin <branch>
+   ```
+
    A red check, a check still pending at the wait's deadline, or a merge
    refused a second time leaves the pull request open. Note
    `Report not merged: <the reason, in a few words>. <pull request link>`
@@ -564,7 +584,7 @@ session (see `nightly-start` step 3):
 | "Not sent — this terminal is active, ..." | Not sent | Wait 2 minutes in the foreground, then send it once more |
 | An error | Not sent | Wait 2 minutes in the foreground, then send it once more |
 | The tool is missing | Not sent, and waiting cannot fix it | Do not retry. Go straight to the next row |
-| Still not sent | Not sent | Add `Push not delivered: <the result>` as the first line under the heading of `digest.md` (the Edit tool), commit the report again through step 11, 1 to 9, and end the run |
+| Still not sent | Not sent | Add `Push not delivered: <the result>` as the first line under the heading of `digest.md` (the Edit tool), commit the report again through step 11, 1 to 9, as a second pull request, and end the run. Send no second push: if that commit does not merge either, the line stays in `digest.md` and the report's pull request |
 
 Wait the 2 minutes with one foreground Bash call, never in the background,
 because the job has nothing else to do and must not end its turn:
@@ -586,6 +606,7 @@ reads apart from its report:
 - rerun or cancel a workflow run
 - write anywhere but `workareas/nightly/<date>/` and
   `reports/dependency-updates.md`
-- put anything in the report that `digest.md` does not say
+- put anything in the report that `digest.md` does not say, or a
+  Dependabot alert's package, severity, summary or fixed-in version
 - hand any step to a subagent or a workflow
 - write the digest, the report or a pull request body through Bash

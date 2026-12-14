@@ -185,8 +185,8 @@ Then say:
   `reports/dependency-updates.md` in this workspace through its own pull
   request, at
   <https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md>,
-  and that link arrives as a push notification on the phone once it
-  merges. Monday's covers the whole weekend
+  and a push notification on the phone carries that link, or the report's
+  pull request when it has not merged. Monday's covers the whole weekend
 - the digest job runs in this session, from its cron. If its firing is
   missed, run it here, never in a subagent
 

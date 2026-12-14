@@ -26,7 +26,7 @@ Stub mode hands a session to any caller. The password is the only gate.
 
 ## Taking a page
 
-`tim prototype take` writes a real page into an overlay, and the page answers at the real URL.
+`tim prototype take` writes a real page into an overlay, and the page answers at the real URL. It also writes `overlays/<set>/requirements.json`, and the base record it keeps holds the export that `pin-bump` merges against.
 
 - The taken page posts the real form's answers to the real URL and relays the real 302 and cookies.
 - Answers with no real field stay in the Kit session.
@@ -34,8 +34,10 @@ Stub mode hands a session to any caller. The password is the only gate.
 - Live-data pages are refused, because they show the participant's own answers.
 - `tim prototype let-go` returns the real page.
 - A taken page keeps the real header, Back link, footer and error messages.
+- `tim prototype pin-bump` moves an overlay to a newer real commit while the prototype runs, merges the real page's changes into each taken page key by key, and writes a plain-words report.
+- `/tools/real-journeys/<overlay>/ledger` lists what the real service refused, guard redirects, placeholders and answers with no real field, with the pages, fields and options the real service lacks. It cites openspec requirement ids as "Needs engineering" checks and cannot see backend, PIMS or IPAFFS rules the stub accepts.
 
-The commands and their refusals are in the [`tim prototype take` section of the tim README](../../tim/README.md#tim-prototype-take--take-a-real-page-into-the-design-prototype).
+The commands and their refusals are in the [`tim prototype take` section of the tim README](../../tim/README.md#tim-prototype-take--take-a-real-page-into-the-design-prototype) and its [`tim prototype pin-bump` section](../../tim/README.md#tim-prototype-pin-bump--move-an-overlay-to-a-newer-real-commit).
 
 ## Stack
 

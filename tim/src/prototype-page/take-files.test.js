@@ -57,13 +57,14 @@ const fileIn = (file) => readFileSync(join(overlayDir, file), 'utf8')
 const journeyOf = () => yaml.load(fileIn('journey.yaml'))
 
 describe('#writeTakenPage', () => {
-  test('Should write the base record with the contract keys, the pin and the hash', () => {
+  test('Should write the base record with the contract keys, the pin, the hash and the export it was taken from', () => {
     writeTakenPage({ overlayDir, exported: exportedOf('arrival') })
 
     expect(JSON.parse(fileIn('taken/arrival.json'))).toEqual({
       page: { id: 'arrival', slug: 'arrival' },
       pin: 'a'.repeat(40),
       hash: 'hash-1',
+      export: exportedOf('arrival'),
       fields: [
         {
           name: 'status',

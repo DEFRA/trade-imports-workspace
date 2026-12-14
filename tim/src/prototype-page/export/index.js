@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { copyAsData } from '../copy-data.js'
@@ -13,6 +13,14 @@ const SOURCE_FILES = ['page.js', join('copy', 'copy.en.js'), 'evaluation.js']
 
 const sourceHashOf = (folder) =>
   hashOf(SOURCE_FILES.map((file) => readFileSync(join(folder, file), 'utf8')))
+
+const templateHashOf = (folder) =>
+  hashOf(
+    readdirSync(folder)
+      .filter((file) => file.endsWith('.njk'))
+      .sort()
+      .map((file) => readFileSync(join(folder, file), 'utf8'))
+  )
 
 const englishCopyIn = async (folder) => {
   const exported = await import(
@@ -68,6 +76,7 @@ export const exportPage = async ({
     errors: words.errors ?? {},
     unrecognisedGates,
     sourceHash: sourceHashOf(folder),
+    templateHash: templateHashOf(folder),
     hash: hashOf(content),
     ...content
   }

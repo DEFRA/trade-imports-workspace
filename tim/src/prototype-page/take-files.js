@@ -24,8 +24,21 @@ export const takenRecordOf = ({ exported, pin }) => ({
   page: { id: exported.page.id, slug: exported.page.slug },
   pin,
   hash: exported.hash,
-  fields: exported.fields.map(fieldOf)
+  fields: exported.fields.map(fieldOf),
+  export: exported
 })
+
+const takenFilesOf = ({ exported, pin, pageFile, template }) => {
+  const pageId = exported.page.id
+  return [
+    [`pages/${pageId}.md`, pageFile],
+    [
+      `taken/${pageId}.json`,
+      `${JSON.stringify(takenRecordOf({ exported, pin }), null, 2)}\n`
+    ],
+    ...(template === undefined ? [] : [[`views/${pageId}.html`, template]])
+  ]
+}
 
 const write = (path, content) => {
   mkdirSync(dirname(path), { recursive: true })
@@ -58,18 +71,14 @@ export const writeTakenPage = ({
   pin = exported.pin,
   placeholders = {}
 }) => {
-  const pageId = exported.page.id
-  refuseIfTaken({ overlayDir, pageId })
-  const files = [
-    [`pages/${pageId}.md`, pageMarkdownOf(exported)],
-    [
-      `taken/${pageId}.json`,
-      `${JSON.stringify(takenRecordOf({ exported, pin }), null, 2)}\n`
-    ],
-    ...(exported.kind === 'custom'
-      ? [[`views/${pageId}.html`, customTemplateOf(exported)]]
-      : [])
-  ]
+  refuseIfTaken({ overlayDir, pageId: exported.page.id })
+  const files = takenFilesOf({
+    exported,
+    pin,
+    pageFile: pageMarkdownOf(exported),
+    template:
+      exported.kind === 'custom' ? customTemplateOf(exported) : undefined
+  })
   files.forEach(([file, content]) => write(join(overlayDir, file), content))
   addJourneyEntry({
     overlayDir,
@@ -77,6 +86,18 @@ export const writeTakenPage = ({
     entry: journeyEntryOf({ exported, placeholders })
   })
   return [...files.map(([file]) => file), 'journey.yaml']
+}
+
+export const rewriteTakenPage = ({
+  overlayDir,
+  exported,
+  pin,
+  pageFile,
+  template
+}) => {
+  const files = takenFilesOf({ exported, pin, pageFile, template })
+  files.forEach(([file, content]) => write(join(overlayDir, file), content))
+  return files.map(([file]) => file)
 }
 
 /** Remove a taken page's files and journey entry, returning the files that were there. */
@@ -94,3 +115,9 @@ export const removeTakenPage = ({ overlayDir, pageId }) => {
   removeJourneyEntry({ overlayDir, pageId })
   return removed
 }
+
+export const writeTakenRecord = ({ overlayDir, exported, pin }) =>
+  write(
+    join(overlayDir, `taken/${exported.page.id}.json`),
+    `${JSON.stringify(takenRecordOf({ exported, pin }), null, 2)}\n`
+  )

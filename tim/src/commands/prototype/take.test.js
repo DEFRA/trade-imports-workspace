@@ -21,7 +21,10 @@ import {
   test
 } from 'vitest'
 import { markWorkspaceRoot } from '../../test-support/workspace-marker.js'
-import { startPrototypeStandIn } from '../../test-support/prototype-stand-in.js'
+import {
+  REFUSED_EXPORT_PAGE_ID,
+  startPrototypeStandIn
+} from '../../test-support/prototype-stand-in.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
@@ -92,7 +95,12 @@ describe('tim prototype take', () => {
       result: {
         overlayId: OVERLAY,
         pageId: 'origin',
-        files: ['pages/origin.md', 'taken/origin.json', 'journey.yaml']
+        files: [
+          'pages/origin.md',
+          'taken/origin.json',
+          'journey.yaml',
+          'requirements.json'
+        ]
       }
     })
     expect(readFileSync(overlayFile('pages/origin.md'), 'utf8')).toContain(
@@ -155,10 +163,26 @@ describe('tim prototype take', () => {
   })
 
   test('Should exit 1 when the real page does not render', async () => {
-    const { exitCode, stderr } = await tim(...takeArgs('blocked'))
+    const { exitCode, stderr } = await tim(...takeArgs(REFUSED_EXPORT_PAGE_ID))
 
     expect(exitCode).toBe(1)
     expect(stderr).toContain('the real page does not render')
+  })
+
+  test('Should exit 1 and write no files when the inventory cannot be read', async () => {
+    const failing = await startPrototypeStandIn()
+    failing.failInventory()
+
+    const { exitCode, stderr } = await tim(...takeArgs('origin', failing.url))
+    await failing.stop()
+
+    expect(exitCode).toBe(1)
+    expect(stderr).toContain(
+      'Reading the pages of demo-set: the prototype returned 500'
+    )
+    expect(existsSync(overlayFile('taken'))).toBe(false)
+    expect(existsSync(overlayFile('pages'))).toBe(false)
+    expect(existsSync(overlayFile('journey.yaml'))).toBe(false)
   })
 
   test('Should exit 1 and say to run npm run dev when nothing answers', async () => {

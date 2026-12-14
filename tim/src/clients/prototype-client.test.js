@@ -76,3 +76,71 @@ describe('#pageForm', () => {
     })
   })
 })
+
+describe('#inventory', () => {
+  const INVENTORY_PATH = '/tools/real-journeys/plants/inventory.json'
+
+  test('Should give the pages of the real journey', async () => {
+    const rows = [{ id: 'arrival', slug: 'arrival' }]
+    mockPool(ORIGIN).get(INVENTORY_PATH).reply(200, rows)
+
+    expect(await createPrototypeClient().inventory('plants')).toEqual(rows)
+  })
+
+  test('Should refuse with the NOT_FOUND code when the overlay is not running', async () => {
+    mockPool(ORIGIN).get(INVENTORY_PATH).reply(404, {})
+
+    await expect(
+      createPrototypeClient().inventory('plants')
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  test('Should say to run npm run dev when nothing answers', async () => {
+    mockPool(ORIGIN).get(INVENTORY_PATH).replyWithError('connect ECONNREFUSED')
+
+    await expect(
+      createPrototypeClient().inventory('plants')
+    ).rejects.toMatchObject({
+      code: 'NETWORK',
+      message: expect.stringContaining('npm run dev')
+    })
+  })
+})
+
+describe('#status', () => {
+  const STATUS_PATH = '/tools/real-journeys/plants/status.json'
+
+  test('Should give the running pin and the move', async () => {
+    const body = { overlay: 'plants', pin: 'a'.repeat(40), move: null }
+    mockPool(ORIGIN).get(STATUS_PATH).reply(200, body)
+
+    expect(await createPrototypeClient().status('plants')).toEqual(body)
+  })
+
+  test('Should refuse with the NOT_FOUND code when the overlay is not running', async () => {
+    mockPool(ORIGIN).get(STATUS_PATH).reply(404, {})
+
+    await expect(
+      createPrototypeClient().status('plants')
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})
+
+describe('#kitOnlyFields', () => {
+  const KIT_ONLY_PATH = '/tools/real-journeys/plants/kit-only-fields.json'
+
+  test('Should give the Kit-only names of each taken page', async () => {
+    const body = { arrival: ['note'], origin: [] }
+    mockPool(ORIGIN).get(KIT_ONLY_PATH).reply(200, body)
+
+    expect(await createPrototypeClient().kitOnlyFields('plants')).toEqual(body)
+  })
+
+  test('Should refuse with the NOT_FOUND code when the overlay is not running', async () => {
+    mockPool(ORIGIN).get(KIT_ONLY_PATH).reply(404, {})
+
+    await expect(
+      createPrototypeClient().kitOnlyFields('plants')
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})

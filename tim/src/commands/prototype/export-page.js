@@ -1,5 +1,5 @@
 import { exportPage } from '../../prototype-page/export/index.js'
-import { registrationFor } from './take.js'
+import { registrationFor } from './overlay-set.js'
 
 const exportPageOf = ({ overlayId, pageId, client, custom }) =>
   exportPage({ client, overlayId, pageId, custom })

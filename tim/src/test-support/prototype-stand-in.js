@@ -1,17 +1,14 @@
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-export const FIXTURE_CHECKOUT = join(
-  here,
-  '..',
-  'prototype-page',
-  'export',
-  '__fixtures__',
-  'frontend'
-)
+const fixtureCheckout = (name) =>
+  join(here, '..', 'prototype-page', 'export', '__fixtures__', name)
+
+export const FIXTURE_CHECKOUT = fixtureCheckout('frontend')
 
 export const FIXTURE_SET = 'demo-set'
 export const FIXTURE_PIN = 'a'.repeat(40)
@@ -54,44 +51,140 @@ export const ORIGIN_FORM = {
   submitControls: [{ name: null, value: null, text: 'Save and continue' }]
 }
 
-const FORMS = { 'arrival-status': ARRIVAL_STATUS_FORM, origin: ORIGIN_FORM }
+export const FIXTURE_CHECKOUT_NEWER = fixtureCheckout('frontend-newer')
+export const FIXTURE_PIN_NEWER = 'c'.repeat(40)
+
+export const ARRIVAL_STATUS_FORM_NEWER = {
+  ...ARRIVAL_STATUS_FORM,
+  heading: 'Has the consignment reached Great Britain?',
+  fields: [
+    {
+      ...ARRIVAL_STATUS_FORM.fields[0],
+      options: [
+        ...ARRIVAL_STATUS_FORM.fields[0].options,
+        choice('I do not know', 'unknown')
+      ]
+    }
+  ]
+}
+
+export const ORIGIN_FORM_NEWER = {
+  ...ORIGIN_FORM,
+  heading: 'Which country did the consignment come from?',
+  fields: [
+    {
+      ...ORIGIN_FORM.fields[0],
+      options: [...ORIGIN_FORM.fields[0].options, choice('Italy', 'IT')]
+    }
+  ]
+}
+
+const PINS = {
+  [FIXTURE_PIN]: {
+    checkoutDir: FIXTURE_CHECKOUT,
+    forms: { 'arrival-status': ARRIVAL_STATUS_FORM, origin: ORIGIN_FORM },
+    pageIds: ['arrival-status', 'origin']
+  },
+  [FIXTURE_PIN_NEWER]: {
+    checkoutDir: FIXTURE_CHECKOUT_NEWER,
+    forms: {
+      'arrival-status': ARRIVAL_STATUS_FORM_NEWER,
+      origin: ORIGIN_FORM_NEWER
+    },
+    pageIds: ['arrival-status', 'origin', 'declaration']
+  }
+}
 
 const pageFormPath =
   /^\/tools\/real-journeys\/([^/]+)\/pages\/([^/]+)\/form\.json$/
+const overlayRoute =
+  /^\/tools\/real-journeys\/([^/]+)\/(inventory|status|kit-only-fields)\.json$/
 
-const answerFor = (url) => {
+export const REFUSED_EXPORT_PAGE_ID = 'blocked'
+
+const formAnswerFor = ({ url, pin, failingPageIds }) => {
   const [, overlay, page] = pageFormPath.exec(url) ?? []
-  if (page === 'blocked') return { status: 422, body: { status: 302 } }
-  const form = FORMS[page]
+  if (page === REFUSED_EXPORT_PAGE_ID) {
+    return { status: 422, body: { status: 302 } }
+  }
+  if (failingPageIds.has(page)) return { status: 500, body: {} }
+  const form = PINS[pin].forms[page]
   if (!form) return { status: 404, body: {} }
   return {
     status: 200,
     body: {
       overlay,
       set: FIXTURE_SET,
-      pin: FIXTURE_PIN,
-      checkoutDir: FIXTURE_CHECKOUT,
+      pin,
+      checkoutDir: PINS[pin].checkoutDir,
       page: { id: page, slug: page },
       form
     }
   }
 }
 
-/**
- * A local HTTP server that answers the prototype's form route for the
- * fixture frontend, so a spawned `tim` has something to talk to.
- *
- * @returns {Promise<{ url: string, stop: () => Promise<void> }>}
- */
-export const startPrototypeStandIn = async () => {
+const overlayAnswerFor = ({
+  url,
+  pin,
+  failedMove,
+  kitOnlyFields,
+  inventoryFails
+}) => {
+  const [, overlay, route] = overlayRoute.exec(url) ?? []
+  if (route === 'inventory' && inventoryFails) return { status: 500, body: {} }
+  if (route === 'inventory') {
+    return {
+      status: 200,
+      body: PINS[pin].pageIds.map((id) => ({ id, slug: id }))
+    }
+  }
+  if (route === 'kit-only-fields') return { status: 200, body: kitOnlyFields }
+  return {
+    status: 200,
+    body: {
+      overlay,
+      pin: failedMove ? FIXTURE_PIN : pin,
+      move: failedMove ? { to: pin, failure: failedMove } : null
+    }
+  }
+}
+
+const manifestPinOf = (manifestFile) => {
+  const pin = manifestFile
+    ? JSON.parse(readFileSync(manifestFile, 'utf8')).pin
+    : FIXTURE_PIN
+  return PINS[pin] ? pin : FIXTURE_PIN
+}
+
+export const startPrototypeStandIn = async ({
+  manifestFile,
+  failedMove,
+  kitOnlyFields = {}
+} = {}) => {
+  const failingPageIds = new Set()
+  let inventoryFails = false
   const server = createServer((request, response) => {
-    const { status, body } = answerFor(request.url)
+    const pin = manifestPinOf(manifestFile)
+    const { status, body } = overlayRoute.test(request.url)
+      ? overlayAnswerFor({
+          url: request.url,
+          pin,
+          failedMove: pin === FIXTURE_PIN ? undefined : failedMove,
+          kitOnlyFields,
+          inventoryFails
+        })
+      : formAnswerFor({ url: request.url, pin, failingPageIds })
     response.writeHead(status, { 'content-type': 'application/json' })
     response.end(JSON.stringify(body))
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   return {
     url: `http://127.0.0.1:${server.address().port}`,
+    failInventory: () => {
+      inventoryFails = true
+    },
+    failPage: (pageId) => failingPageIds.add(pageId),
+    recoverPage: (pageId) => failingPageIds.delete(pageId),
     stop: () => new Promise((resolve) => server.close(resolve))
   }
 }

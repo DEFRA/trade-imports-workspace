@@ -1,5 +1,6 @@
 import { register as registerSetup } from './setup.js'
 import { registerExportPage } from './export-page.js'
+import { registerPinBump } from './pin-bump.js'
 import { registerTake, registerLetGo } from './take.js'
 
 export const register = (program, { timVersion }) => {
@@ -13,4 +14,5 @@ export const register = (program, { timVersion }) => {
   registerExportPage(prototype, { timVersion })
   registerTake(prototype, { timVersion })
   registerLetGo(prototype, { timVersion })
+  registerPinBump(prototype, { timVersion })
 }

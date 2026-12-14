@@ -2302,14 +2302,15 @@ and walk on through the real journey behind it. It runs the same export as
 `export-page`, then writes into the design prototype's `overlays/<overlay>/`:
 
 - `pages/<page>.md`, the page file with the real words
-- `taken/<page>.json`, the base record: the pin, the content hash and each field's `mandatory` and `gateRead`
+- `taken/<page>.json`, the base record: the pin, the content hash, each field's `mandatory` and `gateRead`, and the export it was taken from (`pin-bump` merges against it)
 - `views/<page>.html`, the template, for a custom page only
 - `journey.yaml`, the page's entry. The first take sets `start:` to that page
+- `requirements.json`, the openspec requirement ids and titles of each page in the set, which the ledger cites as "Needs engineering" checks
 
 ```bash
 tim prototype take high-risk-plants arrival-status          # write the page files
 tim prototype take high-risk-plants arrival-details --custom # take it as a custom page
-tim prototype take high-risk-plants arrival-status --json   # result: { overlayId, pageId, files }
+tim prototype take high-risk-plants arrival-status --json   # result: { overlayId, pageId, files }, files including requirements.json
 ```
 
 `--prototype-url` defaults to `http://localhost:3000`. The prototype must be
@@ -2341,6 +2342,56 @@ tim prototype let-go high-risk-plants arrival-status --json   # result: { overla
 ```
 
 It does not need the prototype running.
+
+### `tim prototype pin-bump` — move an overlay to a newer real commit
+
+Moves an overlay to the newest real commit while the prototype runs, then
+brings each taken page along. It runs `npm run overlay:new -- <overlay>` in the
+prototype, waits for the prototype to restart the real frontend on the new
+pin, and for each taken page:
+
+- merges the real page's new words and options into your page file key by key, keeping your words where you and engineering both changed one (it lists those as clashes)
+- replaces a custom template still as written from the old export, and keeps one you changed (it says a person must bring the two together)
+- rewrites the base record at the new pin
+
+It merges every page in memory first and writes the page files, base records,
+`requirements.json`, `pin-bump.json` and `pin-bump.md` into
+`overlays/<overlay>/` only once every page has merged, then prints the report
+in plain words. If a page fails to merge, no page file changes. It writes
+`pin-bump.json` and `pin-bump.md` saying the bump stopped at that page,
+and exits with the page's error, which names the page and says the overlay now
+runs the new pin. Run the command again once the cause is fixed: it finishes
+the bump, merging against the stored bases. A taken page whose
+extra answers the real page now covers is listed as built differently, with
+the choice to let go of it or take it again. A record made before base exports
+were kept is upgraded when its pin is the running pin, and otherwise listed as
+needing a re-take. `--verbose` writes one line to stderr for each taken page
+it skips and each base record it upgrades.
+
+```bash
+tim prototype pin-bump high-risk-plants          # move and report
+tim prototype pin-bump high-risk-plants --json   # result as below
+```
+
+With `--json`, `result` is `{ overlayId, moved: true, from, to, files, report, words }`
+after a move, and `{ overlayId, moved: false, pin }` when the overlay is
+already at the newest commit. In that case it says so and writes no report.
+
+It refuses in these cases:
+
+| What went wrong                                                                    | Error code  | Exit code |
+| ---------------------------------------------------------------------------------- | ----------- | --------- |
+| Nothing answers at the prototype URL                                               | `NETWORK`   | 1         |
+| The prototype is not running that overlay                                          | `NOT_FOUND` | 2         |
+| `npm run overlay:new` fails: the message holds its error output                    | `UNKNOWN`   | 1         |
+| The prototype reports the move failed: the old pin still runs                      | `REFUSED`   | 1         |
+| The move is not finished after 20 minutes: the prototype may still be preparing it | `NETWORK`   | 1         |
+
+A page that fails to merge exits with that page's own error code, and with
+exit code 2 only for `NOT_FOUND` or `USAGE`.
+
+`--prototype-url` defaults to `http://localhost:3000`, and the prototype must be
+running.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

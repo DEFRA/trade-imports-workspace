@@ -1,0 +1,136 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { z } from 'zod'
+import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
+import { repoPath } from '../../constants/repos.js'
+import { OK } from '../../constants/exitCodes.js'
+import { TimError } from '../../errors.js'
+import { jsonEnvelope, exitCodeFor, errorPayloadFor } from '../envelope.js'
+import {
+  DEFAULT_URL,
+  createPrototypeClient
+} from '../../clients/prototype-client.js'
+
+export const DESIGN_PROTOTYPE_REPO = 'trade-imports-prototype'
+
+const nameSchema = z.string().regex(/^[a-z0-9][a-z0-9-]*$/)
+
+const validatePositionals = ({ overlayId, pageId }) => {
+  const bad = [
+    ['overlay', overlayId],
+    ['page', pageId]
+  ]
+    .filter(([, value]) => value !== undefined)
+    .find(([, value]) => !nameSchema.safeParse(value).success)
+  if (bad) {
+    throw new TimError(
+      'USAGE',
+      `"${bad[1]}" is not a valid ${bad[0]} name. Use lower-case letters, numbers and hyphens, starting with a letter or number.`
+    )
+  }
+}
+
+const prototypeRoot = (workspaceRoot) =>
+  repoPath(workspaceRoot, DESIGN_PROTOTYPE_REPO)
+
+export const overlayDirOf = (workspaceRoot, overlayId) =>
+  join(prototypeRoot(workspaceRoot), 'overlays', overlayId)
+
+export const setEntryOf = (workspaceRoot, overlayId) => {
+  const registryFile = join(
+    prototypeRoot(workspaceRoot),
+    'app',
+    'config',
+    'real-frontends.json'
+  )
+  if (!existsSync(registryFile)) {
+    throw new TimError(
+      'NOT_FOUND',
+      `Cannot find the design prototype's real frontends file at ${registryFile}.`
+    )
+  }
+  const { frontends } = JSON.parse(readFileSync(registryFile, 'utf8'))
+  return (
+    Object.values(frontends)
+      .map(({ sets }) => sets[overlayId])
+      .find(Boolean) ?? {}
+  )
+}
+
+const addPrototypeOptions = (command, { custom }) => {
+  command.option(
+    '--prototype-url <url>',
+    'Where the prototype runs',
+    DEFAULT_URL
+  )
+  if (custom) {
+    command.option('--custom', 'Take the page as a custom page')
+  }
+}
+
+const verboseLogOf = ({ verbose }) =>
+  verbose
+    ? (message, fields) =>
+        process.stderr.write(`${JSON.stringify({ message, ...fields })}\n`)
+    : () => {}
+
+const runWork = async ({ command, work, needsPrototype }) => {
+  const globalOpts = command.optsWithGlobals()
+  const [overlayId, pageId] = command.args
+  const opts = command.opts()
+  validatePositionals({ overlayId, pageId })
+  const workspaceRoot = resolveWorkspaceRoot({ explicit: globalOpts.workspace })
+  return work({
+    workspaceRoot,
+    overlayId,
+    pageId,
+    custom: opts.custom ?? false,
+    client: needsPrototype
+      ? createPrototypeClient({ baseUrl: opts.prototypeUrl })
+      : undefined,
+    log: verboseLogOf(globalOpts)
+  })
+}
+
+export const registrationFor =
+  ({
+    name,
+    description,
+    example,
+    work,
+    needsPrototype = true,
+    custom = false,
+    takesPage = true,
+    render = (result) => JSON.stringify(result)
+  }) =>
+  (parent, { timVersion }) => {
+    const command = parent
+      .command(`${name} <overlay>${takesPage ? ' <page>' : ''}`)
+      .description(description)
+    if (needsPrototype) addPrototypeOptions(command, { custom })
+    command
+      .addHelpText('after', `\nExample:\n  ${example}\n`)
+      .action(async function action() {
+        const globalOpts = this.optsWithGlobals()
+        try {
+          const result = await runWork({
+            command: this,
+            work,
+            needsPrototype
+          })
+          process.stdout.write(
+            `${globalOpts.json ? JSON.stringify(jsonEnvelope({ ok: true, result, timVersion })) : render(result)}\n`
+          )
+          process.exit(OK)
+        } catch (error) {
+          const payload = errorPayloadFor(error)
+          process.stderr.write(`${payload.message}\n`)
+          if (globalOpts.json) {
+            process.stdout.write(
+              `${JSON.stringify(jsonEnvelope({ ok: false, error: payload, timVersion }))}\n`
+            )
+          }
+          process.exit(exitCodeFor(error))
+        }
+      })
+  }

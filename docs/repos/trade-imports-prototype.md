@@ -13,6 +13,7 @@ Owns:
 - The `content/` folder: the designers' words, markdown page files and `journey.yaml`.
 - A journey's own custom templates, hooks, plain Kit pages and taken pages.
 - The engine, tools, tests, CI and dependencies that run the prototype.
+- The lifted Heroku journey (`/heroku`): `npm run lift:heroku` copies it from `defra-design/GB-notification-service`, and `heroku.json` and `docs/heroku-lift.md` in the prototype record its commit and every difference from Heroku.
 
 Does NOT own:
 

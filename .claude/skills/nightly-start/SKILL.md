@@ -181,10 +181,12 @@ Then say:
   runs starts once that one ends, and the work jobs take turns inside the
   window. Each job works in this terminal, so you can watch it
 - the digest for each weekday morning will be at
-  `workareas/nightly/<yyyy-mm-dd>/digest.md`, published to the "Nightly
-  digest" page at the URL in `workareas/nightly/digest-artifact.json`, and
-  its link arrives as a push notification on the phone. Monday's covers
-  the whole weekend
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`, committed to
+  `reports/dependency-updates.md` in this workspace through its own pull
+  request, at
+  <https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md>,
+  and a push notification on the phone carries that link, or the report's
+  pull request when it has not merged. Monday's covers the whole weekend
 - the digest job runs in this session, from its cron. If its firing is
   missed, run it here, never in a subagent
 

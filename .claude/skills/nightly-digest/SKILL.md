@@ -1,23 +1,26 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, publish it as the one private "Nightly digest" Claude artifact page, updated in place at the URL kept in workareas/nightly/digest-artifact.json, then send one push notification to the phone carrying that link, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). It changes no repo, merges nothing and pushes nothing. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the report's GitHub link, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
 needs them, what merged and what is waiting, with a link for each line.
 `digest.md` is the record the jobs append to, but the person reads it as
-a Claude artifact page, whose link reaches their phone in the push
-notification. This job reads, writes the digest, publishes the page and
-sends the notification only. It changes no repo, opens and merges no pull
-request, and pushes nothing, so it is the job that proves the session and
-its crons work before any job that merges is turned on.
+`reports/dependency-updates.md` on GitHub, whose link reaches their phone
+in the push notification:
+<https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md>.
+Git keeps every morning's report in its history. This job reads, writes
+the digest, commits the report and sends the notification only. The
+report's own pull request in this workspace is the one change it makes:
+it changes no repo and merges no other pull request.
 
 It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md), which
 sets the window, the digest's format and the push notification. It runs on
 weekday mornings, just after the window closes (see
 [`config/nightly-jobs.json`](../../../config/nightly-jobs.json)), once the
-other jobs have appended their sections. It only reads, so it is the one
-job that runs outside the window. It does not run at the weekend, when the
+other jobs have appended their sections. It only reads, apart from
+committing the report to this workspace, which does not deploy, so it is
+the one job that runs outside the window. It does not run at the weekend, when the
 window is open and nobody reads it: Monday's digest covers everything from
 Friday evening.
 
@@ -36,13 +39,8 @@ every run in that window wrote to (see "The digest" in `nightly.md`).
 `workareas/nightly/<date>/` is the window's folder.
 Write anything you need to keep between steps there, never in a repo.
 
-The page lives outside the window's folder, because it lasts from one
-morning to the next. Neither file is committed:
-
-| File | What it holds |
-|---|---|
-| `workareas/nightly/digest-artifact.json` | `{"url", "title", "icon", "pageFile", "lastPublished"}`: the page's standing URL, "Nightly digest", "calendar", the page file and the date it was last published |
-| `workareas/nightly/digest-page/index.html` | The page, rebuilt each morning from that morning's `digest.md` |
+The report, `reports/dependency-updates.md`, is the one file this job
+commits. It is overwritten each morning, so its GitHub link never changes.
 
 ## Run it in the main session
 
@@ -51,19 +49,19 @@ job, or any step of it, to a subagent or a workflow, even when its 07:13
 firing was missed and you start it late: a subagent may not have the
 `PushNotification` tool, its push is not tied to the session's Remote
 Control, and its Write of the digest can be refused as a report file. A late run says so at the top of the
-digest and the page, with the time it ran.
+digest and the report, with the time it ran.
 
 The hooks refuse some commands outright. Use the forms in
 [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Commands the hooks
-refuse", and write `digest.md` and the page with the Read, Edit and Write
-tools, never through Bash.
+refuse", and write `digest.md`, the report and the pull request body with
+the Read, Edit and Write tools, never through Bash.
 
 ## When to use
 
 | Trigger | What to do |
 |---|---|
 | A cron prompt starting `[nightly:digest]` | Steps 1 to 12, unattended. Ask nothing |
-| "run the nightly digest" in an attended session | Steps 1 to 10, reading the window in step 1 but not the kill switch. Skip the page in step 11 and the push notification in step 12 unless asked |
+| "run the nightly digest" in an attended session | Steps 1 to 10, reading the window in step 1 but not the kill switch. Skip the report in step 11 and the push notification in step 12 unless asked |
 
 ## Steps
 
@@ -85,7 +83,7 @@ tim nightly stopped --json
 If `result.stopped` is true, write one line to the digest saying the
 digest did not run and the reason from `result.reason`, as
 [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Writing to the digest"
-says, then end the run. The stop file is a person's own act, so no page
+says, then end the run. The stop file is a person's own act, so no report
 or notification follows.
 
 And the window's times, from `window` in the jobs config:
@@ -207,7 +205,7 @@ paired merge:
    the E2E run pulled the old `:latest` image. Label it "rerun", with the
    two pull requests' links, and say to rerun it with
    `gh run rerun <run id> --repo DEFRA/trade-imports-ins-tests`. Do not rerun
-   it yourself: this job changes nothing.
+   it yourself: this job changes nothing but its report.
 
 Every other red workflow is "broken". List each in "Needs you", with the
 run's link and the first failing job's name. Read the failing job's name
@@ -356,82 +354,203 @@ its link. "Needs you" lines end with the one thing a person must decide.
 A window with nothing to report still gets a digest that says so under each
 heading.
 
-### 11. Publish the digest page
+### 11. Commit the report
 
-Publish `digest.md` as the one private "Nightly digest" artifact page,
-updated in place at the same URL, as "The digest page" in `nightly.md`
-says. Use the Artifact tool, in the main session.
+Write `digest.md` to `reports/dependency-updates.md` and merge it into this
+workspace's `main`, as "The report" in `nightly.md` says. `main` takes no
+direct push: its ruleset asks for a pull request whose required checks
+(the E2E shards and the smoke run) are green, on a branch up to date with
+`main`. So the report goes through its own nightly pull request, on
+`chore/EUDPA-802-digest-<date>`, called `<branch>` below. The workspace
+does not deploy, so there is no Publish run or settle to wait for.
 
-1. **Read the URL.** Read `workareas/nightly/digest-artifact.json` with
-   the Read tool. A missing file, or one with no `url`, means there is no
-   page yet: go on, and 6 publishes a new one.
-2. **Load the design guidance.** Call the Artifact tool with
-   `action: "quickstart"`, `intent: "other"` and `design_systems: false`,
-   and follow the page-design guidance it returns. Keep the page a
-   hand-written page at its URL: do not start it from an Artifact type the
-   result names, because that makes a new URL.
-3. **Read the last page.** When this session has not read or published the
-   page yet, call the Artifact tool with `action: "read"` and the `url`.
-   Its result names the saved file that holds the live page: that is the
-   layout to keep. A result saying the artifact does not exist, or that
-   this account cannot edit it, means the page is gone: go on, and 6
-   publishes a new one. With no page to read, use
-   `workareas/nightly/digest-page/index.html` as the layout, or, when that
-   is missing too, lay the page out afresh from the guidance in 2.
-4. **Build the page** from this morning's `digest.md` and nothing else.
-   Read the layout 3 chose with the Read tool: the file 3's read saved
-   when there is a live page, and the local
-   `workareas/nightly/digest-page/index.html` only when there is not. Then
-   write the new page to `workareas/nightly/digest-page/index.html` with
-   the Write tool (after reading it, when it exists), keeping the layout's
-   styles, colour tokens and structure. In order, it shows:
+1. **Check the checkout.** Note the branch the workspace is on, to put it
+   back in 9:
+
+   ```bash
+   git branch --show-current
+   ```
+
+   Then check it has no changes, as
+   [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Before you switch a
+   checkout's branch" says. Untracked files under `workareas/` do not
+   count:
+
+   ```bash
+   git status --porcelain --untracked-files=no
+   ```
+
+   If it prints anything, leave the checkout alone, note
+   `Report not committed: the workspace checkout has changes`, and go on
+   to step 12. Never stash, reset or delete the changes.
+
+2. **Close an earlier morning's report pull request.** Today's report
+   replaces it. List the open nightly pull requests:
+
+   ```bash
+   gh pr list --repo DEFRA/trade-imports-workspace --state open --label nightly --json number,headRefName,url,body
+   ```
+
+   Close each whose `headRefName` starts with `chore/EUDPA-802-digest-`
+   and is not `<branch>`, and whose body's first line is
+   `Raised by the nightly digest job.`:
+
+   ```bash
+   gh pr close <number> --repo DEFRA/trade-imports-workspace --delete-branch --comment "Replaced by the report for <date>."
+   ```
+
+   Step 3 has already listed it in the digest.
+
+3. **Make the branch.** Fetch `main`:
+
+   ```bash
+   git fetch origin main --quiet
+   ```
+
+   Then check whether an earlier run this morning pushed `<branch>`:
+
+   ```bash
+   git ls-remote --heads origin <branch>
+   ```
+
+   When it prints nothing, start the branch from `main`:
+
+   ```bash
+   git checkout -B <branch> origin/main
+   ```
+
+   When it prints a line, fetch that branch and add this run's commit on
+   top of it, so the push needs no force:
+
+   ```bash
+   git fetch origin <branch> --quiet
+   ```
+
+   ```bash
+   git checkout -B <branch> origin/<branch>
+   ```
+
+4. **Write the report** from this morning's `digest.md` and nothing else.
+   Read `reports/dependency-updates.md` with the Read tool, then overwrite
+   it with the Write tool. In order, it holds:
 
    | Part | What it holds |
    |---|---|
-   | Heading | "Nightly digest, <date written out>", the window it covers, and the late-run note from step 10 when there is one. A "Push not delivered" line from step 12 goes here too |
-   | Needs you (count) | One box for each line, with every link the digest gives it and, when the digest names one, the decision in its own "Decide" box. A line with no separate decision gets no "Decide" box |
-   | Merged (count) | Each pull request with its link, merge policy, versions, merge time and whether it was deployed to dev |
+   | Heading | `# Nightly digest, <date written out>`, the window it covers, and the late-run note from step 10 when there is one. A "Push not delivered" line from step 12 goes here too |
+   | Needs you (count) | `## Needs you (<count>)`, then every line of the digest's "Needs you", with every link the digest gives it and, when the digest names one, the decision at the end |
+   | Merged (count) | `## Merged (<count>)`, then each pull request with its link, merge policy, versions, merge time and whether it was deployed to dev |
    | Waiting | Every line of the digest's "Waiting", each with its links: sets, holds, allowlist entries, packages in the cooldown, and the closing line about alerts and red `main` builds |
-   | Drift | A table of the major, minor and patch counts per repo, then one line naming the majors |
-   | Job runs (count) | Each job's section folded under its own disclosure (`<details>`), labelled with the job and the time, such as "changelog-driven, Wed 21:26", in the digest's order |
+   | Drift | A Markdown table of the major, minor and patch counts per repo, then one line naming the majors |
+   | Job runs (count) | `## Job runs (<count>)`, then each job's section folded under its own `<details>` block, in the digest's order. The section's heading becomes the block's `<summary>`, such as `changelog-driven, Wed 21:26`. Leave a blank line after `</summary>` and before `</details>`, or GitHub shows the Markdown inside as plain text |
 
-   Leave nothing in the digest off the page, and add nothing the digest
-   does not say. Shorten a repo's name by dropping `trade-imports-` in the
-   text, never in a link. Link a pull request the job runs repeat once,
-   under "Needs you" or where it first appears, not in every run.
-5. **Publish it** to the standing URL: the Artifact tool with `url`,
-   `file_path: "workareas/nightly/digest-page/index.html"` and a one-line
-   `description`, such as "What the nightly jobs did, Wednesday 21:00 to
-   Thursday 07:00". Pass no `icon`, so the page keeps "calendar". When the
-   publish is refused because the live page is newer, the refusal hands
-   you the live version: build the page again on it, as 4 says, and
-   publish once more.
-6. **No page yet, or the page is gone**: publish without `url`, with
-   `icon: "calendar"`, `title: "Nightly digest"` and the same `file_path`.
-   Write the new URL to `workareas/nightly/digest-artifact.json` with the
-   Write tool, after reading it if it exists. The notification in step 12
-   says the link is new.
-7. **Any other refusal or error**: keep the URL file as it is, note
-   `Page not published: <the reason, in a few words>`, and go on to step
-   12, which carries it. Never end the run without saying the page did not
-   publish.
+   Leave nothing in the digest out of the report, and add nothing the
+   digest does not say. Shorten a repo's name by dropping
+   `trade-imports-` in the text, never in a link. Link a pull request the
+   job runs repeat once, under "Needs you" or where it first appears, not
+   in every run.
 
-When the publish succeeds, set `lastPublished` in the URL file to `<date>`.
-The page stays private: never share, pin, unpin or delete it.
+5. **Commit and push** the report, and nothing else:
+
+   ```bash
+   git add reports/dependency-updates.md
+   ```
+
+   ```bash
+   git commit -m "chore(EUDPA-802): nightly digest for <date>"
+   ```
+
+   ```bash
+   git push -u origin <branch>
+   ```
+
+   When `git commit` finds nothing to commit, the branch already holds
+   this report: go on to 6 without pushing.
+
+6. **Raise the pull request**, unless one is already open on `<branch>`:
+
+   ```bash
+   gh pr list --repo DEFRA/trade-imports-workspace --head <branch> --state open --json number,url
+   ```
+
+   Raise it as [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md)
+   "Raising a pull request" says, with the body in
+   `workareas/nightly/<date>/report-pr-body.md`, written with the Write
+   tool. Its first line is exactly:
+
+   ```text
+   Raised by the nightly digest job.
+   ```
+
+   Then what, why and checks, as
+   [`docs/best-practices/pull-requests.md`](../../../docs/best-practices/pull-requests.md)
+   says: this morning's digest, written to the report. Open it ready, not
+   as a draft, with the title `chore(EUDPA-802): nightly digest for <date>`.
+
+7. **Wait for the checks** with the "New checks after a push" loops in
+   [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Waiting": for a
+   new pull request, start at the loop that waits for the checks to be
+   listed. The required checks start the stack, so they take about 30
+   minutes. This job has nothing else to do, so wait in the foreground, at
+   most 9 minutes a call, as "Waiting" says, and never end the turn while
+   a wait runs.
+
+8. **Merge on green.** Read the checks:
+
+   ```bash
+   gh pr checks <number> --repo DEFRA/trade-imports-workspace --json name,bucket,link
+   ```
+
+   When every check's `bucket` is `pass` or `skipping`, merge it:
+
+   ```bash
+   gh pr merge <number> --repo DEFRA/trade-imports-workspace --squash --delete-branch
+   ```
+
+   When the merge is refused because the branch is behind `main`, bring
+   it up to date once, wait again as 7 says, from the loop that waits for
+   the head commit to change, and merge once more:
+
+   ```bash
+   gh pr update-branch <number> --repo DEFRA/trade-imports-workspace
+   ```
+
+   A red check, a check still pending at the wait's deadline, or a merge
+   refused a second time leaves the pull request open. Note
+   `Report not merged: <the reason, in a few words>. <pull request link>`
+   for step 12.
+
+9. **Put the checkout back** on the branch noted in 1, whatever happened
+   in 3 to 8:
+
+   ```bash
+   git checkout <branch noted in 1>
+   ```
+
+   When 8 merged the pull request, delete the local branch too. A squash
+   merge leaves its commits off `main`, so `-d` refuses it:
+
+   ```bash
+   git branch -D <branch>
+   ```
+
+Never end the run without saying the report did not merge. Until it does,
+the report on GitHub still shows the last morning that merged.
 
 ### 12. Send the push notification
 
 Send one push notification with the `PushNotification` tool, in the main
 session. One line, under 200 characters, leading with what needs a
-person, ending with the page's link:
+person, ending with the report's link:
 
 ```text
-Nightly: 6 need you (puppeteer 26 x3, ins-tests ZAP), 5 merged. https://claude.ai/artifact/9S2qFJNULijiUXTWJs4c4e
+Nightly: 6 need you (puppeteer 26 x3, ins-tests ZAP), 5 merged. https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md
 ```
 
-When step 11 published a new page, say "new link" before it. When the
-page did not publish, put step 11's note in place of the link and end
-with the digest's path instead, such as `Page not published: <reason>.
+When the report did not merge, put step 11's note in place of the link:
+it carries the pull request's link, such as `Report not merged: E2E red.
+https://github.com/DEFRA/trade-imports-workspace/pull/440`. When it was not
+committed at all, end with the digest's path instead, such as
+`Report not committed: the workspace checkout has changes.
 workareas/nightly/2026-12-10/digest.md`.
 
 Then read the tool's result. A phone push needs Remote Control on in this
@@ -445,7 +564,7 @@ session (see `nightly-start` step 3):
 | "Not sent — this terminal is active, ..." | Not sent | Wait 2 minutes in the foreground, then send it once more |
 | An error | Not sent | Wait 2 minutes in the foreground, then send it once more |
 | The tool is missing | Not sent, and waiting cannot fix it | Do not retry. Go straight to the next row |
-| Still not sent | Not sent | Add `Push not delivered: <the result>` as the first line under the heading of `digest.md` (the Edit tool) and of the page, publish the page again as step 11.5 says, and end the run |
+| Still not sent | Not sent | Add `Push not delivered: <the result>` as the first line under the heading of `digest.md` (the Edit tool), commit the report again through step 11, 1 to 9, and end the run |
 
 Wait the 2 minutes with one foreground Bash call, never in the background,
 because the job has nothing else to do and must not end its turn:
@@ -460,15 +579,13 @@ requested" as sent. No other job sends a notification.
 ## What this job never does
 
 Everything `.claude/rules/nightly.md` bans, and also, because this job only
-reads:
+reads apart from its report:
 
-- switch a branch, commit, push, open, update, comment on or merge a pull
-  request
+- switch a branch, commit, push, open, update, comment on, close or merge
+  a pull request, other than the report's own in this workspace (step 11)
 - rerun or cancel a workflow run
-- write anywhere but `workareas/nightly/<date>/`,
-  `workareas/nightly/digest-artifact.json` and
-  `workareas/nightly/digest-page/`
-- publish any artifact but the digest page, or share, pin or delete it
-- put anything on the page that `digest.md` does not say
+- write anywhere but `workareas/nightly/<date>/` and
+  `reports/dependency-updates.md`
+- put anything in the report that `digest.md` does not say
 - hand any step to a subagent or a workflow
-- write the digest or the page through Bash
+- write the digest, the report or a pull request body through Bash

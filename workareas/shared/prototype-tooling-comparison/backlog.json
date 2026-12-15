@@ -1129,11 +1129,7 @@
       "detail": "Source alone cannot render pages built from computed state (arrival-details date labels, the hub, the dashboard) or errors that depend on earlier answers. One tim capture run of the frontend's own test suite at the snapshot commit, in a scratch checkout, gives the rendered pages, sample view data, error states and the branches the tests took. The real app runs only inside its own test suite while the snapshot is taken, never inside the prototype, and neither real frontend changes. Owner's default, accepted: the hub, the dashboard and check answers are worked out from the participant's own answers, with the sample data filling them in preview. Afterwards a snapshot's pages look as the real frontend drew them, and research sessions follow what the participant typed.",
       "acceptanceCriteria": [
         "Taking a snapshot runs the frontend's own test suite once at the commit in a scratch checkout, through tim capture, and joins its traces to the pages read from source; the frontend never runs inside the prototype and neither real frontend changes (document:snapshot-design §1 decision, options rejected; document:cut-map 'tim prototype export-page and the export', 'The two frontend pull requests').",
-        "Each page the traces reach is laid out as the real page rendered it, and its sample view data (summary lists, tables, dashboard rows) comes from the trace (document:snapshot-design §1 table).",
-        "The error states the traces show are kept, with the trace's picture of each on the page's card beside the 'real rule not modelled' messages (document:snapshot-design §1 'Validation messages', §6).",
         "The page-to-page steps seen in the traces are written into the journey's flow as branching rules where one answer decides them (document:snapshot-design §1 'Branching').",
-        "Pages the content files cannot say, such as the dashboard, the hub and the pickers, are written as custom pages that list the pages they link to, so they show on the flow diagram and the screen wall (document:snapshot-design §2 layout; invariant on links:).",
-        "The hub, the dashboard and check answers are worked out from the participant's own answers, and the snapshot's sample data fills them in preview and before any answer is given (document:snapshot-design §9 question 1, owner's default accepted; §8).",
         "Pages the test suite never reaches are listed as gaps on the snapshot, as tim capture lists them (document:snapshot-design §1).",
         "Every file written from the traces has its blob id in the snapshot's record (document:snapshot-design §2 'What the record replaces')."
       ],
@@ -1160,12 +1156,14 @@
         "The hub, dashboard and check answers ruling is section 9's default, accepted by Sam as the owner's default; no question is left open.",
         "Plan stage: tim capture --commit already runs a repo's suite at a commit in a scratch folder (tim/src/capture/run.js). The cut-map's fallback for pages the suite never visits (a one-off scratch boot) is not built: the design marks those pages 'not seen rendered' instead.",
         "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch.",
-        "ATTEMPT FAILED: the implementor could not finish. The first slice is green on the unit and FIT gates; the rendered-page half, the prototype hook, the error pictures and the card are not built. Criteria 2, 3, 5 and 6 are not met. No merge to abort: no repo was mid-merge. Local commits none: 0 ahead of origin in all three repos. Changes moved out of trade-imports-prototype (on feat/NO_JIRA-design-prototype): 4 staged files, saved to logs/inc-028-preserve-designproto.staged.patch and logs/inc-028-preserve-designproto.unstaged.patch (unstaged empty), unresolved paths in logs/inc-028-preserve-designproto.unresolved.txt, status in logs/inc-028-preserve-designproto.status.txt; stash stash@{0} in trade-imports-prototype, message failed-inc-028. Workspace code (40 paths, tim and docs, including untracked files): patch logs/inc-028-preserve-workspace.patch, status logs/inc-028-preserve-workspace.status.txt, stash stash@{0} in the workspace, message failed-inc-028-workspace. Note the workspace patch omits untracked files; the stash holds them. Plants and animals frontends are on main, clean, left alone. openspec/ had no changes; nothing stashed."
+        "ATTEMPT FAILED: the implementor could not finish. The first slice is green on the unit and FIT gates; the rendered-page half, the prototype hook, the error pictures and the card are not built. Criteria 2, 3, 5 and 6 are not met. No merge to abort: no repo was mid-merge. Local commits none: 0 ahead of origin in all three repos. Changes moved out of trade-imports-prototype (on feat/NO_JIRA-design-prototype): 4 staged files, saved to logs/inc-028-preserve-designproto.staged.patch and logs/inc-028-preserve-designproto.unstaged.patch (unstaged empty), unresolved paths in logs/inc-028-preserve-designproto.unresolved.txt, status in logs/inc-028-preserve-designproto.status.txt; stash stash@{0} in trade-imports-prototype, message failed-inc-028. Workspace code (40 paths, tim and docs, including untracked files): patch logs/inc-028-preserve-workspace.patch, status logs/inc-028-preserve-workspace.status.txt, stash stash@{0} in the workspace, message failed-inc-028-workspace. Note the workspace patch omits untracked files; the stash holds them. Plants and animals frontends are on main, clean, left alone. openspec/ had no changes; nothing stashed.",
+        "ATTEMPT FAILED: implement stage stopped before the rendered-page half, sample-fill hook, error pictures and card were built (criteria 2, 3, 5 and 6 unmet); no merge was in progress in any repo, so none aborted; local commits none (0 ahead of origin in all three repos); design prototype staged patch and unresolved paths at workareas/shared/prototype-tooling-comparison/logs/inc-028-preserve-designproto.staged.patch and .unresolved.txt, unstaged patch empty; workspace patch and status at logs/inc-028-preserve-workspace.patch and .status.txt; openspec had no changes; stash designproto failed-inc-028 (stash@{0} in trade-imports-prototype); workspace stash failed-inc-028-workspace (stash@{0} in the workspace)",
+        "Split after inc-028 ran out of room twice at implement; the built half stays on inc-028."
       ],
       "attempt": {
         "stage": "implement",
         "reason": "implement-failed",
-        "at": "2026-12-15T20:00:36Z",
+        "at": "2026-12-15T21:09:35Z",
         "planReviewed": true,
         "work": {
           "kind": "patches",
@@ -1175,6 +1173,41 @@
           ]
         }
       }
+    },
+    {
+      "id": "inc-044",
+      "title": "Snapshots lay out the real pages as rendered, with their error states, custom pages and a hub worked out from the answers",
+      "detail": "inc-028 joins one tim capture run of the frontend's own test suite to a snapshot's pages, and records the branches and gaps it saw. This row uses that join to draw the pages: each page the traces reach is laid out as the real page rendered it with its sample view data, the error states the traces show are kept with their pictures, pages the content files cannot say become custom pages that list their links, and the hub, the dashboard and check answers are worked out from the participant's own answers, with the sample data filling them in preview. Afterwards a snapshot's pages look as the real frontend drew them, and research sessions follow what the participant typed.",
+      "acceptanceCriteria": [
+        "Each page the traces reach is laid out as the real page rendered it, and its sample view data (summary lists, tables, dashboard rows) comes from the trace (document:snapshot-design §1 table).",
+        "The error states the traces show are kept, with the trace's picture of each on the page's card beside the 'real rule not modelled' messages (document:snapshot-design §1 'Validation messages', §6).",
+        "Pages the content files cannot say, such as the dashboard, the hub and the pickers, are written as custom pages that list the pages they link to, so they show on the flow diagram and the screen wall (document:snapshot-design §2 layout; invariant on links:).",
+        "The hub, the dashboard and check answers are worked out from the participant's own answers, and the snapshot's sample data fills them in preview and before any answer is given (document:snapshot-design §9 question 1, owner's default accepted; §8)."
+      ],
+      "dependsOn": [
+        "inc-027",
+        "inc-028"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§1, §2, §6, §8, §9 question 1, §10 'Join the capture traces'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'tim prototype export-page and the export'; Calls I made (capture traces as the default)"
+        }
+      ],
+      "notes": [
+        "Plan stage: inc-028's saved work (its attempt record and the failed-inc-028 stashes) holds the join this row builds on; read its plan at plans/inc-028.md before planning this one.",
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch.",
+        "Split after inc-028 ran out of room twice at implement; the built half stays on inc-028."
+      ]
     },
     {
       "id": "inc-029",
@@ -1225,7 +1258,8 @@
       ],
       "dependsOn": [
         "inc-028",
-        "inc-029"
+        "inc-029",
+        "inc-044"
       ],
       "status": "todo",
       "kind": "feat",

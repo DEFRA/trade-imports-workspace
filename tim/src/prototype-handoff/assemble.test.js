@@ -160,13 +160,24 @@ describe('assembleHandoff', () => {
     )
     rmSync(join(fixture.prototypeRoot, '.walkthroughs'), { recursive: true })
     const missingWalkthrough = await assemble().catch(({ message }) => message)
+    const handoffFile = join(
+      fixture.prototypeRoot,
+      '.walkthroughs',
+      'traces',
+      'a-journey-handoff-2026-10-23',
+      'handoff.json'
+    )
+    const manifestFile = join(
+      fixture.workareaDir,
+      'traces',
+      fixture.app,
+      missingCommit,
+      'manifest.json'
+    )
 
-    expect({
-      missingCapture: missingCapture.split(' Run ')[1],
-      missingWalkthrough: missingWalkthrough.split(' Run ')[1]
-    }).toEqual({
-      missingCapture: `tim capture ${fixture.workarea} --app ${fixture.app} --commit ${missingCommit}.`,
-      missingWalkthrough: `npm run walkthrough -- --handoff ${fixture.tag} in ${fixture.prototypeRoot}.`
+    expect({ missingCapture, missingWalkthrough }).toEqual({
+      missingCapture: `Can't find a capture of ${fixture.app} at ${missingCommit} at ${manifestFile}. Run tim capture ${fixture.workarea} --app ${fixture.app} --commit ${missingCommit}.`,
+      missingWalkthrough: `Can't find the walkthrough of ${fixture.tag} at ${handoffFile}. Run npm run walkthrough -- --handoff ${fixture.tag} in ${fixture.prototypeRoot}.`
     })
   })
 
@@ -220,7 +231,7 @@ describe('assembleHandoff', () => {
     expect(readFileSync(fixture.sourcesFile, 'utf8')).toBe(before)
   })
 
-  test('refuses a walkthrough zip that is not a readable trace', async () => {
+  test('refuses a walkthrough zip that is not a readable trace, asking for the walkthrough again', async () => {
     fixture = makeHandoffFixture()
     const zip = join(
       fixture.prototypeRoot,
@@ -231,8 +242,10 @@ describe('assembleHandoff', () => {
     )
     writeFileSync(zip, 'not a zip')
 
-    await expect(assemble()).rejects.toThrow(
-      /standard-walk-through\.zip in the walkthrough trace set is not a Playwright trace/
+    const refusal = await assemble().catch(({ message }) => message)
+
+    expect(refusal).toBe(
+      `${zip} in the walkthrough trace set is not a Playwright trace tim can read. Run npm run walkthrough -- --handoff ${fixture.tag} again.`
     )
   })
 

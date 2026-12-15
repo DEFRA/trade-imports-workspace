@@ -137,18 +137,6 @@ describe('#writeTakenPage', () => {
     expect(journeyOf().start).toBe('first')
   })
 
-  test('Should state each placeholder on the entry', () => {
-    writeTakenPage({
-      overlayDir,
-      exported: exportedOf('arrival'),
-      placeholders: { country: 'PLACEHOLDER-VALUE' }
-    })
-
-    expect(journeyOf().pages[0].placeholders).toEqual({
-      country: 'PLACEHOLDER-VALUE'
-    })
-  })
-
   test('Should refuse a page that is already taken and leave its page file as it was', () => {
     writeTakenPage({ overlayDir, exported: exportedOf('arrival') })
     const before = fileIn('pages/arrival.md')

@@ -101,7 +101,7 @@ export const mergePageFile = ({ base, next, mine }) => {
 }
 
 /**
- * The designer's custom template after a pin bump. A template still as
+ * The designer's custom template merged onto a new export. A template still as
  * written from the old export is rewritten from the new one. A template the
  * designer changed is kept, and needs a person when the new export would
  * write a different one.

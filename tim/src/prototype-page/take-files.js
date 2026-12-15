@@ -77,12 +77,11 @@ export const writeTakenPage = ({
   overlayDir,
   exported,
   pin = exported.pin,
-  placeholders = {},
   pageFile = pageMarkdownOf(exported),
   template = exported.kind === 'custom'
     ? customTemplateOf(exported)
     : undefined,
-  entry = journeyEntryOf({ exported, placeholders })
+  entry = journeyEntryOf(exported)
 }) => {
   refuseIfTaken({ overlayDir, pageId: exported.page.id })
   const files = takenFilesOf({ exported, pin, pageFile, template })

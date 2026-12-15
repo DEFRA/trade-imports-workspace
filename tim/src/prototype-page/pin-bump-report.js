@@ -78,12 +78,12 @@ export const wordsOf = (data) =>
         ]
       : []),
     ...listWords(
-      'These pages were taken before the pin bump kept a base, so they could not be merged:',
-      data.takenBeforeBase
+      'These pages have no base to merge from, so they could not be merged:',
+      data.pagesWithoutBase
     ),
     ...(data.pages.length === 0 &&
     data.builtDifferently.length === 0 &&
-    data.takenBeforeBase.length === 0
+    data.pagesWithoutBase.length === 0
       ? ['None of the pages you took changed.']
       : [])
   ]

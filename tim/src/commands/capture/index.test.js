@@ -174,7 +174,7 @@ describe('tim capture', () => {
     30_000
   )
 
-  test('lists exactly capture options in its help', async () => {
+  test('lists exactly the capture options in its help', async () => {
     await seedWorkspace()
 
     const run = await runTim(['capture', '--help'])

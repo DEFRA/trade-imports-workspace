@@ -89,7 +89,7 @@ ${formOf(exported, ['<h1 class="govuk-heading-l">{{ content.heading }}</h1>'])}
 {% endblock %}
 `
 
-export const journeyEntryOf = ({ exported, placeholders }) => {
+export const journeyEntryOf = (exported) => {
   const [only] = shownFieldsOf(exported)
   const entry = { id: exported.page.id, type: exported.kind }
   if (FIELD_KINDS.includes(exported.kind)) {
@@ -102,7 +102,5 @@ export const journeyEntryOf = ({ exported, placeholders }) => {
     entry.template = `${exported.overlay}/views/${exported.page.id}`
     entry.links = []
   }
-  return Object.keys(placeholders).length > 0
-    ? { ...entry, placeholders }
-    : entry
+  return entry
 }

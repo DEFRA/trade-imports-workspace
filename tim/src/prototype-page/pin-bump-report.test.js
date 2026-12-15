@@ -16,7 +16,7 @@ const data = (overrides = {}) => ({
   gainedPages: [],
   lostPages: [],
   builtDifferently: [],
-  takenBeforeBase: [],
+  pagesWithoutBase: [],
   ...overrides
 })
 
@@ -80,12 +80,12 @@ describe('#wordsOf', () => {
     ])
   })
 
-  test('Should list the new pages, the lost pages and the pages taken before the pin bump kept a base with their full sentences', () => {
+  test('Should list the new pages, the lost pages and the pages with no base to merge from, each in a full sentence', () => {
     const lines = wordsOf(
       data({
         gainedPages: ['declaration'],
         lostPages: ['old-page'],
-        takenBeforeBase: ['origin']
+        pagesWithoutBase: ['origin']
       })
     ).split('\n')
 
@@ -96,7 +96,7 @@ describe('#wordsOf', () => {
       '',
       'The real journey no longer has these pages: old-page.',
       '',
-      'These pages were taken before the pin bump kept a base, so they could not be merged: origin.'
+      'These pages have no base to merge from, so they could not be merged: origin.'
     ])
   })
 })

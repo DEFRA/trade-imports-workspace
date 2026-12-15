@@ -33,6 +33,18 @@ describe('fitArgs with a config path', () => {
   })
 })
 
+describe('fitArgs with a worker count', () => {
+  test('ends with the worker count', () => {
+    expect(fitArgs({ ...SUITE, workers: 3 }).slice(-1)).toEqual(['--workers=3'])
+  })
+
+  test('adds no worker argument when no count is given', () => {
+    expect(fitArgs(SUITE).some((arg) => arg.startsWith('--workers'))).toBe(
+      false
+    )
+  })
+})
+
 describe('runFitSuite', () => {
   const fakeRun = (exitCode) => {
     const calls = []

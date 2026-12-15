@@ -29,7 +29,8 @@ does not go through the gate, so nothing here changes CI.
 
 The gate result lists each rung's `workers` and the `machine.config` it read.
 
-`tim build workers` prints the same counts. The build loop runs it once at
+`tim build workers` prints the same counts. `tim capture` reads the same file
+and runs an app's FIT suite at its repo's count. The build loop runs it once at
 launch and puts the counts in every stage's guard rails, so a FIT or E2E run a
 stage makes itself (a red probe, a plan check, a reviewer's or fixer's check)
 passes the same `--workers` as the gate. Without that, those runs take the

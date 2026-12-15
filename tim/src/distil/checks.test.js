@@ -693,7 +693,7 @@ describe('checkDistil', () => {
     setUp()
 
     expect(() => check({ stage: 'reconcile' })).toThrow(
-      '--stage must be one of: partition, extract, verify, all.'
+      '--stage must be one of: sources, partition, extract, verify, all.'
     )
   })
 })

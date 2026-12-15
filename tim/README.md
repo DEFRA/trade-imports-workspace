@@ -1065,6 +1065,36 @@ A commit the repo does not have, or a failed install, is refused naming the
 commit, the repo and the step. `manifest.json` records the commit, whether a
 web server ran, the base URL and whether a storage state was used.
 
+The suite runs at this machine's worker count for the app's repo when
+`config/machine.json` names one (`tim build workers` lists them), as
+`--workers=<n>`. With no count there, the repo's own setting applies.
+
+### `tim prototype handoff` — bring a handed-over page and the real app together
+
+```bash
+tim prototype handoff shared/my-programme --tag handoff/apply-juggling-licence/2026-10-23 \
+  --app plants-frontend --commit <sha>
+```
+
+Run it in this order: tag the handoff, run
+`npm run walkthrough -- --handoff <tag> --set <set>` in the design prototype,
+run `tim capture` with `--commit` through the prototype's address, then this.
+The workarea can be any programme's, a design release's included.
+
+It reads the walkthrough's trace set in the prototype's `.walkthroughs/traces/`,
+the capture in the workarea's `traces/<app>/<sha>/` and the workarea's
+`sources.json` and `capture.json`. It then:
+
+- copies the walkthrough set to `<workarea>/sources/handoffs/<journey>-<date>/walkthrough/` and writes `page-map.json` beside it, pairing each handed-over page with the real page whose id or slug matches, or with none
+- adds or replaces four sources in `sources.json`: the walkthrough set and the capture (`trace`), the ledger and the prototype-only list (`document`). A new id goes last in `precedence`. An id already there keeps its rank
+- writes `app/data/handoff-state/<journey>.json` in the prototype: for each page, the real URL, the maturity its `page.js` declares, the dates its spec scenarios were signed off, and how the built page differs from the designed one
+
+It refuses, naming the folder or file and the command that makes it, a walk or
+capture that is missing, a trace set with no `.zip`, a `.zip` that is not a
+Playwright trace tim can read, and a `sources.json` that would not pass
+`tim distil check --stage sources`. It writes nothing when it refuses. `--prototype-folder <path>`
+points it at another prototype checkout.
+
 ### `tim backlog` — programme backlogs
 
 One writer core over any registered programme, through the profile the
@@ -1261,6 +1291,7 @@ tim distil check shared/my-programme --source repo:tests --stage partition --cle
 tim distil check shared/my-programme --source repo:tests --stage extract --part 2 --json           # one extract part file, against the partition
 tim distil merge-extract shared/my-programme --source repo:tests --json   # join the extract parts into the extract and stamp its scope hash
 tim distil check shared/my-programme --source repo:tests --stage extract --chunk 60 --json   # the extract, its parts and verify ranges
+tim distil check shared/my-programme --stage sources --json                                 # only sources.json: its shape, and each source's kind and scope, before any extract exists
 tim distil check shared/my-programme --stage all --json                                     # every source, both stages
 tim distil check shared/my-programme --source repo:tests --stage extract --clear-parts --json   # and, once it passes, remove old verify parts
 tim distil reset shared/my-programme --source repo:tests --json          # move a source's extract and verify files aside, so it is extracted again

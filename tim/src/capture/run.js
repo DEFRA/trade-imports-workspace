@@ -10,6 +10,11 @@ import {
   workareaPathFor
 } from './config.js'
 import { readInventory } from './inventory.js'
+import {
+  defaultMachineConfigPath,
+  machineWorkersFor,
+  readMachineConfig
+} from '../build/machine-config.js'
 import { runFitSuite } from './fit-run.js'
 import { writeProxyConfig } from './proxy-config.js'
 import { coverageFor, readTraceCoverage } from './coverage.js'
@@ -151,9 +156,9 @@ const proxyOptionsOf = ({ baseUrl, storageState, noWebServer }) => ({
 
 /**
  * Run an app's own FIT suite with tracing on, keep the traces under the
- * workarea, and say which of the journey's pages the suite reached. The
- * inventory is read before the suite runs, so a capture.json that names the
- * wrong flow module is refused in a second rather than after a browser run.
+ * workarea, and say which of the journey's pages the suite reached. The suite
+ * runs at this machine's FIT worker count for the app's repo when
+ * config/machine.json names one.
  *
  * With `commit`, the suite runs in a copy of that commit extracted from the
  * repo into a temporary folder, which is removed afterwards. `baseUrl`,
@@ -189,6 +194,7 @@ export const runCapture = async ({
   const workareaPath = workareaPathFor(workspaceRoot, workarea)
   const config = appNamed(readCaptureConfig(workspaceRoot, workarea), app)
   const repoPath = repoPathFor(workspaceRoot, config.repo)
+  const machine = readMachineConfig(defaultMachineConfigPath(workspaceRoot))
   const sha = commit ?? (await headSha(repoPath, run))
   const captureDir = captureDirFor(workareaPath, app, sha)
   refuseExistingCapture(captureDir, sha)
@@ -216,7 +222,8 @@ export const runCapture = async ({
       fitScript: config.fitScript,
       projects: config.projects,
       outputDir,
-      configPath
+      configPath,
+      workers: machineWorkersFor(machine, basename(config.repo), 'fit')
     })
     traces = copyTraces({ traces: findTraces(outputDir), captureDir })
   } finally {

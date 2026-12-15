@@ -5,6 +5,7 @@ import { run as execRun } from '../exec/exec.js'
 const SLUG_TOKEN = '{slug}'
 const ANY_SEGMENT = '[^/]+'
 const PLACEHOLDER = /(\{[A-Za-z][A-Za-z0-9]*\})/
+const OPTIONAL_SLASH_AND_QUERY = '/?(\\?|$)'
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -27,8 +28,18 @@ const substitutePlaceholders = (template) =>
 export const pageUrlPattern = ({ pagePath, slug }) => {
   const prefix = pagePath.slice(0, -SLUG_TOKEN.length).replace(/\/+$/, '')
   const tail = slug === '' ? '' : `/${escapeRegex(slug)}`
-  return `${substitutePlaceholders(prefix)}${tail}/?(\\?|$)`
+  return `${substitutePlaceholders(prefix)}${tail}${OPTIONAL_SLASH_AND_QUERY}`
 }
+
+/**
+ * The regular expression that matches one fixed path and no other, with an
+ * optional trailing slash and query string.
+ *
+ * @param {string} path
+ * @returns {string}
+ */
+export const exactPathPattern = (path) =>
+  `^${escapeRegex(path.replace(/\/+$/, ''))}${OPTIONAL_SLASH_AND_QUERY}`
 
 const ROW = /^\s*\d+\.\s/
 

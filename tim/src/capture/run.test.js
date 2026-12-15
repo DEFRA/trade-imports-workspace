@@ -112,6 +112,54 @@ const capture = (overrides = {}) =>
     ...overrides
   })
 
+const writeMachineFile = (content) => {
+  mkdirSync(join(root, 'config'), { recursive: true })
+  writeFileSync(join(root, 'config', 'machine.json'), content)
+}
+
+const workersTheSuiteWasGiven = async () => {
+  const received = []
+  await capture({
+    runFit: async (args) => {
+      received.push(args.workers)
+      return fitRunLeaving([TRACE_TEST])(args)
+    }
+  })
+  return received
+}
+
+describe('runCapture worker count', () => {
+  test('runs the suite at the machine file count for the app repo', async () => {
+    await seedWorkspace()
+    writeMachineFile(JSON.stringify({ workers: { 'animals-frontend/fit': 3 } }))
+
+    expect(await workersTheSuiteWasGiven()).toEqual([3])
+  }, 60_000)
+
+  test('gives the suite no count when the machine file names no key for the repo', async () => {
+    await seedWorkspace()
+    writeMachineFile(JSON.stringify({ workers: { 'other-repo/fit': 3 } }))
+
+    expect(await workersTheSuiteWasGiven()).toEqual([undefined])
+  }, 60_000)
+
+  test('gives the suite no count when there is no machine file', async () => {
+    await seedWorkspace()
+
+    expect(await workersTheSuiteWasGiven()).toEqual([undefined])
+  }, 60_000)
+
+  test('refuses a malformed machine file naming it', async () => {
+    await seedWorkspace()
+    writeMachineFile('{ not json')
+
+    await expect(capture()).rejects.toMatchObject({
+      code: 'PARSE',
+      message: expect.stringContaining('machine.json is not valid JSON')
+    })
+  }, 60_000)
+})
+
 describe('runCapture', () => {
   test('says which pages the suite reached and which it did not', async () => {
     await seedWorkspace()

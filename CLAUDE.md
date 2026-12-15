@@ -149,7 +149,7 @@ tim workspace status      # git status for every repo, with jq-friendly --json
 tim docker dev            # start the stack from local source
 tim jira ticket EUDPA-X [--rendered]   # a ticket with its parent, labels, last update, subtasks and links; --rendered shows the HTML description
 tim auth                  # check Jira and Confluence sign-in (GitHub: gh auth status)
-tim capture <workarea> --app <name>  # photograph a running app from its own Playwright traces
+tim capture <workarea> --app <name>  # photograph a running app from its own Playwright traces; --commit <sha> --base-url <url> --no-web-server --storage-state <file> capture a pinned commit through a proxy
 tim backlog registry list # every registered programme, its profile and workarea
 tim jira create --from ticket.json --dry-run   # plan a Jira create from a tim-ticket/1 manifest; --confirm <planId> to create for real
 tim jira update EUDPA-X --summary "..." --description-file d.txt   # rewrite an existing ticket's title, description, --priority, --parent or labels; dry run by default, --confirm to write
@@ -161,6 +161,7 @@ tim jira transition EUDPA-X "Done"             # move a ticket's status straight
 tim jira move-to-top EUDPA-X                   # rank a ticket first in its status's column; dry run by default, --confirm to rank
 tim nightly check --fetch         # is this session ready to run the nightly jobs; tim nightly stopped reads the kill switch
 tim prototype setup               # onboard a designer session: CLAUDE.local.md note, upstream remote, install, auth readiness
+tim prototype handoff <workarea> --tag <tag> --app <name> --commit <sha>  # assemble a walked handoff and a capture into a workarea's sources.json
 ```
 
 `tim/` is a sub-project of this repo rather than one of the cloned

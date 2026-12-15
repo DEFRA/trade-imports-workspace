@@ -1,9 +1,13 @@
 import { describe, test, expect, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { compareVersions, recordedPlaywrightVersionOf } from './trace-zip.js'
+import {
+  compareVersions,
+  isReadableTraceZip,
+  recordedPlaywrightVersionOf
+} from './trace-zip.js'
 import { makeZip } from '../test-support/zip-file.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +35,34 @@ const zipOf = (files) => {
 
 const contextOptions = (playwrightVersion) =>
   `${JSON.stringify({ version: 9, type: 'context-options', playwrightVersion })}\n{"type":"before"}\n`
+
+describe('isReadableTraceZip', () => {
+  test('accepts a real recorded trace', () => {
+    expect(isReadableTraceZip(journeyTrace)).toBe(true)
+  })
+
+  test('refuses a file that is not a zip', () => {
+    folder = mkdtempSync(join(tmpdir(), 'tim-trace-zip-'))
+    const path = join(folder, 'trace.zip')
+    writeFileSync(path, 'not a zip')
+
+    expect(isReadableTraceZip(path)).toBe(false)
+  })
+
+  test('refuses a zip with no context trace entry', () => {
+    const path = zipOf({ 'notes.txt': 'hello' })
+
+    expect(isReadableTraceZip(path)).toBe(false)
+  })
+
+  test('refuses a truncated copy of a real trace', () => {
+    folder = mkdtempSync(join(tmpdir(), 'tim-trace-zip-'))
+    const path = join(folder, 'trace.zip')
+    writeFileSync(path, readFileSync(journeyTrace).subarray(0, 200))
+
+    expect(isReadableTraceZip(path)).toBe(false)
+  })
+})
 
 describe('recordedPlaywrightVersionOf', () => {
   test('reads the version a real recorded trace names in its first event', () => {

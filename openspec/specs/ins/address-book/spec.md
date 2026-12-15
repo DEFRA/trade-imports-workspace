@@ -998,6 +998,7 @@ The system MUST split the address book list into three tabs, 'Origin and Consign
 - **GIVEN** the user has searched the 'Destination, Consignee and Importer' tab and chosen 'Importer' as its Type
 - **WHEN** they follow the 'Origin and Consignor' tab
 - **THEN** page 1 of that tab is shown with the search kept in the Search field and 'Select one' chosen as the Type
+- **AND** the list is that tab's matches for the search
 
 #### Scenario: Back, saving and deleting return to the tab of the address's roles
 **ID**: SCN-INS-ADDR-038-G
@@ -1010,7 +1011,6 @@ The system MUST split the address book list into three tabs, 'Origin and Consign
 - **GIVEN** an address holding the consignor role and the consignee role, in that order, opened without a return
 - **WHEN** the user selects Back on its details page
 - **THEN** they return to the address book on the 'Origin and Consignor' tab
-- **AND** the list is that tab's matches for the search
 
 ### Requirement: Each role-backed tab lists the addresses holding one of its roles, with their roles in the Type column; the Transporter tab lists the organisation's transporters
 **ID**: REQ-INS-ADDR-039

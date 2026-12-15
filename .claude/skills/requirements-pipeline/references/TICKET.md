@@ -148,11 +148,12 @@ edits, un-drafts or merges a pull request.
 
 ## 9. The workspace after the drain
 
-When the loop drains, the workspace pull request holds only the opening commit. The land stage commits `openspec/`
-and never pushes the workspace, and anything else a row wrote there is in the result's `leftUncommitted`.
+When the loop drains, the workspace branch holds commits the pull request does not have yet. The land stage commits
+`openspec/`, and each row's done stage commits the row's `backlog.json`, plan and any other workspace edits. Neither
+pushes the workspace.
 
-Commit each path `leftUncommitted` lists, by explicit path. Never use `add -A`, `commit -a` or a commit without a
-pathspec:
+If `git -C . status --short --untracked-files=no` still lists anything of the run's, commit it by explicit path.
+Never use `add -A`, `commit -a` or a commit without a pathspec:
 
 ```bash
 git -C . add -- <paths>

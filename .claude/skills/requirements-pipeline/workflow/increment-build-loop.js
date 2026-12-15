@@ -287,7 +287,7 @@ if (configuredKeys.length === 0 || malformedRepoKeys.length > 0) {
 }
 if (IS_BRANCH && configuredKeys.includes(WORKSPACE_KEY)) {
   throw new Error(
-    `${WORKFLOW_NAME}: lifecycle "branch" never branches the workspace repo, so config.repos must not name "${WORKSPACE_KEY}". Drop it from three places that have to agree: config.repos, the backlog envelope's repos, and every row's repos. The spec still lands on this branch without it — the land stage commits \`openspec/\` on whatever branch the workspace is on. Anything else a row writes in the workspace is left uncommitted and listed in the run's \`leftUncommitted\` for you to commit`
+    `${WORKFLOW_NAME}: lifecycle "branch" never branches the workspace repo, so config.repos must not name "${WORKSPACE_KEY}". Drop it from three places that have to agree: config.repos, the backlog envelope's repos, and every row's repos. The spec still lands on this branch without it — the land stage commits \`openspec/\` on whatever branch the workspace is on. Anything else a row writes in the workspace is committed with the row's backlog record by the done stage`
   )
 }
 
@@ -570,7 +570,7 @@ Listing a repo the change leaves alone costs nothing — no change means no comm
 const BRANCH_REPO_RULE = `REPO PATHS: ${repoTable}. This run builds straight onto \`${BASE_BRANCH}\`, which already exists in
 every one of them with an open pull request. No stage creates a branch or a pull request.
 ITS REPOS: the increment's \`repos\` list, exactly as written. \`[]\` means it changes no backlog repo: its output is in
-the workspace repo itself (under workareas/), which is not a backlog repo and which the orchestrator commits. Where the
+the workspace repo itself (under workareas/), which is not a backlog repo and which the done stage commits. Where the
 row has no \`repos\` at all, every configured repo: ${REPO_KEYS.join(', ')}.`
 
 const REPO_RULE = IS_BRANCH ? BRANCH_REPO_RULE : FULL_REPO_RULE
@@ -4676,7 +4676,7 @@ every merging repo. List every path you resolved or edited in changedFiles.${ski
 
 const WORKSPACE_ONLY_TASK = `
 THIS ROW CHANGES NO BACKLOG REPO. Its output is in the workspace repo, \`${TILDE}\`, where the plan puts it. Leave every
-edit there in the working tree: never \`git add\`, commit or stash anything in the workspace. The orchestrator commits it.
+edit there in the working tree: never \`git add\`, commit or stash anything in the workspace. The done stage commits it.
 Report each file as \`${WORKSPACE_KEY}:<path relative to the workspace root>\`.`
 
 const WORKSPACE_REVIEW_LINE = `
@@ -4815,6 +4815,9 @@ ${repos.map(({ label, tilde }) => `- ${label} (\`${tilde}\`)`).join('\n')}
 For EACH, in that order, one Bash call per command:
 1. ${HEAD_BRANCH_CHECK} must print \`${BASE_BRANCH}\`, and \`git -C <repo> status --short\` must print nothing.
    Otherwise outcome:failed for that repo, naming what it printed, and touch nothing in it.
+   The workspace repo, \`${TILDE}\`, always carries untracked files that are no repo's work, this run's logs under
+   workareas/ above all, and a merge refuses by itself when one is in its way. So for it alone the check is
+   \`git -C ${TILDE} status --short --untracked-files=no\`, which must print nothing.
 2. \`git -C <repo> fetch origin main\`
 3. \`git -C <repo> merge-base --is-ancestor origin/main HEAD\` — exit 0 means main is already in: outcome:already-in,
    and go to the next repo without merging.
@@ -4983,8 +4986,8 @@ TASK:
    subject and trailer, and nothing else from the workspace. Two commands, the pathspec on both:
    \`git -C ${TILDE} add -- openspec/\` then \`git -C ${TILDE} commit -m "<message>" -- openspec/\`.
    Do NOT push the workspace. Name the spec commit in your summary, separately from the repo commits.
-   Anything else changed in the workspace, under workareas/ above all, is the orchestrator's to commit: leave it exactly
-   as it is.
+   Anything else changed in the workspace, under workareas/ above all, is the done stage's to commit, once the backlog
+   records the row: leave it exactly as it is.
 6. Record the commit BEFORE you push: \`${setRow(id, '--commit "<sha, or several in the order of the configured repos, space separated>"')}\`.
    Leave the status alone.
 7. Push every repo you committed in, by HOW TO PUSH above:
@@ -5241,17 +5244,47 @@ Return the structured output only.`,
     light({ label: `${id} attempt`, phase: 'Land', schema: incrementSchema })
   )
 
-const markDoneOnBranch = (id, commit) =>
+const BRANCH_DONE_SCHEMA = {
+  type: 'object',
+  required: ['ok', 'markedDone', 'summary'],
+  properties: {
+    ok: { type: 'boolean', description: 'The row is marked done AND its record is committed in the workspace' },
+    markedDone: { type: 'boolean', description: "tim backlog set exited 0 and its JSON reports ok:true" },
+    workspaceCommit: { type: 'string', description: 'The SHA of the workspace commit you made. Left out when you made none' },
+    summary: { type: 'string' }
+  },
+  additionalProperties: false
+}
+
+const rowRecordPaths = (id, workspaceEdits) => [
+  `workareas/${WORKAREA_REL}/backlog.json`,
+  `workareas/${WORKAREA_REL}/plans/${id}.md`,
+  ...workspaceEdits.map(withoutWorkspacePrefix)
+]
+
+const markDoneOnBranch = (id, commit, recordPaths) =>
   agent(
-    `Increment ${id} is built on \`${BASE_BRANCH}\` and pushed. Mark it done in the backlog. That is your whole job: this
-run has no ticket, and nothing is merged.
+    `Increment ${id} is built on \`${BASE_BRANCH}\` and pushed. Mark it done in the backlog, then commit its record in the
+workspace. That is your whole job: this run has no ticket, and nothing is merged.
 ${guardrails()}
 ${SET_ROW_RULE}
-Run exactly one command: \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
-It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there.
-Report ok:true only when tim exited 0 and its JSON reports ok:true.
+1. Run exactly one command: \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
+   It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there. markedDone is true only
+   when tim exited 0 and its JSON reports ok:true. When it is false, stop here: ok:false, and commit nothing.
+2. COMMIT THE ROW'S RECORD in the workspace repo, \`${TILDE}\`, so the next row's main sync finds it clean. These paths,
+   relative to the workspace root, and no others:
+${recordPaths.map((path) => `   - ${path}`).join('\n')}
+   a. \`git -C ${TILDE} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\`. Otherwise ok:false naming the branch,
+      and commit nothing.
+   b. \`git -C ${TILDE} status --short -- ${recordPaths.join(' ')}\` lists the ones with changes. Stage each of them, one
+      \`git -C ${TILDE} add -- <path>\` per path. Never \`add -A\`, \`add .\` or \`commit -a\`: the workspace carries
+      other people's work.
+   c. \`git -C ${TILDE} commit -m "chore(${SCOPE}): record ${id} as built, with its plan" -- <every path you staged>\`.
+      The pathspec keeps out anything somebody else had staged. Report the commit's SHA as workspaceCommit.
+   When step b lists nothing, commit nothing: that is ok:true with no workspaceCommit. Never push the workspace.
+Report ok:true only when the row is marked done and every listed path with changes is committed.
 Return the structured output only.`,
-    light({ label: `${id} done`, phase: 'Done', schema: incrementSchema })
+    light({ label: `${id} done`, phase: 'Done', schema: BRANCH_DONE_SCHEMA })
   )
 
 const noteNotOursOnPrs = (id, prs, lines) =>
@@ -7717,11 +7750,16 @@ Return the structured output only.`,
       }
 
       phase('Done')
-      const doneOnBranch = await markDoneOnBranch(id, land?.commit)
+      const recordPaths = rowRecordPaths(id, workspaceEdits)
+      const doneOnBranch = await markDoneOnBranch(id, land?.commit, recordPaths)
       if (!doneOnBranch || !doneOnBranch.ok) {
-        log(`${id}: NOT MARKED DONE — ${doneOnBranch ? doneOnBranch.summary : 'agent failed'}. The push stands.`)
-        results.push({ id, branch: workBranch, outcome: 'done-failed', prs: prs.map((p) => p.url), detail: doneOnBranch?.summary ?? 'agent failed', findings })
-        stopped = { reason: 'done-failed', detail: `${id}: ${doneOnBranch?.summary ?? 'agent failed'}. The push stands` }
+        const why = doneOnBranch?.summary ?? 'agent failed'
+        const detail = doneOnBranch?.markedDone
+          ? `${why}. The row is marked done, but its record is not committed: commit ${recordPaths.join(', ')} by explicit path on ${workBranch} before the next run, or its main sync finds the workspace dirty`
+          : `${why}. The push stands`
+        log(`${id}: ${doneOnBranch?.markedDone ? 'RECORD NOT COMMITTED' : 'NOT MARKED DONE'} — ${detail}`)
+        results.push({ id, branch: workBranch, outcome: 'done-failed', prs: prs.map((p) => p.url), detail, findings })
+        stopped = { reason: 'done-failed', detail: `${id}: ${detail}` }
         break
       }
 
@@ -7742,7 +7780,7 @@ Return the structured output only.`,
         commit: land?.commit,
         prs: prs.map((p) => p.url),
         ci: ciOutcome(),
-        leftUncommitted: workspaceEdits,
+        ...(doneOnBranch.workspaceCommit ? { workspaceCommit: doneOnBranch.workspaceCommit } : {}),
         ...(resumedFrom ? { resumedFrom } : {}),
         ...(rowRigour === RIGOUR ? {} : { rigour: rowRigour }),
         findings,
@@ -7750,7 +7788,7 @@ Return the structured output only.`,
         followUps: plan?.followUps
       })
       log(
-        `${id}: LANDED on ${workBranch}, CI ${ciOutcome()} — ${findingTally()}${workspaceEdits.length ? `. Left uncommitted for the orchestrator: ${workspaceEdits.join(', ')}` : ''}`
+        `${id}: LANDED on ${workBranch}, CI ${ciOutcome()} — ${findingTally()}${doneOnBranch.workspaceCommit ? `. Its record is committed in the workspace as ${doneOnBranch.workspaceCommit}` : ''}`
       )
       break finish
     }

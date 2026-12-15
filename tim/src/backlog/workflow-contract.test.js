@@ -7273,7 +7273,7 @@ describe('increment-build-loop', () => {
         })
 
         expect(run.error.message).toBe(
-          'increment-build-loop: lifecycle "branch" never branches the workspace repo, so config.repos must not name "workspace". Drop it from three places that have to agree: config.repos, the backlog envelope\'s repos, and every row\'s repos. The spec still lands on this branch without it — the land stage commits `openspec/` on whatever branch the workspace is on. Anything else a row writes in the workspace is left uncommitted and listed in the run\'s `leftUncommitted` for you to commit'
+          'increment-build-loop: lifecycle "branch" never branches the workspace repo, so config.repos must not name "workspace". Drop it from three places that have to agree: config.repos, the backlog envelope\'s repos, and every row\'s repos. The spec still lands on this branch without it — the land stage commits `openspec/` on whatever branch the workspace is on. Anything else a row writes in the workspace is committed with the row\'s backlog record by the done stage'
         )
         expect(run.agents).toEqual([])
       })
@@ -7679,6 +7679,14 @@ describe('increment-build-loop', () => {
           expect(prompt).toContain('workspace (`~/ws`)')
           expect(labelsOf(run).indexOf('inc-900 main sync')).toBeLessThan(
             labelsOf(run).indexOf('inc-900 baseline')
+          )
+        })
+
+        test('reads the workspace as clean when only untracked files are in it', async () => {
+          const prompt = promptOf(await runSync({}), 'inc-900 main sync')
+
+          expect(prompt).toContain(
+            'So for it alone the check is\n   `git -C ~/ws status --short --untracked-files=no`, which must print nothing.'
           )
         })
 
@@ -9882,7 +9890,14 @@ describe('increment-build-loop', () => {
         const REPORT_FILE =
           'workspace:workareas/shared/frontend-alignment/report.md'
 
-        const runDocsRow = (changedFiles = [REPORT_FILE]) =>
+        const RECORDED = {
+          ok: true,
+          markedDone: true,
+          workspaceCommit: 'ddd4444',
+          summary: 'marked done and committed its record'
+        }
+
+        const runDocsRow = (changedFiles = [REPORT_FILE], done = RECORDED) =>
           runBranch(
             {},
             { ...ROW, repos: [], gatePhases: [] },
@@ -9898,7 +9913,7 @@ describe('increment-build-loop', () => {
             GREEN_LADDER,
             ON_BRANCH,
             { landed: true, pushed: true, summary: 'nothing to commit' },
-            MARKED_DONE,
+            done,
             NO_GATE
           )
 
@@ -9926,27 +9941,59 @@ describe('increment-build-loop', () => {
           ])
         })
 
-        test('reports the workspace edits it left for the orchestrator to commit', async () => {
+        test('reports the workspace commit that records the row, and leaves nothing uncommitted', async () => {
           const run = await runDocsRow()
 
           expect(run.result.increments[0]).toMatchObject({
             outcome: 'landed',
-            leftUncommitted: [
-              'workspace:workareas/shared/frontend-alignment/report.md'
-            ],
+            workspaceCommit: 'ddd4444',
             ci: 'none: the row changes no backlog repo'
           })
+          expect(run.result.increments[0]).not.toHaveProperty('leftUncommitted')
         })
 
-        test('leaves the spec files the land stage commits out of the edits it reports', async () => {
-          const run = await runDocsRow([
-            REPORT_FILE,
-            'workspace:openspec/specs/live-animals/journey-pages/origin-of-import/spec.md'
-          ])
+        test('commits the backlog, the plan and the workspace edits by explicit path on the branch, so the next sync finds the workspace clean', async () => {
+          const prompt = promptOf(await runDocsRow(), 'inc-900 done')
 
-          expect(run.result.increments[0].leftUncommitted).toEqual([
-            REPORT_FILE
-          ])
+          expect(prompt).toContain(
+            [
+              '   - workareas/shared/args-fixture/backlog.json',
+              '   - workareas/shared/args-fixture/plans/inc-900.md',
+              '   - workareas/shared/frontend-alignment/report.md'
+            ].join('\n')
+          )
+          expect(prompt).toContain(
+            '`git -C ~/ws rev-parse --abbrev-ref HEAD` must print `feat/NO_JIRA-frontend-alignment`'
+          )
+          expect(prompt).toContain(
+            '`git -C ~/ws commit -m "chore(args-fixture): record inc-900 as built, with its plan" -- <every path you staged>`'
+          )
+        })
+
+        test('leaves the spec files the land stage commits out of the record it commits', async () => {
+          const prompt = promptOf(
+            await runDocsRow([
+              REPORT_FILE,
+              'workspace:openspec/specs/live-animals/journey-pages/origin-of-import/spec.md'
+            ]),
+            'inc-900 done'
+          )
+
+          expect(prompt).not.toContain('openspec/specs/live-animals')
+        })
+
+        test('stops at done-failed naming the paths to commit when the row is marked done but its record is not committed', async () => {
+          const run = await runDocsRow([REPORT_FILE], {
+            ok: false,
+            markedDone: true,
+            summary: 'git commit refused: index.lock exists'
+          })
+
+          expect(run.result.stopped).toEqual({
+            reason: 'done-failed',
+            detail:
+              'inc-900: git commit refused: index.lock exists. The row is marked done, but its record is not committed: commit workareas/shared/args-fixture/backlog.json, workareas/shared/args-fixture/plans/inc-900.md, workareas/shared/frontend-alignment/report.md by explicit path on feat/NO_JIRA-frontend-alignment before the next run, or its main sync finds the workspace dirty'
+          })
         })
 
         test('tells the implementor to leave the workspace edits unstaged', async () => {

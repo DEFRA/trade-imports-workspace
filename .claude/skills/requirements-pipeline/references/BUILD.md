@@ -1368,7 +1368,7 @@ handover prompt.
 | `awaiting-approval` | Every PR is green but at least one that needs approval — every PR under `requireApproval: true`, otherwise a repo whose entry sets it — has no approving review inside `approvalWaitMinutes`. **Nothing merged** — all of them stay open, untouched. When the increment builds the workspace repo, the workspace stays on the increment branch |
 | `changes-requested` | A reviewer asked for changes. Nothing merged; every PR stays open and the run stops |
 | `pr-left-open` | The merge stage's final sweep found an open PR still on the increment's branch in some repo — usually one a CI fixer raised elsewhere. Part of the increment merged; the rest did not |
-| `done-failed` | The merge is real but the ticket would not move to the finished status. Under the branch lifecycle: the push is real but `tim backlog set --status done` failed |
+| `done-failed` | The merge is real but the ticket would not move to the finished status. Under the branch lifecycle: the push is real but `tim backlog set --status done` failed, or the row is done but its record (`backlog.json`, its plan and its workspace edits) would not commit in the workspace. The detail names the paths to commit by hand before the next run |
 | `row-invalid` | Branch lifecycle only. The row's `repos`, `merge` or `gatePhases` do not fit the run: a repo it does not configure, a merge into a repo the row does not build, a gate phase that does not exist |
 | `merge-failed` | Branch lifecycle only. A merge the row asks for would not start. The attempt is preserved as patches and the merge aborted |
 | `push-failed` | Branch lifecycle only. The land stage committed and recorded the commit, but the push did not go. Nothing is lost. The land stage says which kind it was: a push the workspace's pre-push quality gate refused goes to a quality gate fixer first — it reads the gate's verdict with `tim sonar gate`, covers what `new_coverage` named or fixes the violations where they are, commits without pushing, has its commit style reviewed, and the push runs again, up to `ciFixAttempts` times — so this stop means every attempt was spent, or the fixer refused rather than weaken a test or buy the gate off. A push git rejected as non-fast-forward means somebody else pushed to the branch, and a human reconciles it: no fixer runs. Either way the attempt is recorded at the `ladder` stage, after the commit, so a relaunch runs the ladder and pushes rather than resuming at the pull request stage on a commit that is not on the branch. A theme's engineering review whose commit would not push stops here too |
@@ -1475,9 +1475,10 @@ conflict.
 - **`externalDependsOn` is a wait on another workarea.** A row with one is buildable only when each row it names is
   built in that workarea's own `backlog.json` — `done`, or `merged-into` by a row that built the work there.
   `tim backlog next` and `tim build start` both read it there, so the
-  other theme's landed state must be on this machine: pull the workspace repo before you launch. The loop never
-  commits its `backlog.json` writes, so after a theme lands rows another theme waits for, commit and push that
-  theme's `backlog.json`.
+  other theme's landed state must be on this machine: pull the workspace repo before you launch. Under the full
+  lifecycle the loop never commits its `backlog.json` writes, and under the branch lifecycle it commits them but
+  never pushes the workspace. So after a theme lands rows another theme waits for, commit and push that theme's
+  `backlog.json`.
 - **Which branch.** Under the full lifecycle each increment still cuts its own branch off `main` and merges there,
   and the split's `branch` is not used. To build a theme onto one branch instead, create the split's `branch` in
   every repo of its `repos`, open each pull request, and run `lifecycle: 'branch'` with `branch` set to it (see
@@ -1601,8 +1602,10 @@ three.
 
 A row with `repos: []` changes no backlog repo: its output is in the workspace repo itself, usually under
 `workareas/`. The workspace is not a backlog repo, so the loop does not commit it: the edits are left unstaged, the
-reviewers read them against HEAD, and the result lists them in `leftUncommitted`. **Commit them yourself after the
-run**, then push the workspace. `openspec/` edits are not in that list: the land stage has already committed them. Give such a row `gatePhases: []`, because nothing in the backlog repos changes.
+reviewers read them against HEAD, and the done stage commits them on the branch with the row's `backlog.json` and
+`plans/<id>.md`, by explicit path, so the next row's main sync finds the workspace clean. The result's entry names
+that commit as `workspaceCommit`. **Push the workspace after the run.** `openspec/` edits are not in that commit: the
+land stage has already committed them. Give such a row `gatePhases: []`, because nothing in the backlog repos changes.
 
 ### Building the args
 
@@ -1627,7 +1630,8 @@ at that stage: say so when you report it, because it was not planned or implemen
 A ticket backlog's run ends at green pull requests, never at a merge. The loop never creates, edits, takes out of draft or merges a pull request, so the
 session does these steps in this order, with the commands in [`TICKET.md`](TICKET.md):
 
-1. Commit the run's `leftUncommitted` workspace files by explicit path. Never use `add -A`, `commit -a` or a commit
+1. Check the workspace has nothing of the run's left to commit: each landed row's done stage has committed its
+   record and workspace edits. Commit anything left by explicit path. Never use `add -A`, `commit -a` or a commit
    without a pathspec.
 2. Push the workspace branch with the fully qualified refspec
    (`git -C . push origin refs/heads/<branch>:refs/heads/<branch>`). Without this the workspace pull request holds

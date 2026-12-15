@@ -423,7 +423,8 @@ did, and `stopped` is `{reason, detail}`. It stops:
   base into the branch, push, and run again;
 - at **`sync-failed`** (branch lifecycle only), when the main sync could not bring
   `origin/main` into a repo — it was dirty, on another branch, its merge would not start, or a
-  conflict it resolved left a red test. Nothing is built on a repo whose base is unknown;
+  conflict it resolved left a red test. In the workspace only tracked changes count as dirty
+  (`status --untracked-files=no`), since it always carries untracked logs. Nothing is built on a repo whose base is unknown;
 - at **any stage failure** — `baseline-red`, `implement-failed`, `ladder-red`, `ci-red`,
   `main-red` and the rest, each named in `../references/BUILD.md`;
 - at **`theme-review-red`** (branch lifecycle only), when a theme's engineering review could
@@ -1301,7 +1302,7 @@ like this:
 | Pull request | Finds the one open PR for `branch` in each repo the row names, and records it. Never creates, edits, retitles, un-drafts or merges one. A repo with none stops the run as `no-open-pr` |
 | CI | Reads `mergeable` and `mergeStateStatus` first, retrying while UNKNOWN: GitHub runs no checks on a PR that conflicts with its base, so a conflicting PR stops the row at once as `pr-conflict`, not an API failure and not a fix attempt. Then waits with `gh pr checks <number> --watch --fail-fast` and reads the verdict from one `gh pr checks --json … --jq` call, whose filter the prompt carries: `SUMMARY: green`, `red`, `pending` (wait again) or `stale`, and gh's own "no checks reported", still there after the watch has re-run every 30s five times so checks that register late after a push are still watched, stops the row as `no-checks`. **A failing check that started before the PR's head commit is a stale rollup, not a red** — GitHub does not re-run a PR's checks when its base moves, so the verdict compares each failing check's start time with the head commit's own and says `stale` when every one of them predates it. The watcher re-runs those jobs and waits again, up to twice, spending a watch window rather than a fix attempt; the CI fixer confirms the same before it changes a line and refuses rather than fix a check that never saw the code. **An E2E check goes stale a second way**: it drives the workspace stack built from every repo's branch image, so a run that started before a sibling repo's image finished publishing tested that repo's previous image, however fresh its own head is. The fixer compares the check's start with each pushed repo's `publish / Publish branch-tagged index` completion, and on a stale image re-runs the failed jobs rather than editing code — an app rendering copy the branch has already changed is an old image, never a defect. A CI fixer commits onto `branch` and pushes the same way. A row with `awaitCi: false` skips this stage |
 | Merge | Does not run |
-| Done | `tim backlog set <workarea> <id> --status done --commit <sha>`. No ticket to move |
+| Done | `tim backlog set <workarea> <id> --status done --commit <sha>`. No ticket to move. Then commits the row's record in the workspace, on `branch`, by explicit path: `backlog.json`, `plans/<id>.md` and the row's own workspace edits. The next row's main sync needs a clean workspace, and the land stage commits only `openspec/` there. The result's entry names the commit as `workspaceCommit`. A record that will not commit stops the run as `done-failed`, naming the paths to commit by hand |
 
 A failure after implement never commits to the shared branch. The preserve step saves the staged and unstaged
 diffs, the unresolved paths and the status to `<workarea>/logs/<id>-preserve-<repo>.*`, aborts any merge in
@@ -1309,9 +1310,9 @@ progress with `git merge --abort`, stashes whatever is left, and records all of 
 is clean for the next run, and nothing half-resolved ever reaches a reviewer.
 
 A row with `repos: []` changes no backlog repo: its whole output is in the workspace repo, usually under
-`workareas/`. The workspace is not a backlog repo, so the loop leaves those edits unstaged and uncommitted, reviews
-them against HEAD, and lists them in the result's `leftUncommitted` for the orchestrator to commit. Edits under
-`openspec/` are not listed: the land stage commits those itself. Such a row
+`workareas/`. The workspace is not a backlog repo, so the loop leaves those edits unstaged until the done stage,
+reviews them against HEAD, and the done stage commits them with the row's backlog record. Edits under `openspec/`
+are not among them: the land stage commits those itself. Such a row
 normally also sets `gatePhases: []`.
 
 The worked example for the frontend alignment sync:

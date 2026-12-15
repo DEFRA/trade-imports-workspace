@@ -1560,12 +1560,15 @@ the branch with an open pull request for it. Otherwise CI publishes no branch im
 runs the repo's `:latest`. The preflight checks this and stops the run before the first row, naming each repo
 that is off the branch or has no open pull request.
 
-A repo that only `done` rows built is left as it is. Its owner may close its pull request and put its checkout
-back on `main`, and the run still starts: the envelope and the args still name it, but the preflight, the branch
-stage, the baseline and the theme-end signed-off check do not hold it to the branch. The preflight logs a repo
-left on the branch with no open pull request, because the local gate then builds the branch while CI's E2E runs
-`:latest`. The branch stage adds the row's own repos to the list, so a row edited into the backlog mid-run is
-still checked.
+A repo that only `done` rows built may stay on the branch, or go back to `main` once its pull request for the
+branch is closed. The run still starts: the envelope and the args still name it, but the main sync, the branch
+stage and the baseline leave it as it is. The preflight and the theme-end signed-off check refuse it on any other
+branch, and on `main` while the branch has an open pull request there, because the signed-off check would then
+read that pull request's changes as none.
+
+The preflight logs a repo left on the branch with no open pull request, because the local gate then builds the
+branch while CI's E2E runs `:latest`. It logs a workspace repo the args do not configure in the same state. The
+branch stage adds the row's own repos to the list, so a row edited into the backlog mid-run is still checked.
 
 ### When to use it
 

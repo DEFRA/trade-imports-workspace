@@ -7213,7 +7213,7 @@ describe('increment-build-loop', () => {
         branch: WORKING_BRANCH,
         openPr
       })
-      const onMain = (key) => ({ key, branch: 'main', openPr: null })
+      const onMain = (key, openPr = false) => ({ key, branch: 'main', openPr })
       const runPreflightWith = (fields) =>
         runLoop(scriptPath, {
           args: BRANCH_ARGS,
@@ -7287,7 +7287,43 @@ describe('increment-build-loop', () => {
         }).toEqual({ error: undefined, logged: true })
       })
 
-      test('asks the preflight each configured repo’s branch, and its open pull request when it is on the branch', async () => {
+      test('stops before any increment when a repo only done rows built is on main while the branch has an open pull request there, or on another branch', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+          branchStates: [
+            onMain('ins', true),
+            { key: 'animals', branch: 'spike', openPr: false },
+            onMain('plants'),
+            onBranch('tests', true)
+          ]
+        })
+
+        expect(run.error.message).toBe(
+          `increment-build-loop: ins (on main, with an open pull request for ${WORKING_BRANCH}), animals (on spike) are neither on ${WORKING_BRANCH} nor on main with no open pull request for ${WORKING_BRANCH}. No row still to build works there, so either will do, but no other: the theme-end signed-off check reads a repo on main as unchanged. Check out ${WORKING_BRANCH} in each, or close its pull request and check out main, then launch again`
+        )
+      })
+
+      test('logs a workspace repo the args do not configure that is on the branch with no open pull request', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+          branchStates: [
+            onMain('ins'),
+            onMain('animals'),
+            onMain('plants'),
+            onBranch('tests', true)
+          ],
+          unconfiguredWithoutPr: ['trade-imports-stub']
+        })
+
+        expect({
+          error: run.error,
+          logged: run.logs.includes(
+            `increment-build-loop: trade-imports-stub is on ${WORKING_BRANCH} with no open pull request. No row still to build works there, so the run leaves it as it is: the local gate builds what is checked out, and CI's E2E runs its :latest`
+          )
+        }).toEqual({ error: undefined, logged: true })
+      })
+
+      test('asks the preflight each configured repo’s branch and open pull request, and every other workspace repo on the branch with none', async () => {
         const run = await runLoop(scriptPath, {
           args: BRANCH_ARGS,
           answers: [WORKSPACE_ANSWER, null]
@@ -7297,7 +7333,10 @@ describe('increment-build-loop', () => {
           'ins `~/ws/repos/trade-imports-ins-frontend` (DEFRA/trade-imports-ins-frontend)'
         )
         expect(run.agents[1].prompt).toContain(
-          `gh pr list --repo <github> --head ${WORKING_BRANCH} --state open --json number`
+          `then, whatever branch it printed,\n   \`gh pr list --repo <github> --head ${WORKING_BRANCH} --state open --json number\``
+        )
+        expect(run.agents[1].prompt).toContain(
+          `Then \`tim workspace status --workspace ~/ws --json\`. For every entry of \`result\` whose \`branch\` is\n   \`${WORKING_BRANCH}\` and whose \`repo\` is none of \`trade-imports-ins-frontend\`, \`trade-imports-animals-frontend\`, \`trade-imports-plants-frontend\`, \`trade-imports-ins-tests\``
         )
       })
 
@@ -7742,12 +7781,12 @@ describe('increment-build-loop', () => {
             sync
           })
 
-        test('brings main into every repo and the workspace before the baseline reads them', async () => {
+        test('brings main into the row’s repos and the workspace before the baseline reads them', async () => {
           const run = await runSync({})
           const prompt = promptOf(run, 'inc-900 main sync')
 
           expect(prompt).toContain('merge --no-ff origin/main')
-          expect(prompt).toContain('~/ws/repos/trade-imports-ins-frontend')
+          expect(prompt).toContain('~/ws/repos/trade-imports-ins-tests')
           expect(prompt).toContain('workspace (`~/ws`)')
           expect(labelsOf(run).indexOf('inc-900 main sync')).toBeLessThan(
             labelsOf(run).indexOf('inc-900 baseline')
@@ -8269,24 +8308,22 @@ describe('increment-build-loop', () => {
         expect(prompt).not.toContain('checkout -b')
       })
 
+      const ONLY_TESTS_LEFT_TO_BUILD = {
+        ok: true,
+        summary: '1',
+        todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+        branchStates: [
+          { key: 'ins', branch: 'main', openPr: false },
+          { key: 'animals', branch: 'main', openPr: false },
+          { key: 'plants', branch: 'main', openPr: false },
+          { key: 'tests', branch: WORKING_BRANCH, openPr: true }
+        ]
+      }
+
       test('holds the repos rows still to build work in to the branch, and leaves the rest as they are', async () => {
         const run = await runLoop(scriptPath, {
           args: BRANCH_ARGS,
-          answers: [
-            WORKSPACE_ANSWER,
-            {
-              ok: true,
-              summary: '1',
-              todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
-              branchStates: [
-                { key: 'ins', branch: 'main', openPr: null },
-                { key: 'animals', branch: 'main', openPr: null },
-                { key: 'plants', branch: 'main', openPr: null },
-                { key: 'tests', branch: WORKING_BRANCH, openPr: true }
-              ]
-            },
-            null
-          ]
+          answers: [WORKSPACE_ANSWER, ONLY_TESTS_LEFT_TO_BUILD, null]
         })
         const prompt = promptOf(run, 'inc-900 branch')
 
@@ -8294,7 +8331,19 @@ describe('increment-build-loop', () => {
           "STEP 2 — EVERY REPO A ROW STILL TO BUILD WORKS IN, not only this row's: tests `~/ws/repos/trade-imports-ins-tests`."
         )
         expect(prompt).toContain(
-          `No row still to build works in ins, animals, plants. Each may be on any branch, ${WORKING_BRANCH} or main, with or without a pull\nrequest: leave it as it is, and do not check, fetch or report it, unless this row's \`repos\` names it.`
+          `No row still to build works in ins, animals, plants. The launch checked each is on ${WORKING_BRANCH}, or on main with no open pull\nrequest for ${WORKING_BRANCH}: leave it as it is, and do not check, fetch or report it, unless this row's \`repos\` names it.`
+        )
+      })
+
+      test('brings main only into the repos rows still to build work in and the workspace', async () => {
+        const run = await runLoop(scriptPath, {
+          args: BRANCH_ARGS,
+          answers: [WORKSPACE_ANSWER, ONLY_TESTS_LEFT_TO_BUILD, MERGE_ROW, null]
+        })
+        const prompt = promptOf(run, 'inc-900 main sync')
+
+        expect(prompt).toContain(
+          'THE REPOS:\n- tests (`~/ws/repos/trade-imports-ins-tests`)\n- workspace (`~/ws`)\nFor EACH'
         )
       })
 
@@ -8303,17 +8352,7 @@ describe('increment-build-loop', () => {
           args: BRANCH_ARGS,
           answers: [
             WORKSPACE_ANSWER,
-            {
-              ok: true,
-              summary: '1',
-              todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
-              branchStates: [
-                { key: 'ins', branch: 'main', openPr: null },
-                { key: 'animals', branch: 'main', openPr: null },
-                { key: 'plants', branch: 'main', openPr: null },
-                { key: 'tests', branch: WORKING_BRANCH, openPr: true }
-              ]
-            },
+            ONLY_TESTS_LEFT_TO_BUILD,
             MERGE_ROW,
             BASELINE,
             null
@@ -8325,7 +8364,7 @@ describe('increment-build-loop', () => {
           `1. THE BRANCH. Every repo a row still to build works in, tests \`~/ws/repos/trade-imports-ins-tests\`, must be on\n   \`${WORKING_BRANCH}\``
         )
         expect(prompt).toContain(
-          '   No row still to build works in ins, animals, plants. Their branch is not checked'
+          `   No row still to build works in ins, animals, plants. Their branch is not checked here: the launch checked each is on\n   \`${WORKING_BRANCH}\`, or on main with no open pull request for it.`
         )
       })
 
@@ -9617,6 +9656,17 @@ describe('increment-build-loop', () => {
                 `\`git -C ~/ws fetch origin main\`, then \`git -C ~/ws rev-parse --abbrev-ref HEAD\` must print \`${WORKING_BRANCH}\``
               )
             }).toEqual({ range: true, base: true, workspaceOnBranch: true })
+          })
+
+          test('lets a repo no row still to build works in sit on main only when the branch has no open pull request there', async () => {
+            const prompt = promptOf(
+              await runThemeSignedOff({}),
+              'inc-900 theme signed off'
+            )
+
+            expect(prompt).toContain(
+              `   \`git -C ~/ws/repos/trade-imports-ins-tests fetch origin main\`, then \`git -C ~/ws/repos/trade-imports-ins-tests rev-parse --abbrev-ref HEAD\` must print \`${WORKING_BRANCH}\` or \`main\`. Where it prints \`main\`, \`gh pr list --repo DEFRA/trade-imports-ins-tests --head ${WORKING_BRANCH} --state open --json number\` must print \`[]\``
+            )
           })
 
           test('still checks the theme when its engineering review stopped the run', async () => {

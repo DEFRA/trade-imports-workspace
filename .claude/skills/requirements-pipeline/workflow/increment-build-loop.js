@@ -4260,13 +4260,18 @@ const PREFLIGHT_SCHEMA = {
           key: { type: 'string' },
           branch: { type: 'string', description: 'What rev-parse printed, word for word' },
           openPr: {
-            type: ['boolean', 'null'],
-            description: `true when gh listed an open pull request for ${BASE_BRANCH}, false when it printed [], null when the repo is on another branch and you did not ask`
+            type: 'boolean',
+            description: `true when gh listed an open pull request for ${BASE_BRANCH}, false when it printed []`
           }
         },
         additionalProperties: false
       },
       description: `Branch lifecycle only: one entry for each configured repo, the branch it is checked out on and whether ${BASE_BRANCH} has an open pull request there`
+    },
+    unconfiguredWithoutPr: {
+      type: 'array',
+      items: { type: 'string' },
+      description: `Branch lifecycle only: every workspace repo this run does not configure that is on ${BASE_BRANCH} with no open pull request for it, by its repo name, or [] when there is none`
     },
     e2ePhasesOwed: {
       type: 'boolean',
@@ -4303,10 +4308,14 @@ const SERVICE_REPO_KEYS = REPO_KEYS.filter((key) => !isWorkspaceRepo(key))
 const BRANCH_PR_STEP = IS_BRANCH
   ? `
 3. For EACH of ${SERVICE_REPO_KEYS.map((key) => `${key} \`${repoTilde(key)}\` (${GH_REPO[key]})`).join(', ')}:
-   \`git -C <path> rev-parse --abbrev-ref HEAD\`. Where it prints \`${BASE_BRANCH}\`, also run
+   \`git -C <path> rev-parse --abbrev-ref HEAD\`, then, whatever branch it printed,
    \`gh pr list --repo <github> --head ${BASE_BRANCH} --state open --json number\`. Put one entry for each repo in
    branchStates: its key, the branch rev-parse printed, and openPr true when gh listed a pull request, false when it
-   printed \`[]\`, null when the repo is on another branch and you did not run it.`
+   printed \`[]\`.
+   Then \`tim workspace status --workspace ${TILDE} --json\`. For every entry of \`result\` whose \`branch\` is
+   \`${BASE_BRANCH}\` and whose \`repo\` is none of ${SERVICE_REPO_KEYS.map((key) => `\`${repoTilde(key).split('/').pop()}\``).join(', ') || 'none'}, run
+   \`gh pr list --repo DEFRA/<repo> --head ${BASE_BRANCH} --state open --json number\`, with <repo> the entry's
+   \`repo\`. Put every repo whose list prints \`[]\` in unconfiguredWithoutPr, and [] when there is none.`
   : ''
 
 const E2E_PHASES_STEP = `
@@ -4420,23 +4429,35 @@ const TODO_REPO_KEYS = reposRowsWorkIn(todoRows)
 const branchRepoKeys = (rowRepos = []) =>
   REPO_KEYS.filter((key) => TODO_REPO_KEYS.includes(key) || rowRepos.includes(key))
 
-const unreadyBranchRepos = (states) => {
+const isLeftOnMain = (state) => state.branch === 'main' && state.openPr === false
+
+const unreadyBranchRepos = (states, unconfiguredWithoutPr) => {
   const stateOf = (key) => states.find((state) => state.key === key)
   const required = TODO_REPO_KEYS.filter((key) => !isWorkspaceRepo(key))
+  const others = states.filter((state) => !required.includes(state.key))
   return {
     offBranch: required
       .filter((key) => stateOf(key)?.branch !== BASE_BRANCH)
       .map((key) => `${key} (on ${stateOf(key)?.branch ?? 'a branch the preflight did not report'})`),
     withoutPr: required.filter((key) => stateOf(key)?.branch === BASE_BRANCH && stateOf(key)?.openPr !== true),
-    leftAlone: states
-      .filter((state) => !required.includes(state.key) && state.branch === BASE_BRANCH && state.openPr === false)
-      .map((state) => state.key)
+    misplaced: others
+      .filter((state) => state.branch !== BASE_BRANCH && !isLeftOnMain(state))
+      .map((state) => `${state.key} (on ${state.branch}${state.openPr ? `, with an open pull request for ${BASE_BRANCH}` : ''})`),
+    leftAlone: [
+      ...others.filter((state) => state.branch === BASE_BRANCH && state.openPr === false).map((state) => state.key),
+      ...unconfiguredWithoutPr
+    ]
   }
 }
 
 const isOrAre = (list) => (list.length === 1 ? 'is' : 'are')
 
-const branchReadinessProblems = ({ offBranch, withoutPr }) => [
+const branchReadinessProblems = ({ offBranch, withoutPr, misplaced }) => [
+  ...(misplaced.length > 0
+    ? [
+        `${misplaced.join(', ')} ${isOrAre(misplaced)} neither on ${BASE_BRANCH} nor on main with no open pull request for ${BASE_BRANCH}. No row still to build works there, so either will do, but no other: the theme-end signed-off check reads a repo on main as unchanged. Check out ${BASE_BRANCH} in each, or close its pull request and check out main`
+      ]
+    : []),
   ...(offBranch.length > 0
     ? [
         `${offBranch.join(', ')} ${isOrAre(offBranch)} not on ${BASE_BRANCH}, and a row still to build works there. Check out ${BASE_BRANCH} in each and open a draft pull request for it`
@@ -4450,7 +4471,7 @@ const branchReadinessProblems = ({ offBranch, withoutPr }) => [
 ]
 
 if (IS_BRANCH) {
-  const unready = unreadyBranchRepos(preflight.branchStates ?? [])
+  const unready = unreadyBranchRepos(preflight.branchStates ?? [], preflight.unconfiguredWithoutPr ?? [])
   const problems = branchReadinessProblems(unready)
   if (problems.length > 0) {
     throw new Error(`${WORKFLOW_NAME}: ${problems.join('. ')}, then launch again`)
@@ -4614,8 +4635,8 @@ const branchStageOthersRule = () => {
   const others = REPO_KEYS.filter((key) => !TODO_REPO_KEYS.includes(key))
   if (others.length === 0) return ''
   return `
-No row still to build works in ${others.join(', ')}. Each may be on any branch, ${BASE_BRANCH} or main, with or without a pull
-request: leave it as it is, and do not check, fetch or report it, unless this row's \`repos\` names it.`
+No row still to build works in ${others.join(', ')}. The launch checked each is on ${BASE_BRANCH}, or on main with no open pull
+request for ${BASE_BRANCH}: leave it as it is, and do not check, fetch or report it, unless this row's \`repos\` names it.`
 }
 
 const assertBranch = (id) =>
@@ -4937,11 +4958,8 @@ Anything printed → loopScriptChanged:true. The loop running now was read befor
 ok:true only when every repo is already-in, merged-clean or merged-after-conflicts.
 Return the structured output only.`
 
-// Every configured repo and the workspace, because openspec and the loop's own
-// tooling live in the workspace and drift there stops a run as readily. The
-// workspace is only added when no configured repo already is it.
-const SYNC_REPOS = [
-  ...REPO_KEYS.map((key) => ({ label: key, tilde: repoTilde(key) })),
+const syncRepos = (rowRepos) => [
+  ...branchRepoKeys(rowRepos).map((key) => ({ label: key, tilde: repoTilde(key) })),
   ...(REPO_KEYS.some(isWorkspaceRepo)
     ? []
     : [{ label: 'workspace', tilde: TILDE }])
@@ -4992,8 +5010,8 @@ const baselineOthersRule = (branchedKeys) => {
   const others = REPO_KEYS.filter((key) => !branchedKeys.includes(key))
   if (others.length === 0) return ''
   return `
-   No row still to build works in ${others.join(', ')}. Their branch is not checked: each may be on any branch, with or without a
-   pull request.`
+   No row still to build works in ${others.join(', ')}. Their branch is not checked here: the launch checked each is on
+   \`${BASE_BRANCH}\`, or on main with no open pull request for it.`
 }
 
 const branchBaselinePrompt = (id, phases, branchedKeys) => `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
@@ -5615,14 +5633,14 @@ Return the structured output only.`
 const themeSignedOffName = (theme) => `theme-${theme}`
 
 const themeOthersCheck = () => {
-  const others = repoPathsOf(REPO_KEYS.filter((key) => !branchRepoKeys().includes(key)))
+  const others = REPO_KEYS.filter((key) => !isWorkspaceRepo(key) && !branchRepoKeys().includes(key))
   if (others.length === 0) return ''
   return `
-   No row still to build works in the other repos, so each may be on \`${BASE_BRANCH}\` or on \`main\`. One Bash call
-   each:
-${others.map((path) => `   \`git -C ${path} fetch origin main\`, then \`git -C ${path} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\` or \`main\``).join('\n')}
-   A repo on any other branch → ok:false naming it and its branch. Run nothing more. One on \`main\` adds nothing to
-   the comparison below.`
+   No row still to build works in the other repos, so each may be on \`${BASE_BRANCH}\`, or on \`main\` when
+   \`${BASE_BRANCH}\` has no open pull request there. One Bash call each:
+${others.map((key) => `   \`git -C ${repoTilde(key)} fetch origin main\`, then \`git -C ${repoTilde(key)} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\` or \`main\`. Where it prints \`main\`, \`gh pr list --repo ${GH_REPO[key]} --head ${BASE_BRANCH} --state open --json number\` must print \`[]\``).join('\n')}
+   A repo on any other branch, or on \`main\` with an open pull request for \`${BASE_BRANCH}\`, → ok:false naming it, its
+   branch and the pull request. Run nothing more: the comparison below would read that pull request's changes as none.`
 }
 
 const themeSignedOffCheckPrompt = (id, theme) => {
@@ -6902,7 +6920,7 @@ while (stopped === null) {
   // this row against what main says today. Drift caught here costs one merge;
   // the same drift caught at the pull request costs the whole increment.
   if (IS_BRANCH) {
-    const sync = await syncWithMain(id, SYNC_REPOS)
+    const sync = await syncWithMain(id, syncRepos(repos))
     if (!sync || !sync.ok) {
       const detail = sync?.summary ?? 'the main sync agent died'
       log(`${id}: MAIN SYNC FAILED — ${detail}`)

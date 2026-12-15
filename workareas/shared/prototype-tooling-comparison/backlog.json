@@ -37,12 +37,10 @@
     "Tests read copy from content, and the meta-test that fails hard-coded copy stays green (repo:content-driven-prototype tests/e2e/test-conventions.spec.js).",
     "The hosted address and its password never appear in a public repo (plants prototype pull request 26).",
     "Nothing is written to a CDP platform repo; Sam creates and removes services in the CDP Portal (CLAUDE.md rule 3).",
-    "The data the light tool shows comes from the real frontends' stubs through a sync, never a hand copy. Heroku's data is used only where the real stubs have nothing, such as the postcode lookup (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh).",
-    "Every prototype on the real-journey base runs on a pinned image tag or commit, never a floating latest (document:judge-combination-engineering condition 9).",
-    "A write-through placeholder never answers a field an applyTo gate reads, so a placeholder never picks a branch (document:judge-combination-engineering condition 4).",
+    "The real plants and animals data the prototype shows is read from the real frontends' stubs at a snapshot's commit, never a hand copy. Heroku's data is used only where the real stubs have nothing, such as the postcode lookup (ruling:sam-2026-12-10-data-walkthroughs-traces-fresh; document:snapshot-design §2).",
+    "Every snapshot records the commit it was taken at, never a floating latest, and changes only when someone moves it (document:judge-combination-engineering condition 9; document:snapshot-design §2, §4).",
     "Words reach the real frontends only through frontend-change, so the full verification ladder runs and Welsh leaves are marked [Welsh needed] (repo:plantsfrontend src/server/app/copy-parity.test.js).",
     "Our extensions to the content engine sit in their own files, so taking a later change from DEFRA/content-driven-prototype touches little, and the repo keeps a way to take it from the commit it recorded. Offering changes upstream is a person's step, listed in deferred.md (document:plan-graft).",
-    "A real frontend in stub mode is reachable only through the design prototype's password: in the built image, which runs in production mode, a request with no password gets the password challenge, and locally and in the image each real frontend listens on loopback only, so a request to its port from outside is refused. Stub mode hands a session to any caller and any notification reference opens by URL (repo:plantsfrontend src/server/common/services/mode.js; document:fresh-from-main-spike 'Surprises'; ruling:sam-2026-12-10-build-now).",
     "Build now, no gates: no row waits for a pilot, a judge's condition, a second spike or another team's answer. Building a possibly wrong thing is better than waiting (ruling:sam-2026-12-10-build-now).",
     "Germinal products is read from a pinned commit on its branch until its pull request merges, then from main (repo:animalsfrontend pull request 529).",
     "Heroku (defra-design/GB-notification-service), DEFRA/nrf-prototypes and DEFRA/content-driven-prototype are sources only: a row reads them from a read-only clone in a scratch folder and writes nothing to them."
@@ -1037,7 +1035,7 @@
         "The list of real journeys a snapshot can be taken from names each one's frontend, clone address, set, flow file and branch, and keeps the commit each of the three overlays was pinned at, for the first snapshots (document:cut-map 'Registry of real frontends', 'Data whose fate is unclear' overlay pins; document:snapshot-design §3 'The three overlays hold only pins').",
         "Fetching one commit of a frontend, extracting its tree and reading its page order still work and are tested without installing or starting the frontend, and the weekly data sync still runs until the snapshot rows carry the reference data (document:cut-map 'Checkout of a pinned commit', 'Data whose fate is unclear'; document:snapshot-design §2).",
         "tim prototype offers no take, let-go, export-page, pin-bump, adopt or overlay-set command and no prototype-address option, and tim capture keeps its commit option and offers no base-address, storage-state or no-web-server option (document:cut-map 'Workspace, PR #436', 'tim capture options'; document:snapshot-design §10 'Retire running the real frontends').",
-        "The page export from a frontend's source, the key-by-key page diff and merge, the move report writer, the page-file writer and the openspec requirement lookup stay in tim with passing tests, for the snapshot rows to call (document:cut-map 'A call on the reusable code', 'tim prototype export-page', 'tim prototype pin-bump', 'tim prototype take').",
+        "The page export from a frontend's source, the key-by-key page diff and merge, the move report writer, the page-file writer, the openspec requirement lookup and the matching of content pages to real pages by heading and fields stay in tim with passing tests, for the snapshot rows and a later record for converted journeys to call (document:cut-map 'A call on the reusable code', 'tim prototype export-page', 'tim prototype pin-bump', 'tim prototype take', 'tim prototype adopt' REWORK later).",
         "tim prototype handoff names the walkthrough set, the page map, the real-page state and a capture of the real frontend at a commit as its sources, and no message it gives asks for a running prototype (document:cut-map 'tim prototype handoff').",
         "Every tim prototype command left passes its tests and none needs the prototype running (document:cut-map 'What each tim command reads').",
         "The designer guide, the prototype's agent instructions and tests guide, the workspace's page for the prototype, the tim README and the workareas reference describe the prototype with no real frontend running behind it, and say snapshots are coming in its place (document:cut-map 'Docs', 'tim README sections', 'docs/reference/workareas.md', 'Roster entry, gate rungs, doc page').",
@@ -1064,7 +1062,7 @@
         "Takes the snapshot design's 'Retire running the real frontends' row (section 10), brought to the front. That row waited for move and Not built yet; here they come after the cut. Accepted gap: between this row and inc-031 and inc-032 there is no ledger and no pin bump, on a branch that has not merged, so no designer loses anything (cut-map Summary: no page has been taken).",
         "Stands alone: it is the cut both tracks start from, and it is a different code area from the Heroku lift, which stays runnable until inc-043 so conversions can be checked against it.",
         "Plan stage, prototype: CUT rows of cut-map (a), deleting from main too (app/lib/real-journeys/ except checkout.js, git-remote.js, inventory.js, read-navigation.mjs and node-runtime.js; scripts/launch.js becomes the plain Kit launch that dev:kit-only is today; scripts/prepare-real-frontends.js, scripts/overlay-new.js, overlays/; tests/base/, playwright.base.config.js and the stand-ins in test-support/; tests/handoff/proxy-capture.spec.js and playwright.handoff.config.js; scripts/walkthrough/drive-base.js and the base stories; the Dockerfile lines cut-map lists; the test:base CI step). app/config/real-frontends.json drops liveDataPages, normalGetBranches and smoke and gains the three overlay pins. app/routes/real-journeys.js and content-journey-read.js go unless the plan finds a caller that stays.",
-        "Plan stage, tim: CUT rows of cut-map 'Workspace, PR #436': tim/src/clients/prototype-client.js, tim/src/test-support/prototype-stand-in.js, the take, export-page, pin-bump, adopt and overlay-set commands, prototype-page/placeholders.js, prototype-page/adopt/ (adopt is REWORK later, but no row here builds it: snapshot-design 'Calls I made'), tim/src/capture/proxy-config.js and the three capture options. Keep prototype-page/export/, page-diff.js, page-merge.js, pin-bump-report.js, take-files.js, requirements.js, journey-file.js and page-files.js. realRepoFolderOf and isLiveDataPage go; if words still needs a helper that lived in overlay-set, move that one helper beside words. Words is reworked onto a journey's record in inc-031.",
+        "Plan stage, tim: CUT rows of cut-map 'Workspace, PR #436': tim/src/clients/prototype-client.js, tim/src/test-support/prototype-stand-in.js, the take, export-page, pin-bump, adopt and overlay-set commands, prototype-page/placeholders.js, the parts of prototype-page/adopt/ that read through the client (real-pages.js and the content-journey read), tim/src/capture/proxy-config.js and the three capture options. Keep prototype-page/export/, page-diff.js, page-merge.js, pin-bump-report.js, take-files.js, requirements.js, journey-file.js, page-files.js, and adopt/matching.js with its tests (cut-map marks adopt REWORK later: matching could give a converted Heroku journey a record; snapshot-design 'Calls I made'). The adopt command goes because every input it has asks a running prototype. realRepoFolderOf and isLiveDataPage go; if words still needs a helper that lived in overlay-set, move that one helper beside words. Words is reworked onto a journey's record in inc-031.",
         "The workspace's gates.json has no test:base rung for the prototype, so no rung changes.",
         "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
       ]
@@ -1110,7 +1108,7 @@
     {
       "id": "inc-028",
       "title": "Snapshots show the real pages as rendered: the capture traces joined to the source",
-      "detail": "Source alone cannot render pages built from computed state (arrival-details date labels, the hub, the dashboard) or errors that depend on earlier answers. One tim capture run of the frontend's own test suite at the snapshot commit, in a scratch checkout, gives the rendered pages, sample view data, error states and the branches the tests took. The real app runs only inside its own test suite while the snapshot is taken, never inside the prototype, and neither real frontend changes. Owner's default, accepted: the hub, the dashboard and check answers are worked out from the participant's own answers, with the sample data filling them in preview. Afterwards a snapshot's pages look as the real service drew them, and research sessions follow what the participant typed.",
+      "detail": "Source alone cannot render pages built from computed state (arrival-details date labels, the hub, the dashboard) or errors that depend on earlier answers. One tim capture run of the frontend's own test suite at the snapshot commit, in a scratch checkout, gives the rendered pages, sample view data, error states and the branches the tests took. The real app runs only inside its own test suite while the snapshot is taken, never inside the prototype, and neither real frontend changes. Owner's default, accepted: the hub, the dashboard and check answers are worked out from the participant's own answers, with the sample data filling them in preview. Afterwards a snapshot's pages look as the real frontend drew them, and research sessions follow what the participant typed.",
       "acceptanceCriteria": [
         "Taking a snapshot runs the frontend's own test suite once at the commit in a scratch checkout, through tim capture, and joins its traces to the pages read from source; the frontend never runs inside the prototype and neither real frontend changes (document:snapshot-design §1 decision, options rejected; document:cut-map 'tim prototype export-page and the export', 'The two frontend pull requests').",
         "Each page the traces reach is laid out as the real page rendered it, and its sample view data (summary lists, tables, dashboard rows) comes from the trace (document:snapshot-design §1 table).",
@@ -1149,7 +1147,7 @@
     {
       "id": "inc-029",
       "title": "Snapshots carry their reference data and the frontend's own styles and images",
-      "detail": "A snapshot needs the lists its pages show (address book, countries, origin countries, ports, transporters, document types, the set's commodities) and the frontend's own CSS and images at the same commit. The data sync already reads the stubs at a commit with the frontend's own Node; taking a snapshot reads them the same way and writes them with the journey, so no forevermore sync is needed. Afterwards a snapshot's pickers and lists show the real stub data of its commit, styled as the real service.",
+      "detail": "A snapshot needs the lists its pages show (address book, countries, origin countries, ports, transporters, document types, the set's commodities) and the frontend's own CSS and images at the same commit. The data sync already reads the stubs at a commit with the frontend's own Node; taking a snapshot reads them the same way and writes them with the journey, so no forevermore sync is needed. Afterwards a snapshot's pickers and lists show the real stub data of its commit, styled as the real frontend.",
       "acceptanceCriteria": [
         "Taking a snapshot writes the frontend's stub reference data at the commit (address book, countries, origin countries, ports of entry, transporters, document types and the set's commodities) beside the journey, read from the stubs, never copied by hand (document:snapshot-design §2 layout, 'Taking a snapshot writes the reference data'; document:cut-map 'Data whose fate is unclear' option A).",
         "Where a stub holds values only, its labels come from the English copy of the page that shows them, as the sync takes them today (document:cut-map 'Data whose fate is unclear'; document:snapshot-design §2).",
@@ -1190,7 +1188,8 @@
         "High-risk plants, live animals and germinal products are each a snapshot journey at the commit its overlay was pinned at, listed on the homepage (document:snapshot-design §3 'The three overlays hold only pins', §10 'First snapshots').",
         "Each snapshot's pages are checked against the capture's own pictures of them, and every page that differs is listed with the reason (document:snapshot-design §10 'First snapshots').",
         "Each snapshot is walked by the walkthroughs like any content journey, with its example answers taken from its sample data (document:snapshot-design §8 'No stub notifications or seeding'; document:cut-map 'Data whose fate is unclear' example notifications option A).",
-        "The weekly data sync and its pull-request check are gone, and the lifted and converted Heroku pages that read synced data read the newest plants or animals snapshot's data instead, showing the same lists as before (document:snapshot-design §2, 'Calls I made'; document:cut-map 'Data whose fate is unclear')."
+        "The weekly data sync, its synced data and its pull-request check are gone, and the lifted and converted Heroku pages that read synced data read the newest plants or animals snapshot's data instead, showing the same lists as before (document:snapshot-design §2, 'Calls I made'; document:cut-map 'Data whose fate is unclear').",
+        "If the shared reader for converted journeys exists when this lands, it reads only from the newest snapshot, so a page converted later gets the same data with no change (document:snapshot-design §2)."
       ],
       "dependsOn": [
         "inc-028",
@@ -1213,7 +1212,7 @@
       ],
       "notes": [
         "Stands alone: it needs both the traces join and the reference data, and it is the first real use of both. Canary: germinal products first (on its own branch, per the invariant), then plants, then live animals.",
-        "The Heroku chore may have repointed some pages at the prototype's own data by the time this lands; whichever row lands second keeps them reading one source.",
+        "The two tracks meet at the data: inc-034 builds one reader for converted journeys that prefers the newest snapshot and falls back to the synced data, and this row removes the fallback if that reader exists. Either order leaves one source, and inc-034's test stops a conversion row reading the data another way.",
         "Changes the workspace too, if tim needs a fix found here. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
       ]
     },
@@ -1262,7 +1261,7 @@
       "detail": "A real change reaches a snapshot journey only when someone moves it. Moving is a three-way merge per page and per string: the base is the real journey at the recorded commit (source from git, tim's written files by blob id), theirs a fresh snapshot at the new commit, mine the journey as the designer left it. The kept page diff, page merge and report writer do most of it. A designer can also see what engineering changed since the snapshot without moving. Afterwards a designer moves their journey on, keeps their own words, and settles each clash in plain words.",
       "acceptanceCriteria": [
         "tim prototype move <journey> --to <commit> takes a fresh snapshot at the new commit and merges it with the journey page by page and string by string: a page the designer did not change takes the new one; a page only the designer changed stays as they left it; where both changed different strings, engineering's are taken and the designer's kept (document:snapshot-design §4 decision, table).",
-        "Where both changed the same string, the designer's words are kept and both versions are listed, each with 'keep mine' and 'take theirs'; where engineering removed a field or page the designer changed, it is listed as 'gone from the real service' (document:snapshot-design §4 table).",
+        "Where both changed the same string, the designer's words are kept and both versions are listed, each with 'keep mine' and 'take theirs'; where engineering removed a field or page the designer changed, it is listed as gone from the real journey (document:snapshot-design §4 table).",
         "A page the designer added is kept, joined to the new flow after the same page it followed (document:snapshot-design §4 table).",
         "After a move, items the new snapshot now has show as 'Built' and drop off 'Not built yet', and the clashes show as 'Built differently' (document:snapshot-design §4 table, §5).",
         "A move rewrites the journey and its record in one commit, so it is undone with git (document:snapshot-design §4).",
@@ -1340,6 +1339,7 @@
       "acceptanceCriteria": [
         "The prototype has its own layout and includes for Heroku's shared partials, and its own styles for what converted pages need, so a converted page renders with nothing from the lift (document:snapshot-design §7 'their views extend', §10 'Shared pieces'; document:cut-map 'Lifted views and assets').",
         "Heroku-only data (common names, contact and branch addresses, dashboard notification examples) is committed once as plain data the converted journeys own, and real stub data is used wherever it covers the same thing (document:cut-map 'Data whose fate is unclear' Heroku-only data option A; document:snapshot-design §2).",
+        "Converted journeys read the real plants and animals data through one shared reader: from the newest plants or animals snapshot once one exists, otherwise from the synced data, and a test fails when a converted page reads that data any other way (document:snapshot-design §2, 'Calls I made'; document:cut-map 'Data whose fate is unclear').",
         "All 3,468 postcode files from Heroku's catch-up commit are committed as plain files in the prototype's own data, so a fresh clone, every CI job and the published image have them with no fetch, build step, Git LFS or package (document:snapshot-design §7 'The postcode lookup stays', decision table; Settled).",
         "The postcode lookup runs on the prototype's own code and data: for a UK postcode it lists the registered office addresses at that postcode, under 'Registered office addresses' (document:snapshot-design §7 'How Heroku's lookup works'; document:cut-map 'Postcode lookup').",
         "The stand-alone postcode lookup page works on the prototype's own lookup, and the side-by-side check shows the same addresses as the lifted lookup for the same postcodes (document:snapshot-design §7 'How a conversion is checked')."
@@ -1474,11 +1474,12 @@
     },
     {
       "id": "inc-038",
-      "title": "Design release 2, the notification: its question pages, check answers and submit as a content journey",
-      "detail": "Design release 2 (/design-release-2.1, 45 pages) is the latest Heroku version. Its notification question pages (radios, inputs, dates, reveals, add-another) mostly fit the content page types; check answers and submit need custom pages. Check answers is worked out from the participant's own answers. Afterwards designers change the latest notification design as a content journey.",
+      "title": "Heroku's newest version, the notification: its question pages, check answers and submit as a content journey",
+      "detail": "Heroku's newest version (/design-release-2.1, 45 pages) is the latest notification design. Its notification question pages (radios, inputs, dates, reveals, add-another) mostly fit the content page types; check answers and submit need custom pages. Check answers is worked out from the participant's own answers. The version's other pages are converted in inc-039. Afterwards designers change the latest notification design as a content journey.",
       "acceptanceCriteria": [
-        "Every question page of Design release 2's notification, its check answers and its submit and confirmation are content or custom pages in its own content journey, using the date, reveal and add-another page types where a page fits them (document:snapshot-design §7 'Which pages need custom templates or hooks', §10 'Design release 2: the notification').",
+        "Every question page of the newest Heroku version's notification, its check answers and its submit and confirmation are content or custom pages in its own content journey, using the date, reveal and add-another page types where a page fits them (document:snapshot-design §7 'Which pages need custom templates or hooks', §10 'Design release 2: the notification').",
         "Check answers lists every answer the participant gave in the journey, with a change link to each page (document:snapshot-design §8, §9 question 1, owner's default accepted).",
+        "A test lists the version's lifted notification question pages, check answers, submit and confirmation, and fails when any of them is not served by the converted journey; inc-039 takes the version's other pages (document:snapshot-design §7 'Size').",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
         "Every page passes the side-by-side check against its lifted page with the same answers, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
         "A test fails when any page of the journey renders through the lift's layout, partials, routes or adapters (document:snapshot-design §7).",
@@ -1509,12 +1510,13 @@
     },
     {
       "id": "inc-039",
-      "title": "Design release 2, around the journey: its dashboard, address book with postcode lookup, templates and hub",
-      "detail": "Design release 2's pages around the notification are mostly custom: the dashboard, the address book, templates and the hub. Heroku's routes hold their logic (applying a template, copying a notification, add-another entries, address search, postcode lookup, dashboard state), so they need hooks. 'Add an address' takes a postcode and 'Select an address' lists the matches, in front of the consignee, importer and place of destination forms and the address book's destination and branch forms. Afterwards designers change these pages as content journeys, with the full postcode lookup.",
+      "title": "Heroku's newest version, around the notification: every other page, with the dashboard, address book and postcode lookup, templates and hub",
+      "detail": "The newest Heroku version's pages around the notification are mostly custom: the dashboard, the address book, templates, the hub, search and viewing or copying a notification. This row takes every one of the version's 45 pages that the notification row, inc-038, does not. Heroku's routes hold their logic (applying a template, copying a notification, add-another entries, address search, postcode lookup, dashboard state), so they need hooks. 'Add an address' takes a postcode and 'Select an address' lists the matches, in front of the consignee, importer and place of destination forms and the address book's destination and branch forms. Afterwards designers change these pages as content journeys, with the full postcode lookup.",
       "acceptanceCriteria": [
-        "Design release 2's dashboard, address book, templates and hub pages are custom or content pages in content journeys, on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Which pages need custom templates or hooks', §10 'Design release 2: around the journey').",
+        "Every page of the newest Heroku version that is not a notification question page, check answers, submit or confirmation (its dashboard, address book, templates, hub, search and notification views among them) is a custom or content page in a content journey, on the prototype's own layout, includes, data and hooks, so this row and inc-038 together convert all 45 of the version's pages (document:snapshot-design §7 'Size', 'Which pages need custom templates or hooks', §10 'Design release 2: around the journey').",
         "Applying a template, copying a notification, adding and removing entries, and searching addresses work as on the lifted pages (document:snapshot-design §7 'Hooks are needed where Heroku's routes hold logic').",
         "'Add an address' takes a postcode and 'Select an address' lists the registered office addresses at it, in front of the consignee, importer and place of destination forms and the address book's destination and branch forms, using the prototype's own lookup (document:snapshot-design §7 'Design release 2 uses it').",
+        "A test lists the newest Heroku version's lifted pages other than the notification's question pages, check answers, submit and confirmation, and fails when any of them is not served by a converted journey, so it runs whether or not inc-038 has landed (document:snapshot-design §7 'Size').",
         "The dashboard and the hub are worked out from the participant's own answers and notifications (document:snapshot-design §8, §9 question 1, owner's default accepted).",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
         "Every page passes the side-by-side check against its lifted page, the postcode lookup included, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
@@ -1539,15 +1541,16 @@
         }
       ],
       "notes": [
-        "Stands alone: different folders and hooks from the notification (inc-038), and the heaviest route logic in the chore."
+        "Stands alone: different folders and hooks from the notification (inc-038), and the heaviest route logic in the chore.",
+        "The split with inc-038 is by kind of page: inc-038 takes the notification's question pages, check answers, submit and confirmation, and this row takes every other page of the version, so the two together cover all 45. Both need only the shared pieces (snapshot-design §10), so neither waits on the other."
       ]
     },
     {
       "id": "inc-040",
-      "title": "Round 2, live animals, as a content journey",
-      "detail": "Round 2 of live animals research (/testing3, 39 pages) is close to Design release 2, so it is converted from Design release 2's converted pages where they match, and from its lifted pages where they do not. Afterwards designers can rerun or change Round 2 as a content journey.",
+      "title": "Heroku's /testing3 version, live animals research, as a content journey",
+      "detail": "Round 2 of live animals research (/testing3, 39 pages) is close to Heroku's newest version, so it is converted from that version's converted pages where they match, and from its lifted pages where they do not. Afterwards designers can rerun or change Round 2 as a content journey.",
       "acceptanceCriteria": [
-        "All 39 Round 2 live animals pages are content or custom pages in their own content journey, on the prototype's own layout, includes, data and hooks, starting from Design release 2's converted pages where the pages match (document:snapshot-design §7 'Size', §10 'Round 2, live animals').",
+        "All 39 pages of Heroku's /testing3 version (live animals research) are content or custom pages in their own content journey, on the prototype's own layout, includes, data and hooks, starting from the newest version's converted pages where the pages match (document:snapshot-design §7 'Size', §10 'Round 2, live animals').",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
         "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
         "A test fails when any page of the journey renders through the lift's layout, partials, routes or adapters, and the walkthroughs walk it as a content journey (document:snapshot-design §7; document:cut-map 'Heroku walkthroughs')."
@@ -1573,10 +1576,10 @@
     },
     {
       "id": "inc-041",
-      "title": "Round 1, germinal products, as a content journey",
+      "title": "Heroku's /testing4 version, germinal products research, as a content journey",
       "detail": "Round 1 of germinal products research (/testing4, 39 pages) began as a copy of Round 2, so it is converted from Round 2's conversion. Afterwards designers can rerun or change it as a content journey.",
       "acceptanceCriteria": [
-        "All 39 Round 1 germinal products pages are content or custom pages in their own content journey, on the prototype's own layout, includes, data and hooks, starting from Round 2's converted pages (document:snapshot-design §7 'Size', 'Risk', §10 'Round 1, germinals').",
+        "All 39 pages of Heroku's /testing4 version (germinal products research) are content or custom pages in their own content journey, on the prototype's own layout, includes, data and hooks, starting from the /testing3 version's converted pages (document:snapshot-design §7 'Size', 'Risk', §10 'Round 1, germinals').",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
         "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
         "A test fails when any page of the journey renders through the lift's layout, partials, routes or adapters, and the walkthroughs walk it as a content journey (document:snapshot-design §7; document:cut-map 'Heroku walkthroughs')."
@@ -1601,11 +1604,11 @@
     },
     {
       "id": "inc-042",
-      "title": "Round 1, live animals, and Design release 1 as built, as content journeys",
-      "detail": "The two oldest Heroku versions: Round 1 of live animals research (/testing, 24 pages) and Design release 1 as built (34 pages), with its notes on how the built service differs. Afterwards both are content journeys, kept for reference and research history.",
+      "title": "Heroku's two oldest versions, the first live animals research and the as-built record, as content journeys",
+      "detail": "The two oldest Heroku versions: the first round of live animals research (/testing, 24 pages) and the record of the first release as built (34 pages), with its notes on how the built pages differ. Afterwards both are content journeys, kept for reference and research history.",
       "acceptanceCriteria": [
-        "All 24 Round 1 live animals pages and all 34 Design release 1 as built pages are content or custom pages, each version in its own content journey, on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Round 1, live animals, and Design release 1 as built').",
-        "Design release 1 as built keeps its notes on how each page was built differently (document:cut-map 'Lifted views and assets'; parity invariant).",
+        "All 24 pages of Heroku's /testing version and all 34 pages of its as-built version are content or custom pages, each version in its own content journey, on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Round 1, live animals, and Design release 1 as built').",
+        "The as-built version keeps its notes on how each page was built differently (document:cut-map 'Lifted views and assets'; parity invariant).",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
         "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
         "A test fails when any page of these journeys renders through the lift's layout, partials, routes or adapters, and the walkthroughs walk them as content journeys (document:snapshot-design §7; document:cut-map 'Heroku walkthroughs')."

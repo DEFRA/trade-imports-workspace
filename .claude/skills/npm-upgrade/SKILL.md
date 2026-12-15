@@ -324,6 +324,14 @@ Policy: {policy}
 Set: {set}
 ```
 
+When the job's prompt gives approved changes for a repo (see "A change a
+person approved" in `.claude/rules/nightly.md`), add them to that repo's
+spawn prompts, in U3 and in U5, as the job gives them:
+
+```
+Approved changes: {the entries, as JSON}
+```
+
 Each planner then follows the "Unattended mode" section of
 `references/PACKAGE_PLANNER.md` and records evidence rows with
 `tim npm packages add-evidence`. A package still unclassified after the

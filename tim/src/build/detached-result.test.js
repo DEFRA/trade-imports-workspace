@@ -4,11 +4,11 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execa } from 'execa'
 import {
-  clearGateResult,
-  recordGateProcess,
-  waitForGateResult,
-  writeGateResult
-} from './gate-result.js'
+  clearDetachedResult,
+  recordDetachedProcess,
+  waitForDetachedResult,
+  writeDetachedResult
+} from './detached-result.js'
 
 const pidOfEndedProcess = async () => {
   const ended = execa('node', ['-e', ''])
@@ -23,16 +23,16 @@ afterEach(() => {
 })
 
 const seedFolder = () => {
-  folder = mkdtempSync(join(tmpdir(), 'tim-gate-result-'))
+  folder = mkdtempSync(join(tmpdir(), 'tim-detached-result-'))
   return join(folder, 'nested', 'gate-result.json')
 }
 
-describe('gate result file', () => {
+describe('detached result file', () => {
   test('a written result is what the wait returns', async () => {
     const resultPath = seedFolder()
-    writeGateResult(resultPath, { ok: true, result: { green: true } })
+    writeDetachedResult(resultPath, { ok: true, result: { green: true } })
 
-    const wait = await waitForGateResult({ resultPath, seconds: 1 })
+    const wait = await waitForDetachedResult({ resultPath, seconds: 1 })
 
     expect(wait).toEqual({
       state: 'finished',
@@ -40,10 +40,10 @@ describe('gate result file', () => {
     })
   })
 
-  test('the wait says the gate is running when no result arrives in time', async () => {
+  test('the wait says the run is still going when no result arrives in time', async () => {
     const resultPath = seedFolder()
 
-    const wait = await waitForGateResult({
+    const wait = await waitForDetachedResult({
       resultPath,
       seconds: 0.05,
       pollIntervalMs: 10
@@ -54,9 +54,9 @@ describe('gate result file', () => {
 
   test('the wait picks up a result written while it waits', async () => {
     const resultPath = seedFolder()
-    setTimeout(() => writeGateResult(resultPath, { ok: false }), 50)
+    setTimeout(() => writeDetachedResult(resultPath, { ok: false }), 50)
 
-    const wait = await waitForGateResult({
+    const wait = await waitForDetachedResult({
       resultPath,
       seconds: 5,
       pollIntervalMs: 10
@@ -65,12 +65,12 @@ describe('gate result file', () => {
     expect(wait).toEqual({ state: 'finished', envelope: { ok: false } })
   })
 
-  test('the wait says the gate died, at once, when its recorded process has gone with no result', async () => {
+  test('the wait says the run died, at once, when its recorded process has gone with no result', async () => {
     const resultPath = seedFolder()
-    recordGateProcess(resultPath, await pidOfEndedProcess())
+    recordDetachedProcess(resultPath, await pidOfEndedProcess())
     const startedAt = Date.now()
 
-    const wait = await waitForGateResult({
+    const wait = await waitForDetachedResult({
       resultPath,
       seconds: 5,
       pollIntervalMs: 10
@@ -84,9 +84,9 @@ describe('gate result file', () => {
 
   test('the wait keeps waiting while the recorded process is still running', async () => {
     const resultPath = seedFolder()
-    recordGateProcess(resultPath, process.pid)
+    recordDetachedProcess(resultPath, process.pid)
 
-    const wait = await waitForGateResult({
+    const wait = await waitForDetachedResult({
       resultPath,
       seconds: 0.05,
       pollIntervalMs: 10
@@ -95,12 +95,12 @@ describe('gate result file', () => {
     expect(wait).toEqual({ state: 'running' })
   })
 
-  test('a result the gate wrote before its process ended is what the wait returns', async () => {
+  test('a result the run wrote before its process ended is what the wait returns', async () => {
     const resultPath = seedFolder()
-    recordGateProcess(resultPath, await pidOfEndedProcess())
-    writeGateResult(resultPath, { ok: true, result: { green: true } })
+    recordDetachedProcess(resultPath, await pidOfEndedProcess())
+    writeDetachedResult(resultPath, { ok: true, result: { green: true } })
 
-    const wait = await waitForGateResult({ resultPath, seconds: 1 })
+    const wait = await waitForDetachedResult({ resultPath, seconds: 1 })
 
     expect(wait).toEqual({
       state: 'finished',
@@ -110,9 +110,9 @@ describe('gate result file', () => {
 
   test('clearing removes an earlier result and leaves no part file behind', () => {
     const resultPath = seedFolder()
-    writeGateResult(resultPath, { ok: true })
+    writeDetachedResult(resultPath, { ok: true })
 
-    clearGateResult(resultPath)
+    clearDetachedResult(resultPath)
 
     expect({
       result: existsSync(resultPath),
@@ -124,7 +124,7 @@ describe('gate result file', () => {
     const resultPath = seedFolder()
     writeFileSync(join(folder, 'other.txt'), 'kept\n')
 
-    clearGateResult(resultPath)
+    clearDetachedResult(resultPath)
 
     expect(existsSync(join(folder, 'other.txt'))).toBe(true)
   })

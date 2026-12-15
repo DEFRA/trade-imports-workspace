@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { recordGateProcess } from './gate-result.js'
+import { recordDetachedProcess } from './detached-result.js'
 
 /**
  * Starts this tim command again in its own background process, without
@@ -30,7 +30,7 @@ export const startDetached = ({
     detached: true,
     stdio: ['ignore', output, output]
   })
-  recordGateProcess(resultPath, child.pid)
+  recordDetachedProcess(resultPath, child.pid)
   child.unref()
   return child.pid
 }

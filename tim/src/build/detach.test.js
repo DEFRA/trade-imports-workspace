@@ -2,7 +2,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { waitForGateResult } from './gate-result.js'
+import { waitForDetachedResult } from './detached-result.js'
 import { startDetached } from './detach.js'
 
 let sandbox
@@ -42,7 +42,7 @@ describe('#startDetached', () => {
     ]
 
     const pid = startDetached({ resultPath, argv })
-    const wait = await waitForGateResult({ resultPath, seconds: 10 })
+    const wait = await waitForDetachedResult({ resultPath, seconds: 10 })
 
     expect({
       wait,

@@ -2128,7 +2128,7 @@ describe('increment-build-loop', () => {
       const prompt = await baselinePrompt()
 
       expect(prompt).toContain(
-        'If it prints `GATE_DIED`, the\n  gate\'s process stopped without a result: that gate is RED, reported as "the gate died"'
+        'If it prints `DIED_WITHOUT_RESULT`, the\n  gate\'s process stopped without a result: that gate is RED, reported as "the gate died"'
       )
     })
 
@@ -5453,7 +5453,7 @@ describe('increment-build-loop', () => {
             `\`tim build gate-wait ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease/lease-acquire-result.json --workspace ~/ws --json\``
           )
           expect(prompt).toContain(
-            '`GATE_STILL_RUNNING` instead, make the same call again, up to 8 times'
+            '`STILL_RUNNING` instead, make the same call again, up to 8 times'
           )
         })
 

@@ -20,10 +20,10 @@ import { stackPlanForWorkarea } from '../build/stack-plan.js'
 import { TimError } from '../../errors.js'
 import { startDetached } from '../../build/detach.js'
 import {
-  clearGateResult,
-  recordGateProcess,
-  writeGateResult
-} from '../../build/gate-result.js'
+  clearDetachedResult,
+  recordDetachedProcess,
+  writeDetachedResult
+} from '../../build/detached-result.js'
 import { keepSystemAwakeWhile } from '../../exec/keep-awake.js'
 
 const emit = (text) => process.stdout.write(`${text}\n`)
@@ -152,7 +152,7 @@ const statusText = ({ up, containers, lease, workspace }) => {
 
 const report = ({ json, ok, result, code, text, timVersion, resultPath }) => {
   const envelope = envelopeOf({ ok, result, code, message: text, timVersion })
-  if (resultPath) writeGateResult(resultPath, envelope)
+  if (resultPath) writeDetachedResult(resultPath, envelope)
   emit(json ? JSON.stringify(envelope) : text)
   process.exit(ok ? OK : ERROR)
 }
@@ -190,7 +190,7 @@ const leaseAction = (run, timVersion) =>
     } catch (error) {
       const resultPath = resultPathOf(opts)
       if (resultPath) {
-        writeGateResult(
+        writeDetachedResult(
           resultPath,
           jsonEnvelope({ ok: false, error: errorPayloadFor(error), timVersion })
         )
@@ -230,7 +230,7 @@ export const domainsToStart = ({ workspaceRoot, parsed }) => {
 }
 
 const startAcquireInBackground = (resultPath) => {
-  clearGateResult(resultPath)
+  clearDetachedResult(resultPath)
   const pid = startDetached({ resultPath })
   return {
     ok: true,
@@ -240,7 +240,7 @@ const startAcquireInBackground = (resultPath) => {
 }
 
 const acquireInThisProcess = async ({ workspaceRoot, leasePath, parsed }) => {
-  if (parsed.result) recordGateProcess(resolve(parsed.result), process.pid)
+  if (parsed.result) recordDetachedProcess(resolve(parsed.result), process.pid)
   keepSystemAwakeWhile({ pid: process.pid })
   const outcome = await acquireStack({
     workspaceRoot,

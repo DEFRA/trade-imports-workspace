@@ -1056,7 +1056,7 @@ const GATE_WAIT_RULE = `WAITING FOR THE GATE. Every gate command carries \`--det
   kill it and never run the command again. Wait for it with ONE FOREGROUND Bash call, \`timeout\` 600000:
   \`tim build gate-wait <the --result file of that command> --workspace ${TILDE} --json\`
   It prints the gate's own JSON line once the gate finishes, and exits as the gate did. If it prints
-  \`GATE_STILL_RUNNING\` instead, make the same call again, up to ${MAX_GATE_WAITS} times. If it prints \`GATE_DIED\`, the
+  \`STILL_RUNNING\` instead, make the same call again, up to ${MAX_GATE_WAITS} times. If it prints \`DIED_WITHOUT_RESULT\`, the
   gate's process stopped without a result: that gate is RED, reported as "the gate died", with the error's message
   copied word for word. A gate that has still written no result after the last wait is RED, reported as "the gate did
   not finish". Never use run_in_background, a trailing \`&\` or \`sleep\` for any of this: each wait returns by itself.`
@@ -1377,7 +1377,7 @@ acquire is now running: never kill it and never run the command again. Wait for 
 \`timeout\` 600000:
 \`tim build gate-wait ${RUN_LEASE_RESULT} --workspace ${TILDE} --json\`
 It prints the acquire's own JSON line once it finishes, and exits as the acquire did. If it prints
-\`GATE_STILL_RUNNING\` instead, make the same call again, up to ${MAX_LEASE_WAITS} times. If it prints \`GATE_DIED\`, the
+\`STILL_RUNNING\` instead, make the same call again, up to ${MAX_LEASE_WAITS} times. If it prints \`DIED_WITHOUT_RESULT\`, the
 acquire stopped without a result: acquired:false, refused:false, with that message word for word. Still no result
 after the last wait is acquired:false, refused:false, "the stack did not start in time". Never use run_in_background,
 a trailing \`&\` or \`sleep\`: each wait returns by itself.

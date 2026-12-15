@@ -10,11 +10,11 @@ import { runGate, GATE_PHASES, defaultLogsDir } from '../../build/gate.js'
 import { E2E_LOCATIONS } from '../../build/machine-config.js'
 import { keepSystemAwakeWhile } from '../../exec/keep-awake.js'
 import {
-  clearGateResult,
-  recordGateProcess,
-  waitForGateResult,
-  writeGateResult
-} from '../../build/gate-result.js'
+  clearDetachedResult,
+  recordDetachedProcess,
+  waitForDetachedResult,
+  writeDetachedResult
+} from '../../build/detached-result.js'
 import { registerRuns } from './runs.js'
 import { registerStart } from './start.js'
 import { registerProbe } from './probe.js'
@@ -482,7 +482,7 @@ const registerGate = (build, timVersion) =>
         resultPath = parsed.result
           ? resolve(parsed.result)
           : defaultResultPath(logsDir, parsed.phase)
-        clearGateResult(resultPath)
+        clearDetachedResult(resultPath)
         if (opts.detach) {
           const pid = startDetached({ resultPath })
           emit(
@@ -492,7 +492,7 @@ const registerGate = (build, timVersion) =>
           )
           process.exit(OK)
         }
-        recordGateProcess(resultPath, process.pid)
+        recordDetachedProcess(resultPath, process.pid)
         keepSystemAwakeWhile({ pid: process.pid })
         const outcome = await runGate({
           workspaceRoot,
@@ -508,14 +508,14 @@ const registerGate = (build, timVersion) =>
           ...(parsed.holder ? { holder: parsed.holder } : {})
         })
         const envelope = gateEnvelope(outcome, timVersion)
-        if (resultPath) writeGateResult(resultPath, envelope)
+        if (resultPath) writeDetachedResult(resultPath, envelope)
         emit(
           globalOpts.json ? JSON.stringify(envelope) : renderGateText(outcome)
         )
         process.exit(outcome.green ? OK : ERROR)
       } catch (error) {
         if (resultPath) {
-          writeGateResult(
+          writeDetachedResult(
             resultPath,
             jsonEnvelope({
               ok: false,
@@ -532,8 +532,8 @@ const stillRunningEnvelope = (resultPath, seconds, timVersion) =>
   jsonEnvelope({
     ok: false,
     error: {
-      code: 'GATE_STILL_RUNNING',
-      message: `The gate has not written ${resultPath} after ${seconds} seconds, so it is still running. Run the same wait again.`
+      code: 'STILL_RUNNING',
+      message: `Nothing has written ${resultPath} after ${seconds} seconds, so the run is still going. Run the same wait again.`
     },
     timVersion
   })
@@ -542,8 +542,8 @@ const diedEnvelope = (resultPath, timVersion) =>
   jsonEnvelope({
     ok: false,
     error: {
-      code: 'GATE_DIED',
-      message: `The gate stopped without writing ${resultPath}, so it did not finish. Its rung logs show how far it got, and ${resultPath}.out holds its own output when it was started with --detach.`
+      code: 'DIED_WITHOUT_RESULT',
+      message: `The run stopped without writing ${resultPath}, so it did not finish. Its logs show how far it got, and ${resultPath}.out holds its own output when it was started with --detach.`
     },
     timVersion
   })
@@ -572,7 +572,7 @@ const registerGateWait = (build, timVersion) =>
       String(DEFAULT_WAIT_SECONDS)
     )
     .description(
-      "Wait for a gate started with --result to finish, then print its result and exit as the gate did: 0 when every rung passed, 1 otherwise. A gate still running when the wait ends prints a GATE_STILL_RUNNING error and exits 1: run the same wait again. A gate whose process has stopped without writing a result prints a GATE_DIED error and exits 1 at once: it did not finish, so run it again. Each wait ends inside the Bash tool's 600-second limit, so you can wait on a longer gate in slices. It waits the same way on `tim docker lease acquire --result <file> --detach`, and prints the acquire's own result."
+      "Wait for a gate started with --result to finish, then print its result and exit as the gate did: 0 when every rung passed, 1 otherwise. A gate or acquire still running when the wait ends prints a STILL_RUNNING error and exits 1: run the same wait again. One whose process has stopped without writing a result prints a DIED_WITHOUT_RESULT error and exits 1 at once: it did not finish, so run it again. Each wait ends inside the Bash tool's 600-second limit, so you can wait on a longer gate in slices. It waits the same way on `tim docker lease acquire --result <file> --detach`, and prints the acquire's own result."
     )
     .addHelpText(
       'after',
@@ -586,7 +586,7 @@ const registerGateWait = (build, timVersion) =>
           seconds: opts.seconds
         })
         const resultPath = resolve(parsed.result)
-        const wait = await waitForGateResult({
+        const wait = await waitForDetachedResult({
           resultPath,
           seconds: parsed.seconds
         })

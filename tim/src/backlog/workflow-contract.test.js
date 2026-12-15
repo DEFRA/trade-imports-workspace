@@ -4632,6 +4632,84 @@ describe('increment-build-loop', () => {
           )
         })
 
+        test('builds a replan whose only flagged line the code text confirmer clears', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint confirm': {
+                verdicts: [
+                  { lineNumber: '31', dictates: false, reason: 'existing' }
+                ],
+                summary: 'cleared'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(run.result.stopped?.reason).not.toBe('plan-refused')
+          expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('reviews again a revised plan whose only flagged line the code text confirmer clears', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan review': SENT_BACK,
+              'inc-900 revise plan lint': lintFound(QUOTED_LOG),
+              'inc-900 revise plan lint confirm': {
+                verdicts: [
+                  { lineNumber: '31', dictates: false, reason: 'existing' }
+                ],
+                summary: 'cleared'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(
+            stageLabels(run).filter((label) =>
+              /^inc-900 (revise plan lint|revise plan lint confirm|plan review 2|implement)$/.test(
+                label
+              )
+            )
+          ).toEqual([
+            'inc-900 revise plan lint',
+            'inc-900 revise plan lint confirm',
+            'inc-900 plan review 2',
+            'inc-900 implement'
+          ])
+        })
+
+        test('runs the code text confirmer on the light tier, as the plan lint reader', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': {
+                verdicts: [
+                  { lineNumber: '31', dictates: false, reason: 'existing' }
+                ],
+                summary: 'cleared'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(modelOf(run, 'inc-900 plan lint confirm')).toBe(
+            modelOf(run, 'inc-900 plan lint')
+          )
+          expect(modelOf(run, 'inc-900 plan lint confirm')).not.toBe(
+            modelOf(run, 'inc-900 plan')
+          )
+        })
+
         test('stops with plan-refused when the plan lint cannot read the plan', async () => {
           const run = await runPlannedWith(
             {

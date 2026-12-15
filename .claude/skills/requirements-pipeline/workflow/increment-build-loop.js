@@ -3864,7 +3864,7 @@ const CODE_TEXT_VERDICT_SCHEMA = {
           dictates: {
             type: 'boolean',
             description:
-              'true when the line tells the implementor the text of a comment or doc comment, a test title or a log message to write'
+              'true when the line tells the implementor to add, copy or reword a comment or doc comment, or gives what one says, a test title or a log message to write'
           },
           reason: { type: 'string', description: 'One line: what the line does, in the words of the plan' }
         },
@@ -3886,14 +3886,15 @@ decide, for each one, whether it really is. That is your whole job.
 ${BASE_GUARDRAILS}
 1. Read ${PLANS}/${id}.md in full with the Read tool.
 2. Read each flagged line with its section heading and the lines around it.
-3. Decide whether the line tells the implementor the TEXT to write: the words of a code comment or doc comment, the
-   title of a test, or the message of a log line. That is dictation, and dictates is true.
+3. Decide whether the line dictates code text. Dictation, and dictates is true, is a line that:
+   - tells the implementor to add, keep, copy or reword a code comment or doc comment, with or without its words
+   - says what a comment or doc comment should say, in its words or in a paraphrase such as "saying it retries"
+   - gives the title of a test, or the message of a log line, to write
    It is not dictation, and dictates is false, when the line:
    - describes text already in the code, such as a comment, test title or log line it cites by file:line
    - lists comments to delete, or says comments go
    - restates a house rule, a guide or a repo doc
    - uses the word in another sense, such as a comment on a pull request, a page title, a log file or UI copy
-   - names the decision, home or owner behind a comment, test title or log line, without its words
    A line that does both dictates.
 Return one verdict for every flagged line: its lineNumber exactly as given, dictates, and a one-line reason. Never edit
 the plan, and run nothing else.
@@ -3913,13 +3914,14 @@ const confirmedCodeText = async (id, label, flagged) => {
     log(`${id}: the code text confirmer returned nothing, so every line the plan lint flagged counts.`)
     return flagged
   }
-  const cleared = flagged.filter((entry) => verdictFor(answer.verdicts, entry)?.dictates === false)
-  for (const entry of cleared) {
+  return flagged.filter((entry) => {
+    const verdict = verdictFor(answer.verdicts, entry)
+    if (verdict?.dictates !== false) return true
     log(
-      `${id}: the code text confirmer cleared plan line ${entry.lineNumber} (${entry.kind}), because ${verdictFor(answer.verdicts, entry).reason}: ${entry.text}`
+      `${id}: the code text confirmer cleared plan line ${entry.lineNumber} (${entry.kind}), because ${verdict.reason}: ${entry.text}`
     )
-  }
-  return flagged.filter((entry) => !cleared.includes(entry))
+    return false
+  })
 }
 
 const codeTextOf = async (id, label, plan) => {

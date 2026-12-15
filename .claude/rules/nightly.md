@@ -137,6 +137,8 @@ never stashes, resets or deletes someone else's work.
   fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
+- Add, widen or remove an entry in `approvedChanges` (see "A change a
+  person approved").
 - Run a command the hooks refuse, or write a script to get round one.
   [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Commands the
   hooks refuse" gives the form to use instead.
@@ -199,19 +201,45 @@ A job may only make mechanical changes. A mechanical change is one of:
   `package.json` and `package-lock.json`, or in `pom.xml` lines the
   branch did not move: keeping `main`'s side of every line the branch did
   not move, and regenerating the lockfile
+- a change a person approved in advance, exactly as its entry in
+  `approvedChanges` describes it, for that package, in those repos, while
+  moving to a version in that range (see "A change a person approved")
 
-It does not change what the code does at runtime.
+It does not change what the code does at runtime, apart from an approved
+change.
 
 Example: nock 15's `delay()` holds back only the body, so a timeout test
 that asserted a 504 from late headers got a 408. The fix replies through a
 helper that holds back the headers too, and the 504 assertion stays.
+
+### A change a person approved
+
+A person can approve one change that is not mechanical before a job needs
+it. The approval lives in `approvedChanges` in
+[`config/dependency-sets.json`](../../config/dependency-sets.json). Each
+entry names the package, the version range, the repos, exactly what change
+is approved, a fixed string each repo holds once the change is in it, who
+approved it, when and why. `tim deps approvals <package> --to <target>
+--repo <repo>` lists the entries that cover one upgrade.
+
+- Only a person adds, widens or removes an entry, through a reviewed pull
+  request. A job never writes one.
+- The job makes the change the entry describes and nothing more. Anything
+  beyond it is not mechanical, and "When to stop" applies.
+- The upgrade's evidence table carries a row for it: `applied`, naming the
+  entry, its approver and date, and the search for its fixed string. That
+  search must find at least 1 hit in the repo before the job pushes, and
+  again before it merges.
+- An entry stays until a person removes it. Once no upgrade it covers is
+  left, remove it in a pull request of its own.
 
 ## When to stop
 
 Stop work on the change, leave a draft pull request and report it in the
 digest when any of these is true:
 
-- a fix would change runtime behaviour
+- a fix would change runtime behaviour, unless it is a change a person
+  approved, exactly as its entry describes
 - a fix would edit a test assertion
 - the change has grown past about 10 files
 - the job has used 3 push-and-watch cycles on this pull request, counted

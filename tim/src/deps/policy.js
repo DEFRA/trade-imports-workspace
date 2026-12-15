@@ -51,17 +51,25 @@ const isReleaseTrainStep = (packageName, from, to, jump) =>
 
 const trainOf = ({ core }) => `${semver.major(core)}.${semver.minor(core)}`
 
-const holdCoversVersion = (hold, version) =>
-  holdEcosystemOf(hold.package) === 'maven'
-    ? mavenRangeIncludes(hold.versions, version.text)
-    : semver.satisfies(version.core, hold.versions)
+/**
+ * Whether an entry's `versions` range covers a version: a Maven range for a
+ * `groupId:artifactId`, an npm range for anything else.
+ *
+ * @param {{package: string, versions: string}} entry - A hold or an approved change
+ * @param {{text: string, core: string}} version - From `exactVersionOf`
+ * @returns {boolean}
+ */
+export const rangeCoversVersion = (entry, version) =>
+  holdEcosystemOf(entry.package) === 'maven'
+    ? mavenRangeIncludes(entry.versions, version.text)
+    : semver.satisfies(version.core, entry.versions)
 
 const holdOn = ({ holds, packageName, version, repo }) =>
   holds.find(
     (hold) =>
       hold.package === packageName &&
       (repo === undefined || hold.repos.includes(repo)) &&
-      holdCoversVersion(hold, version)
+      rangeCoversVersion(hold, version)
   )
 
 const heldPolicy = ({ package: packageName, versions, since, reason }, to) => ({

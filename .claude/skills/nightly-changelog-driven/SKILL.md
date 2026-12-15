@@ -277,8 +277,9 @@ does not exist.
 - `parked` lists upgrades that need a person and have no open pull
   request. `to` is a version, or `<major>.x` for a whole major (a Maven
   target that needs a held Spring Boot). Step 8 does not pick a parked
-  repo again until a target outside the entry appears, or a person removes
-  the entry. `group` and `groupMembers` name the Dependabot group the
+  repo again until a target outside the entry appears, a person removes
+  the entry, or a change a person approved covers it (see "A change a
+  person approved"). `group` and `groupMembers` name the Dependabot group the
   parked package blocks, if any: deps-fix holds it back so the group can
   move without it.
 
@@ -286,6 +287,56 @@ does not exist.
 or `draft`. A draft keeps only its own repo out of new runs for the
 package, and only until a person acts on it (step 4). Drop the run once
 every repo is `merged`, `closed` or `parked`.
+
+## A change a person approved
+
+"A change a person approved" in `nightly.md` lets a person approve, in
+advance, one change that is not mechanical. The entries live in
+`approvedChanges` in `config/dependency-sets.json`. Read the ones that
+cover one upgrade in one repo with:
+
+```bash
+tim deps approvals <package> --to <target> --repo <repo> --json
+```
+
+`result.approvedChanges` lists them. An empty list means none: the usual
+rules apply. Wherever this skill would park an upgrade, stop a fix or
+make a pull request a draft because a change is not mechanical, check this
+first. When an entry covers the package, the target and the repo, and the
+change needed is the one its `change` describes:
+
+- **Make the change**, exactly as `change` says and nothing more, in the
+  same commit series and pull request as the upgrade. Anything beyond it
+  is still not mechanical.
+- **Check it is in place.** Count the entry's `inPlacePattern` in the repo:
+
+  ```bash
+  tim deps evidence count <repo> "<inPlacePattern>"
+  ```
+
+  It must be at least 1. At 0 the change is not in, and the usual rules
+  apply.
+- **Record an evidence row** for it, `applied`, as a person's acceptance
+  with no pattern. The approver and date are the entry's `approvedBy` and
+  `approvedOn`. The reason names the entry and the search that shows the
+  change in place. For npm, the PACKAGE_PLANNER records it, as its
+  "Unattended mode" says:
+
+  ```bash
+  tim npm packages add-evidence --run-id <run-id> --repo <repo> --package <package> --item "<the changelog item>" --outcome applied --accepted-by "<approvedBy>" --accepted-on <approvedOn> --reason "Approved change in config/dependency-sets.json approvedChanges (<package> <versions>): <change> In place when tim deps evidence count <repo> \"<inPlacePattern>\" finds at least 1."
+  ```
+
+  For Maven, the same row through `tim deps evidence add`. For
+  govuk-frontend, through `tim govuk add-evidence`.
+
+The target is still the one step 8 works out: the newest installable
+release in the next major. An entry applies only when its `versions`
+range covers that target. When it does not, the entry does not apply.
+
+A parked entry in `state.json` whose package, target and repos an
+approved change now covers is unparked: step 8 takes each covered repo
+out of it, drops the entry once no repo is left, writes the state, and
+takes the upgrade as a new candidate.
 
 ## Steps
 
@@ -407,6 +458,11 @@ any checkout. Earlier work first: it is closest to merging.
    `tim deps evidence recount` and `check` exit 1 when a row is not clean.
    With `ok: true` in the envelope that is an answer, not an error.
 
+   A recount does not count an approved change's row again, since it has
+   no pattern. For each such row, count the entry's `inPlacePattern` with
+   `tim deps evidence count` (see "A change a person approved"). At 0, the
+   update lost the change: the evidence is not clean.
+
    `main` can bring an old pattern back, so the recount after the update
    is the one that counts. Never re-run `tim npm upgrade --phase 1` or
    `tim govuk start --force` on an earlier run: phase 1 drops a package
@@ -491,7 +547,10 @@ and read it. Then fix it with the fix guidance only of the ecosystem's
 `MAVEN_UPGRADE.md` M8. Count pushes, watch and re-render as this step
 says, never as theirs: never enter their `--watch` loops.
 
-- A fix is a mechanical change only (see "A mechanical change").
+- A fix is a mechanical change only (see "A mechanical change"), or the
+  change an entry in `approvedChanges` describes for this package, target
+  and repo (see "A change a person approved"). Make it, check it and
+  record its row as that section says.
 - Before each push, add one to the repo's `pushes` in the state. When it
   would be the fourth, do not push: make it a draft instead.
 - After the push, recount and re-render as step 5.2 says, and start the
@@ -674,7 +733,11 @@ Drop a repo from a candidate when any of these is true:
 - a run in the state has the package (or, for Maven, the same version
   property) with this repo `open` or `draft`, at any version
 - a `parked` entry has the package and this repo, and its `to` is the
-  target or a `<major>.x` that holds the target
+  target or a `<major>.x` that holds the target, and no approved change
+  covers the package at the target in this repo. When one does, take
+  this repo out of the parked entry's `repos`, drop the entry once no repo
+  is left, write `state.json`, and keep the repo as a candidate (see "A
+  change a person approved")
 - the target is not installable yet
 - this run has already chosen the package once, whatever came of it
 
@@ -753,6 +816,21 @@ If it parks or stops, park the run for every repo with its reason.
 
 All three, with these changes:
 
+- **Read the approved changes first.** For each repo, run
+  `tim deps approvals <package> --to <target> --repo <repo> --json` (for a
+  set, once for each member). Give each entry it lists to the workers
+  that plan and make the change, so they make it as "A change a person
+  approved" says. For npm, add this line to every PACKAGE_PLANNER and
+  MANUAL_UPGRADE_IMPLEMENTOR spawn prompt, after `Mode: unattended`, with
+  the entries as JSON:
+
+  ```
+  Approved changes: {result.approvedChanges}
+  ```
+
+  The Maven and govuk-frontend workers do not read approved changes yet.
+  For those, an approved change is made as a fix (step 6) once the pull
+  request is open.
 - **Mark each pull request** as "Raising a pull request" says: the label,
   the first line, and `--label nightly` on `gh pr create`.
 - **Count the push.** Set the repo's `pushes` to 1 and record the pull
@@ -760,7 +838,8 @@ All three, with these changes:
 - **A repo whose move could not be pushed gets no pull request.** When
   nothing was committed (npm U5 step 4, govuk stopping at its first
   version), or the local tests or the pre-push gate stayed red, so the
-  push was refused: put the checkout back clean, record the repo as
+  push was refused with every approved change that covers it already
+  made: put the checkout back clean, record the repo as
   `parked` with the reason and the log's path, and add a `parked` entry.
   When the package came out of a Dependabot group, the entry names the
   group and its `ci-is-enough` members. The digest lists it under "Needs
@@ -854,8 +933,12 @@ Everything `nightly.md` bans, and also:
   says `result.hasMargin` is false
 - push a fourth time to one pull request, across all runs
 - take a pull request out of draft
-- pass `--accepted-by` or `--accepted-on` to `tim deps evidence add`: only
-  a person accepts a row
+- pass `--accepted-by` or `--accepted-on` to any `add-evidence` or
+  `tim deps evidence add`, except to copy the `approvedBy` and
+  `approvedOn` of an approved change's entry onto its row: only a person
+  accepts a row
+- add, widen or remove an entry in `approvedChanges`, or make more than
+  the change an entry describes
 - close or push to a Dependabot pull request: once this job's pull request
   merges, Dependabot closes its own
 - treat a pull request as its own by its author

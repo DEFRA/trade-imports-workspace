@@ -1339,7 +1339,9 @@ fix stages' edits.
 
 - The main sync refuses to start a row while the list is not empty.
 - The preserve step of a failed row saves the list's changes to `<workarea>/logs/<id>-preserve-workspace.patch`
-  and stashes them as `failed-<id>-workspace`. The restore stage applies that stash again.
+  and stashes them as `failed-<id>-workspace`, recording the workspace's branch as `stashBranch` in the attempt.
+  The restore stage finds that stash with `tim build preserved-stash`, on that branch under that exact name, and
+  applies it again. An attempt recorded without `stashBranch` is looked up on the run's branch.
 
 A change another session makes in the workspace's own code while a row runs still lands in that row's commit.
 Do not edit tim, docs or skills in this checkout while a branch-lifecycle run is going.

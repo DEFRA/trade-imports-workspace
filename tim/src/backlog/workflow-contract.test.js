@@ -8199,14 +8199,62 @@ describe('increment-build-loop', () => {
         expect(prompt).toContain(
           [
             "   f. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and",
-            '      the preserve stage stashed them as `failed-inc-900-workspace`. First `tim build workspace-changes --workspace ~/ws --json` must list',
+            `      the preserve stage stashed them on \`${WORKING_BRANCH}\` as \`failed-inc-900-workspace\`. First \`tim build workspace-changes --workspace ~/ws --json\` must list`,
             "      nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then",
-            '      find the stash in `git -C ~/ws stash list` and apply it with `git -C ~/ws stash apply <that ref>`.'
+            `      find the stash with \`tim build preserved-stash --name failed-inc-900-workspace --branch ${WORKING_BRANCH} --workspace ~/ws --json\` and apply it with`,
+            '      `git -C ~/ws stash apply <result.ref>`. A `result.ref` of null means the attempt changed no workspace'
           ].join('\n')
         )
         expect(prompt).toContain(
           '   Add every path `tim build workspace-changes --workspace ~/ws --json` lists, each written `workspace:<path>`.'
         )
+      })
+
+      test('tells the restore stage to find the spec stash through tim, on the run branch, never from the stash list', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect({
+          findsSpec: prompt.includes(
+            `\`tim build preserved-stash --name failed-inc-900 --branch ${WORKING_BRANCH} --workspace ~/ws --json\``
+          ),
+          readsListItself: prompt.includes(
+            'find the stash in `git -C ~/ws stash list`'
+          ),
+          refusesSeveral: prompt.includes(
+            'When it exits non-zero because more than one stash\n   matches, report restored:false quoting tim, which names every ref, and apply nothing more.'
+          )
+        }).toEqual({
+          findsSpec: true,
+          readsListItself: false,
+          refusesSeveral: true
+        })
+      })
+
+      test('finds both stashes on the branch the preserve stage recorded them on', async () => {
+        const stashBranch = 'feat/NO_JIRA-recorded-branch'
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'ladder',
+            attempt: { ...ATTEMPT, work: { ...ATTEMPT.work, stashBranch } }
+          },
+          RESTORED,
+          PLAN,
+          ...AFTER_RESTORE.ladder
+        )
+        const prompt = promptOf(run, 'inc-900 restore')
+
+        expect(
+          [
+            ...prompt.matchAll(
+              /tim build preserved-stash --name (\S+) --branch (\S+) /g
+            )
+          ].map(([, name, branch]) => `${name} on ${branch}`)
+        ).toEqual([
+          `failed-inc-900 on ${stashBranch}`,
+          `failed-inc-900-workspace on ${stashBranch}`
+        ])
       })
 
       test('gives the resumed ladder the restore gate as its comparison point', async () => {
@@ -10350,6 +10398,19 @@ describe('increment-build-loop', () => {
           expect(prompt).toContain(
             '--attempt \'{"stage":"ladder","reason":"ladder-red","at":"<the time now>","planReviewed":true,"work":{"kind":"patches"'
           )
+        })
+
+        test('records the branch the workspace stashes were saved on, so the restore finds only those', async () => {
+          const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
+
+          expect({
+            records: prompt.includes(
+              '"work":{"kind":"patches","stashBranch":"<the branch the workspace is on>","files":['
+            ),
+            readsIt: prompt.includes(
+              'The branch the workspace is on, as its own Bash call: `git -C ~/ws branch --show-current`.'
+            )
+          }).toEqual({ records: true, readsIt: true })
         })
 
         test('tells the preserve stage to take the time from the clock, not to write one itself', async () => {

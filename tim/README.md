@@ -1938,6 +1938,21 @@ A branch-lifecycle build passes the flag on every gate. Its main sync refuses
 to start a row while this command lists anything, and its done stage commits
 and pushes every path it lists with the row.
 
+### `tim build preserved-stash` — the stash a failed row was saved as
+
+```bash
+tim build preserved-stash --name failed-inc-004-workspace --branch feat/EUDPA-900-x --json
+```
+
+Finds the workspace stash saved on `--branch` as `--name`: the one
+`git stash list` entry whose subject is exactly `On <branch>: <name>`. A stash
+whose name only starts with `--name`, or that was saved on another branch, does
+not match. The result is `{subject, ref}`, with `ref` such as `stash@{3}`, or
+null when no stash matches, and the command exits 0 either way. When more than
+one stash matches it refuses with `REFUSED`, naming every ref, and exits 1.
+A branch-lifecycle build's restore stage finds a failed row's spec and
+workspace stashes with it, because row ids repeat across programmes.
+
 ### `tim build run-jobs` — whether every job of a run has passed
 
 ```bash

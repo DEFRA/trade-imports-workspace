@@ -1657,7 +1657,10 @@ it, since the branch lifecycle refuses a `workspace` key; the loop reads the cha
   the code commit. The result names the code commit as `workspaceCodeCommit`.
 - A commit or push that fails stops the run as `done-failed`, naming what to commit and push by hand.
 - A failed row's preserve step saves those changes to `<workarea>/logs/<id>-preserve-workspace.patch` and stashes
-  them as `failed-<id>-workspace`, so the next row starts clean. The restore stage applies that stash again.
+  them as `failed-<id>-workspace`, so the next row starts clean. It records the branch the workspace was on as
+  `stashBranch` in the attempt. The restore stage finds the stash with `tim build preserved-stash`, which matches only
+  `On <stashBranch>: failed-<id>-workspace` exactly, and applies it again. Row ids repeat across programmes, so a
+  stash of the same name from another branch is never applied. Two matching stashes stop the restore, naming both.
 
 The loop reads git as well as the implementor's reported files, because a reported list misses deletions and the
 fix stages' edits. The main sync refuses to start a row while `tim build workspace-changes` lists anything, so

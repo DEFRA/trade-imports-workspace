@@ -29,6 +29,7 @@ import { registerPushWorkflows } from './push-workflows.js'
 import { registerRunJobs } from './run-jobs.js'
 import { registerAwake } from './awake.js'
 import { registerWorkspaceChanges } from './workspace-changes.js'
+import { registerPreservedStash } from './preserved-stash.js'
 
 const SCHEMA_VERSION = 1
 
@@ -635,4 +636,5 @@ export const register = (program, { timVersion }) => {
   registerRunJobs(build, timVersion)
   registerAwake(build, timVersion)
   registerWorkspaceChanges(build, timVersion)
+  registerPreservedStash(build, timVersion)
 }

@@ -1842,7 +1842,9 @@ TASK:
    stash ref in the note below. When it lists nothing, there is nothing to save.
 6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>; workspace stash <ref or none>'")}\`.
    Write the text inside those single quotes, and write any ' in it as \`'\\''\` — backticks and $ are then safe.
-   Do NOT record a commit — the increment is not built.${attemptRecordStep(id, record, 7, '{"kind":"patches","files":[<every .staged.patch and .unstaged.patch you wrote in step 2, each as "logs/<its name>", comma separated>]}')}
+   Do NOT record a commit — the increment is not built.${attemptRecordStep(id, record, 7, '{"kind":"patches","stashBranch":"<the branch the workspace is on>","files":[<every .staged.patch and .unstaged.patch you wrote in step 2, each as "logs/<its name>", comma separated>]}')}
+   The branch the workspace is on, as its own Bash call: \`git -C ${TILDE} branch --show-current\`. Steps 5a and 5b
+   stashed on it, and the restore finds those stashes by it, so write exactly what it prints.
    Name only the \`.staged.patch\` and \`.unstaged.patch\` files: step 0's \`.commits.patch\` is a mailbox that \`git apply\`
    cannot take, and step 0's \`reset --soft\` already left its changes staged, so the staged patch holds them.
    Leave out any patch file that is empty (0 bytes, \`test -s <file>\` fails): there was no work of that kind, and
@@ -1919,7 +1921,17 @@ const restoreCommitsStep = (branch, work) => `1. PUT THE WORK BACK. It is alread
       machine: report restored:false naming it.
    Never \`checkout\`, \`reset\`, \`cherry-pick\`, \`revert\` or commit anything.`
 
-const restorePatchesStep = (id, work) => {
+const preservedStashCommand = (name, stashBranch) =>
+  `tim build preserved-stash --name ${name} --branch ${stashBranch} --workspace ${TILDE} --json`
+
+const PRESERVED_STASH_RULE = `A PRESERVED STASH is found by \`tim build preserved-stash\` alone, never by reading \`git stash list\` yourself:
+   row ids repeat across programmes, so another branch's stash can carry the same name. tim matches only the stash
+   whose subject is exactly \`On <branch>: <name>\`, so a stash from another branch, or one whose name only starts with
+   this one, is never it. Apply only the \`result.ref\` it prints. When it exits non-zero because more than one stash
+   matches, report restored:false quoting tim, which names every ref, and apply nothing more.`
+
+const restorePatchesStep = (id, branch, work) => {
+  const stashBranch = work.stashBranch ?? branch
   const files = work.files ?? []
   if (files.length === 0) {
     return `1. PUT THE WORK BACK. The record names no patch file, so there is nothing to restore: report restored:false
@@ -1946,24 +1958,25 @@ ${files.map((file) => `   - ${file}`).join('\n')}
       \`git -C ${TILDE}/<repoPath> status --short\` prints nothing. Name each stash ref in your summary. The patches
       stay on disk, so nothing is lost. When step f already applied the workspace's stash, stash its paths again too:
       \`git -C ${TILDE} stash push -u -m "restore-failed-${id}-workspace" -- <every path ${WORKSPACE_CHANGES_COMMAND} lists>\`.
+   ${PRESERVED_STASH_RULE}
    e. PUT THE SPEC BACK. The attempt's \`openspec/\` writes live in the workspace, which is no repo of this row, so
-      no patch above holds them: the preserve stage stashed them instead. Find the stash with
-      \`git -C ${TILDE} stash list\`, which names it \`failed-${id}\`, and apply it with
-      \`git -C ${TILDE} stash apply <that ref>\`. Then \`git -C ${TILDE} status --short -- openspec/\` must print the
-      spec and coverage files it restored. No stash of that name means the attempt wrote no spec change: say so and
+      no patch above holds them: the preserve stage stashed them instead, on \`${stashBranch}\`. Find the stash with
+      \`${preservedStashCommand(`failed-${id}`, stashBranch)}\`, and apply it with
+      \`git -C ${TILDE} stash apply <result.ref>\`. Then \`git -C ${TILDE} status --short -- openspec/\` must print the
+      spec and coverage files it restored. A \`result.ref\` of null means the attempt wrote no spec change: say so and
       carry on. A conflict is restored:false, quoting git. Leave the stash in place.
    f. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and
-      the preserve stage stashed them as \`failed-${id}-workspace\`. First \`${WORKSPACE_CHANGES_COMMAND}\` must list
+      the preserve stage stashed them on \`${stashBranch}\` as \`failed-${id}-workspace\`. First \`${WORKSPACE_CHANGES_COMMAND}\` must list
       nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then
-      find the stash in \`git -C ${TILDE} stash list\` and apply it with \`git -C ${TILDE} stash apply <that ref>\`.
-      No stash of that name means the attempt changed no workspace code: say so and carry on. A conflict is
-      restored:false, quoting git. Leave the stash in place.
+      find the stash with \`${preservedStashCommand(`failed-${id}-workspace`, stashBranch)}\` and apply it with
+      \`git -C ${TILDE} stash apply <result.ref>\`. A \`result.ref\` of null means the attempt changed no workspace
+      code: say so and carry on. A conflict is restored:false, quoting git. Leave the stash in place.
    Apart from steps d, e and f, never \`checkout\`, \`reset\`, \`stash\` or commit anything.`
 }
 
 const restoreWorkStep = (id, branch, work) => {
   if (work.kind === 'wip') return restoreCommitsStep(branch, work)
-  if (work.kind === 'patches') return restorePatchesStep(id, work)
+  if (work.kind === 'patches') return restorePatchesStep(id, branch, work)
   return `1. PUT THE WORK BACK. The preserve stage saved nothing for this attempt, so there is nothing to restore:
    report restored:false and green:false, run no gate command, and report changedFiles as [].`
 }

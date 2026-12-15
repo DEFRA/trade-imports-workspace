@@ -243,6 +243,19 @@
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should put identificationDetails in scope for a unit under a code the mapping does not cover", "strength": "full", "notes": "run for description as well; the gate reads the no-additional-details list, which holds mapped codes only" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give a code the mapping does not cover the two free-text answers, so its card is never fieldless", "strength": "full", "notes": "red when identificationFieldsFor falls back to an empty list for an unmapped code" }
           ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-005-E",
+          "name": "A commodity the mapping asks for a description and not identification details is asked for the description alone of the two",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give a parrot code its two identifiers then its description", "strength": "full", "notes": "identificationFieldsFor(01063200) reads microchip, leg ring, description in that order; red when the 01063200 row's additionalDetails is emptied and again when it is given both answers, green on restore" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should ask no description of exactly the mapped codes whose row carries none", "strength": "full", "notes": "pins 01063200 off the no-description list; red when the 01063200 row's additionalDetails is emptied, green on restore" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should ask no identification details of the hatching-egg codes as well, whose row names an identification mark instead", "strength": "full", "notes": "pins 01063200 on the no-identification-details list alongside the hatching-egg codes; red when the 01063200 row is given both answers, green on restore" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the no-description and no-identification-details list anti-drift pins: 01063200 is off the first and on the second; the first is red when the 01063200 row's additionalDetails is emptied and the second when it is given both answers, both green on restore" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should render $fieldIds and head $columnHeadings for $commodityCode $speciesLatinName", "strength": "full", "notes": "the 01063200 Psittaciformes row pins description-0 after the two identifiers, and pins no identificationDetails-0 field; red under both inversions of that row's additionalDetails, green on restore" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should not put identificationDetails in scope for a unit under commodityCode = '01063200'", "strength": "partial", "notes": "generated from the no-identification-details list itself, so giving the 01063200 row both answers makes this case vanish rather than fail; it witnesses the gate honouring the list, not the list holding 01063200, which the anti-drift pin covers" }
+          ]
         }
       ]
     },
@@ -335,30 +348,6 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the egg-mark, identification-mark, batch-number, collection-date and production-date list anti-drift pins: each exactly 04071100, 04071911 and 04071919" }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "REQ-OB-COMMODITY-017",
-      "name": "The only commodity asked for a bird breed is Psittaciformes",
-      "coverage": "full",
-      "scenarios": [
-        {
-          "id": "SCN-OB-COMMODITY-017-A",
-          "name": "A Psittaciformes line is asked for a bird breed as free text",
-          "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should give a parrot code its two identifiers then its bird breed", "strength": "full", "notes": "identificationFieldsFor(01063200) reads microchip, leg ring, bird breed in that order" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should render $fieldIds and head $columnHeadings for $commodityCode $speciesLatinName", "strength": "full", "notes": "the 01063200 Psittaciformes row pins birdBreed-0 as a plain field after the two identifiers, headed 'Bird breed'" }
-          ]
-        },
-        {
-          "id": "SCN-OB-COMMODITY-017-B",
-          "name": "A line of any other code is not asked for a bird breed",
-          "coverage": "full",
-          "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should have the ${name} contain exactly the expected values", "strength": "full", "notes": "the bird-breed list anti-drift pin: exactly 01063200" }
           ]
         }
       ]

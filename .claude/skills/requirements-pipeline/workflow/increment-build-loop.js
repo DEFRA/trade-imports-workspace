@@ -3767,7 +3767,20 @@ const NEGATED_COMMENT_WORDS = new RegExp(
   'i'
 )
 
-const isInstructionNotToWrite = (text) => DELETION_DIRECTIVE.test(text) || NEGATED_COMMENT_WORDS.test(text)
+const COMMENTS_GO = new RegExp(
+  `\\b(every|each|all|the|its|their|these|those)( [^ .;:]+){0,3} ${COMMENT_WORDS}\\b[^.;]{0,60}?\\b(goes|go|comes out|come out)(?=\\s*([:.,;)]|$))`,
+  'i'
+)
+
+const isInstructionNotToWrite = (text) =>
+  DELETION_DIRECTIVE.test(text) || NEGATED_COMMENT_WORDS.test(text) || COMMENTS_GO.test(text)
+
+const CONTRACT_ONLY_ALLOWANCE = new RegExp(
+  `\\b((may|can|might) )?(keep|keeps) (a|an|its|one) (contract-only ${COMMENT_WORDS}|${COMMENT_WORDS} that states? (only )?(its|the) contract( only)?)\\b`,
+  'gi'
+)
+
+const withoutContractOnlyAllowances = (text) => text.replace(CONTRACT_ONLY_ALLOWANCE, ' ')
 
 const withoutCheckCommands = (text, checkCommands) =>
   checkCommands
@@ -3777,7 +3790,8 @@ const withoutCheckCommands = (text, checkCommands) =>
 
 const withoutCitedQuotes = (text) => text.replace(CITED_QUOTE, (cited) => cited.replace(/["“][^"”]*["”]$/, '"…"'))
 
-const proseOf = (text, checkCommands) => withoutCitedQuotes(withoutCheckCommands(text, checkCommands))
+const proseOf = (text, checkCommands) =>
+  withoutContractOnlyAllowances(withoutCitedQuotes(withoutCheckCommands(text, checkCommands)))
 
 const writesCodeText = ({ pattern, excusedIn }, prose) =>
   excusedIn

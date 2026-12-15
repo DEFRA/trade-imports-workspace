@@ -3886,6 +3886,20 @@ describe('increment-build-loop', () => {
         const KEPT_COMMENT = '110:- Keep the comment above `decorateCard`.'
         const COPIED_DOC_COMMENT =
           '111:- Copy the doc comment from `decorateRow` onto the new export.'
+        const EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_DOC_COMMENT = `54:- **\`app/lib/journey-engine/handoff-marks.js\`** (touched for decision 11: its module doc comment names the old status). Every comment except the credit at :1 goes: the module doc comment :2-14, and the doc comments on internal functions at :36-39, :47, :52-56, :61-65, :81-83, :88-92, :112-117, :142-145, :150-152, :158-163 and every further comment in the file the implementor finds that describes callers, the UI, git or the image, or restates a name. An exported function may keep a doc comment that states its contract only. Facts moved to \`docs/handoff.md\`: marking is local only, because the image has no git and a handoff counts once committed and pushed; \`journey.yaml\` is edited line by line so its comments and layout stay; handing a page over again on the same day writes a note after the date, because the date cannot change and the handoff is the commit that last wrote the line.`
+        const EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_ONLY_DOC_COMMENT = `55:- **\`app/lib/journey-engine/watch.js\`** (touched for decision 11: \`skipReload\`'s doc comment names the old status at :37). Every comment except the credit at :1 goes: :2-16 (describes the kit's watchers, browser-sync, \`loader.js\` and \`history.js\`), :28, :34-38, :53, :82-85, :125. An export may keep a contract-only doc comment. Facts moved to \`docs/handoff.md\` ("How the wall stays current"): the kit's own watchers do not look at \`content/\`, so a change under it touches a file under \`.tmp/public\` that browser-sync reloads on; the handoff snapshot refreshes after that reload and the tab reloads again only when a tag reads differently; a write the wall makes itself is kept from reloading the tabs for a second.`
+        const CONTRACT_ONLY_ALLOWANCE =
+          '56:- An export may keep a contract-only doc comment.'
+        const KEPT_DOC_COMMENT_AND_ONE_ADDED =
+          '57:- Keep the doc comment on foo and add one saying it retries.'
+        const COMMENT_ADDED_ABOVE_BAR =
+          '58:- Add a comment above bar that explains the cache.'
+        const EACH_EXPORT_KEEPS_A_CALLER_DOC_COMMENT =
+          '59:- Each export keeps a doc comment describing its callers.'
+        const CONTRACT_ONLY_ALLOWANCE_BESIDE_AN_ADDED_COMMENT =
+          '60:- An export may keep a contract-only doc comment; add a comment above bar explaining the cache.'
+        const COMMENT_THAT_GOES_ABOVE_AN_EXPORT =
+          '61:- Add a comment above bar; the comment goes above the export.'
         const PULL_REQUEST_COMMENT =
           "53:13. **The weekly workflow follows the plants prototype's `sync-upstream.yml`**: a Monday cron and `workflow_dispatch`, `contents: write` and `pull-requests: write`, checkout, setup-node from the prototype's `.nvmrc`, `npm ci`, the Playwright browser install, the bot git identity, then one step running `npm run data:sync -- --push` with `GH_TOKEN`. As in `sync:upstream -- --push` there, **the `data:sync` script owns pushing the branch and opening and closing pull requests**; the workflow owns only the environment. With `--push`, the script: syncs at main heads; when nothing under `app/data/<frontend>/` changed, opens nothing; else runs `npm test` and the synced-data FIT spec (a pull request opened with the workflow's token starts no `check-pull-request.yml` run), and when either is red opens nothing and exits non-zero; else commits on a new branch per run, pushes, opens a pull request against `main` through `gh`, and closes any earlier open data-sync pull request with a comment pointing at the new one. Its git and `gh` calls go in one module of the sync, structured after `scripts/sync-upstream/git.js` in the plants prototype (`pushBranch`, `createPullRequest`). The branch carries the `NO_JIRA` key with a data-refresh slug and the run's date. Rejected: the workflow owning push and pull requests in YAML shell steps, which the exemplar does not do and which no unit test could reach; and a fixed branch name, which would force-push over an open pull request."
         const MODULE_WITH_A_COMMENT =
@@ -4167,6 +4181,53 @@ describe('increment-build-loop', () => {
               replan.includes(line.replace(/^\d+:/, '').trim())
             )
           ).toEqual([KEPT_COMMENT, COPIED_DOC_COMMENT])
+        })
+
+        test('passes a plan whose every comment goes but a contract-only doc comment, and still sends back one that keeps, adds or places a comment', async () => {
+          const allowed = [
+            EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_DOC_COMMENT,
+            EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_ONLY_DOC_COMMENT,
+            CONTRACT_ONLY_ALLOWANCE
+          ]
+          const refused = [
+            KEPT_DOC_COMMENT_AND_ONE_ADDED,
+            COMMENT_ADDED_ABOVE_BAR,
+            EACH_EXPORT_KEEPS_A_CALLER_DOC_COMMENT,
+            CONTRACT_ONLY_ALLOWANCE_BESIDE_AN_ADDED_COMMENT,
+            COMMENT_THAT_GOES_ABOVE_AN_EXPORT
+          ]
+          const run = await runPlannedWith(
+            { 'inc-900 plan lint': lintFound(...allowed, ...refused) },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [...allowed, ...refused].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual(refused)
+        })
+
+        test('passes without a replan a plan whose only comment lines say every comment goes but a contract-only doc comment', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_DOC_COMMENT,
+                EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_ONLY_DOC_COMMENT,
+                CONTRACT_ONLY_ALLOWANCE
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(stageLabels(run)).not.toContain('inc-900 replan')
+          expect(stageLabels(run)).toContain('inc-900 implement')
         })
 
         test('passes a plan that comments on a pull request or quotes a label after a log call span, and still sends back a comment or a log line it dictates', async () => {

@@ -1,13 +1,16 @@
-# OpenAPI contract tests (deferred)
+# OpenAPI contract tests (vetoed)
 
-> **Deferred.** We've decided not to use these contract tests for now, because one
+> **Vetoed.** We've decided not to use these contract tests for now, because one
 > team owns both sides of these calls.
-> [HTTP calls between our services](contract-tests.md#http-calls-between-our-services)
-> sets out the approach we use instead, and why. Revisit this if the frontends and
-> backends come to be owned by different teams, or if the backward-compatibility rule
-> stops preventing breaks.
+> [HTTP calls between our services](../contract-tests.md#http-calls-between-our-services)
+> sets out the approach we use instead, building on
+> [Messages between our services](../contract-tests.md#messages-between-our-services),
+> which explains why. Revisit this if the frontends and backends come to be owned by
+> different teams, or if a backend change breaks a frontend despite the rule.
 
-This page records what the checks would be, so they're ready if we revisit.
+This page records what the checks would be as of December 2026, so they're ready if
+we revisit. We don't keep it up to date, so check it against the code before using
+it.
 
 ## The checks
 
@@ -37,16 +40,16 @@ OpenAPI description.
 
 ## Providers and consumers
 
-Status is **Deferred**.
+Status is **Vetoed**.
 
 | Provider | Consumers | Provider checks | Consumer checks |
 |---|---|---|---|
-| `trade-imports-animals-backend` | animals-frontend, ins-administration | Deferred | Deferred |
-| `trade-imports-plants-backend` | plants-frontend, ins-administration | Deferred | Deferred |
-| `trade-imports-address-book` | animals-frontend, plants-frontend, ins-frontend | Deferred | Deferred |
-| `trade-imports-reference-data` | animals-frontend, plants-frontend, ins-frontend | Deferred | Deferred |
-| `trade-imports-ins-backend` | ins-frontend | Deferred | Deferred |
-| `trade-imports-dynamics-gateway` | ins-administration | Deferred | Deferred |
+| `trade-imports-animals-backend` | animals-frontend, ins-administration | Vetoed | Vetoed |
+| `trade-imports-plants-backend` | plants-frontend, ins-administration | Vetoed | Vetoed |
+| `trade-imports-address-book` | animals-frontend, plants-frontend, ins-frontend | Vetoed | Vetoed |
+| `trade-imports-reference-data` | animals-frontend, plants-frontend, ins-frontend | Vetoed | Vetoed |
+| `trade-imports-ins-backend` | ins-frontend | Vetoed | Vetoed |
+| `trade-imports-dynamics-gateway` | ins-administration | Vetoed | Vetoed |
 
 ## Tools
 

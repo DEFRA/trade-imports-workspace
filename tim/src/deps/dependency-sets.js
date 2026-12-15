@@ -51,6 +51,17 @@ const unreadableVersionsMessage = ({ package: name }) =>
     ? 'must be a Maven version range, such as [3.0.0,4.0.0)'
     : 'must be a version range npm understands, such as 4.14.x'
 
+const refineVersionsFor = (entry, context) => {
+  if (versionsReadableFor(entry)) return
+  context.addIssue({
+    code: 'custom',
+    path: ['versions'],
+    message: unreadableVersionsMessage(entry)
+  })
+}
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD')
+
 /**
  * One package held at its current version in some repos: Dependabot
  * ignores the `versions` range there until the hold is lifted. An npm
@@ -73,17 +84,38 @@ export const holdSchema = z
       .min(1, 'must name the test or check the new version breaks'),
     clashesWith: exactPackageName.optional(),
     link: z.url('must be a URL').optional(),
-    since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD')
+    since: isoDate
   })
   .strict()
-  .superRefine((hold, context) => {
-    if (versionsReadableFor(hold)) return
-    context.addIssue({
-      code: 'custom',
-      path: ['versions'],
-      message: unreadableVersionsMessage(hold)
-    })
+  .superRefine(refineVersionsFor)
+
+/**
+ * One change that is not mechanical, approved in advance by a person for
+ * moving one package to a version in `versions`, in `repos`. A nightly job
+ * may make exactly that change there. `inPlacePattern` is a fixed string
+ * each repo holds once the change is in it.
+ */
+export const approvedChangeSchema = z
+  .object({
+    package: exactPackageName,
+    versions: z
+      .string()
+      .regex(
+        /^[^'\n]+$/,
+        'must be a version range, such as 13.x, with no quote marks'
+      ),
+    repos: z.array(z.string().min(1)).min(1, 'must name at least one repo'),
+    change: z.string().min(1, 'must say exactly what change is approved'),
+    inPlacePattern: z
+      .string()
+      .min(1, 'must be a fixed string the repo holds once the change is in it'),
+    approvedBy: z.string().min(1, 'must name the person who approved it'),
+    approvedOn: isoDate,
+    reason: z.string().min(1, 'must say why the change is approved'),
+    link: z.url('must be a URL').optional()
   })
+  .strict()
+  .superRefine(refineVersionsFor)
 
 const scheduleSchema = z
   .object({
@@ -153,7 +185,8 @@ const configSchema = z
       .strict(),
     maven: mavenSchema,
     sets: z.array(setSchema).min(1),
-    holds: z.array(holdSchema)
+    holds: z.array(holdSchema),
+    approvedChanges: z.array(approvedChangeSchema).default([])
   })
   .strict()
 
@@ -218,7 +251,7 @@ const readJson = (path, label) => {
  * `config/dependency-sets.json`.
  *
  * @param {string} workspaceRoot
- * @returns {{defaults: object, sets: object[], holds: object[]}}
+ * @returns {{defaults: object, sets: object[], holds: object[], approvedChanges: object[]}}
  * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it is malformed
  */
 export const loadDependencySets = (workspaceRoot) =>
@@ -306,10 +339,10 @@ const outOfScopeMessage = (repos, inScope, scopeName = SCOPE_NAMES.npm) => {
   return `${outside.join(', ')} ${outside.length === 1 ? 'is' : 'are'} not in scope for ${scopeName}. Repos in scope: ${inScope.join(', ')}.`
 }
 
-const holdOutOfScopeMessage = (hold, scopes) => {
-  const ecosystem = holdEcosystemOf(hold.package)
+const reposOutOfScopeMessage = (entry, scopes) => {
+  const ecosystem = holdEcosystemOf(entry.package)
   return outOfScopeMessage(
-    hold.repos,
+    entry.repos,
     scopes[ecosystem],
     SCOPE_NAMES[ecosystem]
   )
@@ -334,7 +367,7 @@ export const assertReposInScope = (repos, inScope) => {
  * @throws {TimError} USAGE naming each repo the hold covers that is out of scope
  */
 export const assertHoldReposInScope = (hold, scopes) => {
-  const message = holdOutOfScopeMessage(hold, scopes)
+  const message = reposOutOfScopeMessage(hold, scopes)
   if (message) throw new TimError('USAGE', message)
 }
 
@@ -345,11 +378,31 @@ export const assertHoldReposInScope = (hold, scopes) => {
  */
 export const assertHoldsInScope = (holds, scopes) => {
   for (const hold of holds) {
-    const message = holdOutOfScopeMessage(hold, scopes)
+    const message = reposOutOfScopeMessage(hold, scopes)
     if (message) {
       throw new TimError(
         'USAGE',
         `${DEPENDENCY_SETS_FILE}: the hold on ${hold.package} covers a repo out of scope. ${message}`
+      )
+    }
+  }
+}
+
+/**
+ * An npm approved change may cover only the repos in scope for the sets,
+ * and a Maven one only the repos whose Maven updates are generated.
+ *
+ * @param {object[]} approvedChanges - `approvedChanges` from `loadDependencySets`
+ * @param {{npm: string[], maven: string[]}} scopes - From `holdScopesOf`
+ * @throws {TimError} USAGE naming the first approved change that covers a repo out of scope, and the repo
+ */
+export const assertApprovedChangesInScope = (approvedChanges, scopes) => {
+  for (const approvedChange of approvedChanges) {
+    const message = reposOutOfScopeMessage(approvedChange, scopes)
+    if (message) {
+      throw new TimError(
+        'USAGE',
+        `${DEPENDENCY_SETS_FILE}: the approved change for ${approvedChange.package} covers a repo out of scope. ${message}`
       )
     }
   }

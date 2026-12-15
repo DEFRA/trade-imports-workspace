@@ -58,6 +58,28 @@ export const DASHBOARD_FORM = {
   submitControls: []
 }
 
+export const REPEATED_WORDS_FORM = {
+  title: 'Tell us about the consignment - Notification - GOV.UK',
+  heading: 'Tell us about the consignment',
+  fields: [
+    {
+      name: 'contactName',
+      kind: 'text',
+      label: 'Your name',
+      hint: '',
+      controls: ['contactName']
+    },
+    {
+      name: 'contactEmail',
+      kind: 'text',
+      label: 'Your email address',
+      hint: '',
+      controls: ['contactEmail']
+    }
+  ],
+  submitControls: [{ name: null, value: null, text: 'Continue' }]
+}
+
 export const FIXTURE_CHECKOUT_NEWER = fixtureCheckout('frontend-newer')
 export const FIXTURE_PIN_NEWER = 'c'.repeat(40)
 
@@ -97,7 +119,8 @@ const PINS = {
     forms: {
       'arrival-status': ARRIVAL_STATUS_FORM,
       origin: ORIGIN_FORM,
-      dashboard: DASHBOARD_FORM
+      dashboard: DASHBOARD_FORM,
+      'repeated-words': REPEATED_WORDS_FORM
     },
     pageIds: ['arrival-status', 'origin', 'dashboard']
   },

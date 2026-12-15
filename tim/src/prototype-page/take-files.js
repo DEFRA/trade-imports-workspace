@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { TimError } from '../errors.js'
 import { addJourneyEntry, removeJourneyEntry } from './journey-file.js'
@@ -114,6 +121,16 @@ export const removeTakenPage = ({ overlayDir, pageId }) => {
     })
   removeJourneyEntry({ overlayDir, pageId })
   return removed
+}
+
+export const takenRecordsOf = (overlayDir) => {
+  const folder = join(overlayDir, 'taken')
+  return existsSync(folder)
+    ? readdirSync(folder)
+        .filter((name) => name.endsWith('.json'))
+        .sort()
+        .map((name) => JSON.parse(readFileSync(join(folder, name), 'utf8')))
+    : []
 }
 
 export const writeTakenRecord = ({ overlayDir, exported, pin }) =>

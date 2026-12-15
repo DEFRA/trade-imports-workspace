@@ -8,8 +8,11 @@ import {
   DESIGN_PROTOTYPE_REPO,
   isLiveDataPage,
   overlayDirOf,
+  realRepoFolderOf,
   registrationFor,
-  setEntryOf
+  setEntryOf,
+  validateOverlayName,
+  verboseLogOf
 } from './overlay-set.js'
 
 let workspace
@@ -63,6 +66,70 @@ describe('#setEntryOf', () => {
     expect(() => setEntryOf(workspace, 'demo-set')).toThrow(
       expect.objectContaining({ code: 'NOT_FOUND' })
     )
+  })
+})
+
+describe('#validateOverlayName', () => {
+  test('Should accept an overlay name and refuse anything else with USAGE', () => {
+    expect(() => validateOverlayName('high-risk-plants')).not.toThrow()
+    expect(() => validateOverlayName('../Bad')).toThrow(
+      expect.objectContaining({ code: 'USAGE' })
+    )
+  })
+})
+
+describe('#realRepoFolderOf', () => {
+  const writeOverlay = (overlayJson) => {
+    const dir = overlayDirOf(workspace, 'demo-set')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'overlay.json'), JSON.stringify(overlayJson))
+  }
+
+  test('Should give the workspace folder named by the clone URL of the overlay’s frontend', () => {
+    writeRegistry({
+      plants: {
+        cloneUrl: 'https://github.com/DEFRA/trade-imports-plants-frontend.git',
+        sets: {}
+      }
+    })
+    writeOverlay({ frontend: 'plants' })
+
+    expect(realRepoFolderOf(workspace, 'demo-set')).toBe(
+      join(workspace, 'repos', 'trade-imports-plants-frontend')
+    )
+  })
+
+  test('Should refuse with NOT_FOUND for an overlay with no overlay.json', () => {
+    writeRegistry({})
+
+    expect(() => realRepoFolderOf(workspace, 'demo-set')).toThrow(
+      expect.objectContaining({ code: 'NOT_FOUND' })
+    )
+  })
+
+  test('Should refuse with NOT_FOUND when the registry lists no clone URL for the frontend', () => {
+    writeRegistry({ plants: { sets: {} } })
+    writeOverlay({ frontend: 'plants' })
+
+    expect(() => realRepoFolderOf(workspace, 'demo-set')).toThrow(
+      expect.objectContaining({ code: 'NOT_FOUND' })
+    )
+  })
+})
+
+describe('#verboseLogOf', () => {
+  test('Should write one JSON line to stderr per call with --verbose and nothing without it', () => {
+    const lines = []
+    const write = process.stderr.write.bind(process.stderr)
+    process.stderr.write = (line) => lines.push(line)
+    try {
+      verboseLogOf({ verbose: true })('Listed one', { overlayId: 'demo-set' })
+      verboseLogOf({ verbose: false })('Listed two', { overlayId: 'demo-set' })
+    } finally {
+      process.stderr.write = write
+    }
+
+    expect(lines).toEqual(['{"message":"Listed one","overlayId":"demo-set"}\n'])
   })
 })
 

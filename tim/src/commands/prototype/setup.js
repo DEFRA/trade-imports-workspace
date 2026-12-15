@@ -2,9 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { repoPath } from '../../constants/repos.js'
-import { OK, PARTIAL_FAILURE, ERROR } from '../../constants/exitCodes.js'
-import { isTimError } from '../../errors.js'
-import { jsonEnvelope, exitCodeFor, errorPayloadFor } from '../envelope.js'
+import { OK, PARTIAL_FAILURE } from '../../constants/exitCodes.js'
+import { emit, reportFailure } from './output.js'
 import { ensureUpstreamRemote } from '../workspace/setup.js'
 import { installAll } from '../workspace/install.js'
 import { probeAll } from '../auth.js'
@@ -166,9 +165,6 @@ const renderJson = (result, timVersion) =>
     metadata: { ranAt: new Date().toISOString() }
   })
 
-const emit = (text) => process.stdout.write(`${text}\n`)
-const emitError = (text) => process.stderr.write(`${text}\n`)
-
 export const register = (parent, { timVersion }) => {
   parent
     .command('setup')
@@ -191,20 +187,9 @@ export const register = (parent, { timVersion }) => {
         else emit(renderText(result, { remove }))
         process.exit(result.ok ? OK : PARTIAL_FAILURE)
       } catch (error) {
-        if (globalOpts.json) {
-          emit(
-            JSON.stringify(
-              jsonEnvelope({
-                ok: false,
-                error: errorPayloadFor(error),
-                timVersion
-              })
-            )
-          )
-        } else {
-          emitError(error.message ?? String(error))
-        }
-        process.exit(isTimError(error) ? exitCodeFor(error) : ERROR)
+        process.exit(
+          reportFailure(error, { json: globalOpts.json, timVersion })
+        )
       }
     })
 }

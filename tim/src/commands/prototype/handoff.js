@@ -3,7 +3,8 @@ import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { repoPath } from '../../constants/repos.js'
 import { OK } from '../../constants/exitCodes.js'
 import { TimError } from '../../errors.js'
-import { jsonEnvelope, exitCodeFor, errorPayloadFor } from '../envelope.js'
+import { jsonEnvelope } from '../envelope.js'
+import { emit, reportFailure } from './output.js'
 import {
   assembleHandoff,
   handoffOfTag
@@ -41,9 +42,6 @@ const parseHandoffOptions = (opts) => {
   handoffOfTag(result.data.tag)
   return result.data
 }
-
-const emit = (text) => process.stdout.write(`${text}\n`)
-const emitError = (text) => process.stderr.write(`${text}\n`)
 
 const renderHandoffText = ({ tag, sources, setFolder, pages, stateFile }) =>
   [
@@ -106,20 +104,9 @@ export const registerHandoff = (prototype, { timVersion }) => {
         )
         process.exit(OK)
       } catch (error) {
-        if (globalOpts.json) {
-          emit(
-            JSON.stringify(
-              jsonEnvelope({
-                ok: false,
-                error: errorPayloadFor(error),
-                timVersion
-              })
-            )
-          )
-        } else {
-          emitError(error.message ?? String(error))
-        }
-        process.exit(exitCodeFor(error))
+        process.exit(
+          reportFailure(error, { json: globalOpts.json, timVersion })
+        )
       }
     })
 }

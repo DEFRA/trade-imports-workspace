@@ -68,7 +68,27 @@ describe('#exportPage', () => {
         readFileSync(join(dashboardFolder, 'copy', 'copy.en.js'), 'utf8')
       ])
     )
-    expect(exported.hash).toEqual(expect.any(String))
+  })
+
+  test('Should hash the pin, heading, words, unread copy paths, fields and submit controls, leaving the copy file path out', async () => {
+    serveForm('arrival-status', ARRIVAL_STATUS_FORM)
+
+    const exported = await exportOf('arrival-status')
+
+    const { pin, heading, words, notRead, fields, submitControls } = exported
+    expect(exported.hash).toBe(
+      hashOf({ pin, heading, words, notRead, fields, submitControls })
+    )
+  })
+
+  test('Should name the English copy file relative to the checkout', async () => {
+    serveForm('arrival-status', ARRIVAL_STATUS_FORM)
+
+    const { copyFile } = await exportOf('arrival-status')
+
+    expect(copyFile).toBe(
+      'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.en.js'
+    )
   })
 
   test('Should leave the live-data mark off an export taken without it', async () => {

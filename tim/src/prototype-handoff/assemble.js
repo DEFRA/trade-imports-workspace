@@ -8,7 +8,8 @@ import { writeSources } from '../distil/sources-write.js'
 import {
   readCaptureConfig,
   appNamed,
-  workareaPathFor,
+  workareaRelativePathOf,
+  workareaSourcesPathOf,
   captureDirFor
 } from '../capture/config.js'
 import { readInventory } from '../capture/inventory.js'
@@ -215,7 +216,10 @@ export const assembleHandoff = async ({
     withBrowser((browser) => work(snapshotReaderIn(browser)))
 }) => {
   const { journeyId, date } = handoffOfTag(tag)
-  const workareaPath = workareaPathFor(workspaceRoot, workarea)
+  const { workareaPath, sourcesPath } = workareaSourcesPathOf(
+    workspaceRoot,
+    workarea
+  )
   const walkthroughDir = join(
     prototypeRoot,
     '.walkthroughs',
@@ -223,7 +227,6 @@ export const assembleHandoff = async ({
     `${journeyId}-handoff-${date}`
   )
   const captureDir = captureDirFor(workareaPath, app, commit)
-  const sourcesPath = join(workareaPath, 'sources.json')
   refuseMissing({
     path: join(walkthroughDir, HANDOFF_FILE),
     what: `the walkthrough of ${tag}`,
@@ -233,11 +236,6 @@ export const assembleHandoff = async ({
     path: join(captureDir, MANIFEST_FILE),
     what: `a capture of ${app} at ${commit}`,
     fix: `Run tim capture ${workarea} --app ${app} --commit ${commit} --base-url <the prototype's address> --no-web-server --storage-state <file>.`
-  })
-  refuseMissing({
-    path: sourcesPath,
-    what: 'the workarea sources.json',
-    fix: 'Write one with the goal, repos, precedence and sources that tim distil check accepts.'
   })
   const walkthroughZips = refuseUnreadableSet({
     folder: walkthroughDir,
@@ -304,7 +302,7 @@ export const assembleHandoff = async ({
       tag,
       tagCommit: handoff.tagCommit,
       commit,
-      workareaRelative: `workareas/${workarea.replace(/\/+$/, '')}`,
+      workareaRelative: workareaRelativePathOf(workarea),
       baseUrl: manifest.baseUrl,
       pages: handoff.pages,
       app

@@ -9,7 +9,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { removeTakenPage, writeTakenPage } from './take-files.js'
+import {
+  removeTakenPage,
+  takenRecordsOf,
+  writeTakenPage
+} from './take-files.js'
 
 const HEADING = 'What is the arrival status of the consignment?'
 const OVERLAY_ID = 'plants'
@@ -202,5 +206,19 @@ describe('#removeTakenPage', () => {
         existsSync(join(overlayDir, name))
       )
     ).toEqual([])
+  })
+})
+
+describe('#takenRecordsOf', () => {
+  test('Should give every base record of an overlay in page order, and none when nothing was taken', () => {
+    expect(takenRecordsOf(overlayDir)).toEqual([])
+
+    writeTakenPage({ overlayDir, exported: exportedOf('second') })
+    writeTakenPage({ overlayDir, exported: exportedOf('first') })
+
+    expect(takenRecordsOf(overlayDir).map(({ page }) => page.id)).toEqual([
+      'first',
+      'second'
+    ])
   })
 })

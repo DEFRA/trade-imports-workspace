@@ -37,9 +37,10 @@ Stub mode hands a session to any caller. The password is the only gate.
 - `tim prototype let-go` returns the real page.
 - A taken page keeps the real header, Back link, footer and error messages.
 - `tim prototype pin-bump` moves an overlay to a newer real commit while the prototype runs, merges the real page's changes into each taken page key by key, and writes a plain-words report.
+- `tim prototype words` turns the words a designer changed on taken pages into a copy patch for the real frontend, read offline against each page's base record. It lists what an engineer or a person must place, and the patch reaches a real frontend only through `frontend-change`.
 - `/tools/real-journeys/<overlay>/ledger` lists what the real service refused, guard redirects, placeholders and answers with no real field, with the pages, fields and options the real service lacks. It cites openspec requirement ids as "Needs engineering" checks and cannot see backend, PIMS or IPAFFS rules the stub accepts.
 
-The commands and their refusals are in the [`tim prototype take` section of the tim README](../../tim/README.md#tim-prototype-take--take-a-real-page-into-the-design-prototype) and its [`tim prototype pin-bump` section](../../tim/README.md#tim-prototype-pin-bump--move-an-overlay-to-a-newer-real-commit).
+The commands and their refusals are in the [`tim prototype take` section of the tim README](../../tim/README.md#tim-prototype-take--take-a-real-page-into-the-design-prototype), its [`tim prototype pin-bump` section](../../tim/README.md#tim-prototype-pin-bump--move-an-overlay-to-a-newer-real-commit) and its [`tim prototype words` section](../../tim/README.md#tim-prototype-words--changed-words-as-a-copy-patch).
 
 ## Stack
 

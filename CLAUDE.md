@@ -162,6 +162,7 @@ tim jira move-to-top EUDPA-X                   # rank a ticket first in its stat
 tim nightly check --fetch         # is this session ready to run the nightly jobs; tim nightly stopped reads the kill switch
 tim prototype setup               # onboard a designer session: CLAUDE.local.md note, upstream remote, install, auth readiness
 tim prototype handoff <workarea> --tag <tag> --app <name> --commit <sha>  # assemble a walked handoff and a capture into a workarea's sources.json
+tim prototype words --release <overlay> [--workarea <workarea>]  # list the words changed on taken pages and write them as a copy patch for the real frontend
 ```
 
 `tim/` is a sub-project of this repo rather than one of the cloned

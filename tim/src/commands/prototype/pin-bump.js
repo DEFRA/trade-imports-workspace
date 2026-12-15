@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { TimError } from '../../errors.js'
@@ -18,6 +18,7 @@ import {
 import { writeRequirements } from '../../prototype-page/requirements.js'
 import {
   rewriteTakenPage,
+  takenRecordsOf,
   writeTakenRecord
 } from '../../prototype-page/take-files.js'
 import { repoPath } from '../../constants/repos.js'
@@ -29,16 +30,6 @@ import {
 } from './overlay-set.js'
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
-
-const takenRecordsOf = (overlayDir) => {
-  const folder = join(overlayDir, 'taken')
-  return existsSync(folder)
-    ? readdirSync(folder)
-        .filter((name) => name.endsWith('.json'))
-        .sort()
-        .map((name) => readJson(join(folder, name)))
-    : []
-}
 
 const isCustomPage = (overlayDir, pageId) =>
   existsSync(join(overlayDir, 'views', `${pageId}.html`))

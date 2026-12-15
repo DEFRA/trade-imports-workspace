@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { copyAsData } from '../copy-data.js'
 import { boundFieldsOf } from './bound-fields.js'
@@ -9,7 +9,8 @@ import { joinRendered } from './join-rendered.js'
 import { pageKindOf } from './page-kind.js'
 
 const SETS_FOLDER = join('src', 'server', 'app', 'sets')
-const SOURCE_FILES = ['page.js', join('copy', 'copy.en.js'), 'evaluation.js']
+const COPY_FILE = join('copy', 'copy.en.js')
+const SOURCE_FILES = ['page.js', COPY_FILE, 'evaluation.js']
 
 const sourceHashOf = (folder) =>
   hashOf(
@@ -27,16 +28,16 @@ const templateHashOf = (folder) =>
   )
 
 const englishCopyIn = async (folder) => {
-  const exported = await import(
-    pathToFileURL(join(folder, 'copy', 'copy.en.js')).href
-  )
+  const exported = await import(pathToFileURL(join(folder, COPY_FILE)).href)
   return exported.copy ?? exported.default
 }
 
 /**
  * The export of one flow page at the running overlay's pin: its words as
  * data, its fields with their obligation, mandatory and gate-read flags
- * joined to the rendered form, the page kind, and a content hash.
+ * joined to the rendered form, the page kind, a content hash, and the path
+ * of its English copy file relative to the checkout (`copyFile`, left out of
+ * the hash).
  *
  * @param {object} args
  * @param {{ pageForm: Function }} args.client - Reads the real page's form
@@ -89,6 +90,7 @@ export const exportPage = async ({
     sourceHash: sourceHashOf(folder),
     templateHash: templateHashOf(folder),
     hash: hashOf(content),
+    copyFile: relative(checkoutDir, join(folder, COPY_FILE)),
     ...content
   }
 }

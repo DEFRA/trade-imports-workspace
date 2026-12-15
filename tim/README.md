@@ -1095,6 +1095,10 @@ Playwright trace tim can read, and a `sources.json` that would not pass
 `tim distil check --stage sources`. It writes nothing when it refuses. `--prototype-folder <path>`
 points it at another prototype checkout.
 
+The words a designer changed on taken pages come from `tim prototype words`,
+which names its own list as a source beside these, so DISTIL reads those words
+once.
+
 ### `tim backlog` — programme backlogs
 
 One writer core over any registered programme, through the profile the
@@ -2344,7 +2348,9 @@ tim prototype export-page high-risk-plants arrival-status --custom # force a cus
 ```
 
 `--prototype-url` says where the prototype runs and defaults to
-`http://localhost:3000`. With `--json` the export is the envelope's `result`.
+`http://localhost:3000`. With `--json` the export is the envelope's `result`,
+and it names the page's English copy file (`copyFile`) relative to the real
+frontend's checkout.
 It writes no files.
 
 ### `tim prototype take` — take a real page into the design prototype
@@ -2445,6 +2451,49 @@ exit code 2 only for `NOT_FOUND` or `USAGE`.
 
 `--prototype-url` defaults to `http://localhost:3000`, and the prototype must be
 running.
+
+### `tim prototype words` — changed words as a copy patch
+
+Lists the words a designer changed on the pages they took, and turns the ones
+it can place into a patch for the real frontend's copy. It reads files only:
+the taken pages' page files and templates in `overlays/<overlay>/` against
+each page's base record, and the copy files in the workspace's clone of the
+real frontend at the base record's pin. The prototype does not need to run.
+Pages that were not taken have no base record and are never read.
+
+```bash
+tim prototype words --release high-risk-plants                              # print the list and the patch
+tim prototype words --release high-risk-plants --workarea shared/my-programme  # also write them and name the list as a source
+tim prototype words --release high-risk-plants --json                       # result as below
+```
+
+It lists three kinds of entry:
+
+- **Patch entries.** A changed string whose base text is on one plain English copy leaf. The patch changes that leaf to the designer's words and the Welsh leaf to `[Welsh needed]` followed by the same English words, so the real copy parity test keeps its shape. It rewrites the string literals in place and leaves every other byte of both files as it was
+- **For an engineer.** A changed string tim does not write: its text comes from a copy function, from copy kept for different states, from more than one leaf or from no leaf of the page's copy; the feature has no Welsh file or a leaf is not a plain string literal; or the words are new and have no base text. Each says why
+- **For a person.** A page that was split or merged (a field moved between pages), a page taken before tim recorded where its copy lives (let it go and take it again), and a custom template that no longer holds a field's macro call. None of their strings is patched
+
+With `--json`, `result` is `{ overlay, pages, patchEntries, forEngineer, forPerson, patch }`, and `files` and `sources` too with `--workarea`. The patch is git's own diff at repo-relative paths against each page's base pin, so it applies with `git apply` at the root of the real frontend at that pin. It reaches a real frontend only through `frontend-change`, which moves it onto `main` and runs the checks.
+
+With `--workarea`, it writes `words.json` and `words.patch` under
+`<workarea>/sources/words/<overlay>/` and adds or replaces one `document`
+source, `document:words-<overlay>`, in the workarea's `sources.json`. Its
+role says the list is the one source for the changed words on those pages, so
+DISTIL does not read the same words again from a trace. A new id goes last in
+`precedence`. With `--verbose`, it writes one line to stderr for each entry listed for an engineer
+or a person.
+
+It refuses, and writes nothing, in these cases:
+
+| What went wrong                                                                                | Error code  | Exit code |
+| ---------------------------------------------------------------------------------------------- | ----------- | --------- |
+| `--release` is missing, or is not an overlay name                                              | `USAGE`     | 2         |
+| The overlay, the real frontends file or the frontend's clone URL is missing                    | `NOT_FOUND` | 2         |
+| The workspace's clone of the real frontend lacks a base pin: run `git -C <clone> fetch origin` | `NOT_FOUND` | 2         |
+| A taken page's page file is missing                                                            | `NOT_FOUND` | 2         |
+| The clone has no English copy file at a page's base pin                                        | `NOT_FOUND` | 2         |
+| `--workarea` is not a path under `workareas/`                                                  | `USAGE`     | 2         |
+| The workarea has no `sources.json`                                                             | `NOT_FOUND` | 2         |
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

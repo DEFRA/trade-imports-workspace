@@ -122,3 +122,14 @@ The build loop raised these when the real plants and animals frontends went unde
 - Make the plants frontend's `src/server/app/docs/test-ownership.md` true about what `fit/` holds (it says only `sign-in.js`).
 - Give the Node runtime in the prototype's image one source, so a frontend `.nvmrc` bump moves the Dockerfile `ARG` with it.
 - Give each overlay of one frontend its own `SESSION_CACHE_NAME` as well as its own `AUTH_SESSION_COOKIE_NAME`. Today every overlay's yar cookie is called `session` on one origin, so overlays overwrite each other's session.
+
+## From the words-back row (tim prototype words)
+
+The build loop raised these when `tim prototype words` landed. None blocks the next rows.
+
+| What | Why | Who acts | State |
+|---|---|---|---|
+| Add `tim prototype words` to `docs/handoff.md`, `CLAUDE.md` and `DESIGNERS.md` in `repos/trade-imports-prototype`. In `CLAUDE.md`, add it to the command list and to the rule that it writes nothing into the prototype. In `DESIGNERS.md`, say it is how a taken page's words reach the real service | Designers and agents read those three files to learn the commands, and none of them names this one | The orchestrating session, in the design prototype | Open |
+| Correct `repos/trade-imports-plants-prototype/.claude/rules/copy.md:16`, then decide whether the real frontends' copy parity tests should refuse `[Welsh needed]` before release | The line says the real copy parity tests refuse `[Welsh needed]`, and they do not | Sam decides the parity rule. A session corrects the line | Open |
+| Let a `frontend-change` recipe take a `tim prototype words` patch (`words.patch`) as its input, rebasing it from the base pin onto `main` | The patch reaches a real frontend only through `frontend-change`, and no recipe takes it yet | The orchestrating session, in `.claude/skills/frontend-change` | Open |
+| Record at take time, in each taken page's base record written by `tim/src/prototype-page/take-files.js`, which state a state-keyed copy leaf showed | Words can then write a patch for that one state. Today it lists that leaf for an engineer | The orchestrating session, in tim | Open |

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { z } from 'zod'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { repoPath } from '../../constants/repos.js'
@@ -15,11 +15,8 @@ export const DESIGN_PROTOTYPE_REPO = 'trade-imports-prototype'
 
 const nameSchema = z.string().regex(/^[a-z0-9][a-z0-9-]*$/)
 
-const validatePositionals = ({ overlayId, pageId }) => {
-  const bad = [
-    ['overlay', overlayId],
-    ['page', pageId]
-  ]
+const validateNames = (names) => {
+  const bad = names
     .filter(([, value]) => value !== undefined)
     .find(([, value]) => !nameSchema.safeParse(value).success)
   if (bad) {
@@ -30,13 +27,22 @@ const validatePositionals = ({ overlayId, pageId }) => {
   }
 }
 
+export const validateOverlayName = (overlayId) =>
+  validateNames([['overlay', overlayId]])
+
+const validatePositionals = ({ overlayId, pageId }) =>
+  validateNames([
+    ['overlay', overlayId],
+    ['page', pageId]
+  ])
+
 const prototypeRoot = (workspaceRoot) =>
   repoPath(workspaceRoot, DESIGN_PROTOTYPE_REPO)
 
 export const overlayDirOf = (workspaceRoot, overlayId) =>
   join(prototypeRoot(workspaceRoot), 'overlays', overlayId)
 
-export const setEntryOf = (workspaceRoot, overlayId) => {
+const frontendsOf = (workspaceRoot) => {
   const registryFile = join(
     prototypeRoot(workspaceRoot),
     'app',
@@ -49,12 +55,40 @@ export const setEntryOf = (workspaceRoot, overlayId) => {
       `Cannot find the design prototype's real frontends file at ${registryFile}.`
     )
   }
-  const { frontends } = JSON.parse(readFileSync(registryFile, 'utf8'))
-  return (
-    Object.values(frontends)
-      .map(({ sets }) => sets[overlayId])
-      .find(Boolean) ?? {}
+  return JSON.parse(readFileSync(registryFile, 'utf8')).frontends
+}
+
+export const setEntryOf = (workspaceRoot, overlayId) =>
+  Object.values(frontendsOf(workspaceRoot))
+    .map(({ sets }) => sets[overlayId])
+    .find(Boolean) ?? {}
+
+/**
+ * The folder of the real frontend an overlay runs, where the workspace clones
+ * it: the registry's clone URL for the overlay's `frontend`.
+ *
+ * @throws {TimError} NOT_FOUND when the overlay, the registry or the frontend is missing
+ */
+export const realRepoFolderOf = (workspaceRoot, overlayId) => {
+  const overlayFile = join(
+    overlayDirOf(workspaceRoot, overlayId),
+    'overlay.json'
   )
+  if (!existsSync(overlayFile)) {
+    throw new TimError(
+      'NOT_FOUND',
+      `Cannot find the overlay ${overlayId}: there is no ${overlayFile}.`
+    )
+  }
+  const { frontend } = JSON.parse(readFileSync(overlayFile, 'utf8'))
+  const { cloneUrl } = frontendsOf(workspaceRoot)[frontend] ?? {}
+  if (!cloneUrl) {
+    throw new TimError(
+      'NOT_FOUND',
+      `The real frontends file lists no clone URL for ${frontend}, the frontend of ${overlayId}.`
+    )
+  }
+  return repoPath(workspaceRoot, basename(cloneUrl, '.git'))
 }
 
 const addPrototypeOptions = (command, { custom }) => {
@@ -68,7 +102,7 @@ const addPrototypeOptions = (command, { custom }) => {
   }
 }
 
-const verboseLogOf = ({ verbose }) =>
+export const verboseLogOf = ({ verbose }) =>
   verbose
     ? (message, fields) =>
         process.stderr.write(`${JSON.stringify({ message, ...fields })}\n`)

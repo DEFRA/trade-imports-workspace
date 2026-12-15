@@ -95,7 +95,6 @@ Who merges: Sam, or the orchestrating session on green under Sam's rule for merg
 | Pull requests to NRF's `DEFRA/content-driven-prototype`: `links:`, the NRF fixes, the hardening fixes, the page types | Another team's repo. Our extensions sit in their own files, so offering them later stays cheap | Who acts: Sam, with Henry's team | Not raised |
 | Ask Henry's team what shape of date, reveal, task list and add-another types upstream would accept | Another team's answer. The page types row builds without it | Who acts: Sam | Not asked |
 | A shared tools package with NRF (inc-013) | Needs Henry's team to agree, and their repo | Who acts: Sam, with Henry's team | Not raised. Default: offer it; if they decline, keep the tools in our repo |
-| Germinal products journey smoke FIT spec and `flow/fixtures/happy-path.json` in the animals frontend (inc-016) | Germinal products is not on the animals frontend's `main` yet, so these belong on its own branch (`feat/EUDPA-854-design-release-2-1-germinal-products`, pull request 529), not `feat/NO_JIRA-design-prototype`. The base seeds germinal products from its own scenario until then | The germinal products theme. Who acts: Sam, for that theme's backlog | Not raised |
 | Each of the three designers opens their own latest Heroku work on the hosted copy and reports any difference | A person's check. The lift's smoke test and walkthroughs are the loop's evidence | Who acts: the UCD team | After inc-014 lands |
 | Show the editor preview (`.claude/launch.json`) and the pull-on-start hook working in a Claude Code on the web session | A person's check: the loop cannot open a Claude Code on the web session. inc-002's tests cover the set-up itself | Who acts: the UCD team's most active designer, with Sam | After inc-002 merges |
 | Fix an engine fault that blocks a designer's content pull request before that designer's next session | A standing promise, not code. The failing check names the engine owner | Who acts: the engine owner, Sam until a second owner is named | From the first merge |
@@ -109,6 +108,7 @@ Who merges: Sam, or the orchestrating session on green under Sam's rule for merg
 | Pilot A and Pilot B | Sam's ruling: build now, no pilot gates. The UCD team plays with what is built |
 | The second spike (inc-017) | Its checks on germinal products became tests in the base row (inc-008). The designer trial, the hosted-shaped start and the CDP platform's answer went with the ruling: hosting is solved the way NRF does it |
 | The germinal products pilot slice (inc-005) | It was Pilot A's hard slice. The base gives germinal products as the real journey |
+| Germinal products journey smoke and `happy-path.json` in the animals frontend (inc-016) | Dropped 15 December by the snapshot design: nothing seeds or walks a running real frontend behind the prototype any more, and a snapshot's example answers come from its capture traces. A germinal journey smoke for engineering's own sake belongs to the germinal products theme |
 
 ## Follow-ups from the real-journey base
 

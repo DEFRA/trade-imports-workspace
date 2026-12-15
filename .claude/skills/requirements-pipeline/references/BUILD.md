@@ -529,8 +529,10 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    theme's engineering review. No agent picks a repo's test scripts. On a Mac the
    gate holds the machine awake while it runs, and the ladder holds it awake for
    the whole stage with `tim build awake <logs>/awake.json`, released as its last
-   step, so the plan's own checks after the gate are held too. A Mac that sleeps
-   mid-ladder freezes the stack and its tests and turns the ladder red. How hard the gate drives this machine
+   step, so the plan's own checks after the gate are held too. A ladder that
+   dies before that step leaves the hold running for its 240 minutes. Every
+   `git push` the loop makes is held awake by the pre-push check itself. A Mac
+   that sleeps mid-ladder freezes the stack and its tests and turns the ladder red. How hard the gate drives this machine
    (FIT and E2E worker counts, `parallelRepos`, `stackAfterLocal`) comes from
    the machine's own gitignored `config/machine.json`, never from `gates.json`;
    `tim build tune` writes it once per machine: see

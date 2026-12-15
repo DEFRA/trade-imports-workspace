@@ -1734,9 +1734,9 @@ up for now, at most 590 (default 540). It waits the same way on
 `tim docker lease acquire --result <file> --detach`, and prints the acquire's
 own result.
 
-A gate still running when the wait ends prints `GATE_STILL_RUNNING` and exits 1:
-run the same wait again. A gate whose process has stopped without writing a
-result prints `GATE_DIED` and exits 1 at once: it did not finish, so run it
+A gate or acquire still running when the wait ends prints `STILL_RUNNING` and exits 1:
+run the same wait again. One whose process has stopped without writing a
+result prints `DIED_WITHOUT_RESULT` and exits 1 at once: it did not finish, so run it
 again.
 
 ### `tim build measure` — sample the machine while a command runs
@@ -1921,8 +1921,10 @@ hold that is never released still ends. The file records the hold; holding
 again with the same file ends the earlier hold first. A release after the hold's
 time is up leaves the process alone, since another process may have its id by
 then. It does nothing on another platform. The build loop's ladder runs under
-one, so the plan's own checks are held awake as `tim build gate` and
-`tim docker lease acquire` hold themselves.
+one, so the plan's own checks are held awake as `tim build gate`,
+`tim docker lease acquire` and the pre-push check hold themselves. A ladder
+that dies before its release step leaves the hold running until `--minutes`
+is up.
 
 ### `tim build run-jobs` — whether every job of a run has passed
 
@@ -2287,6 +2289,8 @@ format:check`, `npm run --if-present lint` and `npm test`, cheapest first,
   then `sonar-scanner`. Once all four pass and the tree is clean, it writes
   `HEAD` to `.cache/prepush-verified`, which a repo's own git `pre-push` hook
   can read to skip its run. Without `sonar-scanner` installed it skips.
+- As the hook, on a Mac it stops the machine sleeping (`caffeinate -s -i -w`)
+  until the check ends, so a build loop's push is held awake as its ladder is.
 - Each command's output goes to `.cache/sonar-push-check.log`. A failing
   command shows only the log's last 60 lines.
 - Untracked files the check creates are deleted afterwards, however it ends.

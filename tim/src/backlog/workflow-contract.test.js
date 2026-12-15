@@ -3900,6 +3900,20 @@ describe('increment-build-loop', () => {
           '60:- An export may keep a contract-only doc comment; add a comment above bar explaining the cache.'
         const COMMENT_THAT_GOES_ABOVE_AN_EXPORT =
           '61:- Add a comment above bar; the comment goes above the export.'
+        const COMMENT_PUT_WHERE_THE_OLD_ONE_GOES =
+          '62:- Add a JSDoc to parse explaining the format, and put the comment where the old one goes.'
+        const COMMENTS_ADDED_WHERE_THE_COMMENTS_GO =
+          '63:- Add comments explaining each step in the loop, since that is where the comments go.'
+        const COMMENT_ADDED_AND_THE_OLD_COMMENT_GOES =
+          '64:- Add a comment above bar explaining the cache; the old comment goes.'
+        const EVERY_COMMENT_GOES_THEN_ONE_ADDED =
+          '65:- Every comment goes, then add a doc comment on foo saying it retries.'
+        const CONTRACT_DOC_COMMENT_AND_ITS_CALLERS =
+          '66:- Each export keeps a doc comment that states its contract and the callers it serves.'
+        const CONTRACT_DOC_COMMENT_REWORDED =
+          '67:- Keep its doc comment that states the contract, reworded to say it retries twice.'
+        const CONTRACT_DOC_COMMENT_DICTATED =
+          '68:- Keep a doc comment that states its contract: "Returns the cached rate, or fetches it and retries twice".'
         const PULL_REQUEST_COMMENT =
           "53:13. **The weekly workflow follows the plants prototype's `sync-upstream.yml`**: a Monday cron and `workflow_dispatch`, `contents: write` and `pull-requests: write`, checkout, setup-node from the prototype's `.nvmrc`, `npm ci`, the Playwright browser install, the bot git identity, then one step running `npm run data:sync -- --push` with `GH_TOKEN`. As in `sync:upstream -- --push` there, **the `data:sync` script owns pushing the branch and opening and closing pull requests**; the workflow owns only the environment. With `--push`, the script: syncs at main heads; when nothing under `app/data/<frontend>/` changed, opens nothing; else runs `npm test` and the synced-data FIT spec (a pull request opened with the workflow's token starts no `check-pull-request.yml` run), and when either is red opens nothing and exits non-zero; else commits on a new branch per run, pushes, opens a pull request against `main` through `gh`, and closes any earlier open data-sync pull request with a comment pointing at the new one. Its git and `gh` calls go in one module of the sync, structured after `scripts/sync-upstream/git.js` in the plants prototype (`pushBranch`, `createPullRequest`). The branch carries the `NO_JIRA` key with a data-refresh slug and the run's date. Rejected: the workflow owning push and pull requests in YAML shell steps, which the exemplar does not do and which no unit test could reach; and a fixed branch name, which would force-push over an open pull request."
         const MODULE_WITH_A_COMMENT =
@@ -4194,7 +4208,14 @@ describe('increment-build-loop', () => {
             COMMENT_ADDED_ABOVE_BAR,
             EACH_EXPORT_KEEPS_A_CALLER_DOC_COMMENT,
             CONTRACT_ONLY_ALLOWANCE_BESIDE_AN_ADDED_COMMENT,
-            COMMENT_THAT_GOES_ABOVE_AN_EXPORT
+            COMMENT_THAT_GOES_ABOVE_AN_EXPORT,
+            COMMENT_PUT_WHERE_THE_OLD_ONE_GOES,
+            COMMENTS_ADDED_WHERE_THE_COMMENTS_GO,
+            COMMENT_ADDED_AND_THE_OLD_COMMENT_GOES,
+            EVERY_COMMENT_GOES_THEN_ONE_ADDED,
+            CONTRACT_DOC_COMMENT_AND_ITS_CALLERS,
+            CONTRACT_DOC_COMMENT_REWORDED,
+            CONTRACT_DOC_COMMENT_DICTATED
           ]
           const run = await runPlannedWith(
             { 'inc-900 plan lint': lintFound(...allowed, ...refused) },

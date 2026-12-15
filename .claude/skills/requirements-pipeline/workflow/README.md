@@ -811,9 +811,11 @@ no more. Wider clean-up goes in section 7 as a follow-up for the backlog.
 what it printed. The loop flags a line that adds, keeps, copies or rewords a comment or doc comment, dictates its
 text, prescribes Arrange/Act/Assert comments or a test title, or quotes a log message. A comment on a pull request or
 an issue is not a code comment, when that word ends its noun: "a comment on the issue date field" still is. And the text between two code spans is not a quote. Nor is a log line quoted in a relative clause on the file:line it cites, such as "`app/routes.js:66-76`, which warns \"…\"" or "`a.js:12`, which logs \"…\"": that reports what the code says today. "In `app/routes.js:66`, log \"…\"", "Change `a.js:12` so it warns \"…\"" and "`a.js:12` now warns \"…\"" still tell the implementor what to write. A line that deletes or
-forbids is never flagged, "every comment except the credit at :1 goes" included. An allowance to keep a doc comment
-that states only its contract ("an export may keep a contract-only doc comment") writes no text either, so it is read
-past, while the rest of its line is still checked. Nor is a line of section 7 or section 12 that reports code text already in the tree:
+forbids is never flagged. A clause saying comments go ("every comment except the credit at :1 goes") deletes too, so
+it is read past, but "where the comments go" places one and is not. An allowance to keep a doc comment that states
+only its contract ("an export may keep a contract-only doc comment") writes no text either, so it is read past when
+it ends its sentence: "states its contract and the callers it serves" or "states its contract: \"…\"" still dictates.
+The rest of a line holding either is still checked. Nor is a line of section 7 or section 12 that reports code text already in the tree:
 those two sections exist to name what the row leaves alone and the doc comments and test titles its change makes
 untrue, so only a dictated form counts in them — text a line tells the implementor to write, a title it renames one
 to, or a log message it quotes. A flagged plan goes back to the planner once, through the same replan as a denied check,

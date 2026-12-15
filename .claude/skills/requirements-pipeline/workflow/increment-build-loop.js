@@ -1905,9 +1905,60 @@ const RESTORE_SCHEMA = {
       items: { type: 'string' },
       description: 'Every file the restored work touches, each written `<repoKey>:<repo-relative path>`'
     },
-    summary: { type: 'string' }
+    summary: { type: 'string' },
+    repoState: {
+      type: 'string',
+      description: 'When restored is false: the repo-state file from your last tim run, word for word'
+    }
   },
   additionalProperties: false
+}
+
+const conflictRules = ({ newer, older }) => {
+  const Newer = newer === 'main' ? 'Main' : newer
+  const Older = older.charAt(0).toUpperCase() + older.slice(1)
+  return `- Both sides state something true and they do not contradict → keep both. A documentation paragraph, a list, a table.
+- ${Newer} carries a value with an owner or an expiry ${older} predates, such as an audit allowlist entry → take ${newer}'s.
+- A lockfile → take ${newer}'s, then re-run the repo's install so the lockfile matches its package file.
+- ${Older}'s own feature work against a refactor on ${newer} → keep ${older}'s behaviour expressed the way ${newer} now
+  writes it. Never drop either side's behaviour to make the conflict go away.`
+}
+
+const restoreDriftRule = (at) => `DRIFT. A conflict while putting the work back means the branch moved after the work was saved. Resolve it the
+way the main sync resolves one. Read BOTH sides before you write anything: \`git -C <tree> diff -- <path>\` shows the
+conflict, and what HEAD changed the file for is in \`git -C <tree> log --oneline <result.ref>^1..HEAD -- <path>\` for a
+stash (its first parent is the commit it was saved on), or \`git -C <tree> log --oneline --since=${at ?? '<when the attempt stopped>'} -- <path>\`
+for a patch. Then lay the saved work onto HEAD's version:
+${conflictRules({ newer: 'HEAD', older: 'the saved work' })}
+Then \`git -C <tree> add -- <path>\` for each path you resolved, so \`git -C <tree> diff --name-only --diff-filter=U\`
+prints nothing, name each in your summary with what each side said, and carry on to the restore gate. Only a conflict
+these rules cannot settle is restored:false, naming the path and quoting both sides.`
+
+const restoreStateCommand = (id, rowRepos) => {
+  const repoEntries = branchRepoKeys(rowRepos).map((key) => `${key}:${REPO_PATH[key]}`)
+  const entries = WORKSPACE_CONFIGURED ? repoEntries : [...repoEntries, `${WORKSPACE_KEY}:${WORKSPACE_PATH}`]
+  const logFile = repoStateLog(id, 'restore')
+  return `tim workspace repo-state --repos ${entries.join(',')} --workspace ${TILDE} --json > ${logFile} 2> ${logFile.replace(/\.json$/, '.err')}`
+}
+
+const restoreFailedStateStep = (id, rowRepos) => `5. WHEN restored IS FALSE, whatever the reason, read every tree's state from tim, last of all:
+   \`${restoreStateCommand(id, rowRepos)}\`
+   and put that file's contents, word for word, in \`repoState\`. The loop reads it: a tree still dirty stops the row,
+   because building from the top needs clean trees.`
+
+const isWorkspaceTree = (key) => key === WORKSPACE_KEY || isWorkspaceRepo(key)
+
+const uncommittedEntriesOf = (state) =>
+  (state.changed ?? []).filter(({ status }) => status !== '??' || !isWorkspaceTree(state.key))
+
+const dirtyTreesAfterRestore = (restored) => {
+  const states = repoStatesIn(restored?.repoState)
+  if (states === null) return 'the restore stage reported no repo-state, so its trees are unproven'
+  const dirty = states
+    .map((state) => ({ key: state.key, paths: uncommittedEntriesOf(state).map(({ path }) => path) }))
+    .filter(({ paths }) => paths.length > 0)
+  if (dirty.length === 0) return null
+  return dirty.map(({ key, paths }) => `${key} has ${paths.length} uncommitted path(s), ${paths.slice(0, 5).join(', ')}`).join('; ')
 }
 
 const restoreCommitsStep = (branch, work) => `1. PUT THE WORK BACK. It is already committed: the preserve stage
@@ -1927,11 +1978,12 @@ const preservedStashCommand = (name, stashBranch) =>
 const PRESERVED_STASH_RULE = `A PRESERVED STASH is found by \`tim build preserved-stash\` alone, never by reading \`git stash list\` yourself:
    row ids repeat across programmes, so another branch's stash can carry the same name. tim matches only the stash
    whose subject is exactly \`On <branch>: <name>\`, so a stash from another branch, or one whose name only starts with
-   this one, is never it. Apply only the \`result.ref\` it prints. When it exits non-zero because more than one stash
-   matches, report restored:false quoting tim, which names every ref, and apply nothing more.`
+   this one, is never it. Apply only the \`result.ref\` it prints. When it exits non-zero for any reason (more than one
+   stash matches, a usage error, an unknown failure), report restored:false quoting tim, which names every ref it
+   found, and apply nothing more.`
 
-const restorePatchesStep = (id, branch, work) => {
-  const stashBranch = work.stashBranch ?? branch
+const restorePatchesStep = (id, branch, work, at) => {
+  const stashBranch = work.stashBranch || branch
   const files = work.files ?? []
   if (files.length === 0) {
     return `1. PUT THE WORK BACK. The record names no patch file, so there is nothing to restore: report restored:false
@@ -1949,34 +2001,48 @@ ${files.map((file) => `   - ${file}`).join('\n')}
       \`git -C ${TILDE}/<repoPath> apply ${WORKAREA_TILDE}/<the .unstaged.patch>\`
       First check each named patch with \`test -s ${WORKAREA_TILDE}/<the patch>\`. One that is on disk but empty
       (0 bytes) holds no work: skip it, and it still counts as put back. Never pass \`--allow-empty\`.
-   c. A patch that is not on disk, or that git refuses, is restored:false naming it and quoting git. Never add
-      \`--3way\`, \`--reject\` or \`--exclude\`, and never edit a patch to make it apply: a half-applied tree is a tree
-      nobody wrote, and the gate would measure it as though somebody had.
-   d. When restored is false and step 1 already applied a patch to a repo, leave that repo clean, because the loop
-      then builds the row from the top and its baseline refuses a dirty tree. For each such repo run
-      \`git -C ${TILDE}/<repoPath> stash push -u -m "restore-failed-${id}"\`, then confirm
-      \`git -C ${TILDE}/<repoPath> status --short\` prints nothing. Name each stash ref in your summary. The patches
-      stay on disk, so nothing is lost. When step f already applied the workspace's stash, stash its paths again too:
-      \`git -C ${TILDE} stash push -u -m "restore-failed-${id}-workspace" -- <every path ${WORKSPACE_CHANGES_COMMAND} lists>\`.
+   c. A patch that is not on disk is restored:false naming it. A patch git refuses is drift: the repo moved after the
+      patch was saved. Apply it once more with \`--3way\` added, which leaves conflicts in the files for DRIFT below
+      to resolve. A patch that \`--3way\` refuses too is restored:false naming it and quoting git. Never add
+      \`--reject\` or \`--exclude\`, and never edit a patch to make it apply: a half-applied tree is a tree nobody
+      wrote, and the gate would measure it as though somebody had.
    ${PRESERVED_STASH_RULE}
-   e. PUT THE SPEC BACK. The attempt's \`openspec/\` writes live in the workspace, which is no repo of this row, so
+   d. PUT THE SPEC BACK. The attempt's \`openspec/\` writes live in the workspace, which is no repo of this row, so
       no patch above holds them: the preserve stage stashed them instead, on \`${stashBranch}\`. Find the stash with
       \`${preservedStashCommand(`failed-${id}`, stashBranch)}\`, and apply it with
       \`git -C ${TILDE} stash apply <result.ref>\`. Then \`git -C ${TILDE} status --short -- openspec/\` must print the
       spec and coverage files it restored. A \`result.ref\` of null means the attempt wrote no spec change: say so and
-      carry on. A conflict is restored:false, quoting git. Leave the stash in place.
-   f. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and
+      carry on. A conflict is drift: resolve it as DRIFT below. Leave the stash in place.
+   e. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and
       the preserve stage stashed them on \`${stashBranch}\` as \`failed-${id}-workspace\`. First \`${WORKSPACE_CHANGES_COMMAND}\` must list
       nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then
       find the stash with \`${preservedStashCommand(`failed-${id}-workspace`, stashBranch)}\` and apply it with
       \`git -C ${TILDE} stash apply <result.ref>\`. A \`result.ref\` of null means the attempt changed no workspace
-      code: say so and carry on. A conflict is restored:false, quoting git. Leave the stash in place.
-   Apart from steps d, e and f, never \`checkout\`, \`reset\`, \`stash\` or commit anything.`
+      code: say so and carry on. A conflict is drift: resolve it as DRIFT below. Leave the stash in place.
+   f. WHEN restored IS FALSE, LEAVE CLEAN TREES. The loop then builds the row from the top, and its main sync refuses
+      a dirty tree. Put back to clean HEAD every tree steps b, d and e changed, and nothing else.
+      FIRST prove the record of the work is still there, because once the trees are clean it is the only copy: every
+      patch file step b applied passes \`test -s\` again, and every stash steps d and e applied is found again by its
+      \`tim build preserved-stash\` command, printing the same \`result.ref\`. When any piece is missing, change
+      nothing and say so in your summary: the trees are then the only copy of the work, and the loop stops on them.
+      THEN, for each repo step b changed (step a proved it clean, so every change in it now is the attempt's):
+      \`git -C ${TILDE}/<repoPath> add -- .\`
+      \`git -C ${TILDE}/<repoPath> restore --source=HEAD --staged --worktree -- .\`
+      For the workspace, only the paths \`git -C ${TILDE} stash show --name-only --include-untracked <result.ref>\`
+      lists for each stash you applied, leaving out a path that is neither on disk nor in HEAD:
+      \`git -C ${TILDE} add -- <those paths>\`
+      \`git -C ${TILDE} restore --source=HEAD --staged --worktree -- <those paths>\`
+      Then \`git -C ${TILDE}/<repoPath> status --short\` must print nothing in each repo, and
+      \`git -C ${TILDE} status --short --untracked-files=no\` nothing in the workspace. Never drop or pop a stash, and
+      never delete a patch: they stay the record of the work.
+   Apart from steps b, d, e and f, and \`git add\` as DRIFT says, never \`checkout\`, \`reset\`, \`restore\`, \`stash\`
+   or commit anything.
+${restoreDriftRule(at)}`
 }
 
-const restoreWorkStep = (id, branch, work) => {
+const restoreWorkStep = (id, branch, work, at) => {
   if (work.kind === 'wip') return restoreCommitsStep(branch, work)
-  if (work.kind === 'patches') return restorePatchesStep(id, branch, work)
+  if (work.kind === 'patches') return restorePatchesStep(id, branch, work, at)
   return `1. PUT THE WORK BACK. The preserve stage saved nothing for this attempt, so there is nothing to restore:
    report restored:false and green:false, run no gate command, and report changedFiles as [].`
 }
@@ -1989,7 +2055,7 @@ write no code, and you repair nothing.
 ${guardrails()}
 ${REPO_RULE}
 ${GATE_RULE}
-${restoreWorkStep(id, branch, attempt.work ?? {})}
+${restoreWorkStep(id, branch, attempt.work ?? {}, attempt.at)}
 2. WHAT IT TOUCHES. For EACH of the increment's repos, two Bash calls:
    \`git -C ${TILDE}/<repoPath> diff --staged --name-only\`
    \`git -C ${TILDE}/<repoPath> diff --name-only\`
@@ -2002,7 +2068,9 @@ ${localGateStep(phases, gateLogs(id, 'resume'), branchGateRepoKeys(repos))}
    green:true only when every phase that had rungs came back green, and false whenever restored is false, whatever
    else ran. Put each red rung's reason in your summary, word for word.
 A RED RUNG IS NOT YOURS TO FIX. The loop reads green:false and sends the work to the implementor, which is the stage
-that repairs code. Never edit a file, never weaken a test, and never attempt a repair.
+that repairs code. Apart from resolving a conflict as DRIFT says in step 1, never edit a file, never weaken a test,
+and never attempt a repair.
+${restoreFailedStateStep(id, repos)}
 ${RUN_STACK_RULE}
 Return the structured output only.`,
     light({ label: `${id} restore`, phase: 'Resume', schema: withStackHeld(RESTORE_SCHEMA) })
@@ -4990,11 +5058,7 @@ For EACH, in that order, one Bash call per command:
    - It refuses to start (unrelated histories, a lock) → outcome:failed quoting what it said.
 RESOLVING A CONFLICT. Read BOTH sides before you write anything: \`git -C <repo> diff\` shows the conflict, and
 \`git -C <repo> log --oneline HEAD..origin/main -- <path>\` says what main changed it for. Then:
-- Both sides state something true and they do not contradict → keep both. A documentation paragraph, a list, a table.
-- Main carries a value with an owner or an expiry this branch predates, such as an audit allowlist entry → take main's.
-- A lockfile → take main's, then re-run the repo's install so the lockfile matches its package file.
-- The branch's own feature work against a refactor on main → keep the branch's behaviour expressed the way main now
-  writes it. Never drop either side's behaviour to make the conflict go away.
+${conflictRules({ newer: 'main', older: 'this branch' })}
 Record each one in resolutions[], with \`why\` naming what each side said. A reviewer reads that line instead of the diff.
 PROVING IT. A repo you resolved a conflict in must be proved before you commit: run its checks
 (\`npm --prefix <repo> test\`, or the repo's own, redirected to ${WORKAREA_TILDE}/logs/${id}-sync-<repo>.log) and put
@@ -6979,6 +7043,14 @@ while (stopped === null) {
       const restoreHeld = restored?.stackHeld
       if (restoreHeld) {
         await stopForHeldStack('restore', 'Resume', restoreHeld)
+        break
+      }
+      const dirtyAfterRestore = restored?.restored ? null : dirtyTreesAfterRestore(restored)
+      if (dirtyAfterRestore) {
+        const detail = `the restore gave up and left trees dirty, so building from the top would start on them: ${dirtyAfterRestore}. ${restored?.summary ?? 'The restore agent died.'}`
+        log(`${id}: RESTORE LEFT DIRTY TREES — ${detail}`)
+        results.push({ id, ticket: ticket?.key ?? null, outcome: 'restore-left-dirty', detail })
+        stopped = { reason: 'restore-left-dirty', detail: `${id}: ${detail}` }
         break
       }
       enterAt = enteredAfterRestore(id, enterAt, restored)

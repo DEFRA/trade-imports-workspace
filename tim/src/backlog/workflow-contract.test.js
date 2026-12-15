@@ -8108,15 +8108,155 @@ describe('increment-build-loop', () => {
         expect(labels).not.toContain('inc-900 plan review')
       })
 
+      const restoreRepoState = (...repos) =>
+        `${JSON.stringify({ ok: true, result: { repos } })}\n`
+      const NOT_RESTORED = {
+        ...RESTORED,
+        restored: false,
+        green: false,
+        repoState: restoreRepoState(
+          { key: 'tests', changed: [] },
+          {
+            key: 'workspace',
+            changed: [{ status: '??', path: 'workareas/' }]
+          }
+        )
+      }
+
       test('builds from the top when the preserved work is not on this machine', async () => {
         const run = await runResumed('ladder', {
-          restored: { ...RESTORED, restored: false, green: false },
+          restored: NOT_RESTORED,
           dropsTo: 'build'
         })
 
         expect(labelsOf(run)).toContain('inc-900 plan')
         expect(run.logs).toContain(
           'inc-900: the attempt that reached the ladder stage is not here — building it from the top'
+        )
+      })
+
+      test('stops the row when a restore that gave up left a tree dirty, before the main sync reads it', async () => {
+        const run = await runBranch(
+          {},
+          { ...ROW, resumeAt: 'ladder', attempt: ATTEMPT },
+          {
+            ...NOT_RESTORED,
+            summary: 'a conflict it could not settle',
+            repoState: restoreRepoState(
+              { key: 'tests', changed: [] },
+              {
+                key: 'workspace',
+                changed: [
+                  { status: '??', path: 'workareas/' },
+                  { status: 'UU', path: 'tim/src/words-list.test.js' }
+                ]
+              }
+            )
+          }
+        )
+
+        expect({
+          stopped: run.result.stopped,
+          outcome: run.result.increments[0].outcome,
+          synced: labelsOf(run).includes('inc-900 main sync')
+        }).toEqual({
+          stopped: {
+            reason: 'restore-left-dirty',
+            detail:
+              'inc-900: the restore gave up and left trees dirty, so building from the top would start on them: workspace has 1 uncommitted path(s), tim/src/words-list.test.js. a conflict it could not settle'
+          },
+          outcome: 'restore-left-dirty',
+          synced: false
+        })
+      })
+
+      test('stops the row when a restore that gave up reports no repo-state', async () => {
+        const run = await runBranch(
+          {},
+          { ...ROW, resumeAt: 'ladder', attempt: ATTEMPT },
+          { ...RESTORED, restored: false, green: false }
+        )
+
+        expect(run.result.stopped?.reason).toBe('restore-left-dirty')
+      })
+
+      test('tells the restore stage to resolve a conflict as drift, by the main sync’s own rules', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect({
+          drift: prompt.includes(
+            'DRIFT. A conflict while putting the work back means the branch moved after the work was saved.'
+          ),
+          stashBase: prompt.includes(
+            '`git -C <tree> log --oneline <result.ref>^1..HEAD -- <path>`'
+          ),
+          patchSince: prompt.includes(
+            '`git -C <tree> log --oneline --since=2026-10-30T11:00:00Z -- <path>`'
+          ),
+          sharedRules: prompt.includes(
+            "- The saved work's own feature work against a refactor on HEAD → keep the saved work's behaviour expressed the way HEAD now"
+          ),
+          staged: prompt.includes(
+            'Then `git -C <tree> add -- <path>` for each path you resolved, so `git -C <tree> diff --name-only --diff-filter=U`'
+          ),
+          retriesThreeWay: prompt.includes(
+            'Apply it once more with `--3way` added'
+          ),
+          stashConflictIsDrift: prompt.includes(
+            'A conflict is drift: resolve it as DRIFT below.'
+          )
+        }).toEqual({
+          drift: true,
+          stashBase: true,
+          patchSince: true,
+          sharedRules: true,
+          staged: true,
+          retriesThreeWay: true,
+          stashConflictIsDrift: true
+        })
+      })
+
+      test('tells the restore stage to leave clean trees when it gives up, only once the record is proved still there', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect({
+          provesRecord: prompt.includes(
+            'FIRST prove the record of the work is still there, because once the trees are clean it is the only copy'
+          ),
+          restoresRepo: prompt.includes(
+            '`git -C ~/ws/<repoPath> restore --source=HEAD --staged --worktree -- .`'
+          ),
+          workspacePathsOnly: prompt.includes(
+            '`git -C ~/ws stash show --name-only --include-untracked <result.ref>`'
+          ),
+          neverDrops: prompt.includes('Never drop or pop a stash'),
+          reportsState: prompt.includes(
+            '`tim workspace repo-state --repos tests:repos/trade-imports-ins-tests,workspace:. --workspace ~/ws --json >'
+          )
+        }).toEqual({
+          provesRecord: true,
+          restoresRepo: true,
+          workspacePathsOnly: true,
+          neverDrops: true,
+          reportsState: true
+        })
+      })
+
+      test('looks a stash up on the run branch when the recorded stash branch is empty', async () => {
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'ladder',
+            attempt: { ...ATTEMPT, work: { ...ATTEMPT.work, stashBranch: '' } }
+          },
+          RESTORED,
+          PLAN,
+          ...AFTER_RESTORE.ladder
+        )
+
+        expect(promptOf(run, 'inc-900 restore')).toContain(
+          `tim build preserved-stash --name failed-inc-900 --branch ${WORKING_BRANCH} `
         )
       })
 
@@ -8198,7 +8338,7 @@ describe('increment-build-loop', () => {
 
         expect(prompt).toContain(
           [
-            "   f. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and",
+            "   e. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and",
             `      the preserve stage stashed them on \`${WORKING_BRANCH}\` as \`failed-inc-900-workspace\`. First \`tim build workspace-changes --workspace ~/ws --json\` must list`,
             "      nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then",
             `      find the stash with \`tim build preserved-stash --name failed-inc-900-workspace --branch ${WORKING_BRANCH} --workspace ~/ws --json\` and apply it with`,
@@ -8221,7 +8361,7 @@ describe('increment-build-loop', () => {
             'find the stash in `git -C ~/ws stash list`'
           ),
           refusesSeveral: prompt.includes(
-            'When it exits non-zero because more than one stash\n   matches, report restored:false quoting tim, which names every ref, and apply nothing more.'
+            'When it exits non-zero for any reason (more than one\n   stash matches, a usage error, an unknown failure), report restored:false quoting tim, which names every ref it\n   found, and apply nothing more.'
           )
         }).toEqual({
           findsSpec: true,

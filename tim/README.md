@@ -1908,6 +1908,22 @@ like `tim spec lint`'s group flags. `--capability <path>` narrows it to one
 capability and everything under it. The `spec-cover` skill works through this
 list.
 
+### `tim build awake` — hold a Mac awake while checks run
+
+```bash
+tim build awake workareas/shared/my-theme/logs/inc-003-ladder/awake.json --json
+tim build awake workareas/shared/my-theme/logs/inc-003-ladder/awake.json --release --json
+```
+
+Stops a Mac sleeping (`caffeinate -s -i -t`) from now until you run it again
+with `--release`, or for `--minutes` at most (default 240, at most 720), so a
+hold that is never released still ends. The file records the hold; holding
+again with the same file ends the earlier hold first. A release after the hold's
+time is up leaves the process alone, since another process may have its id by
+then. It does nothing on another platform. The build loop's ladder runs under
+one, so the plan's own checks are held awake as `tim build gate` and
+`tim docker lease acquire` hold themselves.
+
 ### `tim build run-jobs` — whether every job of a run has passed
 
 ```bash

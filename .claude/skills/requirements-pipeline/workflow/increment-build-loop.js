@@ -4764,6 +4764,14 @@ const ciE2eEvidenceStep = (repoKeys) => {
 
 const NARROW_AT_LADDER = { narrowStack: true }
 
+const awakeCommand = (id, { release = false } = {}) =>
+  `tim build awake ${gateLogs(id, 'ladder')}/awake.json${release ? ' --release' : ''} --workspace ${TILDE} --json`
+
+const ladderAwakeStep = (id) => `0. KEEP THE MACHINE AWAKE. First of all, one Bash call: \`${awakeCommand(id)}\`
+   On a Mac it stops the machine sleeping until you release it, as the LAST step below says: a Mac that sleeps
+   mid-ladder freezes the stack and every check running against it, and turns the ladder red. It does nothing on
+   another platform. It is not a check: whatever it prints, carry on.`
+
 const ladderGateStep = (phases, logs, base) => {
   if (phases.length === 0) return `1. THE GATE.\n${NO_GATE_STEP}`
   if (owesWholeGate(phases)) {
@@ -7472,6 +7480,7 @@ ${baselineEvidence}
 
 TASK — the ladder, IN ORDER. Every rung runs here, after the fix stage, even one the implementor or fixer already
 ran green: their runs are evidence, not proof.
+${ladderAwakeStep(id)}
 ${ladderGateStep(rowGatePhases, gateLogs(id, 'ladder'))}
 2. THE INCREMENT'S OWN CHECKS. The plan's section 5, "Invariants to prove", then its section 6, "Increment-specific
    checks beyond the gate", as the plan writes them, each to its own log under ${WORKAREA_TILDE}/logs/ named
@@ -7530,6 +7539,7 @@ ${ladderCompletionStep(impl.notes, fixResult ? fixResult.notes : null, rowRigour
   green:false. Where the gate's \`result.stack.held\` is not null (the e2e rungs' stack lease), return \`stackHeld\` as
   THE GATE rule says.
 ${RUN_STACK_RULE}
+LAST, before you report, green or red: \`${awakeCommand(id, { release: true })}\`. It lets the machine sleep again.
 In ran[], list every gate rung as \`<repo> <name>\`, every plan check and every spec check you ran. In failures[], one
 line per red rung or check, with its reason and its log.
 Report green:true ONLY if every rung and every check actually ran and actually passed, with no repair after it. A

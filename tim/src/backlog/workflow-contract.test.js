@@ -8318,6 +8318,26 @@ describe('increment-build-loop', () => {
         expect(prompt).not.toContain('SKIP a check that needs')
       })
 
+      test('holds the machine awake from before the gate until the ladder reports, green or red', async () => {
+        const prompt = promptOf(await runMergeRow(null), 'inc-900 ladder')
+        const hold =
+          'tim build awake ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder/awake.json --workspace ~/ws --json'
+        const release =
+          'tim build awake ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder/awake.json --release --workspace ~/ws --json'
+
+        expect({
+          holdsBeforeTheGate:
+            prompt.indexOf(hold) < prompt.indexOf('1. THE GATE.'),
+          releasesLast:
+            prompt.indexOf(
+              `LAST, before you report, green or red: \`${release}\``
+            ) > prompt.indexOf('1. THE GATE.')
+        }).toEqual({ holdsBeforeTheGate: true, releasesLast: true })
+        expect(prompt).toContain(
+          `0. KEEP THE MACHINE AWAKE. First of all, one Bash call: \`${hold}\``
+        )
+      })
+
       test('runs every phase the row owes in the ladder, even after a red one', async () => {
         const prompt = promptOf(await runMergeRow(null), 'inc-900 ladder')
 

@@ -27,6 +27,7 @@ import { registerRigour } from './rigour.js'
 import { registerTune } from './tune.js'
 import { registerPushWorkflows } from './push-workflows.js'
 import { registerRunJobs } from './run-jobs.js'
+import { registerAwake } from './awake.js'
 
 const SCHEMA_VERSION = 1
 
@@ -624,4 +625,5 @@ export const register = (program, { timVersion }) => {
   registerTune(build, timVersion)
   registerPushWorkflows(build, timVersion)
   registerRunJobs(build, timVersion)
+  registerAwake(build, timVersion)
 }

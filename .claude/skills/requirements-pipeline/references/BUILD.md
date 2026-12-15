@@ -526,7 +526,11 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    `--repo` for each of the row's own repos, so proving their own work does not
    re-run the suites of repos the row changes nothing in. The baseline and the
    ladder pass no `--repo`, so they still prove the whole tree, and so does a
-   theme's engineering review. No agent picks a repo's test scripts. How hard the gate drives this machine
+   theme's engineering review. No agent picks a repo's test scripts. On a Mac the
+   gate holds the machine awake while it runs, and the ladder holds it awake for
+   the whole stage with `tim build awake <logs>/awake.json`, released as its last
+   step, so the plan's own checks after the gate are held too. A Mac that sleeps
+   mid-ladder freezes the stack and its tests and turns the ladder red. How hard the gate drives this machine
    (FIT and E2E worker counts, `parallelRepos`, `stackAfterLocal`) comes from
    the machine's own gitignored `config/machine.json`, never from `gates.json`;
    `tim build tune` writes it once per machine: see

@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { chromium } from 'playwright'
 import { TimError } from '../errors.js'
 import { zipEntriesOf, zipEntryData } from '../distil/trace-zip.js'
 
@@ -93,6 +92,7 @@ export const pageLoadOf = ({ zipPaths, pattern }) =>
  * @returns {Promise<any>}
  */
 export const withBrowser = async (work) => {
+  const { chromium } = await import('playwright')
   const browser = await chromium.launch()
   try {
     return await work(browser)

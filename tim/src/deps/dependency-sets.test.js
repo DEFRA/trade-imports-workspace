@@ -10,10 +10,13 @@ import {
 } from './dependency-sets.js'
 import {
   AXE_HOLD,
+  MOJ_SASS_IMPORTER_APPROVAL,
+  SPRINGDOC_APPROVAL,
   SPRINGDOC_HOLD,
   CHECKOUT_WORKSPACE_ROOT,
   createDepsWorkspace,
   fixtureDependencySets,
+  fixtureDependencySetsApproving,
   fixtureDependencySetsHolding,
   fixtureDependencySetsText
 } from '../test-support/deps-workspace.js'
@@ -231,6 +234,111 @@ describe('#loadDependencySets', () => {
         code: 'PARSE',
         message:
           'config/dependency-sets.json: @axe-core/playwright is held twice. Keep one hold per package.'
+      })
+    )
+  })
+
+  test('Should read no approved changes from a file without the list', () => {
+    root = createDepsWorkspace()
+
+    const { approvedChanges } = loadDependencySets(root)
+
+    expect(approvedChanges).toEqual([])
+  })
+
+  test('Should read each approved change with every field it records', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsApproving([
+        MOJ_SASS_IMPORTER_APPROVAL,
+        SPRINGDOC_APPROVAL
+      ])
+    })
+
+    const { approvedChanges } = loadDependencySets(root)
+
+    expect(approvedChanges).toEqual([
+      MOJ_SASS_IMPORTER_APPROVAL,
+      SPRINGDOC_APPROVAL
+    ])
+  })
+
+  test.each([
+    [
+      'a wildcard package',
+      { package: '@ministryofjustice/*' },
+      'approvedChanges.0.package must be an exact npm package name, or a Maven groupId:artifactId'
+    ],
+    [
+      'versions npm cannot read as a range',
+      { versions: 'thirteen' },
+      'approvedChanges.0.versions must be a version range npm understands, such as 4.14.x'
+    ],
+    [
+      'versions with a quote mark',
+      { versions: "13.x'" },
+      'approvedChanges.0.versions must be a version range, such as 13.x, with no quote marks'
+    ],
+    [
+      'no repos',
+      { repos: [] },
+      'approvedChanges.0.repos must name at least one repo'
+    ],
+    [
+      'an empty change',
+      { change: '' },
+      'approvedChanges.0.change must say exactly what change is approved'
+    ],
+    [
+      'an empty in-place pattern',
+      { inPlacePattern: '' },
+      'approvedChanges.0.inPlacePattern must be a fixed string the repo holds once the change is in it'
+    ],
+    [
+      'no approver',
+      { approvedBy: '' },
+      'approvedChanges.0.approvedBy must name the person who approved it'
+    ],
+    [
+      'an approval date that is not a date',
+      { approvedOn: '15 Dec' },
+      'approvedChanges.0.approvedOn must be YYYY-MM-DD'
+    ],
+    [
+      'an empty reason',
+      { reason: '' },
+      'approvedChanges.0.reason must say why the change is approved'
+    ]
+  ])(
+    'Should refuse an approved change with %s, naming where',
+    (_case, change, message) => {
+      root = createDepsWorkspace({
+        dependencySets: fixtureDependencySetsApproving([
+          { ...MOJ_SASS_IMPORTER_APPROVAL, ...change }
+        ])
+      })
+
+      expect(() => loadDependencySets(root)).toThrow(
+        expect.objectContaining({
+          code: 'PARSE',
+          message: `config/dependency-sets.json: ${message}`
+        })
+      )
+    }
+  )
+
+  test('Should refuse an approved change with a field it does not know', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsApproving([
+        { ...MOJ_SASS_IMPORTER_APPROVAL, alsoApproves: 'anything' }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message: expect.stringMatching(
+          /^config\/dependency-sets\.json: approvedChanges\.0 /
+        )
       })
     )
   })

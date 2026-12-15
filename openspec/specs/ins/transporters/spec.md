@@ -309,7 +309,7 @@ The system MUST refuse a phone number on the private and the commercial transpor
 **ID**: SCN-INS-TRANSPORTER-015-A
 - **GIVEN** the user is filling in a transporter form
 - **WHEN** they save with a phone number holding letters
-- **THEN** the save is refused, and the error 'Enter a phone number in the correct format, like 01632 960 001 or +44 808 157 0192' is shown against the phone number field
+- **THEN** the save is refused, and the error 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' is shown against the phone number field
 - **AND** no transporter is created
 
 #### Scenario: An approval number of 255 characters is saved and shown in full

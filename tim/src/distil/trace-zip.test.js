@@ -1,50 +1,30 @@
-import { describe, test, expect, afterEach } from 'vitest'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
+import { describe, test, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 import {
   compareVersions,
   isReadableTraceZip,
   recordedPlaywrightVersionOf
 } from './trace-zip.js'
-import { makeZip } from '../test-support/zip-file.js'
+import {
+  JOURNEY_TRACE_ZIP,
+  makeZip,
+  useTempFiles
+} from '../test-support/zip-file.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const journeyTrace = join(
-  here,
-  '..',
-  'capture',
-  '__fixtures__',
-  'journey-trace.zip'
-)
+const writeTempFile = useTempFiles('tim-trace-zip-')
 
-let folder
-
-afterEach(() => {
-  if (folder) rmSync(folder, { recursive: true, force: true })
-  folder = undefined
-})
-
-const zipOf = (files) => {
-  folder = mkdtempSync(join(tmpdir(), 'tim-trace-zip-'))
-  const path = join(folder, 'trace.zip')
-  writeFileSync(path, makeZip(files))
-  return path
-}
+const zipOf = (files) => writeTempFile('trace.zip', makeZip(files))
 
 const contextOptions = (playwrightVersion) =>
   `${JSON.stringify({ version: 9, type: 'context-options', playwrightVersion })}\n{"type":"before"}\n`
 
 describe('isReadableTraceZip', () => {
   test('accepts a real recorded trace', () => {
-    expect(isReadableTraceZip(journeyTrace)).toBe(true)
+    expect(isReadableTraceZip(JOURNEY_TRACE_ZIP)).toBe(true)
   })
 
   test('refuses a file that is not a zip', () => {
-    folder = mkdtempSync(join(tmpdir(), 'tim-trace-zip-'))
-    const path = join(folder, 'trace.zip')
-    writeFileSync(path, 'not a zip')
+    const path = writeTempFile('trace.zip', 'not a zip')
 
     expect(isReadableTraceZip(path)).toBe(false)
   })
@@ -56,9 +36,10 @@ describe('isReadableTraceZip', () => {
   })
 
   test('refuses a truncated copy of a real trace', () => {
-    folder = mkdtempSync(join(tmpdir(), 'tim-trace-zip-'))
-    const path = join(folder, 'trace.zip')
-    writeFileSync(path, readFileSync(journeyTrace).subarray(0, 200))
+    const path = writeTempFile(
+      'trace.zip',
+      readFileSync(JOURNEY_TRACE_ZIP).subarray(0, 200)
+    )
 
     expect(isReadableTraceZip(path)).toBe(false)
   })
@@ -66,7 +47,7 @@ describe('isReadableTraceZip', () => {
 
 describe('recordedPlaywrightVersionOf', () => {
   test('reads the version a real recorded trace names in its first event', () => {
-    expect(recordedPlaywrightVersionOf(journeyTrace)).toBe('1.62.1')
+    expect(recordedPlaywrightVersionOf(JOURNEY_TRACE_ZIP)).toBe('1.62.1')
   })
 
   test('reads the first context trace of a trace with several', () => {
@@ -86,9 +67,10 @@ describe('recordedPlaywrightVersionOf', () => {
   })
 
   test('gives null for a file that is not a zip', () => {
-    folder = mkdtempSync(join(tmpdir(), 'tim-trace-zip-'))
-    const path = join(folder, 'not-a-zip.zip')
-    writeFileSync(path, 'plain text, long enough to search for an end record')
+    const path = writeTempFile(
+      'not-a-zip.zip',
+      'plain text, long enough to search for an end record'
+    )
 
     expect(recordedPlaywrightVersionOf(path)).toBeNull()
   })

@@ -7,17 +7,8 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { makeDistilWorkspace } from './distil-workspace.js'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const FIXTURE_TRACE = join(
-  here,
-  '..',
-  'capture',
-  '__fixtures__',
-  'journey-trace.zip'
-)
+import { JOURNEY_TRACE_ZIP } from './zip-file.js'
 
 export const FIXTURE_TAG = 'handoff/a-journey/2026-10-23'
 export const FIXTURE_APP = 'plants-frontend'
@@ -73,7 +64,10 @@ export const makeHandoffFixture = () => {
     'a-journey-handoff-2026-10-23'
   )
   mkdirSync(walkthrough, { recursive: true })
-  copyFileSync(FIXTURE_TRACE, join(walkthrough, 'standard-walk-through.zip'))
+  copyFileSync(
+    JOURNEY_TRACE_ZIP,
+    join(walkthrough, 'standard-walk-through.zip')
+  )
   writeJsonFile(join(walkthrough, 'handoff.json'), {
     tag: FIXTURE_TAG,
     tagCommit: '1234567',
@@ -132,7 +126,7 @@ export const makeHandoffFixture = () => {
     FIXTURE_COMMIT
   )
   mkdirSync(captureDir, { recursive: true })
-  copyFileSync(FIXTURE_TRACE, join(captureDir, 'journey-walks.zip'))
+  copyFileSync(JOURNEY_TRACE_ZIP, join(captureDir, 'journey-walks.zip'))
   writeJsonFile(join(captureDir, 'manifest.json'), {
     app: FIXTURE_APP,
     sha: FIXTURE_COMMIT,

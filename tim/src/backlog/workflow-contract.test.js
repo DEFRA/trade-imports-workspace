@@ -3858,6 +3858,20 @@ describe('increment-build-loop', () => {
           '20:   - A test titled "Should redirect to the hub" proves the refusal.'
         const QUOTED_LOG =
           '31:   - The refusal branch logs "Refused the hub exit" once.'
+        const QUOTED_LOG_CLEARED = {
+          verdicts: [{ lineNumber: '31', dictates: false, reason: 'existing' }],
+          summary: 'cleared'
+        }
+        const runWithQuotedLogCleared = () =>
+          runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': QUOTED_LOG_CLEARED
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
         const QUOTED_DESIGN =
           '40:   - Goes through decorateCard (card.js:40), whose comment says arguments are not threaded.'
         const DICTATED_JSDOC =
@@ -4562,20 +4576,7 @@ describe('increment-build-loop', () => {
         })
 
         test('gives the code text confirmer each flagged line with its number, section and kind', async () => {
-          const run = await runPlannedWith(
-            {
-              'inc-900 plan lint': lintFound(QUOTED_LOG),
-              'inc-900 plan lint confirm': {
-                verdicts: [
-                  { lineNumber: '31', dictates: false, reason: 'existing' }
-                ],
-                summary: 'cleared'
-              }
-            },
-            BASELINE_ANSWER,
-            PLANNED,
-            implementAnswer(['frontend:src/a.js'])
-          )
+          const run = await runWithQuotedLogCleared()
 
           expect(promptOf(run, 'inc-900 plan lint confirm')).toContain(
             '  - line 31, under no section heading, flagged as a quoted log message: - The refusal branch logs "Refused the hub exit" once.'
@@ -4637,12 +4638,7 @@ describe('increment-build-loop', () => {
             {
               'inc-900 plan lint': lintFound(QUOTED_LOG),
               'inc-900 replan lint': lintFound(QUOTED_LOG),
-              'inc-900 replan lint confirm': {
-                verdicts: [
-                  { lineNumber: '31', dictates: false, reason: 'existing' }
-                ],
-                summary: 'cleared'
-              }
+              'inc-900 replan lint confirm': QUOTED_LOG_CLEARED
             },
             BASELINE_ANSWER,
             PLANNED,
@@ -4659,12 +4655,7 @@ describe('increment-build-loop', () => {
             {
               'inc-900 plan review': SENT_BACK,
               'inc-900 revise plan lint': lintFound(QUOTED_LOG),
-              'inc-900 revise plan lint confirm': {
-                verdicts: [
-                  { lineNumber: '31', dictates: false, reason: 'existing' }
-                ],
-                summary: 'cleared'
-              }
+              'inc-900 revise plan lint confirm': QUOTED_LOG_CLEARED
             },
             BASELINE_ANSWER,
             PLANNED,
@@ -4687,20 +4678,7 @@ describe('increment-build-loop', () => {
         })
 
         test('runs the code text confirmer on the light tier, as the plan lint reader', async () => {
-          const run = await runPlannedWith(
-            {
-              'inc-900 plan lint': lintFound(QUOTED_LOG),
-              'inc-900 plan lint confirm': {
-                verdicts: [
-                  { lineNumber: '31', dictates: false, reason: 'existing' }
-                ],
-                summary: 'cleared'
-              }
-            },
-            BASELINE_ANSWER,
-            PLANNED,
-            implementAnswer(['frontend:src/a.js'])
-          )
+          const run = await runWithQuotedLogCleared()
 
           expect(modelOf(run, 'inc-900 plan lint confirm')).toBe(
             modelOf(run, 'inc-900 plan lint')
@@ -7168,6 +7146,17 @@ describe('increment-build-loop', () => {
 
   describe('under the branch lifecycle', () => {
     const WORKING_BRANCH = 'feat/NO_JIRA-frontend-alignment'
+    const ONLY_TESTS_LEFT_TO_BUILD = {
+      ok: true,
+      summary: '1',
+      todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+      branchStates: [
+        { key: 'ins', branch: 'main', openPr: false },
+        { key: 'animals', branch: 'main', openPr: false },
+        { key: 'plants', branch: 'main', openPr: false },
+        { key: 'tests', branch: WORKING_BRANCH, openPr: true }
+      ]
+    }
     const repo = (name) => ({
       path: `repos/trade-imports-${name}`,
       github: `DEFRA/trade-imports-${name}`
@@ -8335,18 +8324,6 @@ describe('increment-build-loop', () => {
         )
         expect(prompt).not.toContain('checkout -b')
       })
-
-      const ONLY_TESTS_LEFT_TO_BUILD = {
-        ok: true,
-        summary: '1',
-        todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
-        branchStates: [
-          { key: 'ins', branch: 'main', openPr: false },
-          { key: 'animals', branch: 'main', openPr: false },
-          { key: 'plants', branch: 'main', openPr: false },
-          { key: 'tests', branch: WORKING_BRANCH, openPr: true }
-        ]
-      }
 
       test('holds the repos rows still to build work in to the branch, and leaves the rest as they are', async () => {
         const run = await runLoop(scriptPath, {
@@ -9575,17 +9552,7 @@ describe('increment-build-loop', () => {
         test('gates the theme fix and the theme ladder on the repos rows still to build work in, so a repo only done rows built is never diffed against the branch', async () => {
           const run = await runTheme(
             {
-              preflight: {
-                ok: true,
-                summary: '1',
-                todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
-                branchStates: [
-                  { key: 'ins', branch: 'main', openPr: false },
-                  { key: 'animals', branch: 'main', openPr: false },
-                  { key: 'plants', branch: 'main', openPr: false },
-                  { key: 'tests', branch: WORKING_BRANCH, openPr: true }
-                ]
-              }
+              preflight: ONLY_TESTS_LEFT_TO_BUILD
             },
             { e2e: 'targeted' }
           )

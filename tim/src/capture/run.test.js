@@ -11,12 +11,9 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { runCapture } from './run.js'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const FIXTURE_TRACE = join(here, '__fixtures__', 'journey-trace.zip')
+import { JOURNEY_TRACE_ZIP } from '../test-support/zip-file.js'
 
 const WORKAREA = 'shared/programme'
 const APP = 'animals-frontend'
@@ -86,14 +83,12 @@ const seedWorkspace = async ({
   return { repoPath, sha: stdout.trim() }
 }
 
-// Stands in for the browser run: the real suite leaves trace zips in the
-// output folder, so the fake leaves the recorded one there.
 const fitRunLeaving =
   (traceNames, exitCode = 0) =>
   async ({ outputDir }) => {
     for (const name of traceNames) {
       mkdirSync(join(outputDir, name), { recursive: true })
-      copyFileSync(FIXTURE_TRACE, join(outputDir, name, 'trace.zip'))
+      copyFileSync(JOURNEY_TRACE_ZIP, join(outputDir, name, 'trace.zip'))
     }
     return {
       command: 'npm run test:fit',

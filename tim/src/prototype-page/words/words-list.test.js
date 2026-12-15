@@ -51,6 +51,22 @@ const changeArrivalHeading = () =>
     text.replace(`# ${ARRIVAL_HEADING}`, '# Has it arrived?')
   )
 
+const pinArrivalStatusToCloneWithout = async (file) => {
+  await execa('git', ['rm', '--quiet', file], { cwd: fixture.repoDir })
+  await execa(
+    'git',
+    ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', `no ${file}`],
+    { cwd: fixture.repoDir }
+  )
+  const { stdout } = await execa('git', ['rev-parse', 'HEAD'], {
+    cwd: fixture.repoDir
+  })
+  editRecord('arrival-status', (record) => ({
+    ...record,
+    pin: stdout.trim()
+  }))
+}
+
 describe('#wordsListOf', () => {
   test('Should list a patch entry for the taken page whose heading changed, and none for a taken page left as it was', async () => {
     await fixture.takePage('arrival-status')
@@ -320,19 +336,7 @@ describe('#wordsListOf', () => {
     await fixture.takePage('arrival-status')
     const welshFile =
       'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.cy.js'
-    await execa('git', ['rm', '--quiet', welshFile], { cwd: fixture.repoDir })
-    await execa(
-      'git',
-      ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'no welsh'],
-      { cwd: fixture.repoDir }
-    )
-    const { stdout } = await execa('git', ['rev-parse', 'HEAD'], {
-      cwd: fixture.repoDir
-    })
-    editRecord('arrival-status', (record) => ({
-      ...record,
-      pin: stdout.trim()
-    }))
+    await pinArrivalStatusToCloneWithout(welshFile)
     changeArrivalHeading()
 
     const { list, patch } = await listWords()
@@ -362,21 +366,7 @@ describe('#wordsListOf', () => {
     await fixture.takePage('arrival-status')
     const englishFile =
       'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.en.js'
-    await execa('git', ['rm', '--quiet', englishFile], {
-      cwd: fixture.repoDir
-    })
-    await execa(
-      'git',
-      ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'no english'],
-      { cwd: fixture.repoDir }
-    )
-    const { stdout } = await execa('git', ['rev-parse', 'HEAD'], {
-      cwd: fixture.repoDir
-    })
-    editRecord('arrival-status', (record) => ({
-      ...record,
-      pin: stdout.trim()
-    }))
+    await pinArrivalStatusToCloneWithout(englishFile)
     changeArrivalHeading()
 
     await expect(listWords()).rejects.toMatchObject({

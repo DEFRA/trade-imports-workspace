@@ -1,37 +1,19 @@
-import { describe, test, expect, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { describe, test, expect } from 'vitest'
 import { exactPathPattern } from '../capture/coverage.js'
-import { makeZip } from '../test-support/zip-file.js'
+import {
+  JOURNEY_TRACE_ZIP,
+  makeZip,
+  useTempFiles
+} from '../test-support/zip-file.js'
 import { mainSnapshotOf, pageLoadOf, withBrowser } from './page-model.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const journeyTrace = join(
-  here,
-  '..',
-  'capture',
-  '__fixtures__',
-  'journey-trace.zip'
-)
+const writeTempFile = useTempFiles('tim-page-model-')
 
-let folder
-
-afterEach(() => {
-  if (folder) rmSync(folder, { recursive: true, force: true })
-  folder = undefined
-})
-
-const traceZipFile = ({ name, networkLog, html }) => {
-  folder = folder ?? mkdtempSync(join(tmpdir(), 'tim-page-model-'))
-  const file = join(folder, name)
-  writeFileSync(
-    file,
+const traceZipFile = ({ name, networkLog, html }) =>
+  writeTempFile(
+    name,
     makeZip({ '0-trace.network': networkLog, 'resources/page': html })
   )
-  return file
-}
 
 const networkLogOf = (url) =>
   `${JSON.stringify({
@@ -44,7 +26,7 @@ const networkLogOf = (url) =>
 describe('pageLoadOf', () => {
   test('gives the HTML a trace loaded for a page it reached', () => {
     const load = pageLoadOf({
-      zipPaths: [journeyTrace],
+      zipPaths: [JOURNEY_TRACE_ZIP],
       pattern: exactPathPattern('/notifications/GBN-AG-26-FIXTURE/commodities')
     })
 
@@ -56,7 +38,7 @@ describe('pageLoadOf', () => {
   test('gives nothing for a URL the trace never reached', () => {
     expect(
       pageLoadOf({
-        zipPaths: [journeyTrace],
+        zipPaths: [JOURNEY_TRACE_ZIP],
         pattern: exactPathPattern('/notifications/GBN-AG-26-FIXTURE/never')
       })
     ).toBeNull()
@@ -102,9 +84,7 @@ describe('pageLoadOf', () => {
   })
 
   test('throws naming the file when it is not a zip', () => {
-    folder = mkdtempSync(join(tmpdir(), 'tim-page-model-'))
-    const notAZip = join(folder, 'plain.zip')
-    writeFileSync(notAZip, 'not a zip')
+    const notAZip = writeTempFile('plain.zip', 'not a zip')
 
     expect(() =>
       pageLoadOf({ zipPaths: [notAZip], pattern: exactPathPattern('/a/b') })
@@ -144,7 +124,7 @@ describe('exactPathPattern', () => {
 describe('mainSnapshotOf', () => {
   test('holds the heading of the page', async () => {
     const { html } = pageLoadOf({
-      zipPaths: [journeyTrace],
+      zipPaths: [JOURNEY_TRACE_ZIP],
       pattern: exactPathPattern('/notifications/GBN-AG-26-FIXTURE/commodities')
     })
 

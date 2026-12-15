@@ -16,6 +16,8 @@ const pidOfEndedProcess = async () => {
   return ended.pid
 }
 
+const GREEN_RESULT = { ok: true, result: { green: true } }
+
 let folder
 
 afterEach(() => {
@@ -30,13 +32,13 @@ const seedFolder = () => {
 describe('detached result file', () => {
   test('a written result is what the wait returns', async () => {
     const resultPath = seedFolder()
-    writeDetachedResult(resultPath, { ok: true, result: { green: true } })
+    writeDetachedResult(resultPath, GREEN_RESULT)
 
     const wait = await waitForDetachedResult({ resultPath, seconds: 1 })
 
     expect(wait).toEqual({
       state: 'finished',
-      envelope: { ok: true, result: { green: true } }
+      envelope: GREEN_RESULT
     })
   })
 
@@ -98,13 +100,13 @@ describe('detached result file', () => {
   test('a result the run wrote before its process ended is what the wait returns', async () => {
     const resultPath = seedFolder()
     recordDetachedProcess(resultPath, await pidOfEndedProcess())
-    writeDetachedResult(resultPath, { ok: true, result: { green: true } })
+    writeDetachedResult(resultPath, GREEN_RESULT)
 
     const wait = await waitForDetachedResult({ resultPath, seconds: 1 })
 
     expect(wait).toEqual({
       state: 'finished',
-      envelope: { ok: true, result: { green: true } }
+      envelope: GREEN_RESULT
     })
   })
 

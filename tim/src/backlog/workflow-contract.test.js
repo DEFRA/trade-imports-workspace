@@ -8227,7 +8227,7 @@ describe('increment-build-loop', () => {
             '`git -C ~/ws/<repoPath> restore --source=HEAD --staged --worktree -- .`'
           ),
           workspacePathsOnly: prompt.includes(
-            '`git -C ~/ws stash show --name-only --include-untracked <result.ref>`'
+            '`git -C ~/ws stash show --name-only --include-untracked --no-renames <result.ref>`'
           ),
           neverDrops: prompt.includes('Never drop or pop a stash'),
           reportsState: prompt.includes(

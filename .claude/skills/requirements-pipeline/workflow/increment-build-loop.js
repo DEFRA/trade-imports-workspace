@@ -2028,9 +2028,11 @@ ${files.map((file) => `   - ${file}`).join('\n')}
       THEN, for each repo step b changed (step a proved it clean, so every change in it now is the attempt's):
       \`git -C ${TILDE}/<repoPath> add -- .\`
       \`git -C ${TILDE}/<repoPath> restore --source=HEAD --staged --worktree -- .\`
-      For the workspace, only the paths \`git -C ${TILDE} stash show --name-only --include-untracked <result.ref>\`
-      lists for each stash you applied, leaving out a path that is neither on disk nor in HEAD:
-      \`git -C ${TILDE} add -- <those paths>\`
+      For the workspace, only the paths of each stash you applied. First add its untracked files, the paths
+      \`git -C ${TILDE} stash show --name-only --only-untracked <result.ref>\` lists, so restore can remove them:
+      \`git -C ${TILDE} add -- <those untracked paths>\`
+      Then restore every path \`git -C ${TILDE} stash show --name-only --include-untracked --no-renames <result.ref>\`
+      lists (\`--no-renames\`, or a renamed file's old path is left out), leaving out a path git says matches nothing:
       \`git -C ${TILDE} restore --source=HEAD --staged --worktree -- <those paths>\`
       Then \`git -C ${TILDE}/<repoPath> status --short\` must print nothing in each repo, and
       \`git -C ${TILDE} status --short --untracked-files=no\` nothing in the workspace. Never drop or pop a stash, and

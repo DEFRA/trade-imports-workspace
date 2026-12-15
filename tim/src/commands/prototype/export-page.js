@@ -1,8 +1,8 @@
 import { exportPage } from '../../prototype-page/export/index.js'
 import { registrationFor } from './overlay-set.js'
 
-const exportPageOf = ({ overlayId, pageId, client, custom }) =>
-  exportPage({ client, overlayId, pageId, custom })
+const exportPageOf = ({ overlayId, secondId, client, custom }) =>
+  exportPage({ client, overlayId, pageId: secondId, custom })
 
 export const registerExportPage = registrationFor({
   name: 'export-page',

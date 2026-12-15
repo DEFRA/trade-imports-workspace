@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import * as yaml from 'js-yaml'
 import { customTemplateOf } from './page-files.js'
-import { mergeCustomTemplate, mergePageFile } from './page-merge.js'
+import {
+  mergeCustomTemplate,
+  mergePageFile,
+  pageFileText,
+  parsePageFile
+} from './page-merge.js'
 
 const file = ({ heading, button = 'Continue', options }) =>
   `---\n${yaml.dump({ type: 'radios', button, field: 'status', options })}---\n\n# ${heading}\n`
@@ -140,5 +145,33 @@ describe('#mergeCustomTemplate', () => {
     expect(
       mergeCustomTemplate({ baseExport, nextExport: baseExport, mine })
     ).toEqual({ template: mine, needsPerson: false })
+  })
+})
+
+describe('#pageFileText', () => {
+  test('Should write the text parsePageFile reads back to the same parts', () => {
+    const parts = {
+      front: { type: 'radios', field: 'status', options: opts('Yes', 'No') },
+      heading: 'Has it arrived?',
+      rest: 'Some body words.\n'
+    }
+
+    const text = pageFileText(parts)
+
+    expect(parsePageFile(text)).toEqual(parts)
+    expect(text).toBe(
+      `---\n${yaml.dump(parts.front)}---\n\n# Has it arrived?\nSome body words.\n`
+    )
+  })
+
+  test('Should write the same text a merge writes when only the heading changed', () => {
+    const next = file({
+      heading: 'Has it reached us?',
+      options: opts('Yes', 'No')
+    })
+
+    const merged = mergePageFile({ base: BASE, next, mine: BASE })
+
+    expect(merged.text).toBe(next)
   })
 })

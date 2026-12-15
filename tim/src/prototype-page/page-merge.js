@@ -15,6 +15,9 @@ export const parsePageFile = (text) => {
   }
 }
 
+export const pageFileText = ({ front, heading, rest }) =>
+  `---\n${yaml.dump(front)}---\n\n# ${heading}\n${rest}`
+
 const mergeValue = ({ where, base, next, mine, clashes }) => {
   if (isDeepStrictEqual(mine, base)) return next
   if (isDeepStrictEqual(next, base) || isDeepStrictEqual(next, mine)) {
@@ -93,7 +96,7 @@ export const mergePageFile = ({ base, next, mine }) => {
     mine: mineParts.heading,
     clashes
   })
-  const text = `---\n${yaml.dump(front)}---\n\n# ${heading}\n${mineParts.rest}`
+  const text = pageFileText({ front, heading, rest: mineParts.rest })
   return { text, clashes }
 }
 

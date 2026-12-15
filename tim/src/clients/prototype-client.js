@@ -2,12 +2,15 @@ import { TimError } from '../errors.js'
 
 export const DEFAULT_URL = 'http://localhost:3000'
 
-const refusalFor = (status, action) => {
+const refusalFor = (status, action, { missing, unavailable }) => {
   if (status === 404) {
     return new TimError(
       'NOT_FOUND',
-      `${action}: the prototype has no such overlay or page.`
+      `${action}: the prototype has no such ${missing}.`
     )
+  }
+  if (status === 503 && unavailable) {
+    return new TimError('REFUSED', `${action}: the prototype ${unavailable}`)
   }
   if (status === 422) {
     return new TimError(
@@ -18,7 +21,13 @@ const refusalFor = (status, action) => {
   return new TimError('NETWORK', `${action}: the prototype returned ${status}.`)
 }
 
-const getJson = async ({ baseUrl, path, action }) => {
+const getJson = async ({
+  baseUrl,
+  path,
+  action,
+  missing = 'overlay or page',
+  unavailable
+}) => {
   let response
   try {
     response = await fetch(`${baseUrl}${path}`)
@@ -29,7 +38,9 @@ const getJson = async ({ baseUrl, path, action }) => {
       error
     )
   }
-  if (!response.ok) throw refusalFor(response.status, action)
+  if (!response.ok) {
+    throw refusalFor(response.status, action, { missing, unavailable })
+  }
   return response.json()
 }
 
@@ -40,6 +51,7 @@ const getJson = async ({ baseUrl, path, action }) => {
  *   pageForm: (overlayId: string, pageId: string) => Promise<object>,
  *   inventory: (overlayId: string) => Promise<object[]>,
  *   kitOnlyFields: (overlayId: string) => Promise<Record<string, string[]>>,
+ *   contentJourney: (overlayId: string, journeyId: string) => Promise<object>,
  *   status: (overlayId: string) => Promise<{ overlay: string, pin: string, move: ({ to: string, failure?: string } | null) }>
  * }}
  */
@@ -64,6 +76,15 @@ export const createPrototypeClient = ({ baseUrl = DEFAULT_URL } = {}) => {
         baseUrl,
         action: `Reading the Kit-only fields of ${overlayId}`,
         path: `${overlayPath(overlayId)}/kit-only-fields.json`
+      }),
+    contentJourney: (overlayId, journeyId) =>
+      getJson({
+        baseUrl,
+        action: `Reading the content journey ${journeyId}`,
+        missing: 'overlay or content journey',
+        unavailable:
+          'cannot read its git history. Run adopt from a full git checkout of the prototype.',
+        path: `${overlayPath(overlayId)}/adopt/${encodeURIComponent(journeyId)}.json`
       }),
     status: (overlayId) =>
       getJson({

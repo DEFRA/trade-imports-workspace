@@ -55,6 +55,17 @@ describe('#pageForm', () => {
     })
   })
 
+  test('Should refuse with the NETWORK code and no git history message when a page read gets 503', async () => {
+    mockPool(ORIGIN).get(PATH).reply(503, {})
+
+    await expect(
+      createPrototypeClient().pageForm('plants', 'arrival')
+    ).rejects.toMatchObject({
+      code: 'NETWORK',
+      message: 'Reading page arrival: the prototype returned 503.'
+    })
+  })
+
   test('Should encode the overlay and page names in the request path', async () => {
     mockPool(ORIGIN)
       .get('/tools/real-journeys/a%2Fb/pages/c%20d/form.json')
@@ -142,5 +153,54 @@ describe('#kitOnlyFields', () => {
     await expect(
       createPrototypeClient().kitOnlyFields('plants')
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})
+
+describe('#contentJourney', () => {
+  const ADOPT_PATH = '/tools/real-journeys/plants/adopt/old-journey.json'
+
+  test('Should give the content journey the prototype read', async () => {
+    const body = { journey: 'old-journey', pages: [] }
+    mockPool(ORIGIN).get(ADOPT_PATH).reply(200, body)
+
+    expect(
+      await createPrototypeClient().contentJourney('plants', 'old-journey')
+    ).toEqual(body)
+  })
+
+  test('Should refuse with NOT_FOUND naming the content journey when the prototype has none', async () => {
+    mockPool(ORIGIN).get(ADOPT_PATH).reply(404, {})
+
+    await expect(
+      createPrototypeClient().contentJourney('plants', 'old-journey')
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message:
+        'Reading the content journey old-journey: the prototype has no such overlay or content journey.'
+    })
+  })
+
+  test('Should refuse with REFUSED when the prototype cannot read its git history', async () => {
+    mockPool(ORIGIN).get(ADOPT_PATH).reply(503, 'no history')
+
+    await expect(
+      createPrototypeClient().contentJourney('plants', 'old-journey')
+    ).rejects.toMatchObject({
+      code: 'REFUSED',
+      message:
+        'Reading the content journey old-journey: the prototype cannot read its git history. Run adopt from a full git checkout of the prototype.'
+    })
+  })
+
+  test('Should refuse with NETWORK and say to run npm run dev when nothing answers', async () => {
+    await expect(
+      createPrototypeClient({ baseUrl: 'http://127.0.0.1:1' }).contentJourney(
+        'plants',
+        'old-journey'
+      )
+    ).rejects.toMatchObject({
+      code: 'NETWORK',
+      message: expect.stringContaining('npm run dev')
+    })
   })
 })

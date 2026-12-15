@@ -30,6 +30,8 @@ Stub mode hands a session to any caller. The password is the only gate.
 
 `tim prototype take` writes a real page into an overlay, and the page answers at the real URL. It also writes `overlays/<set>/requirements.json`, and the base record it keeps holds the export that `pin-bump` merges against.
 
+`tim prototype adopt` moves a content journey made before the base onto an overlay. It matches each content page to a real page by heading and fields, writes a list of every page and what happens to it, and removes the old journey only when run again with `--confirm <list id>`. It refuses a journey whose research round is open.
+
 - The taken page posts the real form's answers to the real URL and relays the real 302 and cookies.
 - Answers with no real field stay in the Kit session.
 - A removed required answer is committed as a stated placeholder, unless an `applyTo` gate reads it. Then the page needs a person.
@@ -40,7 +42,7 @@ Stub mode hands a session to any caller. The password is the only gate.
 - `tim prototype words` turns the words a designer changed on taken pages into a copy patch for the real frontend, read offline against each page's base record. It lists what an engineer or a person must place, and the patch reaches a real frontend only through `frontend-change`.
 - `/tools/real-journeys/<overlay>/ledger` lists what the real service refused, guard redirects, placeholders and answers with no real field, with the pages, fields and options the real service lacks. It cites openspec requirement ids as "Needs engineering" checks and cannot see backend, PIMS or IPAFFS rules the stub accepts.
 
-The commands and their refusals are in the [`tim prototype take` section of the tim README](../../tim/README.md#tim-prototype-take--take-a-real-page-into-the-design-prototype), its [`tim prototype pin-bump` section](../../tim/README.md#tim-prototype-pin-bump--move-an-overlay-to-a-newer-real-commit) and its [`tim prototype words` section](../../tim/README.md#tim-prototype-words--changed-words-as-a-copy-patch).
+The commands and their refusals are in the [`tim prototype adopt` section of the tim README](../../tim/README.md#tim-prototype-adopt--move-a-content-journey-onto-an-overlay), the [`tim prototype take` section of the tim README](../../tim/README.md#tim-prototype-take--take-a-real-page-into-the-design-prototype), its [`tim prototype pin-bump` section](../../tim/README.md#tim-prototype-pin-bump--move-an-overlay-to-a-newer-real-commit) and its [`tim prototype words` section](../../tim/README.md#tim-prototype-words--changed-words-as-a-copy-patch).
 
 ## Stack
 

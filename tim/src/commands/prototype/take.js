@@ -1,9 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { exportPage } from '../../prototype-page/export/index.js'
 import { placeholdersFor } from '../../prototype-page/placeholders.js'
 import { writeRequirements } from '../../prototype-page/requirements.js'
 import {
+  overlayPinOf,
   removeTakenPage,
   writeTakenPage
 } from '../../prototype-page/take-files.js'
@@ -13,14 +12,6 @@ import {
   registrationFor,
   setEntryOf
 } from './overlay-set.js'
-
-const pinOf = (overlayDir, exported) => {
-  const manifestFile = join(overlayDir, 'overlay.json')
-  const manifest = existsSync(manifestFile)
-    ? JSON.parse(readFileSync(manifestFile, 'utf8'))
-    : {}
-  return manifest.pin ?? exported.pin
-}
 
 export const takePage = async ({
   workspaceRoot,
@@ -42,7 +33,7 @@ export const takePage = async ({
   const files = writeTakenPage({
     overlayDir,
     exported,
-    pin: pinOf(overlayDir, exported),
+    pin: overlayPinOf({ overlayDir, exported }),
     placeholders: placeholdersFor(exported.fields)
   })
   const requirementsFile = writeRequirements({
@@ -72,7 +63,7 @@ export const registerTake = registrationFor({
   description:
     'Take a real page into a design prototype overlay so you can change its words. Needs the prototype running.',
   example: 'tim prototype take high-risk-plants arrival-status',
-  work: takePage,
+  work: ({ secondId, ...args }) => takePage({ ...args, pageId: secondId }),
   custom: true
 })
 
@@ -81,6 +72,6 @@ export const registerLetGo = registrationFor({
   description:
     'Give a taken page back to the real frontend by removing its files from the overlay.',
   example: 'tim prototype let-go high-risk-plants arrival-status',
-  work: letGoOfPage,
+  work: ({ secondId, ...args }) => letGoOfPage({ ...args, pageId: secondId }),
   needsPrototype: false
 })

@@ -161,6 +161,19 @@ describe('#registrationFor', () => {
     ])
   })
 
+  test('Should name the second argument and add the extra options the command asks for', () => {
+    const command = registered({
+      secondName: 'journey',
+      extraOptions: [{ flags: '--confirm <list-id>', description: 'Confirm' }]
+    })
+
+    expect(command.usage()).toBe('[options] <overlay> <journey>')
+    expect(optionFlags(command)).toEqual([
+      '--prototype-url <url>',
+      '--confirm <list-id>'
+    ])
+  })
+
   test('Should take no page and no prototype option when the command needs neither', () => {
     const command = registered({ takesPage: false, needsPrototype: false })
 

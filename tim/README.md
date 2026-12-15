@@ -2353,6 +2353,58 @@ and it names the page's English copy file (`copyFile`) relative to the real
 frontend's checkout.
 It writes no files.
 
+### `tim prototype adopt` — move a content journey onto an overlay
+
+Moves a content journey made before the base onto an overlay of the real
+journey, keeping the designer's words. It needs the prototype running
+(`npm run dev`) in a git checkout, because it reads which pages changed since
+the port from git history.
+
+- A content page that matches one real page by heading and fields becomes a
+  taken page with your words.
+- A page with no match becomes a new page, placed after the page before it.
+- A page with no change since the port goes back to the real page.
+- A page that matches more than one real page, or that the real page cannot
+  take, is listed as needing a person.
+
+The first run writes `overlays/<set>/adopt-<journey>.json` and `.md`, a list
+of every page and what happens to it, and changes nothing else. Run it again
+with `--confirm <list id>` to write the pages and remove
+`content/<journey>/` and the templates it moved. A list id that no longer
+matches the fresh list rewrites the list and refuses. Hooks, other views and
+journey keys that do not carry stay where they are, and the list names them.
+It refuses a journey whose `journey.yaml` marks a research round as open
+(`researchRound: open`), and it refuses to confirm while any page needs a
+person.
+
+```bash
+tim prototype adopt high-risk-plants old-journey                # write the list
+tim prototype adopt high-risk-plants old-journey --confirm <id> # write the pages
+tim prototype adopt high-risk-plants old-journey --json         # result: see below
+```
+
+With `--json`, `result` on the first run is
+`{ overlayId, journeyId, confirmed: false, listId, files, needsPerson, words }`.
+With `--confirm <list id>` it is
+`{ overlayId, journeyId, confirmed: true, written, removed }`.
+
+`--prototype-url` defaults to `http://localhost:3000`. The prototype must be
+running: with nothing answering, adopt says to run `npm run dev` there.
+
+Adopt refuses in these cases. The first run still writes the list, and
+nothing else is written:
+
+| Cause                                                        | Exit | Reason it gives                                                        |
+| ------------------------------------------------------------ | ---- | ---------------------------------------------------------------------- |
+| The journey marks a research round as open                   | 1    | Remove `researchRound: open` from `journey.yaml`, then run adopt again |
+| `--confirm` names a list id that is not the fresh list's     | 1    | The list changed. The new list is in the overlay folder                |
+| `--confirm` while a page needs a person                      | 1    | Cannot confirm while pages need a person, naming each page and why     |
+| The prototype cannot read its git history                    | 1    | Run adopt from a full git checkout of the prototype                    |
+| The prototype's checkout is shallow                          | 1    | The same: run adopt from a full git checkout of the prototype          |
+| A name has more than lower-case letters, numbers and hyphens | 2    | The name is not valid                                                  |
+| The prototype has no such overlay or content journey         | 2    | The prototype has no such overlay or content journey                   |
+| The prototype does not answer                                | 1    | Run `npm run dev` in the prototype first                               |
+
 ### `tim prototype take` — take a real page into the design prototype
 
 Takes one real page of an overlay, so a designer can change it the Kit way

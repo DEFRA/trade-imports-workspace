@@ -49,3 +49,8 @@ export const removeJourneyEntry = ({ overlayDir, pageId }) => {
     pages
   })
 }
+
+export const journeyEntryIdsOf = (overlayDir) =>
+  existsSync(journeyFileOf(overlayDir))
+    ? (readJourney({ overlayDir }).pages ?? []).map(({ id }) => id)
+    : []

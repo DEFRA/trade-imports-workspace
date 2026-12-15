@@ -30,13 +30,13 @@ const validateNames = (names) => {
 export const validateOverlayName = (overlayId) =>
   validateNames([['overlay', overlayId]])
 
-const validatePositionals = ({ overlayId, pageId }) =>
+const validatePositionals = ({ overlayId, secondId, secondName }) =>
   validateNames([
     ['overlay', overlayId],
-    ['page', pageId]
+    [secondName, secondId]
   ])
 
-const prototypeRoot = (workspaceRoot) =>
+export const prototypeRoot = (workspaceRoot) =>
   repoPath(workspaceRoot, DESIGN_PROTOTYPE_REPO)
 
 export const overlayDirOf = (workspaceRoot, overlayId) =>
@@ -102,22 +102,34 @@ const addPrototypeOptions = (command, { custom }) => {
   }
 }
 
+const addExtraOptions = (command, extraOptions) =>
+  extraOptions.forEach(({ flags, description }) =>
+    command.option(flags, description)
+  )
+
 export const verboseLogOf = ({ verbose }) =>
   verbose
     ? (message, fields) =>
         process.stderr.write(`${JSON.stringify({ message, ...fields })}\n`)
     : () => {}
 
-const runWork = async ({ command, work, needsPrototype }) => {
+const runWork = async ({
+  command,
+  work,
+  needsPrototype,
+  secondName,
+  hasExtraOptions
+}) => {
   const globalOpts = command.optsWithGlobals()
-  const [overlayId, pageId] = command.args
+  const [overlayId, secondId] = command.args
   const opts = command.opts()
-  validatePositionals({ overlayId, pageId })
+  validatePositionals({ overlayId, secondId, secondName })
   const workspaceRoot = resolveWorkspaceRoot({ explicit: globalOpts.workspace })
   return work({
     workspaceRoot,
     overlayId,
-    pageId,
+    secondId,
+    ...(hasExtraOptions && { options: opts }),
     custom: opts.custom ?? false,
     client: needsPrototype
       ? createPrototypeClient({ baseUrl: opts.prototypeUrl })
@@ -135,13 +147,16 @@ export const registrationFor =
     needsPrototype = true,
     custom = false,
     takesPage = true,
+    secondName = 'page',
+    extraOptions = [],
     render = (result) => JSON.stringify(result)
   }) =>
   (parent, { timVersion }) => {
     const command = parent
-      .command(`${name} <overlay>${takesPage ? ' <page>' : ''}`)
+      .command(`${name} <overlay>${takesPage ? ` <${secondName}>` : ''}`)
       .description(description)
     if (needsPrototype) addPrototypeOptions(command, { custom })
+    addExtraOptions(command, extraOptions)
     command
       .addHelpText('after', `\nExample:\n  ${example}\n`)
       .action(async function action() {
@@ -150,7 +165,9 @@ export const registrationFor =
           const result = await runWork({
             command: this,
             work,
-            needsPrototype
+            needsPrototype,
+            secondName,
+            hasExtraOptions: extraOptions.length > 0
           })
           process.stdout.write(
             `${globalOpts.json ? JSON.stringify(jsonEnvelope({ ok: true, result, timVersion })) : render(result)}\n`

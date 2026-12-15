@@ -68,7 +68,8 @@ const refuseIfTaken = ({ overlayDir, pageId }) => {
 /**
  * Write the files a taken page needs in an overlay folder: the page file,
  * the base record, a template for a custom page, and the page's entry in
- * the overlay's journey.yaml. Returns the files written.
+ * the overlay's journey.yaml. Each of the page file, the template and the
+ * entry defaults to the one the export writes. Returns the files written.
  *
  * @throws {TimError} USAGE when the page is already taken
  */
@@ -76,22 +77,17 @@ export const writeTakenPage = ({
   overlayDir,
   exported,
   pin = exported.pin,
-  placeholders = {}
+  placeholders = {},
+  pageFile = pageMarkdownOf(exported),
+  template = exported.kind === 'custom'
+    ? customTemplateOf(exported)
+    : undefined,
+  entry = journeyEntryOf({ exported, placeholders })
 }) => {
   refuseIfTaken({ overlayDir, pageId: exported.page.id })
-  const files = takenFilesOf({
-    exported,
-    pin,
-    pageFile: pageMarkdownOf(exported),
-    template:
-      exported.kind === 'custom' ? customTemplateOf(exported) : undefined
-  })
+  const files = takenFilesOf({ exported, pin, pageFile, template })
   files.forEach(([file, content]) => write(join(overlayDir, file), content))
-  addJourneyEntry({
-    overlayDir,
-    overlayId: exported.overlay,
-    entry: journeyEntryOf({ exported, placeholders })
-  })
+  addJourneyEntry({ overlayDir, overlayId: exported.overlay, entry })
   return [...files.map(([file]) => file), 'journey.yaml']
 }
 
@@ -138,3 +134,34 @@ export const writeTakenRecord = ({ overlayDir, exported, pin }) =>
     join(overlayDir, `taken/${exported.page.id}.json`),
     `${JSON.stringify(takenRecordOf({ exported, pin }), null, 2)}\n`
   )
+
+/**
+ * Write a new page the designer made: its page file, a template when it is a
+ * custom page, and its entry in the overlay's journey.yaml. Returns the files
+ * written.
+ */
+export const writeNewPage = ({
+  overlayDir,
+  overlayId,
+  pageId,
+  pageFile,
+  template,
+  entry
+}) => {
+  const files = [
+    [`pages/${pageId}.md`, pageFile],
+    ...(template === undefined ? [] : [[`views/${pageId}.html`, template]])
+  ]
+  files.forEach(([file, content]) => write(join(overlayDir, file), content))
+  addJourneyEntry({ overlayDir, overlayId, entry })
+  return [...files.map(([file]) => file), 'journey.yaml']
+}
+
+/** The pin the overlay's manifest holds, or the pin the export was read at. */
+export const overlayPinOf = ({ overlayDir, exported }) => {
+  const manifestFile = join(overlayDir, 'overlay.json')
+  const manifest = existsSync(manifestFile)
+    ? JSON.parse(readFileSync(manifestFile, 'utf8'))
+    : {}
+  return manifest.pin ?? exported.pin
+}

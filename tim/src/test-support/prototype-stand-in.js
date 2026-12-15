@@ -137,6 +137,7 @@ const PINS = {
 
 const pageFormPath =
   /^\/tools\/real-journeys\/([^/]+)\/pages\/([^/]+)\/form\.json$/
+const adoptRoute = /^\/tools\/real-journeys\/([^/]+)\/adopt\/([^/]+)\.json$/
 const overlayRoute =
   /^\/tools\/real-journeys\/([^/]+)\/(inventory|status|kit-only-fields)\.json$/
 
@@ -196,24 +197,62 @@ const manifestPinOf = (manifestFile) => {
   return PINS[pin] ? pin : FIXTURE_PIN
 }
 
+const answerFor = ({
+  request,
+  pin,
+  failedMove,
+  kitOnlyFields,
+  inventoryFails,
+  failingPageIds,
+  contentJourneys,
+  gitIsUnreadable
+}) => {
+  if (adoptRoute.test(request.url)) {
+    return adoptAnswerFor({
+      url: request.url,
+      contentJourneys,
+      gitIsUnreadable
+    })
+  }
+  return overlayRoute.test(request.url)
+    ? overlayAnswerFor({
+        url: request.url,
+        pin,
+        failedMove: pin === FIXTURE_PIN ? undefined : failedMove,
+        kitOnlyFields,
+        inventoryFails
+      })
+    : formAnswerFor({ url: request.url, pin, failingPageIds })
+}
+
+const adoptAnswerFor = ({ url, contentJourneys, gitIsUnreadable }) => {
+  const [, , journeyId] = adoptRoute.exec(url)
+  if (gitIsUnreadable) return { status: 503, body: {} }
+  const journey = contentJourneys[journeyId]
+  return journey ? { status: 200, body: journey } : { status: 404, body: {} }
+}
+
 export const startPrototypeStandIn = async ({
   manifestFile,
   failedMove,
-  kitOnlyFields = {}
+  kitOnlyFields = {},
+  contentJourneys = {}
 } = {}) => {
   const failingPageIds = new Set()
   let inventoryFails = false
+  let gitIsUnreadable = false
   const server = createServer((request, response) => {
     const pin = manifestPinOf(manifestFile)
-    const { status, body } = overlayRoute.test(request.url)
-      ? overlayAnswerFor({
-          url: request.url,
-          pin,
-          failedMove: pin === FIXTURE_PIN ? undefined : failedMove,
-          kitOnlyFields,
-          inventoryFails
-        })
-      : formAnswerFor({ url: request.url, pin, failingPageIds })
+    const { status, body } = answerFor({
+      request,
+      pin,
+      failedMove,
+      kitOnlyFields,
+      inventoryFails,
+      failingPageIds,
+      contentJourneys,
+      gitIsUnreadable
+    })
     response.writeHead(status, { 'content-type': 'application/json' })
     response.end(JSON.stringify(body))
   })
@@ -222,6 +261,9 @@ export const startPrototypeStandIn = async ({
     url: `http://127.0.0.1:${server.address().port}`,
     failInventory: () => {
       inventoryFails = true
+    },
+    makeGitUnreadable: () => {
+      gitIsUnreadable = true
     },
     failPage: (pageId) => failingPageIds.add(pageId),
     recoverPage: (pageId) => failingPageIds.delete(pageId),

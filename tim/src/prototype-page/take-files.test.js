@@ -3,17 +3,21 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  rmSync
+  rmSync,
+  writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
+  overlayPinOf,
   removeTakenPage,
   takenRecordsOf,
+  writeNewPage,
   writeTakenPage
 } from './take-files.js'
+import { journeyEntryIdsOf } from './journey-file.js'
 
 const HEADING = 'What is the arrival status of the consignment?'
 const OVERLAY_ID = 'plants'
@@ -220,5 +224,88 @@ describe('#takenRecordsOf', () => {
       'first',
       'second'
     ])
+  })
+})
+
+describe('#writeTakenPage with the designer files', () => {
+  test('Should write the page file, template and journey entry it is given instead of the export defaults', () => {
+    writeTakenPage({
+      overlayDir,
+      exported: exportedOf('arrival', { kind: 'custom' }),
+      pageFile: '---\ntype: custom\n---\n\n# Your words\n',
+      template: '<p>Your template</p>\n',
+      entry: { id: 'arrival', type: 'custom', template: 'plants/views/arrival' }
+    })
+
+    expect(readFileSync(join(overlayDir, 'pages/arrival.md'), 'utf8')).toBe(
+      '---\ntype: custom\n---\n\n# Your words\n'
+    )
+    expect(readFileSync(join(overlayDir, 'views/arrival.html'), 'utf8')).toBe(
+      '<p>Your template</p>\n'
+    )
+    expect(
+      yaml.load(readFileSync(join(overlayDir, 'journey.yaml'), 'utf8')).pages
+    ).toEqual([
+      { id: 'arrival', type: 'custom', template: 'plants/views/arrival' }
+    ])
+  })
+})
+
+describe('#writeNewPage', () => {
+  test('Should write the page file, the template and the journey entry and name the files', () => {
+    const files = writeNewPage({
+      overlayDir,
+      overlayId: OVERLAY_ID,
+      pageId: 'extra',
+      pageFile: '# Extra\n',
+      template: '<p>Extra</p>\n',
+      entry: { id: 'extra', after: 'arrival' }
+    })
+
+    expect(files).toEqual([
+      'pages/extra.md',
+      'views/extra.html',
+      'journey.yaml'
+    ])
+    expect(readFileSync(join(overlayDir, 'views/extra.html'), 'utf8')).toBe(
+      '<p>Extra</p>\n'
+    )
+    expect(
+      yaml.load(readFileSync(join(overlayDir, 'journey.yaml'), 'utf8')).pages
+    ).toEqual([{ id: 'extra', after: 'arrival' }])
+  })
+})
+
+describe('#overlayPinOf', () => {
+  test('Should give the pin the overlay manifest holds', () => {
+    writeFileSync(
+      join(overlayDir, 'overlay.json'),
+      JSON.stringify({ pin: 'c'.repeat(40) })
+    )
+
+    expect(
+      overlayPinOf({ overlayDir, exported: { pin: 'a'.repeat(40) } })
+    ).toBe('c'.repeat(40))
+  })
+
+  test('Should give the pin the export was read at when there is no manifest', () => {
+    expect(
+      overlayPinOf({ overlayDir, exported: { pin: 'a'.repeat(40) } })
+    ).toBe('a'.repeat(40))
+  })
+})
+
+describe('#journeyEntryIdsOf', () => {
+  test('Should list the ids in journey.yaml, and none when there is no journey.yaml', () => {
+    const before = journeyEntryIdsOf(overlayDir)
+    writeNewPage({
+      overlayDir,
+      overlayId: OVERLAY_ID,
+      pageId: 'extra',
+      pageFile: '# Extra\n',
+      entry: { id: 'extra', after: 'arrival' }
+    })
+
+    expect([before, journeyEntryIdsOf(overlayDir)]).toEqual([[], ['extra']])
   })
 })

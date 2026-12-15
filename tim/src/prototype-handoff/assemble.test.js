@@ -59,33 +59,46 @@ describe('handoffOfTag', () => {
 })
 
 describe('assembleHandoff', () => {
-  test('names the walkthrough set, the capture, the ledger and the prototype-only list as sources', async () => {
+  test('names the walkthrough set, the capture and the real-page state as sources, in that order', async () => {
     await assemble()
 
     expect(
       fixture
         .readJson(fixture.sourcesFile)
-        .sources.slice(-4)
+        .sources.slice(-3)
         .map(({ id, kind }) => ({ id, kind }))
     ).toEqual([
       { id: 'trace:handoff-a-journey-2026-10-23-walkthrough', kind: 'trace' },
       { id: 'trace:handoff-a-journey-2026-10-23-capture', kind: 'trace' },
-      { id: 'document:handoff-a-journey-2026-10-23-ledger', kind: 'document' },
       {
-        id: 'document:handoff-a-journey-2026-10-23-prototype-only',
+        id: 'document:handoff-a-journey-2026-10-23-real-pages',
         kind: 'document'
       }
     ])
   })
 
+  test('scopes the walkthrough source to its set and page map, and the capture source to the real app at the commit', async () => {
+    await assemble()
+
+    const [walkthrough, capture] = fixture
+      .readJson(fixture.sourcesFile)
+      .sources.slice(-3)
+    expect({
+      walkthrough: walkthrough.scope,
+      capture: capture.scope
+    }).toEqual({
+      walkthrough: `every trace in the folder (index.json lists them): the journey a-journey walked at tag ${fixture.tag} (commit 1234567), on its frozen pages /handoffs/a-journey/2026-10-23/origin, /handoffs/a-journey/2026-10-23/years-juggling. page-map.json in the folder pairs each page with the real page it maps to`,
+      capture: `every trace in the folder (manifest.json lists them): the real ${fixture.app} at commit ${fixture.commit}`
+    })
+  })
+
   test('ranks the new sources last in precedence, in that order', async () => {
     await assemble()
 
-    expect(fixture.readJson(fixture.sourcesFile).precedence.slice(-4)).toEqual([
+    expect(fixture.readJson(fixture.sourcesFile).precedence.slice(-3)).toEqual([
       'trace:handoff-a-journey-2026-10-23-walkthrough',
       'trace:handoff-a-journey-2026-10-23-capture',
-      'document:handoff-a-journey-2026-10-23-ledger',
-      'document:handoff-a-journey-2026-10-23-prototype-only'
+      'document:handoff-a-journey-2026-10-23-real-pages'
     ])
   })
 
@@ -94,13 +107,13 @@ describe('assembleHandoff', () => {
 
     expect({
       zip: existsSync(join(result.setFolder, 'standard-walk-through.zip')),
-      ledger: existsSync(join(result.setFolder, 'ledger.json')),
+      handoff: existsSync(join(result.setFolder, 'handoff.json')),
       map: fixture
         .readJson(result.pageMapFile)
         .map(({ pageId, realPageId }) => ({ pageId, realPageId }))
     }).toEqual({
       zip: true,
-      ledger: true,
+      handoff: true,
       map: [
         { pageId: 'origin', realPageId: 'originCountry' },
         { pageId: 'years-juggling', realPageId: null }
@@ -128,6 +141,32 @@ describe('assembleHandoff', () => {
         },
         'years-juggling': { realPage: null }
       }
+    })
+  })
+
+  test('writes the same page states into the workarea file the real-page state source names', async () => {
+    const result = await assemble()
+
+    expect(
+      fixture.readJson(join(result.setFolder, '..', 'real-pages.json'))
+    ).toEqual(fixture.readJson(fixture.stateFile))
+  })
+
+  test('asks for a plain walkthrough and a plain capture, with no running prototype, in its refusals', async () => {
+    fixture = makeHandoffFixture()
+    const missingCommit = '0'.repeat(40)
+    const missingCapture = await assemble({ commit: missingCommit }).catch(
+      ({ message }) => message
+    )
+    rmSync(join(fixture.prototypeRoot, '.walkthroughs'), { recursive: true })
+    const missingWalkthrough = await assemble().catch(({ message }) => message)
+
+    expect({
+      missingCapture: missingCapture.split(' Run ')[1],
+      missingWalkthrough: missingWalkthrough.split(' Run ')[1]
+    }).toEqual({
+      missingCapture: `tim capture ${fixture.workarea} --app ${fixture.app} --commit ${missingCommit}.`,
+      missingWalkthrough: `npm run walkthrough -- --handoff ${fixture.tag} in ${fixture.prototypeRoot}.`
     })
   })
 
@@ -211,7 +250,7 @@ describe('assembleHandoff', () => {
       idsAreUnique: new Set(sourceIds).size === sourceIds.length,
       sourceCount: sources.length
     }).toEqual({
-      handoffRanks: 4,
+      handoffRanks: 3,
       idsAreUnique: true,
       sourceCount: afterFirst.sources.length
     })

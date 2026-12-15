@@ -50,6 +50,18 @@ describe('tim prototype handoff --help', () => {
     expect(stdout).toContain('--prototype-folder <path>')
     expect(stdout).toContain('Example:')
   })
+
+  test('gives the order of work in its help', async () => {
+    const { stdout } = await execa(
+      'node',
+      [cliPath, 'prototype', 'handoff', '--help'],
+      { reject: false }
+    )
+
+    expect(stdout).toContain(
+      'Run in this order: tag the handoff, run npm run walkthrough -- --handoff <tag> in the design prototype, run tim capture with --commit, then this.'
+    )
+  })
 })
 
 describe('tim prototype handoff', () => {
@@ -117,7 +129,7 @@ describe('tim prototype handoff', () => {
     })
   })
 
-  test('names the four sources and leaves a sources.json that tim distil check accepts before any extract exists', async () => {
+  test('names the three sources and leaves a sources.json that tim distil check accepts before any extract exists', async () => {
     fixture = makeHandoffFixture()
 
     const handoff = await runTim([...handoffArgs(), '--json'])
@@ -149,11 +161,7 @@ describe('tim prototype handoff', () => {
         },
         { id: 'trace:handoff-a-journey-2026-10-23-capture', kind: 'trace' },
         {
-          id: 'document:handoff-a-journey-2026-10-23-ledger',
-          kind: 'document'
-        },
-        {
-          id: 'document:handoff-a-journey-2026-10-23-prototype-only',
+          id: 'document:handoff-a-journey-2026-10-23-real-pages',
           kind: 'document'
         }
       ]
@@ -192,6 +200,24 @@ describe('tim prototype handoff', () => {
       failed: true,
       stderr: true
     })
+  })
+
+  test('refuses a handoff that was not walked, naming the walk to run', async () => {
+    fixture = makeHandoffFixture()
+    const nowhere = join(fixture.prototypeRoot, 'nowhere')
+
+    const { stderr } = await runTim([...handoffArgs().slice(0, -1), nowhere])
+
+    const handoffFile = join(
+      nowhere,
+      '.walkthroughs',
+      'traces',
+      'a-journey-handoff-2026-10-23',
+      'handoff.json'
+    )
+    expect(stderr.trim()).toBe(
+      `Can't find the walkthrough of ${fixture.tag} at ${handoffFile}. Run npm run walkthrough -- --handoff ${fixture.tag} in ${nowhere}.`
+    )
   })
 
   test('with --json prints an ok: false envelope with the same error code and exit code', async () => {

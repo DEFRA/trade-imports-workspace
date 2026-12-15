@@ -60,7 +60,7 @@ const refuseIfTaken = ({ overlayDir, pageId }) => {
     const overlayId = basename(overlayDir)
     throw new TimError(
       'USAGE',
-      `Page ${pageId} is already taken in ${overlayId}. Run tim prototype let-go ${overlayId} ${pageId} first.`
+      `Page ${pageId} is already taken in ${overlayId}.`
     )
   }
 }

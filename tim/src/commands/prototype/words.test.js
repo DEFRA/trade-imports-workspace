@@ -48,6 +48,19 @@ describe('tim prototype words --help', () => {
     expect(stdout).toContain('--workarea <workarea>')
     expect(stdout).toContain('Example:')
   })
+
+  test('says the command refuses every overlay until it reads a snapshot journey record', async () => {
+    const { stdout } = await execa('node', [
+      cliPath,
+      'prototype',
+      'words',
+      '--help'
+    ])
+
+    expect(stdout.replace(/\s+/g, ' ')).toContain(
+      "The design prototype holds no taken pages, so this refuses every overlay until it reads a snapshot journey's record."
+    )
+  })
 })
 
 describe('tim prototype words', () => {
@@ -165,6 +178,20 @@ describe('tim prototype words', () => {
     expect(exitCode).toBe(2)
     expect(stderr).toContain(`git -C ${fixture.repoDir} fetch origin`)
     expect(JSON.parse(stdout).errors[0].code).toBe('NOT_FOUND')
+  })
+
+  test('refuses an overlay whose taken pages folder is missing, naming the overlay and the folder', async () => {
+    rmSync(fixture.overlayDir, { recursive: true })
+
+    const { exitCode, stdout } = await words('--json')
+
+    expect({ exitCode, error: JSON.parse(stdout).errors[0] }).toEqual({
+      exitCode: 2,
+      error: {
+        code: 'NOT_FOUND',
+        message: `The design prototype holds no pages taken from ${fixture.overlay}: there is no ${fixture.overlayDir}.`
+      }
+    })
   })
 
   test('exits 2 with NOT_FOUND for an overlay that does not exist', async () => {

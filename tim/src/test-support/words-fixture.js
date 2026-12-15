@@ -2,7 +2,6 @@ import { execa } from 'execa'
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { createPrototypeClient } from '../clients/prototype-client.js'
 import { exportPage } from '../prototype-page/export/index.js'
 import { writeTakenPage } from '../prototype-page/take-files.js'
 import { makeDistilWorkspace } from './distil-workspace.js'
@@ -10,33 +9,26 @@ import { configureIdentity } from './git-fixtures.js'
 import {
   FIXTURE_CHECKOUT,
   FIXTURE_SET,
-  startPrototypeStandIn
-} from './prototype-stand-in.js'
+  realPageReadOf
+} from './export-fixtures.js'
 
 export const WORDS_OVERLAY = FIXTURE_SET
 export const WORDS_REAL_REPO = 'trade-imports-plants-frontend'
 const FEATURES_FOLDER = 'src/server/app/sets/demo-set/journeys/linear/features'
 
 /**
- * A real export of a fixture page, made through the prototype stand-in.
+ * A real export of a fixture page, read from the fixture frontend.
  *
  * @param {string} pageId
- * @param {{ custom?: boolean, liveData?: boolean }} [options]
+ * @param {{ custom?: boolean }} [options]
  * @returns {Promise<object>}
  */
-export const exportFixturePage = async (pageId, options = {}) => {
-  const standIn = await startPrototypeStandIn()
-  try {
-    return await exportPage({
-      client: createPrototypeClient({ baseUrl: standIn.url }),
-      overlayId: WORDS_OVERLAY,
-      pageId,
-      ...options
-    })
-  } finally {
-    await standIn.stop()
-  }
-}
+export const exportFixturePage = (pageId, { custom } = {}) =>
+  exportPage({
+    overlayId: WORDS_OVERLAY,
+    realPage: realPageReadOf({ pageId }),
+    custom
+  })
 
 const git = (cwd, ...args) => execa('git', args, { cwd })
 
@@ -113,11 +105,7 @@ export const makeWordsFixture = async () => {
       }
     }
   })
-  writeJsonFile(join(overlayDir, 'overlay.json'), {
-    frontend: 'plants',
-    set: WORDS_OVERLAY,
-    pin
-  })
+  mkdirSync(overlayDir, { recursive: true })
   const editOverlayFile = (name, edit) => {
     const file = join(overlayDir, name)
     writeFileSync(file, edit(readFileSync(file, 'utf8')))

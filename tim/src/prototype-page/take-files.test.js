@@ -159,7 +159,9 @@ describe('#writeTakenPage', () => {
         exported: exportedOf('arrival', { heading: 'A different heading' })
       })
     ).toThrow(
-      'Page arrival is already taken in plants. Run tim prototype let-go plants arrival first.'
+      expect.objectContaining({
+        message: 'Page arrival is already taken in plants.'
+      })
     )
     expect(fileIn('pages/arrival.md')).toBe(before)
   })

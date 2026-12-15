@@ -16,7 +16,7 @@ const data = (overrides = {}) => ({
   gainedPages: [],
   lostPages: [],
   builtDifferently: [],
-  needsRetake: [],
+  takenBeforeBase: [],
   ...overrides
 })
 
@@ -32,12 +32,14 @@ const changedPage = {
 }
 
 describe('#wordsOf', () => {
-  test('Should name the old and new short pins and the stub notifications lost', () => {
+  test('Should open with the move line, a blank line and then what changed, with no line about a stopped frontend', () => {
     const words = wordsOf(data())
 
-    expect(words).toContain('Moved high-risk-plants from aaaaaaa to bbbbbbb.')
-    expect(words).toContain('the notifications in its stub were lost')
-    expect(words).toContain('None of the pages you took changed.')
+    expect(words.split('\n').slice(0, 3)).toEqual([
+      'Moved high-risk-plants from aaaaaaa to bbbbbbb.',
+      '',
+      'None of the pages you took changed.'
+    ])
   })
 
   test('Should list each taken page change, clash and template that needs a person', () => {
@@ -57,40 +59,45 @@ describe('#wordsOf', () => {
     expect(words).toContain('needs a person to bring the two together')
   })
 
-  test('Should offer to let go or re-take each page built differently', () => {
-    const words = wordsOf(
+  test('Should give a built-differently entry its heading, reason and fields lines only', () => {
+    const lines = wordsOf(
       data({
         builtDifferently: [
           { page: 'arrival-status', fields: ['note'], reason: 'it changed.' }
         ]
       })
-    )
+    ).split('\n')
 
-    expect(words).toContain(
-      'Your page asks note, which the real page does not.'
+    const heading = lines.indexOf(
+      'Engineering built these differently from your design. Decide between your page and the real one:'
     )
-    expect(words).toContain(
-      'Let go: tim prototype let-go high-risk-plants arrival-status'
-    )
-    expect(words).toContain(
-      'Re-take: let go, then tim prototype take high-risk-plants arrival-status'
-    )
+    const rest = lines.slice(heading)
+    const blankAt = rest.indexOf('')
+    expect(blankAt === -1 ? rest : rest.slice(0, blankAt)).toEqual([
+      'Engineering built these differently from your design. Decide between your page and the real one:',
+      'arrival-status: it changed.',
+      '  Your page asks note, which the real page does not.'
+    ])
   })
 
-  test('Should list gained and lost pages and pages to take again', () => {
-    const words = wordsOf(
+  test('Should list the new pages, the lost pages and the pages taken before the pin bump kept a base with their full sentences', () => {
+    const lines = wordsOf(
       data({
         gainedPages: ['declaration'],
         lostPages: ['old-page'],
-        needsRetake: ['origin']
+        takenBeforeBase: ['origin']
       })
-    )
+    ).split('\n')
 
-    expect(words).toContain('The real journey has new pages: declaration.')
-    expect(words).toContain(
-      'The real journey no longer has these pages: old-page.'
-    )
-    expect(words).toContain('again, because they were taken before')
+    expect(lines).toEqual([
+      'Moved high-risk-plants from aaaaaaa to bbbbbbb.',
+      '',
+      'The real journey has new pages: declaration.',
+      '',
+      'The real journey no longer has these pages: old-page.',
+      '',
+      'These pages were taken before the pin bump kept a base, so they could not be merged: origin.'
+    ])
   })
 })
 

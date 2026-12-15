@@ -1,60 +1,32 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { createPrototypeClient } from '../../clients/prototype-client.js'
+import { describe, expect, test } from 'vitest'
 import {
-  closeHttpMocks,
-  installHttpMocks
-} from '../../test-support/http-mock.js'
-import {
-  ARRIVAL_STATUS_FORM,
   DASHBOARD_FORM,
   FIXTURE_CHECKOUT,
   FIXTURE_PIN,
   FIXTURE_SET,
-  ORIGIN_FORM
-} from '../../test-support/prototype-stand-in.js'
+  ORIGIN_FORM,
+  realPageReadOf
+} from '../../test-support/export-fixtures.js'
 import { hashOf } from './content-hash.js'
 import { exportPage } from './index.js'
 
-const ORIGIN = 'http://localhost:3000'
-let mockPool
-
-beforeEach(() => {
-  ;({ mockPool } = installHttpMocks())
-})
-afterEach(() => closeHttpMocks())
-
-const serveForm = (pageId, form) =>
-  mockPool(ORIGIN)
-    .get(`/tools/real-journeys/${FIXTURE_SET}/pages/${pageId}/form.json`)
-    .reply(200, {
-      set: FIXTURE_SET,
-      pin: FIXTURE_PIN,
-      checkoutDir: FIXTURE_CHECKOUT,
-      page: { id: pageId, slug: pageId },
-      form
-    })
-
-const exportOf = (pageId, options = {}) =>
+const exportOf = (pageId, { form, custom } = {}) =>
   exportPage({
-    client: createPrototypeClient(),
     overlayId: FIXTURE_SET,
-    pageId,
-    ...options
+    realPage: { ...realPageReadOf({ pageId }), ...(form && { form }) },
+    custom
   })
 
 describe('#exportPage', () => {
-  test('Should export a live-data page with no evaluation as a custom page carrying the live-data mark and no bound fields', async () => {
-    serveForm('dashboard', DASHBOARD_FORM)
-
-    const exported = await exportOf('dashboard', { liveData: true })
+  test('Should export a custom page with no evaluation with no bound fields', async () => {
+    const exported = await exportOf('dashboard', { custom: true })
 
     expect(exported).toMatchObject({
       kind: 'custom',
-      liveData: true,
       fields: [],
-      heading: 'Your notifications'
+      heading: DASHBOARD_FORM.heading
     })
     const dashboardFolder = join(
       FIXTURE_CHECKOUT,
@@ -71,8 +43,6 @@ describe('#exportPage', () => {
   })
 
   test('Should hash the pin, heading, words, unread copy paths, fields and submit controls, leaving the copy file path out', async () => {
-    serveForm('arrival-status', ARRIVAL_STATUS_FORM)
-
     const exported = await exportOf('arrival-status')
 
     const { pin, heading, words, notRead, fields, submitControls } = exported
@@ -82,8 +52,6 @@ describe('#exportPage', () => {
   })
 
   test('Should name the English copy file relative to the checkout', async () => {
-    serveForm('arrival-status', ARRIVAL_STATUS_FORM)
-
     const { copyFile } = await exportOf('arrival-status')
 
     expect(copyFile).toBe(
@@ -91,15 +59,7 @@ describe('#exportPage', () => {
     )
   })
 
-  test('Should leave the live-data mark off an export taken without it', async () => {
-    serveForm('dashboard', DASHBOARD_FORM)
-
-    expect(await exportOf('dashboard')).not.toHaveProperty('liveData')
-  })
-
   test('Should join each rendered field to its obligation, mandatory flag and gate read', async () => {
-    serveForm('arrival-status', ARRIVAL_STATUS_FORM)
-
     const { fields } = await exportOf('arrival-status')
 
     expect(
@@ -134,8 +94,6 @@ describe('#exportPage', () => {
   })
 
   test('Should give the words as data with a template-literal leaf as a Nunjucks string', async () => {
-    serveForm('arrival-status', ARRIVAL_STATUS_FORM)
-
     const { words, notRead, errors } = await exportOf('arrival-status')
 
     expect(words.statusHints['already-arrived']).toEqual({
@@ -149,8 +107,6 @@ describe('#exportPage', () => {
   })
 
   test('Should list a logic leaf as not read, with its key path', async () => {
-    serveForm('origin', ORIGIN_FORM)
-
     const { notRead, kind } = await exportOf('origin')
 
     expect(notRead).toEqual(['countryLabel'])
@@ -158,20 +114,20 @@ describe('#exportPage', () => {
   })
 
   test('Should give the pin, the overlay and a content hash that changes with one option label', async () => {
-    serveForm('origin', ORIGIN_FORM)
     const original = await exportOf('origin')
     const [country] = ORIGIN_FORM.fields
-    serveForm('origin', {
-      ...ORIGIN_FORM,
-      fields: [
-        {
-          ...country,
-          options: [{ ...country.options[0], label: 'Espana' }]
-        }
-      ]
-    })
 
-    const changed = await exportOf('origin')
+    const changed = await exportOf('origin', {
+      form: {
+        ...ORIGIN_FORM,
+        fields: [
+          {
+            ...country,
+            options: [{ ...country.options[0], label: 'Espana' }]
+          }
+        ]
+      }
+    })
 
     expect(original).toMatchObject({ pin: FIXTURE_PIN, overlay: FIXTURE_SET })
     expect(changed.hash).not.toBe(original.hash)
@@ -179,15 +135,13 @@ describe('#exportPage', () => {
   })
 
   test('Should give a custom page when asked to', async () => {
-    serveForm('origin', ORIGIN_FORM)
-
     expect((await exportOf('origin', { custom: true })).kind).toBe('custom')
   })
 
   test('Should refuse a page that has no feature folder', async () => {
-    serveForm('nowhere', ORIGIN_FORM)
-
-    await expect(exportOf('nowhere')).rejects.toMatchObject({
+    await expect(
+      exportOf('nowhere', { form: ORIGIN_FORM })
+    ).rejects.toMatchObject({
       code: 'NOT_FOUND'
     })
   })

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import {
   FIXTURE_CHECKOUT,
   FIXTURE_SET
-} from '../../test-support/prototype-stand-in.js'
+} from '../../test-support/export-fixtures.js'
 import { boundFieldsOf } from './bound-fields.js'
 
 const setDir = join(FIXTURE_CHECKOUT, 'src/server/app/sets', FIXTURE_SET)

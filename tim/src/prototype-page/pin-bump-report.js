@@ -51,13 +51,11 @@ const pageWords = (page) => [
     : [])
 ]
 
-const builtDifferentlyWords = ({ overlay, page, fields, reason }) => [
+const builtDifferentlyWords = ({ page, fields, reason }) => [
   `${page}: ${reason}`,
   ...(fields.length > 0
     ? [`  Your page asks ${fields.join(', ')}, which the real page does not.`]
-    : []),
-  `  Let go: tim prototype let-go ${overlay} ${page}`,
-  `  Re-take: let go, then tim prototype take ${overlay} ${page}`
+    : [])
 ]
 
 const listWords = (heading, items) =>
@@ -66,27 +64,26 @@ const listWords = (heading, items) =>
 export const wordsOf = (data) =>
   [
     `Moved ${data.overlay} from ${shortOf(data.from)} to ${shortOf(data.to)}.`,
-    'The old real frontend stopped, so the notifications in its stub were lost. Start new ones to try the changes.',
     '',
     ...listWords('The real journey has new pages:', data.gainedPages),
     ...listWords('The real journey no longer has these pages:', data.lostPages),
     ...data.pages.flatMap((page) => [...pageWords(page), '']),
     ...(data.builtDifferently.length > 0
       ? [
-          'Engineering built these differently from your design. Let go of the page or take it again:',
+          'Engineering built these differently from your design. Decide between your page and the real one:',
           ...data.builtDifferently.flatMap((entry) =>
-            builtDifferentlyWords({ overlay: data.overlay, ...entry })
+            builtDifferentlyWords(entry)
           ),
           ''
         ]
       : []),
     ...listWords(
-      'Take these pages again, because they were taken before the pin bump kept a base:',
-      data.needsRetake
+      'These pages were taken before the pin bump kept a base, so they could not be merged:',
+      data.takenBeforeBase
     ),
     ...(data.pages.length === 0 &&
     data.builtDifferently.length === 0 &&
-    data.needsRetake.length === 0
+    data.takenBeforeBase.length === 0
       ? ['None of the pages you took changed.']
       : [])
   ]

@@ -9,12 +9,12 @@ import {
 } from '../../prototype-page/words/write-words.js'
 import { jsonEnvelope } from '../envelope.js'
 import { emit, reportFailure } from './output.js'
+import { verboseLogOf } from './design-prototype.js'
 import {
   overlayDirOf,
   realRepoFolderOf,
-  validateOverlayName,
-  verboseLogOf
-} from './overlay-set.js'
+  validateOverlayName
+} from './words-sources.js'
 
 const optionsSchema = z.object({
   release: z
@@ -78,13 +78,15 @@ const renderWords = ({
 
 const wordsOf = async ({ workspaceRoot, parsed, log }) => {
   const overlayId = parsed.release
+  const overlayDir = overlayDirOf(workspaceRoot, overlayId)
+  const repoDir = realRepoFolderOf(workspaceRoot, overlayId)
   const target = parsed.workarea
     ? wordsTargetOf({ workspaceRoot, workarea: parsed.workarea, overlayId })
     : undefined
   const { list, patch } = await wordsListOf({
-    overlayDir: overlayDirOf(workspaceRoot, overlayId),
+    overlayDir,
     overlayId,
-    repoDir: realRepoFolderOf(workspaceRoot, overlayId),
+    repoDir,
     log
   })
   const written = target
@@ -96,17 +98,20 @@ const wordsOf = async ({ workspaceRoot, parsed, log }) => {
 export const registerWords = (prototype, { timVersion }) => {
   prototype
     .command('words')
-    .option('--release <overlay>', 'The overlay whose taken pages to read')
+    .option(
+      '--release <overlay>',
+      "The overlay whose taken pages to read, from the design prototype's overlays/<overlay> folder"
+    )
     .option(
       '--workarea <workarea>',
       'Write the list and patch into this workarea and name the list as a source, such as shared/my-programme'
     )
     .description(
-      "List the words a designer changed on the pages they took, against each page's recorded base, and write the ones that sit on one plain English copy leaf as a patch for the real frontend, with the Welsh leaf marked [Welsh needed]. Reads files only, so the prototype does not need to run."
+      "List the words changed on the pages taken into the design prototype's overlays/<overlay> folder, against each page's recorded base, and write the ones that sit on one plain English copy leaf as a patch for the real frontend, with the Welsh leaf marked [Welsh needed]. Reads files only."
     )
     .addHelpText(
       'after',
-      '\nStrings on a copy function, copy keyed by state, repeated text, new words and split or merged pages are listed for an engineer or a person, and no patch is written for them.\n\nExample:\n  tim prototype words --release high-risk-plants --workarea shared/my-programme'
+      "\nStrings on a copy function, copy keyed by state, repeated text, new words and split or merged pages are listed for an engineer or a person, and no patch is written for them. The design prototype holds no taken pages, so this refuses every overlay until it reads a snapshot journey's record.\n\nExample:\n  tim prototype words --release high-risk-plants --workarea shared/my-programme"
     )
     .action(async function wordsAction(opts) {
       const globalOpts = this.optsWithGlobals()

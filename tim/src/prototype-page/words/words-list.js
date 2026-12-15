@@ -35,7 +35,7 @@ const personMessageOf = ({ page, reason, field, otherPage }) => {
   const messages = {
     split: `${page} no longer asks for ${field}, and the new page ${otherPage} does. Say how its words move.`,
     merged: `${page} now asks for ${field}, which ${otherPage} asked for when the pages were taken. Say how its words move.`,
-    'take-again': `${page} was taken before tim recorded where its copy lives. Run tim prototype let-go and then take again before its words can come back.`,
+    'no-recorded-copy-file': `${page} was taken before tim recorded where its copy lives, so its words cannot be listed.`,
     'template-restructured': `${page} no longer has the macro call for ${field} in its template, so tim cannot say what changed.`
   }
   return messages[reason]
@@ -85,7 +85,7 @@ const newPagesOf = ({ overlayDir, takenIds }) => {
 const shownFieldNamesOf = ({ fields }) =>
   fields.filter(({ kind }) => kind !== 'not-rendered').map(({ name }) => name)
 
-const hasBaseToRead = (record) => Boolean(record.export?.copyFile)
+const hasRecordedCopyFile = (record) => Boolean(record.export?.copyFile)
 
 const splitAndMergedOf = ({ overlayDir, records }) => {
   const readable = records.filter((record) => record.export)
@@ -305,16 +305,18 @@ const logListed = ({ overlayId, log, forEngineer, forPerson }) => {
 const heldBackPageIds = (splitAndMerged) =>
   new Set(splitAndMerged.map(({ page }) => page))
 
-const takeAgainEntries = ({ records, heldBack }) =>
+const noRecordedCopyFileEntries = ({ records, heldBack }) =>
   records
-    .filter((record) => !hasBaseToRead(record) && !heldBack.has(record.page.id))
+    .filter(
+      (record) => !hasRecordedCopyFile(record) && !heldBack.has(record.page.id)
+    )
     .map((record) =>
-      forPersonEntry({ page: record.page.id, reason: 'take-again' })
+      forPersonEntry({ page: record.page.id, reason: 'no-recorded-copy-file' })
     )
 
 const readableRecords = ({ records, heldBack }) =>
   records.filter(
-    (record) => hasBaseToRead(record) && !heldBack.has(record.page.id)
+    (record) => hasRecordedCopyFile(record) && !heldBack.has(record.page.id)
   )
 
 /**
@@ -344,7 +346,7 @@ export const wordsListOf = async ({
     forPersonEntry
   )
   const heldBack = heldBackPageIds(splitAndMerged)
-  const takeAgain = takeAgainEntries({ records, heldBack })
+  const noRecordedCopyFile = noRecordedCopyFileEntries({ records, heldBack })
   const pages = await Promise.all(
     readableRecords({ records, heldBack }).map((record) =>
       wordsOfPage({ record, overlayDir, repoDir })
@@ -353,7 +355,7 @@ export const wordsListOf = async ({
   const forEngineer = pages.flatMap((page) => page.forEngineer)
   const forPerson = [
     ...splitAndMerged,
-    ...takeAgain,
+    ...noRecordedCopyFile,
     ...pages.flatMap((page) => page.forPerson)
   ]
   logListed({ overlayId, log, forEngineer, forPerson })

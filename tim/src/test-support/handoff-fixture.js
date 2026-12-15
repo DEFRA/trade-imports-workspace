@@ -94,11 +94,6 @@ export const makeHandoffFixture = () => {
     ]
   })
   writeJsonFile(join(walkthrough, 'index.json'), [])
-  writeJsonFile(join(walkthrough, 'ledger.json'), [])
-  writeJsonFile(join(walkthrough, 'prototype-only.json'), {
-    notBuiltYet: [],
-    builtDifferently: []
-  })
 
   writeJsonFile(join(distil.workareaDir, 'capture.json'), {
     apps: {
@@ -141,7 +136,6 @@ export const makeHandoffFixture = () => {
   writeJsonFile(join(captureDir, 'manifest.json'), {
     app: FIXTURE_APP,
     sha: FIXTURE_COMMIT,
-    baseUrl: 'http://localhost:3059',
     traces: [{ file: 'journey-walks.zip', test: 'journey-walks' }]
   })
 

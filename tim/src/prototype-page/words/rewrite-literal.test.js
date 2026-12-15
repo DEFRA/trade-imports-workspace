@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { FIXTURE_CHECKOUT } from '../../test-support/prototype-stand-in.js'
+import { FIXTURE_CHECKOUT } from '../../test-support/export-fixtures.js'
 import { rewriteLeaf, rewriteLiteral, welshTextOf } from './rewrite-literal.js'
 
 const FEATURE = join(

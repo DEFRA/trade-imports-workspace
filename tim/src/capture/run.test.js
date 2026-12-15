@@ -287,7 +287,7 @@ describe('runCapture', () => {
       return stdout.trim()
     }
 
-    test('runs the suite in an extracted copy of that commit and records how it ran', async () => {
+    test('runs the suite in an extracted copy of that commit, records its sha and writes exactly the commit run manifest keys', async () => {
       const { repoPath } = await seedWorkspace()
       const sha = await commitEverything(repoPath)
       const { commands, run } = installing()
@@ -295,43 +295,41 @@ describe('runCapture', () => {
 
       const result = await capture({
         commit: sha,
-        baseUrl: 'http://localhost:3059',
-        noWebServer: true,
         run,
         runFit: async (args) => {
           suiteRuns.push({
             repoPath: args.repoPath,
-            configPath: args.configPath,
             holdsFlow: existsSync(join(args.repoPath, 'src', 'flow', 'flow.js'))
           })
           return fitRunLeaving([TRACE_TEST])(args)
         }
       })
 
+      const manifest = JSON.parse(
+        readFileSync(join(result.captureDir, 'manifest.json'), 'utf8')
+      )
       expect({
         captureDir: result.captureDir,
         install: commands.map(({ command, args }) => [command, ...args]),
         suiteRunsInCopy: suiteRuns.map(
           ({ repoPath: runDir, holdsFlow }) => runDir !== repoPath && holdsFlow
         ),
-        configIsProxyConfig: suiteRuns.map(({ configPath }) =>
-          configPath.endsWith('tim-proxy.playwright.config.mjs')
-        ),
-        manifest: JSON.parse(
-          readFileSync(join(result.captureDir, 'manifest.json'), 'utf8')
-        )
+        manifest
       }).toEqual({
         captureDir: join(root, 'workareas', WORKAREA, 'traces', APP, sha),
         install: [['npm', 'ci']],
         suiteRunsInCopy: [true],
-        configIsProxyConfig: [true],
-        manifest: expect.objectContaining({
-          sha,
-          webServer: false,
-          baseUrl: 'http://localhost:3059',
-          storageStateUsed: false
-        })
+        manifest: expect.objectContaining({ sha })
       })
+      expect(Object.keys(manifest).sort()).toEqual([
+        'app',
+        'capturedAt',
+        'command',
+        'repo',
+        'sha',
+        'suite',
+        'traces'
+      ])
       expect(existsSync(suiteRuns[0].repoPath)).toBe(false)
     }, 60_000)
 

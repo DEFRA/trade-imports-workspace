@@ -33,31 +33,23 @@ const englishCopyIn = async (folder) => {
 }
 
 /**
- * The export of one flow page at the running overlay's pin: its words as
- * data, its fields with their obligation, mandatory and gate-read flags
- * joined to the rendered form, the page kind, a content hash, and the path
- * of its English copy file relative to the checkout (`copyFile`, left out of
- * the hash).
+ * The export of one flow page at the pin its real page was read at: its
+ * words as data, its fields with their obligation, mandatory and gate-read
+ * flags joined to the rendered form, the page kind, a content hash, and the
+ * path of its English copy file relative to the checkout (`copyFile`, left
+ * out of the hash).
  *
  * @param {object} args
- * @param {{ pageForm: Function }} args.client - Reads the real page's form
  * @param {string} args.overlayId
- * @param {string} args.pageId
+ * @param {object} args.realPage - The read of the real page: its `set`, `pin`, `checkoutDir` (the extracted tree at the pin), `page` (`id`, `slug` and optional `location`) and rendered `form`
  * @param {boolean} [args.custom] - Force a custom page
- * @param {boolean} [args.liveData] - The page shows the participant's own answers, so it is a custom page that carries the live-data mark
  * @returns {Promise<object>}
  */
 export const exportPage = async ({
-  client,
   overlayId,
-  pageId,
-  custom = false,
-  liveData = false
+  realPage: { set, pin, checkoutDir, page, form },
+  custom = false
 }) => {
-  const { set, pin, checkoutDir, page, form } = await client.pageForm(
-    overlayId,
-    pageId
-  )
   const setDir = join(checkoutDir, SETS_FOLDER, set)
   const { folder } = await findFeatureFolder({ setDir, pageId: page.id })
   const { fields: bound, unrecognisedGates } = await boundFieldsOf({
@@ -82,8 +74,7 @@ export const exportPage = async ({
       slug: page.slug,
       ...(page.location && { location: page.location })
     },
-    kind: pageKindOf(rendered, { custom: custom || liveData }),
-    ...(liveData && { liveData }),
+    kind: pageKindOf(rendered, { custom }),
     title: form.title ?? '',
     errors: words.errors ?? {},
     unrecognisedGates,

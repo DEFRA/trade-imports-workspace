@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
-import { repoPath } from '../../constants/repos.js'
 import { OK } from '../../constants/exitCodes.js'
 import { TimError } from '../../errors.js'
 import { jsonEnvelope } from '../envelope.js'
@@ -9,7 +8,7 @@ import {
   assembleHandoff,
   handoffOfTag
 } from '../../prototype-handoff/assemble.js'
-import { DESIGN_PROTOTYPE_REPO } from './overlay-set.js'
+import { prototypeRoot } from './design-prototype.js'
 
 const FULL_SHA = /^[0-9a-f]{40}$/
 
@@ -68,11 +67,11 @@ export const registerHandoff = (prototype, { timVersion }) => {
       'The design prototype checkout (default: repos/trade-imports-prototype)'
     )
     .description(
-      'Bring a handed-over page together with the real app so the pipeline can read both. Names the walkthrough, the capture, the ledger and the prototype-only list as sources, and writes what the real pages say back into the design prototype.'
+      'Bring a handed-over page together with the real app so the pipeline can read both. Names the walkthrough set with its page map, the capture and the real-page state as sources, and writes what the real pages say back into the design prototype.'
     )
     .addHelpText(
       'after',
-      '\nRun in this order: tag the handoff, run npm run walkthrough -- --handoff <tag> --set <set> in the design prototype, run tim capture with --commit, then this.\n\nExample:\n  tim prototype handoff shared/my-programme --tag handoff/apply-juggling-licence/2026-10-23 --app plants-frontend --commit <sha>'
+      '\nRun in this order: tag the handoff, run npm run walkthrough -- --handoff <tag> in the design prototype, run tim capture with --commit, then this.\n\nExample:\n  tim prototype handoff shared/my-programme --tag handoff/apply-juggling-licence/2026-10-23 --app plants-frontend --commit <sha>'
     )
     .action(async function handoffAction(workarea, opts) {
       const globalOpts = this.optsWithGlobals()
@@ -93,9 +92,7 @@ export const registerHandoff = (prototype, { timVersion }) => {
           tag: parsed.tag,
           app: parsed.app,
           commit: parsed.commit,
-          prototypeRoot:
-            parsed.prototypeFolder ??
-            repoPath(workspaceRoot, DESIGN_PROTOTYPE_REPO)
+          prototypeRoot: parsed.prototypeFolder ?? prototypeRoot(workspaceRoot)
         })
         emit(
           globalOpts.json

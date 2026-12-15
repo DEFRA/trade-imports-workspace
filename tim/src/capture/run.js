@@ -16,7 +16,6 @@ import {
   readMachineConfig
 } from '../build/machine-config.js'
 import { runFitSuite } from './fit-run.js'
-import { writeProxyConfig } from './proxy-config.js'
 import { coverageFor, readTraceCoverage } from './coverage.js'
 import {
   COVERAGE_FILE,
@@ -145,15 +144,6 @@ const runFolderFor = async ({ repoPath, repo, commit, run }) => {
   }
 }
 
-const hasProxyOptions = ({ baseUrl, storageState, noWebServer }) =>
-  Boolean(baseUrl || storageState || noWebServer)
-
-const proxyOptionsOf = ({ baseUrl, storageState, noWebServer }) => ({
-  baseUrl,
-  storageState,
-  noWebServer: Boolean(noWebServer)
-})
-
 /**
  * Run an app's own FIT suite with tracing on, keep the traces under the
  * workarea, and say which of the journey's pages the suite reached. The suite
@@ -161,18 +151,13 @@ const proxyOptionsOf = ({ baseUrl, storageState, noWebServer }) => ({
  * config/machine.json names one.
  *
  * With `commit`, the suite runs in a copy of that commit extracted from the
- * repo into a temporary folder, which is removed afterwards. `baseUrl`,
- * `storageState` and `noWebServer` need `commit`: they make tim run the suite
- * through a Playwright config it writes into that folder.
+ * repo into a temporary folder, which is removed afterwards.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {string} args.workarea
  * @param {string} args.app
  * @param {string} [args.commit] - Full sha to capture instead of the repo's HEAD
- * @param {string} [args.baseUrl] - Origin every project's pages are opened on
- * @param {string} [args.storageState] - Path to a Playwright storage state file
- * @param {boolean} [args.noWebServer] - Drop the config's web server
  * @param {Function} [args.runFit] - The FIT-suite seam
  * @param {Function} [args.readTrace] - The trace-reading seam
  * @param {Function} [args.run] - The subprocess seam used for git, tar and npm
@@ -184,9 +169,6 @@ export const runCapture = async ({
   workarea,
   app,
   commit,
-  baseUrl,
-  storageState,
-  noWebServer,
   runFit = runFitSuite,
   readTrace = readTraceCoverage,
   run = execRun
@@ -211,18 +193,11 @@ export const runCapture = async ({
       repoPath: runDir ?? repoPath,
       flow: config.flow
     })
-    const configPath = hasProxyOptions({ baseUrl, storageState, noWebServer })
-      ? writeProxyConfig({
-          runDir,
-          ...proxyOptionsOf({ baseUrl, storageState, noWebServer })
-        })
-      : undefined
     suite = await runFit({
       repoPath: runDir ?? repoPath,
       fitScript: config.fitScript,
       projects: config.projects,
       outputDir,
-      configPath,
       workers: machineWorkersFor(machine, basename(config.repo), 'fit')
     })
     traces = copyTraces({ traces: findTraces(outputDir), captureDir })
@@ -240,13 +215,6 @@ export const runCapture = async ({
       repo: config.repo,
       sha,
       capturedAt,
-      ...(commit
-        ? {
-            webServer: !noWebServer,
-            baseUrl: baseUrl ?? null,
-            storageStateUsed: Boolean(storageState)
-          }
-        : {}),
       command: suite.command,
       suite: {
         exitCode: suite.exitCode,

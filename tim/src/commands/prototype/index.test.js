@@ -7,11 +7,17 @@ const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
 
 describe('tim prototype --help', () => {
-  test('lists the setup subcommand', async () => {
+  test('lists exactly the setup, handoff and words subcommands', async () => {
     const { stdout } = await execa('node', [cliPath, 'prototype', '--help'], {
       reject: false
     })
-    expect(stdout).toContain('setup')
-    expect(stdout).toContain('designer')
+
+    const commandsSection = stdout.split('Commands:')[1]
+    const subcommands = commandsSection
+      .split('\n')
+      .filter((line) => /^ {2}\S/.test(line))
+      .map((line) => line.trim().split(/[ |]/)[0])
+      .filter((name) => name !== 'help')
+    expect(subcommands.sort()).toEqual(['handoff', 'setup', 'words'])
   })
 })

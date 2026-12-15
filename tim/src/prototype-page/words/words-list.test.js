@@ -277,7 +277,7 @@ describe('#wordsListOf', () => {
     expect(patch).toBe('')
   })
 
-  test('Should list a page whose base record has no copy file path for a person, to be taken again', async () => {
+  test('Should list a page whose base record has no copy file path for a person, with a message that names no command', async () => {
     await fixture.takePage('origin')
     editRecord('origin', ({ export: exported, ...record }) => {
       const { copyFile, ...withoutCopyFile } = exported
@@ -289,8 +289,9 @@ describe('#wordsListOf', () => {
     expect(list.forPerson).toEqual([
       {
         page: 'origin',
-        reason: 'take-again',
-        message: expect.stringContaining('take again')
+        reason: 'no-recorded-copy-file',
+        message:
+          'origin was taken before tim recorded where its copy lives, so its words cannot be listed.'
       }
     ])
   })

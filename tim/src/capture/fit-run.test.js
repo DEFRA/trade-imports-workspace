@@ -25,14 +25,6 @@ describe('fitArgs', () => {
   })
 })
 
-describe('fitArgs with a config path', () => {
-  test('ends with the config the suite runs with', () => {
-    expect(
-      fitArgs({ ...SUITE, configPath: '/run/proxy.config.mjs' }).slice(-2)
-    ).toEqual(['--config', '/run/proxy.config.mjs'])
-  })
-})
-
 describe('fitArgs with a worker count', () => {
   test('ends with the worker count', () => {
     expect(fitArgs({ ...SUITE, workers: 3 }).slice(-1)).toEqual(['--workers=3'])

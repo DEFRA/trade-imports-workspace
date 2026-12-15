@@ -82,30 +82,12 @@ const formOf = (exported, leading = []) => {
 </form>`
 }
 
-const hasSubmitForm = (exported) =>
-  exported.submitControls.length > 0 || shownFieldsOf(exported).length > 0
-
-const liveDataTemplateOf = (exported) =>
-  `{% extends "journey-engine/_page.html" %}
-{% block pageBody %}
-<h1 class="govuk-heading-l">{{ content.heading }}</h1>
-{% for list in liveData.summaryLists %}
-{{ govukSummaryList({ rows: list.rows }) }}
-{% endfor %}
-{{ govukSummaryList({ rows: liveData.answerRows }) }}
-${hasSubmitForm(exported) ? formOf(exported) : ''}
-{% endblock %}
-`
-
-const formTemplateOf = (exported) =>
+export const customTemplateOf = (exported) =>
   `{% extends "journey-engine/_page.html" %}
 {% block pageBody %}
 ${formOf(exported, ['<h1 class="govuk-heading-l">{{ content.heading }}</h1>'])}
 {% endblock %}
 `
-
-export const customTemplateOf = (exported) =>
-  exported.liveData ? liveDataTemplateOf(exported) : formTemplateOf(exported)
 
 export const journeyEntryOf = ({ exported, placeholders }) => {
   const [only] = shownFieldsOf(exported)

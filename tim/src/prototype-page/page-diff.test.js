@@ -1,55 +1,21 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { createPrototypeClient } from '../clients/prototype-client.js'
-import { closeHttpMocks, installHttpMocks } from '../test-support/http-mock.js'
+import { describe, expect, test } from 'vitest'
 import {
-  ARRIVAL_STATUS_FORM,
-  ARRIVAL_STATUS_FORM_NEWER,
-  FIXTURE_CHECKOUT,
-  FIXTURE_CHECKOUT_NEWER,
   FIXTURE_PIN,
   FIXTURE_PIN_NEWER,
-  FIXTURE_SET
-} from '../test-support/prototype-stand-in.js'
+  FIXTURE_SET,
+  realPageReadOf
+} from '../test-support/export-fixtures.js'
 import { exportPage } from './export/index.js'
 import { diffExports } from './page-diff.js'
 
-const ORIGIN = 'http://localhost:3000'
-let mockPool
-
-beforeEach(() => {
-  ;({ mockPool } = installHttpMocks())
-})
-afterEach(() => closeHttpMocks())
-
-const exportAt = async ({ pin, checkoutDir, form }) => {
-  mockPool(ORIGIN)
-    .get(`/tools/real-journeys/${FIXTURE_SET}/pages/arrival-status/form.json`)
-    .reply(200, {
-      set: FIXTURE_SET,
-      pin,
-      checkoutDir,
-      page: { id: 'arrival-status', slug: 'arrival-status' },
-      form
-    })
-  return exportPage({
-    client: createPrototypeClient(),
+const exportAt = (pin) =>
+  exportPage({
     overlayId: FIXTURE_SET,
-    pageId: 'arrival-status'
+    realPage: realPageReadOf({ pin, pageId: 'arrival-status' })
   })
-}
 
-const older = () =>
-  exportAt({
-    pin: FIXTURE_PIN,
-    checkoutDir: FIXTURE_CHECKOUT,
-    form: ARRIVAL_STATUS_FORM
-  })
-const newer = () =>
-  exportAt({
-    pin: FIXTURE_PIN_NEWER,
-    checkoutDir: FIXTURE_CHECKOUT_NEWER,
-    form: ARRIVAL_STATUS_FORM_NEWER
-  })
+const older = () => exportAt(FIXTURE_PIN)
+const newer = () => exportAt(FIXTURE_PIN_NEWER)
 
 describe('#diffExports', () => {
   test('Should list the reworded, added and removed words with was and now', async () => {

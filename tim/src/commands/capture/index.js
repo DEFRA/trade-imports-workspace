@@ -76,24 +76,12 @@ export const register = (program, { timVersion }) => {
       '--commit <sha>',
       "Capture this commit of the app's repo, run from a copy tim extracts and removes afterwards"
     )
-    .option(
-      '--base-url <url>',
-      'Open every page on this address, such as a proxy in front of the app (needs --commit)'
-    )
-    .option(
-      '--no-web-server',
-      "Do not start the repo's own web server (needs --commit and --base-url)"
-    )
-    .option(
-      '--storage-state <file>',
-      'A Playwright storage state file, such as a saved password cookie (needs --commit)'
-    )
     .description(
       "Run an app's own FIT suite with tracing on, keep the traces under the workarea, and say which of the journey's pages the suite reached. The pages it did not reach are the ones still needing a spec."
     )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim capture shared/my-programme --app animals-frontend --json\n  tim capture shared/my-programme --app plants-frontend --commit <sha> --base-url http://localhost:3059 --no-web-server --storage-state password.json'
+      '\nExamples:\n  tim capture shared/my-programme --app animals-frontend --json\n  tim capture shared/my-programme --app plants-frontend --commit <sha> --json'
     )
     .action(async function captureAction(workarea, opts) {
       const globalOpts = this.optsWithGlobals()
@@ -101,10 +89,7 @@ export const register = (program, { timVersion }) => {
         const parsed = parseCaptureOptions({
           workarea,
           app: opts.app,
-          commit: opts.commit,
-          baseUrl: opts.baseUrl,
-          webServer: opts.webServer,
-          storageState: opts.storageState
+          commit: opts.commit
         })
         const workspaceRoot = resolveWorkspaceRoot({
           explicit: globalOpts.workspace

@@ -336,7 +336,9 @@ range covers that target. When it does not, the entry does not apply.
 A parked entry in `state.json` whose package, target and repos an
 approved change now covers is unparked: step 8 takes each covered repo
 out of it, drops the entry once no repo is left, writes the state, and
-takes the upgrade as a new candidate.
+takes the upgrade as a new candidate. A parked entry with the reason
+"closed by a person" is never unparked: a person refused that pull
+request, and an approval does not overrule them.
 
 ## Steps
 
@@ -610,15 +612,21 @@ For each pull request:
 1. Check it is still up to date (see "Waiting"). `main` may have moved
    since step 5, from deps-fix or this job's own last merge. If it is
    behind, do step 5.1 to 5.3 again, then come back.
-2. Read the window and the kill switch (see "The window and the kill
+2. Count each approved change in it again, even when step 5 did not run:
+   for each evidence row that records an approved change, run
+   `tim deps evidence count <repo> "<inPlacePattern>"` with the entry's
+   pattern (see "A change a person approved"). At 0, do not merge: make it
+   a draft (step 6, "Make it a draft") with the reason "approved change
+   not in place", and write one digest line.
+3. Read the window and the kill switch (see "The window and the kill
    switch"), with `--margin 80` in a repo that deploys.
-3. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
+4. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
    sub-steps 2 and 3: the cross-job check, `gh pr checks` straight before
    the merge, `gh pr merge <number> --repo DEFRA/<repo> --squash --delete-branch`,
    the empty-commit rule when the merge is refused with "the base branch
    policy prohibits the merge", and the waits before the next merge in any
    repo that deploys.
-4. Record `merged`. If the repo has a `group`, comment
+5. Record `merged`. If the repo has a `group`, comment
    `@dependabot recreate` on it once.
 
 When "One merge at a time in a repo that deploys" says to merge nothing
@@ -733,8 +741,9 @@ Drop a repo from a candidate when any of these is true:
 - a run in the state has the package (or, for Maven, the same version
   property) with this repo `open` or `draft`, at any version
 - a `parked` entry has the package and this repo, and its `to` is the
-  target or a `<major>.x` that holds the target, and no approved change
-  covers the package at the target in this repo. When one does, take
+  target or a `<major>.x` that holds the target, and either its reason
+  is "closed by a person" or no approved change covers the package at the
+  target in this repo. When one does, and a person did not close it, take
   this repo out of the parked entry's `repos`, drop the entry once no repo
   is left, write `state.json`, and keep the repo as a candidate (see "A
   change a person approved")

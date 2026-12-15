@@ -27,12 +27,6 @@ const approvedChangeText = ({
   `  ${reason}`
 ]
 
-/**
- * The plain-text report of `tim deps approvals`.
- *
- * @param {{approvedChanges: object[]}} result
- * @returns {string}
- */
 export const renderApprovalsText = ({ approvedChanges }) =>
   approvedChanges.length === 0
     ? 'No approved changes match.'

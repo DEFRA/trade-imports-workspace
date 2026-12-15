@@ -376,7 +376,11 @@ between the old version and the new one:
 | Header layout changes | needs a person | visual change to every page |
 
 A row is clean when its outcome is "applied", with a search that now finds
-nothing, or "not applicable", with the reason. "Needs a person" is never clean.
+nothing, or "not applicable", with the reason. A row for a change a person
+approved is "applied" with no such search. It is clean when it names the
+entry's `approvedBy` and `approvedOn`, and `tim deps evidence count` finds
+the entry's `inPlacePattern` at least once (see "A change a person
+approved"). "Needs a person" is never clean.
 A package with no changelog to read is "needs a person".
 
 A job applies a deprecation as soon as the minor that announces it arrives,

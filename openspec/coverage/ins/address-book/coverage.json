@@ -1470,7 +1470,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_producesOnlyTheDeclaredMessageOnAnInvalidField",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
               "strength": "partial",
               "notes": "the message per blank field (the blank name, postcode, countryCode and phone cases)"
             }
@@ -3931,7 +3931,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_producesOnlyTheDeclaredMessageOnAnInvalidField",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
               "strength": "partial",
               "notes": "the table rows for a missing and a blank type and for missing and empty roles; not red-probed"
             },
@@ -4001,7 +4001,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_producesOnlyTheDeclaredMessageOnAnInvalidField",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
               "strength": "partial",
               "notes": "parameterised cases for roles from two groups; the request alone, not the service"
             },
@@ -4040,7 +4040,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "countryCodeIsPresenceOnlyAndAcceptsAnyNonBlankValue",
+              "test": "validate_shouldAcceptAnyNonBlankCountryCode_forEveryRole",
               "strength": "partial",
               "notes": "any role with any non-blank country accepted; the request alone"
             },
@@ -4056,7 +4056,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_findsNoViolationForRolesOneAddressCanHoldTogether",
+              "test": "validate_shouldFindNoViolations_whenTheRolesCanBeHeldTogether",
               "strength": "partial",
               "notes": "validates the request only; nothing is saved or read back"
             }
@@ -6063,6 +6063,113 @@
               "test": "shows the add page, offers Back and Cancel to the germinal products return, and Save and select stores the consignor address the form was given and hands back its id with the select landing",
               "strength": "partial",
               "notes": "for the consignor only; compares the stored record with the shared trader address and the party's own role, not with a record saved from live animals; not red-probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-INS-ADDR-049",
+      "name": "A phone number holds only digits, spaces and the symbols + ( ) -",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-INS-ADDR-049-A",
+          "name": "A phone number holding letters is refused with the value preserved",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fit/add.fit.spec.js",
+              "test": "a phone number holding letters links to and focuses the preserved value",
+              "strength": "full",
+              "notes": "add form; the edit form builds from the same address rules; red-probed: fails when the address rules' phone entry loses its phone flag"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fields.test.js",
+              "test": "Should refuse a phone number holding letters with its format message",
+              "strength": "partial",
+              "notes": "the address rules the add and edit forms share; proves the format message only, not the error link, focus or the kept value, which the fit link proves; red-probed: fails when the phone character pattern accepts any character"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/lib/validate/validate.test.js",
+              "test": "Should reject the phone number %s with the format message",
+              "strength": "partial",
+              "notes": "the phone factory alone, for letters and for '.' and '#'; red-probed: fails when the phone character pattern accepts any character"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-049-B",
+          "name": "A phone number of up to 20 digits, spaces and + ( ) - is accepted",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fields.test.js",
+              "test": "Should accept a phone number of digits, spaces and + ( ) -",
+              "strength": "full",
+              "notes": "the address rules the add and edit forms share; red-probed: fails when the phone character pattern leaves out ')'"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/lib/validate/validate.test.js",
+              "test": "Should accept a number at the cap using digits, spaces and + ( ) - and hand it back trimmed",
+              "strength": "partial",
+              "notes": "the phone factory alone, at 20 characters; not red-probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-049-C",
+          "name": "A phone number over 20 characters that also holds letters shows only the length error",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/lib/validate/validate.test.js",
+              "test": "Should tell an over-long value holding letters about its length, not its characters",
+              "strength": "partial",
+              "notes": "the phone factory alone, not the rendered form; red-probed: fails when the character check runs before the length check"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-049-D",
+          "name": "The address book refuses a phone number holding letters, keyed by phone, and accepts 20 allowed characters",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
+              "strength": "full",
+              "notes": "the 'phone with letters' case, on the request record create and update both validate; red-probed: fails when the phone pattern accepts any character"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
+              "test": "validate_shouldFindNoViolations_whenAFieldIsAtItsMaximumLength",
+              "strength": "full",
+              "notes": "the 'phone at max' case, 20 characters using every allowed symbol; red-probed: fails when the phone pattern leaves out ')'"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java",
+              "test": "post_shouldReturn400KeyedByPhoneAndSaveNothing_whenThePhoneHasLetters",
+              "strength": "full",
+              "notes": "over HTTP: a 400 validation problem keyed by phone and nothing saved; red-probed: fails with a 201 when the phone pattern accepts any character"
             }
           ]
         }

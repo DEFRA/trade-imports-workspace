@@ -1384,3 +1384,33 @@ The system MUST serve the add page for every notification journey the service re
 - **GIVEN** a trader fills in the add page opened with a germinal products journey handshake
 - **WHEN** they save it
 - **THEN** it is stored with the same fields and the same role as one saved from a live animals notification
+
+### Requirement: A phone number holds only digits, spaces and the symbols + ( ) -
+**ID**: REQ-INS-ADDR-049
+The system MUST refuse a phone number holding any character other than the digits 0 to 9, the space, '+', '(', ')' and '-', on the add and the edit form, with the error 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192', distinct from the one shown for a blank phone number, and MUST preserve the entered value. On the add and the edit form, a phone number over its 20-character limit MUST be refused with the length error alone, whatever characters it holds. The address book MUST refuse a create or update whose phone number holds any other character with the same format message, keyed by phone. It checks length and characters separately, so a phone number that is both over 20 characters and holds another character MUST be refused with the length message and the format message together, both keyed by phone.
+
+#### Scenario: A phone number holding letters is refused with the value preserved
+**ID**: SCN-INS-ADDR-049-A
+- **GIVEN** the user enters a phone number holding letters
+- **WHEN** they save
+- **THEN** the save is blocked, and an error reading 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' links to and focuses the phone number field
+- **AND** the entered value is still shown
+
+#### Scenario: A phone number of up to 20 digits, spaces and + ( ) - is accepted
+**ID**: SCN-INS-ADDR-049-B
+- **GIVEN** the user enters a phone number of up to 20 characters made only of digits, spaces, '+', '(', ')' and '-'
+- **WHEN** they save with every other field valid
+- **THEN** no phone number error is shown and the phone number is kept as entered
+
+#### Scenario: A phone number over 20 characters that also holds letters shows only the length error
+**ID**: SCN-INS-ADDR-049-C
+- **GIVEN** the user enters a phone number over 20 characters long that also holds letters
+- **WHEN** they save
+- **THEN** the save is blocked, and the only error against the phone number names its 20-character limit
+
+#### Scenario: The address book refuses a phone number holding letters, keyed by phone, and accepts 20 allowed characters
+**ID**: SCN-INS-ADDR-049-D
+- **WHEN** a service creates or updates an address whose phone number holds letters
+- **THEN** it is refused with a validation error giving 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' against the phone number
+- **WHEN** a service creates an address whose phone number is 20 characters made only of digits, spaces, '+', '(', ')' and '-'
+- **THEN** it is accepted

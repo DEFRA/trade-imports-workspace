@@ -1562,7 +1562,8 @@ that is off the branch or has no open pull request.
 
 A repo that only `done` rows built may stay on the branch, or go back to `main` once its pull request for the
 branch is closed. The run still starts: the envelope and the args still name it, but the main sync, the branch
-stage and the baseline leave it as it is. The preflight and the theme-end signed-off check refuse it on any other
+stage, the baseline and the branch guard before land leave it as it is. The guard stops on it only when it is
+dirty off the branch, and the land stage pushes only repos on the branch. The preflight and the theme-end signed-off check refuse it on any other
 branch, and on `main` while the branch has an open pull request there, because the signed-off check would then
 read that pull request's changes as none.
 

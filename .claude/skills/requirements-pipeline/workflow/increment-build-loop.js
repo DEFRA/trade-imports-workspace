@@ -2007,19 +2007,21 @@ const guardedRepoKeys = (branchedRepos) =>
     ? REPO_KEYS.filter((key) => branchedRepos.includes(key) || key !== WORKSPACE_KEY)
     : REPO_KEYS
 
+const GUARDED_SCOPE = IS_BRANCH ? 'the rows still to build, this row included' : 'the increment'
+
 const outsideRepoRule = (branchedRepos) => {
   const outsideRepos = REPO_KEYS.filter((key) => key !== WORKSPACE_KEY && !branchedRepos.includes(key))
   if (outsideRepos.length === 0) return ''
   return `
-- The repos outside the increment: ${outsideRepos.join(', ')}. One of them is a repo to check only when its \`dirty\` is
-  true. A clean repo outside the increment is fine on ANY branch. Do not check its branch, and leave it out of your
+- The repos outside ${GUARDED_SCOPE}: ${outsideRepos.join(', ')}. One of them is a repo to check only when its \`dirty\` is
+  true. A clean repo outside ${GUARDED_SCOPE} is fine on ANY branch. Do not check its branch, and leave it out of your
   summary and your ok decision.`
 }
 
 const reposToCheckRule = (branchedRepos) =>
   branchedRepos
     ? `WORK OUT THE REPOS TO CHECK from that file, before you look at any branch:
-- The increment's repos: ${branchedRepos.join(', ')}. Every one is a repo to check.${outsideRepoRule(branchedRepos)}
+- The repos of ${GUARDED_SCOPE}: ${branchedRepos.join(', ')}. Every one is a repo to check.${outsideRepoRule(branchedRepos)}
 THEN check the branch of each repo to check, and of no other repo.`
     : `CHECK every configured repo in that file.`
 
@@ -2036,8 +2038,7 @@ const BRANCH_GUARD_SCHEMA = {
 
 const branchGuardPrompt = (id, stageName, branch, branchedRepos) => {
   const command = repoStateCommand(guardedRepoKeys(branchedRepos), { branch, logFile: repoStateLog(id, `branch-guard-${stageName}`) })
-  return `You are the BRANCH GUARD for increment ${id}, run after the ${stageName} stage. Every repo this increment works
-in must be on \`${branch}\`. A stage that switched a repo to another branch, or cut a new one, leaves the work where
+  return `You are the BRANCH GUARD for increment ${id}, run after the ${stageName} stage. Every repo ${IS_BRANCH ? 'a row still to build works in, and every repo this row works in,' : 'this increment works\nin'} must be on \`${branch}\`. A stage that switched a repo to another branch, or cut a new one, leaves the work where
 the land stage refuses it. You check, move a repo back where that is safe, and change nothing else.
 ${guardrails()}
 FIRST, read every repo's state from tim:
@@ -5113,8 +5114,9 @@ TASK:
 7. Push every repo you committed in, by HOW TO PUSH above:
    \`git -C ${TILDE}/<repoPath> push origin refs/heads/${BASE_BRANCH}:refs/heads/${BASE_BRANCH}\`. A rejected push is
    pushed:false, saying which repo and what git said. Never \`--force\`.
-   Push a repo whose branch is AHEAD OF ORIGIN too, even one you committed nothing in: an earlier attempt's commit that
-   the quality gate refused is here and not on the branch. \`git -C ${TILDE}/<repoPath> status -sb\` names it as ahead.
+   Push a repo on \`${BASE_BRANCH}\` whose branch is AHEAD OF ORIGIN too, even one you committed nothing in: an earlier
+   attempt's commit that the quality gate refused is here and not on the branch. \`git -C ${TILDE}/<repoPath> status -sb\`
+   names it as ahead. Leave a clean repo on any other branch alone: no row still to build works there.
 7a. ${pushBlockedStep()}${testsImageFirstRule(id, BASE_BRANCH)}
 8. When no backlog repo had changes, none was mid-merge and none is ahead of origin, commit nothing and push nothing:
    landed:true, pushed:true, no commit, and say so in your summary.
@@ -6776,7 +6778,7 @@ while (stopped === null) {
   }
 
   const offBranch = async (stageName, phaseName) => {
-    const guard = await branchGuard(id, stageName, phaseName, workBranch, IS_BRANCH ? null : repos)
+    const guard = await branchGuard(id, stageName, phaseName, workBranch, IS_BRANCH ? branchRepoKeys(repos) : repos)
     if (guard?.ok) return null
     return preserveAttempt({
       ...attempt,

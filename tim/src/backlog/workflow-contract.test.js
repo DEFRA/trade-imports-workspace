@@ -7667,7 +7667,7 @@ describe('increment-build-loop', () => {
 
           expect(prompt).toContain('pushBlocked `quality-gate`')
           expect(prompt).toContain(
-            'Push a repo whose branch is AHEAD OF ORIGIN too, even one you committed nothing in'
+            `Push a repo on \`${WORKING_BRANCH}\` whose branch is AHEAD OF ORIGIN too, even one you committed nothing in`
           )
         })
 
@@ -8366,6 +8366,118 @@ describe('increment-build-loop', () => {
         expect(prompt).toContain(
           `   No row still to build works in ins, animals, plants. Their branch is not checked here: the launch checked each is on\n   \`${WORKING_BRANCH}\`, or on main with no open pull request for it.`
         )
+      })
+
+      describe('landing while only done rows built the repos on main', () => {
+        const repoState = (...repos) =>
+          `${JSON.stringify({ ok: true, result: { repos } })}\n`
+        const onMain = (key, dirty = false) => ({
+          key,
+          branch: 'main',
+          onBranch: false,
+          dirty
+        })
+        const TESTS_ON_THE_BRANCH = {
+          key: 'tests',
+          branch: WORKING_BRANCH,
+          onBranch: true,
+          dirty: true
+        }
+        const guardReading = (...repos) => ({
+          ok: true,
+          summary: 'tests is on the branch',
+          repoState: repoState(...repos)
+        })
+        const STAGES = {
+          workspace: WORKSPACE_ANSWER,
+          preflight: ONLY_TESTS_LEFT_TO_BUILD,
+          'inc-900 branch': ROW,
+          'inc-900 main sync': MAIN_SYNC,
+          'inc-900 baseline': BASELINE,
+          'inc-900 plan': PLAN,
+          'inc-900 implement': IMPLEMENTED,
+          'inc-900 ladder': GREEN_LADDER,
+          'inc-900 branch-guard:land': guardReading(
+            onMain('ins'),
+            onMain('animals'),
+            onMain('plants'),
+            TESTS_ON_THE_BRANCH
+          ),
+          'inc-900 land': LANDED,
+          'inc-900 preserve': { ok: true, summary: 'patches saved' },
+          'inc-900 pr': FOUND,
+          'inc-900 ci watch': CI_GREEN,
+          'inc-900 done': MARKED_DONE,
+          'inc-900 gate check': NO_GATE
+        }
+        const runToLand = (overrides = {}) =>
+          runLoop(scriptPath, {
+            args: BRANCH_ARGS,
+            answers: (prompt, { label }) => {
+              const answers = { ...STAGES, ...overrides }
+              if (Object.hasOwn(answers, label)) return answers[label]
+              return /^inc-900 (style:|review:|consistency$)/.test(label)
+                ? NO_FINDINGS
+                : null
+            }
+          })
+
+        test('lands the row and finds its pull request, leaving the clean repos on main alone', async () => {
+          const run = await runToLand()
+
+          expect({
+            stages: labelsOf(run).filter((label) =>
+              ['inc-900 land', 'inc-900 pr', 'inc-900 preserve'].includes(label)
+            ),
+            offBranch: run.result.increments.some(
+              (increment) => increment.outcome === 'off-branch'
+            )
+          }).toEqual({
+            stages: ['inc-900 land', 'inc-900 pr'],
+            offBranch: false
+          })
+        })
+
+        test('has the branch guard hold only the repos rows still to build work in to the branch', async () => {
+          const prompt = promptOf(
+            await runToLand(),
+            'inc-900 branch-guard:land'
+          )
+
+          expect(prompt).toContain(
+            '- The repos of the rows still to build, this row included: tests. Every one is a repo to check.\n- The repos outside the rows still to build, this row included: ins, animals, plants.'
+          )
+        })
+
+        test('stops off-branch when a repo only done rows built is dirty off the branch', async () => {
+          const run = await runToLand({
+            'inc-900 branch-guard:land': guardReading(
+              onMain('ins'),
+              onMain('animals', true),
+              onMain('plants'),
+              TESTS_ON_THE_BRANCH
+            )
+          })
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail,
+            landRan: labelsOf(run).includes('inc-900 land')
+          }).toEqual({
+            outcome: 'off-branch',
+            detail:
+              'animals is on main, by tim workspace repo-state. tests is on the branch',
+            landRan: false
+          })
+        })
+
+        test('tells the land stage to push only repos on the branch', async () => {
+          const prompt = promptOf(await runToLand(), 'inc-900 land')
+
+          expect(prompt).toContain(
+            'Leave a clean repo on any other branch alone: no row still to build works there.'
+          )
+        })
       })
 
       test('runs only the gate phases the row owes, one call each under the run’s lease, stopping at the first red', async () => {

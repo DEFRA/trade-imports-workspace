@@ -1647,17 +1647,23 @@ Any row may change the workspace's own code as well as its backlog repos: tim, d
 it, since the branch lifecycle refuses a `workspace` key; the loop reads the change from git instead:
 
 - Every gate command carries `--with-workspace-changes`. Whenever the workspace has a change of its own (a tracked
-  change outside `workareas/` and `openspec/`, or an untracked file under `tim/`), the gate adds the workspace's
-  rungs from gates.json (tim's format check, lint, duplication, unit tests and coverage) to the repos it gates. So
-  the builder's checks and the ladder prove tim with the row.
-- The done stage runs `tim build workspace-changes`, commits every file it lists by explicit path (deletions
-  included, staged or not) as `<feat|chore>(<scope>): <title> (<id>)`, then the row's record, and pushes the
-  workspace. The result names the code commit as `workspaceCodeCommit`.
+  change outside `workareas/` and `openspec/`, or an untracked file under `tim/`, `docs/`, `.claude/`, `config/` or
+  `tools/`), the gate adds the workspace's rungs from gates.json (tim's format check, lint, duplication, unit tests
+  and coverage) to the repos it gates. So the builder's checks and the ladder prove tim with the row. The workspace
+  added this way does not widen an e2e rung's scope: a plants-only row still runs the plants suites.
+- The done stage runs `tim build workspace-changes` and commits every file it lists, with any path outside
+  `workareas/` the implementor reported, by explicit path (deletions included, staged or not) as
+  `<type>(<scope>): <title> (<id>)`. It then commits the row's record, and pushes the workspace only when it made
+  the code commit. The result names the code commit as `workspaceCodeCommit`.
 - A commit or push that fails stops the run as `done-failed`, naming what to commit and push by hand.
+- A failed row's preserve step saves those changes to `<workarea>/logs/<id>-preserve-workspace.patch` and stashes
+  them as `failed-<id>-workspace`, so the next row starts clean. The restore stage applies that stash again.
 
-The loop reads git rather than the implementor's reported files, because a reported list misses deletions and the
-fix stages' edits. The main sync holds the workspace's tracked tree clean at the start of every row, so every
-tracked change outside `workareas/` and `openspec/` at the done stage is the row's.
+The loop reads git as well as the implementor's reported files, because a reported list misses deletions and the
+fix stages' edits. The main sync refuses to start a row while `tim build workspace-changes` lists anything, so
+every path it lists at the done stage is the row's, unless another session edits tim, docs or skills in this
+checkout during the run. Do not do that while a branch-lifecycle run is going: the loop cannot tell that change
+from the row's.
 
 ### Building the args
 

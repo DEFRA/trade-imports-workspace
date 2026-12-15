@@ -778,7 +778,10 @@ const withChangedWorkspace = async (repos, workspaceRoot, gates) => {
   if (changes.length === 0) return repos
   return [
     ...repos,
-    repoEntryOf(workspaceRoot, WORKSPACE_REPO_KEY, { path: '.' })
+    {
+      ...repoEntryOf(workspaceRoot, WORKSPACE_REPO_KEY, { path: '.' }),
+      gatedForOwnChanges: true
+    }
   ]
 }
 

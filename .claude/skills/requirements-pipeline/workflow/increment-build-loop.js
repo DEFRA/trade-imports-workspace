@@ -1034,6 +1034,7 @@ const RUN_HOLDER = RUN_ID
 const gateResultFile = (phase, logs) => `${logs}/gate-result-${phase}.json`
 const repoFlags = (repoKeys) => (repoKeys ?? []).map((key) => ` --repo ${key}`).join('')
 const WORKSPACE_CHANGES_FLAG = IS_BRANCH ? ' --with-workspace-changes' : ''
+const WORKSPACE_CHANGES_COMMAND = `tim build workspace-changes --workspace ${TILDE} --json`
 // What a row has changed, wherever that work sits, which differs by lifecycle
 // because a failed attempt is preserved differently in each.
 //
@@ -1831,7 +1832,15 @@ TASK:
 5a. ${SPEC_RULE} If it has changes, stash them:
    \`git -C ${TILDE} stash push -u -m "failed-${id}" -- openspec/\`, then confirm
    \`git -C ${TILDE} status --short -- openspec/\` is empty. Name the stash ref in the note below.
-6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>'")}\`.
+5b. THE WORKSPACE'S OWN CODE. This is the one other change you act on in the workspace. Run
+   \`${WORKSPACE_CHANGES_COMMAND}\`. Its \`result.paths\` are the attempt's changes to tim, docs and skills: the main
+   sync found none at the start of the row. When it lists any, save them first, one Bash call each, output redirected:
+   \`git -C ${TILDE} diff HEAD --binary -- <every listed path> > ${WORKAREA_TILDE}/logs/${id}-preserve-workspace.patch\`
+   \`git -C ${TILDE} status --short -- <every listed path> > ${WORKAREA_TILDE}/logs/${id}-preserve-workspace.status.txt\`
+   then stash them, \`git -C ${TILDE} stash push -u -m "failed-${id}-workspace" -- <every listed path>\`, and confirm
+   \`${WORKSPACE_CHANGES_COMMAND}\` now lists nothing, so the next row's main sync finds the workspace clean. Name the
+   stash ref in the note below. When it lists nothing, there is nothing to save.
+6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>; workspace stash <ref or none>'")}\`.
    Write the text inside those single quotes, and write any ' in it as \`'\\''\` — backticks and $ are then safe.
    Do NOT record a commit — the increment is not built.${attemptRecordStep(id, record, 7, '{"kind":"patches","files":[<every .staged.patch and .unstaged.patch you wrote in step 2, each as "logs/<its name>", comma separated>]}')}
    Name only the \`.staged.patch\` and \`.unstaged.patch\` files: step 0's \`.commits.patch\` is a mailbox that \`git apply\`
@@ -1935,14 +1944,21 @@ ${files.map((file) => `   - ${file}`).join('\n')}
       then builds the row from the top and its baseline refuses a dirty tree. For each such repo run
       \`git -C ${TILDE}/<repoPath> stash push -u -m "restore-failed-${id}"\`, then confirm
       \`git -C ${TILDE}/<repoPath> status --short\` prints nothing. Name each stash ref in your summary. The patches
-      stay on disk, so nothing is lost.
+      stay on disk, so nothing is lost. When step f already applied the workspace's stash, stash its paths again too:
+      \`git -C ${TILDE} stash push -u -m "restore-failed-${id}-workspace" -- <every path ${WORKSPACE_CHANGES_COMMAND} lists>\`.
    e. PUT THE SPEC BACK. The attempt's \`openspec/\` writes live in the workspace, which is no repo of this row, so
       no patch above holds them: the preserve stage stashed them instead. Find the stash with
       \`git -C ${TILDE} stash list\`, which names it \`failed-${id}\`, and apply it with
       \`git -C ${TILDE} stash apply <that ref>\`. Then \`git -C ${TILDE} status --short -- openspec/\` must print the
       spec and coverage files it restored. No stash of that name means the attempt wrote no spec change: say so and
       carry on. A conflict is restored:false, quoting git. Leave the stash in place.
-   Apart from steps d and e, never \`checkout\`, \`reset\`, \`stash\` or commit anything.`
+   f. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and
+      the preserve stage stashed them as \`failed-${id}-workspace\`. First \`${WORKSPACE_CHANGES_COMMAND}\` must list
+      nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then
+      find the stash in \`git -C ${TILDE} stash list\` and apply it with \`git -C ${TILDE} stash apply <that ref>\`.
+      No stash of that name means the attempt changed no workspace code: say so and carry on. A conflict is
+      restored:false, quoting git. Leave the stash in place.
+   Apart from steps d, e and f, never \`checkout\`, \`reset\`, \`stash\` or commit anything.`
 }
 
 const restoreWorkStep = (id, branch, work) => {
@@ -1965,7 +1981,8 @@ ${restoreWorkStep(id, branch, attempt.work ?? {})}
    \`git -C ${TILDE}/<repoPath> diff --staged --name-only\`
    \`git -C ${TILDE}/<repoPath> diff --name-only\`
    ${attempt.work?.kind === 'wip' ? `Both print nothing for this attempt: its work is committed and pushed, so the tree is clean and \`origin/${branch}\`\n   already holds it. What the attempt changed is its branch against the base:\n   \`git -C ${TILDE}/<repoPath> diff --name-only origin/${BASE_BRANCH}...HEAD\`\n   ` : ''}Report every path once in changedFiles, each written \`<repoKey>:<repo-relative path>\` with the repo keys
-   ${REPO_KEYS.join(', ')}. The review stages are grouped from this list, so a path left out is a file nobody reads.
+   ${REPO_KEYS.join(', ')}. The review stages are grouped from this list, so a path left out is a file nobody reads.${IS_BRANCH ? `
+   Add every path \`${WORKSPACE_CHANGES_COMMAND}\` lists, each written \`${WORKSPACE_KEY}:<path>\`.` : ''}
 ${localGateStep(phases, gateLogs(id, 'resume'), branchGateRepoKeys(repos))}
 4. REPORT what tim printed, not your reading of it. rungs[]: every rung from every phase, each with the \`repo\`,
    \`name\`, \`phase\`, \`ok\`, \`log\` and \`reason\` tim gave it. restored:true only when step 1 put every piece back.
@@ -4947,7 +4964,10 @@ For EACH, in that order, one Bash call per command:
    Otherwise outcome:failed for that repo, naming what it printed, and touch nothing in it.
    The workspace repo, \`${TILDE}\`, always carries untracked files that are no repo's work, this run's logs under
    workareas/ above all, and a merge refuses by itself when one is in its way. So for it alone the check is
-   \`git -C ${TILDE} status --short --untracked-files=no\`, which must print nothing.
+   \`git -C ${TILDE} status --short --untracked-files=no\`, which must print nothing.${IS_BRANCH ? ` Then
+   \`${WORKSPACE_CHANGES_COMMAND}\`, whose \`result.paths\` must be empty: an untracked file under tim, docs,
+   \`.claude/\`, \`config/\` or \`tools/\` would otherwise be committed with this row's own workspace changes. When it
+   lists any, outcome:failed naming them, and touch nothing.` : ''}
 2. \`git -C <repo> fetch origin main\`
 3. \`git -C <repo> merge-base --is-ancestor origin/main HEAD\` — exit 0 means main is already in: outcome:already-in,
    and go to the next repo without merging.
@@ -5403,12 +5423,13 @@ const BRANCH_DONE_SCHEMA = {
 const rowRecordPaths = (id, workspaceEdits) => [
   `workareas/${WORKAREA_REL}/backlog.json`,
   `workareas/${WORKAREA_REL}/plans/${id}.md`,
-  ...workspaceEdits.map(withoutWorkspacePrefix)
+  ...workspaceEdits.map(withoutWorkspacePrefix).filter(isRunState)
 ]
 
-const WORKSPACE_CHANGES_COMMAND = `tim build workspace-changes --workspace ${TILDE} --json`
+const reportedCodePaths = (workspaceEdits) =>
+  workspaceEdits.map(withoutWorkspacePrefix).filter((path) => !isRunState(path))
 
-const markDoneOnBranch = (id, commit, recordPaths, { codeCommitType }) =>
+const markDoneOnBranch = (id, commit, recordPaths, codePaths) =>
   agent(
     `Increment ${id} is built on \`${BASE_BRANCH}\` and pushed. Mark it done in the backlog, then commit the workspace's
 own changes and the row's record, and push the workspace when it holds changes of its own. That is your whole job: this
@@ -5421,13 +5442,20 @@ ${SET_ROW_RULE}
 2. \`git -C ${TILDE} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\`. Otherwise ok:false naming the branch,
    and commit nothing. In every step below, stage one \`git -C ${TILDE} add -- <path>\` per path, and never \`add -A\`,
    \`add .\` or \`commit -a\`: the workspace carries other people's work. \`git add\` of a deleted path stages its deletion.
-3. COMMIT THE WORKSPACE'S OWN CHANGES. Run \`${WORKSPACE_CHANGES_COMMAND}\`. Its \`result.paths\` are the files the row changed
-   in the workspace outside \`workareas/\` and \`openspec/\`: tim, docs, skills, deletions included. The gate already
-   ran tim's rungs against them. Stage every one of them, then
-   \`git -C ${TILDE} commit -m "${codeCommitType}(${SCOPE}): <the increment's title> (${id})" -- <every path you staged>\`,
-   with the title from \`jq -r '.increments[] | select(.id=="${id}") | .title' ${BACKLOG_TILDE}\`. Report its SHA as
-   workspaceCodeCommit. When \`result.paths\` is empty, commit nothing here. When the command fails, ok:false with its
-   error, and commit nothing.
+3. COMMIT THE WORKSPACE'S OWN CHANGES. Run \`${WORKSPACE_CHANGES_COMMAND}\`. Its \`result.paths\` are the files changed
+   in the workspace outside \`workareas/\` and \`openspec/\`, deletions included: every tracked change, and every untracked
+   file under tim, docs, \`.claude/\`, \`config/\` or \`tools/\`. The main sync found none at the start of the row, so they
+   are the row's. The gate already ran tim's rungs against them. ${codePaths.length > 0 ? `The implementor also reported these, which
+   belong in the same commit wherever they are:
+${codePaths.map((path) => `   - ${path}`).join('\n')}
+   Take \`result.paths\` together with each reported path that \`git -C ${TILDE} status --short -- <path>\` lists.` : 'Take `result.paths`.'}
+   Stage every one of them, then
+   \`git -C ${TILDE} commit -m "<type>(${SCOPE}): <the increment's title> (${id})" -- <every path you staged>\`,
+   with the title from \`jq -r '.increments[] | select(.id=="${id}") | .title' ${BACKLOG_TILDE}\`. Pick the type from
+   \`git -C ${TILDE} diff --staged --stat\`: \`feat\` when it adds a tim command, option or skill step, \`fix\` when it
+   corrects one, \`docs\` when every path is documentation, \`chore\` otherwise. Report its SHA as workspaceCodeCommit.
+   When there is nothing to take, commit nothing here. When the command fails, ok:false with its error, and commit
+   nothing.
 4. COMMIT THE ROW'S RECORD, so the next row's main sync finds the workspace clean. These paths, relative to the
    workspace root, and no others:
 ${recordPaths.map((path) => `   - ${path}`).join('\n')}
@@ -5435,11 +5463,11 @@ ${recordPaths.map((path) => `   - ${path}`).join('\n')}
    \`git -C ${TILDE} commit -m "chore(${SCOPE}): record ${id} as built, with its plan" -- <every path you staged>\`.
    The pathspec keeps out anything somebody else had staged. Report the commit's SHA as workspaceCommit. When the status
    lists nothing, commit nothing here.
-5. PUSH, only when step 3 made a commit or step 4 committed a path outside \`workareas/\`:
-   \`git -C ${TILDE} push origin ${BASE_BRANCH}\`, so the workspace's pull request carries the code the row's other repos
-   now depend on. Report workspacePushed. Otherwise push nothing.
-Report ok:true only when the row is marked done, every path from steps 3 and 4 with changes is committed, and every
-push step 5 called for exited 0.
+5. PUSH, only when step 3 made a commit: \`git -C ${TILDE} push origin ${BASE_BRANCH}\`, so the workspace's pull request
+   carries the code the row's other repos now depend on. The push carries step 4's record commit with it. Report
+   workspacePushed. When step 3 made no commit, push nothing: the record stays local, as every row's does.
+Report ok:true only when the row is marked done, every path from steps 3 and 4 with changes is committed, and the push
+step 5 called for exited 0.
 Return the structured output only.`,
     light({ label: `${id} done`, phase: 'Done', schema: BRANCH_DONE_SCHEMA })
   )
@@ -7921,13 +7949,12 @@ Return the structured output only.`,
 
       phase('Done')
       const recordPaths = rowRecordPaths(id, workspaceEdits)
-      const doneOnBranch = await markDoneOnBranch(id, land?.commit, recordPaths, {
-        codeCommitType: plan?.behaviourChanges?.length ? 'feat' : 'chore'
-      })
+      const codePaths = reportedCodePaths(workspaceEdits)
+      const doneOnBranch = await markDoneOnBranch(id, land?.commit, recordPaths, codePaths)
       if (!doneOnBranch || !doneOnBranch.ok) {
         const why = doneOnBranch?.summary ?? 'agent failed'
         const detail = doneOnBranch?.markedDone
-          ? `${why}. The row is marked done, but the workspace is not committed and pushed: commit ${recordPaths.join(', ')} and every path \`${WORKSPACE_CHANGES_COMMAND}\` lists, by explicit path on ${workBranch}, and push it before the next run, or its main sync finds the workspace dirty`
+          ? `${why}. The row is marked done, but the workspace is not committed and pushed: commit ${[...recordPaths, ...codePaths].join(', ')} and every path \`${WORKSPACE_CHANGES_COMMAND}\` lists, by explicit path on ${workBranch}, and push it before the next run, or its main sync finds the workspace dirty`
           : `${why}. The push stands`
         log(`${id}: ${doneOnBranch?.markedDone ? 'RECORD NOT COMMITTED' : 'NOT MARKED DONE'} — ${detail}`)
         results.push({ id, branch: workBranch, outcome: 'done-failed', prs: prs.map((p) => p.url), detail, findings })

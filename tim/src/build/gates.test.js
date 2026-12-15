@@ -653,6 +653,31 @@ describe('planRungs', () => {
     ])
   })
 
+  test('scopes a scopeFrom rung to the built services alone when the workspace is gated for its own changes', () => {
+    const gates = scopeFromGates(['trade-imports-animals-frontend'])
+    const plan = planRungs({
+      gates: {
+        ...gates,
+        repos: {
+          ...gates.repos,
+          'trade-imports-workspace': { rungs: [unitRung('unit', 'test')] }
+        }
+      },
+      repos: [
+        repo('trade-imports-ins-tests'),
+        repo('trade-imports-animals-frontend'),
+        { ...repo('trade-imports-workspace'), gatedForOwnChanges: true }
+      ],
+      phase: 'e2e',
+      workspaceRoot
+    })
+
+    expect(namesAndScopes(plan)).toEqual([
+      ['e2e', ['tests/animals/']],
+      ['e2e-tagged', ['--grep', '@animals-frontend']]
+    ])
+  })
+
   test('runs every spec for a scopeFrom rung when only its own repo is built', () => {
     const plan = planRungs({
       gates: scopeFromGates(['trade-imports-ins-tests']),

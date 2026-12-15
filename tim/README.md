@@ -1926,14 +1926,17 @@ tim build workspace-changes --json
 Lists the files the workspace repo itself has changed since its last commit,
 relative to its root: every tracked change outside `workareas/` and
 `openspec/`, staged or not, deletions included, and every untracked file in a
-folder the workspace's own gates.json rungs run in (`tim`). The result is
-`{paths}`. It always exits 0.
+folder the workspace's own gates.json rungs run in (`tim`) or under `docs/`,
+`.claude/`, `config/` or `tools/`. The result is `{paths}`.
 
 `tim build gate --with-workspace-changes` gates the same list: when it is not
 empty, and the backlog envelope does not name the workspace, the gate adds the
-workspace's rungs under the key `workspace`. A branch-lifecycle build passes
-the flag on every gate, and its done stage commits and pushes every path this
-command lists with the row.
+workspace's rungs under the key `workspace`. The workspace added this way runs
+its own rungs only. It does not count as a built repo for an e2e rung, so a
+`scopeFrom: "gate"` rung still runs what the backlog repos' pull requests run.
+A branch-lifecycle build passes the flag on every gate. Its main sync refuses
+to start a row while this command lists anything, and its done stage commits
+and pushes every path it lists with the row.
 
 ### `tim build run-jobs` — whether every job of a run has passed
 

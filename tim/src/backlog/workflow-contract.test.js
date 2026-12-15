@@ -8204,6 +8204,22 @@ describe('increment-build-loop', () => {
         expect(prompt).toContain('never edit a patch to make it apply')
       })
 
+      test("tells the restore stage to apply the attempt's stashed workspace code onto a workspace with none of its own", async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect(prompt).toContain(
+          [
+            "   f. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and",
+            '      the preserve stage stashed them as `failed-inc-900-workspace`. First `tim build workspace-changes --workspace ~/ws --json` must list',
+            "      nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then",
+            '      find the stash in `git -C ~/ws stash list` and apply it with `git -C ~/ws stash apply <that ref>`.'
+          ].join('\n')
+        )
+        expect(prompt).toContain(
+          '   Add every path `tim build workspace-changes --workspace ~/ws --json` lists, each written `workspace:<path>`.'
+        )
+      })
+
       test('gives the resumed ladder the restore gate as its comparison point', async () => {
         const prompt = promptOf(await runResumed('ladder'), 'inc-900 ladder')
 
@@ -8570,18 +8586,26 @@ describe('increment-build-loop', () => {
             const prompt = promptOf(await runToLand(), 'inc-900 done')
 
             expect(prompt).toContain(
-              "3. COMMIT THE WORKSPACE'S OWN CHANGES. Run `tim build workspace-changes --workspace ~/ws --json`. Its `result.paths` are the files the row changed\n   in the workspace outside `workareas/` and `openspec/`: tim, docs, skills, deletions included."
+              "3. COMMIT THE WORKSPACE'S OWN CHANGES. Run `tim build workspace-changes --workspace ~/ws --json`. Its `result.paths` are the files changed\n   in the workspace outside `workareas/` and `openspec/`, deletions included: every tracked change, and every untracked\n   file under tim, docs, `.claude/`, `config/` or `tools/`. The main sync found none at the start of the row, so they\n   are the row's. The gate already ran tim's rungs against them. Take `result.paths`."
             )
             expect(prompt).toContain(
-              '`git -C ~/ws commit -m "chore(args-fixture): <the increment\'s title> (inc-900)" -- <every path you staged>`'
+              '`git -C ~/ws commit -m "<type>(args-fixture): <the increment\'s title> (inc-900)" -- <every path you staged>`'
             )
           })
 
-          test('has the done stage push the workspace once it has committed code of its own', async () => {
+          test('has the done stage push the workspace only once it has committed code of its own', async () => {
             const prompt = promptOf(await runToLand(), 'inc-900 done')
 
             expect(prompt).toContain(
-              `5. PUSH, only when step 3 made a commit or step 4 committed a path outside \`workareas/\`:\n   \`git -C ~/ws push origin ${WORKING_BRANCH}\``
+              `5. PUSH, only when step 3 made a commit: \`git -C ~/ws push origin ${WORKING_BRANCH}\`, so the workspace's pull request\n   carries the code the row's other repos now depend on. The push carries step 4's record commit with it. Report\n   workspacePushed. When step 3 made no commit, push nothing: the record stays local, as every row's does.`
+            )
+          })
+
+          test('has the main sync refuse a workspace whose own code already has changes', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 main sync')
+
+            expect(prompt).toContain(
+              "Then\n   `tim build workspace-changes --workspace ~/ws --json`, whose `result.paths` must be empty: an untracked file under tim, docs,\n   `.claude/`, `config/` or `tools/` would otherwise be committed with this row's own workspace changes. When it\n   lists any, outcome:failed naming them, and touch nothing."
             )
           })
 
@@ -10309,6 +10333,19 @@ describe('increment-build-loop', () => {
           expect(prompt).toContain('--diff-filter=U')
         })
 
+        test("saves and stashes the attempt's workspace code, so the next row's main sync finds it clean", async () => {
+          const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
+
+          expect(prompt).toContain(
+            [
+              '   `git -C ~/ws diff HEAD --binary -- <every listed path> > ~/ws/workareas/shared/args-fixture/logs/inc-900-preserve-workspace.patch`',
+              '   `git -C ~/ws status --short -- <every listed path> > ~/ws/workareas/shared/args-fixture/logs/inc-900-preserve-workspace.status.txt`',
+              '   then stash them, `git -C ~/ws stash push -u -m "failed-inc-900-workspace" -- <every listed path>`, and confirm',
+              "   `tim build workspace-changes --workspace ~/ws --json` now lists nothing, so the next row's main sync finds the workspace clean."
+            ].join('\n')
+          )
+        })
+
         test('moves commits a stage made back off the shared branch, saved as a patch, before stashing them', async () => {
           const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
 
@@ -10449,6 +10486,27 @@ describe('increment-build-loop', () => {
           expect(prompt).toContain(
             '`git -C ~/ws commit -m "chore(args-fixture): record inc-900 as built, with its plan" -- <every path you staged>`'
           )
+        })
+
+        test('commits a reported workspace path outside workareas/ with the code, not with the record', async () => {
+          const prompt = promptOf(
+            await runDocsRow([REPORT_FILE, 'workspace:docs/new-guide.md']),
+            'inc-900 done'
+          )
+
+          expect({
+            withTheCode: prompt.includes(
+              '   belong in the same commit wherever they are:\n   - docs/new-guide.md\n'
+            ),
+            record: prompt.includes(
+              [
+                '   - workareas/shared/args-fixture/backlog.json',
+                '   - workareas/shared/args-fixture/plans/inc-900.md',
+                '   - workareas/shared/frontend-alignment/report.md',
+                '   `git -C ~/ws status --short --'
+              ].join('\n')
+            )
+          }).toEqual({ withTheCode: true, record: true })
         })
 
         test('leaves the spec files the land stage commits out of the record it commits', async () => {

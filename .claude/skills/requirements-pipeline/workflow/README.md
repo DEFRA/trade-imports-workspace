@@ -1313,7 +1313,7 @@ like this:
 | Pull request | Finds the one open PR for `branch` in each repo the row names, and records it. Never creates, edits, retitles, un-drafts or merges one. A repo with none stops the run as `no-open-pr` |
 | CI | Reads `mergeable` and `mergeStateStatus` first, retrying while UNKNOWN: GitHub runs no checks on a PR that conflicts with its base, so a conflicting PR stops the row at once as `pr-conflict`, not an API failure and not a fix attempt. Then waits with `gh pr checks <number> --watch --fail-fast` and reads the verdict from one `gh pr checks --json … --jq` call, whose filter the prompt carries: `SUMMARY: green`, `red`, `pending` (wait again) or `stale`, and gh's own "no checks reported", still there after the watch has re-run every 30s five times so checks that register late after a push are still watched, stops the row as `no-checks`. **A failing check that started before the PR's head commit is a stale rollup, not a red** — GitHub does not re-run a PR's checks when its base moves, so the verdict compares each failing check's start time with the head commit's own and says `stale` when every one of them predates it. The watcher re-runs those jobs and waits again, up to twice, spending a watch window rather than a fix attempt; the CI fixer confirms the same before it changes a line and refuses rather than fix a check that never saw the code. **An E2E check goes stale a second way**: it drives the workspace stack built from every repo's branch image, so a run that started before a sibling repo's image finished publishing tested that repo's previous image, however fresh its own head is. The fixer compares the check's start with each pushed repo's `publish / Publish branch-tagged index` completion, and on a stale image re-runs the failed jobs rather than editing code — an app rendering copy the branch has already changed is an old image, never a defect. A CI fixer commits onto `branch` and pushes the same way. A row with `awaitCi: false` skips this stage |
 | Merge | Does not run |
-| Done | `tim backlog set <workarea> <id> --status done --commit <sha>`. No ticket to move. Then, on `branch`, by explicit path: commits every file `tim build workspace-changes` lists (the workspace's own changes outside `workareas/` and `openspec/`, which the gate proved with tim's rungs) and pushes the workspace, then commits the row's record: `backlog.json`, `plans/<id>.md` and the row's reported workspace edits. The next row's main sync needs a clean workspace, and the land stage commits only `openspec/` there. The result's entry names the commits as `workspaceCodeCommit` and `workspaceCommit`. A commit or push that fails stops the run as `done-failed`, naming what to commit and push by hand |
+| Done | `tim backlog set <workarea> <id> --status done --commit <sha>`. No ticket to move. Then, on `branch`, by explicit path, it makes up to two commits and one push, in this order. First the code: every file `tim build workspace-changes` lists (the workspace's own changes outside `workareas/` and `openspec/`, which the gate proved with tim's rungs), with any path outside `workareas/` the implementor reported. Then the record: `backlog.json`, `plans/<id>.md` and the row's reported edits under `workareas/`. Then, only when it made the code commit, it pushes the workspace, which carries both commits. The next row's main sync needs a clean workspace, and the land stage commits only `openspec/` there. The result's entry names the commits as `workspaceCodeCommit` and `workspaceCommit`. A commit or push that fails stops the run as `done-failed`, naming what to commit and push by hand |
 
 A failure after implement never commits to the shared branch. The preserve step saves the staged and unstaged
 diffs, the unresolved paths and the status to `<workarea>/logs/<id>-preserve-<repo>.*`, aborts any merge in
@@ -1328,9 +1328,21 @@ normally also sets `gatePhases: []`.
 
 Any row may change the workspace's own code (tim, docs, skills) beside its backlog repos, with no repo key for it.
 Every branch-lifecycle gate command carries `--with-workspace-changes`, so the gate adds the workspace's own rungs
-whenever the workspace has a change outside `workareas/` and `openspec/`. The done stage commits every file
-`tim build workspace-changes` lists, deletions included, then the record, and pushes the workspace. It reads the
-change from git, never from the implementor's report, which misses deletions and the fix stages' edits.
+whenever the workspace has a change outside `workareas/` and `openspec/`. The workspace added this way runs its
+own rungs only: it does not widen an e2e rung's scope, so a plants-only row still runs the plants suites. The done
+stage commits every file `tim build workspace-changes` lists, deletions included, then the record, then pushes the
+workspace. It reads the change from git as well as from the implementor's report, which misses deletions and the
+fix stages' edits.
+
+`tim build workspace-changes` lists every tracked change and every untracked file under `tim/`, `docs/`,
+`.claude/`, `config/` and `tools/`. Two stages keep that list the row's own:
+
+- The main sync refuses to start a row while the list is not empty.
+- The preserve step of a failed row saves the list's changes to `<workarea>/logs/<id>-preserve-workspace.patch`
+  and stashes them as `failed-<id>-workspace`. The restore stage applies that stash again.
+
+A change another session makes in the workspace's own code while a row runs still lands in that row's commit.
+Do not edit tim, docs or skills in this checkout while a branch-lifecycle run is going.
 
 The worked example for the frontend alignment sync:
 

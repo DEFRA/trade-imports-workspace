@@ -7,14 +7,21 @@ export const WORKSPACE_REPO_KEY = 'workspace'
 
 const RUN_STATE_AND_SPEC_FOLDERS = ['workareas/', 'openspec/']
 
+const DOCS_AND_SKILLS_FOLDERS = ['docs', '.claude', 'config', 'tools']
+
 const UNTRACKED = '??'
 
 const isRunStateOrSpec = (path) =>
   RUN_STATE_AND_SPEC_FOLDERS.some((folder) => path.startsWith(folder))
 
-const rungFoldersOf = (gates) => {
+const ownCodeFoldersOf = (gates) => {
   const rungs = gates.repos[WORKSPACE_FOLDER]?.rungs ?? []
-  return [...new Set(rungs.map(({ cwd }) => cwd ?? '.'))]
+  return [
+    ...new Set([
+      ...rungs.map(({ cwd }) => cwd ?? '.'),
+      ...DOCS_AND_SKILLS_FOLDERS
+    ])
+  ]
 }
 
 const isInside = (path, folders) =>
@@ -44,7 +51,8 @@ const statusEntries = async (workspaceRoot) => {
  * The files the workspace repo itself has changed since its last commit,
  * leaving out `workareas/` and `openspec/`: every tracked change, staged or
  * not, deletions included, and every untracked file inside a folder the
- * workspace's own gates.json rungs run in. Sorted.
+ * workspace's own gates.json rungs run in or under `docs/`, `.claude/`,
+ * `config/` or `tools/`. Sorted.
  *
  * @param {string} workspaceRoot
  * @param {{repos: Record<string, {rungs: {cwd?: string}[]}>}} gates - From loadGates
@@ -52,13 +60,13 @@ const statusEntries = async (workspaceRoot) => {
  * @throws {TimError} UNKNOWN when git status fails
  */
 export const workspaceChanges = async (workspaceRoot, gates) => {
-  const rungFolders = rungFoldersOf(gates)
+  const ownCodeFolders = ownCodeFoldersOf(gates)
   const entries = await statusEntries(workspaceRoot)
   return entries
     .filter(({ path }) => !isRunStateOrSpec(path))
     .filter(
       ({ letters, path }) =>
-        letters !== UNTRACKED || isInside(path, rungFolders)
+        letters !== UNTRACKED || isInside(path, ownCodeFolders)
     )
     .map(({ path }) => path)
     .sort()

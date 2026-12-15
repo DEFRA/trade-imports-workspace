@@ -74,6 +74,25 @@ describe('workspaceChanges', () => {
     expect(changes).toEqual(['tim/src/added.js'])
   })
 
+  test('lists an untracked file under docs/, .claude/, config/ or tools/', async () => {
+    const workspace = await committedWorkspace()
+    writeFiles(workspace, {
+      'docs/new-guide.md': 'guide\n',
+      '.claude/skills/new-skill/SKILL.md': 'skill\n',
+      'config/new-settings.json': '{}\n',
+      'tools/new-hook.sh': 'hook\n'
+    })
+
+    const changes = await workspaceChanges(workspace, TIM_RUNGS)
+
+    expect(changes).toEqual([
+      '.claude/skills/new-skill/SKILL.md',
+      'config/new-settings.json',
+      'docs/new-guide.md',
+      'tools/new-hook.sh'
+    ])
+  })
+
   test('lists nothing for a workspace whose only changes are its run state and its spec', async () => {
     const workspace = await committedWorkspace()
     writeFiles(workspace, {

@@ -25,7 +25,7 @@ export const registerWorkspaceChanges = (build, timVersion) =>
   build
     .command('workspace-changes')
     .description(
-      'List the files the workspace repo itself has changed since its last commit, one path a line, relative to the workspace root: every tracked change outside workareas/ and openspec/, staged or not, deletions included, and every untracked file in a folder the workspace’s own gates.json rungs run in (tim). These are what `tim build gate --with-workspace-changes` gates, and what a branch-lifecycle build commits with a row. Exits 0 whatever it finds.'
+      'List the files the workspace repo itself has changed since its last commit, one path a line, relative to the workspace root: every tracked change outside workareas/ and openspec/, staged or not, deletions included, and every untracked file in a folder the workspace’s own gates.json rungs run in (tim) or under docs/, .claude/, config/ or tools/. These are what `tim build gate --with-workspace-changes` gates, and what a branch-lifecycle build commits with a row. Exits 0 whatever it finds.'
     )
     .addHelpText(
       'after',

@@ -1917,6 +1917,24 @@ one, so the plan's own checks are held awake as `tim build gate`,
 that dies before its release step leaves the hold running until `--minutes`
 is up.
 
+### `tim build workspace-changes` — the workspace's own changes
+
+```bash
+tim build workspace-changes --json
+```
+
+Lists the files the workspace repo itself has changed since its last commit,
+relative to its root: every tracked change outside `workareas/` and
+`openspec/`, staged or not, deletions included, and every untracked file in a
+folder the workspace's own gates.json rungs run in (`tim`). The result is
+`{paths}`. It always exits 0.
+
+`tim build gate --with-workspace-changes` gates the same list: when it is not
+empty, and the backlog envelope does not name the workspace, the gate adds the
+workspace's rungs under the key `workspace`. A branch-lifecycle build passes
+the flag on every gate, and its done stage commits and pushes every path this
+command lists with the row.
+
 ### `tim build run-jobs` — whether every job of a run has passed
 
 ```bash

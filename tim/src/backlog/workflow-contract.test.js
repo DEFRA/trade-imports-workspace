@@ -7384,7 +7384,7 @@ describe('increment-build-loop', () => {
         })
 
         expect(run.error.message).toBe(
-          'increment-build-loop: lifecycle "branch" never branches the workspace repo, so config.repos must not name "workspace". Drop it from three places that have to agree: config.repos, the backlog envelope\'s repos, and every row\'s repos. The spec still lands on this branch without it — the land stage commits `openspec/` on whatever branch the workspace is on. Anything else a row writes in the workspace is committed with the row\'s backlog record by the done stage'
+          'increment-build-loop: lifecycle "branch" never branches the workspace repo, so config.repos must not name "workspace". Drop it from three places that have to agree: config.repos, the backlog envelope\'s repos, and every row\'s repos. The spec still lands on this branch without it — the land stage commits `openspec/` on whatever branch the workspace is on. Anything else a row writes in the workspace is gated with tim\'s own rungs and committed and pushed with the row by the done stage'
         )
         expect(run.agents).toEqual([])
       })
@@ -8190,7 +8190,7 @@ describe('increment-build-loop', () => {
         expect(
           [
             ...prompt.matchAll(
-              /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --result/g
+              /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --with-workspace-changes --result/g
             )
           ].map((match) => match[1])
         ).toEqual([' --repo tests', ' --repo tests'])
@@ -8519,7 +8519,7 @@ describe('increment-build-loop', () => {
           })
         const ladderGateRepoFlags = (run) =>
           promptOf(run, 'inc-900 ladder').match(
-            /tim build gate shared\/args-fixture --phase \w+ [^`]*?((?: --repo \w+)*) --narrow-stack/
+            /tim build gate shared\/args-fixture --phase \w+ [^`]*?((?: --repo \w+)*) --with-workspace-changes --narrow-stack/
           )[1]
 
         test('gates the ladder on the repos rows still to build work in, and not on the clean repos on main', async () => {
@@ -8547,6 +8547,71 @@ describe('increment-build-loop', () => {
             'Leave a clean repo on any other branch alone: no row still to build works there.'
           )
         })
+
+        describe("a row that changes the workspace's own code as well", () => {
+          const CODE_COMMITTED = {
+            ok: true,
+            markedDone: true,
+            workspaceCodeCommit: 'eee5555',
+            workspacePushed: true,
+            workspaceCommit: 'ddd4444',
+            summary: 'committed tim, recorded the row and pushed'
+          }
+
+          test('tells the implementor to leave its workspace edits unstaged, for the gate to prove and the done stage to commit', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 implement')
+
+            expect(prompt).toContain(
+              "THE WORKSPACE'S OWN CODE: any row may change the workspace repo as well — tim, docs, skills. Leave those edits in the\nworking tree, never staged or committed, and report each as `workspace:<path relative to the workspace root>`.\nEvery gate command carries `--with-workspace-changes`, so the gate runs tim's own rungs whenever the workspace has a\nchange of its own, and the done stage commits and pushes every file `tim build workspace-changes` lists with the row."
+            )
+          })
+
+          test('has the done stage commit every file the workspace changed outside its run state, by explicit path, before the record', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 done')
+
+            expect(prompt).toContain(
+              "3. COMMIT THE WORKSPACE'S OWN CHANGES. Run `tim build workspace-changes --workspace ~/ws --json`. Its `result.paths` are the files the row changed\n   in the workspace outside `workareas/` and `openspec/`: tim, docs, skills, deletions included."
+            )
+            expect(prompt).toContain(
+              '`git -C ~/ws commit -m "chore(args-fixture): <the increment\'s title> (inc-900)" -- <every path you staged>`'
+            )
+          })
+
+          test('has the done stage push the workspace once it has committed code of its own', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 done')
+
+            expect(prompt).toContain(
+              `5. PUSH, only when step 3 made a commit or step 4 committed a path outside \`workareas/\`:\n   \`git -C ~/ws push origin ${WORKING_BRANCH}\``
+            )
+          })
+
+          test('reports the commit that carries the workspace’s own changes beside the one that records the row', async () => {
+            const run = await runToLand({ 'inc-900 done': CODE_COMMITTED })
+
+            expect(run.result.increments[0]).toMatchObject({
+              outcome: 'landed',
+              workspaceCodeCommit: 'eee5555',
+              workspaceCommit: 'ddd4444'
+            })
+          })
+
+          test('stops at done-failed, saying to commit and push the workspace, when the push is refused', async () => {
+            const run = await runToLand({
+              'inc-900 done': {
+                ok: false,
+                markedDone: true,
+                workspaceCodeCommit: 'eee5555',
+                workspacePushed: false,
+                summary: 'git push refused: the remote has work you do not'
+              }
+            })
+
+            expect(run.result.stopped).toEqual({
+              reason: 'done-failed',
+              detail: `inc-900: git push refused: the remote has work you do not. The row is marked done, but the workspace is not committed and pushed: commit workareas/shared/args-fixture/backlog.json, workareas/shared/args-fixture/plans/inc-900.md and every path \`tim build workspace-changes --workspace ~/ws --json\` lists, by explicit path on ${WORKING_BRANCH}, and push it before the next run, or its main sync finds the workspace dirty`
+            })
+          })
+        })
       })
 
       test('runs only the gate phases the row owes, one call each under the run’s lease, on the repos rows still to build work in, stopping at the first red', async () => {
@@ -8554,8 +8619,8 @@ describe('increment-build-loop', () => {
 
         expect(prompt).toContain(
           [
-            `   1. \`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
-            `   2. \`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
+            `   1. \`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --with-workspace-changes --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
+            `   2. \`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --with-workspace-changes --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
             '   Stop after the first one that comes back red'
           ].join('\n')
         )
@@ -9503,7 +9568,7 @@ describe('increment-build-loop', () => {
           const gateRepoFlags = (label) =>
             [
               ...promptOf(run, label).matchAll(
-                /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --(?:narrow-stack|result)/g
+                /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --with-workspace-changes --(?:narrow-stack|result)/g
               )
             ].map((match) => match[1])
 
@@ -10408,7 +10473,7 @@ describe('increment-build-loop', () => {
           expect(run.result.stopped).toEqual({
             reason: 'done-failed',
             detail:
-              'inc-900: git commit refused: index.lock exists. The row is marked done, but its record is not committed: commit workareas/shared/args-fixture/backlog.json, workareas/shared/args-fixture/plans/inc-900.md, workareas/shared/frontend-alignment/report.md by explicit path on feat/NO_JIRA-frontend-alignment before the next run, or its main sync finds the workspace dirty'
+              'inc-900: git commit refused: index.lock exists. The row is marked done, but the workspace is not committed and pushed: commit workareas/shared/args-fixture/backlog.json, workareas/shared/args-fixture/plans/inc-900.md, workareas/shared/frontend-alignment/report.md and every path `tim build workspace-changes --workspace ~/ws --json` lists, by explicit path on feat/NO_JIRA-frontend-alignment, and push it before the next run, or its main sync finds the workspace dirty'
           })
         })
 

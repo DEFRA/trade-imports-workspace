@@ -28,6 +28,7 @@ import { registerTune } from './tune.js'
 import { registerPushWorkflows } from './push-workflows.js'
 import { registerRunJobs } from './run-jobs.js'
 import { registerAwake } from './awake.js'
+import { registerWorkspaceChanges } from './workspace-changes.js'
 
 const SCHEMA_VERSION = 1
 
@@ -84,6 +85,7 @@ const gateOptionsSchema = z.object({
   base: z.string().trim().min(1).optional(),
   coveredSpec: z.array(z.string().trim().min(1)).optional(),
   narrowStack: z.boolean(),
+  withWorkspaceChanges: z.boolean(),
   serial: z.boolean()
 })
 
@@ -446,6 +448,10 @@ const registerGate = (build, timVersion) =>
       'Start a stack up for more test domains than this gate’s specs run in again for those alone, so one row’s needs do not stay up for every row after it. It costs a stack restart, so only the gate that proves a row passes it, and a gate whose specs name no domain narrows nothing'
     )
     .option(
+      '--with-workspace-changes',
+      'Gate the workspace repo’s own rungs (tim’s) as well, under the key `workspace`, when the backlog envelope does not name it and the workspace has changes of its own: a tracked change outside workareas/ and openspec/, or an untracked file in a folder its rungs run in. A branch-lifecycle build passes it, since its envelope never names the workspace'
+    )
+    .option(
       '--detach',
       'Start the gate in its own background process and return at once, printing its process id. The gate keeps running when the shell that started it ends. Wait for it with `tim build gate-wait`; its own output goes to the result file plus `.out`'
     )
@@ -454,7 +460,7 @@ const registerGate = (build, timVersion) =>
     )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim build gate shared/my-programme --phase unit --json\n  tim build gate shared/my-programme --phase e2e --holder "ibl-20261001T150000Z" --json\n  tim build gate shared/my-programme --serial --json\n  tim build gate shared/my-programme --phase unit --repo frontend --repo tests --json\n  tim build gate shared/my-programme --e2e ci --json\n  tim build gate shared/my-programme --logs /tmp/gate-logs\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json --detach'
+      '\nExamples:\n  tim build gate shared/my-programme --phase unit --json\n  tim build gate shared/my-programme --phase e2e --holder "ibl-20261001T150000Z" --json\n  tim build gate shared/my-programme --serial --json\n  tim build gate shared/my-programme --phase unit --repo frontend --repo tests --json\n  tim build gate shared/my-programme --phase unit --repo frontend --with-workspace-changes --json\n  tim build gate shared/my-programme --e2e ci --json\n  tim build gate shared/my-programme --logs /tmp/gate-logs\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json --detach'
     )
     .action(async function gateAction(workarea, opts) {
       const globalOpts = this.optsWithGlobals()
@@ -471,6 +477,7 @@ const registerGate = (build, timVersion) =>
           base: opts.base,
           coveredSpec: opts.coveredSpec?.length ? opts.coveredSpec : undefined,
           narrowStack: opts.narrowStack === true,
+          withWorkspaceChanges: opts.withWorkspaceChanges === true,
           serial: opts.serial === true
         })
         const workspaceRoot = resolveWorkspaceRoot({
@@ -505,6 +512,7 @@ const registerGate = (build, timVersion) =>
           ...(parsed.base ? { base: parsed.base } : {}),
           ...(parsed.coveredSpec ? { coveredSpecs: parsed.coveredSpec } : {}),
           narrowStack: parsed.narrowStack === true,
+          withWorkspaceChanges: parsed.withWorkspaceChanges,
           ...(parsed.holder ? { holder: parsed.holder } : {})
         })
         const envelope = gateEnvelope(outcome, timVersion)
@@ -626,4 +634,5 @@ export const register = (program, { timVersion }) => {
   registerPushWorkflows(build, timVersion)
   registerRunJobs(build, timVersion)
   registerAwake(build, timVersion)
+  registerWorkspaceChanges(build, timVersion)
 }

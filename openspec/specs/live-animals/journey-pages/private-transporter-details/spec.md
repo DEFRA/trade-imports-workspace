@@ -159,7 +159,7 @@ The system MUST refuse a save whose phone number holds any character other than 
 - **WHEN** they try to save
 - **THEN** the save is blocked, and an error reading "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192" links to and focuses the phone number field
 - **AND** the phone number and the other fields still show what was entered
-- **AND** no private transporter is saved
+- **AND** no private transporter is saved, for the notification or for the organisation
 
 #### Scenario: A phone number of up to 20 digits, spaces and + ( ) - is saved
 **ID**: SCN-PRIVATE-TRANS-010-B

@@ -44,6 +44,41 @@ export const SPRINGDOC_HOLD = {
   since: '2026-11-27'
 }
 
+export const MOJ_SASS_IMPORTER_APPROVAL = {
+  package: '@ministryofjustice/frontend',
+  versions: '13.x',
+  repos: ['trade-imports-animals-frontend'],
+  change:
+    "Add NodePackageImporter to sassOptions.importers in webpack.config.js, imported from the repo's Sass package.",
+  inPlacePattern: 'new NodePackageImporter()',
+  approvedBy: 'Sam Farrington',
+  approvedOn: '2026-12-15',
+  reason: "13.0.0's Sass imports govuk-frontend through pkg: URLs.",
+  link: 'https://github.com/DEFRA/trade-imports-animals-frontend/pull/501'
+}
+
+export const SPRINGDOC_APPROVAL = {
+  package: 'org.springdoc:springdoc-openapi-starter-webmvc-ui',
+  versions: '[3.0.0,4.0.0)',
+  repos: ['trade-imports-animals-backend'],
+  change: 'Rename springdoc.swagger-ui.path to springdoc.swagger-ui.url.',
+  inPlacePattern: 'springdoc.swagger-ui.url',
+  approvedBy: 'Sam Farrington',
+  approvedOn: '2026-12-15',
+  reason: 'The path moves with springdoc-openapi 3.'
+}
+
+/**
+ * The fixture dependency sets with these approved changes.
+ *
+ * @param {object[]} approvedChanges
+ * @returns {object}
+ */
+export const fixtureDependencySetsApproving = (approvedChanges) => ({
+  ...fixtureDependencySets(),
+  approvedChanges
+})
+
 /**
  * The fixture dependency sets with these holds.
  *

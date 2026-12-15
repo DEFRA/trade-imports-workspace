@@ -13,7 +13,7 @@ How we test a boundary depends on who controls the other side.
 | Boundary | Examples | Our role | The contract | We contract test |
 |---|---|---|---|---|
 | [Outside providers](#outside-providers) | IDM, MDM | consumer | the real services' behaviour | Yes |
-| [Outside consumers](#outside-consumers) | PIMS, TDS (route not decided) | provider | versioned schemas | Yes |
+| [Outside consumers](#outside-consumers) | PIMS (animals), IDCOMMS (plants), TDS (route not decided) | provider | versioned schemas | Yes |
 | [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | versioned schemas | No |
 | [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backends' APIs | No |
 
@@ -58,7 +58,8 @@ are in [gh-actions-slack.md](gh-actions-slack.md).
 
 ## Contract tests by boundary
 
-Status is **In place** or **Planned** (agreed, not built yet).
+Status is **In place**, **Planned** (agreed, not built yet) or **Expected** (likely
+to be needed, not agreed yet).
 
 ### Outside providers
 
@@ -91,7 +92,8 @@ will be on CDP.
 
 | Contract | Repo | Our role | Outside consumer | What it checks | Status |
 |---|---|---|---|---|---|
-| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | provider | PIMS | Sends a message for every PIMS version, and each matches its `gbn-ag-pims-v0.x` schema | Planned ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
+| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | provider | PIMS (animals) | Sends a message for every PIMS version, and each matches its `gbn-ag-pims-v0.x` schema | Planned ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
+| IDCOMMS message | not decided | provider | IDCOMMS (plants) | Each message matches its schema, once the schemas exist | Expected |
 | GBN-AG notification event | `trade-imports-animals-backend` | provider | TDS (route not decided) | Every event it sends matches its `gbn-ag-event-*-v1` schema | Planned ([EUDPA-897](https://eaflood.atlassian.net/browse/EUDPA-897)) |
 
 Whether PIMS and TDS validate against the schemas is up to them.

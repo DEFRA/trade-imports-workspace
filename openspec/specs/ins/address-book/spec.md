@@ -133,7 +133,7 @@ The system MUST reject an email address that is not validly formatted, with an e
 
 ### Requirement: Saving a new or edited address shows a confirmation naming it
 **ID**: REQ-INS-ADDR-009
-The system MUST return the user to the address book list on the tab of the address's type on a successful save from the add form opened from the address book, and to the tab of the address's roles on a successful save from the edit form, and MUST show a confirmation naming the address as it is stored and stating whether it was added or updated. An add's confirmation reads '<Name> address added to your address book', and the new address MUST be listed first, with a way to view it. An edit's confirmation reads '<Name> address updated'.
+The system MUST return the user to the address book list on the tab of the address's roles on a successful save from the add form opened from the address book, and on a successful save from the edit form, and MUST show a confirmation naming the address as it is stored and stating whether it was added or updated. An add's confirmation reads '<Name> address added to your address book', and the new address MUST be listed first, with a way to view it. An edit's confirmation reads '<Name> address updated'.
 
 #### Scenario: Adding an address confirms it and lists it first
 **ID**: SCN-INS-ADDR-009-A
@@ -286,7 +286,7 @@ The system MUST show 'Showing 0 of 0' and the table with its column headers and 
 
 ### Requirement: Viewing an address lists its Standard Address Block against its labels, leaving out blank optional fields, and offers to edit or delete it
 **ID**: REQ-INS-ADDR-015
-The system MUST show each field of an address against its label on its own page. It MUST show address line 2, labelled 'Address line 2 (optional)', after Address line 1, and county, labelled 'County (optional)', after Town or city, only when the address holds a value for them, never as a blank row. It MUST offer to edit or delete that address, and a way back to the list, or to the page it was opened from (REQ-INS-ADDR-024).
+The system MUST show each field of an address against its label on its own page. It MUST show address line 2, labelled 'Address line 2 (optional)', after Address line 1, and county, labelled 'County (optional)', after Town or city, only when the address holds a value for them, never as a blank row. It MUST offer to edit or delete that address, and a way back to the address book on the tab of the address's roles, or to the page it was opened from (REQ-INS-ADDR-024).
 
 #### Scenario: The view page leaves out a blank address line 2 and county
 **ID**: SCN-INS-ADDR-015-A
@@ -453,7 +453,7 @@ The system MUST take the user to the address book list, with no 'Page not found'
 
 ### Requirement: The view and delete pages return the user to the page they opened the address from
 **ID**: REQ-INS-ADDR-024
-The system MUST honour a return given when the view or delete page is opened, if it is a page of this service or, outside stub mode, that environment's animals frontend (a '/live-animals' path being a page there), and MUST ignore any other. Back, Edit, Delete, 'No, cancel', 'Yes, delete' and a dead link MUST follow or carry it, landing on the address book tab of the address's roles when the return is one of that address's own pages and, for a dead link, on the address book list.
+The system MUST honour a return given when the view or delete page is opened, if it is a page of this service or, outside stub mode, that environment's animals frontend (a '/live-animals' path being a page there), and MUST ignore any other. Back, Edit, Delete, 'No, cancel', 'Yes, delete' and a dead link MUST follow or carry it, landing on the address book tab of the address's roles when the return is one of that address's own pages. A dead link MUST land on the address book list.
 
 #### Scenario: Back from the view page follows a return to a page of this service
 **ID**: SCN-INS-ADDR-024-A
@@ -958,7 +958,7 @@ The address book service MUST record an address's roles, in the order given with
 
 ### Requirement: The address book list is split into three tabs, each a link that loads the list on that tab
 **ID**: REQ-INS-ADDR-038
-The system MUST split the address book list into three tabs, 'Origin and Consignor', 'Destination, Consignee and Importer' and 'Transporter', in that order, each a link that loads the list on that tab with or without JavaScript, the selected one marked and its panel headed with its name. No tab, or an unknown one, MUST show Origin and Consignor. A search and its pages MUST stay on the selected tab. A tab link MUST open page 1, keeping the search and dropping the Type.
+The system MUST split the address book list into three tabs, 'Origin and Consignor', 'Destination, Consignee and Importer' and 'Transporter', in that order, each a link that loads the list on that tab with or without JavaScript, the selected one marked and its panel headed with its name. No tab, or an unknown one, MUST show Origin and Consignor. A search and its pages MUST stay on the selected tab. A tab link MUST open page 1, keeping the search and dropping the Type. An address's tab is the one listing its first role: 'Origin and Consignor' for place of origin and consignor, 'Destination, Consignee and Importer' for place of destination, consignee and importer. Where a requirement says the tab of the address's roles, this is the tab it means.
 
 #### Scenario: The three tabs are shown in order with the selected one marked
 **ID**: SCN-INS-ADDR-038-A
@@ -998,6 +998,18 @@ The system MUST split the address book list into three tabs, 'Origin and Consign
 - **GIVEN** the user has searched the 'Destination, Consignee and Importer' tab and chosen 'Importer' as its Type
 - **WHEN** they follow the 'Origin and Consignor' tab
 - **THEN** page 1 of that tab is shown with the search kept in the Search field and 'Select one' chosen as the Type
+
+#### Scenario: Back, saving and deleting return to the tab of the address's roles
+**ID**: SCN-INS-ADDR-038-G
+- **GIVEN** an address holding the consignee role, opened without a return
+- **WHEN** the user selects Back on its details page, or saves an edit to it, or confirms its deletion
+- **THEN** they return to the address book on the 'Destination, Consignee and Importer' tab
+
+#### Scenario: An address with roles on two tabs returns to the tab of its first role
+**ID**: SCN-INS-ADDR-038-H
+- **GIVEN** an address holding the consignor role and the consignee role, in that order, opened without a return
+- **WHEN** the user selects Back on its details page
+- **THEN** they return to the address book on the 'Origin and Consignor' tab
 - **AND** the list is that tab's matches for the search
 
 ### Requirement: Each role-backed tab lists the addresses holding one of its roles, with their roles in the Type column; the Transporter tab lists the organisation's transporters

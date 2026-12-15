@@ -1051,12 +1051,12 @@ stays one line.
 
 #### A pinned commit through a proxy
 
-| Option                  | What it does                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `--commit <sha>`        | Captures that full sha. tim extracts it with `git archive` into a temporary folder, runs `npm ci` there, runs the suite there and removes the folder. The capture folder is named by the sha |
-| `--base-url <url>`      | Opens every page on this address, such as a proxy in front of the app                              |
-| `--no-web-server`       | Drops the repo config's `webServer`. Needs `--base-url`                                            |
-| `--storage-state <file>` | Gives every project a saved Playwright storage state, such as a password cookie                   |
+| Option                   | What it does                                                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--commit <sha>`         | Captures that full sha. tim extracts it with `git archive` into a temporary folder, runs `npm ci` there, runs the suite there and removes the folder. The capture folder is named by the sha |
+| `--base-url <url>`       | Opens every page on this address, such as a proxy in front of the app                                                                                                                        |
+| `--no-web-server`        | Drops the repo config's `webServer`. Needs `--base-url`                                                                                                                                      |
+| `--storage-state <file>` | Gives every project a saved Playwright storage state, such as a password cookie                                                                                                              |
 
 The three proxy options need `--commit`. tim writes a Playwright config into
 the extracted folder that imports the repo's own config and sets `baseURL` and

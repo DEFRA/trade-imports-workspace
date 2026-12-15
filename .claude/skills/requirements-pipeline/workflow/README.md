@@ -429,8 +429,8 @@ did, and `stopped` is `{reason, detail}`. It stops:
   `origin/main` into a repo — it was dirty, on another branch, its merge would not start, or a
   conflict it resolved left a red test. In the workspace only tracked changes count as dirty
   (`status --untracked-files=no`), since it always carries untracked logs. Nothing is built on a repo whose base is unknown;
-- at **`restore-left-dirty`**, when the restore stage gave up on a resumed row but a tree it
-  reported is still dirty (in the workspace, tracked changes only), or it reported no
+- at **`restore-left-dirty`**, when the restore stage gave up on a resumed row after putting
+  back patches, but a tree it reported is still dirty (in the workspace, tracked changes only), or it reported no
   repo-state at all. The row is not built from the top on that tree: the detail names each
   dirty path, and the preserved stash and patches are still the record of the work;
 - at **any stage failure** — `baseline-red`, `implement-failed`, `ladder-red`, `ci-red`,
@@ -1020,7 +1020,10 @@ reason. Only a conflict those rules cannot settle is `restored: false`.
 preserved stash and patches are still there, then puts every tree it touched back to clean HEAD:
 a repo whole, the workspace only at the paths the stash lists. It reports `tim workspace
 repo-state` for the trees, and the loop stops the row at `restore-left-dirty` rather than starting
-the main sync on a tree still dirty.
+the main sync on a tree still dirty. Only a restore that puts back patches applies anything, so
+only that one reports repo-state and is checked: a restore of committed work, or of an attempt
+that saved nothing, changes no tree. The restore stage runs on the code tier, as the main sync
+does, since it resolves conflicts the same way.
 
 **What a resumed row gets in place of the stages it skipped.** The ladder is given the restore
 gate as its comparison point rather than a baseline, and told plainly that it covers the cheap

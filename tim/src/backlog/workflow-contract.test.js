@@ -7782,6 +7782,20 @@ describe('increment-build-loop', () => {
           )
         })
 
+        test('gives the main sync the conflict rules with main as the newer side', async () => {
+          const prompt = promptOf(await runSync({}), 'inc-900 main sync')
+
+          expect({
+            ownerOrExpiry: prompt.includes(
+              "- Main carries a value with an owner or an expiry this branch predates, such as an audit allowlist entry → take main's."
+            ),
+            lockfile: prompt.includes("- A lockfile → take main's"),
+            featureWork: prompt.includes(
+              "- This branch's own feature work against a refactor on main → keep this branch's behaviour expressed the way main now"
+            )
+          }).toEqual({ ownerOrExpiry: true, lockfile: true, featureWork: true })
+        })
+
         test('reads the workspace as clean when only untracked files are in it', async () => {
           const prompt = promptOf(await runSync({}), 'inc-900 main sync')
 
@@ -8178,6 +8192,33 @@ describe('increment-build-loop', () => {
         )
 
         expect(run.result.stopped?.reason).toBe('restore-left-dirty')
+      })
+
+      test('builds from the top when a restore that applied nothing gave up with no repo-state', async () => {
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'ladder',
+            attempt: { ...ATTEMPT, work: { kind: 'wip', sha: 'abc1234' } }
+          },
+          { ...RESTORED, restored: false, green: false },
+          BASELINE,
+          PLAN,
+          ...AFTER_RESTORE.implement
+        )
+
+        expect({
+          stoppedBy: run.result.stopped?.reason,
+          planned: labelsOf(run).includes('inc-900 plan'),
+          asksForRepoState: promptOf(run, 'inc-900 restore').includes(
+            'tim workspace repo-state'
+          )
+        }).toEqual({
+          stoppedBy: 'count-reached',
+          planned: true,
+          asksForRepoState: false
+        })
       })
 
       test('tells the restore stage to resolve a conflict as drift, by the main sync’s own rules', async () => {

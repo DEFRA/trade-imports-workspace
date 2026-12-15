@@ -1908,15 +1908,17 @@ const RESTORE_SCHEMA = {
     summary: { type: 'string' },
     repoState: {
       type: 'string',
-      description: 'When restored is false: the repo-state file from your last tim run, word for word'
+      description: 'When restored is false after putting back patches: the repo-state file from your last tim run, word for word'
     }
   },
   additionalProperties: false
 }
 
+const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+
 const conflictRules = ({ newer, older }) => {
-  const Newer = newer === 'main' ? 'Main' : newer
-  const Older = older.charAt(0).toUpperCase() + older.slice(1)
+  const Newer = capitalised(newer)
+  const Older = capitalised(older)
   return `- Both sides state something true and they do not contradict → keep both. A documentation paragraph, a list, a table.
 - ${Newer} carries a value with an owner or an expiry ${older} predates, such as an audit allowlist entry → take ${newer}'s.
 - A lockfile → take ${newer}'s, then re-run the repo's install so the lockfile matches its package file.
@@ -1951,7 +1953,7 @@ const isWorkspaceTree = (key) => key === WORKSPACE_KEY || isWorkspaceRepo(key)
 const uncommittedEntriesOf = (state) =>
   (state.changed ?? []).filter(({ status }) => status !== '??' || !isWorkspaceTree(state.key))
 
-const dirtyTreesAfterRestore = (restored) => {
+const dirtyTreeReport = (restored) => {
   const states = repoStatesIn(restored?.repoState)
   if (states === null) return 'the restore stage reported no repo-state, so its trees are unproven'
   const dirty = states
@@ -2072,10 +2074,9 @@ ${localGateStep(phases, gateLogs(id, 'resume'), branchGateRepoKeys(repos))}
 A RED RUNG IS NOT YOURS TO FIX. The loop reads green:false and sends the work to the implementor, which is the stage
 that repairs code. Apart from resolving a conflict as DRIFT says in step 1, never edit a file, never weaken a test,
 and never attempt a repair.
-${restoreFailedStateStep(id, repos)}
-${RUN_STACK_RULE}
+${attempt.work?.kind === 'patches' ? `${restoreFailedStateStep(id, repos)}\n` : ''}${RUN_STACK_RULE}
 Return the structured output only.`,
-    light({ label: `${id} restore`, phase: 'Resume', schema: withStackHeld(RESTORE_SCHEMA) })
+    code({ label: `${id} restore`, phase: 'Resume', schema: withStackHeld(RESTORE_SCHEMA) })
   )
 
 const LANDED_RESUME_POINTS = ['pr', 'ci', 'done']
@@ -7047,7 +7048,8 @@ while (stopped === null) {
         await stopForHeldStack('restore', 'Resume', restoreHeld)
         break
       }
-      const dirtyAfterRestore = restored?.restored ? null : dirtyTreesAfterRestore(restored)
+      const restorePutBackPatches = rowAttempt.work?.kind === 'patches'
+      const dirtyAfterRestore = restored?.restored || !restorePutBackPatches ? null : dirtyTreeReport(restored)
       if (dirtyAfterRestore) {
         const detail = `the restore gave up and left trees dirty, so building from the top would start on them: ${dirtyAfterRestore}. ${restored?.summary ?? 'The restore agent died.'}`
         log(`${id}: RESTORE LEFT DIRTY TREES — ${detail}`)

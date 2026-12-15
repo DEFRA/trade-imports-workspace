@@ -554,7 +554,7 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
-              "test": "saving an edit to a destination, consignee or importer address returns to its tab and confirms the update",
+              "test": "saving an edit to a ${role} address returns to the Destination, Consignee and Importer tab and confirms the update",
               "strength": "partial",
               "notes": "written but not yet run against the stack, so not probed"
             }
@@ -770,7 +770,7 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
-              "test": "confirming the delete of a destination, consignee or importer address returns to its tab and confirms the deletion",
+              "test": "confirming the delete of a ${role} address returns to the Destination, Consignee and Importer tab and confirms the deletion",
               "strength": "partial",
               "notes": "written but not yet run against the stack, so not probed"
             },
@@ -1296,7 +1296,7 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
-              "test": "Back on a destination, consignee or importer address returns to the Destination, Consignee and Importer tab",
+              "test": "Back on a ${role} address returns to the Destination, Consignee and Importer tab",
               "strength": "partial",
               "notes": "written but not yet run against the stack, so not probed"
             }
@@ -1977,14 +1977,6 @@
               "test": "Should link Back to an INS return and carry it on Edit and Delete",
               "strength": "full",
               "notes": ""
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-ins-frontend",
-              "file": "src/server/app/features/address-book/view/view.controller.test.js",
-              "test": "Should link Back to an INS return rather than the address’s tab",
-              "strength": "full",
-              "notes": "a destination address, so the tab would differ from the return"
             }
           ]
         },
@@ -2044,7 +2036,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/delete/delete.controller.test.js",
-              "test": "Should land on an INS return rather than the address’s tab",
+              "test": "Should land on an INS return rather than the address's tab",
               "strength": "full",
               "notes": "a destination address, so the tab would differ from the return"
             },
@@ -2091,9 +2083,9 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/return-to.test.js",
-              "test": "Should give the address’s tab for %s",
+              "test": "Should give the fallback for %s",
               "strength": "full",
-              "notes": "a live address's own pages, or no return, go to the tab for its roles"
+              "notes": "the address's own pages, or no return, give the fallback the caller passes"
             }
           ]
         },
@@ -4355,6 +4347,52 @@
               "test": "following another tab after a role filter keeps the search, resets the role filter and lists that tab",
               "strength": "partial",
               "notes": "passed against the stack; not red-probed; follows Destination, Consignee and Importer from Origin and Consignor with Consignor chosen"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-038-G",
+          "name": "Back, saving and deleting return to the tab of the address's roles",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "Back on a ${role} address returns to the Destination, Consignee and Importer tab",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "saving an edit to a ${role} address returns to the Destination, Consignee and Importer tab and confirms the update",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "confirming the delete of a ${role} address returns to the Destination, Consignee and Importer tab and confirms the deletion",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-038-H",
+          "name": "An address with roles on two tabs returns to the tab of its first role",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/return-to.test.js",
+              "test": "Should give the tab of the first role when the roles %j span tabs",
+              "strength": "full",
+              "notes": "the first role's tab wins in either order"
             }
           ]
         }

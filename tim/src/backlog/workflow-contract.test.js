@@ -269,11 +269,12 @@ const PLANNED = {
 }
 const PLAN_REVIEW_RECORDED = { written: true, summary: 'written' }
 const isPlanCheck = (label) =>
-  / (plan|replan|revise plan) lint$| plan review( 2| record)?$/.test(
+  / (plan|replan|revise plan) lint( confirm)?$| plan review( 2| record)?$/.test(
     label ?? ''
   )
 const planCheckAnswer = (planAnswers, label) => {
   if (label in planAnswers) return planAnswers[label]
+  if (/ lint confirm$/.test(label)) return null
   if (/ lint$/.test(label)) return PLAN_LINT_CLEAN
   return / record$/.test(label) ? PLAN_REVIEW_RECORDED : PLAN_APPROVED
 }
@@ -4521,6 +4522,114 @@ describe('increment-build-loop', () => {
               'inc-900: the plan still writes code text the implementor owns: plan line 31 (a quoted log message): - The refusal branch logs "Refused the hub exit" once.'
           })
           expect(stageLabels(run)).not.toContain('inc-900 implement')
+        })
+
+        test('builds with no replan a plan whose only flagged line the code text confirmer clears, and logs why', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': {
+                verdicts: [
+                  {
+                    lineNumber: '31',
+                    dictates: false,
+                    reason: 'it describes the log line the code writes today'
+                  }
+                ],
+                summary: 'cleared'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(
+            stageLabels(run).filter((label) =>
+              /^inc-900 (plan|plan lint|plan lint confirm|replan|implement)$/.test(
+                label
+              )
+            )
+          ).toEqual([
+            'inc-900 plan',
+            'inc-900 plan lint',
+            'inc-900 plan lint confirm',
+            'inc-900 implement'
+          ])
+          expect(run.logs).toContain(
+            'inc-900: the code text confirmer cleared plan line 31 (a quoted log message), because it describes the log line the code writes today: - The refusal branch logs "Refused the hub exit" once.'
+          )
+        })
+
+        test('gives the code text confirmer each flagged line with its number, section and kind', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': {
+                verdicts: [
+                  { lineNumber: '31', dictates: false, reason: 'existing' }
+                ],
+                summary: 'cleared'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(promptOf(run, 'inc-900 plan lint confirm')).toContain(
+            '  - line 31, under no section heading, flagged as a quoted log message: - The refusal branch logs "Refused the hub exit" once.'
+          )
+        })
+
+        test('sends back a flagged line the code text confirmer confirms', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': {
+                verdicts: [
+                  {
+                    lineNumber: '31',
+                    dictates: true,
+                    reason: 'it gives the words of a new log line'
+                  }
+                ],
+                summary: 'confirmed'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(promptOf(run, 'inc-900 replan')).toContain(
+            '  - plan line 31 (a quoted log message): - The refusal branch logs "Refused the hub exit" once.'
+          )
+          expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('keeps the plan lint refusal when the code text confirmer returns nothing', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': null,
+              'inc-900 replan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint confirm': null
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED
+          )
+
+          expect(run.result.stopped).toEqual({
+            reason: 'plan-refused',
+            detail:
+              'inc-900: the plan still writes code text the implementor owns: plan line 31 (a quoted log message): - The refusal branch logs "Refused the hub exit" once.'
+          })
+          expect(run.logs).toContain(
+            'inc-900: the code text confirmer returned nothing, so every line the plan lint flagged counts.'
+          )
         })
 
         test('stops with plan-refused when the plan lint cannot read the plan', async () => {

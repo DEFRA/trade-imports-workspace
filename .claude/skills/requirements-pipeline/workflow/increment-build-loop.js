@@ -3811,25 +3811,26 @@ const DICTATION_DIRECTIVES = CODE_TEXT_DIRECTIVES.filter((directive) => directiv
 const directivesFor = (prose, reportsExistingText) =>
   reportsExistingText && !DICTATED_TITLE.test(prose) ? DICTATION_DIRECTIVES : CODE_TEXT_DIRECTIVES
 
-const codeTextDirectiveOf = (grepLine, checkCommands, reportsExistingText = false) => {
+const codeTextDirectiveOf = (grepLine, checkCommands, section = null) => {
   const [, lineNumber, text] = grepLine.match(/^(\d+):(.*)$/) ?? [null, '?', grepLine]
   if (CHECK_COMMAND_LINE.test(text.trim())) return null
   const prose = proseOf(text, checkCommands)
   if (isInstructionNotToWrite(prose)) return null
+  const reportsExistingText = REPORTS_EXISTING_TEXT_SECTION.test(section ?? '')
   const directive = directivesFor(prose, reportsExistingText).find((candidate) => writesCodeText(candidate, prose))
-  return directive ? { lineNumber, kind: directive.kind, text: text.trim() } : null
+  return directive ? { lineNumber, kind: directive.kind, text: text.trim(), section } : null
 }
 
 const codeTextDirectivesIn = (stdout, checkCommands = []) => {
-  let reportsExistingText = false
+  let section = null
   return String(stdout ?? '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => {
       const heading = line.match(PLAN_SECTION_HEADING)
-      if (!heading) return codeTextDirectiveOf(line, checkCommands, reportsExistingText)
-      reportsExistingText = REPORTS_EXISTING_TEXT_SECTION.test(heading[1])
+      if (!heading) return codeTextDirectiveOf(line, checkCommands, section)
+      section = heading[1].trim()
       return null
     })
     .filter(Boolean)
@@ -3849,15 +3850,88 @@ The loop reads the lines itself.`,
     light({ label, phase: 'Plan', schema: COMMAND_OUTPUT_SCHEMA })
   )
 
+const CODE_TEXT_VERDICT_SCHEMA = {
+  type: 'object',
+  required: ['verdicts', 'summary'],
+  properties: {
+    verdicts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['lineNumber', 'dictates', 'reason'],
+        properties: {
+          lineNumber: { type: 'string', description: 'The plan line number, exactly as the flagged line gives it' },
+          dictates: {
+            type: 'boolean',
+            description:
+              'true when the line tells the implementor the text of a comment or doc comment, a test title or a log message to write'
+          },
+          reason: { type: 'string', description: 'One line: what the line does, in the words of the plan' }
+        },
+        additionalProperties: false
+      }
+    },
+    summary: { type: 'string' }
+  },
+  additionalProperties: false
+}
+
+const flaggedLineText = (entry) =>
+  `  - line ${entry.lineNumber}, under ${entry.section ? `"${entry.section}"` : 'no section heading'}, flagged as ${entry.kind}: ${entry.text}`
+
+const confirmCodeText = (id, flagged, label) =>
+  agent(
+    `You are the CODE TEXT CONFIRMER for increment ${id}. A pattern match flagged the plan lines below as code text. You
+decide, for each one, whether it really is. That is your whole job.
+${BASE_GUARDRAILS}
+1. Read ${PLANS}/${id}.md in full with the Read tool.
+2. Read each flagged line with its section heading and the lines around it.
+3. Decide whether the line tells the implementor the TEXT to write: the words of a code comment or doc comment, the
+   title of a test, or the message of a log line. That is dictation, and dictates is true.
+   It is not dictation, and dictates is false, when the line:
+   - describes text already in the code, such as a comment, test title or log line it cites by file:line
+   - lists comments to delete, or says comments go
+   - restates a house rule, a guide or a repo doc
+   - uses the word in another sense, such as a comment on a pull request, a page title, a log file or UI copy
+   - names the decision, home or owner behind a comment, test title or log line, without its words
+   A line that does both dictates.
+Return one verdict for every flagged line: its lineNumber exactly as given, dictates, and a one-line reason. Never edit
+the plan, and run nothing else.
+
+Flagged lines:
+${flagged.map(flaggedLineText).join('\n')}`,
+    light({ label, phase: 'Plan', schema: CODE_TEXT_VERDICT_SCHEMA })
+  )
+
+const verdictFor = (verdicts, entry) =>
+  verdicts.find((verdict) => String(verdict?.lineNumber) === String(entry.lineNumber))
+
+const confirmedCodeText = async (id, label, flagged) => {
+  if (flagged.length === 0) return flagged
+  const answer = await confirmCodeText(id, flagged, label)
+  if (!Array.isArray(answer?.verdicts)) {
+    log(`${id}: the code text confirmer returned nothing, so every line the plan lint flagged counts.`)
+    return flagged
+  }
+  const cleared = flagged.filter((entry) => verdictFor(answer.verdicts, entry)?.dictates === false)
+  for (const entry of cleared) {
+    log(
+      `${id}: the code text confirmer cleared plan line ${entry.lineNumber} (${entry.kind}), because ${verdictFor(answer.verdicts, entry).reason}: ${entry.text}`
+    )
+  }
+  return flagged.filter((entry) => !cleared.includes(entry))
+}
+
 const codeTextOf = async (id, label, plan) => {
   const answer = await readPlanLintLines(id, label)
   if (!answer) return null
   if (answer.exitCode === GREP_FOUND_NONE) return []
   if (answer.exitCode !== 0) return null
-  return codeTextDirectivesIn(
+  const flagged = codeTextDirectivesIn(
     answer.stdout,
     (plan?.checks ?? []).map((check) => check.command)
   )
+  return confirmedCodeText(id, `${label} confirm`, flagged)
 }
 
 const planProblemsOf = async (id, plan, lintLabel) => ({

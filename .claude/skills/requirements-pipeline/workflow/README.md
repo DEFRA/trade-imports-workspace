@@ -340,7 +340,11 @@ nothing. The same preflight reads the envelope's `repos`, and the script throws 
 name a repo the envelope does not, the envelope names one the args do not, or a key sits at
 another path or slug. It runs for `planOnly` too, so a dry run proves the args before the
 planner starts. A backlog whose envelope has no `repos` is logged and let through; its gate
-goes red at the baseline instead.
+goes red at the baseline instead. Under the branch lifecycle the preflight also reads each
+configured repo's branch and, where it is on `branch`, its open pull request. It stops the run
+when a repo a `todo` row works in is off the branch or has no open pull request. A repo that
+only `done` rows built may be anywhere: see
+[which repos must be on the branch](../references/BUILD.md#which-repos-must-be-on-the-branch).
 
 ### Merge order
 
@@ -1292,15 +1296,15 @@ Per increment, codex mode is at most `40 + 3g` agents against Claude's `32 + 3g`
 ### The branch lifecycle
 
 `lifecycle: 'branch'` builds a backlog straight onto one long-lived branch that already carries an open PR in
-each repo, raising no ticket and merging nothing. When to use it, what it never does and the stop reasons it adds are in
+each repo a row still to build works in, raising no ticket and merging nothing. When to use it, what it never does and the stop reasons it adds are in
 [`../references/BUILD.md`](../references/BUILD.md#branch-lifecycle). The stages differ from the full lifecycle
 like this:
 
 | Stage | Under `lifecycle: 'branch'` |
 |---|---|
 | Start | Does not run, and no row gets a ticket. The only Jira calls in the run are [claiming the run's ticket](#claiming-the-runs-ticket), the one the branch name carries. A drain derives each id with `tim backlog next` in a one-command agent |
-| Branch | Creates nothing. Asserts every repo in the envelope's `repos` (not only the row's) is on `branch`, clean, not mid-merge and fast-forwarded to its origin (`fetch`, then `merge --ff-only`), and that the envelope names exactly the configured repos. Reads the row's `repos`, `merge`, `gatePhases` and `awaitCi`, which the script checks: a merge into a repo the row does not build stops the run as `row-invalid` |
-| Baseline, Ladder | Run only the row's `gatePhases` (all three when it has none; none for `[]`). A ladder without `e2e` does not fail for want of an end-to-end proof: that proof is another row's |
+| Branch | Creates nothing. Asserts every repo a `todo` row works in, plus the row's own, is on `branch`, clean, not mid-merge and fast-forwarded to its origin (`fetch`, then `merge --ff-only`), and that the envelope names exactly the configured repos. Reads the row's `repos`, `merge`, `gatePhases` and `awaitCi`, which the script checks: a merge into a repo the row does not build stops the run as `row-invalid` |
+| Baseline, Ladder | The baseline holds the same repos to `branch`, and checks every configured repo is clean. A repo only `done` rows built may be on any branch. Run only the row's `gatePhases` (all three when it has none; none for `[]`). A ladder without `e2e` does not fail for want of an end-to-end proof: that proof is another row's |
 | Merge start | Runs only for a row with `merge`, between plan and implement. Fetches and runs `git merge --no-ff --no-commit <ref>` per repo, and reports the conflicted paths. The planner previews the same merge with `git merge-tree` and plans every resolution, reading a resolutions file where the row's notes point at one |
 | Implement to ladder | Every stage is told the merge is in progress on purpose. Reviewers read `git diff --staged` as the merge result against the pre-merge HEAD, and judge the resolutions rather than what the merged ref brought. The branch guard never aborts a merge |
 | Land | Commits each repo, concluding a merge as a real two-parent merge commit (never a squash), records the commit, then pushes with `git push origin refs/heads/<branch>:refs/heads/<branch>`, never `--force`. The tests repo goes first, and the others wait for its branch image to publish |

@@ -1801,7 +1801,8 @@ TASK:
 0. COMMITS A STAGE MADE. No stage commits: only landing does, and it pushes at once. So a configured repo on \`${branch}\`
    whose \`git -C ${TILDE}/<repoPath> rev-list --count origin/${branch}..HEAD\` prints more than 0 holds this attempt's
    work in local commits (overview and review inc-107 left one, and the next run's baseline went red on it). Check
-   EVERY configured repo — ${REPO_KEYS.filter((key) => key !== WORKSPACE_KEY).map((key) => `\`${repoTilde(key)}\``).join(', ')} — even one whose status is clean. For each with a count above 0:
+   EVERY configured repo — ${REPO_KEYS.filter((key) => key !== WORKSPACE_KEY).map((key) => `\`${repoTilde(key)}\``).join(', ')} — even one whose status is clean. Skip a repo that is not on \`${branch}\`: its commits
+   are not this attempt's. For each with a count above 0:
    \`git -C ${TILDE}/<repoPath> log --oneline origin/${branch}..HEAD > ${WORKAREA_TILDE}/logs/${id}-preserve-<repoKey>.commits.txt\`
    \`git -C ${TILDE}/<repoPath> format-patch --stdout --binary origin/${branch}..HEAD > ${WORKAREA_TILDE}/logs/${id}-preserve-<repoKey>.commits.patch\`
    then \`git -C ${TILDE}/<repoPath> reset --soft origin/${branch}\`, which leaves those commits' changes staged for the steps
@@ -4250,10 +4251,22 @@ const PREFLIGHT_SCHEMA = {
       items: ENVELOPE_REPO_SCHEMA,
       description: "The backlog envelope's repos exactly as the second command printed them, or null when it printed null"
     },
-    branchWithoutPr: {
+    branchStates: {
       type: 'array',
-      items: { type: 'string' },
-      description: `Branch lifecycle only: every repo checked out on ${BASE_BRANCH} with no open pull request for it`
+      items: {
+        type: 'object',
+        required: ['key', 'branch', 'openPr'],
+        properties: {
+          key: { type: 'string' },
+          branch: { type: 'string', description: 'What rev-parse printed, word for word' },
+          openPr: {
+            type: ['boolean', 'null'],
+            description: `true when gh listed an open pull request for ${BASE_BRANCH}, false when it printed [], null when the repo is on another branch and you did not ask`
+          }
+        },
+        additionalProperties: false
+      },
+      description: `Branch lifecycle only: one entry for each configured repo, the branch it is checked out on and whether ${BASE_BRANCH} has an open pull request there`
     },
     e2ePhasesOwed: {
       type: 'boolean',
@@ -4273,30 +4286,34 @@ const PREFLIGHT_SCHEMA = {
         required: ['id', 'repos'],
         properties: {
           id: { type: 'string' },
-          repos: { type: 'array', items: { type: 'string' } },
+          repos: { type: ['array', 'null'], items: { type: 'string' } },
           rigour: { type: ['string', 'null'] }
         },
         additionalProperties: false
       },
       description:
-        "Every todo increment's id, its repos list ([] where it names none) and its rigour (null where it sets none)"
+        "Every todo increment's id, its repos list exactly as written ([] where it is empty, null where it has none) and its rigour (null where it sets none)"
     }
   },
   additionalProperties: false
 }
 
+const SERVICE_REPO_KEYS = REPO_KEYS.filter((key) => !isWorkspaceRepo(key))
+
 const BRANCH_PR_STEP = IS_BRANCH
   ? `
-3. \`tim workspace status --workspace ${TILDE} --json\`. For every entry of \`result\` whose \`branch\` is
-   \`${BASE_BRANCH}\`, run \`gh pr list --repo DEFRA/<repo> --head ${BASE_BRANCH} --state open --json number\`, with
-   <repo> the entry's \`repo\`. Put every repo whose list prints \`[]\` in branchWithoutPr, and [] when there is none.`
+3. For EACH of ${SERVICE_REPO_KEYS.map((key) => `${key} \`${repoTilde(key)}\` (${GH_REPO[key]})`).join(', ')}:
+   \`git -C <path> rev-parse --abbrev-ref HEAD\`. Where it prints \`${BASE_BRANCH}\`, also run
+   \`gh pr list --repo <github> --head ${BASE_BRANCH} --state open --json number\`. Put one entry for each repo in
+   branchStates: its key, the branch rev-parse printed, and openPr true when gh listed a pull request, false when it
+   printed \`[]\`, null when the repo is on another branch and you did not run it.`
   : ''
 
 const E2E_PHASES_STEP = `
 ${IS_BRANCH ? 4 : 3}. \`jq -c '[.increments[] | select(.status=="todo") | (.gatePhases // ["e2e"])] | any(index("e2e") != null)' ${BACKLOG_TILDE}\``
 
 const TODO_ROWS_STEP = `
-${IS_BRANCH ? 5 : 4}. \`jq -c '[.increments[] | select(.status=="todo") | {id, repos: (.repos // []), rigour}]' ${BACKLOG_TILDE}\``
+${IS_BRANCH ? 5 : 4}. \`jq -c '[.increments[] | select(.status=="todo") | {id, repos, rigour}]' ${BACKLOG_TILDE}\``
 
 const BACKLOG_CHECK_STEP = `
 ${IS_BRANCH ? 6 : 5}. \`tim backlog check ${WORKAREA_REL} --workspace ${TILDE} --json\`. It exits 1 when the backlog
@@ -4356,13 +4373,6 @@ if (backlogCheckProblems.length > 0) {
   )
 }
 
-const branchWithoutPr = IS_BRANCH ? (preflight.branchWithoutPr ?? []) : []
-if (branchWithoutPr.length > 0) {
-  throw new Error(
-    `${WORKFLOW_NAME}: ${branchWithoutPr.join(', ')} ${branchWithoutPr.length === 1 ? 'is' : 'are'} on ${BASE_BRANCH} with no open pull request, so CI publishes no branch image there and its E2E runs that repo's :latest instead. Open a draft pull request for ${BASE_BRANCH} in each, then launch again`
-  )
-}
-
 const ENVELOPE_REPOS = preflight.envelopeRepos ?? null
 if (ENVELOPE_REPOS === null) {
   log(`${WORKFLOW_NAME}: the backlog envelope names no repos, so the args' repos cannot be checked against it. The gate needs them there`)
@@ -4377,7 +4387,7 @@ if (ENVELOPE_REPOS === null) {
 
 const rowRepoProblems = (rows) =>
   rows.flatMap(({ id, repos: rowRepos }) =>
-    rowRepos
+    (rowRepos ?? [])
       .filter((key) => !REPO_KEYS.includes(key))
       .map((key) => `${id} names repo ${JSON.stringify(key)}, which config.repos does not configure`)
   )
@@ -4396,6 +4406,60 @@ if (rowProblems.length > 0) {
       ? 'Fix the rows, or add the repo to config.repos and the backlog envelope, then launch again'
       : 'Fix the rows, then launch again'
   throw new Error(`${WORKFLOW_NAME}: ${rowProblems.join('; ')}. ${fix}`)
+}
+
+const reposRowsWorkIn = (rows) => {
+  const named = rows.some(({ repos: rowRepos }) => !Array.isArray(rowRepos))
+    ? REPO_KEYS
+    : rows.flatMap(({ repos: rowRepos }) => rowRepos)
+  return REPO_KEYS.filter((key) => isWorkspaceRepo(key) || named.includes(key))
+}
+
+const TODO_REPO_KEYS = reposRowsWorkIn(todoRows)
+
+const branchRepoKeys = (rowRepos = []) =>
+  REPO_KEYS.filter((key) => TODO_REPO_KEYS.includes(key) || rowRepos.includes(key))
+
+const unreadyBranchRepos = (states) => {
+  const stateOf = (key) => states.find((state) => state.key === key)
+  const required = TODO_REPO_KEYS.filter((key) => !isWorkspaceRepo(key))
+  return {
+    offBranch: required
+      .filter((key) => stateOf(key)?.branch !== BASE_BRANCH)
+      .map((key) => `${key} (on ${stateOf(key)?.branch ?? 'a branch the preflight did not report'})`),
+    withoutPr: required.filter((key) => stateOf(key)?.branch === BASE_BRANCH && stateOf(key)?.openPr !== true),
+    leftAlone: states
+      .filter((state) => !required.includes(state.key) && state.branch === BASE_BRANCH && state.openPr === false)
+      .map((state) => state.key)
+  }
+}
+
+const isOrAre = (list) => (list.length === 1 ? 'is' : 'are')
+
+const branchReadinessProblems = ({ offBranch, withoutPr }) => [
+  ...(offBranch.length > 0
+    ? [
+        `${offBranch.join(', ')} ${isOrAre(offBranch)} not on ${BASE_BRANCH}, and a row still to build works there. Check out ${BASE_BRANCH} in each and open a draft pull request for it`
+      ]
+    : []),
+  ...(withoutPr.length > 0
+    ? [
+        `${withoutPr.join(', ')} ${isOrAre(withoutPr)} on ${BASE_BRANCH} with no open pull request, so CI publishes no branch image there and its E2E runs that repo's :latest instead. A row still to build works there. Open a draft pull request for ${BASE_BRANCH} in each`
+      ]
+    : [])
+]
+
+if (IS_BRANCH) {
+  const unready = unreadyBranchRepos(preflight.branchStates ?? [])
+  const problems = branchReadinessProblems(unready)
+  if (problems.length > 0) {
+    throw new Error(`${WORKFLOW_NAME}: ${problems.join('. ')}, then launch again`)
+  }
+  if (unready.leftAlone.length > 0) {
+    log(
+      `${WORKFLOW_NAME}: ${unready.leftAlone.join(', ')} ${isOrAre(unready.leftAlone)} on ${BASE_BRANCH} with no open pull request. No row still to build works there, so the run leaves it as it is: the local gate builds what is checked out, and CI's E2E runs its :latest`
+    )
+  }
 }
 
 const NEXT_SCHEMA = {
@@ -4546,10 +4610,18 @@ const BRANCH_ROW_SCHEMA = {
   additionalProperties: false
 }
 
+const branchStageOthersRule = () => {
+  const others = REPO_KEYS.filter((key) => !TODO_REPO_KEYS.includes(key))
+  if (others.length === 0) return ''
+  return `
+No row still to build works in ${others.join(', ')}. Each may be on any branch, ${BASE_BRANCH} or main, with or without a pull
+request: leave it as it is, and do not check, fetch or report it, unless this row's \`repos\` names it.`
+}
+
 const assertBranch = (id) =>
   agent(
     `You are the BRANCH STAGE for increment ${id}. This run builds straight onto \`${BASE_BRANCH}\`, which already exists in
-every backlog repo. You CREATE NOTHING: no branch, no commit, no pull request. You check, fast-forward and report.
+every repo a row still to build works in. You CREATE NOTHING: no branch, no commit, no pull request. You check, fast-forward and report.
 ${guardrails()}
 ${REPO_RULE}
 STEP 1 — THE ROW AND THE ENVELOPE. Two Bash calls:
@@ -4558,8 +4630,10 @@ STEP 1 — THE ROW AND THE ENVELOPE. Two Bash calls:
 The envelope's keys must be exactly ${[...REPO_KEYS].sort().join(', ')}: the repos this run was configured with. Any
 difference is ok:false naming it, because the gate reads the envelope and this run reads its args.
 
-STEP 2 — EVERY CONFIGURED REPO, not only the row's: the gate and the end-to-end rung build from all of them.
-For EACH of ${repoPathList(REPO_KEYS)}:
+STEP 2 — EVERY REPO A ROW STILL TO BUILD WORKS IN, not only this row's: ${repoPathList(TODO_REPO_KEYS) || 'none'}.
+Add any repo of this row's \`repos\` from STEP 1 that list leaves out, and every configured repo,
+${repoPathList(REPO_KEYS)}, when the row has no \`repos\` (null or absent).${branchStageOthersRule()}
+For EACH repo to check:
 1. ${HEAD_BRANCH_CHECK} must print \`${BASE_BRANCH}\`. Anything else, ${protectedBranchNames} above all, is ok:false naming the
    repo and the branch it is on. Never check out, never create a branch.
 2. \`git -C ${TILDE}/<repoPath> status --short\` must print nothing, and ${MERGE_HEAD_CHECK} must print
@@ -4914,22 +4988,30 @@ const logMainSync = (id, sync) => {
   }
 }
 
-const branchBaselinePrompt = (id, phases) => `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
+const baselineOthersRule = (branchedKeys) => {
+  const others = REPO_KEYS.filter((key) => !branchedKeys.includes(key))
+  if (others.length === 0) return ''
+  return `
+   No row still to build works in ${others.join(', ')}. Their branch is not checked: each may be on any branch, with or without a
+   pull request.`
+}
+
+const branchBaselinePrompt = (id, phases, branchedKeys) => `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
 green BEFORE any edit, so a failure later in this increment is unambiguously ours. You run fixed commands and
 report what they printed. You choose no test, script or suite: \`tim build gate\` does that.
 ${guardrails()}
 ${REPO_RULE}
 ${GATE_RULE}
 TASK:
-1. THE BRANCH. Every configured repo, ${repoPathList(REPO_KEYS)}, must be on \`${BASE_BRANCH}\`:
-   ${HEAD_BRANCH_CHECK}. Anything else, ${protectedBranchNames} above all, is ok:false naming the repo. Do not switch
-   branches.
-2. CLEAN TREES. For each of them, \`git -C ${TILDE}/<repoPath> status --short\` must print nothing and ${MERGE_HEAD_CHECK}
-   must print nothing. If any is dirty or mid-merge, stop and report ok:false.
+1. THE BRANCH. Every repo a row still to build works in, ${repoPathList(branchedKeys)}, must be on
+   \`${BASE_BRANCH}\`: ${HEAD_BRANCH_CHECK}. Anything else, ${protectedBranchNames} above all, is ok:false naming the
+   repo. Do not switch branches.${baselineOthersRule(branchedKeys)}
+2. CLEAN TREES. For every configured repo, ${repoPathList(REPO_KEYS)}, \`git -C ${TILDE}/<repoPath> status --short\`
+   must print nothing and ${MERGE_HEAD_CHECK} must print nothing. If any is dirty or mid-merge, stop and report ok:false.
    ${SPEC_RULE} It too must be clean before the increment starts: the land stage commits everything under it as
    this increment's, so anything already there would go in with it. If it is dirty, report ok:false naming the files.
-${baselineGateStep(phases, gateLogs(id, 'baseline'), { id, repoKeys: REPO_KEYS })}
-${ciE2eEvidenceStep()}
+${baselineGateStep(phases, gateLogs(id, 'baseline'), { id, repoKeys: branchedKeys })}
+${ciE2eEvidenceStep(branchedKeys)}
 ${baselineReportStep()}
 Return the structured output only.`
 
@@ -5532,15 +5614,26 @@ Return the structured output only.`
 
 const themeSignedOffName = (theme) => `theme-${theme}`
 
+const themeOthersCheck = () => {
+  const others = repoPathsOf(REPO_KEYS.filter((key) => !branchRepoKeys().includes(key)))
+  if (others.length === 0) return ''
+  return `
+   No row still to build works in the other repos, so each may be on \`${BASE_BRANCH}\` or on \`main\`. One Bash call
+   each:
+${others.map((path) => `   \`git -C ${path} fetch origin main\`, then \`git -C ${path} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\` or \`main\``).join('\n')}
+   A repo on any other branch → ok:false naming it and its branch. Run nothing more. One on \`main\` adds nothing to
+   the comparison below.`
+}
+
 const themeSignedOffCheckPrompt = (id, theme) => {
   const name = themeSignedOffName(theme)
   return `You are the SIGNED-OFF CHECK for theme \`${theme}\`. Every row of the theme is built on \`${BASE_BRANCH}\`, and ${id} was its
 last. Say whether \`${BASE_BRANCH}\` changes a signed-off scenario in the Behaviour Spec, or edits a test linked to one,
 compared with \`main\`. You change nothing: no file, no commit, no backlog write, no pull request.
 ${guardrails()}
-1. EVERY REPO ON \`${BASE_BRANCH}\`, the workspace repo included, one Bash call each:
-${branchCheckLines([TILDE, ...repoPathsOf(REPO_KEYS)], { base: 'main', branch: BASE_BRANCH })}
-   A repo on any other branch → ok:false naming it and its branch. Run nothing more.
+1. EVERY REPO A ROW STILL TO BUILD WORKS IN ON \`${BASE_BRANCH}\`, the workspace repo included, one Bash call each:
+${branchCheckLines([TILDE, ...repoPathsOf(branchRepoKeys())], { base: 'main', branch: BASE_BRANCH })}
+   A repo on any other branch → ok:false naming it and its branch. Run nothing more.${themeOthersCheck()}
 2. Run exactly one command, in the foreground:
    \`${signedOffCommand(name, REPO_KEYS, { base: 'main', workspaceRange: 'origin/main...HEAD' })}\`
    It compares the workspace's commits on \`${BASE_BRANCH}\` with \`origin/main\`, and each repo, committed and
@@ -6205,7 +6298,7 @@ const gateAndLandThemeFixes = async (id, theme, ruledFixes, phases, fix) => {
 const reposChangedBy = (fix) => {
   const changed = new Set((fix.changedFiles ?? []).map(repoOfFile))
   const keys = REPO_KEYS.filter((key) => changed.has(key))
-  return keys.length > 0 ? keys : REPO_KEYS
+  return keys.length > 0 ? keys : branchRepoKeys()
 }
 
 const watchThemeFixes = async (id, repoKeys) => {
@@ -6554,7 +6647,7 @@ while (stopped === null) {
       rowAwaitsCi = row.awaitCi !== false
       rowRigour = row.rigour ?? RIGOUR
       log(
-        `${id}: on ${workBranch} in every repo; row repos ${repos.join(', ') || 'none'}; merges ${rowMerges.map((entry) => `${entry.repo}<-${entry.ref}`).join(', ') || 'none'}; gate ${rowGatePhases.join(', ') || 'none'}; CI ${rowAwaitsCi ? 'awaited' : 'not awaited'}; resuming at ${resumeAt}`
+        `${id}: on ${workBranch} in every repo a row still to build works in; row repos ${repos.join(', ') || 'none'}; merges ${rowMerges.map((entry) => `${entry.repo}<-${entry.ref}`).join(', ') || 'none'}; gate ${rowGatePhases.join(', ') || 'none'}; CI ${rowAwaitsCi ? 'awaited' : 'not awaited'}; resuming at ${resumeAt}`
       )
       break ticketAndBranch
     }
@@ -6827,7 +6920,7 @@ while (stopped === null) {
   }
 
   const baseline = await recoverRunStack(id, 'baseline', () => agent(
-    IS_BRANCH ? branchBaselinePrompt(id, rowGatePhases) : `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
+    IS_BRANCH ? branchBaselinePrompt(id, rowGatePhases, branchRepoKeys(repos)) : `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
 green BEFORE any edit, so a failure later in this increment is unambiguously ours. You run fixed commands and
 report what they printed. You choose no test, script or suite: \`tim build gate\` does that.
 ${guardrails()}

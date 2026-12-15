@@ -170,8 +170,8 @@ gate — narrowed by the same `--e2e`. The loop derives this itself
 is what it means in each.
 
 **Why `targeted`'s baseline reads the pull requests instead of running rungs.**
-Under the branch lifecycle every repo already has an open pull request — the run
-refuses to start without one — and at baseline time the branch holds only what
+Under the branch lifecycle every repo a row still to build works in already has
+an open pull request — the run refuses to start without one — and at baseline time the branch holds only what
 that pull request has already run every check against, on CI's own machines. So
 the baseline's question is already answered, for free. It costs nothing extra in
 time either: the run is going to block on the pull request's slowest check
@@ -1550,8 +1550,22 @@ pointer to them.
 
 ## Branch lifecycle
 
-`lifecycle: 'branch'` builds a backlog straight onto one long-lived branch that already exists in every backlog
-repo, each with its pull request already open, and leaves the merging to a human.
+`lifecycle: 'branch'` builds a backlog straight onto one long-lived branch that already exists in every repo a row
+still to build works in, each with its pull request already open, and leaves the merging to a human.
+
+### Which repos must be on the branch
+
+Every repo a `todo` row names, and every configured repo when a `todo` row has no `repos`, must be checked out on
+the branch with an open pull request for it. Otherwise CI publishes no branch image for that repo, and its E2E
+runs the repo's `:latest`. The preflight checks this and stops the run before the first row, naming each repo
+that is off the branch or has no open pull request.
+
+A repo that only `done` rows built is left as it is. Its owner may close its pull request and put its checkout
+back on `main`, and the run still starts: the envelope and the args still name it, but the preflight, the branch
+stage, the baseline and the theme-end signed-off check do not hold it to the branch. The preflight logs a repo
+left on the branch with no open pull request, because the local gate then builds the branch while CI's E2E runs
+`:latest`. The branch stage adds the row's own repos to the list, so a row edited into the backlog mid-run is
+still checked.
 
 ### When to use it
 

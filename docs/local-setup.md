@@ -72,7 +72,7 @@ Services started:
 | cdp-uploader | 7337 | `defradigital/cdp-uploader` |
 | MongoDB | 27017 | `mongo:7.0` |
 | Redis | 6379 | `redis:7` |
-| Floci | 4566 | `floci/floci:latest` |
+| Floci | 4566 | `floci/floci:2.6.0` |
 
 To run images published from a feature branch (falls back to `:latest` per
 service when no branch-tagged image exists):

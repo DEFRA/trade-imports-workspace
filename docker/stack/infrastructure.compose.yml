@@ -46,8 +46,9 @@ services:
         - bash
         - '-c'
         - 'exec 3<>/dev/tcp/127.0.0.1/4566 && printf "GET /_floci/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && read -r status <&3 && [[ "$$status" == *" 200"* ]]'
-    # tracked: AC pins to floci/floci:latest — pin to a digest or semver tag once floci publishes stable releases
-    image: floci/floci:latest
+    # Pinned: 2.7.0 refuses an empty SNS String attribute, which the animals
+    # backend sends as correlationId. Move on once EUDPA-896 lands.
+    image: floci/floci:2.6.0
     ports:
       - '4566:4566'
   floci-init:

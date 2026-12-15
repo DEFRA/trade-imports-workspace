@@ -1,0 +1,355 @@
+import { execa } from 'execa'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as yaml from 'js-yaml'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const cliPath = join(here, '..', '..', 'cli.js')
+
+let fixture
+
+beforeEach(async () => {
+  fixture = await makeSnapshotFixture()
+})
+afterEach(() => fixture.remove())
+
+const snapshot = (...args) =>
+  execa(
+    'node',
+    [
+      cliPath,
+      'prototype',
+      'snapshot',
+      ...args,
+      '--json',
+      '--workspace',
+      fixture.root
+    ],
+    {
+      reject: false,
+      env: { TIM_NO_AUTO_PULL: '1', TMPDIR: fixture.scratchRoot }
+    }
+  )
+
+const resultOf = (run) => JSON.parse(run.stdout.trim())
+
+const readPrototypeFile = (path) =>
+  readFileSync(join(fixture.prototypeDir, path), 'utf8')
+
+const frontMatterOf = (pagePath) =>
+  yaml.load(readPrototypeFile(pagePath).split('---\n')[1])
+
+const journeyYaml = () =>
+  yaml.load(readPrototypeFile(`content/${fixture.journey}/journey.yaml`))
+
+const recordOf = () =>
+  JSON.parse(readPrototypeFile(`snapshots/${fixture.journey}/snapshot.json`))
+
+describe('tim prototype snapshot --help', () => {
+  test('lists the commit option and an example', async () => {
+    const { stdout } = await execa('node', [
+      cliPath,
+      'prototype',
+      'snapshot',
+      '--help'
+    ])
+
+    expect(stdout).toContain('--at <commit>')
+    expect(stdout).toContain('Example:')
+  })
+})
+
+describe('tim prototype snapshot', () => {
+  test('writes one page per real page in the real order, with the flow between them', async () => {
+    const run = await snapshot(fixture.journey)
+
+    expect(run.exitCode).toBe(0)
+    const journey = journeyYaml()
+    expect(journey).toMatchObject({
+      id: 'demo-set',
+      name: 'demo-set',
+      start: 'arrival-status',
+      homepage: { family: 'other', status: 'in-design' }
+    })
+    expect(journey.pages).toEqual([
+      {
+        id: 'arrival-status',
+        type: 'radios',
+        field: 'arrivalStatus',
+        next: 'origin'
+      },
+      {
+        id: 'origin',
+        type: 'select',
+        field: 'originCountry',
+        next: 'arrival-date'
+      },
+      {
+        id: 'arrival-date',
+        type: 'date',
+        field: 'arrivalDate',
+        next: 'contact-details'
+      },
+      {
+        id: 'contact-details',
+        type: 'form',
+        sessionKey: 'contact-detailsAnswers',
+        next: 'transport-mode'
+      },
+      {
+        id: 'transport-mode',
+        type: 'custom',
+        template: 'demo-set/transport-mode',
+        links: [{ goto: 'crossing', text: 'Continue' }],
+        next: 'crossing'
+      },
+      { id: 'crossing', type: 'radios', field: 'crossing' }
+    ])
+  })
+
+  test('writes each page file with its heading, options, button, rules and errors', async () => {
+    await snapshot(fixture.journey)
+
+    const arrivalStatus = frontMatterOf(
+      'content/demo-set/pages/arrival-status.md'
+    )
+    expect(arrivalStatus).toEqual({
+      type: 'radios',
+      button: 'Continue',
+      field: 'arrivalStatus',
+      errors: { required: 'Select whether the consignment has arrived' },
+      options: [
+        { label: 'Yes, it has already arrived', value: 'already-arrived' },
+        { label: 'No, it has not arrived yet', value: 'not-yet-arrived' }
+      ]
+    })
+    expect(
+      readPrototypeFile('content/demo-set/pages/arrival-status.md')
+    ).toContain('# Has the consignment arrived in Great Britain?')
+    const arrivalDate = frontMatterOf('content/demo-set/pages/arrival-date.md')
+    expect(arrivalDate).toEqual({
+      type: 'date',
+      button: 'Continue',
+      field: 'arrivalDate',
+      hint: 'For example, 27 3 2026',
+      component: 'govukDateInput',
+      errors: {
+        required: 'Enter the arrival date',
+        invalid: 'The arrival date must be a real date'
+      }
+    })
+    const contactDetails = frontMatterOf(
+      'content/demo-set/pages/contact-details.md'
+    )
+    expect(contactDetails.fields).toEqual([
+      {
+        name: 'contactName',
+        label: 'Your name',
+        errors: { required: 'Enter your name' }
+      },
+      {
+        name: 'contactEmail',
+        label: 'Your email address',
+        type: 'email',
+        errors: {
+          required: 'Enter your email address',
+          format: 'Enter an email address in the right format'
+        }
+      },
+      {
+        name: 'notes',
+        label: 'Anything else we should know',
+        optional: true,
+        type: 'textarea',
+        maxLength: 200,
+        errors: { tooLong: 'Notes must be 200 characters or fewer' }
+      }
+    ])
+  })
+
+  test('writes a view for a page whose options are built in code and marks its items not read', async () => {
+    const run = await snapshot(fixture.journey)
+
+    expect(
+      readPrototypeFile('app/views/demo-set/transport-mode.html')
+    ).toContain('govukRadios')
+    expect(resultOf(run).result.pagesNotReadFromSource).toEqual([
+      {
+        page: 'transport-mode',
+        fields: [{ field: 'transportMode', parts: ['items', 'hint'] }]
+      }
+    ])
+    expect(recordOf().pages['transport-mode']).toMatchObject({
+      seenRendered: false,
+      fieldsNotRead: [{ field: 'transportMode', parts: ['items', 'hint'] }]
+    })
+  })
+
+  test('records the source, each page with its copy file, copy keys and requirement ids, and the rules not modelled', async () => {
+    await snapshot(fixture.journey)
+
+    const record = recordOf()
+    expect(record.source).toEqual({
+      frontend: 'plants',
+      cloneUrl: 'https://github.com/DEFRA/trade-imports-plants-frontend.git',
+      set: 'demo-set',
+      commit: fixture.firstSha,
+      branch: 'main',
+      takenOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
+    })
+    expect(record.pages['arrival-status']).toMatchObject({
+      realPageId: 'arrival-status',
+      copyFile:
+        'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.en.js',
+      requirements: [
+        {
+          id: 'REQ-DEMO-ARRIVAL-STATUS-001',
+          title: 'The page asks whether the consignment has arrived'
+        },
+        {
+          id: 'REQ-DEMO-ARRIVAL-STATUS-002',
+          title: 'The heading names Great Britain'
+        }
+      ],
+      strings: expect.arrayContaining([
+        { where: 'heading', copyKey: 'title' },
+        { where: 'arrivalStatus error required', copyKey: 'arrivalStatus' }
+      ])
+    })
+    expect(record.pages['arrival-date'].rulesNotModelled).toEqual([
+      {
+        copyKey: 'arrivalDate.inFuture',
+        message: 'The arrival date must not be in the future'
+      },
+      {
+        copyKey: 'placeOfLandingNoLongerAvailable',
+        message: 'Choose another place of landing'
+      }
+    ])
+    expect(record.pages['crossing'].strings).toEqual(
+      expect.arrayContaining([
+        { where: 'crossing option road', copyKey: 'crossing.road' }
+      ])
+    )
+  })
+
+  test('holds the git blob id of every file it wrote, and of nothing else', async () => {
+    await snapshot(fixture.journey)
+
+    const { files } = recordOf()
+    expect(Object.keys(files).sort()).toEqual(
+      fixture
+        .prototypeFiles()
+        .map((path) => path.replace(/^\//, ''))
+        .filter((path) => !path.startsWith('snapshots/'))
+        .filter((path) => !path.startsWith('app/config/'))
+        .sort()
+    )
+    for (const [path, blobId] of Object.entries(files)) {
+      const { stdout } = await execa('git', [
+        'hash-object',
+        join(fixture.prototypeDir, path)
+      ])
+      expect(blobId).toBe(stdout.trim())
+    }
+  })
+
+  test('reads the tip of main when no commit is named', async () => {
+    const tip = await fixture.commitToBranch('main', 'a later commit')
+
+    await snapshot(fixture.journey)
+
+    expect(recordOf().source).toMatchObject({ commit: tip, branch: 'main' })
+  })
+
+  test("reads the tip of the registry's branch when the set has one", async () => {
+    fixture.writeRegistry({ branch: 'design' })
+    const tip = await fixture.commitToBranch('design', 'a design commit')
+
+    await snapshot(fixture.journey)
+
+    expect(recordOf().source).toMatchObject({ commit: tip, branch: 'design' })
+  })
+
+  test('reads a named commit and records its full sha', async () => {
+    await fixture.commitToBranch('main', 'a later commit')
+
+    await snapshot(fixture.journey, '--at', fixture.firstSha.slice(0, 7))
+
+    expect(recordOf().source.commit).toBe(fixture.firstSha)
+  })
+
+  test('removes its scratch copy of the frontend after a take', async () => {
+    await snapshot(fixture.journey)
+
+    expect(fixture.scratchEntries()).toEqual([])
+  })
+})
+
+describe('tim prototype snapshot refusals', () => {
+  const refusalOf = (run) => resultOf(run).errors[0]
+
+  test('refuses a name that is not a real journey, listing the ones it can take', async () => {
+    const run = await snapshot('no-such-journey')
+
+    expect(run.exitCode).toBe(2)
+    expect(refusalOf(run)).toEqual({
+      code: 'USAGE',
+      message:
+        'no-such-journey is not a real journey the design prototype can take a snapshot of. Use one of: demo-set.'
+    })
+    expect(fixture.prototypeFiles()).toEqual([
+      '/app/config/real-frontends.json'
+    ])
+  })
+
+  test('refuses a journey the design prototype already holds and writes nothing more', async () => {
+    await snapshot(fixture.journey)
+    const before = fixture.prototypeFiles()
+
+    const run = await snapshot(fixture.journey)
+
+    expect(run.exitCode).toBe(2)
+    expect(refusalOf(run).message).toBe(
+      'The design prototype already holds demo-set: content/demo-set and snapshots/demo-set exists. Nothing was written.'
+    )
+    expect(fixture.prototypeFiles()).toEqual(before)
+  })
+
+  test('refuses a commit neither the clone nor origin has, and removes nothing it did not write', async () => {
+    const run = await snapshot(fixture.journey, '--at', 'f'.repeat(40))
+
+    expect(run.exitCode).toBe(2)
+    expect(refusalOf(run).code).toBe('NOT_FOUND')
+    expect(refusalOf(run).message).toBe(
+      `Can't take demo-set at ${'f'.repeat(40)} from plants: the clone has no such commit, and origin has none.`
+    )
+    expect(fixture.prototypeFiles()).toEqual([
+      '/app/config/real-frontends.json'
+    ])
+    expect(fixture.scratchEntries()).toEqual([])
+  })
+
+  test('refuses a page that cannot be imported without installing the frontend, naming the page, and writes nothing', async () => {
+    await fixture.commitToMain({
+      path: 'src/server/app/sets/demo-set/journeys/linear/features/origin/page.js',
+      content:
+        "import 'a-package-that-is-not-installed'\nexport const originPage = { id: 'origin', slug: 'origin' }\n",
+      message: 'a page that needs a package'
+    })
+
+    const run = await snapshot(fixture.journey)
+
+    expect(run.exitCode).toBe(2)
+    expect(refusalOf(run).message).toContain(
+      'page origin cannot be read without installing the frontend.'
+    )
+    expect(fixture.prototypeFiles()).toEqual([
+      '/app/config/real-frontends.json'
+    ])
+    expect(fixture.scratchEntries()).toEqual([])
+  })
+})

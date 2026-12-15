@@ -10,7 +10,7 @@ import { diffExports } from './page-diff.js'
 
 const exportAt = (pin) =>
   exportPage({
-    overlayId: FIXTURE_SET,
+    journey: FIXTURE_SET,
     realPage: realPageReadOf({ pin, pageId: 'arrival-status' })
   })
 

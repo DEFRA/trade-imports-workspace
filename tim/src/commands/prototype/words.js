@@ -10,11 +10,8 @@ import {
 import { jsonEnvelope } from '../envelope.js'
 import { emit, reportFailure } from './output.js'
 import { verboseLogOf } from './design-prototype.js'
-import {
-  overlayDirOf,
-  realRepoFolderOf,
-  validateOverlayName
-} from './words-sources.js'
+import { realRepoFolderOf } from './real-frontends.js'
+import { overlayDirOf, validateOverlayName } from './words-sources.js'
 
 const optionsSchema = z.object({
   release: z

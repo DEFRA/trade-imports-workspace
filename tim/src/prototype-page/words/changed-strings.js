@@ -43,6 +43,32 @@ const newWordsComparisons = ({ prefix, entries }) =>
     comparisonOf({ where: `${prefix} ${key}`, base: undefined, now: value })
   )
 
+const pageErrorComparisons = ({ base, now }) =>
+  textEntriesOf(now.front.errors).map(([key, value]) =>
+    comparisonOf({
+      where: `error ${key}`,
+      base: base.front.errors?.[key],
+      now: value
+    })
+  )
+
+const fieldErrorComparisons = ({ base, now }) =>
+  (now.front.fields ?? []).flatMap((field) => {
+    const baseField = base.front.fields?.find(({ name }) => name === field.name)
+    return textEntriesOf(field.errors).map(([situation, value]) =>
+      comparisonOf({
+        where: `error ${situation} of ${field.name}`,
+        base: baseField?.errors?.[situation],
+        now: value
+      })
+    )
+  })
+
+const errorComparisons = ({ base, now }) => [
+  ...pageErrorComparisons({ base, now }),
+  ...fieldErrorComparisons({ base, now })
+]
+
 const questionComparisons = ({ base, now }) => [
   comparisonOf({
     where: 'button',
@@ -72,10 +98,7 @@ const pageFileComparisons = ({ baseExport, pageFile }) => {
       prefix: 'text',
       entries: textEntriesOf(now.front.text)
     }),
-    ...newWordsComparisons({
-      prefix: 'error',
-      entries: textEntriesOf(now.front.errors)
-    }),
+    ...errorComparisons({ base, now }),
     comparisonOf({ where: 'body text', base: base.rest, now: now.rest })
   ]
 }

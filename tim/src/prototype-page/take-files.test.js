@@ -44,7 +44,7 @@ const radiosField = {
 }
 
 const exportedOf = (id, overrides = {}) => ({
-  overlay: OVERLAY_ID,
+  journey: OVERLAY_ID,
   page: { id, slug: id },
   kind: 'radios',
   heading: HEADING,
@@ -124,7 +124,7 @@ describe('#writeTakenPage', () => {
       {
         id: 'when',
         type: 'custom',
-        template: 'plants/views/when',
+        template: 'plants/when',
         links: []
       }
     ])
@@ -287,7 +287,8 @@ describe('#overlayPinOf', () => {
 
 describe('#journeyEntryIdsOf', () => {
   test('Should list the ids in journey.yaml, and none when there is no journey.yaml', () => {
-    const before = journeyEntryIdsOf(overlayDir)
+    const journey = { journeyDir: overlayDir, journeyId: OVERLAY_ID }
+    const before = journeyEntryIdsOf(journey)
     writeNewPage({
       overlayDir,
       overlayId: OVERLAY_ID,
@@ -296,6 +297,6 @@ describe('#journeyEntryIdsOf', () => {
       entry: { id: 'extra', after: 'arrival' }
     })
 
-    expect([before, journeyEntryIdsOf(overlayDir)]).toEqual([[], ['extra']])
+    expect([before, journeyEntryIdsOf(journey)]).toEqual([[], ['extra']])
   })
 })

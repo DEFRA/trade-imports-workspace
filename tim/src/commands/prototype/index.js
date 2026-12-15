@@ -1,5 +1,6 @@
 import { register as registerSetup } from './setup.js'
 import { registerHandoff } from './handoff.js'
+import { registerSnapshot } from './snapshot.js'
 import { registerWords } from './words.js'
 
 export const register = (program, { timVersion }) => {
@@ -11,5 +12,6 @@ export const register = (program, { timVersion }) => {
 
   registerSetup(prototype, { timVersion })
   registerHandoff(prototype, { timVersion })
+  registerSnapshot(prototype, { timVersion })
   registerWords(prototype, { timVersion })
 }

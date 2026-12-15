@@ -86,7 +86,11 @@ export const writeTakenPage = ({
   refuseIfTaken({ overlayDir, pageId: exported.page.id })
   const files = takenFilesOf({ exported, pin, pageFile, template })
   files.forEach(([file, content]) => write(join(overlayDir, file), content))
-  addJourneyEntry({ overlayDir, overlayId: exported.overlay, entry })
+  addJourneyEntry({
+    journeyDir: overlayDir,
+    journeyId: exported.journey,
+    entry
+  })
   return [...files.map(([file]) => file), 'journey.yaml']
 }
 
@@ -114,7 +118,11 @@ export const removeTakenPage = ({ overlayDir, pageId }) => {
       rmSync(join(overlayDir, file))
       return file
     })
-  removeJourneyEntry({ overlayDir, pageId })
+  removeJourneyEntry({
+    journeyDir: overlayDir,
+    journeyId: basename(overlayDir),
+    pageId
+  })
   return removed
 }
 
@@ -152,7 +160,7 @@ export const writeNewPage = ({
     ...(template === undefined ? [] : [[`views/${pageId}.html`, template]])
   ]
   files.forEach(([file, content]) => write(join(overlayDir, file), content))
-  addJourneyEntry({ overlayDir, overlayId, entry })
+  addJourneyEntry({ journeyDir: overlayDir, journeyId: overlayId, entry })
   return [...files.map(([file]) => file), 'journey.yaml']
 }
 

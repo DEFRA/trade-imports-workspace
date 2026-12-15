@@ -7,7 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
 
 describe('tim prototype --help', () => {
-  test('lists exactly the setup, handoff and words subcommands', async () => {
+  test('lists exactly the setup, handoff, snapshot and words subcommands', async () => {
     const { stdout } = await execa('node', [cliPath, 'prototype', '--help'], {
       reject: false
     })
@@ -18,6 +18,11 @@ describe('tim prototype --help', () => {
       .filter((line) => /^ {2}\S/.test(line))
       .map((line) => line.trim().split(/[ |]/)[0])
       .filter((name) => name !== 'help')
-    expect(subcommands.sort()).toEqual(['handoff', 'setup', 'words'])
+    expect(subcommands.sort()).toEqual([
+      'handoff',
+      'setup',
+      'snapshot',
+      'words'
+    ])
   })
 })

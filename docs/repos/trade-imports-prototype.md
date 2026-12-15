@@ -26,14 +26,15 @@ None. The prototype is one Kit app behind one password, and it calls no real ser
 
 ## Taken pages and snapshots
 
-The prototype runs no real frontend and holds no taken pages. Snapshots will replace running the real frontends; they are not built yet. The registry in `app/config/real-frontends.json` lists the real journeys a snapshot can be taken from, with the full commit each is pinned at.
+The prototype runs no real frontend. `tim prototype snapshot <journey> --at <commit>` (or the Take a snapshot page under the prototype's tools) writes a real journey at a commit as an ordinary content journey, and `snapshots/<journey>/snapshot.json` records its source, page map, requirement ids, written-file blob ids, rules the engine cannot say and pages not seen rendered. The registry in `app/config/real-frontends.json` lists the real journeys a snapshot can be taken from, with the full commit each is pinned at. The engine's handoff-dated copies are called frozen copies.
 
-Two tim commands serve the snapshot work:
+Three tim commands serve the snapshot work:
 
+- `tim prototype snapshot` takes the snapshot.
 - `tim prototype handoff` brings a handed-over page together with the real app. It names the walkthrough set with its page map, the capture and the real-page state as sources, and writes what the real pages say into the prototype's handoff state. It asks for no running prototype.
-- `tim prototype words` reads the words a designer changed on pages taken into `overlays/<overlay>`, against each page's base record, and turns them into a copy patch for the real frontend. The prototype has no such folder, so it refuses every overlay until it reads a snapshot journey's record. The patch reaches a real frontend only through `frontend-change`.
+- `tim prototype words` reads the words a designer changed on pages taken into `overlays/<overlay>`, against each page's base record, and turns them into a copy patch for the real frontend. The design prototype has no `overlays/` folder, so it refuses every overlay. The patch reaches a real frontend only through `frontend-change`.
 
-The commands and their refusals are in the [`tim prototype handoff` section of the tim README](../../tim/README.md#tim-prototype-handoff--bring-a-handed-over-page-and-the-real-app-together) and its [`tim prototype words` section](../../tim/README.md#tim-prototype-words--changed-words-as-a-copy-patch).
+The commands and their refusals are in the [`tim prototype snapshot` section of the tim README](../../tim/README.md#tim-prototype-snapshot--a-real-journey-at-a-commit-as-a-content-journey), the [`tim prototype handoff` section of the tim README](../../tim/README.md#tim-prototype-handoff--bring-a-handed-over-page-and-the-real-app-together) and its [`tim prototype words` section](../../tim/README.md#tim-prototype-words--changed-words-as-a-copy-patch).
 
 ## Stack
 

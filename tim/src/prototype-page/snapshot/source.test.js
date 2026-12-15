@@ -1,0 +1,121 @@
+import { execa } from 'execa'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { configureIdentity } from '../../test-support/git-fixtures.js'
+import { resolveCommit, withScratchCheckout } from './source.js'
+
+let root
+let repo
+let pushedSha
+let localSha
+
+const git = (...args) => execa('git', args, { cwd: repo })
+
+const commitFile = async (content) => {
+  writeFileSync(join(repo, 'a.txt'), content)
+  await git('add', '-A')
+  await git('commit', '--quiet', '-m', content)
+  return (await git('rev-parse', 'HEAD')).stdout.trim()
+}
+
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), 'tim-source-'))
+  repo = join(root, 'repo')
+  mkdirSync(repo)
+  await execa(
+    'git',
+    ['init', '--quiet', '--bare', '-b', 'main', 'origin.git'],
+    {
+      cwd: root
+    }
+  )
+  await git('init', '--quiet', '-b', 'main')
+  await configureIdentity(repo)
+  await git('remote', 'add', 'origin', join(root, 'origin.git'))
+  pushedSha = await commitFile('pushed')
+  await git('push', '--quiet', 'origin', 'main')
+  localSha = await commitFile('local only')
+})
+afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+const set = { frontend: 'plants' }
+
+describe('#resolveCommit', () => {
+  test('Should give the tip of the set branch on origin when no commit is named', async () => {
+    const resolved = await resolveCommit({
+      repoDir: repo,
+      set,
+      journey: 'demo-set'
+    })
+
+    expect(resolved).toEqual({ commit: pushedSha, branch: 'main' })
+  })
+
+  test('Should give the named commit, with the set branch beside it', async () => {
+    const resolved = await resolveCommit({
+      repoDir: repo,
+      set: { ...set, branch: 'release' },
+      journey: 'demo-set',
+      at: localSha.slice(0, 10)
+    })
+
+    expect(resolved).toEqual({ commit: localSha, branch: 'release' })
+  })
+
+  test('Should refuse a commit neither the clone nor origin has, naming the journey and commit', async () => {
+    const missing = 'f'.repeat(40)
+
+    await expect(
+      resolveCommit({
+        repoDir: repo,
+        set,
+        journey: 'demo-set',
+        at: missing
+      })
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: `Can't take demo-set at ${missing} from plants: the clone has no such commit, and origin has none.`
+    })
+  })
+})
+
+describe('#withScratchCheckout', () => {
+  test('Should let the reader see the commit files, then remove the checkout', async () => {
+    let checkoutDir
+    const content = await withScratchCheckout(
+      { repoDir: repo, commit: pushedSha, journey: 'demo-set' },
+      (dir) => {
+        checkoutDir = dir
+        return readFileSync(join(dir, 'a.txt'), 'utf8')
+      }
+    )
+
+    expect(content).toBe('pushed')
+    expect(existsSync(checkoutDir)).toBe(false)
+  })
+
+  test('Should remove the checkout when the reader fails', async () => {
+    let checkoutDir
+
+    await expect(
+      withScratchCheckout(
+        { repoDir: repo, commit: pushedSha, journey: 'demo-set' },
+        (dir) => {
+          checkoutDir = dir
+          throw new Error('unreadable')
+        }
+      )
+    ).rejects.toThrow('unreadable')
+
+    expect(existsSync(checkoutDir)).toBe(false)
+  })
+})

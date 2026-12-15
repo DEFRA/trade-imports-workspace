@@ -1,0 +1,64 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+export const recordPathOf = (journey) => `snapshots/${journey}/snapshot.json`
+
+const headingStringOf = ({ heading, words }) =>
+  words.title === heading ? [{ where: 'heading', copyKey: 'title' }] : []
+
+const fieldStringsOf = (field) => [
+  ...Object.entries(field.copyKeys ?? {}).map(([part, copyKey]) => ({
+    where: `${field.name} ${part}`,
+    copyKey
+  })),
+  ...(field.options ?? [])
+    .filter(({ copyKeys }) => copyKeys?.label)
+    .map(({ value, copyKeys }) => ({
+      where: `${field.name} option ${value}`,
+      copyKey: copyKeys.label
+    }))
+]
+
+const stringsOf = (exported) => [
+  ...headingStringOf(exported),
+  ...exported.fields.flatMap(fieldStringsOf),
+  ...exported.fieldErrorKeys.map(({ field, situation, copyKey }) => ({
+    where: `${field} error ${situation}`,
+    copyKey
+  }))
+]
+
+const pageRecordOf = ({ exported, requirements }) => ({
+  realPageId: exported.page.id,
+  copyFile: exported.copyFile,
+  strings: stringsOf(exported),
+  requirements,
+  seenRendered: false,
+  fieldsNotRead: exported.fieldsNotRead,
+  rulesNotModelled: exported.rulesNotModelled
+})
+
+export const snapshotRecordOf = ({
+  source,
+  exportedPages,
+  requirementsByPage,
+  blobIdByPath
+}) => ({
+  source,
+  pages: Object.fromEntries(
+    exportedPages.map((exported) => [
+      exported.page.id,
+      pageRecordOf({
+        exported,
+        requirements: requirementsByPage[exported.page.id] ?? []
+      })
+    ])
+  ),
+  files: blobIdByPath
+})
+
+export const writeSnapshotRecord = ({ prototypeDir, journey, record }) => {
+  const file = join(prototypeDir, recordPathOf(journey))
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`)
+}

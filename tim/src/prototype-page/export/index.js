@@ -4,9 +4,11 @@ import { pathToFileURL } from 'node:url'
 import { copyAsData } from '../copy-data.js'
 import { boundFieldsOf } from './bound-fields.js'
 import { hashOf } from './content-hash.js'
+import { sortErrorKeys } from './error-keys.js'
 import { findFeatureFolder } from './feature-folder.js'
-import { joinRendered } from './join-rendered.js'
+import { joinReadFields } from './join-read-fields.js'
 import { pageKindOf } from './page-kind.js'
+import { templateFieldsOf } from './template-fields.js'
 
 const SETS_FOLDER = join('src', 'server', 'app', 'sets')
 const COPY_FILE = join('copy', 'copy.en.js')
@@ -32,22 +34,35 @@ const englishCopyIn = async (folder) => {
   return exported.copy ?? exported.default
 }
 
+const headingOf = ({ words, fields, page }) =>
+  [words.title, fields[0]?.label].find(
+    (text) => typeof text === 'string' && text !== ''
+  ) ?? page.id
+
+const fieldsNotReadOf = (fields) =>
+  fields
+    .filter(({ notRead }) => notRead.length > 0)
+    .map(({ name, notRead }) => ({ field: name, parts: notRead }))
+
 /**
  * The export of one flow page at the pin its real page was read at: its
- * words as data, its fields with their obligation, mandatory and gate-read
- * flags joined to the rendered form, the page kind, a content hash, and the
+ * words as data, its fields read from the feature folder's templates with
+ * their obligation, mandatory and gate-read flags, the page kind, the copy
+ * error messages the content engine can say (`fieldErrors`, by field name and
+ * situation) and the ones it cannot (`rulesNotModelled`), the parts of each
+ * field that could not be read (`fieldsNotRead`), a content hash, and the
  * path of its English copy file relative to the checkout (`copyFile`, left
  * out of the hash).
  *
  * @param {object} args
- * @param {string} args.overlayId
- * @param {object} args.realPage - The read of the real page: its `set`, `pin`, `checkoutDir` (the extracted tree at the pin), `page` (`id`, `slug` and optional `location`) and rendered `form`
+ * @param {string} args.journey - The content journey the page is written into
+ * @param {object} args.realPage - The read of the real page: its `set`, `pin`, `checkoutDir` (the extracted tree at the pin) and `page` (`id`, `slug` and optional `location`)
  * @param {boolean} [args.custom] - Force a custom page
  * @returns {Promise<object>}
  */
 export const exportPage = async ({
-  overlayId,
-  realPage: { set, pin, checkoutDir, page, form },
+  journey,
+  realPage: { set, pin, checkoutDir, page },
   custom = false
 }) => {
   const setDir = join(checkoutDir, SETS_FOLDER, set)
@@ -57,26 +72,38 @@ export const exportPage = async ({
     folder
   })
   const { data: words, notRead } = copyAsData(await englishCopyIn(folder))
-  const rendered = form.fields ?? []
+  const { fields: readFields, submitControls } = templateFieldsOf({
+    folder,
+    words
+  })
+  const heading = headingOf({ words, fields: readFields, page })
   const content = {
     pin,
-    heading: form.heading ?? page.id,
+    heading,
     words,
     notRead,
-    fields: joinRendered({ rendered, bound }),
-    submitControls: form.submitControls ?? []
+    fields: joinReadFields({ readFields, bound }),
+    submitControls
   }
+  const { byField, modelled, notModelled } = sortErrorKeys({
+    errors: words.errors,
+    fields: readFields
+  })
   return {
-    overlay: overlayId,
+    journey,
     set,
     page: {
       id: page.id,
       slug: page.slug,
       ...(page.location && { location: page.location })
     },
-    kind: pageKindOf(rendered, { custom }),
-    title: form.title ?? '',
+    kind: pageKindOf(readFields, { custom }),
+    title: heading,
     errors: words.errors ?? {},
+    fieldErrors: byField,
+    fieldErrorKeys: modelled,
+    rulesNotModelled: notModelled,
+    fieldsNotRead: fieldsNotReadOf(readFields),
     unrecognisedGates,
     sourceHash: sourceHashOf(folder),
     templateHash: templateHashOf(folder),

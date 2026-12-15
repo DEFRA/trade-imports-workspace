@@ -23,3 +23,27 @@ export const originCountry = {
   name: 'originCountry',
   status: 'optional'
 }
+
+export const arrivalDate = {
+  id: 'arrival-date-id',
+  name: 'arrivalDate',
+  status: 'mandatory'
+}
+
+export const contactName = {
+  id: 'contact-name-id',
+  name: 'contactName',
+  status: 'mandatory'
+}
+
+export const contactEmail = {
+  id: 'contact-email-id',
+  name: 'contactEmail',
+  status: 'mandatory'
+}
+
+export const notes = {
+  id: 'notes-id',
+  name: 'notes',
+  status: 'optional'
+}

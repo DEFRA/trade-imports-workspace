@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { joinRendered } from './join-rendered.js'
+import { joinReadFields } from './join-read-fields.js'
 
-describe('#joinRendered', () => {
-  test('Should give a rendered field with no binding no obligation, not mandatory and not gate-read', () => {
+describe('#joinReadFields', () => {
+  test('Should give a read field with no binding no obligation, not mandatory and not gate-read', () => {
     expect(
-      joinRendered({ rendered: [{ name: 'extra', kind: 'text' }], bound: [] })
+      joinReadFields({
+        readFields: [{ name: 'extra', kind: 'text' }],
+        bound: []
+      })
     ).toEqual([
       {
         name: 'extra',
@@ -16,10 +19,10 @@ describe('#joinRendered', () => {
     ])
   })
 
-  test('Should keep a bound field the form does not render, marked not-rendered', () => {
+  test('Should keep a bound field the template does not show, marked not-rendered', () => {
     expect(
-      joinRendered({
-        rendered: [],
+      joinReadFields({
+        readFields: [],
         bound: [
           {
             name: 'hidden',

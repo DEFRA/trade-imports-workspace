@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { run as execRun } from '../exec/exec.js'
+import { extractCommit } from '../git/extract-commit.js'
 import { TimError } from '../errors.js'
 import {
   appNamed,
@@ -86,40 +87,6 @@ const refuseStep = ({ commit, repo, step, detail }) =>
     `Can't capture ${commit} of ${repo}: the ${step} step failed. ${detail}`
   )
 
-const extractCommit = async ({ repoPath, repo, commit, runDir, run }) => {
-  const tarPath = join(runDir, '..', `${basename(runDir)}.tar`)
-  const archive = await run('git', [
-    '-C',
-    repoPath,
-    'archive',
-    '--format=tar',
-    '-o',
-    tarPath,
-    commit
-  ])
-  if (archive.exitCode !== 0) {
-    throw refuseStep({
-      commit,
-      repo,
-      step: 'extract',
-      detail: `${archive.stderr.trim()} Fetch the commit with git -C ${repoPath} fetch, then try again.`
-    })
-  }
-  try {
-    const unpack = await run('tar', ['-xf', tarPath, '-C', runDir])
-    if (unpack.exitCode !== 0) {
-      throw refuseStep({
-        commit,
-        repo,
-        step: 'extract',
-        detail: unpack.stderr.trim()
-      })
-    }
-  } finally {
-    rmSync(tarPath, { force: true })
-  }
-}
-
 const installDependencies = async ({ runDir, repo, commit, run }) => {
   const install = await run('npm', ['ci'], { cwd: runDir })
   if (install.exitCode !== 0) {
@@ -135,7 +102,13 @@ const installDependencies = async ({ runDir, repo, commit, run }) => {
 const runFolderFor = async ({ repoPath, repo, commit, run }) => {
   const runDir = mkdtempSync(join(tmpdir(), 'tim-capture-commit-'))
   try {
-    await extractCommit({ repoPath, repo, commit, runDir, run })
+    await extractCommit({
+      repoPath,
+      commit,
+      destination: runDir,
+      run,
+      refusal: (detail) => refuseStep({ commit, repo, step: 'extract', detail })
+    })
     await installDependencies({ runDir, repo, commit, run })
     return runDir
   } catch (error) {

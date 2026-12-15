@@ -2391,6 +2391,21 @@ Jira and Confluence auth readiness via the same probes `tim auth` uses — witho
 failing the command when Jira isn't configured yet. It never touches Jira
 and never pushes.
 
+### `tim prototype snapshot` — a real journey at a commit as a content journey
+
+```bash
+tim prototype snapshot <journey> [--at <commit>]
+```
+
+Writes the real journey at a commit into the design prototype as an ordinary content journey: one page file per real page, in flow order, with its words, fields, options, mandatory flags, error messages and next page. `<journey>` is a set id in `app/config/real-frontends.json`.
+
+- The frontend is read from a scratch checkout of the commit, deleted afterwards. Nothing is installed, so a page whose source needs an installed package is refused by name and nothing is written.
+- `--at` takes any commit the clone or origin has. Without it, the tip of the journey's branch (`main` when the registry names none).
+- `snapshots/<journey>/snapshot.json` records the source commit, a page map with copy keys, requirement ids, the blob id of each file written, the real rules the engine cannot say ("real rule not modelled") and every page as "not seen rendered". The tools page shows these marks on the page cards.
+- A field whose name, label or options the template builds in code is recorded as "not read from source", and its page is written as a custom page that shows what could be read.
+- It refuses a journey the registry does not list and a journey that already exists in the prototype. No page is read-only: designers can change any page.
+- The prototype's Take a snapshot page (`/tools/snapshot`) runs this command.
+
 ### `tim prototype words` — changed words as a copy patch
 
 ```bash
@@ -2399,8 +2414,7 @@ tim prototype words --release <overlay> [--workarea <workarea>]
 
 It lists the words changed on taken pages and writes a copy patch for the real
 frontend. The design prototype holds no taken pages (it has no `overlays/`
-folder), so the command refuses every overlay until its planned rework onto a
-snapshot journey's record.
+folder), so the command refuses every overlay.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

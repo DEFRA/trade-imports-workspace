@@ -61,6 +61,45 @@ describe('#changedStringsOf a page file', () => {
     ])
   })
 
+  test('Should find a changed form field error message, matched by field name and situation', async () => {
+    const exported = await exportFixturePage('repeated-words')
+    const baseExport = {
+      ...exported,
+      fieldErrors: { contactEmail: { required: 'Enter your email address' } }
+    }
+    const pageFile = pageMarkdownOf(baseExport).replace(
+      'Enter your email address',
+      'Enter an email address'
+    )
+
+    const { changes, newWords } = changedStringsOf({ baseExport, pageFile })
+
+    expect(changes).toEqual([
+      {
+        where: 'error required of contactEmail',
+        from: 'Enter your email address',
+        to: 'Enter an email address'
+      }
+    ])
+    expect(newWords).toEqual([])
+  })
+
+  test('Should list a form field error message the base page did not have as a new word', async () => {
+    const baseExport = await exportFixturePage('repeated-words')
+    const withError = {
+      ...baseExport,
+      fieldErrors: { contactEmail: { required: 'Enter an email address' } }
+    }
+    const pageFile = pageMarkdownOf(withError)
+
+    const { changes, newWords } = changedStringsOf({ baseExport, pageFile })
+
+    expect(changes).toEqual([])
+    expect(newWords).toEqual([
+      { where: 'error required of contactEmail', to: 'Enter an email address' }
+    ])
+  })
+
   test('Should list an added text value, body paragraph and errors entry as new words', async () => {
     const baseExport = await exportFixturePage('origin')
     const pageFile = pageMarkdownOf(baseExport)

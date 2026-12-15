@@ -25,7 +25,7 @@ const FEATURES_FOLDER = 'src/server/app/sets/demo-set/journeys/linear/features'
  */
 export const exportFixturePage = (pageId, { custom } = {}) =>
   exportPage({
-    overlayId: WORDS_OVERLAY,
+    journey: WORDS_OVERLAY,
     realPage: realPageReadOf({ pageId }),
     custom
   })

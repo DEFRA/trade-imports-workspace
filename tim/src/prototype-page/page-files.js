@@ -1,8 +1,20 @@
 import * as yaml from 'js-yaml'
 
 const OPTION_KINDS = ['radios', 'checkboxes', 'select']
-const FIELD_KINDS = [...OPTION_KINDS, 'input', 'textarea']
+const FIELD_KINDS = [
+  ...OPTION_KINDS,
+  'input',
+  'number',
+  'email',
+  'textarea',
+  'date'
+]
 const DEFAULT_BUTTON = 'Continue'
+export const DATE_COMPONENTS = {
+  'date-parts': 'govukDateInput',
+  'date-picker': 'mojDatePicker'
+}
+const FORM_FIELD_TYPES = ['email', 'number', 'textarea']
 
 const shownFieldsOf = (exported) =>
   exported.fields.filter(({ kind }) => kind !== 'not-rendered')
@@ -10,25 +22,64 @@ const shownFieldsOf = (exported) =>
 const buttonTextOf = (exported) =>
   exported.submitControls.find(({ text }) => text)?.text ?? DEFAULT_BUTTON
 
-const optionOf = ({ label, value }) => ({ label, value })
+const optionOf = ({ label, value, hint }) => ({
+  label,
+  value,
+  ...(hint && { hint })
+})
 
 const hintOf = ({ hint }) => (hint ? { hint } : {})
+
+const errorsOf = (exported, field) => {
+  const errors = exported.fieldErrors?.[field.name]
+  return errors ? { errors } : {}
+}
+
+const isOptional = ({ obligation, mandatory }) =>
+  obligation !== null && !mandatory
+
+const formFieldTypeOf = ({ kind, inputType }) =>
+  [kind, inputType].find((type) => FORM_FIELD_TYPES.includes(type))
+
+const formFieldOf = (exported) => (field) => ({
+  name: field.name,
+  label: field.label,
+  ...hintOf(field),
+  ...(isOptional(field) && { optional: true }),
+  ...(formFieldTypeOf(field) && { type: formFieldTypeOf(field) }),
+  ...(field.maxLength && { maxLength: field.maxLength }),
+  ...errorsOf(exported, field)
+})
+
+const dateFrontmatterOf = (field) => ({
+  component: DATE_COMPONENTS[field.kind],
+  ...(field.earliest && { earliest: field.earliest }),
+  ...(field.latest && { latest: field.latest })
+})
+
+const answerFrontmatterOf = (exported, field) => ({
+  field: field.name,
+  ...hintOf(field),
+  ...errorsOf(exported, field),
+  ...(exported.kind === 'textarea' && {
+    ...(field.maxLength && { maxLength: field.maxLength }),
+    ...(isOptional(field) && { optional: true })
+  }),
+  ...(exported.kind === 'date' && dateFrontmatterOf(field)),
+  ...(OPTION_KINDS.includes(exported.kind) && {
+    options: field.options.map(optionOf)
+  })
+})
 
 const questionFrontmatterOf = (exported, [only]) => {
   const base = { type: exported.kind, button: buttonTextOf(exported) }
   if (exported.kind === 'form') {
     return {
       ...base,
-      fields: shownFieldsOf(exported).map(({ name, label }) => ({
-        name,
-        label
-      }))
+      fields: shownFieldsOf(exported).map(formFieldOf(exported))
     }
   }
-  const field = { field: only.name, ...hintOf(only) }
-  return OPTION_KINDS.includes(exported.kind)
-    ? { ...base, ...field, options: only.options.map(optionOf) }
-    : { ...base, ...field }
+  return { ...base, ...answerFrontmatterOf(exported, only) }
 }
 
 const frontmatterOf = (exported) => {
@@ -51,22 +102,23 @@ const macroInputOf = (field) => {
     (field.options ?? []).map(({ value, label: text }) => ({ value, text }))
   )
   const legend = JSON.stringify({ legend: { text: field.label } })
-  const named = `name: "${field.name}"`
+  const fieldName = field.name ?? 'unread-field'
+  const named = `name: "${fieldName}"`
   switch (field.kind) {
     case 'radios':
-      return `{{ govukRadios({ ${named}, idPrefix: "${field.name}", fieldset: ${legend}, items: ${items}${hint} }) }}`
+      return `{{ govukRadios({ ${named}, idPrefix: "${fieldName}", fieldset: ${legend}, items: ${items}${hint} }) }}`
     case 'checkboxes':
-      return `{{ govukCheckboxes({ ${named}, idPrefix: "${field.name}", fieldset: ${legend}, items: ${items}${hint} }) }}`
+      return `{{ govukCheckboxes({ ${named}, idPrefix: "${fieldName}", fieldset: ${legend}, items: ${items}${hint} }) }}`
     case 'select':
-      return `{{ govukSelect({ id: "${field.name}", ${named}, label: ${label}, items: ${items}${hint} }) }}`
+      return `{{ govukSelect({ id: "${fieldName}", ${named}, label: ${label}, items: ${items}${hint} }) }}`
     case 'date-picker':
-      return `{{ mojDatePicker({ id: "${field.name}", ${named}, label: ${label}${hint} }) }}`
+      return `{{ mojDatePicker({ id: "${fieldName}", ${named}, label: ${label}${hint} }) }}`
     case 'date-parts':
-      return `{{ govukDateInput({ id: "${field.name}", namePrefix: "${field.name}", fieldset: ${legend}${hint} }) }}`
+      return `{{ govukDateInput({ id: "${fieldName}", namePrefix: "${fieldName}", fieldset: ${legend}${hint} }) }}`
     case 'textarea':
-      return `{{ govukTextarea({ id: "${field.name}", ${named}, label: ${label}${hint} }) }}`
+      return `{{ govukTextarea({ id: "${fieldName}", ${named}, label: ${label}${hint} }) }}`
     default:
-      return `{{ govukInput({ id: "${field.name}", ${named}, label: ${label}${hint} }) }}`
+      return `{{ govukInput({ id: "${fieldName}", ${named}, label: ${label}${hint} }) }}`
   }
 }
 
@@ -89,7 +141,15 @@ ${formOf(exported, ['<h1 class="govuk-heading-l">{{ content.heading }}</h1>'])}
 {% endblock %}
 `
 
-export const journeyEntryOf = (exported) => {
+/**
+ * The page's entry in a content journey's `journey.yaml`. `nextPageId` is the
+ * page after it in the journey's order; the last page has none.
+ *
+ * @param {object} exported - The page's export
+ * @param {{ nextPageId?: string }} [options]
+ * @returns {object}
+ */
+export const journeyEntryOf = (exported, { nextPageId } = {}) => {
   const [only] = shownFieldsOf(exported)
   const entry = { id: exported.page.id, type: exported.kind }
   if (FIELD_KINDS.includes(exported.kind)) {
@@ -99,8 +159,10 @@ export const journeyEntryOf = (exported) => {
     entry.sessionKey = `${exported.page.id}Answers`
   }
   if (exported.kind === 'custom') {
-    entry.template = `${exported.overlay}/views/${exported.page.id}`
-    entry.links = []
+    entry.template = `${exported.journey}/${exported.page.id}`
+    entry.links = nextPageId
+      ? [{ goto: nextPageId, text: buttonTextOf(exported) }]
+      : []
   }
-  return entry
+  return nextPageId ? { ...entry, next: nextPageId } : entry
 }

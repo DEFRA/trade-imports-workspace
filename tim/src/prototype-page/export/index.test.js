@@ -2,20 +2,19 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
-  DASHBOARD_FORM,
   FIXTURE_CHECKOUT,
   FIXTURE_PIN,
+  FIXTURE_PIN_NEWER,
   FIXTURE_SET,
-  ORIGIN_FORM,
   realPageReadOf
 } from '../../test-support/export-fixtures.js'
 import { hashOf } from './content-hash.js'
 import { exportPage } from './index.js'
 
-const exportOf = (pageId, { form, custom } = {}) =>
+const exportOf = (pageId, { custom, pin } = {}) =>
   exportPage({
-    overlayId: FIXTURE_SET,
-    realPage: { ...realPageReadOf({ pageId }), ...(form && { form }) },
+    journey: FIXTURE_SET,
+    realPage: realPageReadOf({ pageId, pin }),
     custom
   })
 
@@ -26,7 +25,7 @@ describe('#exportPage', () => {
     expect(exported).toMatchObject({
       kind: 'custom',
       fields: [],
-      heading: DASHBOARD_FORM.heading
+      heading: 'Your notifications'
     })
     const dashboardFolder = join(
       FIXTURE_CHECKOUT,
@@ -59,7 +58,7 @@ describe('#exportPage', () => {
     )
   })
 
-  test('Should join each rendered field to its obligation, mandatory flag and gate read', async () => {
+  test('Should read a field through an errorMessage expression and join it to its obligation, mandatory flag and gate read', async () => {
     const { fields } = await exportOf('arrival-status')
 
     expect(
@@ -93,6 +92,16 @@ describe('#exportPage', () => {
     ])
   })
 
+  test('Should read the heading from the copy title and the option labels from the template', async () => {
+    const { heading, fields } = await exportOf('arrival-status')
+
+    expect(heading).toBe('Has the consignment arrived in Great Britain?')
+    expect(fields[0].options.map(({ label }) => label)).toEqual([
+      'Yes, it has already arrived',
+      'No, it has not arrived yet'
+    ])
+  })
+
   test('Should give the words as data with a template-literal leaf as a Nunjucks string', async () => {
     const { words, notRead, errors } = await exportOf('arrival-status')
 
@@ -113,25 +122,33 @@ describe('#exportPage', () => {
     expect(kind).toBe('select')
   })
 
-  test('Should give the pin, the overlay and a content hash that changes with one option label', async () => {
-    const original = await exportOf('origin')
-    const [country] = ORIGIN_FORM.fields
+  test('Should read the select label, hint, options and button from the template', async () => {
+    const { fields, submitControls } = await exportOf('origin')
 
-    const changed = await exportOf('origin', {
-      form: {
-        ...ORIGIN_FORM,
-        fields: [
-          {
-            ...country,
-            options: [{ ...country.options[0], label: 'Espana' }]
-          }
-        ]
-      }
+    expect(fields[0]).toMatchObject({
+      name: 'originCountry',
+      label: 'Country',
+      hint: 'Start typing a country name',
+      mandatory: false
     })
+    expect(fields[0].options.map(({ value }) => value)).toEqual(['ES', 'FR'])
+    expect(submitControls).toEqual([
+      { name: null, value: null, text: 'Save and continue' }
+    ])
+  })
 
-    expect(original).toMatchObject({ pin: FIXTURE_PIN, overlay: FIXTURE_SET })
-    expect(changed.hash).not.toBe(original.hash)
-    expect(changed.sourceHash).toBe(original.sourceHash)
+  test('Should give the pin, the journey and a content hash that changes with the pin and its options', async () => {
+    const original = await exportOf('origin')
+
+    const newer = await exportOf('origin', { pin: FIXTURE_PIN_NEWER })
+
+    expect(original).toMatchObject({ pin: FIXTURE_PIN, journey: FIXTURE_SET })
+    expect(newer.fields[0].options.map(({ value }) => value)).toEqual([
+      'ES',
+      'FR',
+      'IT'
+    ])
+    expect(newer.hash).not.toBe(original.hash)
   })
 
   test('Should give a custom page when asked to', async () => {
@@ -139,10 +156,126 @@ describe('#exportPage', () => {
   })
 
   test('Should refuse a page that has no feature folder', async () => {
-    await expect(
-      exportOf('nowhere', { form: ORIGIN_FORM })
-    ).rejects.toMatchObject({
+    await expect(exportOf('nowhere')).rejects.toMatchObject({
       code: 'NOT_FOUND'
+    })
+  })
+
+  describe('a field whose options a controller builds', () => {
+    test('Should write a page whose items are a variable as a custom page that keeps the name and legend and marks the items and the conditional hint not read', async () => {
+      const exported = await exportOf('transport-mode')
+
+      expect(exported.kind).toBe('custom')
+      expect(exported.fields[0]).toMatchObject({
+        name: 'transportMode',
+        label: 'How did the consignment travel?'
+      })
+      expect(exported.fieldsNotRead).toEqual([
+        { field: 'transportMode', parts: ['items', 'hint'] }
+      ])
+    })
+
+    test('Should take the options from the copy key named after the field, keeping each copy key', async () => {
+      const exported = await exportOf('crossing')
+
+      expect(exported.kind).toBe('radios')
+      expect(exported.fields[0].options).toEqual([
+        {
+          label: 'By road',
+          value: 'road',
+          hint: '',
+          checked: false,
+          copyKeys: { label: 'crossing.road' }
+        },
+        {
+          label: 'By rail',
+          value: 'rail',
+          hint: '',
+          checked: false,
+          copyKeys: { label: 'crossing.rail' }
+        }
+      ])
+      expect(exported.fieldsNotRead).toEqual([])
+    })
+  })
+
+  describe('copy error keys', () => {
+    test('Should write a date field its required and invalid messages and keep the range key and the key naming no field as not modelled', async () => {
+      const exported = await exportOf('arrival-date')
+
+      expect(exported.kind).toBe('date')
+      expect(exported.fields[0]).toMatchObject({
+        name: 'arrivalDate',
+        label: 'When did the consignment arrive?',
+        hint: 'For example, 27 3 2026',
+        copyKeys: { label: 'legend', hint: 'hint' }
+      })
+      expect(exported.fieldErrors).toEqual({
+        arrivalDate: {
+          required: 'Enter the arrival date',
+          invalid: 'The arrival date must be a real date'
+        }
+      })
+      expect(exported.rulesNotModelled).toEqual([
+        {
+          copyKey: 'arrivalDate.inFuture',
+          message: 'The arrival date must not be in the future'
+        },
+        {
+          copyKey: 'placeOfLandingNoLongerAvailable',
+          message: 'Choose another place of landing'
+        }
+      ])
+      expect(exported.fieldErrorKeys).toEqual([
+        {
+          field: 'arrivalDate',
+          situation: 'required',
+          message: 'Enter the arrival date',
+          copyKey: 'arrivalDate.required'
+        },
+        {
+          field: 'arrivalDate',
+          situation: 'invalid',
+          message: 'The arrival date must be a real date',
+          copyKey: 'arrivalDate.invalid'
+        }
+      ])
+    })
+
+    test('Should write a form page its flat required message, its email format message and its character count limit', async () => {
+      const exported = await exportOf('contact-details')
+
+      expect(exported.kind).toBe('form')
+      expect(exported.fieldErrors).toEqual({
+        contactName: { required: 'Enter your name' },
+        contactEmail: {
+          required: 'Enter your email address',
+          format: 'Enter an email address in the right format'
+        },
+        notes: { tooLong: 'Notes must be 200 characters or fewer' }
+      })
+      expect(
+        exported.fields.map(({ name, inputType, maxLength }) => ({
+          name,
+          inputType,
+          maxLength
+        }))
+      ).toEqual([
+        { name: 'contactName', inputType: undefined, maxLength: undefined },
+        { name: 'contactEmail', inputType: 'email', maxLength: undefined },
+        { name: 'notes', inputType: undefined, maxLength: 200 }
+      ])
+      expect(exported.rulesNotModelled).toEqual([])
+    })
+
+    test('Should mark the field of an optional obligation as not mandatory', async () => {
+      const { fields } = await exportOf('contact-details')
+
+      expect(fields.map(({ name, mandatory }) => [name, mandatory])).toEqual([
+        ['contactName', true],
+        ['contactEmail', true],
+        ['notes', false]
+      ])
     })
   })
 })

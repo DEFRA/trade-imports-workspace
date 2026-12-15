@@ -1006,9 +1006,7 @@ the workarea, and says which of the journey's pages the suite reached.
 ```bash
 tim capture shared/my-programme --app animals-frontend          # run the suite, keep the traces
 tim capture shared/my-programme --app animals-frontend --json   # the same, as one JSON line
-tim capture shared/my-programme --app plants-frontend --commit <sha> \
-  --base-url http://localhost:3059 --no-web-server --storage-state password.json
-                                                                  # a pinned commit, through a proxy
+tim capture shared/my-programme --app plants-frontend --commit <sha>  # a pinned commit
 ```
 
 The workarea's `capture.json` names each app it can capture. Each entry gives
@@ -1049,21 +1047,14 @@ suite is run there, not here. The repo's own config and specs are never edited.
 Artifacts go to a folder tim owns, and the suite streams on stderr so `--json`
 stays one line.
 
-#### A pinned commit through a proxy
+#### A pinned commit
 
-| Option                   | What it does                                                                                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--commit <sha>`         | Captures that full sha. tim extracts it with `git archive` into a temporary folder, runs `npm ci` there, runs the suite there and removes the folder. The capture folder is named by the sha |
-| `--base-url <url>`       | Opens every page on this address, such as a proxy in front of the app                                                                                                                        |
-| `--no-web-server`        | Drops the repo config's `webServer`. Needs `--base-url`                                                                                                                                      |
-| `--storage-state <file>` | Gives every project a saved Playwright storage state, such as a password cookie                                                                                                              |
+| Option           | What it does                                                                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--commit <sha>` | Captures that full sha. tim extracts it with `git archive` into a temporary folder, runs `npm ci` there, runs the suite there and removes the folder. The capture folder is named by the sha |
 
-The three proxy options need `--commit`. tim writes a Playwright config into
-the extracted folder that imports the repo's own config and sets `baseURL` and
-`storageState` on every project, so nothing is written into a workspace repo.
 A commit the repo does not have, or a failed install, is refused naming the
-commit, the repo and the step. `manifest.json` records the commit, whether a
-web server ran, the base URL and whether a storage state was used.
+commit, the repo and the step.
 
 The suite runs at this machine's worker count for the app's repo when
 `config/machine.json` names one (`tim build workers` lists them), as
@@ -1077,8 +1068,8 @@ tim prototype handoff shared/my-programme --tag handoff/apply-juggling-licence/2
 ```
 
 Run it in this order: tag the handoff, run
-`npm run walkthrough -- --handoff <tag> --set <set>` in the design prototype,
-run `tim capture` with `--commit` through the prototype's address, then this.
+`npm run walkthrough -- --handoff <tag>` in the design prototype,
+run `tim capture` with `--commit`, then this.
 The workarea can be any programme's, a design release's included.
 
 It reads the walkthrough's trace set in the prototype's `.walkthroughs/traces/`,
@@ -1086,7 +1077,7 @@ the capture in the workarea's `traces/<app>/<sha>/` and the workarea's
 `sources.json` and `capture.json`. It then:
 
 - copies the walkthrough set to `<workarea>/sources/handoffs/<journey>-<date>/walkthrough/` and writes `page-map.json` beside it, pairing each handed-over page with the real page whose id or slug matches, or with none
-- adds or replaces four sources in `sources.json`: the walkthrough set and the capture (`trace`), the ledger and the prototype-only list (`document`). A new id goes last in `precedence`. An id already there keeps its rank
+- adds or replaces three sources in `sources.json`: the walkthrough set and the capture (`trace`), and the real-page state (`document`, `real-pages.json` beside the walkthrough folder, holding what each real page says and how it differs from the design). A new id goes last in `precedence`. An id already there keeps its rank
 - writes `app/data/handoff-state/<journey>.json` in the prototype: for each page, the real URL, the maturity its `page.js` declares, the dates its spec scenarios were signed off, and how the built page differs from the designed one
 
 It refuses, naming the folder or file and the command that makes it, a walk or
@@ -1095,9 +1086,9 @@ Playwright trace tim can read, and a `sources.json` that would not pass
 `tim distil check --stage sources`. It writes nothing when it refuses. `--prototype-folder <path>`
 points it at another prototype checkout.
 
-The words a designer changed on taken pages come from `tim prototype words`,
-which names its own list as a source beside these, so DISTIL reads those words
-once.
+The words a designer changed on pages taken into the design prototype come from
+`tim prototype words`. The prototype holds no taken pages, so words names no
+list beside these sources.
 
 ### `tim backlog` — programme backlogs
 
@@ -2364,217 +2355,16 @@ Jira and Confluence auth readiness via the same probes `tim auth` uses — witho
 failing the command when Jira isn't configured yet. It never touches Jira
 and never pushes.
 
-### `tim prototype export-page` — one real page as JSON
-
-Prints what the design prototype needs to know about one real page: its
-words as data, each field with its obligation, whether it is mandatory and
-whether an `applyTo` gate reads it, the page kind, the pinned commit and a
-content hash. It needs the prototype running (`npm run dev`).
-
-```bash
-tim prototype export-page high-risk-plants arrival-status --json   # the export in the --json envelope
-tim prototype export-page high-risk-plants arrival-status --custom # force a custom page
-```
-
-`--prototype-url` says where the prototype runs and defaults to
-`http://localhost:3000`. With `--json` the export is the envelope's `result`,
-and it names the page's English copy file (`copyFile`) relative to the real
-frontend's checkout.
-It writes no files.
-
-### `tim prototype adopt` — move a content journey onto an overlay
-
-Moves a content journey made before the base onto an overlay of the real
-journey, keeping the designer's words. It needs the prototype running
-(`npm run dev`) in a git checkout, because it reads which pages changed since
-the port from git history.
-
-- A content page that matches one real page by heading and fields becomes a
-  taken page with your words.
-- A page with no match becomes a new page, placed after the page before it.
-- A page with no change since the port goes back to the real page.
-- A page that matches more than one real page, or that the real page cannot
-  take, is listed as needing a person.
-
-The first run writes `overlays/<set>/adopt-<journey>.json` and `.md`, a list
-of every page and what happens to it, and changes nothing else. Run it again
-with `--confirm <list id>` to write the pages and remove
-`content/<journey>/` and the templates it moved. A list id that no longer
-matches the fresh list rewrites the list and refuses. Hooks, other views and
-journey keys that do not carry stay where they are, and the list names them.
-It refuses a journey whose `journey.yaml` marks a research round as open
-(`researchRound: open`), and it refuses to confirm while any page needs a
-person.
-
-```bash
-tim prototype adopt high-risk-plants old-journey                # write the list
-tim prototype adopt high-risk-plants old-journey --confirm <id> # write the pages
-tim prototype adopt high-risk-plants old-journey --json         # result: see below
-```
-
-With `--json`, `result` on the first run is
-`{ overlayId, journeyId, confirmed: false, listId, files, needsPerson, words }`.
-With `--confirm <list id>` it is
-`{ overlayId, journeyId, confirmed: true, written, removed }`.
-
-`--prototype-url` defaults to `http://localhost:3000`. The prototype must be
-running: with nothing answering, adopt says to run `npm run dev` there.
-
-Adopt refuses in these cases. The first run still writes the list, and
-nothing else is written:
-
-| Cause                                                        | Exit | Reason it gives                                                        |
-| ------------------------------------------------------------ | ---- | ---------------------------------------------------------------------- |
-| The journey marks a research round as open                   | 1    | Remove `researchRound: open` from `journey.yaml`, then run adopt again |
-| `--confirm` names a list id that is not the fresh list's     | 1    | The list changed. The new list is in the overlay folder                |
-| `--confirm` while a page needs a person                      | 1    | Cannot confirm while pages need a person, naming each page and why     |
-| The prototype cannot read its git history                    | 1    | Run adopt from a full git checkout of the prototype                    |
-| The prototype's checkout is shallow                          | 1    | The same: run adopt from a full git checkout of the prototype          |
-| A name has more than lower-case letters, numbers and hyphens | 2    | The name is not valid                                                  |
-| The prototype has no such overlay or content journey         | 2    | The prototype has no such overlay or content journey                   |
-| The prototype does not answer                                | 1    | Run `npm run dev` in the prototype first                               |
-
-### `tim prototype take` — take a real page into the design prototype
-
-Takes one real page of an overlay, so a designer can change it the Kit way
-and walk on through the real journey behind it. It runs the same export as
-`export-page`, then writes into the design prototype's `overlays/<overlay>/`:
-
-- `pages/<page>.md`, the page file with the real words
-- `taken/<page>.json`, the base record: the pin, the content hash, each field's `mandatory` and `gateRead`, and the export it was taken from (`pin-bump` merges against it)
-- `views/<page>.html`, the template, for a custom page only
-- `journey.yaml`, the page's entry. The first take sets `start:` to that page
-- `requirements.json`, the openspec requirement ids and titles of each page in the set, which the ledger cites as "Needs engineering" checks
-
-```bash
-tim prototype take high-risk-plants arrival-status          # write the page files
-tim prototype take high-risk-plants arrival-details --custom # take it as a custom page
-tim prototype take high-risk-plants arrival-status --json   # result: { overlayId, pageId, files }, files including requirements.json
-```
-
-`--prototype-url` defaults to `http://localhost:3000`. The prototype must be
-running: with nothing answering, take says to run `npm run dev` there.
-
-Take refuses, and writes nothing, when:
-
-| Cause                                                        | Exit | Reason it gives                                      |
-| ------------------------------------------------------------ | ---- | ---------------------------------------------------- |
-| A required field the page drops is read by an `applyTo` gate | 1    | `needs a person: <field> is read by an applyTo gate` |
-| The page is already taken                                    | 2    | Run `tim prototype let-go <overlay> <page>` first    |
-| A name has more than lower-case letters, numbers and hyphens | 2    | The name is not valid                                |
-| The prototype does not answer                                | 1    | Run `npm run dev` in the prototype first             |
-
-A live-data page, such as the dashboard, the hub, check answers or a picker, is always taken as a custom page. Its template starts from the live-data starter: the heading, each real summary list through `govukSummaryList`, and the rows for answers the real rows cannot show, with the real submit form when the real page has one. The base record's export carries `liveData: true`, so `pin-bump` regenerates the starter from it.
-
-A required field the page drops that no gate reads is written under
-`placeholders:` in `journey.yaml` with a stated placeholder value.
-
-### `tim prototype let-go` — give a taken page back
-
-Removes a taken page's `pages/`, `taken/` and `views/` files and its entry in
-`journey.yaml`, so the next request reaches the real page. `start:` moves to
-the first page left. With no page left it removes `journey.yaml` and the
-three folders.
-
-```bash
-tim prototype let-go high-risk-plants arrival-status          # remove the page's files
-tim prototype let-go high-risk-plants arrival-status --json   # result: { overlayId, pageId, removed }
-```
-
-It does not need the prototype running.
-
-### `tim prototype pin-bump` — move an overlay to a newer real commit
-
-Moves an overlay to the newest real commit while the prototype runs, then
-brings each taken page along. It runs `npm run overlay:new -- <overlay>` in the
-prototype, waits for the prototype to restart the real frontend on the new
-pin, and for each taken page:
-
-- merges the real page's new words and options into your page file key by key, keeping your words where you and engineering both changed one (it lists those as clashes)
-- replaces a custom template still as written from the old export, and keeps one you changed (it says a person must bring the two together)
-- rewrites the base record at the new pin
-
-It merges every page in memory first and writes the page files, base records,
-`requirements.json`, `pin-bump.json` and `pin-bump.md` into
-`overlays/<overlay>/` only once every page has merged, then prints the report
-in plain words. If a page fails to merge, no page file changes. It writes
-`pin-bump.json` and `pin-bump.md` saying the bump stopped at that page,
-and exits with the page's error, which names the page and says the overlay now
-runs the new pin. Run the command again once the cause is fixed: it finishes
-the bump, merging against the stored bases. A taken page whose
-extra answers the real page now covers is listed as built differently, with
-the choice to let go of it or take it again. A record made before base exports
-were kept is upgraded when its pin is the running pin, and otherwise listed as
-needing a re-take. `--verbose` writes one line to stderr for each taken page
-it skips and each base record it upgrades.
-
-```bash
-tim prototype pin-bump high-risk-plants          # move and report
-tim prototype pin-bump high-risk-plants --json   # result as below
-```
-
-With `--json`, `result` is `{ overlayId, moved: true, from, to, files, report, words }`
-after a move, and `{ overlayId, moved: false, pin }` when the overlay is
-already at the newest commit. In that case it says so and writes no report.
-
-It refuses in these cases:
-
-| What went wrong                                                                    | Error code  | Exit code |
-| ---------------------------------------------------------------------------------- | ----------- | --------- |
-| Nothing answers at the prototype URL                                               | `NETWORK`   | 1         |
-| The prototype is not running that overlay                                          | `NOT_FOUND` | 2         |
-| `npm run overlay:new` fails: the message holds its error output                    | `UNKNOWN`   | 1         |
-| The prototype reports the move failed: the old pin still runs                      | `REFUSED`   | 1         |
-| The move is not finished after 20 minutes: the prototype may still be preparing it | `NETWORK`   | 1         |
-
-A page that fails to merge exits with that page's own error code, and with
-exit code 2 only for `NOT_FOUND` or `USAGE`.
-
-`--prototype-url` defaults to `http://localhost:3000`, and the prototype must be
-running.
-
 ### `tim prototype words` — changed words as a copy patch
 
-Lists the words a designer changed on the pages they took, and turns the ones
-it can place into a patch for the real frontend's copy. It reads files only:
-the taken pages' page files and templates in `overlays/<overlay>/` against
-each page's base record, and the copy files in the workspace's clone of the
-real frontend at the base record's pin. The prototype does not need to run.
-Pages that were not taken have no base record and are never read.
-
 ```bash
-tim prototype words --release high-risk-plants                              # print the list and the patch
-tim prototype words --release high-risk-plants --workarea shared/my-programme  # also write them and name the list as a source
-tim prototype words --release high-risk-plants --json                       # result as below
+tim prototype words --release <overlay> [--workarea <workarea>]
 ```
 
-It lists three kinds of entry:
-
-- **Patch entries.** A changed string whose base text is on one plain English copy leaf. The patch changes that leaf to the designer's words and the Welsh leaf to `[Welsh needed]` followed by the same English words, so the real copy parity test keeps its shape. It rewrites the string literals in place and leaves every other byte of both files as it was
-- **For an engineer.** A changed string tim does not write: its text comes from a copy function, from copy kept for different states, from more than one leaf or from no leaf of the page's copy; the feature has no Welsh file or a leaf is not a plain string literal; or the words are new and have no base text. Each says why
-- **For a person.** A page that was split or merged (a field moved between pages), a page taken before tim recorded where its copy lives (let it go and take it again), and a custom template that no longer holds a field's macro call. None of their strings is patched
-
-With `--json`, `result` is `{ overlay, pages, patchEntries, forEngineer, forPerson, patch }`, and `files` and `sources` too with `--workarea`. The patch is git's own diff at repo-relative paths against each page's base pin, so it applies with `git apply` at the root of the real frontend at that pin. It reaches a real frontend only through `frontend-change`, which moves it onto `main` and runs the checks.
-
-With `--workarea`, it writes `words.json` and `words.patch` under
-`<workarea>/sources/words/<overlay>/` and adds or replaces one `document`
-source, `document:words-<overlay>`, in the workarea's `sources.json`. Its
-role says the list is the one source for the changed words on those pages, so
-DISTIL does not read the same words again from a trace. A new id goes last in
-`precedence`. With `--verbose`, it writes one line to stderr for each entry listed for an engineer
-or a person.
-
-It refuses, and writes nothing, in these cases:
-
-| What went wrong                                                                                | Error code  | Exit code |
-| ---------------------------------------------------------------------------------------------- | ----------- | --------- |
-| `--release` is missing, or is not an overlay name                                              | `USAGE`     | 2         |
-| The overlay, the real frontends file or the frontend's clone URL is missing                    | `NOT_FOUND` | 2         |
-| The workspace's clone of the real frontend lacks a base pin: run `git -C <clone> fetch origin` | `NOT_FOUND` | 2         |
-| A taken page's page file is missing                                                            | `NOT_FOUND` | 2         |
-| The clone has no English copy file at a page's base pin                                        | `NOT_FOUND` | 2         |
-| `--workarea` is not a path under `workareas/`                                                  | `USAGE`     | 2         |
-| The workarea has no `sources.json`                                                             | `NOT_FOUND` | 2         |
+It lists the words changed on taken pages and writes a copy patch for the real
+frontend. The design prototype holds no taken pages (it has no `overlays/`
+folder), so the command refuses every overlay until its planned rework onto a
+snapshot journey's record.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

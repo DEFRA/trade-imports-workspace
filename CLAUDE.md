@@ -21,7 +21,7 @@ The default place to clone the workspace is `~/git/defra/trade-imports-workspace
 - **Where to work:** on branches in this checkout and in `repos/`, switched in place (`git checkout` or `tim workspace branch <name>`). No git worktrees: the stack builds and mounts `repos/<repo>`, so work in a worktree is invisible to E2E and to `git status`. No side clones to keep out of another session's way.
 - **Reading `main`:** a `repos/` checkout is often on a spike branch, so check `git -C <repo> branch --show-current` first. Read `main` with `git -C <repo> show origin/main:<path>`, or from a shallow clone in the scratchpad that you read and never write to.
 - **Stashing:** only when a branch switch forces it, with `git stash push -u`. Leave untracked `workareas/` files alone.
-- **Exempt: the design prototype's content changes.** In `trade-imports-prototype` (no Docker stack service, no branch-tagged image), a designer's content changes (words, the markdown page files and `journey.yaml`) and a journey's own custom templates, hooks, plain Kit pages and taken pages go on the designer's own branch, with no ticket key and no same-name rule. The designer merges the pull request on a green check, with no go. Engine changes (the engine, tools, tests, CI and dependencies) follow the same-name branch rule above and the workspace merge rule in rule 3. See [`docs/repos/trade-imports-prototype.md`](docs/repos/trade-imports-prototype.md).
+- **Exempt: the design prototype's content changes.** In `trade-imports-prototype` (no Docker stack service, no branch-tagged image), a designer's content changes (words, the markdown page files and `journey.yaml`) and a journey's own custom templates, hooks and plain Kit pages go on the designer's own branch, with no ticket key and no same-name rule. The designer merges the pull request on a green check, with no go. Engine changes (the engine, tools, tests, CI and dependencies) follow the same-name branch rule above and the workspace merge rule in rule 3. See [`docs/repos/trade-imports-prototype.md`](docs/repos/trade-imports-prototype.md).
 - **Exempt: the plants prototype's own `design/<set>-<slug>` branches.** `trade-imports-plants-prototype` has no Docker stack service (`dockerStack: null`) and no branch-tagged image to probe for, so a design branch never needs a matching name anywhere else. A hand-off out of the prototype is different work, not a prototype branch: it lands as one real `feat/EUDPA-N-<slug>` (or `feat/NO_JIRA-<slug>` without a ticket yet) across every real repo it touches — `trade-imports-plants-frontend`, `trade-imports-plants-backend`, the tests repo, this workspace's `openspec/` — following the same-name rule above like any other cross-repo change.
 
 ### 3. Banned actions
@@ -149,7 +149,7 @@ tim workspace status      # git status for every repo, with jq-friendly --json
 tim docker dev            # start the stack from local source
 tim jira ticket EUDPA-X [--rendered]   # a ticket with its parent, labels, last update, subtasks and links; --rendered shows the HTML description
 tim auth                  # check Jira and Confluence sign-in (GitHub: gh auth status)
-tim capture <workarea> --app <name>  # photograph a running app from its own Playwright traces; --commit <sha> --base-url <url> --no-web-server --storage-state <file> capture a pinned commit through a proxy
+tim capture <workarea> --app <name>  # photograph a running app from its own Playwright traces; --commit <sha> captures a pinned commit from a copy tim extracts
 tim backlog registry list # every registered programme, its profile and workarea
 tim jira create --from ticket.json --dry-run   # plan a Jira create from a tim-ticket/1 manifest; --confirm <planId> to create for real
 tim jira update EUDPA-X --summary "..." --description-file d.txt   # rewrite an existing ticket's title, description, --priority, --parent or labels; dry run by default, --confirm to write
@@ -162,7 +162,7 @@ tim jira move-to-top EUDPA-X                   # rank a ticket first in its stat
 tim nightly check --fetch         # is this session ready to run the nightly jobs; tim nightly stopped reads the kill switch
 tim prototype setup               # onboard a designer session: CLAUDE.local.md note, upstream remote, install, auth readiness
 tim prototype handoff <workarea> --tag <tag> --app <name> --commit <sha>  # assemble a walked handoff and a capture into a workarea's sources.json
-tim prototype words --release <overlay> [--workarea <workarea>]  # list the words changed on taken pages and write them as a copy patch for the real frontend
+tim prototype words --release <overlay> [--workarea <workarea>]  # list the words changed on pages taken into the design prototype and write them as a copy patch; refuses a set with no taken pages, which is every set until it reads a snapshot journey's record
 ```
 
 `tim/` is a sub-project of this repo rather than one of the cloned

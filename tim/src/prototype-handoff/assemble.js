@@ -23,6 +23,7 @@ const TAG = /^handoff\/([a-z0-9][a-z0-9-]*)\/(\d{4}-\d{2}-\d{2})$/
 const HANDOFF_FILE = 'handoff.json'
 const MANIFEST_FILE = 'manifest.json'
 const PAGE_MAP_FILE = 'page-map.json'
+const REAL_PAGES_FILE = 'real-pages.json'
 
 /**
  * Splits a handoff tag into its journey and date.
@@ -131,11 +132,11 @@ const sourcesOf = ({
   tagCommit,
   commit,
   workareaRelative,
-  baseUrl,
   pages,
   app
 }) => {
-  const setFolder = `${workareaRelative}/sources/handoffs/${journeyId}-${date}/walkthrough`
+  const handoffFolder = `${workareaRelative}/sources/handoffs/${journeyId}-${date}`
+  const setFolder = `${handoffFolder}/walkthrough`
   const idStem = `handoff-${journeyId}-${date}`
   const frozenUrls = pages.map(({ frozenUrl }) => frozenUrl).join(', ')
   return [
@@ -150,24 +151,16 @@ const sourcesOf = ({
       id: `trace:${idStem}-capture`,
       kind: 'trace',
       locator: `${workareaRelative}/traces/${app}/${commit}`,
-      scope: `every trace in the folder (manifest.json lists them): the real ${app} at commit ${commit}${baseUrl ? `, opened through ${baseUrl}` : ''}`,
+      scope: `every trace in the folder (manifest.json lists them): the real ${app} at commit ${commit}`,
       role: 'how the real frontend renders the handed over pages today'
     },
     {
-      id: `document:${idStem}-ledger`,
+      id: `document:${idStem}-real-pages`,
       kind: 'document',
-      locator: `${setFolder}/ledger.json`,
+      locator: `${handoffFolder}/${REAL_PAGES_FILE}`,
       scope:
-        'the whole file: every refused answer and redirect the real service gave while the handoff was walked',
-      role: 'where the real service disagreed with the design'
-    },
-    {
-      id: `document:${idStem}-prototype-only`,
-      kind: 'document',
-      locator: `${setFolder}/prototype-only.json`,
-      scope:
-        'the whole file: what the design asks for that the real service lacks, and what engineering built differently',
-      role: 'what needs engineering before the design can be built'
+        'the whole file: for each handed over page, what the real page says and how it differs from the design',
+      role: 'what the real pages say today, and where the design and the real service disagree'
     }
   ]
 }
@@ -190,9 +183,9 @@ const writeHandoffState = ({ prototypeRoot, journeyId, pages }) => {
 
 /**
  * Assemble a handoff into a workarea: copy the walkthrough's trace set in,
- * name the walkthrough set, the capture, the ledger and the prototype-only
- * list as sources, write the page map, and write what the real pages say and
- * how they differ back into the prototype's handoff state.
+ * name the walkthrough set, the capture and the real-page state as sources,
+ * write the page map, write the real-page state into the workarea, and write
+ * the same state into the prototype's handoff state.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -230,17 +223,17 @@ export const assembleHandoff = async ({
   refuseMissing({
     path: join(walkthroughDir, HANDOFF_FILE),
     what: `the walkthrough of ${tag}`,
-    fix: `Run npm run walkthrough -- --handoff ${tag} --set <set> in ${prototypeRoot}.`
+    fix: `Run npm run walkthrough -- --handoff ${tag} in ${prototypeRoot}.`
   })
   refuseMissing({
     path: join(captureDir, MANIFEST_FILE),
     what: `a capture of ${app} at ${commit}`,
-    fix: `Run tim capture ${workarea} --app ${app} --commit ${commit} --base-url <the prototype's address> --no-web-server --storage-state <file>.`
+    fix: `Run tim capture ${workarea} --app ${app} --commit ${commit}.`
   })
   const walkthroughZips = refuseUnreadableSet({
     folder: walkthroughDir,
     label: 'walkthrough',
-    fix: `Run npm run walkthrough -- --handoff ${tag} --set <set> again.`
+    fix: `Run npm run walkthrough -- --handoff ${tag} again.`
   })
   const captureZips = refuseUnreadableSet({
     folder: captureDir,
@@ -249,7 +242,6 @@ export const assembleHandoff = async ({
   })
 
   const handoff = readJsonFile(join(walkthroughDir, HANDOFF_FILE))
-  const manifest = readJsonFile(join(captureDir, MANIFEST_FILE))
   const config = appNamed(readCaptureConfig(workspaceRoot, workarea), app)
   const inventory = await readInventory({
     repoPath: join(workspaceRoot, config.repo),
@@ -281,15 +273,20 @@ export const assembleHandoff = async ({
     return entries
   })
 
-  const setDir = join(
+  const handoffDir = join(
     workareaPath,
     'sources',
     'handoffs',
-    `${journeyId}-${date}`,
-    'walkthrough'
+    `${journeyId}-${date}`
   )
+  const setDir = join(handoffDir, 'walkthrough')
   rmSync(setDir, { recursive: true, force: true })
   cpSync(walkthroughDir, setDir, { recursive: true })
+  const realPageStates = Object.fromEntries(states)
+  writeJsonAtomic(join(handoffDir, REAL_PAGES_FILE), {
+    journey: journeyId,
+    pages: realPageStates
+  })
   const pageMapFile = join(setDir, PAGE_MAP_FILE)
   writeJsonAtomic(pageMapFile, pageMap)
 
@@ -303,7 +300,6 @@ export const assembleHandoff = async ({
       tagCommit: handoff.tagCommit,
       commit,
       workareaRelative: workareaRelativePathOf(workarea),
-      baseUrl: manifest.baseUrl,
       pages: handoff.pages,
       app
     })
@@ -311,7 +307,7 @@ export const assembleHandoff = async ({
   const stateFile = writeHandoffState({
     prototypeRoot,
     journeyId,
-    pages: Object.fromEntries(states)
+    pages: realPageStates
   })
   return {
     tag,

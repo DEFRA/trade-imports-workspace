@@ -48,9 +48,16 @@ test data, not part of the contract.
 
 | The contract is | Tests live | They run |
 |---|---|---|
-| A live outside service that GitHub Actions can reach (it's on the internet) | in the consumer's repo | on pull requests against a stub, and on a schedule against the real service, in GitHub Actions |
-| A live outside service that GitHub Actions can't reach (only from CDP, or locally over Defra's corporate VPN) | in `trade-imports-contract-tests` (planned) | on pull requests against a stub in GitHub Actions, and on a schedule against the real service on CDP |
+| A live outside service that GitHub Actions can reach (it's on the internet) | in the consumer's repo | on pull requests against a stub, and on a schedule against the stub and the real service, in GitHub Actions |
+| A live outside service that GitHub Actions can't reach (only from CDP, or locally over Defra's corporate VPN) | in `trade-imports-contract-tests` (planned) | on pull requests against a stub in GitHub Actions, and on a schedule against the stub in GitHub Actions and against the real service on CDP |
 | A schema we own | in the provider's repo | on every pull request |
+
+If a scheduled run fails against the real service but passes against the stub, the
+real service, or our access to it, has changed. If it fails against the stub too,
+the fault is in our tests or the stub.
+
+A schema we own has no scheduled run: we make every change to both the provider and
+the schema, so nothing outside our control can break the contract.
 
 When and how each contract test runs will be in `contract-tests-gh-actions.md` and
 `contract-tests-cdp.md` (both planned). The GitHub Actions runs that post to Slack
@@ -75,7 +82,7 @@ run:
 - on pull requests that change the tests or the stub version, against a pinned stub.
   These block the merge.
 - daily and on demand, against the stub and real IDM. These don't block. A failure
-  points at IDM or a lapsed test account.
+  against real IDM alone points at IDM or a lapsed test account.
 
 They cover every service that signs in through IDM only while the four copies of
 the sign-in code (`trade-imports-ins-frontend`, `trade-imports-animals-frontend`,
@@ -86,7 +93,9 @@ MDM has two stubs today, `trade-imports-stub` and reference data's own, and they
 disagree on shape. The MDM contract tests will check `trade-imports-stub` against
 real MDM. Reference data's own stub will be brought in line once, but they won't
 check it. GitHub Actions can't reach real MDM, so the scheduled run against it
-will be on CDP.
+will be on CDP. A daily run against the latest `trade-imports-stub` image in GitHub
+Actions catches the tests and the stub falling out of step on `main`, such as when
+same-name branches merge in the wrong order.
 
 ### Outside consumers
 

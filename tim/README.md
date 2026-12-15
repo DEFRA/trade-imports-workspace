@@ -1141,12 +1141,22 @@ tim backlog move shared/my-programme inc-009 --before inc-004 --write --json   #
 tim backlog add shared/my-programme --from inc-012.json --after inc-004 --write --json   # add a row; refused if it puts the backlog out of shape
 tim backlog merge shared/my-programme inc-004 --absorb inc-009,inc-012 --title "<new title>" --note "<why>" --write --json   # combine rows still to build: the host carries every criterion, the others become merged-into, and every wait on them, in any backlog of the programme, moves to the host
 tim backlog unmerge shared/my-programme inc-009 --title "<host's title>" --note "<why>" --write --json   # take a merged-into row back out of its host, so it builds on its own with its own criteria
+tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 2,3 --note "<why>" --write --json   # split a row: criteria 2 and 3 move to a new row straight after it, which waits on it; every row that waited on inc-004 waits on the new row too
+tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 5 --note "<why>" --unbuilt --write --json   # move a criterion to another row still to build; --unbuilt lets a landed row give what its build left unbuilt
 tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
 tim backlog notes shared/my-programme inc-004 --json                            # list a row's notes, numbered from 1
 tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --write --json
 ```
 
-`move`, `add` and a `notes` edit are dry runs unless given `--write`.
+`move`, `add`, `move-criteria` and a `notes` edit are dry runs unless given `--write`.
+
+`move-criteria` refuses a number out of range, a move that leaves the giving
+row no criteria, a row that is not todo or blocked (except a landed giving
+row under `--unbuilt`), and any move that puts the backlog out of the shape
+`tim backlog check` holds it to. The row that takes the criteria gains the
+giving row's repos and sources and waits on it. A new row also takes its
+kind, theme, code areas and dependencies, unless its file gives its own.
+Both rows take the note.
 
 `from-ticket` reads a Jira ticket and writes, under
 `workareas/shared/<key in lower case>-<slug>/`, `sources/ticket-<key>.md` (the

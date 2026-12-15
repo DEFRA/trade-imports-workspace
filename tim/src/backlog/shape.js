@@ -350,6 +350,29 @@ const pickUpProblems = (backlog, readWorkareaBacklog) => {
   ]
 }
 
+/**
+ * The problems `checkBacklog` finds in a backlog after an edit that it did
+ * not find before, so an edit is refused only for what it breaks.
+ *
+ * @param {object} args
+ * @param {object} args.before - The backlog before the edit
+ * @param {object} args.after - The backlog after the edit
+ * @param {object} args.schema - The parsed backlog.schema.json
+ * @param {(workarea: string) => object|null} [args.readWorkareaBacklog]
+ * @returns {string[]}
+ */
+export const problemsIntroduced = ({
+  before,
+  after,
+  schema,
+  readWorkareaBacklog
+}) => {
+  const problemsOf = (candidate) =>
+    checkBacklog(candidate, schema, { readWorkareaBacklog }).problems
+  const existing = new Set(problemsOf(before))
+  return problemsOf(after).filter((problem) => !existing.has(problem))
+}
+
 const NO_OTHER_BACKLOGS = () => null
 
 /**

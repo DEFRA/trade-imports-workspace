@@ -46,10 +46,7 @@ const headSha = async (repoPath, run) => {
 const repoPathFor = (workspaceRoot, repo) => {
   const path = join(workspaceRoot, repo)
   if (!existsSync(path)) {
-    throw new TimError(
-      'NOT_FOUND',
-      `Can't find the repo at ${path}. Check the "repo" path in capture.json.`
-    )
+    throw new TimError('NOT_FOUND', `Can't find the repo at ${path}.`)
   }
   return path
 }
@@ -128,8 +125,9 @@ const runFolderFor = async ({ repoPath, repo, commit, run }) => {
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
- * @param {string} args.workarea
- * @param {string} args.app
+ * @param {string} args.workareaPath - The folder the traces are kept under
+ * @param {string} args.app - The name the capture folder is kept under
+ * @param {{repo: string, fitScript: string, projects: string[], flow: string, pagePath: string}} args.config - The app's settings
  * @param {string} [args.commit] - Full sha to capture instead of the repo's HEAD
  * @param {Function} [args.runFit] - The FIT-suite seam
  * @param {Function} [args.readTrace] - The trace-reading seam
@@ -137,17 +135,16 @@ const runFolderFor = async ({ repoPath, repo, commit, run }) => {
  * @returns {Promise<object>}
  * @throws {TimError} USAGE, NOT_FOUND or PARSE
  */
-export const runCapture = async ({
+export const captureApp = async ({
   workspaceRoot,
-  workarea,
+  workareaPath,
   app,
+  config,
   commit,
   runFit = runFitSuite,
   readTrace = readTraceCoverage,
   run = execRun
 }) => {
-  const workareaPath = workareaPathFor(workspaceRoot, workarea)
-  const config = appNamed(readCaptureConfig(workspaceRoot, workarea), app)
   const repoPath = repoPathFor(workspaceRoot, config.repo)
   const machine = readMachineConfig(defaultMachineConfigPath(workspaceRoot))
   const sha = commit ?? (await headSha(repoPath, run))
@@ -213,7 +210,6 @@ export const runCapture = async ({
 
   return {
     app,
-    workarea,
     repo: config.repo,
     sha,
     captureDir,
@@ -222,4 +218,30 @@ export const runCapture = async ({
     traces,
     ...coverage
   }
+}
+
+/**
+ * Run the capture an app's entry in the workarea's capture.json describes.
+ *
+ * @param {object} args
+ * @param {string} args.workspaceRoot
+ * @param {string} args.workarea
+ * @param {string} args.app
+ * @param {string} [args.commit] - Full sha to capture instead of the repo's HEAD
+ * @param {Function} [args.runFit] - The FIT-suite seam
+ * @param {Function} [args.readTrace] - The trace-reading seam
+ * @param {Function} [args.run] - The subprocess seam used for git, tar and npm
+ * @returns {Promise<object>} What `captureApp` returns, with the `workarea`
+ * @throws {TimError} USAGE, NOT_FOUND or PARSE
+ */
+export const runCapture = async ({ workspaceRoot, workarea, app, ...rest }) => {
+  const config = appNamed(readCaptureConfig(workspaceRoot, workarea), app)
+  const result = await captureApp({
+    workspaceRoot,
+    workareaPath: workareaPathFor(workspaceRoot, workarea),
+    app,
+    config,
+    ...rest
+  })
+  return { workarea, ...result }
 }

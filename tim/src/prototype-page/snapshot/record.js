@@ -28,29 +28,39 @@ const stringsOf = (exported) => [
   }))
 ]
 
-const pageRecordOf = ({ exported, requirements }) => ({
+const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   realPageId: exported.page.id,
   copyFile: exported.copyFile,
   strings: stringsOf(exported),
   requirements,
-  seenRendered: false,
+  seenRendered,
   fieldsNotRead: exported.fieldsNotRead,
   rulesNotModelled: exported.rulesNotModelled
 })
 
+const captureRecordOf = ({ commit, folder, suitePassed, gaps }) => ({
+  commit,
+  folder,
+  suitePassed,
+  gaps
+})
+
 export const snapshotRecordOf = ({
   source,
+  capture,
   exportedPages,
   requirementsByPage,
   blobIdByPath
 }) => ({
   source,
+  capture: captureRecordOf(capture),
   pages: Object.fromEntries(
     exportedPages.map((exported) => [
       exported.page.id,
       pageRecordOf({
         exported,
-        requirements: requirementsByPage[exported.page.id] ?? []
+        requirements: requirementsByPage[exported.page.id] ?? [],
+        seenRendered: capture.reachedPageIds.includes(exported.page.id)
       })
     ])
   ),

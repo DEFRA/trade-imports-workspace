@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { TimError } from '../../errors.js'
 import { prototypeRoot } from '../../commands/prototype/design-prototype.js'
 import {
@@ -9,6 +9,14 @@ import {
 } from '../../commands/prototype/real-frontends.js'
 import { exportPage } from '../export/index.js'
 import { requirementsOf } from '../requirements.js'
+import { traceOf } from '../../capture/trace-loads.js'
+import {
+  captureOf,
+  refuseMissingCaptureSettings,
+  traceFilesOf
+} from './capture-of.js'
+import { stepsOf } from './trace-steps.js'
+import { walkAnswersOf } from './walk-answers.js'
 import { flowPagesOf } from './flow-pages.js'
 import { snapshotFilesOf, writeSnapshotFiles } from './journey-files.js'
 import { isModuleNotFound } from './module-not-found.js'
@@ -92,9 +100,38 @@ const exportPagesOf = async ({ journey, set, commit, checkoutDir, log }) => {
   return exportedPages
 }
 
+const walkAnswersFromTraces = ({
+  journey,
+  commit,
+  set,
+  capture,
+  exportedPages,
+  log
+}) => {
+  const steps = stepsOf({
+    traces: traceFilesOf(capture).map((file) => traceOf(file).loads),
+    pages: exportedPages.map(({ page }) => page),
+    pagePath: set.pagePath
+  })
+  const walkAnswers = walkAnswersOf({ exportedPages, steps })
+  walkAnswers.undecidedPages.forEach(({ pageId, between }) =>
+    log('No single answer decides the next page, keeping flow order', {
+      journey,
+      commit,
+      page: pageId,
+      between
+    })
+  )
+  return walkAnswers
+}
+
+const gapsOf = (capture) => capture.gaps.map(({ id, slug }) => ({ id, slug }))
+
 const summaryOf = ({
   journey,
   source,
+  capture,
+  captureFolder,
   exportedPages,
   blobIdByPath,
   recordPath
@@ -104,6 +141,12 @@ const summaryOf = ({
   set: source.set,
   commit: source.commit,
   branch: source.branch,
+  capture: {
+    folder: captureFolder,
+    suitePassed: capture.suite.passed,
+    reused: capture.reused
+  },
+  gaps: gapsOf(capture),
   pages: exportedPages.map(({ page, kind }) => ({ id: page.id, kind })),
   files: [...Object.keys(blobIdByPath), recordPath],
   pagesNotReadFromSource: exportedPages
@@ -127,9 +170,11 @@ const summaryOf = ({
  * @param {string} [args.at]
  * @param {Function} [args.log]
  * @param {Function} [args.run]
+ * @param {Function} [args.runFit] - The FIT-suite seam of the capture
+ * @param {Function} [args.readTrace] - The trace-reading seam of the capture
  * @param {() => Date} [args.now]
  * @returns {Promise<object>}
- * @throws {TimError} USAGE or NOT_FOUND
+ * @throws {TimError} USAGE, NOT_FOUND or PARSE
  */
 export const takeSnapshot = async ({
   workspaceRoot,
@@ -137,6 +182,8 @@ export const takeSnapshot = async ({
   at,
   log = () => {},
   run,
+  runFit,
+  readTrace,
   now = () => new Date()
 }) => {
   const frontends = realFrontendsOf(workspaceRoot)
@@ -144,6 +191,7 @@ export const takeSnapshot = async ({
   const prototypeDir = prototypeRoot(workspaceRoot)
   refuseExistingJourney({ prototypeDir, journey })
   const set = realSetOf(workspaceRoot, journey, frontends)
+  refuseMissingCaptureSettings({ journey, set })
   const { commit, branch } = await resolveCommit({
     repoDir: set.repoFolder,
     set,
@@ -152,6 +200,15 @@ export const takeSnapshot = async ({
     run
   })
   log('Resolved commit', { journey, commit, branch })
+  const capture = await captureOf({
+    workspaceRoot,
+    journey,
+    set,
+    commit,
+    log,
+    seams: { runFit, readTrace, run }
+  })
+  const captureFolder = relative(workspaceRoot, capture.captureDir)
   const exportedPages = await withScratchCheckout(
     { repoDir: set.repoFolder, commit, journey, run },
     (checkoutDir) => exportPagesOf({ journey, set, commit, checkoutDir, log })
@@ -168,7 +225,15 @@ export const takeSnapshot = async ({
     journey,
     set,
     source,
-    exportedPages
+    exportedPages,
+    walkAnswers: walkAnswersFromTraces({
+      journey,
+      commit,
+      set,
+      capture,
+      exportedPages,
+      log
+    })
   })
   const blobIdByPath = writeSnapshotFiles(prototypeDir, writtenFiles)
   writeSnapshotRecord({
@@ -176,6 +241,15 @@ export const takeSnapshot = async ({
     journey,
     record: snapshotRecordOf({
       source,
+      capture: {
+        commit: capture.sha,
+        folder: captureFolder,
+        suitePassed: capture.suite.passed,
+        gaps: gapsOf(capture),
+        reachedPageIds: capture.pages
+          .filter(({ reached }) => reached)
+          .map(({ id }) => id)
+      },
       exportedPages,
       requirementsByPage: requirementsOf({
         workspaceRoot,
@@ -193,6 +267,8 @@ export const takeSnapshot = async ({
   return summaryOf({
     journey,
     source,
+    capture,
+    captureFolder,
     exportedPages,
     blobIdByPath,
     recordPath: recordPathOf(journey)

@@ -12,7 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { runCapture } from './run.js'
+import { captureApp, runCapture } from './run.js'
 import { JOURNEY_TRACE_ZIP } from '../test-support/zip-file.js'
 
 const WORKAREA = 'shared/programme'
@@ -367,7 +367,7 @@ describe('runCapture', () => {
           throw new Error('the suite must not run')
         }
       })
-    ).rejects.toThrow(/Can't find the repo at .*not-cloned/)
+    ).rejects.toThrow(/Can't find the repo at .*not-cloned\.$/)
   })
 
   test('refuses a flow module it cannot read before running the suite', async () => {
@@ -390,6 +390,33 @@ describe('runCapture', () => {
     expect({ traces: result.traces, gaps: result.gaps.length }).toEqual({
       traces: [],
       gaps: 5
+    })
+  }, 60_000)
+})
+
+describe('captureApp', () => {
+  test('captures with the settings it is given and no capture.json', async () => {
+    const { sha } = await seedWorkspace()
+    const workareaPath = join(root, 'workareas', 'prototype-snapshots')
+
+    const result = await captureApp({
+      workspaceRoot: root,
+      workareaPath,
+      app: 'journey-one',
+      config: APP_CONFIG,
+      runFit: fitRunLeaving([TRACE_TEST])
+    })
+
+    expect({
+      captureDir: result.captureDir,
+      manifest: JSON.parse(
+        readFileSync(join(result.captureDir, 'manifest.json'), 'utf8')
+      ).sha,
+      gaps: result.gaps.map(({ id }) => id)
+    }).toEqual({
+      captureDir: join(workareaPath, 'traces', 'journey-one', sha),
+      manifest: sha,
+      gaps: ['cphNumber']
     })
   }, 60_000)
 })

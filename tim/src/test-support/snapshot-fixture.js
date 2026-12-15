@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { makeDistilWorkspace } from './distil-workspace.js'
 import { FIXTURE_CHECKOUT, FIXTURE_SET } from './export-fixtures.js'
 import { configureIdentity } from './git-fixtures.js'
+import { SUITE_PAGE_PATH, walkReaching, zipOfWalk } from './recorded-suite.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const OPENSPEC_FIXTURE = join(
@@ -27,6 +28,41 @@ export const SNAPSHOT_FLOW =
   'src/server/app/sets/demo-set/journeys/linear/flow/flow.js'
 
 const git = (cwd, ...args) => execa('git', args, { cwd })
+
+const FRONTEND_NAME = 'fixture-frontend'
+
+const SUITE_RUNNER = `import { cpSync } from 'node:fs'
+const outputDir = process.argv[process.argv.indexOf('--output') + 1]
+cpSync('recorded-traces', outputDir, { recursive: true })
+`
+
+const writeInstallableFiles = (repoDir) => {
+  mkdirSync(join(repoDir, 'recorded-traces', 'walk-one'), { recursive: true })
+  writeFileSync(
+    join(repoDir, 'recorded-traces', 'walk-one', 'trace.zip'),
+    zipOfWalk(walkReaching('arrival-status', 'origin'))
+  )
+  writeFileSync(join(repoDir, 'run-recorded-suite.js'), SUITE_RUNNER)
+  writeFileSync(
+    join(repoDir, 'package.json'),
+    JSON.stringify({
+      name: FRONTEND_NAME,
+      version: '0.0.0',
+      type: 'module',
+      scripts: { 'test:fit:ci': 'node run-recorded-suite.js' }
+    })
+  )
+  writeFileSync(
+    join(repoDir, 'package-lock.json'),
+    JSON.stringify({
+      name: FRONTEND_NAME,
+      version: '0.0.0',
+      lockfileVersion: 3,
+      requires: true,
+      packages: { '': { name: FRONTEND_NAME, version: '0.0.0' } }
+    })
+  )
+}
 
 const filesUnder = (folder) =>
   readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -51,6 +87,7 @@ export const makeSnapshotFixture = async () => {
   const scratchRoot = mkdtempSync(join(tmpdir(), 'tim-snapshot-scratch-'))
   cpSync(OPENSPEC_FIXTURE, join(root, 'openspec'), { recursive: true })
   cpSync(FIXTURE_CHECKOUT, repoDir, { recursive: true })
+  writeInstallableFiles(repoDir)
   await git(root, 'init', '--quiet', '--bare', '-b', 'main', originDir)
   await git(repoDir, 'init', '--quiet', '-b', 'main')
   await configureIdentity(repoDir)
@@ -62,7 +99,7 @@ export const makeSnapshotFixture = async () => {
     (await git(repoDir, 'rev-parse', ref)).stdout.trim()
   const firstSha = await shaOf('HEAD')
 
-  const writeRegistry = ({ branch } = {}) => {
+  const writeRegistry = ({ branch, withoutCaptureSettings } = {}) => {
     mkdirSync(join(prototypeDir, 'app', 'config'), { recursive: true })
     writeFileSync(
       join(prototypeDir, 'app', 'config', 'real-frontends.json'),
@@ -74,6 +111,11 @@ export const makeSnapshotFixture = async () => {
               [FIXTURE_SET]: {
                 flow: SNAPSHOT_FLOW,
                 specPrefix: 'demo',
+                ...(!withoutCaptureSettings && {
+                  fitScript: 'test:fit:ci',
+                  projects: ['journeys'],
+                  pagePath: SUITE_PAGE_PATH
+                }),
                 ...(branch && { branch })
               }
             }
@@ -89,6 +131,15 @@ export const makeSnapshotFixture = async () => {
     prototypeDir,
     repoDir,
     scratchRoot,
+    captureDirOf: (sha) =>
+      join(
+        root,
+        'workareas',
+        'prototype-snapshots',
+        'traces',
+        FIXTURE_SET,
+        sha
+      ),
     journey: FIXTURE_SET,
     firstSha,
     writeRegistry,
@@ -110,7 +161,10 @@ export const makeSnapshotFixture = async () => {
       await git(repoDir, 'push', '--quiet', 'origin', 'main')
     },
     prototypeFiles: () => filesUnder(prototypeDir),
-    scratchEntries: () => readdirSync(scratchRoot),
+    scratchEntries: () =>
+      readdirSync(scratchRoot).filter(
+        (entry) => entry !== 'node-compile-cache'
+      ),
     remove: () => {
       distil.remove()
       rmSync(scratchRoot, { recursive: true, force: true })

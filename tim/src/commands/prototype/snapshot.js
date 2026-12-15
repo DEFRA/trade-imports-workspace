@@ -39,10 +39,21 @@ const notModelledLine = ({ page, count }) =>
 const sectionOf = (title, lines) =>
   lines.length > 0 ? ['', `${title}:`, ...lines] : []
 
+const captureLineOf = ({ suitePassed, reused, folder }) =>
+  [
+    reused ? 'Read the finished capture' : "Ran the frontend's test suite",
+    suitePassed ? '' : ' (it failed, so the traces it left were used)',
+    `. Traces are in ${folder}.`
+  ].join('')
+
+const gapLine = ({ id }) => `  ${id}`
+
 const renderSnapshot = (result) =>
   [
     `Took ${result.journey} from ${result.frontend} at ${result.commit} (branch ${result.branch}).`,
+    captureLineOf(result.capture),
     `Wrote ${result.pages.length} pages and ${result.files.length} files.`,
+    ...sectionOf('Pages the tests never reached', result.gaps.map(gapLine)),
     ...sectionOf(
       'Pages with fields not read from source',
       result.pagesNotReadFromSource.map(notReadLine)
@@ -67,11 +78,11 @@ export const registerSnapshot = (prototype, { timVersion }) => {
       "The commit of the real frontend to take. Without it, the tip of the journey's branch (main when it has none)"
     )
     .description(
-      'Take a real journey at a commit and write it into the design prototype as an ordinary content journey, with a record of its source in snapshots/<journey>/snapshot.json. Reads the frontend from a scratch copy of the commit, installs nothing, and refuses a journey the design prototype already holds.'
+      "Take a real journey at a commit and write it into the design prototype as an ordinary content journey, with a record of its source in snapshots/<journey>/snapshot.json. Runs the frontend's own test suite once at the commit, in a scratch copy, through tim capture, and keeps its traces in workareas/prototype-snapshots. Reads the page source from a separate scratch copy that installs nothing, and refuses a journey the design prototype already holds."
     )
     .addHelpText(
       'after',
-      '\nA field or option the template builds in code is marked "not read from source" in the record, and its page is written as a custom page. A copy error the content engine cannot say is recorded as "real rule not modelled".\n\nExample:\n  tim prototype snapshot high-risk-plants --at 5d8335270bd87ce0c76534c535f340c3576c7b2e'
+      '\nA page the tests reached is recorded as seen rendered. A page they never reached is listed as a gap and recorded as not seen rendered. A field or option the template builds in code is marked "not read from source" in the record, and its page is written as a custom page. A copy error the content engine cannot say is recorded as "real rule not modelled". A finished capture of the commit is read again rather than run again, and a failing suite still gives the traces it left.\n\nExample:\n  tim prototype snapshot high-risk-plants --at 5d8335270bd87ce0c76534c535f340c3576c7b2e'
     )
     .action(async function snapshotAction(journey, opts) {
       const globalOpts = this.optsWithGlobals()

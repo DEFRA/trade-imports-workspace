@@ -143,13 +143,18 @@ ${formOf(exported, ['<h1 class="govuk-heading-l">{{ content.heading }}</h1>'])}
 
 /**
  * The page's entry in a content journey's `journey.yaml`. `nextPageId` is the
- * page after it in the journey's order; the last page has none.
+ * page after it in the journey's order; the last page has none. `nextRules`
+ * are the rules the real walks justify: they go ahead of the next page, which
+ * becomes the unconditional last rule.
  *
  * @param {object} exported - The page's export
- * @param {{ nextPageId?: string }} [options]
+ * @param {{ nextPageId?: string, nextRules?: object[] }} [options]
  * @returns {object}
  */
-export const journeyEntryOf = (exported, { nextPageId } = {}) => {
+export const journeyEntryOf = (
+  exported,
+  { nextPageId, nextRules = [] } = {}
+) => {
   const [only] = shownFieldsOf(exported)
   const entry = { id: exported.page.id, type: exported.kind }
   if (FIELD_KINDS.includes(exported.kind)) {
@@ -164,5 +169,10 @@ export const journeyEntryOf = (exported, { nextPageId } = {}) => {
       ? [{ goto: nextPageId, text: buttonTextOf(exported) }]
       : []
   }
-  return nextPageId ? { ...entry, next: nextPageId } : entry
+  if (!nextPageId) return entry
+  return {
+    ...entry,
+    next:
+      nextRules.length > 0 ? [...nextRules, { goto: nextPageId }] : nextPageId
+  }
 }

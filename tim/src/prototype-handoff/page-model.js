@@ -1,74 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { TimError } from '../errors.js'
-import { zipEntriesOf, zipEntryData } from '../distil/trace-zip.js'
+import { pathAndQueryOf, traceOf } from '../capture/trace-loads.js'
 
-const NETWORK_LOG = /\.network$/
-
-const parsedLine = ({ line, zipPath, entryName }) => {
-  try {
-    return JSON.parse(line)
-  } catch (error) {
-    throw new TimError(
-      'PARSE',
-      `${entryName} in ${zipPath} has a line that is not valid JSON: ${error.message}`,
-      error
-    )
-  }
-}
-
-const jsonLinesOf = ({ data, zipPath, entryName }) =>
-  data
-    .toString('utf8')
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => parsedLine({ line, zipPath, entryName }))
-
-const entriesOfZip = ({ buffer, zipPath }) => {
-  const entries = zipEntriesOf(buffer)
-  if (!entries) {
-    throw new TimError(
-      'PARSE',
-      `${zipPath} is not a zip tim can read, so no page can be read from it.`
-    )
-  }
-  return entries
-}
-
-const pathAndQueryOf = (url) => {
-  const { pathname, search } = new URL(url)
-  return `${pathname}${search}`
-}
-
-const isPageLoad = ({ request, response }, pattern) =>
-  request?.method === 'GET' &&
-  response?.status === 200 &&
-  response.content?._sha1 &&
-  new RegExp(pattern).test(pathAndQueryOf(request.url))
-
-const pageLoadsIn = ({ zipPath, pattern }) => {
-  const buffer = readFileSync(zipPath)
-  const entries = entriesOfZip({ buffer, zipPath })
-  const loads = entries
-    .filter(({ name }) => NETWORK_LOG.test(name))
-    .flatMap((log) =>
-      jsonLinesOf({
-        data: zipEntryData(buffer, log),
-        zipPath,
-        entryName: log.name
-      })
-    )
-    .map(({ snapshot }) => snapshot)
-    .filter((snapshot) => snapshot && isPageLoad(snapshot, pattern))
-  return loads.map((load) => {
-    const body = entries.find(
-      ({ name }) => name === `resources/${load.response.content._sha1}`
-    )
-    return {
-      url: load.request.url,
-      html: body ? zipEntryData(buffer, body).toString('utf8') : null
-    }
-  })
-}
+const isRenderedPageLoad = ({ method, status, html, url }, pattern) =>
+  method === 'GET' &&
+  status === 200 &&
+  html !== null &&
+  new RegExp(pattern).test(pathAndQueryOf(url))
 
 /**
  * The last page load a set of traces made of a URL: the address and the
@@ -79,11 +15,13 @@ const pageLoadsIn = ({ zipPath, pattern }) => {
  * @param {string} args.pattern - A regular expression source
  * @returns {{url: string, html: string}|null} Nothing when no trace reached the URL
  */
-export const pageLoadOf = ({ zipPaths, pattern }) =>
-  zipPaths
-    .flatMap((zipPath) => pageLoadsIn({ zipPath, pattern }))
-    .filter(({ html }) => html !== null)
-    .at(-1) ?? null
+export const pageLoadOf = ({ zipPaths, pattern }) => {
+  const load = zipPaths
+    .flatMap((zipPath) => traceOf(zipPath).loads)
+    .filter((candidate) => isRenderedPageLoad(candidate, pattern))
+    .at(-1)
+  return load ? { url: load.url, html: load.html } : null
+}
 
 /**
  * Runs `work` with a headless Chromium and closes it afterwards.

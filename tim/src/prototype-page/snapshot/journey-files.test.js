@@ -42,6 +42,7 @@ const customPage = {
 
 const set = { setId: 'demo-set', frontend: 'plants' }
 const source = { commit: 'abcdef0123456789' }
+const noWalkAnswers = { sampleAnswers: {}, nextRulesByPageId: {} }
 
 describe('#snapshotFilesOf', () => {
   test('Should write the journey.yaml with its homepage block, start and each page linked to the next', () => {
@@ -49,7 +50,8 @@ describe('#snapshotFilesOf', () => {
       journey: 'demo-set',
       set,
       source,
-      exportedPages: [radiosPage, customPage]
+      exportedPages: [radiosPage, customPage],
+      walkAnswers: noWalkAnswers
     })
 
     const [path, content] = files[0]
@@ -87,7 +89,8 @@ describe('#snapshotFilesOf', () => {
       journey: 'demo-set',
       set,
       source,
-      exportedPages: [radiosPage, customPage]
+      exportedPages: [radiosPage, customPage],
+      walkAnswers: noWalkAnswers
     })
 
     expect(files.map(([path]) => path)).toEqual([

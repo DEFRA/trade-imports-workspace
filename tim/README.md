@@ -1056,6 +1056,12 @@ stays one line.
 A commit the repo does not have, or a failed install, is refused naming the
 commit, the repo and the step.
 
+The design prototype's `tim prototype snapshot` runs this same capture at the
+commit it takes, with the settings its `app/config/real-frontends.json` gives
+the set, into `workareas/prototype-snapshots/`. It reads a finished capture of
+the commit there again rather than running the suite twice. `tim capture`
+itself refuses a commit it has already captured.
+
 The suite runs at this machine's worker count for the app's repo when
 `config/machine.json` names one (`tim build workers` lists them), as
 `--workers=<n>`. With no count there, the repo's own setting applies.
@@ -2409,9 +2415,11 @@ tim prototype snapshot <journey> [--at <commit>]
 
 Writes the real journey at a commit into the design prototype as an ordinary content journey: one page file per real page, in flow order, with its words, fields, options, mandatory flags, error messages and next page. `<journey>` is a set id in `app/config/real-frontends.json`.
 
-- The frontend is read from a scratch checkout of the commit, deleted afterwards. Nothing is installed, so a page whose source needs an installed package is refused by name and nothing is written.
+- The take first runs `tim capture` at the commit: the frontend's own test suite runs once, in a scratch copy of the commit where it installs the frontend, with tracing on. The registry gives each set the suite's script (`fitScript`), Playwright `projects` and `pagePath`; a set without them is refused. The traces are kept in `workareas/prototype-snapshots/traces/<journey>/<commit>/`. A finished capture of the commit there is read again rather than run again, so a take refused after its capture can be retried. A failing suite still gives the traces it left, and the output says it failed.
+- The page source is read from a separate scratch checkout of the commit, deleted afterwards. That read installs nothing, so a page whose source needs an installed package is refused by name and nothing is written.
 - `--at` takes any commit the clone or origin has. Without it, the tip of the journey's branch (`main` when the registry names none).
-- `snapshots/<journey>/snapshot.json` records the source commit, a page map with copy keys, requirement ids, the blob id of each file written, the real rules the engine cannot say ("real rule not modelled") and every page as "not seen rendered". The tools page shows these marks on the page cards.
+- The traces' submissions are joined to the pages. The last answer each question page was given goes in the journey's `preview.data`, as the engine stores it. When the traces took a page to more than one next page and each stored answer always led to the same one, the page gets one `next:` rule per answer, ahead of the flow order. A page whose walks split with no single answer deciding it keeps flow order.
+- `snapshots/<journey>/snapshot.json` records the source commit, the capture (its commit, folder, whether the suite passed and the gaps), a page map with copy keys, requirement ids, whether each page was seen rendered, the blob id of each file written and the real rules the engine cannot say ("real rule not modelled"). A page the traces reached is seen rendered. A page they never reached is a gap and "not seen rendered". The tools page shows these marks on the page cards.
 - A field whose name, label or options the template builds in code is recorded as "not read from source", and its page is written as a custom page that shows what could be read.
 - It refuses a journey the registry does not list and a journey that already exists in the prototype. No page is read-only: designers can change any page.
 - The prototype's Take a snapshot page (`/tools/snapshot`) runs this command.

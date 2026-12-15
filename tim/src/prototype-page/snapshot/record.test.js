@@ -22,6 +22,14 @@ const source = {
   takenOn: '2026-12-15'
 }
 
+const capture = {
+  commit: 'a'.repeat(40),
+  folder: 'workareas/prototype-snapshots/traces/demo-set/aaa',
+  suitePassed: true,
+  gaps: [{ id: 'crossing', slug: 'crossing' }],
+  reachedPageIds: ['origin']
+}
+
 const exportedPage = {
   page: { id: 'origin', slug: 'origin' },
   heading: 'Where from?',
@@ -48,6 +56,7 @@ describe('#snapshotRecordOf', () => {
   test('Should hold the source, each page with its strings, requirements and marks, and the blob ids', () => {
     const record = snapshotRecordOf({
       source,
+      capture,
       exportedPages: [exportedPage],
       requirementsByPage: {
         origin: [{ id: 'REQ-DEMO-ORIGIN-001', title: 'Asks for a country' }]
@@ -57,6 +66,12 @@ describe('#snapshotRecordOf', () => {
 
     expect(record).toEqual({
       source,
+      capture: {
+        commit: capture.commit,
+        folder: capture.folder,
+        suitePassed: true,
+        gaps: capture.gaps
+      },
       pages: {
         origin: {
           realPageId: 'origin',
@@ -71,7 +86,7 @@ describe('#snapshotRecordOf', () => {
           requirements: [
             { id: 'REQ-DEMO-ORIGIN-001', title: 'Asks for a country' }
           ],
-          seenRendered: false,
+          seenRendered: true,
           fieldsNotRead: ['status'],
           rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }]
         }
@@ -83,6 +98,7 @@ describe('#snapshotRecordOf', () => {
   test('Should give a page no requirements when the set has none for it, and no heading string when the heading is not the title', () => {
     const record = snapshotRecordOf({
       source,
+      capture,
       exportedPages: [{ ...exportedPage, heading: 'Another heading' }],
       requirementsByPage: {},
       blobIdByPath: {}
@@ -93,6 +109,20 @@ describe('#snapshotRecordOf', () => {
       where: 'originCountry label',
       copyKey: 'label'
     })
+  })
+})
+
+describe('#snapshotRecordOf seen flag', () => {
+  test('Should mark a page the capture did not reach as not seen rendered', () => {
+    const record = snapshotRecordOf({
+      source,
+      capture: { ...capture, reachedPageIds: [] },
+      exportedPages: [exportedPage],
+      requirementsByPage: {},
+      blobIdByPath: {}
+    })
+
+    expect(record.pages.origin.seenRendered).toBe(false)
   })
 })
 

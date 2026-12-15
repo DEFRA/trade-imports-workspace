@@ -10,7 +10,18 @@ import { blobIdOf } from './blob-id.js'
 
 const SHORT_SHA_LENGTH = 7
 
-const journeyDocumentOf = ({ journey, set, source, exportedPages }) => ({
+const previewOf = (sampleAnswers) =>
+  Object.keys(sampleAnswers).length > 0
+    ? { preview: { data: sampleAnswers } }
+    : {}
+
+const journeyDocumentOf = ({
+  journey,
+  set,
+  source,
+  exportedPages,
+  walkAnswers
+}) => ({
   id: journey,
   name: set.setId,
   start: exportedPages[0].page.id,
@@ -21,9 +32,11 @@ const journeyDocumentOf = ({ journey, set, source, exportedPages }) => ({
     title: set.setId,
     description: `Taken from ${set.frontend} at ${source.commit.slice(0, SHORT_SHA_LENGTH)}.`
   },
+  ...previewOf(walkAnswers.sampleAnswers),
   pages: exportedPages.map((exported, index) =>
     journeyEntryOf(exported, {
-      nextPageId: exportedPages[index + 1]?.page.id
+      nextPageId: exportedPages[index + 1]?.page.id,
+      nextRules: walkAnswers.nextRulesByPageId[exported.page.id]
     })
   )
 })
@@ -40,10 +53,18 @@ const pageFilesOf = ({ journey, exported }) => [
     : [])
 ]
 
-export const snapshotFilesOf = ({ journey, set, source, exportedPages }) => [
+export const snapshotFilesOf = ({
+  journey,
+  set,
+  source,
+  exportedPages,
+  walkAnswers
+}) => [
   [
     `content/${journey}/journey.yaml`,
-    yaml.dump(journeyDocumentOf({ journey, set, source, exportedPages }))
+    yaml.dump(
+      journeyDocumentOf({ journey, set, source, exportedPages, walkAnswers })
+    )
   ],
   ...exportedPages.flatMap((exported) => pageFilesOf({ journey, exported }))
 ]

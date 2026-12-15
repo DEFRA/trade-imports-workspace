@@ -60,6 +60,19 @@ describe('tim prototype snapshot --help', () => {
     expect(stdout).toContain('--at <commit>')
     expect(stdout).toContain('Example:')
   })
+
+  test('says it runs the frontend test suite once through tim capture', async () => {
+    const { stdout } = await execa('node', [
+      cliPath,
+      'prototype',
+      'snapshot',
+      '--help'
+    ])
+
+    expect(stdout.replace(/\s+/g, ' ')).toContain(
+      "Runs the frontend's own test suite once at the commit, in a scratch copy, through tim capture"
+    )
+  })
 })
 
 describe('tim prototype snapshot', () => {
@@ -170,7 +183,7 @@ describe('tim prototype snapshot', () => {
     ])
   })
 
-  test('writes a view for a page whose options are built in code and marks its items not read', async () => {
+  test('writes a view for a page the tests never rendered whose options are built in code and marks its items not read', async () => {
     const run = await snapshot(fixture.journey)
 
     expect(
@@ -256,6 +269,31 @@ describe('tim prototype snapshot', () => {
       expect(blobId).toBe(stdout.trim())
     }
   })
+
+  test('runs the frontend suite at the commit, keeps its traces and records the capture', async () => {
+    await snapshot(fixture.journey)
+
+    const captureDir = fixture.captureDirOf(fixture.firstSha)
+    expect({
+      manifest: JSON.parse(
+        readFileSync(join(captureDir, 'manifest.json'), 'utf8')
+      ),
+      capture: recordOf().capture,
+      scratch: fixture.scratchEntries()
+    }).toEqual({
+      manifest: expect.objectContaining({
+        sha: fixture.firstSha,
+        suite: expect.objectContaining({ passed: true }),
+        traces: [{ file: 'walk-one.zip', test: 'walk-one' }]
+      }),
+      capture: expect.objectContaining({
+        commit: fixture.firstSha,
+        folder: `workareas/prototype-snapshots/traces/${fixture.journey}/${fixture.firstSha}`,
+        suitePassed: true
+      }),
+      scratch: []
+    })
+  }, 60_000)
 
   test('reads the tip of main when no commit is named', async () => {
     const tip = await fixture.commitToBranch('main', 'a later commit')

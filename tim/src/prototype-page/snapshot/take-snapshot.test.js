@@ -1,15 +1,24 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import {
+  pageUrlOf,
+  walkReaching,
+  recordedSuite
+} from '../../test-support/recorded-suite.js'
 import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
 import { blobIdOf } from './blob-id.js'
 import { takeSnapshot } from './take-snapshot.js'
 
 let fixture
+let suite
 
 beforeEach(async () => {
   fixture = await makeSnapshotFixture()
+  suite = recordedSuite({
+    walks: [walkReaching('arrival-status', 'origin')]
+  })
   vi.stubEnv('TMPDIR', fixture.scratchRoot)
 })
 afterEach(() => {
@@ -22,6 +31,8 @@ const take = (extra = {}) =>
     workspaceRoot: fixture.root,
     journey: fixture.journey,
     now: () => new Date('2026-12-15T10:00:00Z'),
+    runFit: suite.runFit,
+    readTrace: suite.readTrace,
     ...extra
   })
 
@@ -62,7 +73,7 @@ describe('taking a snapshot', () => {
     expect(record.files[yamlPath]).toBe(blobIdOf(readPrototypeFile(yamlPath)))
   })
 
-  test('records the copy file, copy keys and requirement ids of a page, and every page as not seen rendered', async () => {
+  test('records the copy file, copy keys and requirement ids of a page the tests rendered', async () => {
     await take()
 
     const { pages } = recordOf()
@@ -84,16 +95,34 @@ describe('taking a snapshot', () => {
           title: 'The heading names Great Britain'
         }
       ],
-      seenRendered: false,
+      seenRendered: true,
       fieldsNotRead: [],
       rulesNotModelled: []
     })
-    expect(
-      Object.values(pages).map(({ seenRendered }) => seenRendered)
-    ).toEqual(Object.values(pages).map(() => false))
   })
 
-  test('writes a view for a custom page and keeps the parts of its fields not read from source', async () => {
+  test('marks the pages the recorded suite reached as seen rendered and the rest as not', async () => {
+    await take()
+
+    const { pages } = recordOf()
+    expect(
+      Object.fromEntries(
+        Object.entries(pages).map(([id, { seenRendered }]) => [
+          id,
+          seenRendered
+        ])
+      )
+    ).toEqual({
+      'arrival-status': true,
+      origin: true,
+      'arrival-date': false,
+      'contact-details': false,
+      'transport-mode': false,
+      crossing: false
+    })
+  })
+
+  test('writes a view for a custom page the tests never rendered and keeps the parts of its fields not read from source', async () => {
     const summary = await take()
 
     expect(summary.pagesNotReadFromSource).toEqual([
@@ -231,5 +260,184 @@ describe('refusing a snapshot', () => {
         }
       ]
     ])
+  })
+})
+
+describe('running the frontend tests', () => {
+  test('runs the suite once at the commit, keeps its traces and records the capture', async () => {
+    const summary = await take()
+
+    const captureDir = fixture.captureDirOf(fixture.firstSha)
+    expect({
+      runs: suite.runs(),
+      manifest: JSON.parse(readFileSync(join(captureDir, 'manifest.json'))).sha,
+      record: recordOf().capture,
+      summary: summary.capture,
+      scratch: fixture.scratchEntries()
+    }).toEqual({
+      runs: 1,
+      manifest: fixture.firstSha,
+      record: {
+        commit: fixture.firstSha,
+        folder: `workareas/prototype-snapshots/traces/${fixture.journey}/${fixture.firstSha}`,
+        suitePassed: true,
+        gaps: [
+          { id: 'arrival-date', slug: 'arrival-date' },
+          { id: 'contact-details', slug: 'contact-details' },
+          { id: 'transport-mode', slug: 'transport-mode' },
+          { id: 'crossing', slug: 'crossing' }
+        ]
+      },
+      summary: {
+        folder: `workareas/prototype-snapshots/traces/${fixture.journey}/${fixture.firstSha}`,
+        suitePassed: true,
+        reused: false
+      },
+      scratch: []
+    })
+  })
+
+  test('lists the pages the suite never reached as the summary gaps', async () => {
+    const summary = await take()
+
+    expect(summary.gaps.map(({ id }) => id)).toEqual([
+      'arrival-date',
+      'contact-details',
+      'transport-mode',
+      'crossing'
+    ])
+  })
+
+  test('reads a finished capture of the commit instead of running the suite again', async () => {
+    await take()
+    rmSync(join(fixture.prototypeDir, 'content'), { recursive: true })
+    rmSync(join(fixture.prototypeDir, 'snapshots'), { recursive: true })
+
+    const summary = await take()
+
+    expect({
+      runs: suite.runs(),
+      reused: summary.capture.reused,
+      pages: summary.pages.length
+    }).toEqual({ runs: 1, reused: true, pages: 6 })
+  })
+
+  test('takes the journey from the traces a failed suite left and says it failed', async () => {
+    suite = recordedSuite({
+      walks: [walkReaching('arrival-status', 'origin')],
+      exitCode: 1
+    })
+    const logged = []
+
+    const summary = await take({ log: (message) => logged.push(message) })
+
+    expect({
+      suitePassed: summary.capture.suitePassed,
+      recorded: recordOf().capture.suitePassed,
+      seen: recordOf().pages.origin.seenRendered,
+      logged: logged.filter((message) => message.startsWith('Suite failed'))
+    }).toEqual({
+      suitePassed: false,
+      recorded: false,
+      seen: true,
+      logged: ['Suite failed, taking the traces it left']
+    })
+  })
+
+  test('refuses a set with no capture settings, naming them, and writes nothing', async () => {
+    fixture.writeRegistry({ withoutCaptureSettings: true })
+
+    await expect(take()).rejects.toMatchObject({
+      code: 'USAGE',
+      message: `Can't take ${fixture.journey}: the design prototype's real frontends file gives the set ${fixture.journey} no fitScript, projects, pagePath, which the capture of its test suite needs. Nothing was written.`
+    })
+    expect(fixture.prototypeFiles()).not.toContain(
+      `/snapshots/${fixture.journey}/snapshot.json`
+    )
+  })
+})
+
+describe('joining the steps the traces took', () => {
+  const answering = (testName, answer, slug) => ({
+    test: testName,
+    loads: [
+      {
+        path: pageUrlOf('arrival-status'),
+        html: '<main><h1>Has it arrived?</h1></main>'
+      },
+      {
+        method: 'POST',
+        path: pageUrlOf('arrival-status'),
+        formBody: `arrivalStatus=${answer}`,
+        status: 302,
+        location: pageUrlOf(slug)
+      },
+      { path: pageUrlOf(slug), html: `<main><h1>${slug}</h1></main>` }
+    ]
+  })
+
+  const takeWalking = (...walks) => {
+    suite = recordedSuite({ walks })
+    return take()
+  }
+
+  test('writes a next rule for each answer that led to a different page, ahead of the flow order', async () => {
+    await takeWalking(
+      answering('walk-a', 'already-arrived', 'origin'),
+      answering('walk-b', 'not-yet-arrived', 'arrival-date')
+    )
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    expect(
+      journey.pages.find(({ id }) => id === 'arrival-status').next
+    ).toEqual([
+      {
+        when: { key: 'arrivalStatus', equals: 'already-arrived' },
+        goto: 'origin'
+      },
+      {
+        when: { key: 'arrivalStatus', equals: 'not-yet-arrived' },
+        goto: 'arrival-date'
+      },
+      { goto: 'origin' }
+    ])
+  })
+
+  test('writes the last answer the walks gave as the sample answer', async () => {
+    await takeWalking(
+      answering('walk-a', 'already-arrived', 'origin'),
+      answering('walk-b', 'not-yet-arrived', 'arrival-date')
+    )
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    expect(journey.preview).toEqual({
+      data: { arrivalStatus: 'not-yet-arrived' }
+    })
+  })
+
+  test('keeps flow order and logs the page when one answer led to two pages', async () => {
+    const logged = []
+
+    suite = recordedSuite({
+      walks: [
+        answering('walk-a', 'already-arrived', 'origin'),
+        answering('walk-b', 'already-arrived', 'arrival-date')
+      ]
+    })
+    await take({ log: (message, details) => logged.push([message, details]) })
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    expect({
+      next: journey.pages.find(({ id }) => id === 'arrival-status').next,
+      logged: logged
+        .filter(([message]) => message.startsWith('No single answer'))
+        .map(([, details]) => details.between)
+    }).toEqual({ next: 'origin', logged: [['origin', 'arrival-date']] })
   })
 })

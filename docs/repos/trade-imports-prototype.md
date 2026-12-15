@@ -26,7 +26,7 @@ None. The prototype is one Kit app behind one password, and it calls no real ser
 
 ## Taken pages and snapshots
 
-The prototype runs no real frontend. `tim prototype snapshot <journey> --at <commit>` (or the Take a snapshot page under the prototype's tools) writes a real journey at a commit as an ordinary content journey, and `snapshots/<journey>/snapshot.json` records its source, page map, requirement ids, written-file blob ids, rules the engine cannot say and pages not seen rendered. The registry in `app/config/real-frontends.json` lists the real journeys a snapshot can be taken from, with the full commit each is pinned at. The engine's handoff-dated copies are called frozen copies.
+The prototype runs no real frontend. `tim prototype snapshot <journey> --at <commit>` (or the Take a snapshot page under the prototype's tools) writes a real journey at a commit as an ordinary content journey (filling `preview.data` and `next:` rules from the test traces), and `snapshots/<journey>/snapshot.json` records its source, page map, requirement ids, written-file blob ids, rules the engine cannot say, pages not seen rendered and the capture of the frontend's own test suite that the take ran once at the commit. The registry in `app/config/real-frontends.json` lists the real journeys a snapshot can be taken from, with the full commit each is pinned at. The engine's handoff-dated copies are called frozen copies.
 
 Three tim commands serve the snapshot work:
 

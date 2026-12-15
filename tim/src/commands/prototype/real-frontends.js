@@ -31,12 +31,13 @@ export const realFrontendsOf = (workspaceRoot) => {
  * The registry entry of one set in the design prototype's real frontends
  * file: the frontend it belongs to, that frontend's clone URL and clone
  * folder in the workspace, and the set's own `flow`, `branch`, `specPrefix`
- * and `pin`.
+ * and `pin`, and the settings a capture of the set's test suite needs: its
+ * `fitScript`, its Playwright `projects` and its `pagePath`.
  *
  * @param {string} workspaceRoot
  * @param {string} setId
  * @param {object} [frontends] - The file's frontends, when already read
- * @returns {{ frontend: string, cloneUrl: string, repoFolder: string, setId: string, flow?: string, branch?: string, specPrefix?: string, pin?: string }}
+ * @returns {{ frontend: string, cloneUrl: string, repoFolder: string, setId: string, flow?: string, branch?: string, specPrefix?: string, pin?: string, fitScript?: string, projects?: string[], pagePath?: string }}
  * @throws {TimError} NOT_FOUND when no frontend lists the set
  */
 export const realSetOf = (

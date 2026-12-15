@@ -101,8 +101,9 @@ red test, not a surprise in OpenSearch.
 - **Java**: the unit and integration tests write ECS lines to
   `target/ecs-logs/unit.log` and `target/ecs-logs/integration.log`. The
   `.github/scripts` check runs every line through the same pipeline and fails
-  the build on a rejected line or a dropped path other than the exceptions. A
-  step in `sonarcloud.yml` runs it after `mvn verify` on every path.
+  the `Log check` job on a rejected line or a dropped path other than the
+  exceptions. That job is in `sonarcloud.yml` and runs after the `build` job's
+  `mvn verify`.
 
 The exceptions are `event.dataset` in the Node check and the nested
 `event/dataset` in the Java check, a field the log format writes and the service

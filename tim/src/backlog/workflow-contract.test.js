@@ -8184,6 +8184,18 @@ describe('increment-build-loop', () => {
         expect(prompt).not.toContain('--phase all')
       })
 
+      test('runs the restore gate on the repos rows still to build work in only', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect(
+          [
+            ...prompt.matchAll(
+              /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --result/g
+            )
+          ].map((match) => match[1])
+        ).toEqual([' --repo tests', ' --repo tests'])
+      })
+
       test('tells the restore stage which patches to apply, and to refuse a half-applied tree', async () => {
         const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
 
@@ -8471,6 +8483,63 @@ describe('increment-build-loop', () => {
           })
         })
 
+        const ONLY_PLANTS_LEFT_TO_BUILD = {
+          ...ONLY_TESTS_LEFT_TO_BUILD,
+          todoRows: [{ id: 'inc-900', repos: ['plants'], rigour: null }],
+          branchStates: [
+            { key: 'ins', branch: 'main', openPr: false },
+            { key: 'animals', branch: 'main', openPr: false },
+            { key: 'plants', branch: WORKING_BRANCH, openPr: true },
+            { key: 'tests', branch: 'main', openPr: false }
+          ]
+        }
+        const runPlantsRowWith = (args) =>
+          runLoop(scriptPath, {
+            args: { ...BRANCH_ARGS, ...args },
+            answers: (prompt, { label }) => {
+              const answers = {
+                ...STAGES,
+                preflight: ONLY_PLANTS_LEFT_TO_BUILD,
+                'inc-900 branch': {
+                  ...ROW,
+                  repos: ['plants'],
+                  heads: [{ repo: 'plants', head: 'abc1234' }]
+                },
+                'inc-900 plan': { ...PLAN, repos: ['plants'] },
+                'inc-900 implement': {
+                  ...IMPLEMENTED,
+                  changedFiles: ['plants:src/auth.js']
+                }
+              }
+              if (Object.hasOwn(answers, label)) return answers[label]
+              return /^inc-900 (style:|review:|consistency$)/.test(label)
+                ? NO_FINDINGS
+                : null
+            }
+          })
+        const ladderGateRepoFlags = (run) =>
+          promptOf(run, 'inc-900 ladder').match(
+            /tim build gate shared\/args-fixture --phase \w+ [^`]*?((?: --repo \w+)*) --narrow-stack/
+          )[1]
+
+        test('gates the ladder on the repos rows still to build work in, and not on the clean repos on main', async () => {
+          const run = await runToLand()
+
+          expect(ladderGateRepoFlags(run)).toBe(' --repo tests')
+        })
+
+        test('keeps the end-to-end suite’s repo in a local end-to-end gate when no row still to build works there', async () => {
+          const run = await runPlantsRowWith({ e2e: 'local' })
+
+          expect(ladderGateRepoFlags(run)).toBe(' --repo plants --repo tests')
+        })
+
+        test('gates only the repos rows still to build work in when the pull requests or targeted runs prove end to end', async () => {
+          const run = await runPlantsRowWith({ e2e: 'targeted' })
+
+          expect(ladderGateRepoFlags(run)).toBe(' --repo plants')
+        })
+
         test('tells the land stage to push only repos on the branch', async () => {
           const prompt = promptOf(await runToLand(), 'inc-900 land')
 
@@ -8480,13 +8549,13 @@ describe('increment-build-loop', () => {
         })
       })
 
-      test('runs only the gate phases the row owes, one call each under the run’s lease, stopping at the first red', async () => {
+      test('runs only the gate phases the row owes, one call each under the run’s lease, on the repos rows still to build work in, stopping at the first red', async () => {
         const prompt = promptOf(await runMergeRow(null), 'inc-900 baseline')
 
         expect(prompt).toContain(
           [
-            `   1. \`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
-            `   2. \`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
+            `   1. \`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
+            `   2. \`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
             '   Stop after the first one that comes back red'
           ].join('\n')
         )
@@ -9412,6 +9481,39 @@ describe('increment-build-loop', () => {
           expect(run.logs).toContain(
             'inc-900: theme origin-pages gets no style review of its whole change — a style reviewer read every row'
           )
+        })
+
+        test('gates the theme fix and the theme ladder on the repos rows still to build work in, so a repo only done rows built is never diffed against the branch', async () => {
+          const run = await runTheme(
+            {
+              preflight: {
+                ok: true,
+                summary: '1',
+                todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+                branchStates: [
+                  { key: 'ins', branch: 'main', openPr: false },
+                  { key: 'animals', branch: 'main', openPr: false },
+                  { key: 'plants', branch: 'main', openPr: false },
+                  { key: 'tests', branch: WORKING_BRANCH, openPr: true }
+                ]
+              }
+            },
+            { e2e: 'targeted' }
+          )
+          const gateRepoFlags = (label) =>
+            [
+              ...promptOf(run, label).matchAll(
+                /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --(?:narrow-stack|result)/g
+              )
+            ].map((match) => match[1])
+
+          expect({
+            fix: gateRepoFlags('inc-900 theme fix'),
+            ladder: gateRepoFlags('inc-900 theme ladder')
+          }).toEqual({
+            fix: [' --repo tests', ' --repo tests'],
+            ladder: [' --repo tests']
+          })
         })
 
         test('names a repo’s siblings to its theme reviewer, so a rule another repo owns and this one copies is reachable', async () => {

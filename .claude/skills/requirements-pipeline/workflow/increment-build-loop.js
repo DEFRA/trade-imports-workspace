@@ -1947,7 +1947,7 @@ const restoreWorkStep = (id, branch, work) => {
    report restored:false and green:false, run no gate command, and report changedFiles as [].`
 }
 
-const restoreAttempt = (id, branch, attempt, phases) =>
+const restoreAttempt = (id, branch, attempt, phases, repos) =>
   agent(
     `You are the RESTORE STAGE for increment ${id}. Its last attempt reached the ${attempt.stage} stage and stopped at
 ${attempt.reason}. The work was preserved. Put it back, prove it, and report what it touches. You plan nothing, you
@@ -1961,7 +1961,7 @@ ${restoreWorkStep(id, branch, attempt.work ?? {})}
    \`git -C ${TILDE}/<repoPath> diff --name-only\`
    ${attempt.work?.kind === 'wip' ? `Both print nothing for this attempt: its work is committed and pushed, so the tree is clean and \`origin/${branch}\`\n   already holds it. What the attempt changed is its branch against the base:\n   \`git -C ${TILDE}/<repoPath> diff --name-only origin/${BASE_BRANCH}...HEAD\`\n   ` : ''}Report every path once in changedFiles, each written \`<repoKey>:<repo-relative path>\` with the repo keys
    ${REPO_KEYS.join(', ')}. The review stages are grouped from this list, so a path left out is a file nobody reads.
-${localGateStep(phases, gateLogs(id, 'resume'))}
+${localGateStep(phases, gateLogs(id, 'resume'), branchGateRepoKeys(repos))}
 4. REPORT what tim printed, not your reading of it. rungs[]: every rung from every phase, each with the \`repo\`,
    \`name\`, \`phase\`, \`ok\`, \`log\` and \`reason\` tim gave it. restored:true only when step 1 put every piece back.
    green:true only when every phase that had rungs came back green, and false whenever restored is false, whatever
@@ -3156,7 +3156,7 @@ const WHOSE_FAILURE_RULE = `WHOSE FAILURE IS IT? Decide this for every red thing
    FIRST, THE HALF-TAKEN BASE. This run brings \`main\` into each repo separately, so the branch can hold main's
    changes for some services and not others, and an end-to-end run then drives a stack whose services disagree. It
    is the likeliest cause of a failure nobody recognises, and it is this run's own doing, not a defect. For EVERY
-   repo the branch builds: \`git -C ${TILDE}/<repoPath> fetch origin\` then
+   repo whose pull request this task names: \`git -C ${TILDE}/<repoPath> fetch origin\` then
    \`git -C ${TILDE}/<repoPath> rev-list --count HEAD..origin/main\`. Any count above 0 in any repo → say so in
    failures[], put NOTHING in notOurs[], and set onlyNotOurs false: the base has to come in before the failure means
    anything.
@@ -4430,6 +4430,15 @@ const TODO_REPO_KEYS = reposRowsWorkIn(todoRows)
 const branchRepoKeys = (rowRepos = []) =>
   REPO_KEYS.filter((key) => TODO_REPO_KEYS.includes(key) || rowRepos.includes(key))
 
+const E2E_SUITE_PATHS = [TESTS_REPO_PATH, 'repos/trade-imports-performance-tests']
+
+const branchGateRepoKeys = (rowRepos = []) => {
+  if (!IS_BRANCH) return undefined
+  const keys = branchRepoKeys(rowRepos)
+  if (E2E !== 'local') return keys
+  return REPO_KEYS.filter((key) => keys.includes(key) || E2E_SUITE_PATHS.includes(REPOS[key].path))
+}
+
 const isLeftOnMain = (state) => state.branch === 'main' && state.openPr === false
 
 const unreadyBranchRepos = (states, unconfiguredWithoutPr) => {
@@ -4828,23 +4837,23 @@ const baselineReportStep = () =>
 // The gate a stage runs itself, whatever `--e2e` is. The restore stage uses this
 // directly: it has just put unpushed work back, so no pull request has seen it
 // and only a local run says whether it stands.
-const localGateStep = (phases, logs) => {
+const localGateStep = (phases, logs, repoKeys) => {
   if (phases.length === 0) return `3. THE GATE, for the phases this row owes.\n${NO_GATE_STEP}`
   if (owesWholeGate(phases)) {
     return `3. THE GATE, for the phases this row owes — every one, so it is ONE command, which runs unit, FIT and E2E
    side by side. Run it, and nothing else:
-${gateCommandList([WHOLE_GATE], logs)}
+${gateCommandList([WHOLE_GATE], logs, repoKeys)}
    Its \`result.rungs[]\` holds every rung of every phase.`
   }
   return `3. THE GATE, for the phases this row owes. Run these, in this order, one Bash call each, and nothing else:
-${gateCommandList(phases, logs)}
+${gateCommandList(phases, logs, repoKeys)}
    Stop after the first one that comes back red: nothing is built on a red baseline, so a later phase proves nothing.`
 }
 
-const baselineGateStep = (phases, logs, { id, repoKeys } = {}) =>
+const baselineGateStep = (phases, logs, { id, repoKeys, gateRepoKeys } = {}) =>
   BASELINE_FROM_PULL_REQUESTS
     ? prBaselineStep(id, repoKeys)
-    : localGateStep(phases, logs)
+    : localGateStep(phases, logs, gateRepoKeys)
 
 const ciE2eEvidenceStep = (repoKeys) => {
   if (E2E_IS_LOCAL) return ''
@@ -4868,17 +4877,17 @@ const ladderAwakeStep = (id) => `0. KEEP THE MACHINE AWAKE. First of all, one Ba
    mid-ladder freezes the stack and every check running against it, and turns the ladder red. It does nothing on
    another platform. It is not a check: whatever it prints, carry on.`
 
-const ladderGateStep = (phases, logs, base) => {
+const ladderGateStep = (phases, logs, base, repoKeys) => {
   if (phases.length === 0) return `1. THE GATE.\n${NO_GATE_STEP}`
   if (owesWholeGate(phases)) {
     return `1. THE GATE. ONE command — the same one the baseline ran, into its own folder — which runs unit, FIT and E2E
    side by side:
-${gateCommandList([WHOLE_GATE], logs, undefined, base, NARROW_AT_LADDER)}
+${gateCommandList([WHOLE_GATE], logs, repoKeys, base, NARROW_AT_LADDER)}
    Its \`result.rungs[]\` holds every rung of every phase, red or green: you have the whole picture before you repair
    anything.`
   }
   return `1. THE GATE. These, in this order, one Bash call each — the same commands the baseline ran, into their own folder:
-${gateCommandList(phases, logs, undefined, base, NARROW_AT_LADDER)}
+${gateCommandList(phases, logs, repoKeys, base, NARROW_AT_LADDER)}
    Run every one, even after a red one, so you have the whole picture before you repair anything.`
 }
 
@@ -5029,7 +5038,7 @@ TASK:
    must print nothing and ${MERGE_HEAD_CHECK} must print nothing. If any is dirty or mid-merge, stop and report ok:false.
    ${SPEC_RULE} It too must be clean before the increment starts: the land stage commits everything under it as
    this increment's, so anything already there would go in with it. If it is dirty, report ok:false naming the files.
-${baselineGateStep(phases, gateLogs(id, 'baseline'), { id, repoKeys: branchedKeys })}
+${baselineGateStep(phases, gateLogs(id, 'baseline'), { id, repoKeys: branchedKeys, gateRepoKeys: branchGateRepoKeys(branchedKeys) })}
 ${ciE2eEvidenceStep(branchedKeys)}
 ${baselineReportStep()}
 Return the structured output only.`
@@ -5118,7 +5127,7 @@ TASK:
    attempt's commit that the quality gate refused is here and not on the branch. \`git -C ${TILDE}/<repoPath> status -sb\`
    names it as ahead. Leave a clean repo on any other branch alone: no row still to build works there.
 7a. ${pushBlockedStep()}${testsImageFirstRule(id, BASE_BRANCH)}
-8. When no backlog repo had changes, none was mid-merge and none is ahead of origin, commit nothing and push nothing:
+8. When no backlog repo had changes, none was mid-merge and none on \`${BASE_BRANCH}\` is ahead of origin, commit nothing and push nothing:
    landed:true, pushed:true, no commit, and say so in your summary.
 Report landed, pushed, the commit SHA or SHAs, and a summary.
 Return the structured output only.`
@@ -6188,7 +6197,7 @@ ${ruledFixes}
 
 ${treeDuty}${FIX_RULES}
 ${THEME_FIX_SPEC_LINE}
-${builderGateRule(id, 'theme-fix')}
+${builderGateRule(id, 'theme-fix', BUILDER_PHASES, branchGateRepoKeys())}
 Return the structured output only.`
 
 const themeLadderPrompt = (id, theme, phases, fix) => `You are the VERIFIER for the engineering review of theme \`${theme}\`. Its fixer has staged the ruled fixes on
@@ -6203,7 +6212,7 @@ ${GATE_RULE}
 Every rung was green at the ladder of ${id}, the theme's last row, just before this review, so a rung red now is these
 fixes' to repair.
 TASK:
-${ladderGateStep(phases, gateLogs(id, 'theme-ladder'), `origin/${BASE_BRANCH}`)}
+${ladderGateStep(phases, gateLogs(id, 'theme-ladder'), `origin/${BASE_BRANCH}`, branchGateRepoKeys())}
 - REPAIRS. You get at most 3. A repair fixes the code: never weaken, skip or delete a test to get green, and never mark a
   rung green that was not. A red format rung is repaired by running the repo's \`format\` script. After a repair, re-run
   the gate phase that was red, and the unit phase as well when the red phase was not unit.
@@ -6899,7 +6908,7 @@ while (stopped === null) {
 
     if (enterAt !== 'build') {
       phase('Resume')
-      const restored = await recoverRunStack(id, 'restore', () => restoreAttempt(id, workBranch, rowAttempt, builderPhases))
+      const restored = await recoverRunStack(id, 'restore', () => restoreAttempt(id, workBranch, rowAttempt, builderPhases, repos ?? []))
       const restoreHeld = restored?.stackHeld
       if (restoreHeld) {
         await stopForHeldStack('restore', 'Resume', restoreHeld)
@@ -7594,7 +7603,7 @@ ${baselineEvidence}
 TASK — the ladder, IN ORDER. Every rung runs here, after the fix stage, even one the implementor or fixer already
 ran green: their runs are evidence, not proof.
 ${ladderAwakeStep(id)}
-${ladderGateStep(rowGatePhases, gateLogs(id, 'ladder'))}
+${ladderGateStep(rowGatePhases, gateLogs(id, 'ladder'), undefined, branchGateRepoKeys(repos ?? []))}
 2. THE INCREMENT'S OWN CHECKS. The plan's section 5, "Invariants to prove", then its section 6, "Increment-specific
    checks beyond the gate", as the plan writes them, each to its own log under ${WORKAREA_TILDE}/logs/ named
    \`${id}-ladder-<step>.log\`, reading each log ONCE. These are the only commands you choose to run.

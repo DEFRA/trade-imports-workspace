@@ -1567,6 +1567,14 @@ dirty off the branch, and the land stage pushes only repos on the branch. The pr
 branch, and on `main` while the branch has an open pull request there, because the signed-off check would then
 read that pull request's changes as none.
 
+The gate leaves it out too. Every gate the branch lifecycle runs (the baseline, the restore, the ladder, the
+theme fix and the theme ladder) names, with `--repo`, the repos a row still to build works in and the row's own.
+A repo on `main` is not this branch's to prove: a red rung there would stop the row, a repair there would put it
+off the branch, and a targeted end-to-end run would diff it against a branch ref it may never have pushed. Under
+`e2e: 'local'` the gate also keeps the tests and performance-tests repos, because an end-to-end rung is planned
+only in the repo that holds the suite. Under `targeted` and `ci` it does not need them: a repo no row works in
+changes nothing for a targeted run to plan, and `ci` runs no end-to-end rung here.
+
 The preflight logs a repo left on the branch with no open pull request, because the local gate then builds the
 branch while CI's E2E runs `:latest`. It logs a workspace repo the args do not configure in the same state. The
 branch stage adds the row's own repos to the list, so a row edited into the backlog mid-run is still checked.

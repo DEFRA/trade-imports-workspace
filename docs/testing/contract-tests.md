@@ -10,20 +10,31 @@ general theory, see [Contract testing](theory/contract-testing.md).
 
 How we test a boundary depends on who controls the other side.
 
+| Boundary | Examples | Our role | The contract | We contract test |
+|---|---|---|---|---|
+| [Outside providers](#outside-providers) | IDM, MDM | consumer | the real services' behaviour | Yes |
+| [Outside consumers](#outside-consumers) | PIMS, TDS (route not decided) | provider | versioned schemas | Yes |
+| [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | versioned schemas | No |
+| [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backends' APIs | No |
+
 - **Outside providers** are services we call and don't control. We test against a
   stub, and check on a schedule that the stub still behaves like the real service
   (Martin Fowler's [contract test](https://martinfowler.com/bliki/ContractTest.html)).
-- **Everywhere else, we are the provider, or we own both sides.** For messages to
-  outside consumers, such as PIMS messages, we use provider-driven contract testing:
-  the provider publishes a JSON schema in `trade-imports-schemas`, and provider
-  checks will prove each message matches it.
+- **Outside consumers** are teams we send messages to. We are the provider, so we
+  use provider-driven contract testing: we publish a JSON schema in
+  `trade-imports-schemas`, and provider checks will prove each message matches it.
+- **Between our services**, one team owns both sides, so we don't contract test.
   [Messages](#messages-between-our-services) and
-  [HTTP calls](#http-calls-between-our-services) between our services rely on a
-  backward-compatibility rule instead.
+  [HTTP calls](#http-calls-between-our-services) follow a backward-compatibility
+  rule instead.
 
-We don't use Pact. Outside teams won't take part, and for our own services, without
-a shared broker (neither Defra nor CDP provides one), it costs more to maintain than
-it adds over checks against the provider's own contract.
+CDP platform services, such as `cdp-uploader`, are out of scope: our stack runs
+CDP's own image, not a stub, so the end-to-end tests already call the real service.
+
+We don't use Pact. It needs both sides to take part, and it isn't widely used across
+Defra today, so outside teams aren't set up for it. For our own services, without a
+shared broker (neither Defra nor CDP provides one), it costs more to maintain than
+it adds.
 
 ### What a contract test checks
 
@@ -44,18 +55,6 @@ test data, not part of the contract.
 When and how each contract test runs will be in `contract-tests-gh-actions.md` and
 `contract-tests-cdp.md` (both planned). The GitHub Actions runs that post to Slack
 are in [gh-actions-slack.md](gh-actions-slack.md).
-
-## The boundaries
-
-| Boundary | Examples | Our role | The contract |
-|---|---|---|---|
-| [Outside providers](#outside-providers) | IDM, MDM | consumer | the real services' behaviour |
-| [Outside consumers](#outside-consumers) | PIMS, TDS (route not decided) | provider | versioned schemas |
-| [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | versioned schemas |
-| [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backends' APIs |
-
-CDP platform services, such as `cdp-uploader`, are out of scope: CDP owns them, and
-our stack runs CDP's own image rather than a stub.
 
 ## Contract tests by boundary
 
@@ -93,12 +92,11 @@ will be on CDP.
 | Contract | Repo | Our role | Outside consumer | What it checks | Status |
 |---|---|---|---|---|---|
 | GBN-AG PIMS message | `trade-imports-dynamics-gateway` | provider | PIMS | Sends a message for every PIMS version, and each matches its `gbn-ag-pims-v0.x` schema | Planned ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
+| GBN-AG notification event | `trade-imports-animals-backend` | provider | TDS (route not decided) | Every event it sends matches its `gbn-ag-event-*-v1` schema | Planned ([EUDPA-897](https://eaflood.atlassian.net/browse/EUDPA-897)) |
 
-TDS's route isn't decided yet. Once it is, TDS will receive the GBN-AG notification
-event, and a separate ticket will add a provider check for it. Whether PIMS and TDS
-validate against the schemas is up to them.
+Whether PIMS and TDS validate against the schemas is up to them.
 
-The PIMS provider check will validate each message against its schema with
+The provider checks will validate each message against its schema with
 [networknt json-schema-validator](https://github.com/networknt/json-schema-validator).
 
 Today, a schema's version is in its file name, such as
@@ -109,7 +107,7 @@ each PIMS message version side by side, and PIMS chooses which to take.
 [DR-EUDP-008](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6638011289/DR-EUDP-008+Release+Process+for+trade-imports-schemas)
 proposes a release process for the schemas, where each release is a fixed tag. Once
 a schema is on it, each message will link to its schema at a release tag, and the
-provider check will use that tag.
+provider checks will use that tag.
 
 ### Messages between our services
 
@@ -122,36 +120,42 @@ provider check will use that tag.
 > Bas Dijkstra,
 > [Some things to consider when implementing contract testing](https://www.ontestautomation.com/some-things-to-consider-when-implementing-contract-testing/)
 
-One team owns both sides of these messages, so, following this advice, we've
-deferred [message contract tests](deferred/contract-tests-messages.md) and follow one rule
-instead: changes stay [backward compatible](https://google.aip.dev/180). To change
-a field, add the new one alongside it, update the consumers to use it, then remove
-the old one. To remove a field, update and deploy the consumers to stop using it
-first. Consumers ignore fields they don't use, so adding a field never breaks them.
-Events sent before a deploy or rollback can still wait in the outbox, the queues or
-the dead-letter queue, which can replay them later, so consumers must keep handling
-the old shape until those events have been read.
+One team owns both sides of these messages, so, following this advice, we've vetoed
+[message contract tests](not-adopted/contract-tests-messages.md) and follow one rule
+instead: changes stay [backward compatible](https://google.aip.dev/180). Then the
+provider and its consumers can each deploy or roll back without breaking the other.
+Adding a field is safe, as long as consumers ignore fields they don't use. The
+provider starts sending a field before a consumer reads it, and a consumer stops
+reading a field before the provider stops sending it. So to rename or change a
+field, send the new one alongside the old one, move the consumers to it, then stop
+sending the old one. Rolling back follows the same rule: roll each side back only to
+a version that still works with what the other side has deployed.
+
+Messages also outlast a deploy. Events can wait in the queues or the dead-letter
+queue. The outbox keeps every event and can send a notification's events again, in
+the shape they were first sent. So a consumer keeps handling an old shape while
+events of that shape can still arrive. A release tag doesn't change this: it fixes
+the schema, not the events already sent.
 
 The stack's end-to-end tests run both sides together, so they cover today's events,
-but not older events still waiting in the queues, which is why the rule matters.
+but not older ones, which is why the rule matters.
 
-The consumers' unit and integration tests use frozen copies of events. When an
-event changes, add a copy of the new shape alongside the old one, or the tests keep
-passing against a shape the provider no longer sends. Delete the old copy once no
-events of that shape are left to read. Testing with the schemas repo's example events would
-keep them in step for us, but it costs more than it adds while one team owns both
-sides.
+Older events are covered only by the consumers' unit and integration tests, which
+use frozen copies of events. When an event changes, add a copy of the new shape
+alongside the old one, or the tests keep passing against a shape the provider no
+longer sends. Keep the old copy for as long as the consumer still handles that
+shape.
 
 ### HTTP calls between our services
 
-One team owns both sides of these calls too, so we've deferred
-[OpenAPI contract tests](deferred/contract-tests-openapi.md) and follow one rule
+One team owns both sides of these calls too, so we've vetoed
+[OpenAPI contract tests](not-adopted/contract-tests-openapi.md) and follow one rule
 instead: backend changes stay [backward compatible](https://google.aip.dev/180),
 changing and removing fields as for
 [messages between our services](#messages-between-our-services). Backends also
 deploy before the frontends that need them, and roll back only to a version the
 deployed frontends still work with.
 
-The stack's end-to-end tests cover the calls our journeys make, because they run
-both sides together. They don't cover one side being deployed ahead of the other,
+The stack's end-to-end tests run both sides together, so they cover the calls our
+journeys make. They don't cover one side being deployed ahead of the other,
 which is why the rule matters.

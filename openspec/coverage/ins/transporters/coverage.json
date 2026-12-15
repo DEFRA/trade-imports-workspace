@@ -974,6 +974,113 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-INS-TRANSPORTER-015",
+      "name": "A transporter's phone number follows the address book's rule, and a commercial transporter's approval number may run to 255 characters",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-INS-TRANSPORTER-015-A",
+          "name": "A phone number holding letters is refused on the transporter form, and nothing is created",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/transporter/commercial-transporter.controller.test.js",
+              "test": "A phone number holding letters is refused against the phone field, and creates nothing",
+              "strength": "full",
+              "notes": "commercial add; the private form and both edit forms build from the same transporter field rules; red-probed: fails when the transporter rules' phone entry loses its phone flag, and when the phone character pattern accepts any character"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-TRANSPORTER-015-B",
+          "name": "An approval number of 255 characters is saved and shown in full",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fit/transporter-forms.fit.spec.js",
+              "test": "an approval number of 255 characters saves and the list shows it whole",
+              "strength": "full",
+              "notes": "against the stub; red-probed: fails when the approval number limit is 50"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/transporter/commercial-transporter.controller.test.js",
+              "test": "An approval number of 255 characters is sent to the address book whole",
+              "strength": "full",
+              "notes": "the request body sent to the address book; red-probed: fails when the approval number limit is 50"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/transporters/commercial-transporter.spec.ts",
+              "test": "saving a 255-character approval number stores it whole and shows it whole in the Transporter tab",
+              "strength": "partial",
+              "notes": "through the real ins frontend and address book; not red-probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-TRANSPORTER-015-C",
+          "name": "An approval number over 255 characters is refused naming the limit",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/transporter/commercial-transporter.controller.test.js",
+              "test": "An approval number of 256 characters is refused, naming the 255 limit",
+              "strength": "full",
+              "notes": "red-probed: fails when the approval number limit is 50, and when it is 300"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-TRANSPORTER-015-D",
+          "name": "The address book service refuses a phone number holding letters and an approval number over 255 characters",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterRequestValidationTest.java",
+              "test": "validate_producesOnlyTheDeclaredMessageOnAnInvalidField",
+              "strength": "full",
+              "notes": "the 'phone with letters' and 'over-length approval number' cases; red-probed: fails when the phone pattern accepts any character, and when the approval number limit is 300"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterRequestValidationTest.java",
+              "test": "aCommercialTransporterWithAnApprovalNumberAtMaximumLengthHasNoViolations",
+              "strength": "full",
+              "notes": "red-probed: fails when the approval number limit is 50"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterRequestValidationTest.java",
+              "test": "aTransporterWithAPhoneOfEveryAllowedCharacterAtMaximumLengthHasNoViolations",
+              "strength": "full",
+              "notes": "red-probed: fails when the phone pattern leaves out ')'"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/transporters/commercial-transporter.spec.ts",
+              "test": "saving a 255-character approval number stores it whole and shows it whole in the Transporter tab",
+              "strength": "partial",
+              "notes": "the 255-character acceptance only, through the real address book; not red-probed"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

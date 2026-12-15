@@ -191,6 +191,38 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-PRIVATE-TRANS-010",
+      "name": "The phone number holds only digits, spaces and the symbols + ( ) -",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-PRIVATE-TRANS-010-A",
+          "name": "A phone number holding letters blocks the save with every value preserved",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter validation: phone number holding letters links to and focuses the preserved value", "strength": "full", "notes": "the error link, focus, the phone value and address line 1 preserved; red-probed: fails when the phone rule is the length-only rule" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should refuse a phone number holding letters with the format message at 400 and save nothing", "strength": "full", "notes": "red-probed: fails when the phone character pattern accepts any character" }
+          ]
+        },
+        {
+          "id": "SCN-PRIVATE-TRANS-010-B",
+          "name": "A phone number of up to 20 digits, spaces and + ( ) - is saved",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should save a 20-character phone number of digits, spaces and + ( ) -", "strength": "full", "notes": "red-probed: fails when the phone character pattern leaves out ')'" }
+          ]
+        },
+        {
+          "id": "SCN-PRIVATE-TRANS-010-C",
+          "name": "A phone number over 20 characters that also holds letters shows only the length error",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/lib/validate/validate.test.js", "test": "Should tell an over-long value holding letters about its length, not its characters", "strength": "partial", "notes": "the phone factory this page's phone rule calls, not the page; red-probed: fails when the character check runs before the length check" }
+          ]
+        }
+      ]
     }
   ]
 }

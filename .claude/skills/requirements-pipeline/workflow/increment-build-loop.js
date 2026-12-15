@@ -1333,6 +1333,8 @@ const stackHeldDetail = (id, stage, held) =>
   `${id} ${stage}: the workspace stack is held by ${describeStackHolder(held.holder)}. ${held.detail}`
 
 const RUN_LEASE_LOGS = `${WORKAREA_TILDE}/logs/${RUN_ID}-lease`
+const RUN_LEASE_RESULT = `${RUN_LEASE_LOGS}/lease-acquire-result.json`
+const MAX_LEASE_WAITS = 8
 
 const RUN_LEASE_ACQUIRE_SCHEMA = {
   type: 'object',
@@ -1367,18 +1369,28 @@ const acquireRunLease = () =>
     `You are the LEASE TAKER for build run ${RUN_ID}. You take the workspace stack's lease for the whole run, before
 its first increment. That is your whole job.
 ${leaseGuardrails('acquire')}
-Run exactly one command, in the FOREGROUND with the Bash tool's \`timeout\` set to 600000:
-\`tim docker lease acquire --holder "${RUN_HOLDER}" --mode dev --workspace ${TILDE} --for-workarea ${WORKAREA_REL} --e2e ${E2E} --next-row --json --logs ${RUN_LEASE_LOGS}\`
+Run exactly one command:
+\`tim docker lease acquire --holder "${RUN_HOLDER}" --mode dev --workspace ${TILDE} --for-workarea ${WORKAREA_REL} --e2e ${E2E} --next-row --json --logs ${RUN_LEASE_LOGS} --result ${RUN_LEASE_RESULT} --detach\`
+A cold start builds every service from local source and can run longer than one Bash call may, so \`--detach\` runs the
+acquire in its own background process and returns at once, printing \`result.detached\` true and its \`pid\`. The
+acquire is now running: never kill it and never run the command again. Wait for it with ONE FOREGROUND Bash call,
+\`timeout\` 600000:
+\`tim build gate-wait ${RUN_LEASE_RESULT} --workspace ${TILDE} --json\`
+It prints the acquire's own JSON line once it finishes, and exits as the acquire did. If it prints
+\`GATE_STILL_RUNNING\` instead, make the same call again, up to ${MAX_LEASE_WAITS} times. If it prints \`GATE_DIED\`, the
+acquire stopped without a result: acquired:false, refused:false, with that message word for word. Still no result
+after the last wait is acquired:false, refused:false, "the stack did not start in time". Never use run_in_background,
+a trailing \`&\` or \`sleep\`: each wait returns by itself.
 It works the domains out from the backlog itself: the services the NEXT BUILDABLE ROW puts in play, which under
 \`--e2e targeted\` leaves out the domains whose specs run on the pull request rather than in this run's gate. Each
 row's own gate then asks for the domains its specs run in, and a stack missing one is started again for that row, so
 the run never holds services no row needs. A backlog needing every domain, or no stack, starts the whole stack as
 before. You pass no \`--domain\`.
-It prints one JSON line. Report acquired:true only when it exited 0 and printed ok:true, whether it started the stack
-or found it already leased to \`${RUN_HOLDER}\`. When it printed ok:false, report acquired:false with \`errors[0].message\`
-word for word as summary; set refused:true only when \`errors[0].code\` is STACK_HELD, and copy \`result.holder\` into
-holder. A command that hits the Bash timeout or prints no JSON is acquired:false, refused:false, with what it printed.
-Run nothing else, and never start or stop the stack any other way.
+Report from the acquire's own JSON line, the one the wait printed. Report acquired:true only when it is ok:true, whether
+the acquire started the stack or found it already leased to \`${RUN_HOLDER}\`. When it is ok:false, report
+acquired:false with \`errors[0].message\` word for word as summary; set refused:true only when \`errors[0].code\` is
+STACK_HELD, and copy \`result.holder\` into holder. A command that prints no JSON is acquired:false, refused:false, with
+what it printed. Run nothing else, and never start or stop the stack any other way.
 Return the structured output only.`,
     light({ label: 'run lease:acquire', phase: 'Baseline', schema: RUN_LEASE_ACQUIRE_SCHEMA })
   )
@@ -1526,7 +1538,7 @@ ${OTHER_COMPOSE_GUARD}`
 
 const leaseStackGuard = (verb) => `- THE WORKSPACE STACK: your task below is to ${verb === 'acquire' ? 'take' : 'give back'} its lease for this run, as
   \`${RUN_HOLDER}\`, with \`tim docker lease ${verb}\`. Run that command exactly as given: it is the one stack command
-  you run. Never start, stop, restart or rebuild the stack any other way — no \`tim docker up\`, \`dev\` or \`down\`, no
+  you run${verb === 'acquire' ? ', and `tim build gate-wait` only waits for it' : ''}. Never start, stop, restart or rebuild the stack any other way — no \`tim docker up\`, \`dev\` or \`down\`, no
   \`docker compose\` against it.
 ${OTHER_COMPOSE_GUARD}`
 

@@ -5442,7 +5442,18 @@ describe('increment-build-loop', () => {
           const run = await runFrom(null)
 
           expect(promptOf(run, ACQUIRE_LABEL)).toContain(
-            `\`tim docker lease acquire --holder "${RUN_ID}" --mode dev --workspace ~/ws --for-workarea shared/args-fixture --e2e local --next-row --json --logs ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease\``
+            `\`tim docker lease acquire --holder "${RUN_ID}" --mode dev --workspace ~/ws --for-workarea shared/args-fixture --e2e local --next-row --json --logs ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease --result ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease/lease-acquire-result.json --detach\``
+          )
+        })
+
+        test('tells the lease taker to wait for a cold start in slices that each fit inside one Bash call', async () => {
+          const prompt = promptOf(await runFrom(null), ACQUIRE_LABEL)
+
+          expect(prompt).toContain(
+            `\`tim build gate-wait ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease/lease-acquire-result.json --workspace ~/ws --json\``
+          )
+          expect(prompt).toContain(
+            '`GATE_STILL_RUNNING` instead, make the same call again, up to 8 times'
           )
         })
 

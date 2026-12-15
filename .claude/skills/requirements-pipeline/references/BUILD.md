@@ -584,7 +584,11 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    `tim docker lease acquire --holder "<run id>" --mode dev --for-workarea <workarea> --e2e <e2e> --next-row`,
    which starts the stack from local source for **the next buildable row
    alone** — not the whole backlog. A backlog that needs every domain, or no
-   stack at all, starts the whole stack as before. The stack stays up across
+   stack at all, starts the whole stack as before. The acquire runs with
+   `--result <file> --detach` and the lease taker waits on it with
+   `tim build gate-wait <file>`, so a cold start that builds every service
+   takes as long as it needs rather than stopping at the Bash tool's
+   10-minute limit. The stack stays up across
    every increment, and every gate call passes `--holder "<run id>"`, so the
    gate reuses it and rebuilds only what changed.
 

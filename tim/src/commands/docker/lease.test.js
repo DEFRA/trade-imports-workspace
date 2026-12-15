@@ -181,6 +181,92 @@ describe('tim docker lease acquire', () => {
   })
 })
 
+describe('tim docker lease acquire in the background', () => {
+  const resultFile = () => join(workspace, 'logs', 'lease-acquire-result.json')
+
+  const runGateWait = (resultPath) =>
+    execa(
+      'node',
+      [cliPath, 'build', 'gate-wait', resultPath, '--seconds', '30', '--json'],
+      { reject: false }
+    )
+
+  test('returns before the stack is up, and gate-wait prints the acquire’s own result once it has taken the lease', async () => {
+    const start = await runTim([
+      'acquire',
+      '--holder',
+      HOLDER,
+      '--json',
+      '--result',
+      resultFile(),
+      '--detach'
+    ])
+    const resultWhenStarted = existsSync(resultFile())
+
+    const wait = await runGateWait(resultFile())
+
+    expect({
+      startExitCode: start.exitCode,
+      started: envelopeOf(start).result,
+      resultWhenStarted,
+      waitExitCode: wait.exitCode,
+      acquired: envelopeOf(wait).result.acquired,
+      lease: leaseOnDisk().holder
+    }).toEqual({
+      startExitCode: 0,
+      started: {
+        detached: true,
+        pid: expect.any(Number),
+        result: resultFile()
+      },
+      resultWhenStarted: false,
+      waitExitCode: 0,
+      acquired: true,
+      lease: HOLDER
+    })
+  })
+
+  test('writes a refusal to the result file as well as printing it', async () => {
+    writeFileSync(statePath(), 'up\n')
+    writeLease('ibl-20261001T080000Z inc-001 consistency')
+
+    const run = await runTim([
+      'acquire',
+      '--holder',
+      HOLDER,
+      '--json',
+      '--result',
+      resultFile()
+    ])
+
+    expect(JSON.parse(readFileSync(resultFile(), 'utf8'))).toEqual(
+      envelopeOf(run)
+    )
+    expect(envelopeOf(run).errors[0].code).toBe('STACK_HELD')
+  })
+
+  test('refuses --detach without --result, and starts nothing', async () => {
+    const run = await runTim([
+      'acquire',
+      '--holder',
+      HOLDER,
+      '--detach',
+      '--json'
+    ])
+
+    expect({
+      exitCode: run.exitCode,
+      message: envelopeOf(run).errors[0].message,
+      calls: stackCalls()
+    }).toEqual({
+      exitCode: 2,
+      message:
+        'Name the file the acquire writes its result to with --result, so you can wait for it with tim build gate-wait.',
+      calls: []
+    })
+  })
+})
+
 describe('tim docker lease release', () => {
   test('takes down the stack the holder started and clears the lease', async () => {
     writeFileSync(statePath(), 'up\n')

@@ -1130,7 +1130,12 @@ took the unit rung red twice on 5000ms timeouts in files that pass in 2.85s alon
    out the domains a repo reaches only through its service tags, because the gate runs the row's
    changed specs alone and those tagged specs run on the pull request. A backlog that needs every
    domain, or no stack, starts the whole stack. The agent passes no `--domain`: tim derives them,
-   so no relay can garble the list.
+   so no relay can garble the list. It passes `--result <logs>/lease-acquire-result.json --detach`,
+   so the acquire runs in its own background process, and waits with `tim build gate-wait` on
+   that file, up to 8 waits of about 9 minutes each. A cold start builds every service from local
+   source and can run past the Bash tool's 10-minute limit; a foreground acquire stopped there
+   at `stack-failed` with the stack still starting. On a Mac the acquire also stops the machine
+   sleeping until it ends.
 1b. **Each row's gate sizes the stack to its own specs.** `runE2e` reads the spec files its
    planned E2E rungs will run, maps each to the `tests/<domain>/` it sits in, and passes those
    domains to its acquire. A stack that already covers them is reused; one missing a domain is

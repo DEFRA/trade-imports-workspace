@@ -1427,6 +1427,13 @@ tim docker lease status --json                                                  
   alternatives, not a pair. A backlog needing every domain, or no stack,
   starts the whole stack.
 
+- `--result <file>` also writes the JSON result to that file, and
+  `--detach` with it runs the acquire in its own background process and
+  returns at once. A cold start from local source can run past the Bash
+  tool's 10-minute limit, so a build run takes its lease this way and waits
+  in slices with `tim build gate-wait <file>`. On a Mac the acquire stops the
+  machine sleeping until it ends (`caffeinate -s -i`).
+
 - `acquire` on a stack that is down records the lease, then starts it
   (`tim docker dev`; `--mode up` for the published images; `--mode perf` for
   the published images with both stubs on a latency profile) and records its
@@ -1723,7 +1730,9 @@ Waits for a gate started with `tim build gate --result <file>` to finish, then
 prints its result and exits as the gate did: 0 when every rung passed, 1
 otherwise. Each wait ends inside the Bash tool's 600-second limit, so you can
 wait on a longer gate in slices. `--seconds` sets how long to wait before giving
-up for now, at most 590 (default 540).
+up for now, at most 590 (default 540). It waits the same way on
+`tim docker lease acquire --result <file> --detach`, and prints the acquire's
+own result.
 
 A gate still running when the wait ends prints `GATE_STILL_RUNNING` and exits 1:
 run the same wait again. A gate whose process has stopped without writing a

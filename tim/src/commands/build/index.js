@@ -4,9 +4,8 @@ import { OK, ERROR } from '../../constants/exitCodes.js'
 import { jsonEnvelope, exitCodeFor, errorPayloadFor } from '../envelope.js'
 import { parseOptions } from '../backlog/shared.js'
 import { runBuildBranch } from '../../build/branch.js'
-import { spawn } from 'node:child_process'
-import { mkdirSync, openSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { startDetached } from '../../build/detach.js'
+import { join, resolve } from 'node:path'
 import { runGate, GATE_PHASES, defaultLogsDir } from '../../build/gate.js'
 import { E2E_LOCATIONS } from '../../build/machine-config.js'
 import { keepSystemAwakeWhile } from '../../exec/keep-awake.js'
@@ -391,21 +390,6 @@ const registerBranch = (build, timVersion) =>
       }
     })
 
-const startDetachedGate = (resultPath) => {
-  mkdirSync(dirname(resultPath), { recursive: true })
-  const output = openSync(`${resultPath}.out`, 'w')
-  const gateArguments = process.argv
-    .slice(1)
-    .filter((argument) => argument !== '--detach')
-  const gate = spawn(process.execPath, gateArguments, {
-    detached: true,
-    stdio: ['ignore', output, output]
-  })
-  recordGateProcess(resultPath, gate.pid)
-  gate.unref()
-  return gate.pid
-}
-
 const detachedEnvelope = (resultPath, pid, timVersion) =>
   jsonEnvelope({
     ok: true,
@@ -499,7 +483,7 @@ const registerGate = (build, timVersion) =>
           : defaultResultPath(logsDir, parsed.phase)
         clearGateResult(resultPath)
         if (opts.detach) {
-          const pid = startDetachedGate(resultPath)
+          const pid = startDetached({ resultPath })
           emit(
             globalOpts.json
               ? JSON.stringify(detachedEnvelope(resultPath, pid, timVersion))
@@ -587,7 +571,7 @@ const registerGateWait = (build, timVersion) =>
       String(DEFAULT_WAIT_SECONDS)
     )
     .description(
-      "Wait for a gate started with --result to finish, then print its result and exit as the gate did: 0 when every rung passed, 1 otherwise. A gate still running when the wait ends prints a GATE_STILL_RUNNING error and exits 1: run the same wait again. A gate whose process has stopped without writing a result prints a GATE_DIED error and exits 1 at once: it did not finish, so run it again. Each wait ends inside the Bash tool's 600-second limit, so you can wait on a longer gate in slices."
+      "Wait for a gate started with --result to finish, then print its result and exit as the gate did: 0 when every rung passed, 1 otherwise. A gate still running when the wait ends prints a GATE_STILL_RUNNING error and exits 1: run the same wait again. A gate whose process has stopped without writing a result prints a GATE_DIED error and exits 1 at once: it did not finish, so run it again. Each wait ends inside the Bash tool's 600-second limit, so you can wait on a longer gate in slices. It waits the same way on `tim docker lease acquire --result <file> --detach`, and prints the acquire's own result."
     )
     .addHelpText(
       'after',

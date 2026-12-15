@@ -328,8 +328,8 @@ The system MUST refuse a phone number on the private and the commercial transpor
 #### Scenario: The address book service refuses a phone number holding letters and an approval number over 255 characters
 **ID**: SCN-INS-TRANSPORTER-015-D
 - **WHEN** a transporter is created with a phone number holding letters
-- **THEN** the service refuses it naming the phone number, with the address book's phone format message
+- **THEN** the service refuses it with a validation error giving 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' against the phone number
 - **WHEN** a commercial transporter is created with an approval number of 256 characters
 - **THEN** the service refuses it naming the approval number and its 255-character limit
-- **WHEN** a commercial transporter is created with an approval number of 255 characters, or any transporter with a phone number of 20 digits, spaces and + ( ) -
+- **WHEN** a commercial transporter is created with an approval number of 255 characters, or any transporter with a phone number of 20 characters made only of digits, spaces, '+', '(', ')' and '-'
 - **THEN** it is accepted

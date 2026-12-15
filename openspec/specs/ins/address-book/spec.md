@@ -1408,7 +1408,7 @@ The system MUST refuse a phone number holding any character other than the digit
 - **WHEN** they save
 - **THEN** the save is blocked, and the only error against the phone number names its 20-character limit
 
-#### Scenario: The address book refuses a phone number holding letters, keyed by phone
+#### Scenario: The address book refuses a phone number holding letters, keyed by phone, and accepts 20 allowed characters
 **ID**: SCN-INS-ADDR-049-D
 - **WHEN** a service creates or updates an address whose phone number holds letters
 - **THEN** it is refused with a validation error giving 'Enter a phone number in the correct format, like 01632 960 001 or +44 808 157 0192' against the phone number

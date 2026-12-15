@@ -6,7 +6,9 @@ nightly jobs (a Claude Code session) do the same work out of hours, under
 the rules in [`.claude/rules/nightly.md`](../.claude/rules/nightly.md).
 
 The packages, sets, holds and approvals all live in
-[`config/dependency-sets.json`](../config/dependency-sets.json).
+[`config/dependency-sets.json`](../config/dependency-sets.json). Every
+`tim deps` and `tim npm audit` command below is described, with its flags,
+in [`tim/README.md`](../tim/README.md) and its own `--help`.
 
 ## Where updates come from
 
@@ -55,24 +57,34 @@ A set is packages that must move together.
   Dependabot groups them.
 - **Cross-repo sets** (govuk-frontend, Playwright, Node) move in every repo
   on one version, on one branch name (CLAUDE.md rule 2). Dependabot ignores
-  them. Merge every repo's pull request in the same session, or none:
-  wait until all are green, then merge them one after another.
+  them. Merge every repo's pull request in the same session, or none, so a
+  set is never left half-moved:
+  - wait until every pull request is green at once
+  - start only when there is time for every deploying repo's Publish,
+    deployment and settle wait (see "Merging safely")
+  - merge the repos that do not deploy first, then the ones that do, one
+    after another
+- **Node** has no npm members. Move it by editing the four places it is
+  pinned (the set's `pins` in the config: `.nvmrc`, `engines.node`, the
+  Dockerfile's `PARENT_VERSION` and setup-node's `node-version`) in every
+  repo, on one branch name.
 
 ## Holds
 
 When one package breaks a Dependabot group, hold it back rather than leave
 the group red.
 
-1. `tim deps hold <package> --versions <range> --repo <repo> --reason "..."
-   --failing-test "..." [--clashes-with <package>] [--link <url>]`
+1. `tim deps hold <package>` with the range, repos, reason and failing test.
 2. `tim deps dependabot <repo> --write` for each repo it lists.
 3. Raise both in pull requests on one branch name: this workspace first,
    then each repo.
 
-`tim deps holds` lists the holds. A hold also blocks Dependabot's security
-updates in its range, so check for a fix yourself with
-`tim deps versions <package>`. Once a new release passes the failing test,
-`tim deps lift <package>` and regenerate each repo's Dependabot config.
+`tim deps holds` lists the holds. Dependabot proposes nothing in a held
+range, security fixes included, so check for a new release yourself with
+`tim deps versions <package>`. Try it on a draft pull request that moves
+only that package. When the hold's failing test passes there, run
+`tim deps lift <package>`, regenerate each repo's Dependabot config and
+raise the lift the way the hold was raised.
 
 ## Audit allowlist entries
 
@@ -80,15 +92,13 @@ When the Security audit fails on an advisory whose fix is still inside the
 cooldown, or has no fix the repo can take, no bump turns it green. Allow
 it for a short time:
 
-- Fix inside the cooldown: `tim npm audit allow --run-id <ticket> --repo
-  <repo> --ghsa <GHSA> --reason "..." --owner "<name>" --until-installable`
-- No fix the repo can take: the same with `--expiry-days 7`, and
-  `--blocked-by "<parent> pins <range>"` when a fixed release exists.
-  Renew it while the fix still cannot be taken.
+- Fix inside the cooldown: `tim npm audit allow ... --until-installable`
+- No fix the repo can take: `tim npm audit allow ... --expiry-days 7`, with
+  `--blocked-by` naming the parent that pins it when a fixed release
+  exists. Renew it while the fix still cannot be taken.
 
 Once the fix can be installed, bump the package and remove the entry with
-`tim npm audit remove --run-id <ticket> --repo <repo> --ghsa <GHSA>`, in
-the same pull request.
+`tim npm audit remove`, in the same pull request.
 
 ## Approved changes
 
@@ -128,19 +138,27 @@ who approved it, when and why.
 1. Read the state: the morning report and `tim deps drift --fetch`.
 2. For each upgrade, run `tim deps policy` to get its policy. Skip a
    `held` version.
-3. Branch from `origin/main` as `chore/EUDPA-XXXX-<slug>`, with the same
-   name in every repo the change touches.
-4. Make the upgrade:
-   - npm packages: the `npm-upgrade` skill, or `tim npm upgrade` by phase
-     (see `tim npm upgrade --help`)
-   - govuk-frontend: the `govuk-upgrade` skill, or `tim govuk start` then
-     `tim govuk apply`, one version at a time
-   - a green Dependabot pull request: use it as it is
-5. For a changelog-driven upgrade, record a row for every changelog item
+3. Work the Dependabot pull requests:
+   - merge a green `ci-is-enough` one as it is
+   - fix a red one on Dependabot's own branch
+   - if one package in a group explains the red, hold it back (see
+     "Holds")
+4. For work Dependabot does not raise (cross-repo sets, changelog-driven
+   upgrades and Maven majors), branch from `origin/main` as
+   `chore/EUDPA-XXXX-<slug>`, with the same name in every repo the change
+   touches.
+5. Make the upgrade:
+   - npm packages: the
+     [`npm-upgrade`](../.claude/skills/npm-upgrade/SKILL.md) skill, or
+     `tim npm upgrade` by phase (see `tim npm upgrade --help`)
+   - govuk-frontend: the
+     [`govuk-upgrade`](../.claude/skills/govuk-upgrade/SKILL.md) skill, or
+     `tim govuk start` then `tim govuk apply`, one version at a time
+6. For a changelog-driven upgrade, record a row for every changelog item
    and put the table in the pull request description.
-6. Watch CI with `gh pr checks <number> --repo DEFRA/<repo> --watch`. Fix a
+7. Watch CI with `gh pr checks <number> --repo DEFRA/<repo> --watch`. Fix a
    red test (CLAUDE.md rule 6).
-7. Merge as "Merging safely" says.
+8. Merge as "Merging safely" says.
 
 ## Where to see the state
 

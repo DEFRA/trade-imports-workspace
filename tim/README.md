@@ -2651,32 +2651,64 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 
 #### The shape of `config/dependency-sets.json`
 
-| Field                   | What it holds                                                                                                                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaults.cooldownDays` | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
-| `defaults.majorPolicy`  | The policy every major follows, whatever its set says                                                                                                                        |
-| `defaults.repos`        | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
-| `defaults.dependabot`   | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
-| `maven.repos`           | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
-| `maven.dependabot`      | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
-| `sets[].name`           | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
-| `sets[].members`        | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
-| `sets[].pins`           | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
-| `sets[].scope`          | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
-| `sets[].policy`         | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
-| `sets[].reason`         | Why the members must move together, in a sentence or two                                                                                                                     |
-| `holds[].package`       | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
-| `holds[].versions`      | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
-| `holds[].repos`         | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
-| `holds[].reason`        | Why the package is held, in plain English                                                                                                                                    |
-| `holds[].failingTest`   | The test or check the held versions break                                                                                                                                    |
-| `holds[].clashesWith`   | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
-| `holds[].link`          | Optional. A link to the evidence, such as the pull request                                                                                                                   |
-| `holds[].since`         | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+| Field                              | What it holds                                                                                                                                                                |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaults.cooldownDays`            | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
+| `defaults.majorPolicy`             | The policy every major follows, whatever its set says                                                                                                                        |
+| `defaults.repos`                   | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
+| `defaults.dependabot`              | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
+| `maven.repos`                      | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
+| `maven.dependabot`                 | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
+| `sets[].name`                      | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
+| `sets[].members`                   | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
+| `sets[].pins`                      | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
+| `sets[].scope`                     | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
+| `sets[].policy`                    | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
+| `sets[].reason`                    | Why the members must move together, in a sentence or two                                                                                                                     |
+| `holds[].package`                  | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
+| `holds[].versions`                 | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
+| `holds[].repos`                    | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
+| `holds[].reason`                   | Why the package is held, in plain English                                                                                                                                    |
+| `holds[].failingTest`              | The test or check the held versions break                                                                                                                                    |
+| `holds[].clashesWith`              | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
+| `holds[].link`                     | Optional. A link to the evidence, such as the pull request                                                                                                                   |
+| `holds[].since`                    | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+| `approvedChanges[].package`        | The exact npm name, or Maven `groupId:artifactId`, of the package whose upgrade needs the change                                                                             |
+| `approvedChanges[].versions`       | The versions it covers: an npm range such as `13.x`, or a Maven range such as `[3.0.0,4.0.0)`                                                                                |
+| `approvedChanges[].repos`          | The repos it covers. Each must be in scope, as for a hold                                                                                                                    |
+| `approvedChanges[].change`         | Exactly what change is approved, and nothing more                                                                                                                            |
+| `approvedChanges[].inPlacePattern` | A fixed string each repo holds once the change is in it, which `tim deps evidence count` finds                                                                               |
+| `approvedChanges[].approvedBy`     | The person who approved it                                                                                                                                                   |
+| `approvedChanges[].approvedOn`     | The date they approved it, as `YYYY-MM-DD`                                                                                                                                   |
+| `approvedChanges[].reason`         | Why the change is needed and approved                                                                                                                                        |
+| `approvedChanges[].link`           | Optional. A link to the evidence                                                                                                                                             |
 
 `holds` is required; an empty list means nothing is held. After changing
 the file, run `--write` for each repo whose Dependabot config is generated,
-then `--check` to confirm.
+then `--check` to confirm. `approvedChanges` is optional and does not change
+the Dependabot config.
+
+### `tim deps approvals` — changes a person has approved in advance
+
+```bash
+tim deps approvals
+tim deps approvals @ministryofjustice/frontend --to 13.0.0 --repo trade-imports-animals-frontend
+tim deps approvals @ministryofjustice/frontend --to 13.0.0 --json
+```
+
+A nightly job may make only mechanical changes. A person can approve one
+named change that is not mechanical, for one package's upgrade within a
+version range, in named repos, by adding it to `approvedChanges` in
+`config/dependency-sets.json`. The nightly job then makes exactly that
+change, and no more, as if it were mechanical (see "A mechanical change" in
+`.claude/rules/nightly.md`). Only a person adds or widens one: nothing in
+tim writes the list.
+
+`approvals` lists them. `[package]` keeps those for one package, `--to`
+those whose range covers the exact version an upgrade moves to, and
+`--repo` those that cover one repo. A `--to` that is not an exact version,
+or an approved change that covers a repo out of scope, exits 2. `--json`
+gives `{approvedChanges}`.
 
 ### `tim deps hold|holds|lift` — hold one package at its current version
 

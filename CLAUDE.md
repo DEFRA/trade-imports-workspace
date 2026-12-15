@@ -244,6 +244,7 @@ knobs that must use `host.docker.internal`, and the running-E2E recipe.
   `find_workspace_root` helper, subagent format, cross-host notes).
 - [`docs/agent-onboarding.md`](docs/agent-onboarding.md) — auth /
   credential setup for the agent skills.
+- [`docs/dependency-updates.md`](docs/dependency-updates.md) — how dependencies are kept up to date, by hand or by the nightly jobs.
 - `docs/best-practices/` — tech-specific practice guides
   (gds/, java/, node/, playwright/, k6/, rest-api/, doc-comments/,
   docker-compose.md, github-actions.md, pull-requests.md, shell.md). Cited by SKILL.md files via

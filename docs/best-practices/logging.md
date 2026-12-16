@@ -27,7 +27,7 @@ the flat key.
 | The signed-in user | `user.id` | the user ID, a string |
 | Any other value the line decided on | `tenant.message` | one string, `name value, name value` |
 | The request method | `http.request.method` | a string, in capitals |
-| The request ID | `http.request.id` | a string |
+| The request ID hapi gives a Node request | `http.request.id` | a string: hapi's `request.info.id`, which the Node request loggers write. Not the CDP request ID, which is `trace.id` |
 | The request path, without the query | `url.path` | a string |
 | A URL the service called | `url.full` | a string, with no query string |
 | The address a connection went to | `server.address` | a string, `<host>:<port>` |

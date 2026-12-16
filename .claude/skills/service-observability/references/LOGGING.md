@@ -179,14 +179,18 @@ Two pieces, the first in address-book and the second in animals-backend
   line reaches OpenSearch with `event.outcome:failure` and no reason.
   `[UNPROVEN]` Check a failure line in dev OpenSearch before relying on
   the reason.
-- **Animals-backend's `EcsEventEncoder` nests ECS fields.** It
+- **Each Java service's `EcsEventEncoder` nests ECS fields.** It
   nests `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*`, `trace.*`,
   `log.logger`, `process.thread.name`, `error.code` and the service name
   as `event.dataset`. It writes
-  `http.response.status_code` as a JSON number, which
-  `RequestTracingFilter` sets. `log.level` and `error.type`,
-  `error.message` and `error.stack_trace` stay flat. Reference-data sets
-  the status as a key-value pair under a fixed message. `[UNPROVEN]`
+  `http.response.status_code` as a JSON number. Animals-backend,
+  address-book, dynamics-gateway, ins-backend and plants-backend set it
+  through `RequestTracingFilter`, on the line that logs the finished
+  request. Reference-data's `RequestTracingFilter` does not set it.
+  Reference-data writes the status only on its external-call failure
+  line, in `ExternalCallRecorder`, as a key-value pair under the fixed
+  message "External call failed". `log.level` and `error.type`,
+  `error.message` and `error.stack_trace` stay flat. `[UNPROVEN]`
   until the field is seen in dev OpenSearch.
 
 ### Tests

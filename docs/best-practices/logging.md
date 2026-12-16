@@ -54,8 +54,9 @@ joined by commas. The Node services write it through `tenantFields` in
    not whether. A line that did not log a value does not start to.
 3. **Never set a reserved field.** The log format writes `@timestamp`,
    `log.level`, `message`, `ecs.version`, `service.*`, `host.*`, `process.*`
-   and `event.dataset`. The one reserved field a service sets is `trace.id`,
-   nested, with the CDP request ID.
+   and `event.dataset`, and in the Java services a nested `log.logger`. The
+   one reserved field a service sets is `trace.id`, nested, with the CDP
+   request ID.
 4. **Types are the schema's.** A number field holds a number: a status in an
    MDC entry is a string, so write it as a key-value pair or an object field.
 5. **Node lines never carry `req` or `res`.** hapi-pino's request and response
@@ -111,7 +112,7 @@ The exceptions are `event.dataset` in the Node check and the nested
 `event/dataset` in the Java check, a field the log format writes and the service
 cannot stop, and `temp_log/logger` in the Java check.
 The pipeline drops `temp_log/logger`, a copy it makes of the nested
-`log.logger` each Java `EcsEventEncoder` writes as this guide requires. A path
+`log.logger` each Java `EcsEventEncoder` writes (rule 3). A path
 joins the list only when the first pipeline run shows the formatter writes it
 and the service cannot stop it. Record it here.
 

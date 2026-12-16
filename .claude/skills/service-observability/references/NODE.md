@@ -74,8 +74,10 @@ The action is the operation id read as words unless the call gives one
 (the cdp-uploader calls do); the metric operation id is unchanged. The
 records client's `BackendRequestError`
 (`src/server/app/services/persistence/records/errors.js`) extends it.
-The line that logs a refusal carries `err` and the journey id as
-`event.reference`, and no other field. Every other line the service
+The line that logs a refusal carries `err`, the status in
+`http.response.status_code`, the journey id in `event.reference`, the
+organisation in `tenant.id` (in the animals frontend, with the other ids in
+`tenant.message`) and the user in `user.id`. Every other line the service
 writes keeps to the same schema, with the journey id in
 `event.reference` through `eventFields`
 (`src/server/common/helpers/logging/log-fields.js`; `LOGGING.md` →

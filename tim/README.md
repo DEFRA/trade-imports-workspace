@@ -2355,6 +2355,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | Field                              | What it holds                                                                                                                                                                |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaults.cooldownDays`            | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
+| `defaults.flagAfterDays`           | Days a release may stay installable, and not taken, before `tim deps drift` lists it as worth flagging. 3 when left out                                                      |
 | `defaults.majorPolicy`             | The policy every major follows, whatever its set says                                                                                                                        |
 | `defaults.repos`                   | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
 | `defaults.dependabot`              | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
@@ -2479,14 +2480,35 @@ it for npm drift and for the cross-repo sets that are waiting.
 
 - Without `--repo`, it reads every repo in scope for the dependency sets.
   A repo out of scope exits 2.
-- Each package carries its declared range, the proposed range, the jump
+- Each package carries its declared range (the version `packageManager`
+  names, for the package manager itself), the proposed range, the jump
   (`major`, `minor` or `patch`, or none for a range such as a git URL), its
   set and whether a hold covers it in that repo.
+- Each package also says why it has not been taken yet, or that it is
+  worth flagging: `target` (the newest release the reason is about),
+  `section` (`notTakenYet` or `worthFlagging`), `cause`, `reason` (plain
+  English) and `installableOn` (the date the first newer release clears,
+  or cleared, the npm cooldown). It asks the npm registry when each release
+  was published, once a package.
+
+  | `cause`                                                | Section                                                                                             | When                                                                                                                                                         |
+  | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `held`                                                 | `notTakenYet`                                                                                       | A hold covering the repo covers every newer release. The reason gives the range and what it clashes with                                                     |
+  | `cooldown`                                             | `notTakenYet`                                                                                       | Every newer release that is not held is inside the `defaults.cooldownDays` cooldown. The reason gives the date the first becomes installable                 |
+  | `parked`                                               | `notTakenYet`                                                                                       | The changelog-driven job has parked the newest installable release, in `workareas/nightly/changelog-driven/state.json`. The reason gives its date and reason |
+  | `ci-is-enough`, `changelog-driven` or `cross-repo-set` | `notTakenYet` until it has been installable for `defaults.flagAfterDays` days, then `worthFlagging` | The newest installable release, by the merge policy `tim deps policy` gives it, or its cross-repo set. The reason names the job that takes it                |
+  | `unread`                                               | `worthFlagging`                                                                                     | The range names no version, or the npm registry cannot answer for the package                                                                                |
+
+- `notTakenYet` and `worthFlagging` at the top level give one entry per
+  package, release and reason, with `repos: [{repo, current}]`. tim has no
+  GitHub commands, so it does not know about open pull requests: the
+  nightly digest moves a release with one open to "Available, not taken
+  yet".
 - `setsBehind` lists each cross-repo set with members that some repo has
   not moved to the latest release, with the repos behind.
 - A repo with no checkout, or no `package.json` at the ref, is listed with
   `read: false`.
-- `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind}`,
+- `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind, notTakenYet, worthFlagging}`,
   with `fetched` on each repo under `--fetch`.
 
 With `--maven`, it reads each Java service's `pom.xml` at the ref instead,

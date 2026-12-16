@@ -166,6 +166,7 @@ const configSchema = z
     defaults: z
       .object({
         cooldownDays: cooldownDaysSchema,
+        flagAfterDays: z.number().int().min(0).max(90).default(3),
         majorPolicy: z.enum(POLICIES),
         repos: z
           .object({

@@ -94,7 +94,7 @@ describe('#jumpBetween', () => {
 })
 
 describe('#dependencyDrift', () => {
-  test('Should list each outdated package with its jump, set and hold, and count the jumps', async () => {
+  test('Should list each outdated package with its jump, set, hold and section, and count the jumps', async () => {
     serveRegistryPackage('govuk-frontend', ['6.5.0', '6.6.0'])
     serveRegistryPackage('@axe-core/playwright', ['4.13.0', '4.14.0'])
     serveRegistryPackage('vitest', ['5.1.0', '6.0.0'])
@@ -110,7 +110,8 @@ describe('#dependencyDrift', () => {
     const drift = await dependencyDrift({
       workspaceRoot: root,
       repos: [FRONTEND],
-      ref: 'HEAD'
+      ref: 'HEAD',
+      now: new Date('2025-01-20T12:00:00Z')
     })
 
     expect(drift.repos).toEqual([
@@ -124,7 +125,13 @@ describe('#dependencyDrift', () => {
             proposed: '^4.14.0',
             jump: 'minor',
             set: null,
-            held: true
+            held: true,
+            target: '4.14.0',
+            section: 'notTakenYet',
+            cause: 'held',
+            reason:
+              'Held at 4.14.x since 2026-11-19, as it clashes with govuk-frontend.',
+            installableOn: null
           },
           {
             package: 'govuk-frontend',
@@ -132,7 +139,13 @@ describe('#dependencyDrift', () => {
             proposed: '^6.6.0',
             jump: 'minor',
             set: 'govuk-frontend',
-            held: false
+            held: false,
+            target: '6.6.0',
+            section: 'worthFlagging',
+            cause: 'cross-repo-set',
+            reason:
+              'Installable since 2025-01-08, 12 days ago, and not taken yet. It is for the changelog-driven job, one version at a time in every frontend.',
+            installableOn: '2025-01-08'
           },
           {
             package: 'vitest',
@@ -140,12 +153,110 @@ describe('#dependencyDrift', () => {
             proposed: '^6.0.0',
             jump: 'major',
             set: 'vitest',
-            held: false
+            held: false,
+            target: '6.0.0',
+            section: 'worthFlagging',
+            cause: 'changelog-driven',
+            reason:
+              'Installable since 2025-01-08, 12 days ago, and not taken yet. It is for the changelog-driven job.',
+            installableOn: '2025-01-08'
           }
         ],
         counts: { major: 1, minor: 2, patch: 0 }
       }
     ])
+  })
+
+  test('Should read the version packageManager names as the current one', async () => {
+    serveRegistryPackage('npm', ['11.19.0', '12.2.3'])
+    root = createDepsWorkspace()
+    await commitPackageJson(depsCheckoutPath(root, FRONTEND), {
+      packageManager: 'npm@11.19.0+sha512.abc'
+    })
+
+    const drift = await dependencyDrift({
+      workspaceRoot: root,
+      repos: [FRONTEND],
+      ref: 'HEAD',
+      now: new Date('2025-01-20T12:00:00Z')
+    })
+
+    expect(drift.repos[0].packages).toEqual([
+      expect.objectContaining({
+        package: 'npm',
+        current: '11.19.0',
+        jump: 'major',
+        target: '12.2.3',
+        cause: 'changelog-driven'
+      })
+    ])
+  })
+
+  test('Should sort the newer releases into not taken yet and worth flagging, reading the parked upgrades from the workspace', async () => {
+    serveRegistryPackage('cssnano', ['9.9.0', '10.0.0'])
+    serveRegistryPackage('pino', ['10.4.0', '10.5.0'])
+    root = createDepsWorkspace()
+    await commitPackageJson(depsCheckoutPath(root, FRONTEND), {
+      dependencies: { cssnano: '^9.9.0', pino: '^10.4.0' }
+    })
+    const statePath = join(
+      root,
+      'workareas',
+      'nightly',
+      'changelog-driven',
+      'state.json'
+    )
+    mkdirSync(join(statePath, '..'), { recursive: true })
+    writeFileSync(
+      statePath,
+      JSON.stringify({
+        runs: {},
+        parked: [
+          {
+            package: 'cssnano',
+            to: '10.0.0',
+            repos: [FRONTEND],
+            reason: 'Needs a person: the minifier drops a rule',
+            date: '2025-01-10'
+          }
+        ]
+      })
+    )
+
+    const drift = await dependencyDrift({
+      workspaceRoot: root,
+      repos: [FRONTEND],
+      ref: 'HEAD',
+      now: new Date('2025-01-20T12:00:00Z')
+    })
+
+    expect({
+      notTakenYet: drift.notTakenYet,
+      worthFlagging: drift.worthFlagging
+    }).toEqual({
+      notTakenYet: [
+        {
+          package: 'cssnano',
+          target: '10.0.0',
+          cause: 'parked',
+          reason:
+            'Parked by the changelog-driven job on 2025-01-10: Needs a person: the minifier drops a rule',
+          installableOn: '2025-01-08',
+          repos: [{ repo: FRONTEND, current: '^9.9.0' }]
+        }
+      ],
+      worthFlagging: [
+        {
+          package: 'pino',
+          target: '10.5.0',
+          cause: 'ci-is-enough',
+          reason:
+            "Installable since 2025-01-08, 12 days ago, and not taken yet. It is for the deps-fix job, from Dependabot's pull request.",
+          installableOn: '2025-01-08',
+          repos: [{ repo: FRONTEND, current: '^10.4.0' }]
+        }
+      ]
+    })
   })
 
   test('Should read only the npm repos beside a Maven hold, marking only the npm hold', async () => {

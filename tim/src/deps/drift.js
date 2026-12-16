@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import semver from 'semver'
+import { createNpmRegistryClient } from '../clients/npm-registry-client.js'
 import { run } from '../exec/exec.js'
 import { fetchOrigin } from '../git/fetch-origin.js'
 import { runNcu } from '../npm-upgrade/ncu.js'
@@ -11,6 +12,12 @@ import {
   loadDependencySets,
   reposInScope
 } from './dependency-sets.js'
+import {
+  cachedPublishTimes,
+  classifyRelease,
+  driftSections,
+  loadParkedUpgrades
+} from './drift-sections.js'
 import { setOfPackage } from './policy.js'
 
 const JUMPS = ['major', 'minor', 'patch']
@@ -33,7 +40,17 @@ export const jumpBetween = (current, proposed) => {
   return 'patch'
 }
 
-const declaredRanges = ({ dependencies = {}, devDependencies = {} }) => ({
+const packageManagerVersion = (packageManager) => {
+  const [name, versionAndHash] = (packageManager ?? '').split('@')
+  return name && versionAndHash ? { [name]: versionAndHash.split('+')[0] } : {}
+}
+
+const declaredRanges = ({
+  dependencies = {},
+  devDependencies = {},
+  packageManager
+}) => ({
+  ...packageManagerVersion(packageManager),
   ...devDependencies,
   ...dependencies
 })
@@ -62,6 +79,13 @@ const countsOf = (packages) =>
     ])
   )
 
+const withClassification =
+  ({ repo, publishTimesOf, context }) =>
+  async (entry) => ({
+    ...entry,
+    ...(await classifyRelease({ entry, repo, publishTimesOf, context }))
+  })
+
 const packageJsonAt = async (folder, ref) => {
   const result = await run('git', ['show', `${ref}:./package.json`], {
     cwd: folder
@@ -82,7 +106,8 @@ const ncuUpgradesOf = async (packageJsonText) => {
 /**
  * The packages one repo's `package.json` at a ref could move to their
  * latest release, as npm-check-updates proposes them, each with its
- * jump, its set and whether a hold covers it in this repo.
+ * jump, its set, whether a hold covers it in this repo, and why it has not
+ * been taken yet or that it is worth flagging, as `classifyRelease` gives.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -90,6 +115,8 @@ const ncuUpgradesOf = async (packageJsonText) => {
  * @param {string} args.ref - The git ref to read `package.json` at, such as `origin/main`
  * @param {object[]} args.sets - `sets` from `loadDependencySets`
  * @param {object[]} args.holds - `holds` from `loadDependencySets`
+ * @param {(name: string) => Promise<Record<string, string>>} args.publishTimesOf - From `cachedPublishTimes`
+ * @param {{dependencySets: object, parked: object[], now: Date}} args.context - What `classifyRelease` judges each package against
  * @param {boolean} [args.fetch] - Fetch origin in the checkout before reading the ref
  * @returns {Promise<{repo: string, read: boolean, fetched?: boolean, packages: object[], counts: {major: number, minor: number, patch: number}}>} `read` is false when the repo has no checkout or no `package.json` at the ref. `fetched` is there only with `fetch`, and is false when there is no checkout or the fetch failed
  */
@@ -99,6 +126,8 @@ export const repoDrift = async ({
   ref,
   sets,
   holds,
+  publishTimesOf,
+  context,
   fetch = false
 }) => {
   const folder = depsCheckoutPath(workspaceRoot, repo)
@@ -118,9 +147,12 @@ export const repoDrift = async ({
   }
   const declared = declaredRanges(JSON.parse(text))
   const upgrades = await ncuUpgradesOf(text)
-  const packages = Object.entries(upgrades)
+  const proposed = Object.entries(upgrades)
     .map(packageDrift({ sets, holds, repo, declared }))
     .sort((left, right) => left.package.localeCompare(right.package))
+  const packages = await Promise.all(
+    proposed.map(withClassification({ repo, publishTimesOf, context }))
+  )
   return {
     repo,
     read: true,
@@ -168,26 +200,34 @@ const driftOfEach = async (repos, request) => {
 }
 
 /**
- * Each repo's drift at the ref, read one repo at a time, and the
- * cross-repo sets some repo has not caught up with. With `fetch`, each
+ * Each repo's drift at the ref, read one repo at a time, the cross-repo
+ * sets some repo has not caught up with, and every newer release sorted
+ * into those not taken yet and those worth flagging. With `fetch`, each
  * repo fetches origin first; a repo whose fetch fails is still read, from
- * its local ref, and marked `fetched: false`.
+ * its local ref, and marked `fetched: false`. The changelog-driven job's
+ * parked upgrades come from `workareas/nightly/changelog-driven/state.json`
+ * when it exists.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {string[]} [args.repos] - Defaults to every repo in scope for the dependency sets
  * @param {string} args.ref
  * @param {boolean} [args.fetch] - Fetch origin in each checkout before reading the ref
- * @returns {Promise<{ref: string, repos: object[], setsBehind: object[]}>}
+ * @param {{publishTimes: (name: string) => Promise<Record<string, string>>}} [args.npm] - From `createNpmRegistryClient`
+ * @param {Date} [args.now] - The moment the cooldown and `defaults.flagAfterDays` are judged at
+ * @returns {Promise<{ref: string, repos: object[], setsBehind: object[], notTakenYet: object[], worthFlagging: object[]}>}
  * @throws {TimError} USAGE naming each repo given that is not in scope
  */
 export const dependencyDrift = async ({
   workspaceRoot,
   repos,
   ref,
-  fetch = false
+  fetch = false,
+  npm = createNpmRegistryClient(),
+  now = new Date()
 }) => {
-  const { sets, holds, ...dependencySets } = loadDependencySets(workspaceRoot)
+  const dependencySets = loadDependencySets(workspaceRoot)
+  const { sets, holds } = dependencySets
   const inScope = reposInScope(workspaceRoot, dependencySets)
   if (repos) assertReposInScope(repos, inScope)
   const results = await driftOfEach(repos ?? inScope, {
@@ -195,7 +235,18 @@ export const dependencyDrift = async ({
     ref,
     sets,
     holds,
+    publishTimesOf: cachedPublishTimes(npm),
+    context: {
+      dependencySets,
+      parked: loadParkedUpgrades(workspaceRoot),
+      now
+    },
     fetch
   })
-  return { ref, repos: results, setsBehind: crossRepoSetsBehind(sets, results) }
+  return {
+    ref,
+    repos: results,
+    setsBehind: crossRepoSetsBehind(sets, results),
+    ...driftSections(results)
+  }
 }

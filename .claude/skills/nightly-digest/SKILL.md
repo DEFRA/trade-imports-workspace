@@ -275,18 +275,40 @@ tim deps drift --fetch --json
 It fetches origin in each repo, then reads each repo's `package.json` at
 `origin/main` and asks npm which packages have a newer release. Without
 `--fetch` it reads `origin/main` as of the last fetch, which can be a day
-old. It changes nothing else. A repo with `fetched: false` was read from its
-local ref: say so on its "Drift" line.
+old. It changes nothing else.
 
 - `result.setsBehind`: list each cross-repo set in "Waiting", with the repos
   behind and the version each would move to. A set member a hold covers is
   waiting on the hold, not on readiness: say so.
-- `result.repos`: add a short "Drift" section with one line per repo: its
-  `counts` of major, minor and patch moves. Name the majors. A repo with
-  `read: false` gets a line saying it had nothing to read.
-- npm refuses a release under 7 days old in every repo, and Dependabot waits
-  the same, so a move proposed here is not yet late. A major that has no
-  Dependabot pull request open after 14 days goes in "Needs you".
+- `result.notTakenYet`: each newer release the jobs are not taking yet, one
+  entry per package, version and reason, with its `repos`. `reason` says
+  why, in plain English: held (the range and what it clashes with), inside
+  the npm cooldown (the date it becomes installable), parked by the
+  changelog-driven job (its reason), or installable for less than
+  `defaults.flagAfterDays` days in `config/dependency-sets.json`, naming
+  the job that takes it.
+- `result.worthFlagging`: each newer release that has been installable for
+  `flagAfterDays` days or more, is not held and is not parked, so a job
+  should have taken it and has not. A release tim cannot read (`cause`
+  `unread`) is here too.
+- tim knows nothing about pull requests. Before you write either list,
+  check each entry against step 3's pull requests: a Dependabot pull request
+  whose `Bumps` or `Updates` line moves the package in that repo, or a
+  nightly one whose title names it. When one is open, the release is not
+  taken yet because of it: move a `worthFlagging` entry to "Available, not
+  taken yet", give the reason as `Pull request open: #<number>` with its
+  link, and split the entry when only some of its repos have one.
+- `result.repos`: add the totals of every repo's `counts` as one line, such
+  as `Behind in 10 repos: 15 major, 47 minor, 30 patch.` Name a repo with
+  `read: false` or `fetched: false` on that line: it had nothing to read,
+  or was read from its local ref.
+
+Every release, a major or not, is flagged once it has been installable
+for `flagAfterDays` days with no pull request. A major is flagged by the
+same rule, so "Worth flagging" replaces listing a major with no
+Dependabot pull request after 14 days under "Needs you". When "Worth
+flagging" has any entry, add one line to "Needs you": `<count> releases
+worth flagging: see Drift.`
 
 ### 8. Audit allowlist entries
 
@@ -350,6 +372,34 @@ sections word for word below yours. The Write tool creates the folder if
 it does not exist. When this run started later than the cron's time, say
 so on the window line, such as "Ran at 07:27: the 07:13 firing was
 missed".
+
+"Drift" holds two lists from step 7, then its totals line:
+
+```markdown
+## Drift
+
+### Available, not taken yet
+
+| Package | Version | Repos | Why not yet |
+|---|---|---|---|
+| audit-ci | 8.0.0 | 9 repos | Inside the 7-day npm cooldown: installable from 2026-12-23 |
+| stylelint | 18.2.0 | animals-frontend, ins-administration, ins-frontend, plants-frontend, routing-proxy | Held at 18.x since 2026-11-19, as it clashes with stylelint-config-gds |
+| sass-embedded | 1.109.0 | ins-administration | Pull request open: #23 <link> |
+
+### Worth flagging
+
+| Package | Version | Repos | Why |
+|---|---|---|---|
+| zod | 4.6.7 | tim | Installable since 2026-09-04, 102 days ago, and not taken yet. It is for the deps-fix job |
+
+Behind in 10 repos: 15 major, 47 minor, 30 patch.
+```
+
+Give a list of more than 5 repos as a count, such as "9 repos". When
+"Worth flagging" has no entry, write `Nothing.` under its heading instead
+of the table. "Available, not taken yet" does the same when it is empty.
+A reason in "Drift" never says that a release fixes a security alert:
+that stays in step 6's lines, which the report trims.
 
 Each line names the repo, the pull request or run number, what it is, and
 its link. "Needs you" lines end with the one thing a person must decide.
@@ -443,7 +493,7 @@ does not deploy, so there is no Publish run or settle to wait for.
    | Needs you (count) | `## Needs you (<count>)`, then every line of the digest's "Needs you", with every link the digest gives it and, when the digest names one, the decision at the end |
    | Merged (count) | `## Merged (<count>)`, then each pull request with its link, merge policy, versions, merge time and whether it was deployed to dev |
    | Waiting | Every line of the digest's "Waiting", each with its links: sets, holds, allowlist entries, packages in the cooldown, and the closing line about alerts and red `main` builds |
-   | Drift | A Markdown table of the major, minor and patch counts per repo, then one line naming the majors |
+   | Drift | The digest's "Drift" as step 10 lays it out: `### Available, not taken yet` and `### Worth flagging`, each a table of package, version, repos and reason, or `Nothing.`, then the one totals line |
    | Job runs (count) | `## Job runs (<count>)`, then each job's section folded under its own `<details>` block, in the digest's order. The section's heading becomes the block's `<summary>`, such as `changelog-driven, Wed 21:26`. Leave a blank line after `</summary>` and before `</details>`, or GitHub shows the Markdown inside as plain text |
 
    Leave nothing in the digest out of the report, and add nothing the

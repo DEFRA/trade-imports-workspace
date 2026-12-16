@@ -188,8 +188,8 @@ The OIDC discovery URL is:
 http://localhost:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/openid-configuration
 ```
 
-The IDM (Defra Customer Identity) team's own stub runs on port 3200 under the
-opt-in `idm` profile. Nothing signs in through it by default. How to start
+The IDM (Defra Customer Identity) stub, `trade-imports-idm-stub`, our copy of
+the IDM team's stub, runs on port 3200 under the opt-in `idm` profile. Nothing signs in through it by default. How to start
 it, and its test users, starting with Luke Skywalker
 (`luke.skywalker@example.com`), are in
 [`docker/stack/AGENTS.md`](../docker/stack/AGENTS.md) under "Signing in

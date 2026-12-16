@@ -116,16 +116,16 @@ name anchor. `tim docker up` `-f`-stacks all of them automatically.
 |---|---|---|
 | `compose.yml` | (`name:` only) | — |
 | `database.compose.yml` | `mongodb` | `database` |
-| `infrastructure.compose.yml` | `floci`, `floci-init`, `redis`, `cdp-uploader` | `infrastructure` |
+| `infrastructure.compose.yml` | `floci`, `floci-init`, `redis`, `cdp-uploader` | `infrastructure` (`redis` is in `idm` too) |
 | `infrastructure.compose.yml` | `mssql`, `servicebus-emulator` (Azure Service Bus emulator the dynamics-gateway talks to), `toxiproxy` (sits in front of servicebus-emulator; lets you sever/restore the gateway's ASB connection for DLQ testing) | `servicebus` |
 | `stubs.compose.yml` | `trade-imports-defra-id-stub`, `trade-imports-stub` | `stubs` |
-| `stubs.compose.yml` | `customer-identity-performance-stub` (:3200), the IDM stub, built from source | `idm` (opt-in, see below) |
+| `stubs.compose.yml` | `trade-imports-idm-stub` (:3200), the IDM stub | `idm` (opt-in, see below) |
 | `backend.compose.yml` | `trade-imports-animals-backend`, `trade-imports-dynamics-gateway`, `trade-imports-reference-data`, `trade-imports-address-book`, `trade-imports-ins-backend`, `trade-imports-plants-backend` | `backend` |
 | `backend.compose.yml` | `trade-imports-auth` (:8092), the INS auth service, built from `repos/trade-imports-auth` | `auth` (opt-in, see below) |
 | `frontend.compose.yml` | `trade-imports-animals-frontend`, `trade-imports-ins-administration`, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-plants-frontend`, `animals-frontend-nginx` | `frontend` |
 | `security.compose.yml` | `zap` (OWASP ZAP daemon for the tests repo's `security`/`security:active` Playwright profiles) | `security` (opt-in, see below) |
 | `monitoring.compose.yml` | `prometheus` (:9090), `grafana` (:3030) — local view of Micrometer meters | `monitoring` (opt-in, see below) |
-| `dev.compose.yml` (--dev only) | build/target/volumes overlay for the locally-built services — every repo-backed service except `trade-imports-defra-id-stub`, which always runs from its published image | — |
+| `dev.compose.yml` (--dev only) | build/target/volumes overlay for the locally-built services — every repo-backed service except `trade-imports-defra-id-stub`, which always runs from its published image. `trade-imports-idm-stub` is built only when the `idm` profile runs | — |
 | `perf.compose.yml` (--perf only) | sets `STUB_LATENCY_PROFILE=${STUB_PROFILE:-sla}` on `trade-imports-stub` and `trade-imports-defra-id-stub` | — |
 
 ## The nginx sidecar in front of the animals frontend
@@ -166,7 +166,7 @@ compose freely, and `--perf` composes with every other flag.
 
 ## `--exclude` (`-e`) labels
 
-Repeatable. Valid: `frontend`, `backend`, `admin`, `ins-frontend`, `routing-proxy`, `stub`, `defra-id-stub`, `reference-data`, `address-book`, `gateway`, `ins-backend`, `plants-frontend`, `plants-backend`
+Repeatable. Valid: `frontend`, `backend`, `admin`, `ins-frontend`, `routing-proxy`, `stub`, `defra-id-stub`, `idm-stub`, `reference-data`, `address-book`, `gateway`, `ins-backend`, `plants-frontend`, `plants-backend`
 — the labels in `SERVICES` in `tim/src/stack/definition.js`.
 Excluded services skip the Dockerhub probe and stay out of the stack — start
 them yourself; the rest of the stack reaches them via
@@ -295,39 +295,48 @@ meters, not for promoting. Config lives in `docker/stack/monitoring/`.
 
 ## Signing in through the IDM stub (idm profile)
 
-The `idm` profile runs `customer-identity-performance-stub`, the IDM
-(Defra Customer Identity) team's stub, on port 3200. Nothing in the default
-stack uses it, so a plain `tim docker up`, and every repo's PR e2e run,
-leaves it out. Start it beside a running stack:
+The `idm` profile runs `trade-imports-idm-stub`, our copy of the IDM
+(Defra Customer Identity) team's stub (see
+[`docs/repos/trade-imports-idm-stub.md`](../../docs/repos/trade-imports-idm-stub.md)),
+on port 3200. Nothing in the default stack uses it, so a plain
+`tim docker up`, and every repo's PR e2e shards, leave it out. Start it beside
+a running stack, or on its own:
 
 ```bash
 tim docker up --profile idm
 ```
 
-It uses the stack's MongoDB, in its own `cidm-stub` database, and waits for
-it to be healthy before it starts. On a machine with no stack running, start
-both together:
+It keeps its data in the stack's Redis, under the `trade-imports-idm-stub:`
+key prefix, and waits for Redis to be healthy before it starts. Redis is in
+the `idm` profile as well as `infrastructure`, so `--profile idm` alone starts
+both.
 
-```bash
-tim docker up --profile database --profile idm
-```
-
-- **Built, not pulled.** The stub publishes no image yet, so compose builds
-  it from GitHub at the commit in `stubs.compose.yml`. That commit is the one
-  IDM stub version: `trade-imports-ins-frontend`'s IDM contract tests run
-  against this stack's stub, locally and in their CI. The first start takes a
-  minute or two; later ones use the built image. When the IDM team publish an
-  image, `build:` becomes `image:` and nothing else changes.
+- **Image or source.** `tim docker up` pulls
+  `defradigital/trade-imports-idm-stub`: with `--branch`, the branch tag when
+  the stub repo has published one, else `latest`. `tim docker dev --with idm`
+  builds it from `repos/trade-imports-idm-stub` instead, with its `src/`
+  mounted and `node --watch` restarting it on a save.
+- **Until the stub's first merge to `main`, there is no `latest`.** A run
+  from published images then needs a branch image: open a pull request in
+  the stub repo, whose "Publish Branch Image" run publishes the tag, and
+  start the stack with `--branch` naming that branch. Otherwise use
+  `tim docker dev --with idm`.
 - **A stub change runs the contract tests.** A pull request here that changes
   `stubs.compose.yml`, `idm/`, `tim/src/stack/` or the workflow itself runs
   `.github/workflows/idm-contract-tests.yml`: it starts this stub through tim
-  and runs `trade-imports-ins-frontend`'s `npm run test:contract` against it,
-  checking that repo out on the same branch name, or `main` when it has none.
-  Its `IDM contract tests` check reports on every pull request, passing when
-  nothing needed running.
-- **Our own healthcheck.** The image's own healthcheck never exits on
-  Node 24, so the compose file replaces it with a `wget` of `/health/ready`,
-  which answers only once the stub has reached Mongo.
+  with `--branch` and runs `trade-imports-ins-frontend`'s
+  `npm run test:contract` against it, checking that repo out on the same
+  branch name, or `main` when it has none. Its `IDM contract tests` check
+  reports on every pull request, passing when nothing needed running.
+- **Healthcheck.** A `wget` of `/health`, which answers while the process
+  runs. `/health/ready` also checks Redis.
+- **Settings.** `USE_SINGLE_INSTANCE_CACHE=true` and `REDIS_TLS=false`, since
+  the published image sets `NODE_ENV=production`. With a single Redis the stub
+  needs no `SIGNING_KEY` or `OIDC_COOKIE_KEYS`: it makes a signing key at
+  start-up and uses a development cookie key.
+- **Not fingerprinted by the gate.** `tim build gate` refreshes the dev
+  services it started, so it leaves out a service the dev overlay puts only in
+  opt-in profiles, as it does the stub.
 - **OIDC clients.** It registers `trade-imports-auth`, the INS auth service,
   whose redirect is the routing proxy's `http://localhost:3004/auth/next/callback`,
   and `ins-frontend-contract`, the contract tests' client, whose redirect is
@@ -342,9 +351,10 @@ tim docker up --profile database --profile idm
 ### Test users
 
 The stub seeds its users from [`idm/accounts.json`](idm/accounts.json) when
-it starts. The file is insert-only: an account already in Mongo, matched by
+it starts. The file is insert-only: an account already in Redis, matched by
 `sub`, is left as it is. To change a seeded user, delete them through the
-Admin API, or drop the `cidm-stub` database, then restart the stub.
+Admin API, then restart the stub; `tim docker down` clears Redis with the rest
+of the stack.
 
 Test users are Star Wars characters, so people remember who belongs where.
 Luke Skywalker plays the part John Doe plays in the INS auth scenario pages:
@@ -386,8 +396,8 @@ is: a front door from an earlier start keeps running its old image.
   from `repos/trade-imports-auth`. Every `tim docker up` that names
   `--profile auth` builds that profile's services first (`LOCAL_BUILD_PROFILES`
   in `tim/src/stack/definition.js`), so it runs your clone's current code; the
-  IDM stub builds only when its image is missing. A plain `docker compose up`
-  does not rebuild it. Clone it with `tim workspace setup`.
+  IDM stub is pulled, or built under `--dev`, as above. A plain
+  `docker compose up` does not rebuild it. Clone it with `tim workspace setup`.
 - **Its own profile, not `idm`.** The IDM contract test workflows start the
   `idm` profile without this repo checked out.
 - **The chain.** The browser opens `http://localhost:3004/auth/next/sign-in`
@@ -496,7 +506,8 @@ is usually ready by the time layer two starts.
 
 When the gate's holder already leases the stack, the gate does not rerun
 `tim docker dev`. The lease (`tim docker lease`) records two fingerprints
-for each service in `dev.compose.yml` that has a `build.context`:
+for each service in `dev.compose.yml` that has a `build.context`, except one
+whose overlay `profiles` are all opt-in, such as the IDM stub:
 
 - **build** — every file git tracks or sees as untracked in the service's
   repo, outside the bind-mounted `src/`, as it is on disk (so `package.json`,

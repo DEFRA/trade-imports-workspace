@@ -30,7 +30,7 @@ It begins and completes sign-ins, creates the session, and checks it for a front
 |-----------|--------|-----------|---------|
 | Inbound | trade-imports-ins-frontend | REST `POST /sign-ins`, `POST /sign-ins/completions` | Begin and complete a sign-in |
 | Inbound | trade-imports-ins-administration (`/next/session`); the journey frontends in the design | REST `POST /sessions/checks` | Check the session a page request carries |
-| Outbound | IDM, or the IDM stub (`customer-identity-performance-stub`) where IDM is stubbed | OpenID Connect over HTTPS | Discovery, keys and the code exchange |
+| Outbound | IDM, or the IDM stub (`trade-imports-idm-stub`) where IDM is stubbed | OpenID Connect over HTTPS | Discovery, keys and the code exchange |
 | Outbound | MongoDB | Spring Data MongoDB | Sign-in round trips and sessions |
 
 ## Stack

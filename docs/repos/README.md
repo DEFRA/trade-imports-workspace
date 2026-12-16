@@ -22,6 +22,7 @@ and its stack — lives in the root [`CLAUDE.md`](../../CLAUDE.md).
 | `trade-imports-stub` | [trade-imports-stub.md](trade-imports-stub.md) |
 | `trade-imports-reference-data` | [trade-imports-reference-data.md](trade-imports-reference-data.md) |
 | `trade-imports-defra-id-stub` | [trade-imports-defra-id-stub.md](trade-imports-defra-id-stub.md) |
+| `trade-imports-idm-stub` | [trade-imports-idm-stub.md](trade-imports-idm-stub.md) |
 | `trade-imports-dynamics-gateway` | [trade-imports-dynamics-gateway.md](trade-imports-dynamics-gateway.md) |
 | `trade-imports-address-book` | [trade-imports-address-book.md](trade-imports-address-book.md) |
 | `trade-imports-ins-frontend` | [trade-imports-ins-frontend.md](trade-imports-ins-frontend.md) |

@@ -88,6 +88,7 @@ flowchart LR
 | schemas | JSON Schema and JSON-LD contracts for payloads | Runtime enforcement; consumers reference it, not depend on it |
 | stub | Fake Trade platform token endpoint and MDM countries, ports, product search, commodities and commodity species | Any real logic |
 | defra-id-stub | Fake Defra ID OIDC sign-in | Real identity; still a work in progress |
+| idm-stub | Fake IDM (Defra Customer Identity) OIDC sign-in and Admin API: our copy of the IDM team's stub, with Redis in place of MongoDB | Real identity |
 | ins-tests | End-to-end, accessibility and security tests for the stack, one test directory (domain) per frontend | Application code |
 | performance-tests | k6 performance-test suites for the stack, run against it rather than in it | Application code |
 
@@ -123,9 +124,9 @@ entry, and the animals frontend also for commodity search and species checks. re
 animals backend does not use it.
 
 **Sign-in.** The four UIs use Defra ID OIDC, or `trade-imports-defra-id-stub`
-locally, and keep their sessions in Redis. The IDM team's own stub,
-`customer-identity-performance-stub`, runs in the stack only under
-`--profile idm`, and only `trade-imports-auth` signs in through it. The INS
+locally, and keep their sessions in Redis. The IDM stub,
+`trade-imports-idm-stub`, our copy of the IDM team's stub, runs in the stack
+only under `--profile idm`, and only `trade-imports-auth` signs in through it. The INS
 auth service, `trade-imports-auth`, is the INS design's only OpenID Connect
 client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
 complete each sign-in. It keeps its own sessions in MongoDB, and checks one for

@@ -1,10 +1,11 @@
 name: IDM Contract Tests
 
 # trade-imports-ins-frontend's IDM contract tests run against this stack's IDM
-# stub, the trade-imports-idm-stub image: its tag for this branch when one is
-# published, else latest. A pull request that changes how the stack runs the
-# stub, or how tim starts it, runs them here, so that change is tested by the
-# pull request that makes it.
+# stub, the trade-imports-idm-stub image: its tag for the branch when one is
+# published, else latest. A pull request here that changes how the stack runs
+# the stub, or how tim starts it, runs them. trade-imports-idm-stub calls this
+# workflow once its branch image is published, so a pull request there runs
+# them too.
 
 on:
   workflow_dispatch:
@@ -16,9 +17,15 @@ on:
       - reopened
       - synchronize
       - ready_for_review
+  workflow_call:
+    inputs:
+      branch:
+        description: 'Branch name to probe for the stub image and to check the workspace and trade-imports-ins-frontend out on'
+        required: true
+        type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: idm-contract-tests-${{ github.repository == 'DEFRA/trade-imports-workspace' && (github.event.pull_request.number || github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -61,30 +68,37 @@ jobs:
     env:
       TIM_NO_AUTO_PULL: '1'
       INS_FRONTEND: repos/trade-imports-ins-frontend
+      BRANCH: ${{ inputs.branch || github.head_ref || github.ref_name }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Resolve trade-imports-ins-frontend ref
-        id: ins-frontend-ref
+      - name: Resolve the workspace and trade-imports-ins-frontend refs
+        id: refs
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED: ${{ github.head_ref || github.ref_name }}
         run: |
-          ref_enc=$(printf 'heads/%s' "$REQUESTED" | jq -sRr @uri)
-          if gh api "repos/DEFRA/trade-imports-ins-frontend/git/ref/${ref_enc}" >/dev/null 2>&1; then
-            echo "ref=${REQUESTED}" >> "$GITHUB_OUTPUT"
-            echo "trade-imports-ins-frontend ref: ${REQUESTED}"
-          else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
-            echo "trade-imports-ins-frontend ref: main (no branch ${REQUESTED})"
-          fi
+          ref_enc=$(printf 'heads/%s' "$BRANCH" | jq -sRr @uri)
+          for output_and_repo in workspace:trade-imports-workspace ins-frontend:trade-imports-ins-frontend; do
+            output="${output_and_repo%%:*}"
+            repo="${output_and_repo#*:}"
+            if gh api "repos/DEFRA/${repo}/git/ref/${ref_enc}" >/dev/null 2>&1; then
+              echo "${output}=${BRANCH}" >> "$GITHUB_OUTPUT"
+              echo "${repo} ref: ${BRANCH}"
+            else
+              echo "${output}=main" >> "$GITHUB_OUTPUT"
+              echo "${repo} ref: main (no branch ${BRANCH})"
+            fi
+          done
+
+      - name: Checkout the workspace
+        uses: actions/checkout@v7
+        with:
+          repository: DEFRA/trade-imports-workspace
+          ref: ${{ steps.refs.outputs.workspace }}
 
       - name: Checkout trade-imports-ins-frontend
         uses: actions/checkout@v7
         with:
           repository: DEFRA/trade-imports-ins-frontend
-          ref: ${{ steps.ins-frontend-ref.outputs.ref }}
+          ref: ${{ steps.refs.outputs.ins-frontend }}
           path: ${{ env.INS_FRONTEND }}
 
       - name: Set up Node for tim
@@ -99,8 +113,6 @@ jobs:
         run: npm ci
 
       - name: Start the IDM stub
-        env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: node tim/src/cli.js docker up --workspace "$GITHUB_WORKSPACE" --branch "$BRANCH" --profile idm
 
       - name: Set up Node for the contract tests

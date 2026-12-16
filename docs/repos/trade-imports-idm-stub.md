@@ -60,6 +60,22 @@ MongoDB, so the copy keeps its data in Redis.
 |-----------|---------|
 | Redis | All its data. A single Redis locally (`USE_SINGLE_INSTANCE_CACHE=true`), a cluster in CDP |
 
+## Pull request checks
+
+`main` requires three checks (`config/main-branch-rules.json`):
+
+- `Run Pull Request Checks`: lint, the unit and integration tests, the
+  security audit and a Docker build.
+- `E2E Tests`: the workspace e2e run against the pull request's branch image.
+  Its `@idm` specs do not fail it.
+- `IDM contract tests`: `trade-imports-ins-frontend`'s IDM contract tests
+  against the pull request's branch image, run by the workspace's
+  `idm-contract-tests.yml`. This is the check that a change to the stub still
+  signs users in the way real IDM does.
+
+The last two run once "Publish Branch Image" has published the branch image.
+They are `workflow_run` workflows, so they run only once they are on `main`.
+
 ## Where it came from, and copying it again
 
 The repo was made from CDP's Node.js Frontend template, keeping the

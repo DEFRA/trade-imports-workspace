@@ -1,10 +1,22 @@
 name: Report E2E Status
-description: Creates or updates a GitHub check run and PR comment with E2E test status, on the pull requests of the workflow_run or pull_request event that started the run
+description: Creates or updates a GitHub check run, and by default a PR comment, with a test run's status, on the pull requests of the workflow_run or pull_request event that started the run
 
 inputs:
   e2e-result:
-    description: 'The E2E job result (pending, success, failure, skipped)'
+    description: 'The test job result (pending, success, failure, skipped)'
     required: true
+  check-name:
+    description: 'Name of the check run to create or update'
+    required: false
+    default: 'E2E Tests'
+  title:
+    description: 'Start of the check run title, before the result'
+    required: false
+    default: 'Workspace E2E'
+  comment:
+    description: 'Whether to post or update the E2E status comment on the pull request'
+    required: false
+    default: 'true'
   report-url:
     description: 'URL to the deployed Playwright HTML report (may be empty)'
     required: false
@@ -27,6 +39,9 @@ runs:
 
     - name: Create or update check run on PR
       uses: actions/github-script@v9
+      env:
+        CHECK_NAME: ${{ inputs.check-name }}
+        TITLE: ${{ inputs.title }}
       with:
         script: |
           const e2eResult = '${{ steps.result.outputs.value }}';
@@ -35,7 +50,8 @@ runs:
           const prs =
             context.payload.workflow_run?.pull_requests ??
             [context.payload.pull_request].filter(Boolean);
-          const checkName = 'E2E Tests';
+          const checkName = process.env.CHECK_NAME;
+          const title = process.env.TITLE;
 
           if (e2eResult === 'pending') {
             for (const pr of prs) {
@@ -47,7 +63,7 @@ runs:
                 status: 'in_progress',
                 details_url: runUrl,
                 output: {
-                  title: 'Workspace E2E: in progress',
+                  title: `${title}: in progress`,
                   summary: `[View workflow run](${runUrl})`
                 }
               });
@@ -78,7 +94,7 @@ runs:
                   conclusion,
                   details_url: reportUrl || runUrl,
                   output: {
-                    title: `Workspace E2E: ${e2eResult}`,
+                    title: `${title}: ${e2eResult}`,
                     summary
                   }
                 });
@@ -92,7 +108,7 @@ runs:
                   conclusion,
                   details_url: reportUrl || runUrl,
                   output: {
-                    title: `Workspace E2E: ${e2eResult}`,
+                    title: `${title}: ${e2eResult}`,
                     summary
                   }
                 });
@@ -101,6 +117,7 @@ runs:
           }
 
     - name: Post or update PR comment
+      if: inputs.comment == 'true'
       uses: actions/github-script@v9
       with:
         script: |

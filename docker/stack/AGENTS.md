@@ -321,13 +321,21 @@ both.
   the stub repo, whose "Publish Branch Image" run publishes the tag, and
   start the stack with `--branch` naming that branch. Otherwise use
   `tim docker dev --with idm`.
-- **A stub change runs the contract tests.** A pull request here that changes
-  `stubs.compose.yml`, `idm/`, `tim/src/stack/` or the workflow itself runs
-  `.github/workflows/idm-contract-tests.yml`: it starts this stub through tim
+- **A stub change runs the contract tests.**
+  `.github/workflows/idm-contract-tests.yml` starts this stub through tim
   with `--branch` and runs `trade-imports-ins-frontend`'s
-  `npm run test:contract` against it, checking that repo out on the same
-  branch name, or `main` when it has none. Its `IDM contract tests` check
-  reports on every pull request, passing when nothing needed running.
+  `npm run test:contract` against it, checking the workspace and that repo
+  out on the same branch name, or `main` when one has none. It runs in two
+  places:
+  - A pull request here that changes `docker/stack/`, how tim starts the
+    stack, or the workflow itself. Its `IDM contract tests` check reports on
+    every pull request, passing when nothing needed running.
+  - A pull request in `trade-imports-idm-stub`. That repo's
+    `idm-contract-tests.yml` calls this workflow once "Publish Branch Image"
+    has published the pull request's image, and reports an
+    `IDM contract tests` check on it, as its `E2E Tests` caller does. The
+    caller runs only from the stub repo's `main`, and calls this workflow's
+    `main`, so it starts once both have merged.
 - **Healthcheck.** A `wget` of `/health`, which answers while the process
   runs. `/health/ready` also checks Redis.
 - **Settings.** `USE_SINGLE_INSTANCE_CACHE=true` and `REDIS_TLS=false`, since

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { pageKindOf } from './page-kind.js'
+import { isLaidOutFromTrace, pageKindOf } from './page-kind.js'
 
 const fieldsOfKinds = (...kinds) => kinds.map((kind) => ({ kind }))
 
@@ -44,5 +44,17 @@ describe('#pageKindOf', () => {
 
   test('Should give a custom page for any controls when asked to', () => {
     expect(pageKindOf(fieldsOfKinds('radios'), { custom: true })).toBe('custom')
+  })
+})
+
+describe('#isLaidOutFromTrace', () => {
+  test.each([
+    ['content', true],
+    ['custom', true],
+    ['radios', false],
+    ['form', false],
+    ['date', false]
+  ])('Should say %s is laid out from a trace: %s', (kind, expected) => {
+    expect(isLaidOutFromTrace(kind)).toBe(expected)
   })
 })

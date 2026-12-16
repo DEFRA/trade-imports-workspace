@@ -1,0 +1,11 @@
+import { pageUrlPatternOf } from '../../capture/coverage.js'
+import { pathAndQueryOf } from '../../capture/trace-loads.js'
+
+export const pagePatternsOf = ({ pages, pagePath, pageAddresses }) =>
+  pages.map((page) => ({
+    id: page.id,
+    pattern: new RegExp(pageUrlPatternOf({ pagePath, pageAddresses, page }))
+  }))
+
+export const pageIdAt = ({ url, patterns }) =>
+  patterns.find(({ pattern }) => pattern.test(pathAndQueryOf(url)))?.id

@@ -67,6 +67,31 @@ describe('stepsOf', () => {
     ])
   })
 
+  test('gives the next page at a named page address', () => {
+    const steps = stepsOf({
+      pages: [...pages, { id: 'hub', slug: 'hub' }],
+      pagePath,
+      pageAddresses: { hub: '/demo/notifications/{journeyId}' },
+      traces: [
+        [
+          submission({
+            slug: 'arrival-status',
+            formBody: 'arrival-status=arrived',
+            location: '/demo/notifications/J-1'
+          })
+        ]
+      ]
+    })
+
+    expect(steps).toEqual([
+      {
+        pageId: 'arrival-status',
+        formBody: 'arrival-status=arrived',
+        nextPageId: 'hub'
+      }
+    ])
+  })
+
   test('leaves out a submission the server answered with the page again', () => {
     const steps = stepsOf({
       pages,

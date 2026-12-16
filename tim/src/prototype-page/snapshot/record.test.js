@@ -87,6 +87,7 @@ describe('#snapshotRecordOf', () => {
             { id: 'REQ-DEMO-ORIGIN-001', title: 'Asks for a country' }
           ],
           seenRendered: true,
+          laidOutFromTrace: false,
           fieldsNotRead: ['status'],
           rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }]
         }

@@ -18,6 +18,7 @@ import {
 import { stepsOf } from './trace-steps.js'
 import { walkAnswersOf } from './walk-answers.js'
 import { flowPagesOf } from './flow-pages.js'
+import { exportedPagesLaidOutFromTraces } from './trace-pages.js'
 import { snapshotFilesOf, writeSnapshotFiles } from './journey-files.js'
 import { isModuleNotFound } from './module-not-found.js'
 import {
@@ -104,14 +105,15 @@ const walkAnswersFromTraces = ({
   journey,
   commit,
   set,
-  capture,
+  traces,
   exportedPages,
   log
 }) => {
   const steps = stepsOf({
-    traces: traceFilesOf(capture).map((file) => traceOf(file).loads),
+    traces,
     pages: exportedPages.map(({ page }) => page),
-    pagePath: set.pagePath
+    pagePath: set.pagePath,
+    pageAddresses: set.pageAddresses
   })
   const walkAnswers = walkAnswersOf({ exportedPages, steps })
   walkAnswers.undecidedPages.forEach(({ pageId, between }) =>
@@ -149,6 +151,9 @@ const summaryOf = ({
   gaps: gapsOf(capture),
   pages: exportedPages.map(({ page, kind }) => ({ id: page.id, kind })),
   files: [...Object.keys(blobIdByPath), recordPath],
+  pagesLaidOutFromTrace: exportedPages
+    .filter(({ laidOutFromTrace }) => laidOutFromTrace)
+    .map(({ page }) => page.id),
   pagesNotReadFromSource: exportedPages
     .filter(({ fieldsNotRead }) => fieldsNotRead.length > 0)
     .map(({ page, fieldsNotRead }) => ({
@@ -209,10 +214,18 @@ export const takeSnapshot = async ({
     seams: { runFit, readTrace, run }
   })
   const captureFolder = relative(workspaceRoot, capture.captureDir)
-  const exportedPages = await withScratchCheckout(
+  const pagesFromSource = await withScratchCheckout(
     { repoDir: set.repoFolder, commit, journey, run },
     (checkoutDir) => exportPagesOf({ journey, set, commit, checkoutDir, log })
   )
+  const traces = traceFilesOf(capture).map((file) => traceOf(file).loads)
+  const exportedPages = exportedPagesLaidOutFromTraces({
+    exportedPages: pagesFromSource,
+    traces,
+    pagePath: set.pagePath,
+    pageAddresses: set.pageAddresses,
+    log: (message, details) => log(message, { journey, commit, ...details })
+  })
   const source = {
     frontend: set.frontend,
     cloneUrl: set.cloneUrl,
@@ -230,7 +243,7 @@ export const takeSnapshot = async ({
       journey,
       commit,
       set,
-      capture,
+      traces,
       exportedPages,
       log
     })

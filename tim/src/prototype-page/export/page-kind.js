@@ -37,3 +37,5 @@ export const pageKindOf = (readFields, { custom = false } = {}) => {
     ? 'form'
     : 'custom'
 }
+
+export const isLaidOutFromTrace = (kind) => ['content', 'custom'].includes(kind)

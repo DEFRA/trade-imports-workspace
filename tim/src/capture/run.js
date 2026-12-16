@@ -56,6 +56,7 @@ const coverageOfTraces = async ({
   captureDir,
   inventory,
   pagePath,
+  pageAddresses,
   readTrace
 }) => {
   const workDir = mkdtempSync(join(tmpdir(), 'tim-capture-trace-'))
@@ -68,6 +69,7 @@ const coverageOfTraces = async ({
           tracePath: join(captureDir, file),
           pages: inventory,
           pagePath,
+          pageAddresses,
           workDir
         })
       })
@@ -127,7 +129,7 @@ const runFolderFor = async ({ repoPath, repo, commit, run }) => {
  * @param {string} args.workspaceRoot
  * @param {string} args.workareaPath - The folder the traces are kept under
  * @param {string} args.app - The name the capture folder is kept under
- * @param {{repo: string, fitScript: string, projects: string[], flow: string, pagePath: string}} args.config - The app's settings
+ * @param {{repo: string, fitScript: string, projects: string[], flow: string, pagePath: string, pageAddresses?: Record<string, string>}} args.config - The app's settings
  * @param {string} [args.commit] - Full sha to capture instead of the repo's HEAD
  * @param {Function} [args.runFit] - The FIT-suite seam
  * @param {Function} [args.readTrace] - The trace-reading seam
@@ -200,6 +202,7 @@ export const captureApp = async ({
     captureDir,
     inventory,
     pagePath: config.pagePath,
+    pageAddresses: config.pageAddresses,
     readTrace
   })
   writeCaptureFile({

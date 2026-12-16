@@ -15,7 +15,8 @@ const appSchema = z.object({
   pagePath: nonEmpty.refine(
     (value) => value.endsWith('{slug}'),
     'pagePath must end with {slug}, such as /notifications/{journeyId}/{slug}.'
-  )
+  ),
+  pageAddresses: z.record(z.string(), nonEmpty).optional()
 })
 
 const configSchema = z.object({

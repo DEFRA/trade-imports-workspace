@@ -96,6 +96,7 @@ describe('taking a snapshot', () => {
         }
       ],
       seenRendered: true,
+      laidOutFromTrace: false,
       fieldsNotRead: [],
       rulesNotModelled: []
     })
@@ -439,5 +440,157 @@ describe('joining the steps the traces took', () => {
         .filter(([message]) => message.startsWith('No single answer'))
         .map(([, details]) => details.between)
     }).toEqual({ next: 'origin', logged: [['origin', 'arrival-date']] })
+  })
+})
+
+describe('laying out the pages the traces rendered', () => {
+  const transportModeHtml = `<header>Service name</header>
+<main id="main-content">
+  <h1 class="govuk-heading-l">How did the consignment travel?</h1>
+  <p class="govuk-body">Booked on CHEDP.GB.2026.0001234</p>
+  <a class="govuk-link" href="${pageUrlOf('origin')}">Back to origin</a>
+</main>`
+
+  const errorSummaryHtml =
+    '<main><div class="govuk-error-summary">Select how</div></main>'
+
+  const takeAfterLoading = async (htmls, options) => {
+    suite = recordedSuite({
+      walks: [
+        {
+          test: 'walk-one',
+          loads: htmls.map((html) => ({
+            path: pageUrlOf('transport-mode'),
+            html
+          }))
+        }
+      ]
+    })
+    return take(options)
+  }
+
+  const takeAfterRendering = (html) => takeAfterLoading([html])
+
+  test('writes a page the traces rendered as the real page drew it, with its words in the page file and its other text as sample view data', async () => {
+    const summary = await takeAfterRendering(transportModeHtml)
+
+    expect(summary.pagesLaidOutFromTrace).toEqual(['transport-mode'])
+    expect(
+      readPrototypeFile(`app/views/${fixture.journey}/transport-mode.html`)
+    ).toBe(
+      `{% extends "journey-engine/_page.html" %}
+{% block pageBody %}
+
+  <h1 class="govuk-heading-l">{{ content.text.title }}</h1>
+  <p class="govuk-body">{{ data.sampleView.value1 }}</p>
+  <a class="govuk-link" href="{{ journey.basePath }}/origin">{{ data.sampleView.value2 }}</a>
+
+{% endblock %}
+`
+    )
+  })
+
+  test('records the sample view data, the links and the text of a page laid out from its trace', async () => {
+    await takeAfterRendering(transportModeHtml)
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    const entry = journey.pages.find(({ id }) => id === 'transport-mode')
+    const pageFile = readPrototypeFile(
+      `content/${fixture.journey}/pages/transport-mode.md`
+    )
+    expect(entry.preview).toEqual({
+      data: {
+        sampleView: {
+          value1: 'Booked on CHEDP.GB.2026.0001234',
+          value2: 'Back to origin'
+        }
+      }
+    })
+    expect(entry.links).toEqual([{ goto: 'origin', text: 'Back to origin' }])
+    expect(yaml.load(pageFile.split('---')[1]).text).toEqual({
+      title: 'How did the consignment travel?'
+    })
+  })
+
+  test('writes the hooks file that fills the sample view data and records the page as laid out from its trace', async () => {
+    await takeAfterRendering(transportModeHtml)
+
+    const record = recordOf()
+    const hooksPath = `app/lib/${fixture.journey}/hooks.js`
+    expect(readPrototypeFile(hooksPath)).toBe(
+      "module.exports = require('../snapshot-journeys/sample-view-hook')\n"
+    )
+    expect(record.files[hooksPath]).toBe(blobIdOf(readPrototypeFile(hooksPath)))
+    expect(record.pages['transport-mode'].laidOutFromTrace).toBe(true)
+    expect(record.pages['transport-mode'].strings).toContainEqual({
+      where: 'text title',
+      copyKey: 'title'
+    })
+  })
+
+  test('takes the last load of a page that shows no error summary as the page as rendered', async () => {
+    const showing = (text) =>
+      `<main><h1>How did the consignment travel?</h1><p>${text}</p></main>`
+
+    await takeAfterLoading([
+      showing('Earlier'),
+      showing('Later'),
+      errorSummaryHtml
+    ])
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    const entry = journey.pages.find(({ id }) => id === 'transport-mode')
+    expect(entry.preview.data.sampleView.value1).toBe('Later')
+  })
+
+  test('logs the page it laid out from a trace', async () => {
+    const logged = []
+
+    await takeAfterLoading([transportModeHtml], {
+      log: (message, details) => logged.push([message, details])
+    })
+
+    const { journey, firstSha: commit } = fixture
+    expect(
+      logged.filter(([message]) => message === 'Laid out page from trace')
+    ).toEqual([
+      ['Laid out page from trace', { journey, commit, page: 'transport-mode' }]
+    ])
+  })
+
+  test('logs a page the traces reached only with an error summary as kept in source form', async () => {
+    const logged = []
+
+    await takeAfterLoading([errorSummaryHtml], {
+      log: (message, details) => logged.push([message, details])
+    })
+
+    const { journey, firstSha: commit } = fixture
+    expect(
+      logged.filter(([message]) => message.startsWith('Kept page'))
+    ).toEqual([
+      [
+        'Kept page in source form, the traces rendered it only with errors',
+        { journey, commit, page: 'transport-mode' }
+      ]
+    ])
+  })
+
+  test('leaves a custom page the traces never rendered with its source-only form and no hooks file', async () => {
+    suite = recordedSuite({ walks: [walkReaching('arrival-status')] })
+
+    await take()
+
+    expect(
+      readPrototypeFile(`app/views/${fixture.journey}/transport-mode.html`)
+    ).toContain('transportMode')
+    expect(recordOf().pages['transport-mode'].laidOutFromTrace).toBe(false)
+    expect(recordOf().files).not.toHaveProperty(
+      `app/lib/${fixture.journey}/hooks.js`
+    )
   })
 })

@@ -32,12 +32,13 @@ export const realFrontendsOf = (workspaceRoot) => {
  * file: the frontend it belongs to, that frontend's clone URL and clone
  * folder in the workspace, and the set's own `flow`, `branch`, `specPrefix`
  * and `pin`, and the settings a capture of the set's test suite needs: its
- * `fitScript`, its Playwright `projects` and its `pagePath`.
+ * `fitScript`, its Playwright `projects`, its `pagePath` and its
+ * `pageAddresses` (page id to the path template a page is served at).
  *
  * @param {string} workspaceRoot
  * @param {string} setId
  * @param {object} [frontends] - The file's frontends, when already read
- * @returns {{ frontend: string, cloneUrl: string, repoFolder: string, setId: string, flow?: string, branch?: string, specPrefix?: string, pin?: string, fitScript?: string, projects?: string[], pagePath?: string }}
+ * @returns {{ frontend: string, cloneUrl: string, repoFolder: string, setId: string, flow?: string, branch?: string, specPrefix?: string, pin?: string, fitScript?: string, projects?: string[], pagePath?: string, pageAddresses?: Record<string, string> }}
  * @throws {TimError} NOT_FOUND when no frontend lists the set
  */
 export const realSetOf = (

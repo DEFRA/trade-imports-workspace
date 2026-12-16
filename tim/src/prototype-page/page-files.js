@@ -85,7 +85,11 @@ const questionFrontmatterOf = (exported, [only]) => {
 const frontmatterOf = (exported) => {
   if (exported.kind === 'content') return { type: 'content' }
   if (exported.kind === 'custom') {
-    return { type: 'custom', text: {}, button: buttonTextOf(exported) }
+    return {
+      type: 'custom',
+      text: exported.laidOutFromTrace?.text ?? {},
+      button: buttonTextOf(exported)
+    }
   }
   return questionFrontmatterOf(exported, shownFieldsOf(exported))
 }
@@ -135,17 +139,25 @@ const formOf = (exported, leading = []) => {
 }
 
 export const customTemplateOf = (exported) =>
+  exported.laidOutFromTrace?.template ??
   `{% extends "journey-engine/_page.html" %}
 {% block pageBody %}
 ${formOf(exported, ['<h1 class="govuk-heading-l">{{ content.heading }}</h1>'])}
 {% endblock %}
 `
 
+const customLinksOf = (exported, nextPageId) => {
+  if (exported.laidOutFromTrace) return exported.laidOutFromTrace.links
+  return nextPageId ? [{ goto: nextPageId, text: buttonTextOf(exported) }] : []
+}
+
 /**
  * The page's entry in a content journey's `journey.yaml`. `nextPageId` is the
  * page after it in the journey's order; the last page has none. `nextRules`
  * are the rules the real walks justify: they go ahead of the next page, which
- * becomes the unconditional last rule.
+ * becomes the unconditional last rule. A page laid out from a trace lists
+ * every journey page its template links to and carries its sample view data
+ * as its own preview data.
  *
  * @param {object} exported - The page's export
  * @param {{ nextPageId?: string, nextRules?: object[] }} [options]
@@ -165,9 +177,12 @@ export const journeyEntryOf = (
   }
   if (exported.kind === 'custom') {
     entry.template = `${exported.journey}/${exported.page.id}`
-    entry.links = nextPageId
-      ? [{ goto: nextPageId, text: buttonTextOf(exported) }]
-      : []
+    entry.links = customLinksOf(exported, nextPageId)
+    if (exported.laidOutFromTrace) {
+      entry.preview = {
+        data: { sampleView: exported.laidOutFromTrace.sampleView }
+      }
+    }
   }
   if (!nextPageId) return entry
   return {

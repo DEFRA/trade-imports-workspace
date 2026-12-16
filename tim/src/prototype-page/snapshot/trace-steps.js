@@ -1,21 +1,11 @@
-import { pageUrlPattern } from '../../capture/coverage.js'
-import { pathAndQueryOf } from '../../capture/trace-loads.js'
-
-const patternsOf = ({ pages, pagePath }) =>
-  pages.map(({ id, slug }) => ({
-    id,
-    pattern: new RegExp(pageUrlPattern({ pagePath, slug }))
-  }))
-
-const pageIdOf = ({ url, patterns }) =>
-  patterns.find(({ pattern }) => pattern.test(pathAndQueryOf(url)))?.id
+import { pageIdAt, pagePatternsOf } from './page-patterns.js'
 
 const isChangeDetour = ({ url }) =>
   new URL(url).searchParams.get('change') === 'true'
 
 const stepOf = ({ load, patterns }) => {
-  const pageId = pageIdOf({ url: load.url, patterns })
-  const nextPageId = pageIdOf({
+  const pageId = pageIdAt({ url: load.url, patterns })
+  const nextPageId = pageIdAt({
     url: new URL(load.location, load.url).href,
     patterns
   })
@@ -37,10 +27,11 @@ const isAcceptedSubmission = (load) =>
  * @param {Array<Array<object>>} args.traces - Each trace's document loads, in capture order
  * @param {Array<{id: string, slug: string}>} args.pages
  * @param {string} args.pagePath
+ * @param {Record<string, string>} [args.pageAddresses] - Page id to the path template it is served at
  * @returns {Array<{pageId: string, formBody: string, nextPageId: string}>}
  */
-export const stepsOf = ({ traces, pages, pagePath }) => {
-  const patterns = patternsOf({ pages, pagePath })
+export const stepsOf = ({ traces, pages, pagePath, pageAddresses }) => {
+  const patterns = pagePatternsOf({ pages, pagePath, pageAddresses })
   return traces
     .flat()
     .filter(isAcceptedSubmission)

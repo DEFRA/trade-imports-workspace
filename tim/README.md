@@ -1013,7 +1013,10 @@ The workarea's `capture.json` names each app it can capture. Each entry gives
 the `repo` the app lives in, the `fitScript` that runs its FIT suite, the
 Playwright `projects` to run, the `flow` module the journey's pages are
 declared in, and the `pagePath` those pages are served under — a URL template
-ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`.
+ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`. An app may name
+`pageAddresses`, page id to the path template a page is served at when it is not
+the page path with its slug, such as the dashboard at the set base. A page named
+there is matched at that address.
 
 ```json
 {
@@ -1023,7 +1026,8 @@ ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`.
       "fitScript": "test:fit",
       "projects": ["chromium"],
       "flow": "src/server/app/flow.js",
-      "pagePath": "/notifications/{journeyId}/{slug}"
+      "pagePath": "/notifications/{journeyId}/{slug}",
+      "pageAddresses": { "dashboard": "/" }
     }
   }
 }
@@ -2419,8 +2423,9 @@ Writes the real journey at a commit into the design prototype as an ordinary con
 - The page source is read from a separate scratch checkout of the commit, deleted afterwards. That read installs nothing, so a page whose source needs an installed package is refused by name and nothing is written.
 - `--at` takes any commit the clone or origin has. Without it, the tip of the journey's branch (`main` when the registry names none).
 - The traces' submissions are joined to the pages. The last answer each question page was given goes in the journey's `preview.data`, as the engine stores it. When the traces took a page to more than one next page and each stored answer always led to the same one, the page gets one `next:` rule per answer, ahead of the flow order. A page whose walks split with no single answer deciding it keeps flow order.
-- `snapshots/<journey>/snapshot.json` records the source commit, the capture (its commit, folder, whether the suite passed and the gaps), a page map with copy keys, requirement ids, whether each page was seen rendered, the blob id of each file written and the real rules the engine cannot say ("real rule not modelled"). A page the traces reached is seen rendered. A page they never reached is a gap and "not seen rendered". The tools page shows these marks on the page cards.
-- A field whose name, label or options the template builds in code is recorded as "not read from source", and its page is written as a custom page that shows what could be read.
+- `snapshots/<journey>/snapshot.json` records the source commit, the capture (its commit, folder, whether the suite passed and the gaps), a page map with copy keys, requirement ids, whether each page was seen rendered, whether each page was laid out from the tests (`laidOutFromTrace`), the blob id of each file written and the real rules the engine cannot say ("real rule not modelled"). A page the traces reached is seen rendered. A page they never reached is a gap and "not seen rendered". The tools page shows these marks on the page cards.
+- A field whose name, label or options the template builds in code is recorded as "not read from source" and, when the tests never rendered it, its page is written as a custom page that shows what could be read.
+- A page the tests rendered is laid out as the real page drew it: see [docs/repos/trade-imports-prototype.md](../docs/repos/trade-imports-prototype.md).
 - It refuses a journey the registry does not list and a journey that already exists in the prototype. No page is read-only: designers can change any page.
 - The prototype's Take a snapshot page (`/tools/snapshot`) runs this command.
 

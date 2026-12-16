@@ -53,6 +53,16 @@ const pageFilesOf = ({ journey, exported }) => [
     : [])
 ]
 
+const hooksFilesOf = ({ journey, exportedPages }) =>
+  exportedPages.some(({ laidOutFromTrace }) => laidOutFromTrace)
+    ? [
+        [
+          `app/lib/${journey}/hooks.js`,
+          "module.exports = require('../snapshot-journeys/sample-view-hook')\n"
+        ]
+      ]
+    : []
+
 export const snapshotFilesOf = ({
   journey,
   set,
@@ -66,7 +76,8 @@ export const snapshotFilesOf = ({
       journeyDocumentOf({ journey, set, source, exportedPages, walkAnswers })
     )
   ],
-  ...exportedPages.flatMap((exported) => pageFilesOf({ journey, exported }))
+  ...exportedPages.flatMap((exported) => pageFilesOf({ journey, exported })),
+  ...hooksFilesOf({ journey, exportedPages })
 ]
 
 export const writeSnapshotFiles = (prototypeDir, writtenFiles) =>

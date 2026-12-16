@@ -63,7 +63,8 @@ export const captureOf = async ({
       fitScript: set.fitScript,
       projects: set.projects,
       flow: set.flow,
-      pagePath: set.pagePath
+      pagePath: set.pagePath,
+      pageAddresses: set.pageAddresses
     },
     ...seams
   })

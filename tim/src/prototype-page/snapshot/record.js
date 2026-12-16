@@ -25,6 +25,10 @@ const stringsOf = (exported) => [
   ...exported.fieldErrorKeys.map(({ field, situation, copyKey }) => ({
     where: `${field} error ${situation}`,
     copyKey
+  })),
+  ...(exported.laidOutFromTrace?.strings ?? []).map(({ name, copyKey }) => ({
+    where: `text ${name}`,
+    copyKey
   }))
 ]
 
@@ -34,6 +38,7 @@ const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   strings: stringsOf(exported),
   requirements,
   seenRendered,
+  laidOutFromTrace: exported.laidOutFromTrace !== undefined,
   fieldsNotRead: exported.fieldsNotRead,
   rulesNotModelled: exported.rulesNotModelled
 })

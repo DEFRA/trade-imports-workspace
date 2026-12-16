@@ -1,7 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pageUrlPattern } from '../capture/coverage.js'
-import { pathAndQueryOf, traceOf } from '../capture/trace-loads.js'
+import { traceOf } from '../capture/trace-loads.js'
+import {
+  pageIdAt,
+  pagePatternsOf
+} from '../prototype-page/snapshot/page-patterns.js'
 import { makeZip } from './zip-file.js'
 
 export const SUITE_ORIGIN = 'http://localhost:3053'
@@ -32,8 +35,7 @@ const networkLogOf = (loads) =>
       JSON.stringify({
         snapshot: {
           request: requestOf(load),
-          response: responseOf(load, index),
-          _monotonicTime: (index + 1) * 100
+          response: responseOf(load, index)
         }
       })
     )
@@ -46,28 +48,10 @@ const resourcesOf = (loads) =>
       .filter(([, html]) => html !== undefined)
   )
 
-const frameEventsOf = (frames) =>
-  frames
-    .map(({ timestamp }, index) =>
-      JSON.stringify({
-        type: 'screencast-frame',
-        sha1: `frame-${index}`,
-        timestamp
-      })
-    )
-    .join('\n')
-
-const frameResourcesOf = (frames) =>
-  Object.fromEntries(
-    frames.map(({ image }, index) => [`resources/frame-${index}`, image])
-  )
-
-export const zipOfWalk = ({ loads, frames = [] }) =>
+export const zipOfWalk = ({ loads }) =>
   makeZip({
     '0-trace.network': networkLogOf(loads),
-    '0-trace.trace': frameEventsOf(frames),
-    ...resourcesOf(loads),
-    ...frameResourcesOf(frames)
+    ...resourcesOf(loads)
   })
 
 export const walkReaching = (...slugs) => ({
@@ -81,14 +65,13 @@ export const walkReaching = (...slugs) => ({
 /**
  * A stand-in for a frontend's FIT suite, for tests that take a snapshot. Each
  * walk is one test of the suite, recorded as a trace zip of the page loads it
- * made (`path`, optional `method`, `status`, `location`, `formBody` and `html`)
- * and the screencast frames it saw.
+ * made (`path`, optional `method`, `status`, `location`, `formBody` and `html`).
  *
  * `runFit` and `readTrace` are the seams `takeSnapshot` passes the capture;
  * `runs()` says how many times the suite ran.
  *
  * @param {object} [options]
- * @param {Array<{test: string, loads: object[], frames?: object[]}>} [options.walks]
+ * @param {Array<{test: string, loads: object[]}>} [options.walks]
  * @param {number} [options.exitCode] - What the suite exits with
  * @returns {{ runFit: Function, readTrace: Function, runs: () => number }}
  */
@@ -110,18 +93,16 @@ export const recordedSuite = ({ walks = [], exitCode = 0 } = {}) => {
         passed: exitCode === 0
       }
     },
-    readTrace: async ({ tracePath, pages, pagePath }) => {
-      const paths = traceOf(tracePath)
-        .loads.filter(
-          ({ method, status }) => method === 'GET' && status === 200
-        )
-        .map(({ url }) => pathAndQueryOf(url))
-      return pages
-        .filter(({ slug }) => {
-          const pattern = new RegExp(pageUrlPattern({ pagePath, slug }))
-          return paths.some((path) => pattern.test(path))
-        })
-        .map(({ id }) => id)
+    readTrace: async ({ tracePath, pages, pagePath, pageAddresses }) => {
+      const patterns = pagePatternsOf({ pages, pagePath, pageAddresses })
+      const reachedIds = new Set(
+        traceOf(tracePath)
+          .loads.filter(
+            ({ method, status }) => method === 'GET' && status === 200
+          )
+          .map(({ url }) => pageIdAt({ url, patterns }))
+      )
+      return pages.map(({ id }) => id).filter((id) => reachedIds.has(id))
     }
   }
 }

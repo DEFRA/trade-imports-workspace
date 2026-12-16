@@ -32,6 +32,27 @@ export const pageUrlPattern = ({ pagePath, slug }) => {
 }
 
 /**
+ * The regular expression that matches one page's URL. A page the set names an
+ * address for (the dashboard, the hub) matches that address, with each
+ * placeholder standing for one path segment; every other page matches by its
+ * slug under the page path, as `pageUrlPattern` says.
+ *
+ * @param {object} args
+ * @param {string} args.pagePath - The app's page path, ending {slug}
+ * @param {Record<string, string>} [args.pageAddresses] - Page id to the path template it is served at
+ * @param {{id: string, slug: string}} args.page
+ * @returns {string}
+ */
+export const pageUrlPatternOf = ({ pagePath, pageAddresses = {}, page }) => {
+  const address = pageAddresses[page.id]
+  if (address === undefined) {
+    return pageUrlPattern({ pagePath, slug: page.slug })
+  }
+  const path = address.replace(/\/+$/, '')
+  return `${substitutePlaceholders(path)}${OPTIONAL_SLASH_AND_QUERY}`
+}
+
+/**
  * The regular expression that matches one fixed path and no other, with an
  * optional trailing slash and query string.
  *
@@ -80,6 +101,7 @@ const requestArgs = (pattern) => [
  * @param {string} args.tracePath
  * @param {Array<{id: string, slug: string}>} args.pages
  * @param {string} args.pagePath
+ * @param {Record<string, string>} [args.pageAddresses] - Page id to the path template it is served at, for pages not at the page path with their slug
  * @param {string} args.workDir - A folder the trace CLI may write into
  * @param {Function} [args.run] - The subprocess seam; defaults to exec's run
  * @returns {Promise<string[]>} The ids of the pages this trace reached
@@ -88,6 +110,7 @@ export const readTraceCoverage = async ({
   tracePath,
   pages,
   pagePath,
+  pageAddresses,
   workDir,
   run = execRun
 }) => {
@@ -98,7 +121,7 @@ export const readTraceCoverage = async ({
     const reached = []
     for (const page of pages) {
       const { stdout } = await cli(
-        requestArgs(pageUrlPattern({ pagePath, slug: page.slug }))
+        requestArgs(pageUrlPatternOf({ pagePath, pageAddresses, page }))
       )
       if (countRequestRows(stdout) > 0) reached.push(page.id)
     }

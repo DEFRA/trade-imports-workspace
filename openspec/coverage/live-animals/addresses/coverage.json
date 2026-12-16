@@ -327,9 +327,30 @@
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should require %s", "strength": "full", "notes": "the rule function, one case per required field" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should leave address line 2 and county optional", "strength": "full", "notes": "" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should cap %s at %i characters", "strength": "full", "notes": "one case per field" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should cap %s at %i characters", "strength": "full", "notes": "one case per field except phone" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should accept a 20-digit phone number and refuse 21 digits with the length message", "strength": "partial", "notes": "the phone cap; not red-probed" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should reject an email in the wrong format", "strength": "full", "notes": "" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should reject a country not in the list", "strength": "full", "notes": "" }
+          ]
+        },
+        {
+          "id": "SCN-ADDR-014-G",
+          "name": "An edit with a phone number holding anything but digits, spaces and + ( ) - is refused",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.test.js", "test": "Should refuse a phone number holding letters with the format message at 400 and save nothing", "strength": "full", "notes": "parametrised over the five roles; red with the phone rule swapped for the plain required-with-cap rule" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should reject a phone number holding letters with the format message", "strength": "full", "notes": "red with the phone rule swapped for the plain required-with-cap rule" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should accept a 20-digit phone number and refuse 21 digits with the length message", "strength": "partial", "notes": "the over-20 AND clause; not red-probed" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/fit/party-edit.fit.spec.js", "test": "refuses a phone number holding letters with the format message", "strength": "partial", "notes": "consignor only; summary link focuses the field; not red-probed" }
+          ]
+        },
+        {
+          "id": "SCN-ADDR-014-H",
+          "name": "An edit with a phone number of digits, spaces and + ( ) - is saved",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.test.js", "test": "Should save a 20-character phone number of digits, spaces and + ( ) -", "strength": "full", "notes": "parametrised over the five roles; red with the shared phone character pattern narrowed to digits and spaces" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should accept a phone number of digits, spaces and + ( ) -", "strength": "full", "notes": "red with the shared phone character pattern narrowed to digits and spaces" }
           ]
         }
       ]

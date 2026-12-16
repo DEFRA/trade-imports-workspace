@@ -217,7 +217,7 @@
     },
     {
       "id": "REQ-PERM-ADDR-012",
-      "name": "Choosing a new address requires its own fields, with no format check and the shared over-long message",
+      "name": "Choosing a new address requires its own fields, checks the phone number's characters and shows the shared over-long message",
       "coverage": "partial",
       "scenarios": [
         {
@@ -248,10 +248,10 @@
         },
         {
           "id": "SCN-PERM-ADDR-012-D",
-          "name": "A malformed email, phone or postcode is saved as typed",
+          "name": "A malformed email or postcode is saved as typed",
           "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.test.js", "test": "Should accept a present but malformed email, phone and postcode, checking those three fields only for being blank", "strength": "partial", "notes": "not probed red/restored green" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.test.js", "test": "Should accept a present but malformed email and postcode, checking those two fields only for being blank", "strength": "partial", "notes": "not probed red/restored green" }
           ]
         },
         {
@@ -260,6 +260,23 @@
           "coverage": "partial",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.test.js", "test": "Should accept a value at the cap", "strength": "partial", "notes": "not probed red/restored green" }
+          ]
+        },
+        {
+          "id": "SCN-PERM-ADDR-012-F",
+          "name": "A phone number holding a letter is refused with the format message",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.test.js", "test": "Should refuse a phone number holding letters with the format message, on the field and joined to the animal in the summary, at 400 and save nothing", "strength": "full", "notes": "red with the phone rule swapped for the plain required-with-cap rule, green on restore" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/permanent-address.fit.spec.js", "test": "refuses a phone number holding letters with the format message, naming the animal in the summary, whose link focuses the field", "strength": "partial", "notes": "summary link, focus and field message; no status or store check; red with the phone rule swapped for the plain required-with-cap rule, green on restore" }
+          ]
+        },
+        {
+          "id": "SCN-PERM-ADDR-012-G",
+          "name": "A phone number of digits, spaces and + ( ) - is saved",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.test.js", "test": "Should save a phone number of digits, spaces and + ( ) -", "strength": "full", "notes": "red with the shared phone character pattern narrowed to digits and spaces, green on restore" }
           ]
         }
       ]

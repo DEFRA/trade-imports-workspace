@@ -1,3 +1,5 @@
+import { entryHoldsValue, entryValueAt } from './reference-entries.js'
+
 const QUESTION_KINDS = [
   'radios',
   'checkboxes',
@@ -15,7 +17,7 @@ const ISO_YEAR_WIDTH = 4
 const shownFieldOf = (exported) =>
   exported.fields.find(({ kind }) => kind !== 'not-rendered')
 
-const camelCase = (name) =>
+export const answerKeyOf = (name) =>
   name.replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase())
 
 const isoDateOf = (formFields, fieldName) => {
@@ -33,7 +35,13 @@ const isoDateOf = (formFields, fieldName) => {
 export const asksOneQuestion = (exported) =>
   QUESTION_KINDS.includes(exported.kind) && shownFieldOf(exported) !== undefined
 
-export const sessionKeyOf = (exported) => camelCase(shownFieldOf(exported).name)
+export const sessionKeyOf = (exported) =>
+  answerKeyOf(shownFieldOf(exported).name)
+
+const postedValueOf = ({ formFields, name }) => {
+  const value = (formFields.get(name) ?? '').trim()
+  return value === '' ? undefined : value
+}
 
 export const storedAnswerOf = ({ exported, formBody }) => {
   const { name } = shownFieldOf(exported)
@@ -43,8 +51,7 @@ export const storedAnswerOf = ({ exported, formBody }) => {
     const values = formFields.getAll(name)
     return values.length > 0 ? values : undefined
   }
-  const value = (formFields.get(name) ?? '').trim()
-  return value === '' ? undefined : value
+  return postedValueOf({ formFields, name })
 }
 
 const MONTH_NAMES = [
@@ -111,10 +118,56 @@ export const stateOfKeys = ({ keys, doneKeys }) => {
   return done.length > 0 ? 'inProgress' : 'notStarted'
 }
 
-export const answerKeysByShownTextOf = ({ exportedPages, steps }) =>
-  exportedPages
-    .filter(asksOneQuestion)
-    .flatMap((exported) =>
+const postedValuesOf = ({ field, steps }) =>
+  steps
+    .filter(({ pageId }) => pageId === field.pageId)
+    .map(({ formBody }) =>
+      postedValueOf({
+        formFields: new URLSearchParams(formBody),
+        name: field.field
+      })
+    )
+    .filter((value) => value !== undefined)
+
+const listBackedLabelEntriesOf = ({ field, steps, lists }) =>
+  postedValuesOf({ field, steps })
+    .map((value) =>
+      lists[field.list].find((entry) =>
+        entryHoldsValue(entry, field.valueProperty, value)
+      )
+    )
+    .filter((entry) => entry !== undefined)
+    .map((entry) => [
+      normalisedText(String(entryValueAt(entry, field.labelProperty))),
+      field.answerKey
+    ])
+
+/**
+ * The value each list-backed field last had posted to it, by answer key.
+ *
+ * @param {object} args
+ * @param {Array<{pageId: string, field: string, answerKey: string}>} args.listBackedFields
+ * @param {Array<{pageId: string, formBody: string}>} args.steps
+ * @returns {Record<string, string>}
+ */
+export const lastPostedValuesOf = ({ listBackedFields, steps }) =>
+  Object.fromEntries(
+    listBackedFields
+      .map((field) => [
+        field.answerKey,
+        postedValuesOf({ field, steps }).at(-1)
+      ])
+      .filter(([, value]) => value !== undefined)
+  )
+
+export const answerKeysByShownTextOf = ({
+  exportedPages,
+  steps,
+  listBackedFields = [],
+  lists = {}
+}) =>
+  [
+    ...exportedPages.filter(asksOneQuestion).flatMap((exported) =>
       steps
         .filter(({ pageId }) => pageId === exported.page.id)
         .map(({ formBody }) => storedAnswerOf({ exported, formBody }))
@@ -123,15 +176,18 @@ export const answerKeysByShownTextOf = ({ exportedPages, steps }) =>
           normalisedText(shownTextOf({ exported, answer })),
           sessionKeyOf(exported)
         ])
+    ),
+    ...listBackedFields.flatMap((field) =>
+      listBackedLabelEntriesOf({ field, steps, lists })
     )
-    .reduce(
-      (keysByText, [text, key]) =>
-        keysByText.set(text, new Set([...(keysByText.get(text) ?? []), key])),
-      new Map()
-    )
+  ].reduce(
+    (keysByText, [text, key]) =>
+      keysByText.set(text, new Set([...(keysByText.get(text) ?? []), key])),
+    new Map()
+  )
 
 /**
- * The one session key a shown text is the answer to. Nothing when no stored
+ * The one answer key a shown text is the answer to. Nothing when no stored
  * answer shows as that text, and nothing when answers to two questions do.
  *
  * @param {Map<string, Set<string>>} answerKeysByText - From `answerKeysByShownTextOf`

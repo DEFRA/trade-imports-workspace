@@ -126,3 +126,72 @@ describe('exportedPagesLaidOutFromTraces', () => {
     expectUnchanged(pages, intro)
   })
 })
+
+describe('exportedPagesLaidOutFromTraces with reference lists', () => {
+  const lists = {
+    countries: [
+      { code: 'FR', name: 'France' },
+      { code: 'ES', name: 'Spain' }
+    ]
+  }
+  const pickerPage = {
+    ...exportedPage({ id: 'country', kind: 'custom' }),
+    fields: []
+  }
+  const summaryPage = exportedPage({ id: 'summary', kind: 'content' })
+  const pickerLoad = renderedLoad({
+    slug: 'country',
+    html: '<main><select name="country-of-origin"><option value="">Choose a country</option><option value="FR">France</option><option value="ES">Spain</option></select></main>'
+  })
+  const summaryLoad = renderedLoad({
+    slug: 'summary',
+    html: '<main><dl><dd>Spain</dd></dl></main>'
+  })
+  const steps = [{ pageId: 'country', formBody: 'country-of-origin=ES' }]
+
+  const laidOutWithLists = () =>
+    exportedPagesLaidOutFromTraces({
+      exportedPages: [pickerPage, summaryPage],
+      loadsOfEachTrace: [[pickerLoad, summaryLoad]],
+      pagePath,
+      lists,
+      statusInputs: {
+        flowPages: [pickerPage, summaryPage],
+        sectionPageIds: [['country', 'summary']],
+        nextRulesByPageId: {},
+        stepsBeforeLoads: [{ load: summaryLoad, steps }]
+      }
+    })
+
+  test('writes a summary text equal to a picker label as a reference to the picker answer', () => {
+    const { exportedPages } = laidOutWithLists()
+
+    expect(exportedPages[1].laidOutFromTrace.template).toBe(
+      '{% extends "journey-engine/_page.html" %}\n{% block pageBody %}\n<dl><dd>{{ data.snapshotView.answers.countryOfOrigin }}</dd></dl>\n{% endblock %}\n'
+    )
+  })
+
+  test('writes the picker as a loop over the journey list and gives its list-backed field', () => {
+    const { exportedPages } = laidOutWithLists()
+
+    expect(exportedPages[0].laidOutFromTrace.template).toBe(
+      `{% extends "journey-engine/_page.html" %}\n{% block pageBody %}\n<select name="country-of-origin"><option value="">{{ data.snapshotView.value1 }}</option>{% for entry in journey.id | snapshotList('countries') %}<option value="{{ entry.code }}">{{ entry.name }}</option>{% endfor %}</select>\n{% endblock %}\n`
+    )
+    expect(exportedPages[0].laidOutFromTrace.listBackedFields).toEqual([
+      {
+        pageId: 'country',
+        field: 'country-of-origin',
+        answerKey: 'countryOfOrigin',
+        list: 'countries',
+        valueProperty: 'code',
+        labelProperty: 'name'
+      }
+    ])
+  })
+
+  test('gives the value last posted to each list-backed field as its sample answer', () => {
+    expect(laidOutWithLists().listBackedSampleAnswers).toEqual({
+      countryOfOrigin: 'ES'
+    })
+  })
+})

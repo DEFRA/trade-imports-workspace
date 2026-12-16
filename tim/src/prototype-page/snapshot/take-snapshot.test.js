@@ -8,7 +8,10 @@ import {
   walkReaching,
   recordedSuite
 } from '../../test-support/recorded-suite.js'
-import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
+import {
+  makeSnapshotFixture,
+  REFERENCE_DATA_FILES
+} from '../../test-support/snapshot-fixture.js'
 import { blobIdOf } from './blob-id.js'
 import { takeSnapshot } from './take-snapshot.js'
 
@@ -150,9 +153,19 @@ describe('taking a snapshot', () => {
     const logged = []
     const log = (message, details) => logged.push([message, details])
 
-    await take({ log })
+    const summary = await take({ log })
 
     const { journey, firstSha: commit } = fixture
+    const journeyFileCount = summary.files.filter(
+      (file) =>
+        !file.startsWith('app/data/') &&
+        !file.startsWith('app/assets/') &&
+        file !== `snapshots/${journey}/snapshot.json`
+    ).length
+    const files =
+      journeyFileCount +
+      REFERENCE_DATA_FILES.data.length +
+      REFERENCE_DATA_FILES.assets.length
     expect(logged).toEqual([
       ['Resolved commit', { journey, commit, branch: 'main' }],
       ...[
@@ -163,7 +176,7 @@ describe('taking a snapshot', () => {
         'transport-mode',
         'crossing'
       ].map((page) => ['Exported page', { journey, commit, page }]),
-      ['Wrote journey', { journey, commit, files: 8 }]
+      ['Wrote journey', { journey, commit, files }]
     ])
   })
 
@@ -594,6 +607,16 @@ describe('laying out the pages the traces rendered', () => {
     expect(recordOf().files).not.toHaveProperty(
       `app/lib/${fixture.journey}/hooks.js`
     )
+  })
+
+  test('lists each group kept as sample view data because it shows only part of a reference list', async () => {
+    const summary = await takeAfterRendering(
+      '<main><h1>How did the consignment travel?</h1><select name="country"><option value="FR">France</option></select></main>'
+    )
+
+    expect(summary.listsKeptAsSample).toEqual([
+      { page: 'transport-mode', list: 'countries' }
+    ])
   })
 })
 
@@ -1116,4 +1139,88 @@ describe('working the answers and statuses out from the participant', () => {
       }
     ])
   })
+})
+
+describe('the reference data and styles of a snapshot', () => {
+  const dataPath = (file) => `app/data/${fixture.journey}/${file}`
+  const assetPath = (file) => `app/assets/${fixture.journey}/${file}`
+  const logoBytes = Buffer.from([137, 80, 78, 71, 255, 0, 1])
+
+  test('writes the stub data files beside the journey, with their exact contents', async () => {
+    const summary = await take()
+
+    expect(JSON.parse(readPrototypeFile(dataPath('countries.json')))).toEqual([
+      { code: 'FR', name: 'France' },
+      { code: 'ES', name: 'Spain' }
+    ])
+    expect(readPrototypeFile(dataPath('happy-path.json'))).toBe('{}\n')
+    expect(summary.referenceLists).toEqual(['countries'])
+  })
+
+  test('writes the stylesheet and the image beside the journey', async () => {
+    await take()
+
+    expect(readPrototypeFile(assetPath('application.css'))).toBe(
+      '.app-banner { margin: 0; }\n'
+    )
+    expect(
+      readFileSync(join(fixture.prototypeDir, assetPath('images/logo.png')))
+    ).toEqual(logoBytes)
+    expect(recordOf()).toMatchObject({
+      referenceLists: { countries: dataPath('countries.json') },
+      stylesheet: assetPath('application.css'),
+      images: [assetPath('images/logo.png')]
+    })
+  })
+
+  test('records the blob id of each data and asset file', async () => {
+    await take()
+
+    const { files } = recordOf()
+    expect({
+      [dataPath('countries.json')]: files[dataPath('countries.json')],
+      [dataPath('happy-path.json')]: files[dataPath('happy-path.json')],
+      [assetPath('application.css')]: files[assetPath('application.css')],
+      [assetPath('images/logo.png')]: files[assetPath('images/logo.png')]
+    }).toEqual({
+      [dataPath('countries.json')]: blobIdOf(
+        readFileSync(join(fixture.prototypeDir, dataPath('countries.json')))
+      ),
+      [dataPath('happy-path.json')]: blobIdOf('{}\n'),
+      [assetPath('application.css')]: blobIdOf('.app-banner { margin: 0; }\n'),
+      [assetPath('images/logo.png')]: blobIdOf(logoBytes)
+    })
+  })
+
+  test('refuses the take, naming the journey and the commit, writes nothing and leaves no scratch folder when the reader stops', async () => {
+    fixture.remove()
+    vi.unstubAllEnvs()
+    fixture = await makeSnapshotFixture({ referenceReaderFails: true })
+    vi.stubEnv('TMPDIR', fixture.scratchRoot)
+    const filesBefore = fixture.prototypeFiles()
+    const logged = []
+
+    await expect(
+      take({ log: (message, details) => logged.push([message, details]) })
+    ).rejects.toThrow(
+      `Can't take ${fixture.journey} at ${fixture.firstSha}: the reference data and styles cannot be read. The stand-in reader stops.`
+    )
+
+    expect(fixture.prototypeFiles()).toEqual(filesBefore)
+    expect(fixture.scratchEntries()).toEqual([])
+    expect(
+      logged.filter(([message]) => message === 'Could not read reference data')
+    ).toEqual([
+      [
+        'Could not read reference data',
+        {
+          journey: fixture.journey,
+          commit: fixture.firstSha,
+          err: expect.objectContaining({
+            message: expect.stringContaining('The stand-in reader stops.')
+          })
+        }
+      ]
+    ])
+  }, 60_000)
 })

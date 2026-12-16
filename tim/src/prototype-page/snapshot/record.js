@@ -6,6 +6,12 @@ export const recordPathOf = (journey) => `snapshots/${journey}/snapshot.json`
 export const picturePathOf = ({ journey, fileName }) =>
   `snapshots/${journey}/pictures/${fileName}`
 
+export const dataPathOf = ({ journey, fileName }) =>
+  `app/data/${journey}/${fileName}`
+
+export const assetPathOf = ({ journey, fileName }) =>
+  `app/assets/${journey}/${fileName}`
+
 const headingStringOf = ({ heading, words }) =>
   words.title === heading ? [{ where: 'heading', copyKey: 'title' }] : []
 
@@ -60,6 +66,11 @@ const statusCellsEntryOf = (exported) => {
   return statusCells.length > 0 ? { statusCells } : {}
 }
 
+const listBackedFieldsEntryOf = (exported) => {
+  const listBackedFields = exported.laidOutFromTrace?.listBackedFields ?? []
+  return listBackedFields.length > 0 ? { listBackedFields } : {}
+}
+
 const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   realPageId: exported.page.id,
   copyFile: exported.copyFile,
@@ -68,6 +79,7 @@ const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   seenRendered,
   laidOutFromTrace: isLaidOutFromTrace(exported),
   ...statusCellsEntryOf(exported),
+  ...listBackedFieldsEntryOf(exported),
   fieldsNotRead: exported.fieldsNotRead,
   rulesNotModelled: exported.rulesNotModelled,
   errorStates: exported.errorStates.map(errorStateRecordOf)
@@ -85,6 +97,7 @@ export const snapshotRecordOf = ({
   capture,
   exportedPages,
   requirementsByPage,
+  referenceData,
   blobIdByPath
 }) => ({
   source,
@@ -101,6 +114,9 @@ export const snapshotRecordOf = ({
       })
     ])
   ),
+  referenceLists: referenceData.referenceLists,
+  stylesheet: referenceData.stylesheet,
+  images: referenceData.images,
   files: blobIdByPath
 })
 

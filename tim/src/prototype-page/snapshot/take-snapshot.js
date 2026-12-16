@@ -15,7 +15,6 @@ import {
   refuseMissingCaptureSettings,
   traceFilesOf
 } from './capture-of.js'
-import { answerKeysByShownTextOf } from './answer-forms.js'
 import { stepsBeforeEachLoadOf, stepsOf } from './trace-steps.js'
 import { walkAnswersOf } from './walk-answers.js'
 import { flowOf } from './flow-pages.js'
@@ -27,6 +26,7 @@ import {
 import { exportedPagesWithErrorStates } from './error-states.js'
 import { snapshotFilesOf, writeSnapshotFiles } from './journey-files.js'
 import { isModuleNotFound } from './module-not-found.js'
+import { readReferenceData } from './reference-data.js'
 import {
   recordPathOf,
   snapshotRecordOf,
@@ -194,11 +194,7 @@ const statusInputsOf = ({
     flowPages,
     sectionPageIds,
     nextRulesByPageId: walkAnswers.nextRulesByPageId,
-    stepsBeforeLoads,
-    answerKeysByText: answerKeysByShownTextOf({
-      exportedPages: flowPages,
-      steps: stepsBeforeLoads.flatMap(({ steps }) => steps)
-    })
+    stepsBeforeLoads
   }
 }
 
@@ -211,6 +207,8 @@ const summaryOf = ({
   captureFolder,
   exportedPages,
   blobIdByPath,
+  referenceData,
+  listsKeptAsSample,
   recordPath
 }) => ({
   journey,
@@ -226,6 +224,11 @@ const summaryOf = ({
   gaps: gapsOf(capture),
   pages: exportedPages.map(({ page, kind }) => ({ id: page.id, kind })),
   files: [...Object.keys(blobIdByPath), recordPath],
+  referenceLists: Object.keys(referenceData.referenceLists),
+  listLoops: exportedPages.flatMap(({ page, laidOutFromTrace }) =>
+    (laidOutFromTrace?.listLoops ?? []).map((list) => ({ page: page.id, list }))
+  ),
+  listsKeptAsSample,
   pagesLaidOutFromTrace: exportedPages
     .filter(({ laidOutFromTrace }) => laidOutFromTrace)
     .map(({ page }) => page.id),
@@ -313,18 +316,29 @@ export const takeSnapshot = async ({
     ...traceOf(file)
   }))
   const loadsOfEachTrace = traces.map(({ loads }) => loads)
-  const { pagesFromSource, sectionPageIds } = await withScratchCheckout(
-    { repoDir: set.repoFolder, commit, journey, run },
-    (checkoutDir) =>
-      exportJourneyPagesOf({
-        journey,
-        set,
-        commit,
-        checkoutDir,
-        loadsOfEachTrace,
-        log
+  const { pagesFromSource, sectionPageIds, referenceData } =
+    await withScratchCheckout(
+      { repoDir: set.repoFolder, commit, journey, run },
+      async (checkoutDir) => ({
+        ...(await exportJourneyPagesOf({
+          journey,
+          set,
+          commit,
+          checkoutDir,
+          loadsOfEachTrace,
+          log
+        })),
+        referenceData: await readReferenceData({
+          prototypeDir,
+          checkoutDir,
+          journey,
+          set,
+          commit,
+          log,
+          run
+        })
       })
-  )
+    )
   const logWithSource = logWithSourceOf({ journey, commit, log })
   const flowPages = pagesFromSource.filter(({ outsideFlow }) => !outsideFlow)
   const walkAnswers = walkAnswersFromTraces({
@@ -335,21 +349,26 @@ export const takeSnapshot = async ({
     exportedPages: flowPages,
     log
   })
-  const { exportedPages: pagesLaidOut, statusPlan } =
-    exportedPagesLaidOutFromTraces({
-      exportedPages: pagesFromSource,
+  const {
+    exportedPages: pagesLaidOut,
+    statusPlan,
+    listBackedSampleAnswers,
+    listsKeptAsSample
+  } = exportedPagesLaidOutFromTraces({
+    exportedPages: pagesFromSource,
+    loadsOfEachTrace,
+    pagePath: set.pagePath,
+    pageAddresses: set.pageAddresses,
+    statusInputs: statusInputsOf({
+      flowPages,
+      sectionPageIds,
+      walkAnswers,
       loadsOfEachTrace,
-      pagePath: set.pagePath,
-      pageAddresses: set.pageAddresses,
-      statusInputs: statusInputsOf({
-        flowPages,
-        sectionPageIds,
-        walkAnswers,
-        loadsOfEachTrace,
-        set
-      }),
-      log: logWithSource
-    })
+      set
+    }),
+    lists: referenceData.lists,
+    log: logWithSource
+  })
   const exportedPages = exportedPagesWithErrorStates({
     exportedPages: pagesLaidOut,
     traces,
@@ -371,6 +390,8 @@ export const takeSnapshot = async ({
     source,
     exportedPages,
     walkAnswers,
+    listBackedSampleAnswers,
+    referenceFiles: referenceData.files,
     plan: statusPlan
   })
   const blobIdByPath = writeSnapshotFiles(prototypeDir, writtenFiles)
@@ -394,6 +415,7 @@ export const takeSnapshot = async ({
         specPrefix: set.specPrefix,
         pages: exportedPages.map(({ page }) => page)
       }),
+      referenceData,
       blobIdByPath
     })
   })
@@ -409,6 +431,8 @@ export const takeSnapshot = async ({
     captureFolder,
     exportedPages,
     blobIdByPath,
+    referenceData,
+    listsKeptAsSample,
     recordPath: recordPathOf(journey)
   })
 }

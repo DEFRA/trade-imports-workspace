@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   answerKeysByShownTextOf,
   asksOneQuestion,
+  lastPostedValuesOf,
   normalisedText,
   sessionKeyOf,
   shownTextOf,
@@ -220,6 +221,85 @@ describe('normalisedText', () => {
   test('collapses runs of whitespace and newlines to single spaces and trims', () => {
     expect(normalisedText('  Has \n\n  arrived\t today  ')).toBe(
       'Has arrived today'
+    )
+  })
+})
+
+describe('list-backed fields', () => {
+  const lists = {
+    countries: [
+      { code: 'FR', name: 'France' },
+      { code: 'ES', name: 'Spain' }
+    ]
+  }
+  const listBackedFields = [
+    {
+      pageId: 'country',
+      field: 'country-of-origin',
+      answerKey: 'countryOfOrigin',
+      list: 'countries',
+      valueProperty: 'code',
+      labelProperty: 'name'
+    }
+  ]
+  const steps = [
+    { pageId: 'country', formBody: 'country-of-origin=FR' },
+    { pageId: 'country', formBody: 'country-of-origin=ES' },
+    { pageId: 'other', formBody: 'country-of-origin=DE' }
+  ]
+
+  test('answerKeysByShownTextOf maps the label of each posted entry to the field answer key, beside a question page answering the same text', () => {
+    const question = {
+      ...optionsPageOf('radios', 'arrival-status'),
+      page: { id: 'arrival-status' }
+    }
+
+    const keysByText = answerKeysByShownTextOf({
+      exportedPages: [question],
+      steps: [
+        ...steps,
+        { pageId: 'arrival-status', formBody: 'arrival-status=arrived' }
+      ],
+      listBackedFields,
+      lists
+    })
+
+    expect(keysByText).toEqual(
+      new Map([
+        ['France', new Set(['countryOfOrigin'])],
+        ['Spain', new Set(['countryOfOrigin'])],
+        ['Has arrived', new Set(['arrivalStatus'])]
+      ])
+    )
+  })
+
+  test('lastPostedValuesOf gives the value last posted to each field on its own page', () => {
+    expect(lastPostedValuesOf({ listBackedFields, steps })).toEqual({
+      countryOfOrigin: 'ES'
+    })
+  })
+
+  test('answerKeysByShownTextOf maps a nested label of an entry holding a numeric value to the field answer key', () => {
+    const keysByText = answerKeysByShownTextOf({
+      exportedPages: [],
+      steps: [{ pageId: 'country', formBody: 'country-of-origin=2' }],
+      listBackedFields: [
+        {
+          ...listBackedFields[0],
+          valueProperty: 'id',
+          labelProperty: 'name.en'
+        }
+      ],
+      lists: {
+        countries: [
+          { id: 1, name: { en: 'France' } },
+          { id: 2, name: { en: 'Spain' } }
+        ]
+      }
+    })
+
+    expect(keysByText).toEqual(
+      new Map([['Spain', new Set(['countryOfOrigin'])]])
     )
   })
 })

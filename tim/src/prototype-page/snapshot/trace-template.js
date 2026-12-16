@@ -1,9 +1,10 @@
 import { normalisedText, soleAnswerKeyOf, STATES } from './answer-forms.js'
 import { pageIdAt } from './page-patterns.js'
+import { rewriteListGroups } from './reference-lists.js'
 import { statusCellsOf } from './status-cells.js'
+import { SURROUNDING_SPACE, textNodesOf } from './text-nodes.js'
 
 const NOT_SHOWN = 'script, style, noscript, input[name="crumb"]'
-const SURROUNDING_SPACE = /^(\s*)([\s\S]*?)(\s*)$/
 const VIEW = 'data.snapshotView'
 
 const copyStringsOf = (words, path = []) =>
@@ -18,11 +19,6 @@ const copyStringsOf = (words, path = []) =>
 
 const textNameOf = (copyKey) =>
   copyKey.replace(/[^A-Za-z0-9]+(.)?/g, (_, next = '') => next.toUpperCase())
-
-const textNodesOf = (node) =>
-  (node.children ?? []).flatMap((child) =>
-    child.type === 'text' ? [child] : textNodesOf(child)
-  )
 
 const journeyHrefOf = ({ href, loadUrl, patterns }) => {
   if (href.startsWith('#')) return { href }
@@ -171,11 +167,14 @@ const recordedStatusCellOf = (cell) => ({
  * The real page as a load of it rendered, written as the template of a custom
  * page. Each text equal to a string of the page's copy becomes a reference to
  * that string in the page file's `text:`; each text equal to the answer to
- * exactly one question becomes a reference to that answer; every other text
- * becomes a reference into the page's sample view data. Each hub row's status
- * and the participant's status tag become references to a status cell whose
- * words are all copy strings. Each link to a journey page becomes that
- * page's path and any other link `#`; each form posts to the page itself.
+ * exactly one question becomes a reference to that answer, and a text equal
+ * to a laid-out picker's list label becomes a reference to that picker's
+ * answer; every other text becomes a reference into the page's sample view
+ * data. Each hub row's status and the participant's status tag become
+ * references to a status cell whose words are all copy strings. Each group of
+ * elements that shows a whole reference list becomes one item looped over the
+ * journey's list. Each link to a journey page becomes that page's path and
+ * any other link `#`; each form posts to the page itself.
  *
  * @param {object} args
  * @param {{$: Function, main: object}} args.rendered - The page's rendered load, parsed; the template is made by rewriting it
@@ -183,8 +182,9 @@ const recordedStatusCellOf = (cell) => ({
  * @param {string} args.pageId
  * @param {object} args.words - The page's English copy as data
  * @param {Array<{id: string, pattern: RegExp}>} args.patterns - The journey pages' address patterns
- * @param {Map<string, Set<string>>} [args.answerKeysByText] - The session keys each shown answer text was stored under
- * @param {object} [args.statuses] - What finds status cells: `plan`, `flowPages`, `sectionPageIds`, `observedLoads` and `laidOutSteps`, as `statusCellsOf` takes them
+ * @param {Map<string, Set<string>>} [args.answerKeysByText] - The answer keys each shown answer text was stored under, a list-backed field's among them
+ * @param {object[]} [args.listGroups] - The groups of the page that show a whole reference list, from `referenceListGroupsOf`
+ * @param {object} [args.statuses] - What finds status cells: `plan`, `flowPages`, `sectionPageIds`, `observedLoads` and `laidOutSteps`
  * @param {Function} [args.log]
  * @returns {{
  *   template: string,
@@ -192,7 +192,8 @@ const recordedStatusCellOf = (cell) => ({
  *   strings: Array<{name: string, copyKey: string}>,
  *   sampleView: Record<string, string>,
  *   links: Array<{goto: string, text: string}>,
- *   statusCells: Array<object>
+ *   statusCells: Array<object>,
+ *   listLoops: string[]
  * }}
  */
 export const traceTemplateOf = ({
@@ -202,6 +203,7 @@ export const traceTemplateOf = ({
   words,
   patterns,
   answerKeysByText = new Map(),
+  listGroups = [],
   statuses,
   log = () => {}
 }) => {
@@ -220,15 +222,17 @@ export const traceTemplateOf = ({
       : []
   ).map((cell) => referencedStatusCellOf({ cell, lift, log, pageId }))
   const referencedCells = cells.filter(({ referenced }) => referenced)
+  const loopNodes = rewriteListGroups({ $, matched: listGroups })
   const links = rewriteLinks({ $, main, loadUrl, patterns, pageId })
   liftText({
     main,
     lift,
-    keptNodes: new Set(
-      referencedCells.flatMap(({ statusElements }) =>
+    keptNodes: new Set([
+      ...loopNodes,
+      ...referencedCells.flatMap(({ statusElements }) =>
         statusElements.flatMap((element) => textNodesOf(element[0]))
       )
-    )
+    ])
   })
   referencedCells.forEach(showStatusReference)
   return {
@@ -237,6 +241,7 @@ export const traceTemplateOf = ({
     strings: lift.strings,
     sampleView: lift.sampleView,
     links,
-    statusCells: cells.map(recordedStatusCellOf)
+    statusCells: cells.map(recordedStatusCellOf),
+    listLoops: listGroups.map(({ listName }) => listName)
   }
 }

@@ -28,6 +28,7 @@ const journeyDocumentOf = ({
   source,
   exportedPages,
   walkAnswers,
+  listBackedSampleAnswers,
   plan
 }) => {
   const flowPages = exportedPages.filter(({ outsideFlow }) => !outsideFlow)
@@ -42,7 +43,10 @@ const journeyDocumentOf = ({
       title: set.setId,
       description: `Taken from ${set.frontend} at ${source.commit.slice(0, SHORT_SHA_LENGTH)}.`
     },
-    ...previewOf(walkAnswers.sampleAnswers),
+    ...previewOf({
+      ...walkAnswers.sampleAnswers,
+      ...listBackedSampleAnswers
+    }),
     pages: exportedPages.map((exported) =>
       journeyEntryOf(exported, {
         nextPageId: nextFlowPageIdOf(exported, flowPages),
@@ -94,6 +98,8 @@ export const snapshotFilesOf = ({
   source,
   exportedPages,
   walkAnswers,
+  listBackedSampleAnswers = {},
+  referenceFiles = [],
   plan
 }) => [
   [
@@ -105,13 +111,15 @@ export const snapshotFilesOf = ({
         source,
         exportedPages,
         walkAnswers,
+        listBackedSampleAnswers,
         plan
       })
     )
   ],
   ...exportedPages.flatMap((exported) => pageFilesOf({ journey, exported })),
   ...pictureFilesOf({ journey, exportedPages }),
-  ...hooksFilesOf({ journey, exportedPages })
+  ...hooksFilesOf({ journey, exportedPages }),
+  ...referenceFiles
 ]
 
 export const writeSnapshotFiles = (prototypeDir, writtenFiles) =>

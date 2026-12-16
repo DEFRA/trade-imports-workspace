@@ -277,3 +277,46 @@ describe('#writeSnapshotFiles', () => {
     ).toBe('# Has it arrived?\n')
   })
 })
+
+describe('#snapshotFilesOf reference data', () => {
+  test('Should put each list-backed sample answer in the journey preview data beside the walk answers', () => {
+    const exportedPages = [radiosPage, customPage]
+
+    const files = snapshotFilesOf({
+      journey: 'demo-set',
+      set,
+      source,
+      exportedPages,
+      walkAnswers: {
+        sampleAnswers: { arrivalStatus: 'yes' },
+        nextRulesByPageId: {}
+      },
+      listBackedSampleAnswers: { countryOfOrigin: 'ES' },
+      plan: planOf({ exportedPages })
+    })
+
+    expect(yaml.load(files[0][1]).preview).toEqual({
+      data: { arrivalStatus: 'yes', countryOfOrigin: 'ES' }
+    })
+  })
+
+  test('Should write each reference file after the journey files', () => {
+    const exportedPages = [radiosPage]
+    const referenceFiles = [
+      ['app/data/demo-set/countries.json', '[]\n'],
+      ['app/assets/demo-set/application.css', Buffer.from('a {}')]
+    ]
+
+    const files = snapshotFilesOf({
+      journey: 'demo-set',
+      set,
+      source,
+      exportedPages,
+      walkAnswers: noWalkAnswers,
+      referenceFiles,
+      plan: planOf({ exportedPages })
+    })
+
+    expect(files.slice(-2)).toEqual(referenceFiles)
+  })
+})

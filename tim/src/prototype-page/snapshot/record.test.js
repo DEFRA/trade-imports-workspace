@@ -62,6 +62,12 @@ const exportedPage = {
   ]
 }
 
+const referenceData = {
+  referenceLists: { countries: 'app/data/demo-set/countries.json' },
+  stylesheet: 'app/assets/demo-set/application.css',
+  images: ['app/assets/demo-set/images/logo.png']
+}
+
 describe('#snapshotRecordOf', () => {
   test('Should hold the source, each page with its strings, requirements and marks, and the blob ids', () => {
     const record = snapshotRecordOf({
@@ -71,6 +77,7 @@ describe('#snapshotRecordOf', () => {
       requirementsByPage: {
         origin: [{ id: 'REQ-DEMO-ORIGIN-001', title: 'Asks for a country' }]
       },
+      referenceData,
       blobIdByPath: { 'content/demo-set/journey.yaml': 'b'.repeat(40) }
     })
 
@@ -112,6 +119,9 @@ describe('#snapshotRecordOf', () => {
           ]
         }
       },
+      referenceLists: referenceData.referenceLists,
+      stylesheet: referenceData.stylesheet,
+      images: referenceData.images,
       files: { 'content/demo-set/journey.yaml': 'b'.repeat(40) }
     })
   })
@@ -122,6 +132,7 @@ describe('#snapshotRecordOf', () => {
       capture,
       exportedPages: [{ ...exportedPage, heading: 'Another heading' }],
       requirementsByPage: {},
+      referenceData,
       blobIdByPath: {}
     })
 
@@ -133,6 +144,65 @@ describe('#snapshotRecordOf', () => {
   })
 })
 
+describe('#snapshotRecordOf list-backed fields', () => {
+  const listBackedField = {
+    pageId: 'origin',
+    field: 'country-of-origin',
+    answerKey: 'countryOfOrigin',
+    list: 'countries',
+    valueProperty: 'code',
+    labelProperty: 'name'
+  }
+
+  const recordWithListBackedFields = (listBackedFields) =>
+    snapshotRecordOf({
+      source,
+      capture,
+      exportedPages: [
+        {
+          ...exportedPage,
+          laidOutFromTrace: { strings: [], links: [], listBackedFields }
+        }
+      ],
+      requirementsByPage: {},
+      referenceData,
+      blobIdByPath: {}
+    })
+
+  test('Should hold the list-backed fields of a laid-out page on its page entry', () => {
+    const record = recordWithListBackedFields([listBackedField])
+
+    expect(record.pages.origin.listBackedFields).toEqual([listBackedField])
+  })
+
+  test('Should leave listBackedFields off the page entry when the page has none', () => {
+    const record = recordWithListBackedFields([])
+
+    expect(record.pages.origin).not.toHaveProperty('listBackedFields')
+  })
+})
+
+describe('#snapshotRecordOf files', () => {
+  test('Should hold the blob id of every data file, stylesheet and image it is given', () => {
+    const blobIdByPath = {
+      'app/data/demo-set/countries.json': 'c'.repeat(40),
+      'app/assets/demo-set/application.css': 'd'.repeat(40),
+      'app/assets/demo-set/images/logo.png': 'e'.repeat(40)
+    }
+
+    const record = snapshotRecordOf({
+      source,
+      capture,
+      exportedPages: [exportedPage],
+      requirementsByPage: {},
+      referenceData,
+      blobIdByPath
+    })
+
+    expect(record.files).toEqual(blobIdByPath)
+  })
+})
+
 describe('#snapshotRecordOf seen flag', () => {
   test('Should mark a page the capture did not reach as not seen rendered', () => {
     const record = snapshotRecordOf({
@@ -140,6 +210,7 @@ describe('#snapshotRecordOf seen flag', () => {
       capture: { ...capture, reachedPageIds: [] },
       exportedPages: [exportedPage],
       requirementsByPage: {},
+      referenceData,
       blobIdByPath: {}
     })
 
@@ -154,6 +225,7 @@ describe('#snapshotRecordOf seen flag', () => {
         { ...exportedPage, laidOutFromTrace: { strings: [], links: [] } }
       ],
       requirementsByPage: {},
+      referenceData,
       blobIdByPath: {}
     })
 

@@ -36,6 +36,52 @@ const outputDir = process.argv[process.argv.indexOf('--output') + 1]
 cpSync('recorded-traces', outputDir, { recursive: true })
 `
 
+const REFERENCE_READER = `const { existsSync, mkdirSync, writeFileSync } = require('node:fs')
+const { join } = require('node:path')
+const [treeDir, outDir] = process.argv.slice(2)
+if (existsSync(join(treeDir, 'refuse-reference-data'))) {
+  console.error('The stand-in reader stops.')
+  process.exit(1)
+}
+mkdirSync(join(outDir, 'data'), { recursive: true })
+mkdirSync(join(outDir, 'assets', 'images'), { recursive: true })
+writeFileSync(
+  join(outDir, 'data', 'countries.json'),
+  JSON.stringify([{ code: 'FR', name: 'France' }, { code: 'ES', name: 'Spain' }], null, 2) + '\\n'
+)
+writeFileSync(join(outDir, 'data', 'happy-path.json'), '{}\\n')
+writeFileSync(join(outDir, 'assets', 'application.css'), '.app-banner { margin: 0; }\\n')
+writeFileSync(join(outDir, 'assets', 'images', 'logo.png'), Buffer.from([137, 80, 78, 71, 255, 0, 1]))
+`
+
+export const REFERENCE_DATA_FILES = {
+  data: ['countries.json', 'happy-path.json'],
+  assets: ['application.css', 'images/logo.png']
+}
+
+const REFERENCE_READER_FILES = [
+  '/package.json',
+  '/scripts/read-snapshot-data.cjs'
+]
+
+const writeReferenceReader = (prototypeDir) => {
+  mkdirSync(join(prototypeDir, 'scripts'), { recursive: true })
+  writeFileSync(
+    join(prototypeDir, 'scripts', 'read-snapshot-data.cjs'),
+    REFERENCE_READER
+  )
+  writeFileSync(
+    join(prototypeDir, 'package.json'),
+    JSON.stringify({
+      name: 'fixture-prototype',
+      version: '0.0.0',
+      scripts: {
+        'data:read-snapshot': 'node scripts/read-snapshot-data.cjs'
+      }
+    })
+  )
+}
+
 const writeInstallableFiles = ({ repoDir, walk }) => {
   mkdirSync(join(repoDir, 'recorded-traces', 'walk-one'), { recursive: true })
   writeFileSync(
@@ -78,10 +124,12 @@ const filesUnder = (folder) =>
  *
  * @param {object} [options]
  * @param {object} [options.walk] - The walk the frontend's recorded suite makes, as `zipOfWalk` takes it
+ * @param {boolean} [options.referenceReaderFails] - Makes the prototype's stand-in reference data reader stop
  * @returns {Promise<object>}
  */
 export const makeSnapshotFixture = async ({
-  walk = walkReaching('arrival-status', 'origin')
+  walk = walkReaching('arrival-status', 'origin'),
+  referenceReaderFails = false
 } = {}) => {
   const distil = makeDistilWorkspace()
   const { root } = distil
@@ -92,6 +140,10 @@ export const makeSnapshotFixture = async ({
   cpSync(OPENSPEC_FIXTURE, join(root, 'openspec'), { recursive: true })
   cpSync(FIXTURE_CHECKOUT, repoDir, { recursive: true })
   writeInstallableFiles({ repoDir, walk })
+  writeReferenceReader(prototypeDir)
+  if (referenceReaderFails) {
+    writeFileSync(join(repoDir, 'refuse-reference-data'), '')
+  }
   await git(root, 'init', '--quiet', '--bare', '-b', 'main', originDir)
   await git(repoDir, 'init', '--quiet', '-b', 'main')
   await configureIdentity(repoDir)
@@ -169,7 +221,10 @@ export const makeSnapshotFixture = async ({
       await git(repoDir, 'commit', '--quiet', '-m', message)
       await git(repoDir, 'push', '--quiet', 'origin', 'main')
     },
-    prototypeFiles: () => filesUnder(prototypeDir),
+    prototypeFiles: () =>
+      filesUnder(prototypeDir).filter(
+        (file) => !REFERENCE_READER_FILES.includes(file)
+      ),
     scratchEntries: () =>
       readdirSync(scratchRoot).filter(
         (entry) => entry !== 'node-compile-cache'

@@ -1975,6 +1975,24 @@ one stash matches it refuses with `REFUSED`, naming every ref, and exits 1.
 A branch-lifecycle build's restore stage finds a failed row's spec and
 workspace stashes with it, because row ids repeat across programmes.
 
+`--repo <repo>` reads the stashes of a repo instead of the workspace's, as a
+path or a folder under `repos/`.
+
+```bash
+tim build preserved-stash --name failed-inc-004 --branch feat/EUDPA-900-x --repo trade-imports-plants-frontend --relabel-earlier --json
+```
+
+`--relabel-earlier` frees the name for a new stash rather than finding one.
+Every stash whose subject is exactly `On <branch>: <name>` is stored again as
+`On <branch>: <name>-attempt-<n>`, oldest first, numbered on from the highest
+attempt already there. The work is kept: a ref of its own,
+`refs/tim/preserved-stash-relabelling`, holds each stash from before its old
+entry is dropped until its new entry is stored. If a step fails, tim stops
+with `UNKNOWN` and names that ref. The result is `{subject, ref: null,
+relabelled}`, where `relabelled` lists each stash moved, as `{subject, sha}`.
+A build's preserve stage runs it before each stash it saves, so the newest
+attempt always holds the plain name and the restore finds exactly one.
+
 ### `tim build run-jobs` — whether every job of a run has passed
 
 ```bash

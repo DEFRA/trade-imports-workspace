@@ -251,6 +251,13 @@ const mainSyncAnswer = (syncAnswers, label) =>
     ? syncAnswers[label]
     : (syncAnswers.default ?? MAIN_SYNC_CLEAN)
 
+const TREES_CLEAN = {
+  repoState: `${JSON.stringify({ ok: true, result: { repos: [] } })}\n`
+}
+const isTreeCheck = (label) => / tree check:/.test(label ?? '')
+const treeCheckAnswer = (treeAnswers, label) =>
+  label in treeAnswers ? treeAnswers[label] : TREES_CLEAN
+
 const isThemeCheck = (label) => / theme$|^spec (check|diff):/.test(label ?? '')
 const themeAnswer = (themeAnswers, label) => {
   if (label in themeAnswers) return themeAnswers[label]
@@ -326,7 +333,8 @@ const answeringRunLease = (
   planAnswers = {},
   signedOffAnswers = {},
   claimAnswer = TICKET_CLAIMED,
-  syncAnswers = {}
+  syncAnswers = {},
+  treeAnswers = {}
 ) => {
   let acquires = 0
   const acquireAnswer = () => {
@@ -344,6 +352,7 @@ const answeringRunLease = (
     if (isPlanCheck(label)) return planCheckAnswer(planAnswers, label)
     if (isSignedOffStage(label)) return signedOffAnswer(signedOffAnswers, label)
     if (isMainSync(label)) return mainSyncAnswer(syncAnswers, label)
+    if (isTreeCheck(label)) return treeCheckAnswer(treeAnswers, label)
     return themeAnswer(themeAnswers, label)
   }
   const isOwnStage = (label) =>
@@ -352,7 +361,8 @@ const answeringRunLease = (
     isThemeCheck(label) ||
     isPlanCheck(label) ||
     isSignedOffStage(label) ||
-    isMainSync(label)
+    isMainSync(label) ||
+    isTreeCheck(label)
   if (typeof answers === 'function') {
     return (prompt, options) =>
       isOwnStage(options.label)
@@ -397,6 +407,7 @@ const runLoop = (
     signedOff,
     claim,
     sync,
+    trees,
     ...options
   } = {}
 ) =>
@@ -409,7 +420,8 @@ const runLoop = (
       plans,
       signedOff,
       claim,
-      sync
+      sync,
+      trees
     )
   })
 
@@ -7890,6 +7902,7 @@ describe('increment-build-loop', () => {
           'inc-900 ladder',
           'inc-900 branch-guard:land',
           'inc-900 land',
+          'inc-900 tree check:land',
           'inc-900 pr',
           'inc-900 ci watch',
           'inc-900 done',
@@ -8097,6 +8110,7 @@ describe('increment-build-loop', () => {
           'inc-900 ladder',
           'inc-900 branch-guard:land',
           'inc-900 land',
+          'inc-900 tree check:land',
           'inc-900 pr',
           'inc-900 ci watch',
           'inc-900 done',
@@ -9596,6 +9610,200 @@ describe('increment-build-loop', () => {
         )
       })
 
+      describe('a commit that leaves a tracked change behind', () => {
+        const treesHolding = (...changed) => ({
+          repoState: `${JSON.stringify({
+            ok: true,
+            result: {
+              repos: [{ key: 'tests', branch: WORKING_BRANCH, changed }]
+            }
+          })}\n`
+        })
+        const LEFT_BEHIND = treesHolding(
+          { status: ' M', path: 'src/auth.spec.ts' },
+          { status: '??', path: 'notes.txt' }
+        )
+        const RED_CI = { green: false, failures: ['lint'], summary: 'red' }
+        const CI_FIXED = {
+          ok: true,
+          summary: 'Fixed the lint.',
+          commits: [{ repo: 'tests', sha: 'e1f2a3b' }]
+        }
+        const runMergeRowCheckingTrees = (trees, ...after) =>
+          runLoop(scriptPath, {
+            args: BRANCH_ARGS,
+            trees,
+            answers: [
+              WORKSPACE_ANSWER,
+              { ok: true, summary: '1' },
+              MERGE_ROW,
+              BASELINE,
+              PLAN,
+              MERGE_STARTED,
+              ...reviewedAndLanded,
+              ...after
+            ]
+          })
+
+        test('stops the row at left-uncommitted after the land stage, naming each tracked change and no untracked file', async () => {
+          const run = await runMergeRowCheckingTrees(
+            { 'inc-900 tree check:land': LEFT_BEHIND },
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail,
+            foundPrs: labelsOf(run).includes('inc-900 pr')
+          }).toEqual({
+            outcome: 'left-uncommitted',
+            detail: `inc-900: uncommitted after the land stage: tests still holds src/auth.spec.ts. The next row's branch stage would refuse these trees. Commit each change on ${WORKING_BRANCH} or put it back, by hand, then run again`,
+            foundPrs: false
+          })
+        })
+
+        test('stops the row when the tree check after the land stage reads no repo-state', async () => {
+          const run = await runMergeRowCheckingTrees(
+            { 'inc-900 tree check:land': null },
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail
+          }).toEqual({
+            outcome: 'left-uncommitted',
+            detail: `inc-900: the tree check after the land stage read no repo-state, so whether it left a change uncommitted is unproven. The next row's branch stage would refuse these trees. Commit each change on ${WORKING_BRANCH} or put it back, by hand, then run again`
+          })
+        })
+
+        test('lands the row when the trees hold only untracked files', async () => {
+          const run = await runMergeRowCheckingTrees(
+            {
+              'inc-900 tree check:land': treesHolding({
+                status: '??',
+                path: 'notes.txt'
+              })
+            },
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect(run.result.increments[0].outcome).toBe('landed')
+        })
+
+        test('stops the row at left-uncommitted after a CI fix commit, before the watcher looks again', async () => {
+          const run = await runMergeRowCheckingTrees(
+            { 'inc-900 tree check:ci-fix-1': LEFT_BEHIND },
+            FOUND,
+            RED_CI,
+            CI_FIXED,
+            NO_FINDINGS,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail,
+            watches: labelsOf(run).filter(
+              (label) => label === 'inc-900 ci watch'
+            ).length
+          }).toEqual({
+            outcome: 'left-uncommitted',
+            detail: `inc-900: uncommitted after the CI fix 1: tests still holds src/auth.spec.ts. The next row's branch stage would refuse these trees. Commit each change on ${WORKING_BRANCH} or put it back, by hand, then run again`,
+            watches: 1
+          })
+        })
+
+        test('checks no tree after a CI fix that committed nothing', async () => {
+          const run = await runMergeRowCheckingTrees(
+            {},
+            FOUND,
+            RED_CI,
+            { ok: false, summary: 'Cannot tell what is failing.', commits: [] },
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect(labelsOf(run)).not.toContain('inc-900 tree check:ci-fix-1')
+        })
+
+        test('tells the tree check to read the repos rows still to build work in, and change nothing', async () => {
+          const run = await runMergeRowCheckingTrees(
+            {},
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+          const prompt = promptOf(run, 'inc-900 tree check:land')
+
+          expect({
+            reads: prompt.match(/`tim workspace repo-state [^`]*`/)?.[0],
+            changesNothing: prompt.includes('change nothing')
+          }).toEqual({
+            reads:
+              '`tim workspace repo-state --repos tests:repos/trade-imports-ins-tests --workspace ~/ws --json > ~/ws/workareas/shared/args-fixture/logs/inc-900-tree-check-land-repo-state.json 2> ~/ws/workareas/shared/args-fixture/logs/inc-900-tree-check-land-repo-state.err`',
+            changesNothing: true
+          })
+        })
+
+        test('tells the ladder to stage each repair it makes, a format run included', async () => {
+          const prompt = promptOf(
+            await runMergeRowCheckingTrees(
+              {},
+              FOUND,
+              CI_GREEN,
+              MARKED_DONE,
+              NO_GATE
+            ),
+            'inc-900 ladder'
+          )
+
+          expect({
+            stages: prompt.includes(
+              '- STAGE EVERY EDIT. After your last edit to a file in a backlog repo'
+            ),
+            formatIsAnEdit: prompt.includes(
+              'A repair, a `format` run included, is an edit.'
+            )
+          }).toEqual({ stages: true, formatIsAnEdit: true })
+        })
+
+        test('tells the land stage to stage every tracked change in its repos, not only the untracked files', async () => {
+          const prompt = promptOf(
+            await runMergeRowCheckingTrees(
+              {},
+              FOUND,
+              CI_GREEN,
+              MARKED_DONE,
+              NO_GATE
+            ),
+            'inc-900 land'
+          )
+
+          expect({
+            stagesAll: prompt.includes(
+              'stage every path in its `changed` list by explicit path, `git -C ~/ws/<repoPath> add -- <path>`: modified and\n   deleted files as well as untracked (`??`) ones.'
+            ),
+            provesNoneLeft: prompt.includes(
+              'Then `git -C ~/ws/<repoPath> diff --name-only` must print nothing'
+            )
+          }).toEqual({ stagesAll: true, provesNoneLeft: true })
+        })
+      })
+
       test('style-reviews the branch CI fixer’s commit and sends its findings to one style fix before the watcher looks again', async () => {
         const run = await runMergeRow(
           FOUND,
@@ -9626,11 +9834,12 @@ describe('increment-build-loop', () => {
         const stageOrder = labelsOf(run)
         const firstWatch = stageOrder.indexOf('inc-900 ci watch')
 
-        expect(stageOrder.slice(firstWatch, firstWatch + 5)).toEqual([
+        expect(stageOrder.slice(firstWatch, firstWatch + 6)).toEqual([
           'inc-900 ci watch',
           'inc-900 ci fix 1',
           'inc-900 ci fix 1 review',
           'inc-900 ci fix 1 style',
+          'inc-900 tree check:ci-fix-1',
           'inc-900 ci watch'
         ])
         expect(promptOf(run, 'inc-900 ci fix 1 review')).toContain(
@@ -10536,10 +10745,42 @@ describe('increment-build-loop', () => {
             [
               '   `git -C ~/ws diff HEAD --binary -- <every listed path> > ~/ws/workareas/shared/args-fixture/logs/inc-900-preserve-workspace.patch`',
               '   `git -C ~/ws status --short -- <every listed path> > ~/ws/workareas/shared/args-fixture/logs/inc-900-preserve-workspace.status.txt`',
-              '   then stash them, `git -C ~/ws stash push -u -m "failed-inc-900-workspace" -- <every listed path>`, and confirm',
+              '   then free the name with `tim build preserved-stash --name failed-inc-900-workspace --branch <the workspace branch> --relabel-earlier --workspace ~/ws --json`',
+              '   and stash them,',
+              '   `git -C ~/ws stash push -u -m "failed-inc-900-workspace" -- <every listed path>`, and confirm',
               "   `tim build workspace-changes --workspace ~/ws --json` now lists nothing, so the next row's main sync finds the workspace clean."
             ].join('\n')
           )
+        })
+
+        test('frees each stash name through tim before it stashes, so an earlier attempt keeps its stash under a new name', async () => {
+          const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
+          const freeThenStash = (freeCommand, stashCommand) =>
+            prompt.indexOf(freeCommand) !== -1 &&
+            prompt.indexOf(freeCommand) < prompt.indexOf(stashCommand)
+
+          expect({
+            repo: freeThenStash(
+              `tim build preserved-stash --name failed-inc-900 --branch ${WORKING_BRANCH} --repo ~/ws/<repoPath> --relabel-earlier --workspace ~/ws --json`,
+              '`git -C ~/ws/<repoPath> stash push -u -m "failed-inc-900"`'
+            ),
+            spec: freeThenStash(
+              'tim build preserved-stash --name failed-inc-900 --branch <the workspace branch> --relabel-earlier --workspace ~/ws --json',
+              '`git -C ~/ws stash push -u -m "failed-inc-900" -- openspec/`'
+            ),
+            workspace: freeThenStash(
+              'tim build preserved-stash --name failed-inc-900-workspace --branch <the workspace branch> --relabel-earlier --workspace ~/ws --json',
+              '`git -C ~/ws stash push -u -m "failed-inc-900-workspace" -- <every listed path>`'
+            ),
+            neverByHand: prompt.includes(
+              'Never drop or rename a stash yourself.'
+            )
+          }).toEqual({
+            repo: true,
+            spec: true,
+            workspace: true,
+            neverByHand: true
+          })
         })
 
         test('moves commits a stage made back off the shared branch, saved as a patch, before stashing them', async () => {
@@ -10589,7 +10830,7 @@ describe('increment-build-loop', () => {
               '"work":{"kind":"patches","stashBranch":"<the branch the workspace is on>","files":['
             ),
             readsIt: prompt.includes(
-              'The branch the workspace is on, as its own Bash call: `git -C ~/ws branch --show-current`.'
+              'read it once, as its own Bash call, `git -C ~/ws branch --show-current`'
             )
           }).toEqual({ records: true, readsIt: true })
         })
@@ -11026,6 +11267,7 @@ describe('increment-build-loop', () => {
           'inc-014 ladder',
           'inc-014 branch-guard:land',
           'inc-014 land',
+          'inc-014 tree check:land',
           'inc-014 pr',
           'inc-014 ci watch',
           'inc-014 signed off',
@@ -11975,6 +12217,7 @@ describe('increment-build-loop', () => {
           'inc-020 branch-guard:land',
           'inc-020 land',
           'inc-020 workspace commit',
+          'inc-020 tree check:land',
           'inc-020 pr',
           'inc-020 ci watch',
           'inc-020 signed off',
@@ -12148,11 +12391,12 @@ describe('increment-build-loop', () => {
         test('style-reviews the CI fixer’s commit, then sends its findings to one style fix before the watcher looks again', async () => {
           const run = await runCiFix()
 
-          expect(ciLabels(run).slice(0, 5)).toEqual([
+          expect(ciLabels(run).slice(0, 6)).toEqual([
             'inc-020 ci watch',
             'inc-020 ci fix 1',
             'inc-020 ci fix 1 review',
             'inc-020 ci fix 1 style',
+            'inc-020 tree check:ci-fix-1',
             'inc-020 ci watch'
           ])
         })

@@ -1370,6 +1370,7 @@ handover prompt.
 | `land-failed` | The commit could not be made. Also a theme's engineering review whose fixes could not be committed: they are saved as patches |
 | `theme-review-red` | Branch lifecycle only. Every row of a theme landed, but its engineering review could not finish its fixes: the fixer died or its ladder went red. The fixes are saved as patches under `logs/` and nothing reached the branch. The detail quotes the failure. Rows already landed stand. Read the patches and the review checks, then launch again |
 | `land-leaked` | The workspace repo's commit holds a file the workspace carried in, or run state under `workareas/` no stage reported changing. Nothing is pushed: take it out of the commit on the increment branch by hand, then launch again |
+| `left-uncommitted` | A backlog repo still holds a tracked change after the land stage's commit, or after a CI fix round's commit. A light tree check reads each repo with `tim workspace repo-state` straight after the commit; untracked files do not count. The detail names each file. The commit stands, and under the branch lifecycle it is already pushed. Commit each change on the branch or put it back, by hand, then launch again: the next row's branch stage would refuse the dirty tree. A tree check that reads no repo-state stops here too, as unproven |
 | `workspace-not-on-base` | The increment landed, but the workspace repo would not go back onto the base branch — usually a carried file the merged change also touches. The detail quotes git. Settle that file, switch back, then launch again |
 | `pr-failed` | The branch pushed but the PRs could not be raised |
 | `ci-red` | A PR did not go green inside `ciFixAttempts`, and at least one red thing was this branch's doing. The PR stays open, the ticket stays In Dev. Also CI red after a theme's engineering review pushed its commit, with no fix attempt: the detail says so. A row whose every red thing is red on the base branch too does **not** stop here — see "Red on the base branch too" below |
@@ -1614,6 +1615,14 @@ opened with `tim build branch --open`: see [`TICKET.md`](TICKET.md). Everything 
   in progress and stashes the rest. A local commit a stage made against the rules (overview and review inc-107 left
   one in the tests repo) is saved as `<id>-preserve-<repoKey>.commits.patch`, moved back off the branch with
   `reset --soft`, and stashed with the rest, so the next run's baseline does not build on it.
+- Before each stash, the preserve step frees its name with `tim build preserved-stash --relabel-earlier`. An
+  earlier failed attempt's stash of the same name on the same branch is stored again as `<name>-attempt-<n>`, with
+  its work kept, so the newest attempt holds the plain name and the restore finds exactly one.
+- It never commits a row with a change left out. The land stage stages every tracked change in each repo's
+  `changed` list as well as its untracked files, because a fixer's or a ladder repair's edit can be left unstaged.
+  The fixers and the ladder stage each edit as they make it. After the land stage's commit, and after any CI fix
+  round's commit, a tree check reads every repo a `todo` row works in: a tracked change still there stops the row
+  at `left-uncommitted`, naming each file, before the next row's branch stage trips on it.
 
 It runs on either executor. The Codex briefs take the configured repos, whatever their keys, and a Codex stage is
 told about a merge in progress, a row that changes no backlog repo and a row whose `gatePhases` leave out unit,
@@ -1660,7 +1669,10 @@ it, since the branch lifecycle refuses a `workspace` key; the loop reads the cha
   them as `failed-<id>-workspace`, so the next row starts clean. It records the branch the workspace was on as
   `stashBranch` in the attempt. The restore stage finds the stash with `tim build preserved-stash`, which matches only
   `On <stashBranch>: failed-<id>-workspace` exactly, and applies it again. Row ids repeat across programmes, so a
-  stash of the same name from another branch is never applied. Two matching stashes stop the restore, naming both.
+  stash of the same name from another branch is never applied. Two matching stashes stop the restore, naming both,
+  but the preserve step relabels an earlier attempt's stash before it saves a new one, so a second failed attempt
+  at one row leaves one stash of the plain name and the earlier one as `<name>-attempt-<n>`: `failed-<id>-attempt-<n>`
+  in the repo and `failed-<id>-workspace-attempt-<n>` in the workspace.
 
 The loop reads git as well as the implementor's reported files, because a reported list misses deletions and the
 fix stages' edits. The main sync refuses to start a row while `tim build workspace-changes` lists anything, so

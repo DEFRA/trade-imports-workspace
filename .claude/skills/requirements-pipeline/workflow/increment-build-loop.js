@@ -1014,7 +1014,9 @@ const specLandStep = () => {
 const specPreserveStep = (id, branch) =>
   buildsWorkspace()
     ? `6a. ${SPEC_IN_WORKSPACE} It goes in the wip commit with the rest of the workspace repo's work.`
-    : `6a. ${SPEC_RULE} If it has changes, they cannot go on \`${branch}\` — the workspace is not on it — so stash them:
+    : `6a. ${SPEC_RULE} If it has changes, they cannot go on \`${branch}\` — the workspace is not on it — so stash them.
+   ${FREE_STASH_NAME_RULE}
+   Free the name with \`${freeStashNameCommand(`failed-${id}`, '<the workspace branch>')}\`, then
    \`git -C ${TILDE} stash push -u -m "failed-${id}" -- openspec/\`, then confirm
    \`git -C ${TILDE} status --short -- openspec/\` is empty. Name the stash ref in the note below.`
 
@@ -1824,12 +1826,16 @@ TASK:
 3. MID-MERGE repos only: note the ref being merged (\`git -C ${TILDE}/<repoPath> rev-parse MERGE_HEAD\`), then
    \`git -C ${TILDE}/<repoPath> merge --abort\`. Never \`git commit\`, never \`merge --continue\`: a commit now would
    put a half-resolved merge on \`${branch}\`.
+${FREE_STASH_NAME_RULE}
 4. If a repo is still not clean (\`git -C ${TILDE}/<repoPath> status --short\` prints anything — work outside a merge,
-   or untracked files a merge left behind), \`git -C ${TILDE}/<repoPath> stash push -u -m "failed-${id}"\` and note the
-   stash ref. Never \`reset --hard\`, never \`clean -fd\`.
+   or untracked files a merge left behind), free the name with
+   \`${freeStashNameCommand(`failed-${id}`, branch, `${TILDE}/<repoPath>`)}\`, then
+   \`git -C ${TILDE}/<repoPath> stash push -u -m "failed-${id}"\` and note the stash ref. Never \`reset --hard\`, never
+   \`clean -fd\`.
 5. Confirm each tree is clean and no merge is in progress: \`git -C ${TILDE}/<repoPath> status --short\` prints nothing and
    \`git -C ${TILDE}/<repoPath> rev-parse --verify --quiet MERGE_HEAD\` prints nothing.
-5a. ${SPEC_RULE} If it has changes, stash them:
+5a. ${SPEC_RULE} If it has changes, stash them. Free the name with
+   \`${freeStashNameCommand(`failed-${id}`, '<the workspace branch>')}\`, then
    \`git -C ${TILDE} stash push -u -m "failed-${id}" -- openspec/\`, then confirm
    \`git -C ${TILDE} status --short -- openspec/\` is empty. Name the stash ref in the note below.
 5b. THE WORKSPACE'S OWN CODE. This is the one other change you act on in the workspace. Run
@@ -1837,14 +1843,17 @@ TASK:
    sync found none at the start of the row. When it lists any, save them first, one Bash call each, output redirected:
    \`git -C ${TILDE} diff HEAD --binary -- <every listed path> > ${WORKAREA_TILDE}/logs/${id}-preserve-workspace.patch\`
    \`git -C ${TILDE} status --short -- <every listed path> > ${WORKAREA_TILDE}/logs/${id}-preserve-workspace.status.txt\`
-   then stash them, \`git -C ${TILDE} stash push -u -m "failed-${id}-workspace" -- <every listed path>\`, and confirm
+   then free the name with \`${freeStashNameCommand(`failed-${id}-workspace`, '<the workspace branch>')}\`
+   and stash them,
+   \`git -C ${TILDE} stash push -u -m "failed-${id}-workspace" -- <every listed path>\`, and confirm
    \`${WORKSPACE_CHANGES_COMMAND}\` now lists nothing, so the next row's main sync finds the workspace clean. Name the
    stash ref in the note below. When it lists nothing, there is nothing to save.
 6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>; workspace stash <ref or none>'")}\`.
    Write the text inside those single quotes, and write any ' in it as \`'\\''\` — backticks and $ are then safe.
    Do NOT record a commit — the increment is not built.${attemptRecordStep(id, record, 7, '{"kind":"patches","stashBranch":"<the branch the workspace is on>","files":[<every .staged.patch and .unstaged.patch you wrote in step 2, each as "logs/<its name>", comma separated>]}')}
-   The branch the workspace is on, as its own Bash call: \`git -C ${TILDE} branch --show-current\`. Steps 5a and 5b
-   stashed on it, and the restore finds those stashes by it, so write exactly what it prints.
+   The branch the workspace is on, as its own Bash call: \`git -C ${TILDE} branch --show-current\`. Read it here even
+   when no step stashed anything, and write exactly what it prints. It is the branch FREE THE NAME FIRST read for
+   steps 5a and 5b, and the restore finds their stashes by it.
    Name only the \`.staged.patch\` and \`.unstaged.patch\` files: step 0's \`.commits.patch\` is a mailbox that \`git apply\`
    cannot take, and step 0's \`reset --soft\` already left its changes staged, so the staged patch holds them.
    Leave out any patch file that is empty (0 bytes, \`test -s <file>\` fails): there was no work of that kind, and
@@ -1963,6 +1972,68 @@ const dirtyTreeReport = (restored) => {
   return dirty.map(({ key, paths }) => `${key} has ${paths.length} uncommitted path(s), ${paths.slice(0, 5).join(', ')}`).join('; ')
 }
 
+const TREE_CHECK_SCHEMA = {
+  type: 'object',
+  required: ['repoState'],
+  properties: {
+    repoState: { type: 'string', description: 'The repo-state file tim wrote, word for word' }
+  },
+  additionalProperties: false
+}
+
+const treeCheckKeys = (rowRepos) =>
+  (IS_BRANCH ? branchRepoKeys(rowRepos) : rowRepos).filter((key) => !isWorkspaceTree(key))
+
+const treeCheckPrompt = (id, stage, slug, keys) => `You are the TREE CHECK for increment ${id}, run after its ${stage} committed. Read every repo's state from
+tim and report it. That is your whole job: change nothing.
+${BASE_GUARDRAILS}
+1. \`${repoStateCommand(keys, { logFile: repoStateLog(id, `tree-check-${slug}`) })}\`
+2. Read that file once, and put its contents, word for word, in \`repoState\`. Never summarise, sort, filter or correct
+   it, and run nothing else.
+Return the structured output only.`
+
+const trackedChangesIn = (states) =>
+  states
+    .map((state) => ({
+      key: state.key,
+      paths: (state.changed ?? []).filter(({ status }) => status !== '??').map(({ path }) => path)
+    }))
+    .filter(({ paths }) => paths.length > 0)
+
+const leftUncommittedAfter = async (id, { stage, slug, phaseName, rowRepos }) => {
+  const keys = treeCheckKeys(rowRepos ?? [])
+  if (keys.length === 0) return null
+  const checked = await agent(
+    treeCheckPrompt(id, stage, slug, keys),
+    light({ label: `${id} tree check:${slug}`, phase: phaseName, schema: TREE_CHECK_SCHEMA })
+  )
+  const states = repoStatesIn(checked?.repoState)
+  if (states === null) {
+    return `the tree check after the ${stage} read no repo-state, so whether it left a change uncommitted is unproven`
+  }
+  const left = trackedChangesIn(states)
+  if (left.length === 0) return null
+  return `uncommitted after the ${stage}: ${left.map(({ key, paths }) => `${key} still holds ${paths.join(', ')}`).join('; ')}`
+}
+
+const leftUncommittedStop = ({ id, ticket, branch, commit, left, prs, findings }) => {
+  const detail = `${id}: ${left}. The next row's branch stage would refuse these trees. Commit each change on ${branch} or put it back, by hand, then run again`
+  log(`${id}: LEFT UNCOMMITTED — ${detail}`)
+  return {
+    result: {
+      id,
+      ticket: ticket ?? null,
+      branch,
+      outcome: 'left-uncommitted',
+      commit,
+      ...(prs ? { prs } : {}),
+      detail,
+      findings
+    },
+    stopped: { reason: 'left-uncommitted', detail }
+  }
+}
+
 const restoreCommitsStep = (branch, work) => `1. PUT THE WORK BACK. It is already committed: the preserve stage
    committed it on \`${branch}\` and pushed it, so nothing is applied here. You CHECK it is there.
    THE RECORDED COMMITS: ${work.sha ?? '(the record names none)'}
@@ -1976,6 +2047,17 @@ const restoreCommitsStep = (branch, work) => `1. PUT THE WORK BACK. It is alread
 
 const preservedStashCommand = (name, stashBranch) =>
   `tim build preserved-stash --name ${name} --branch ${stashBranch} --workspace ${TILDE} --json`
+
+const freeStashNameCommand = (name, stashBranch, repoPath) =>
+  `tim build preserved-stash --name ${name} --branch ${stashBranch}${repoPath ? ` --repo ${repoPath}` : ''} --relabel-earlier --workspace ${TILDE} --json`
+
+const FREE_STASH_NAME_RULE = `FREE THE NAME FIRST. An earlier failed attempt at this row may have left a stash of the name you are about to use,
+   and two stashes of one name stop the restore. So before each \`stash push\` below, run the \`--relabel-earlier\`
+   command it gives: tim stores every earlier stash of that name on that branch again as \`<name>-attempt-<n>\`, keeping
+   its work, so the stash you save is the only one with the plain name. Never drop or rename a stash yourself. When tim
+   exits non-zero, stash nothing in that tree: report ok:false quoting tim. A workspace stash is saved on the branch the
+   workspace is on: read it once, as its own Bash call, \`git -C ${TILDE} branch --show-current\`, and write it wherever
+   <the workspace branch> appears.`
 
 const PRESERVED_STASH_RULE = `A PRESERVED STASH is found by \`tim build preserved-stash\` alone, never by reading \`git stash list\` yourself:
    row ids repeat across programmes, so another branch's stash can carry the same name. tim matches only the stash
@@ -2738,10 +2820,15 @@ For every fix-now item, write a COMPLETE instruction in fixNow[]: the file, exac
 prove it (the test or assertion that should now pass). A fixer with no other context must be able to execute it.
 Return the structured output only.`
 
+const STAGE_EVERY_EDIT = `STAGE EVERY EDIT. After your last edit to a file in a backlog repo, whatever tool made it (\`sed\` included),
+stage it by explicit path: \`git -C ${TILDE}/<repoPath> add -- <path>\`. An edit made after a file's \`git add\` is
+unstaged until you add the file again, and the reviewers read only the staged diff. The workspace repo's own code is
+the one exception: where a rule above says to leave a workspace edit unstaged, leave it so.`
+
 const FIX_RULES = `RULES: apply each fix and prove it with the test or assertion the instruction names. Do NOT re-open anything the
 judge rejected or deferred. Do NOT expand scope. If a fix turns out to be wrong or impossible, say so in your
-summary rather than forcing it — a fix that requires weakening a test is not a fix. Leave everything STAGED, do
-not commit.`
+summary rather than forcing it — a fix that requires weakening a test is not a fix. Do not commit.
+${STAGE_EVERY_EDIT}`
 
 const fixHunksReviewPrompt = ({ subject, ruledFixes, fix, mergeNote = '' }) => `You are the STYLE RE-REVIEWER for ${subject}. The fixer has just staged the ruled fixes. You review ONLY the
 lines it added or changed, for code quality, so that no fix lands a defect of its own.
@@ -5195,6 +5282,13 @@ const pushBlockedStep = () => `SAY WHY A PUSH DID NOT GO. This workspace runs a 
    Anything else is \`other\`. Name every repo whose push did not go in blockedRepos, by its repoKey. Never fix a
    quality-gate refusal yourself and never push again after one: a later stage owns both.`
 
+const stageTheWholeChangeStep = (step, producer) => `${step}. Every path in a repo's \`changed\` list is ${producer}'s, staged or not: an earlier stage's edit can be
+   left unstaged, and a commit holds only what is staged. In each repo you commit in, other than the workspace repo,
+   stage every path in its \`changed\` list by explicit path, \`git -C ${TILDE}/<repoPath> add -- <path>\`: modified and
+   deleted files as well as untracked (\`??\`) ones. Stage NOTHING under logs/, no coverage output, no test-results/ and
+   no .playwright artefacts. Then \`git -C ${TILDE}/<repoPath> diff --name-only\` must print nothing: a path it prints
+   is a tracked change your commit would leave behind, so stage it, or report landed:false naming it.`
+
 const branchLandPrompt = (id, behaviourChanges, started) => `Increment ${id} is implemented, reviewed, judged and verified green on \`${BASE_BRANCH}\`. COMMIT IT AND PUSH IT.
 ${guardrails()}
 ${REPO_RULE}
@@ -5208,8 +5302,7 @@ TASK:
    landed:false naming the repo and its \`branch\`, and change nothing in it.
 3. In a repo whose \`merging\` is true, \`unresolved\` must be empty. Otherwise landed:false naming the paths: a merge is
    never committed with a path unresolved.
-4. What is staged and untracked is that repo's \`changed\` list. Stage anything the increment produced that is still
-   untracked (\`??\`), but NOTHING under logs/, no coverage output, no test-results/, no .playwright artefacts.
+${stageTheWholeChangeStep(4, 'the increment')}
 5. Commit, one commit per repo, each with the same message: \`<type>(${SCOPE}): <increment title>\`, where the type is
    \`feat\` or \`fix\` when the behaviour changes below are not empty, otherwise the type the increment's \`kind\`
    implies; and a body saying what changed and naming the increment id (this run has no ticket). No trailer.
@@ -6350,6 +6443,7 @@ ${ladderGateStep(phases, gateLogs(id, 'theme-ladder'), `origin/${BASE_BRANCH}`, 
 - REPAIRS. You get at most 3. A repair fixes the code: never weaken, skip or delete a test to get green, and never mark a
   rung green that was not. A red format rung is repaired by running the repo's \`format\` script. After a repair, re-run
   the gate phase that was red, and the unit phase as well when the red phase was not unit.
+- ${STAGE_EVERY_EDIT} A repair, a \`format\` run included, is an edit.
 ${RUN_STACK_RULE}
 In ran[], list every gate rung as \`<repo> <name>\`. In failures[], one line per red rung, with its reason and its log.
 Report green:true ONLY if every rung actually ran and actually passed, with no repair after it.
@@ -6364,8 +6458,7 @@ TASK:
 1. ${changedReposRule(id, 'theme-land', BASE_BRANCH)}
 2. Every repo you are about to commit in must have \`onBranch\` true in that file. Where it is false, stop:
    landed:false naming the repo and its \`branch\`, and change nothing in it.
-3. What is staged and untracked is that repo's \`changed\` list. Stage anything the fixes produced that is still
-   untracked (\`??\`), but NOTHING under logs/, no coverage output, no test-results/, no .playwright artefacts.
+${stageTheWholeChangeStep(3, "the theme review's fixes")}
 4. Commit, one commit per repo, each with the same subject: \`refactor(${SCOPE}): apply the engineering review of the ${theme} theme\`,
    and a body listing the fixes below that touched that repo and naming the theme's last row, ${id}. No trailer.
    THE FIXES:
@@ -7617,6 +7710,7 @@ ${wholeChangeDuties}${mergeNote}${IS_BRANCH && repos.length === 0 ? WORKSPACE_RE
       instructions: `THE RULED FIXES for increment ${id} — apply exactly these, in order:\n${ruledFixes}
 
 ${treeDuty}${HOUSE_RULES_TO_WRITE}
+${STAGE_EVERY_EDIT}
 ${baselineEvidence}
 
 THE IMPLEMENTOR'S NOTES — a diagnosis it already made is yours to use:
@@ -7777,6 +7871,7 @@ ${ladderCompletionStep(impl.notes, fixResult ? fixResult.notes : null, rowRigour
   phase as well when the red phase was not unit — a repair edits source, and unit carries format and lint — then the
   plan's checks again. Green means the latest run of every phase and every check passed, with no
   repair after it.
+- ${STAGE_EVERY_EDIT} A repair, a \`format\` run included, is an edit.
 - **The one exception: an assertion that is wrong about the framework, not about the application.** A test can
   itself be the defect — most often an exact-text assertion against a component that renders more than the text
   it was given, such as a GDS macro that prepends visually-hidden fallback text. Correcting such an assertion is
@@ -7871,8 +7966,7 @@ TASK:
    landed:false naming the repo and its \`branch\`, and change nothing in it. Do not commit and do not "fix it up
    after": a commit made on the base branch is one \`git push\` away from being on the base branch for good, with no
    PR, no CI and no review behind it. That has happened here once already.
-3. What is staged and untracked is that repo's \`changed\` list. Stage anything the increment produced that is still
-   untracked (\`??\`), but NOTHING under logs/, no coverage output, no test-results/, no .playwright artefacts.
+${stageTheWholeChangeStep(3, 'the increment')}
 4. Commit with a conventional message: \`<type>(${SCOPE}): <increment title>\` — \`feat\` or \`fix\` when the
    behaviour changes below are not empty, otherwise the type the increment's \`kind\` implies — a body saying what
    changed and naming the increment id and its ticket \`${ticket?.key}\`. No trailer.
@@ -7937,6 +8031,19 @@ Return the structured output only.`,
     break
   }
 
+  const leftAfterLand = await leftUncommittedAfter(id, {
+    stage: 'land stage',
+    slug: 'land',
+    phaseName: 'Land',
+    rowRepos: repos
+  })
+  if (leftAfterLand) {
+    const left = leftUncommittedStop({ id, ticket: ticket?.key, branch: workBranch, commit: land.commit, left: leftAfterLand, findings: findingCounts() })
+    results.push(left.result)
+    stopped = left.stopped
+    break
+  }
+
   specPrefixesOfRow = {
     planned: plan.specPrefixes ?? [],
     written: inPrefixOrder([...specPrefixesIn(impl.notes), ...specPrefixesIn(fixResult?.notes)])
@@ -7947,6 +8054,13 @@ Return the structured output only.`,
   const judgementCalls = judgement.decisions.map((d) => `${d.call}: ${d.what}`)
 
   const prList = (list) => list.map((p) => `${p.repo}: ${p.url}`).join('\n')
+
+  const leftUncommittedAfterCiFix = async (attempt, ciFixStages) => {
+    const committed = ciFixStages.some((stage) => (stage?.commits ?? []).some((commit) => commit?.sha))
+    if (!committed) return null
+    return leftUncommittedAfter(id, { stage: `CI fix ${attempt}`, slug: `ci-fix-${attempt}`, phaseName: 'CI', rowRepos: repos })
+  }
+  let leftAfterCiFix = null
 
   let prs = []
   let mainRunsGreenByJobs = []
@@ -7997,8 +8111,17 @@ Return the structured output only.`,
               branchCiFixPrompt(id, ciAttempt, prList(prs), seen, plan),
               code({ label: `${id} ci fix ${ciAttempt}`, phase: 'CI', schema: BRANCH_CI_FIX_SCHEMA })
             )
-            await reviewThenStyleFixCiCommits({ id, attempt: ciAttempt, fix, branch: BASE_BRANCH, commitNames: `increment ${id}` })
+            const styleFix = await reviewThenStyleFixCiCommits({ id, attempt: ciAttempt, fix, branch: BASE_BRANCH, commitNames: `increment ${id}` })
+            leftAfterCiFix = await leftUncommittedAfterCiFix(ciAttempt, [fix, styleFix])
+            if (leftAfterCiFix) break
             ci = await watchOnBranch()
+          }
+
+          if (leftAfterCiFix) {
+            const left = leftUncommittedStop({ id, branch: workBranch, commit: land?.commit, left: leftAfterCiFix, prs: prs.map((p) => p.url), findings })
+            results.push(left.result)
+            stopped = left.stopped
+            break
           }
 
           if (ci?.stopReason === PR_CONFLICT) {
@@ -8281,7 +8404,16 @@ Return the structured output only.`,
         }
       }
 
+      leftAfterCiFix = await leftUncommittedAfterCiFix(ciAttempt, [fix, styleFix])
+      if (leftAfterCiFix) break
       ci = await watch()
+    }
+
+    if (leftAfterCiFix) {
+      const left = leftUncommittedStop({ id, ticket: ticket.key, branch: workBranch, commit: land?.commit, left: leftAfterCiFix, prs: prs.map((p) => p.url), findings })
+      results.push(left.result)
+      stopped = left.stopped
+      break
     }
 
     if (ci?.stopReason === PR_CONFLICT) {

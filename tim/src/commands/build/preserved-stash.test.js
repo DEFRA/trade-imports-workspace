@@ -77,6 +77,68 @@ describe('tim build preserved-stash', () => {
     })
   })
 
+  test('Should relabel the stash of the name as its first attempt with --relabel-earlier, freeing the name', async () => {
+    const workspace = await workspaceWithStashes('first\n')
+
+    const run = await runTimInWorkspace(workspace, [
+      'build',
+      'preserved-stash',
+      '--name',
+      'failed-row-7',
+      '--branch',
+      BRANCH,
+      '--relabel-earlier',
+      '--json'
+    ])
+    const found = await preservedStashRun(workspace)
+
+    expect({
+      exitCode: run.exitCode,
+      relabelled: envelopeOf(run).result.relabelled.map(
+        ({ subject }) => subject
+      ),
+      ref: envelopeOf(found).result.ref
+    }).toEqual({
+      exitCode: 0,
+      relabelled: [`On ${BRANCH}: failed-row-7-attempt-1`],
+      ref: null
+    })
+  })
+
+  test('Should relabel the stash in the repo --repo names, leaving the workspace stash alone', async () => {
+    const workspace = await workspaceWithStashes('workspace\n')
+    const repo = join(workspace, 'repos', 'a-service')
+    await createRepoOnBranchFromMain(repo, { 'src/kept.js': 'kept\n' })
+    writeFiles(repo, { 'src/kept.js': 'repo\n' })
+    await git(repo, 'stash', 'push', '--quiet', '-m', 'failed-row-7')
+
+    const run = await runTimInWorkspace(workspace, [
+      'build',
+      'preserved-stash',
+      '--name',
+      'failed-row-7',
+      '--branch',
+      BRANCH,
+      '--repo',
+      'a-service',
+      '--relabel-earlier',
+      '--json'
+    ])
+    const workspaceStash = await preservedStashRun(workspace)
+
+    expect({
+      exitCode: run.exitCode,
+      relabelled: envelopeOf(run).result.relabelled.map(
+        ({ subject }) => subject
+      ),
+      workspaceRef: envelopeOf(workspaceStash).result.ref
+    }).toEqual({
+      exitCode: 0,
+      relabelled: [`On ${BRANCH}: failed-row-7-attempt-1`],
+      workspaceRef: 'stash@{0}'
+    })
+  })
+
   test('Should refuse an empty --name before reading any stash', async () => {
     const workspace = await workspaceWithStashes()
 
@@ -117,5 +179,30 @@ describe('#renderPreservedStashText', () => {
         ref: 'stash@{0}'
       })
     ).toBe('stash@{0}')
+  })
+
+  test('Should name each relabelled stash and say the name is free', () => {
+    expect(
+      renderPreservedStashText({
+        subject: 'On feat/x: failed-row-7',
+        ref: null,
+        relabelled: [
+          { subject: 'On feat/x: failed-row-7-attempt-1', sha: 'abc' },
+          { subject: 'On feat/x: failed-row-7-attempt-2', sha: 'def' }
+        ]
+      })
+    ).toBe(
+      'Relabelled 2 stash(es) named "On feat/x: failed-row-7" as "On feat/x: failed-row-7-attempt-1", "On feat/x: failed-row-7-attempt-2". No stash is named "On feat/x: failed-row-7" now.'
+    )
+  })
+
+  test('Should say no stash had the name when --relabel-earlier found none', () => {
+    expect(
+      renderPreservedStashText({
+        subject: 'On feat/x: failed-row-7',
+        ref: null,
+        relabelled: []
+      })
+    ).toBe('No stash is named "On feat/x: failed-row-7".')
   })
 })

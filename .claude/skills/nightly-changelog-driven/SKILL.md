@@ -336,7 +336,22 @@ range covers that target. When it does not, the entry does not apply.
 A parked entry in `state.json` whose package, target and repos an
 approved change now covers is unparked: step 8 takes each covered repo
 out of it, drops the entry once no repo is left, writes the state, and
-takes the upgrade as a new candidate. A parked entry with the reason
+takes the upgrade as a new candidate. The new run has the parked run's
+branch, so its run id too, and the parked run's plan and evidence rows,
+its "needs a person" row among them, would keep the new evidence red.
+So before step 9 starts the run, set the parked run's state aside, with
+the entry's `date` as the date:
+
+```bash
+tim nightly set-aside-run --run-id <run-id> --parked-on <date> --json
+```
+
+It moves each of `workareas/npm-upgrades/<run-id>`,
+`workareas/govuk-upgrades/<run-id>` and
+`workareas/nightly/changelog-driven/<run-id>` that exists to
+`<run-id>.parked-<date>` beside it, so the old record is kept but no tool
+reads it. When it refuses because that name is taken, do not start the
+run: one digest line naming both folders, under "Needs you". A parked entry with the reason
 "closed by a person" is never unparked: a person refused that pull
 request, and an approval does not overrule them.
 
@@ -612,12 +627,42 @@ For each pull request:
 1. Check it is still up to date (see "Waiting"). `main` may have moved
    since step 5, from deps-fix or this job's own last merge. If it is
    behind, do step 5.1 to 5.3 again, then come back.
-2. Count each approved change in it again, even when step 5 did not run:
-   for each evidence row that records an approved change, run
-   `tim deps evidence count <repo> "<inPlacePattern>"` with the entry's
-   pattern (see "A change a person approved"). At 0, do not merge: make it
-   a draft (step 6, "Make it a draft") with the reason "approved change
-   not in place", and write one digest line.
+2. Count each approved change in it again, even when step 5 did not run.
+   The count reads the checkout, so first put the checkout at the pull
+   request's head, as step 5.2 does. Do "Before you switch a checkout's
+   branch". If the checkout is not clean, do not merge: the pull request
+   is `waiting` in this run, with one digest line. Otherwise read the head:
+
+   ```bash
+   gh pr view <number> --repo DEFRA/<repo> --json headRefOid
+   ```
+
+   ```bash
+   git -C repos/<repo> fetch origin <branch>
+   ```
+
+   This must print that `headRefOid`. If it does not, the branch moved:
+   go back to step 5.2.
+
+   ```bash
+   git -C repos/<repo> rev-parse origin/<branch>
+   ```
+
+   ```bash
+   git -C repos/<repo> checkout <branch>
+   ```
+
+   ```bash
+   git -C repos/<repo> merge --ff-only origin/<branch>
+   ```
+
+   A refused fast-forward means a local branch holds commits the remote
+   does not: leave it, make the pull request a draft with the reason, and
+   go to the next one. Then, for each evidence row that records an
+   approved change, run `tim deps evidence count <repo> "<inPlacePattern>"`
+   with the entry's pattern (see "A change a person approved"). At 0, do
+   not merge: make it a draft (step 6, "Make it a draft") with the reason
+   "approved change not in place", and write one digest line.
 3. Read the window and the kill switch (see "The window and the kill
    switch"), with `--margin 80` in a repo that deploys.
 4. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
@@ -745,8 +790,9 @@ Drop a repo from a candidate when any of these is true:
   is "closed by a person" or no approved change covers the package at the
   target in this repo. When one does, and a person did not close it, take
   this repo out of the parked entry's `repos`, drop the entry once no repo
-  is left, write `state.json`, and keep the repo as a candidate (see "A
-  change a person approved")
+  is left, write `state.json`, and keep the repo as a candidate. Note the
+  entry's `date`: step 9 sets the parked run's state aside with it (see
+  "A change a person approved")
 - the target is not installable yet
 - this run has already chosen the package once, whatever came of it
 
@@ -784,7 +830,9 @@ The branch is `chore/EUDPA-802-<slug>-<target>`:
 | maven | the candidate's artifactId exactly as `tim deps drift --maven` reports it, since a branch cannot hold a colon | `chore/EUDPA-802-testcontainers-bom-2.0.5` |
 
 Read the window and the kill switch first (see "The window and the kill
-switch"). Add the run to `state.json` before you start, with every repo
+switch"). When step 8 unparked the upgrade, set the parked run's state
+aside with `tim nightly set-aside-run`, as "A change a person approved"
+says. Add the run to `state.json` before you start, with every repo
 `open` and `pushes` 0. Once the upgrade has started, finish it in every
 repo of the run (tests, commit, push and pull request) even if the window
 closes meanwhile: opening a pull request merges and deploys nothing. Read

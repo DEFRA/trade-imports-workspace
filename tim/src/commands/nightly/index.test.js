@@ -5,10 +5,12 @@ import { MISSING_DEP, OK, USAGE } from '../../constants/exitCodes.js'
 import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
 import {
   createNightlyWorkspace,
-  writeStopFile
+  writeStopFile,
+  writeWorkspaceFile
 } from '../../test-support/nightly-workspace.js'
 import {
   renderCheckText,
+  renderSetAsideRunText,
   renderStoppedText,
   renderWindowText
 } from './index.js'
@@ -227,5 +229,79 @@ describe('#renderStoppedText', () => {
     expect(
       renderStoppedText({ stopped: true, path: '/w/STOP', reason: 'Paused' })
     ).toBe('Stopped: Paused')
+  })
+})
+
+describe('tim nightly set-aside-run', () => {
+  const runId = 'EUDPA-802-cssnano-10.0.0'
+
+  test('Should move the run folder aside and exit 0', async () => {
+    const root = await createNightlyWorkspace()
+    writeWorkspaceFile(
+      root,
+      join('workareas', 'npm-upgrades', runId, 'packages.json'),
+      '{}'
+    )
+
+    const run = await runTimInWorkspace(root, [
+      'nightly',
+      'set-aside-run',
+      '--run-id',
+      runId,
+      '--parked-on',
+      '2026-12-15',
+      '--json'
+    ])
+
+    expect(run.exitCode).toBe(OK)
+    expect(envelopeOf(run).result).toEqual({
+      runId,
+      moved: [
+        {
+          from: join('workareas', 'npm-upgrades', runId),
+          to: join('workareas', 'npm-upgrades', `${runId}.parked-2026-12-15`)
+        }
+      ]
+    })
+  })
+
+  test('Should exit 2 when --parked-on is not a date', async () => {
+    const root = await createNightlyWorkspace()
+
+    const run = await runTimInWorkspace(root, [
+      'nightly',
+      'set-aside-run',
+      '--run-id',
+      runId,
+      '--parked-on',
+      'yesterday',
+      '--json'
+    ])
+
+    expect(run.exitCode).toBe(USAGE)
+  })
+})
+
+describe('#renderSetAsideRunText', () => {
+  test('Should name each folder moved', () => {
+    expect(
+      renderSetAsideRunText({
+        runId: 'EUDPA-802-a-1.0.0',
+        moved: [
+          {
+            from: 'w/EUDPA-802-a-1.0.0',
+            to: 'w/EUDPA-802-a-1.0.0.parked-2026-12-15'
+          }
+        ]
+      })
+    ).toBe(
+      'Moved w/EUDPA-802-a-1.0.0 to w/EUDPA-802-a-1.0.0.parked-2026-12-15.'
+    )
+  })
+
+  test('Should say so when there is nothing to move', () => {
+    expect(
+      renderSetAsideRunText({ runId: 'EUDPA-802-a-1.0.0', moved: [] })
+    ).toBe('EUDPA-802-a-1.0.0 has no state to set aside.')
   })
 })

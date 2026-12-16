@@ -114,6 +114,28 @@ describe('#renderEvidenceTable', () => {
     })
   })
 
+  test('Should show an approved change as applied, naming who approved it and when, before the entry', () => {
+    const reason =
+      'Approved change in config/dependency-sets.json approvedChanges (@ministryofjustice/frontend 13.x): Add NodePackageImporter to sassOptions.importers. In place when tim deps evidence count trade-imports-animals-frontend "new NodePackageImporter()" finds at least 1.'
+    const rendered = renderEvidenceTable([
+      {
+        item: 'Load govuk-frontend through pkg: URLs',
+        outcome: 'applied',
+        reason,
+        acceptedBy: 'Sam Farrington',
+        acceptedOn: '2026-12-15'
+      }
+    ])
+
+    expect({
+      allClean: rendered.allClean,
+      line: rendered.markdown.split('\n')[2]
+    }).toEqual({
+      allClean: true,
+      line: `| Load govuk-frontend through pkg: URLs | Applied | Applied the change Sam Farrington approved on 2026-12-15.<br>${reason} |`
+    })
+  })
+
   test('Should show an unchecked row as not counted and not clean', () => {
     const rendered = renderEvidenceTable([{ ...appliedRow, hitsAfter: null }])
 

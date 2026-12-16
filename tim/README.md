@@ -2645,7 +2645,7 @@ packages add-evidence`. A row with the same item and pattern is
   is not.
 - A file that is missing or not a valid list of rows exits 2.
 
-### `tim nightly check|stopped|window` — the nightly jobs' deterministic checks
+### `tim nightly check|stopped|window|set-aside-run` — the nightly jobs' deterministic checks
 
 The `/nightly-start` skill and every nightly job use these. What the jobs may
 do is in `.claude/rules/nightly.md`.
@@ -2700,6 +2700,21 @@ this command rather than reading a clock.
 `2026-12-11T21:00`. It exits 0 whether the window is open or closed, 2 for an
 `--at` or `--margin` it cannot read or a missing `config/nightly-jobs.json`,
 and 1 when that file is not valid.
+
+`set-aside-run` moves a parked upgrade run's state out of the way before the
+changelog-driven job starts that run again on the same run id, so the parked
+run's evidence rows cannot keep the new run's evidence red:
+
+```bash
+tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --json
+```
+
+Each of `workareas/npm-upgrades/<run-id>`, `workareas/govuk-upgrades/<run-id>`
+and `workareas/nightly/changelog-driven/<run-id>` that exists becomes
+`<run-id>.parked-<date>` beside it. `result.moved` lists each move as
+`{from, to}`, relative to the workspace root, and is empty when there is
+nothing to move. It exits 0 then too, 2 for a run id or date it cannot read,
+and 1, moving nothing, when a folder of the parked name already exists.
 
 ### Bypassing the interactive menu
 

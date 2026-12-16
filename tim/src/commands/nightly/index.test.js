@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { MISSING_DEP, OK, USAGE } from '../../constants/exitCodes.js'
+import { ERROR, MISSING_DEP, OK, USAGE } from '../../constants/exitCodes.js'
 import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
 import {
   createNightlyWorkspace,
@@ -234,49 +234,78 @@ describe('#renderStoppedText', () => {
 
 describe('tim nightly set-aside-run', () => {
   const runId = 'EUDPA-802-cssnano-10.0.0'
+  const repo = 'trade-imports-ins-administration'
+  const runFolder = join('workareas', 'npm-upgrades', runId)
+  const parkedFolder = join(
+    'workareas',
+    'npm-upgrades',
+    `${runId}.parked-2026-12-15`
+  )
 
-  test('Should move the run folder aside and exit 0', async () => {
-    const root = await createNightlyWorkspace()
-    writeWorkspaceFile(
-      root,
-      join('workareas', 'npm-upgrades', runId, 'packages.json'),
-      '{}'
-    )
-
-    const run = await runTimInWorkspace(root, [
+  const setAsideRun = (root, parkedOn = '2026-12-15') =>
+    runTimInWorkspace(root, [
       'nightly',
       'set-aside-run',
       '--run-id',
       runId,
       '--parked-on',
-      '2026-12-15',
+      parkedOn,
+      '--repo',
+      repo,
       '--json'
     ])
 
-    expect(run.exitCode).toBe(OK)
-    expect(envelopeOf(run).result).toEqual({
-      runId,
-      moved: [
-        {
-          from: join('workareas', 'npm-upgrades', runId),
-          to: join('workareas', 'npm-upgrades', `${runId}.parked-2026-12-15`)
-        }
-      ]
+  test("Should move the repo's folder aside and exit 0", async () => {
+    const root = await createNightlyWorkspace()
+    writeWorkspaceFile(root, join(runFolder, repo, 'packages.json'), '{}')
+
+    const run = await setAsideRun(root)
+
+    expect({ exitCode: run.exitCode, result: envelopeOf(run).result }).toEqual({
+      exitCode: OK,
+      result: {
+        runId,
+        repos: [repo],
+        moved: [{ from: join(runFolder, repo), to: join(parkedFolder, repo) }]
+      }
+    })
+  })
+
+  test('Should exit 0 with nothing moved when the repo has no state', async () => {
+    const root = await createNightlyWorkspace()
+
+    const run = await setAsideRun(root)
+
+    expect({ exitCode: run.exitCode, result: envelopeOf(run).result }).toEqual({
+      exitCode: OK,
+      result: { runId, repos: [repo], moved: [] }
+    })
+  })
+
+  test('Should exit 1, moving nothing, when the parked name is taken', async () => {
+    const root = await createNightlyWorkspace()
+    writeWorkspaceFile(root, join(runFolder, repo, 'packages.json'), '{}')
+    writeWorkspaceFile(root, join(parkedFolder, repo, 'packages.json'), '{}')
+
+    const run = await setAsideRun(root)
+
+    expect({
+      exitCode: run.exitCode,
+      ok: envelopeOf(run).ok,
+      message: envelopeOf(run).errors[0].message,
+      sourceKept: existsSync(join(root, runFolder, repo, 'packages.json'))
+    }).toEqual({
+      exitCode: ERROR,
+      ok: false,
+      message: `${join(parkedFolder, repo)} already exists, so the repo's state cannot be set aside there. Look at both folders and remove the one you do not need.`,
+      sourceKept: true
     })
   })
 
   test('Should exit 2 when --parked-on is not a date', async () => {
     const root = await createNightlyWorkspace()
 
-    const run = await runTimInWorkspace(root, [
-      'nightly',
-      'set-aside-run',
-      '--run-id',
-      runId,
-      '--parked-on',
-      'yesterday',
-      '--json'
-    ])
+    const run = await setAsideRun(root, 'yesterday')
 
     expect(run.exitCode).toBe(USAGE)
   })
@@ -287,6 +316,7 @@ describe('#renderSetAsideRunText', () => {
     expect(
       renderSetAsideRunText({
         runId: 'EUDPA-802-a-1.0.0',
+        repos: ['trade-imports-a'],
         moved: [
           {
             from: 'w/EUDPA-802-a-1.0.0',
@@ -301,7 +331,13 @@ describe('#renderSetAsideRunText', () => {
 
   test('Should say so when there is nothing to move', () => {
     expect(
-      renderSetAsideRunText({ runId: 'EUDPA-802-a-1.0.0', moved: [] })
-    ).toBe('EUDPA-802-a-1.0.0 has no state to set aside.')
+      renderSetAsideRunText({
+        runId: 'EUDPA-802-a-1.0.0',
+        repos: ['trade-imports-a', 'trade-imports-b'],
+        moved: []
+      })
+    ).toBe(
+      'EUDPA-802-a-1.0.0 has no state to set aside for trade-imports-a, trade-imports-b.'
+    )
   })
 })

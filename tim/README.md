@@ -2701,20 +2701,23 @@ this command rather than reading a clock.
 `--at` or `--margin` it cannot read or a missing `config/nightly-jobs.json`,
 and 1 when that file is not valid.
 
-`set-aside-run` moves a parked upgrade run's state out of the way before the
-changelog-driven job starts that run again on the same run id, so the parked
-run's evidence rows cannot keep the new run's evidence red:
+`set-aside-run` moves the state of the repos the changelog-driven job takes
+out of a parked upgrade out of the way before they start again on the same
+run id, so the parked run's evidence rows cannot keep the new evidence red:
 
 ```bash
-tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --json
+tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --repo trade-imports-animals-frontend --repo trade-imports-ins-frontend --json
 ```
 
-Each of `workareas/npm-upgrades/<run-id>`, `workareas/govuk-upgrades/<run-id>`
-and `workareas/nightly/changelog-driven/<run-id>` that exists becomes
-`<run-id>.parked-<date>` beside it. `result.moved` lists each move as
-`{from, to}`, relative to the workspace root, and is empty when there is
-nothing to move. It exits 0 then too, 2 for a run id or date it cannot read,
-and 1, moving nothing, when a folder of the parked name already exists.
+For each `--repo`, each of `workareas/npm-upgrades/<run-id>/<repo>`,
+`workareas/govuk-upgrades/<run-id>/<repo>` and
+`workareas/nightly/changelog-driven/<run-id>/<repo>` that exists becomes
+`<run-id>.parked-<date>/<repo>` beside it. The run's other repos, which may
+still have open pull requests, and the run's own files stay where they are.
+`result.moved` lists each move as `{from, to}`, relative to the workspace
+root, and is empty when there is nothing to move. It exits 0 then too, 2 for
+a run id, date or repo it cannot read or no `--repo`, and 1, moving nothing,
+when a folder of the parked name already exists.
 
 ### Bypassing the interactive menu
 

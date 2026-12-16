@@ -1,6 +1,21 @@
 import { describe, test, expect } from 'vitest'
-import { evidenceVerdictText, renderEvidenceTable } from './render.js'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  APPROVED_CHANGE_REASON_PREFIX,
+  evidenceVerdictText,
+  renderEvidenceTable
+} from './render.js'
 import { evidenceRowsVerdict } from './row.js'
+
+const WORKSPACE_ROOT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  '..'
+)
 
 const appliedRow = {
   item: 'Remove the govuk-header__link--service-name class',
@@ -135,6 +150,18 @@ describe('#renderEvidenceTable', () => {
       line: `| Load govuk-frontend through pkg: URLs | Applied | Applied the change Sam Farrington approved on 2026-12-15.<br>${reason} |`
     })
   })
+
+  test.each([
+    '.claude/skills/nightly-changelog-driven/SKILL.md',
+    '.claude/skills/npm-upgrade/references/PACKAGE_PLANNER.md'
+  ])(
+    'Should find an approved-change reason in %s that starts with the prefix the table reads',
+    (skillFile) => {
+      const text = readFileSync(join(WORKSPACE_ROOT, skillFile), 'utf8')
+
+      expect(text).toContain(`--reason "${APPROVED_CHANGE_REASON_PREFIX} (`)
+    }
+  )
 
   test('Should show an unchecked row as not counted and not clean', () => {
     const rendered = renderEvidenceTable([{ ...appliedRow, hitsAfter: null }])

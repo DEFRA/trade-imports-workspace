@@ -20,10 +20,11 @@ const hitsAfterText = (count) => (count == null ? 'not counted' : String(count))
 const patternEvidence = ({ pattern, hitsBefore, hitsAfter }) =>
   `${codeSpan(pattern)}: ${hitsBeforeText(hitsBefore)} before, ${hitsAfterText(hitsAfter)} after.`
 
+export const APPROVED_CHANGE_REASON_PREFIX =
+  'Approved change in config/dependency-sets.json approvedChanges'
+
 const isApprovedChange = ({ reason }) =>
-  reason.startsWith(
-    'Approved change in config/dependency-sets.json approvedChanges'
-  )
+  reason.startsWith(APPROVED_CHANGE_REASON_PREFIX)
 
 const acceptanceEvidence = (row) =>
   isApprovedChange(row)

@@ -34,6 +34,7 @@ const windowOptionsSchema = z.object({
 const setAsideRunOptionsSchema = z.object({
   runId: z.string(),
   parkedOn: z.string(),
+  repo: z.array(z.string()),
   workspace: z.string().optional()
 })
 
@@ -71,12 +72,12 @@ export const renderStoppedText = ({ stopped, path, reason }) => {
 /**
  * The plain-text report of `tim nightly set-aside-run`.
  *
- * @param {{runId: string, moved: {from: string, to: string}[]}} setAside
+ * @param {{runId: string, repos: string[], moved: {from: string, to: string}[]}} setAside
  * @returns {string}
  */
-export const renderSetAsideRunText = ({ runId, moved }) =>
+export const renderSetAsideRunText = ({ runId, repos, moved }) =>
   moved.length === 0
-    ? `${runId} has no state to set aside.`
+    ? `${runId} has no state to set aside for ${repos.join(', ')}.`
     : moved.map(({ from, to }) => `Moved ${from} to ${to}.`).join('\n')
 
 const WEEKDAY_NAMES = [
@@ -227,7 +228,7 @@ const registerSetAsideRun = (nightly, { timVersion }) =>
   nightly
     .command('set-aside-run')
     .description(
-      "Move a parked upgrade run's state aside before the run starts again on the same run id, so its old evidence rows cannot keep the new run's evidence red. Each of workareas/npm-upgrades/<run-id>, workareas/govuk-upgrades/<run-id> and workareas/nightly/changelog-driven/<run-id> that exists becomes <run-id>.parked-<date> beside it. Refuses, moving nothing, when a folder of that name already exists. Exits 0 when there is nothing to move."
+      "Move the state of the repos taken out of a parked upgrade aside before they start again on the same run id, so the parked run's evidence rows cannot keep the new evidence red. For each --repo, each of workareas/npm-upgrades/<run-id>/<repo>, workareas/govuk-upgrades/<run-id>/<repo> and workareas/nightly/changelog-driven/<run-id>/<repo> that exists becomes <run-id>.parked-<date>/<repo> beside it. Other repos' folders and the run's own files stay. Refuses, moving nothing, when a folder of that name already exists. Exits 0 when there is nothing to move."
     )
     .requiredOption(
       '--run-id <run-id>',
@@ -237,9 +238,14 @@ const registerSetAsideRun = (nightly, { timVersion }) =>
       '--parked-on <date>',
       'The date the run was parked, as YYYY-MM-DD'
     )
+    .requiredOption(
+      '--repo <repo>',
+      'A repo taken out of the parked entry. Give one --repo for each',
+      (value, previous = []) => [...previous, value]
+    )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --json'
+      '\nExamples:\n  tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --repo trade-imports-animals-frontend --repo trade-imports-ins-frontend --json'
     )
     .action(
       makeRunAction({
@@ -248,7 +254,8 @@ const registerSetAsideRun = (nightly, { timVersion }) =>
           setAsideRunState({
             workspaceRoot: resolveWorkspaceRoot({ explicit: parsed.workspace }),
             runId: parsed.runId,
-            parkedOn: parsed.parkedOn
+            parkedOn: parsed.parkedOn,
+            repos: parsed.repo
           }),
         renderText: renderSetAsideRunText,
         timVersion

@@ -158,7 +158,8 @@ export const makeSnapshotFixture = async ({
   const writeRegistry = ({
     branch,
     withoutCaptureSettings,
-    pageAddresses
+    pageAddresses,
+    projects = ['journeys']
   } = {}) => {
     mkdirSync(join(prototypeDir, 'app', 'config'), { recursive: true })
     writeFileSync(
@@ -173,7 +174,7 @@ export const makeSnapshotFixture = async ({
                 specPrefix: 'demo',
                 ...(!withoutCaptureSettings && {
                   fitScript: 'test:fit:ci',
-                  projects: ['journeys'],
+                  projects,
                   pagePath: SUITE_PAGE_PATH
                 }),
                 ...(pageAddresses && { pageAddresses }),

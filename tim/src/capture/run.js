@@ -188,6 +188,8 @@ export const captureApp = async ({
       sha,
       capturedAt,
       command: suite.command,
+      fitScript: config.fitScript,
+      projects: config.projects,
       suite: {
         exitCode: suite.exitCode,
         passed: suite.passed,

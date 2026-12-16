@@ -1063,8 +1063,10 @@ commit, the repo and the step.
 The design prototype's `tim prototype snapshot` runs this same capture at the
 commit it takes, with the settings its `app/config/real-frontends.json` gives
 the set, into `workareas/prototype-snapshots/`. It reads a finished capture of
-the commit there again rather than running the suite twice. `tim capture`
-itself refuses a commit it has already captured.
+the commit there again rather than running the suite twice, when that capture
+ran the same `fitScript` and `projects`. A capture's `manifest.json` records
+both. Otherwise the take removes that capture and runs the suite again.
+`tim capture` itself refuses a commit it has already captured.
 
 The suite runs at this machine's worker count for the app's repo when
 `config/machine.json` names one (`tim build workers` lists them), as
@@ -2419,7 +2421,7 @@ tim prototype snapshot <journey> [--at <commit>]
 
 Writes the real journey at a commit into the design prototype as an ordinary content journey: one page file per real page, in flow order, with its words, fields, options, mandatory flags, error messages and next page, then one custom page file, with no next page, for each page the tests rendered outside the flow. `<journey>` is a set id in `app/config/real-frontends.json`.
 
-- The take first runs `tim capture` at the commit: the frontend's own test suite runs once, in a scratch copy of the commit where it installs the frontend, with tracing on. The registry gives each set the suite's script (`fitScript`), Playwright `projects` and `pagePath`; a set without them is refused. The traces are kept in `workareas/prototype-snapshots/traces/<journey>/<commit>/`. A finished capture of the commit there is read again rather than run again, so a take refused after its capture can be retried. A failing suite still gives the traces it left, and the output says it failed.
+- The take first runs `tim capture` at the commit: the frontend's own test suite runs once, in a scratch copy of the commit where it installs the frontend, with tracing on. The registry gives each set the suite's script (`fitScript`), Playwright `projects` and `pagePath`; a set without them is refused. The traces are kept in `workareas/prototype-snapshots/traces/<journey>/<commit>/`. A finished capture of the commit there is read again rather than run again, so a take refused after its capture can be retried. It is read again only when its `manifest.json` records the same `fitScript` and `projects` the registry now gives the set, in any order. When they differ, or the manifest does not record them, the take removes that capture folder and runs the suite again, so traces from other tests never mix with the new ones. A failing suite still gives the traces it left, and the output says it failed.
 - The page source is read from a separate scratch checkout of the commit, deleted afterwards. That read installs nothing, so a page whose source needs an installed package is refused by name and nothing is written.
 - `--at` takes any commit the clone or origin has. Without it, the tip of the journey's branch (`main` when the registry names none).
 - The traces' submissions are joined to the pages. The last answer each question page was given goes in the journey's `preview.data`, as the engine stores it. When the traces took a page to more than one next page and each stored answer always led to the same one, the page gets one `next:` rule per answer, ahead of the flow order. A page whose walks split with no single answer deciding it keeps flow order. Each hub row's pages (from the page its link names to the next linked page, within one section) get a status key: the page's own answer or form key, or, for a page that stores nothing and a page a branch rule skips, a done key set by `set:` on the page's own entry and on the rule that skips it.

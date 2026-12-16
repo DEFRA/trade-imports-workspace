@@ -1,4 +1,6 @@
+import { rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { captureApp } from '../../capture/run.js'
 import { captureDirFor, workareaPathFor } from '../../capture/config.js'
 import { completeCaptureAt } from '../../capture/traces.js'
@@ -27,6 +29,14 @@ const reusedCaptureOf = ({ captureDir, manifest, coverage }) => ({
   reused: true
 })
 
+const testsChosenBy = ({ fitScript, projects = [] }) => ({
+  fitScript,
+  projects: projects.toSorted()
+})
+
+const ranTheSameTests = (manifest, set) =>
+  isDeepStrictEqual(testsChosenBy(manifest), testsChosenBy(set))
+
 /**
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -49,9 +59,20 @@ export const captureOf = async ({
   const workareaPath = workareaPathFor(workspaceRoot, SNAPSHOT_WORKAREA)
   const captureDir = captureDirFor(workareaPath, journey, commit)
   const finished = completeCaptureAt(captureDir)
-  if (finished) {
+  if (finished && ranTheSameTests(finished.manifest, set)) {
     log('Reused capture', { journey, commit, captureDir })
     return reusedCaptureOf({ captureDir, ...finished })
+  }
+  if (finished) {
+    log(
+      "Capture's tests differ from the set's or are not recorded, capturing again",
+      {
+        journey,
+        commit,
+        captureDir
+      }
+    )
+    rmSync(captureDir, { recursive: true, force: true })
   }
   const capture = await captureApp({
     workspaceRoot,

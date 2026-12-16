@@ -201,6 +201,8 @@ describe('runCapture', () => {
         repo: 'repos/animals-frontend',
         sha,
         command: 'npm run test:fit',
+        fitScript: 'test:fit',
+        projects: ['journeys'],
         suite: { exitCode: 0, passed: true, durationMs: 100 },
         traces: [{ file: `${TRACE_TEST}.zip`, test: TRACE_TEST }]
       })
@@ -320,6 +322,8 @@ describe('runCapture', () => {
         'app',
         'capturedAt',
         'command',
+        'fitScript',
+        'projects',
         'repo',
         'sha',
         'suite',

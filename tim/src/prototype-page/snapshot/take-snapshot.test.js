@@ -1,4 +1,10 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -336,6 +342,92 @@ describe('running the frontend tests', () => {
       reused: summary.capture.reused,
       pages: summary.pages.length
     }).toEqual({ runs: 1, reused: true, pages: 6 })
+  })
+
+  const takeAgainAfter = async (changeCapture) => {
+    await take()
+    rmSync(join(fixture.prototypeDir, 'content'), { recursive: true })
+    rmSync(join(fixture.prototypeDir, 'snapshots'), { recursive: true })
+    changeCapture()
+    suite = recordedSuite({
+      walks: [{ ...walkReaching('arrival-status', 'origin'), test: 'walk-two' }]
+    })
+    return take()
+  }
+
+  const captureFolderOfFirstSha = () => {
+    const captureDir = fixture.captureDirOf(fixture.firstSha)
+    return {
+      files: readdirSync(captureDir).sort(),
+      projects: JSON.parse(readFileSync(join(captureDir, 'manifest.json')))
+        .projects
+    }
+  }
+
+  test('reads a finished capture again when the set names the same projects in another order', async () => {
+    fixture.writeRegistry({ projects: ['journeys', 'pages'] })
+
+    const summary = await takeAgainAfter(() =>
+      fixture.writeRegistry({ projects: ['pages', 'journeys'] })
+    )
+
+    expect({
+      reused: summary.capture.reused,
+      runs: suite.runs(),
+      capture: captureFolderOfFirstSha()
+    }).toEqual({
+      reused: true,
+      runs: 0,
+      capture: {
+        files: ['coverage.json', 'manifest.json', 'walk-one.zip'],
+        projects: ['journeys', 'pages']
+      }
+    })
+  })
+
+  test('runs the suite again, replacing the capture, when the set names other projects', async () => {
+    const summary = await takeAgainAfter(() =>
+      fixture.writeRegistry({ projects: ['germinal-products-features'] })
+    )
+
+    expect({
+      reused: summary.capture.reused,
+      runs: suite.runs(),
+      capture: captureFolderOfFirstSha()
+    }).toEqual({
+      reused: false,
+      runs: 1,
+      capture: {
+        files: ['coverage.json', 'manifest.json', 'walk-two.zip'],
+        projects: ['germinal-products-features']
+      }
+    })
+  })
+
+  test('runs the suite again when the finished capture does not record the tests it ran', async () => {
+    const summary = await takeAgainAfter(() => {
+      const manifestFile = join(
+        fixture.captureDirOf(fixture.firstSha),
+        'manifest.json'
+      )
+      const { fitScript, projects, ...manifest } = JSON.parse(
+        readFileSync(manifestFile)
+      )
+      writeFileSync(manifestFile, JSON.stringify(manifest))
+    })
+
+    expect({
+      reused: summary.capture.reused,
+      runs: suite.runs(),
+      capture: captureFolderOfFirstSha()
+    }).toEqual({
+      reused: false,
+      runs: 1,
+      capture: {
+        files: ['coverage.json', 'manifest.json', 'walk-two.zip'],
+        projects: ['journeys']
+      }
+    })
   })
 
   test('takes the journey from the traces a failed suite left and says it failed', async () => {

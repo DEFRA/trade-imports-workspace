@@ -1484,14 +1484,7 @@
       "detail": "A real change reaches a snapshot journey only when someone moves it. Moving is a three-way merge per page and per string: the base is the real journey at the recorded commit (source from git, tim's written files by blob id), theirs a fresh snapshot at the new commit, mine the journey as the designer left it. The kept page diff, page merge and report writer do most of it. A designer can also see what engineering changed since the snapshot without moving. Afterwards a designer moves their journey on, keeps their own words, and settles each clash in plain words.",
       "acceptanceCriteria": [
         "tim prototype move <journey> --to <commit> takes a fresh snapshot at the new commit and merges it with the journey page by page and string by string: a page the designer did not change takes the new one; a page only the designer changed stays as they left it; where both changed different strings, engineering's are taken and the designer's kept (document:snapshot-design §4 decision, table).",
-        "Where both changed the same string, the designer's words are kept and both versions are listed, each with 'keep mine' and 'take theirs'; where engineering removed a field or page the designer changed, it is listed as gone from the real journey (document:snapshot-design §4 table).",
-        "A page the designer added is kept, joined to the new flow after the same page it followed (document:snapshot-design §4 table).",
-        "After a move, items the new snapshot now has show as 'Built' and drop off 'Not built yet', and the clashes show as 'Built differently' (document:snapshot-design §4 table, §5).",
-        "A move rewrites the journey and its record in one commit, so it is undone with git (document:snapshot-design §4).",
-        "Each move's report is kept beside the record and shown on the journey's move page, with pictures of the old, the new and the designer's page side by side (document:snapshot-design §4).",
-        "A journey's real-changes page shows, page by page with pictures, what engineering changed between its recorded commit and the frontend's main, without moving anything (document:snapshot-design §4, §10 'Real changes since the snapshot').",
-        "The journeys tools page shows how far behind the frontend's main each journey is (document:snapshot-design §3 'List').",
-        "Each copy of a journey moves on its own (document:snapshot-design §3 'What a copy costs')."
+        "A move rewrites the journey and its record in one commit, so it is undone with git (document:snapshot-design §4)."
       ],
       "dependsOn": [
         "inc-031",
@@ -1515,7 +1508,156 @@
       "notes": [
         "Combines section 10's 'Move a journey' and 'Real changes since the snapshot': both compare the recorded commit with a newer one page by page and draw the pages side by side. 9 criteria.",
         "Replaces pin-bump, cut in inc-026.",
-        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch."
+        "Changes the workspace too. The branch lifecycle never branches the workspace, so those edits are left uncommitted for the orchestrating session to commit on feat/NO_JIRA-design-prototype before the next launch.",
+        "ATTEMPT FAILED: implementor did not finish; only the three-way merge step (page-merge.js) was done, the unit and FIT gate never ran; no merge in progress in any repo so none aborted; local commits none in any repo; repo patches none, repos were clean; workspace tim changes saved as patch at workareas/shared/prototype-tooling-comparison/logs/inc-032-preserve-workspace.patch; repo stash none; workspace stash failed-inc-032-workspace (stash@{0} at save time), openspec was clean so nothing stashed there",
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass",
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass",
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass",
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass"
+      ],
+      "attempt": {
+        "stage": "implement",
+        "reason": "implement-failed",
+        "at": "2026-12-16T22:57:48Z",
+        "planReviewed": true,
+        "work": {
+          "kind": "patches",
+          "stashBranch": "feat/NO_JIRA-design-prototype",
+          "files": []
+        }
+      }
+    },
+    {
+      "id": "inc-048",
+      "title": "A move lists the clashes and what engineering removed, and keeps the designer's added pages",
+      "detail": "Split from inc-032, which ran out of room at implement after building only the three-way page merge. Where both sides changed the same string, the designer's words stay and both versions are listed with 'keep mine' and 'take theirs'; a field or page engineering removed that the designer changed is listed as gone; a page the designer added joins the new flow after the page it followed. Builds on inc-032's move and merge.",
+      "acceptanceCriteria": [
+        "Where both changed the same string, the designer's words are kept and both versions are listed, each with 'keep mine' and 'take theirs'; where engineering removed a field or page the designer changed, it is listed as gone from the real journey (document:snapshot-design §4 table).",
+        "A page the designer added is kept, joined to the new flow after the same page it followed (document:snapshot-design §4 table)."
+      ],
+      "dependsOn": [
+        "inc-031",
+        "inc-030",
+        "inc-032"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§3 'List', §4, §5, §10 'Move a journey', 'Real changes since the snapshot'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'tim prototype pin-bump' (page-diff, page-merge and pin-bump-report carry over)"
+        }
+      ],
+      "notes": [
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass"
+      ]
+    },
+    {
+      "id": "inc-049",
+      "title": "After a move, the Not built yet list shows what is now built, and each copy moves on its own",
+      "detail": "Split from inc-032, which ran out of room at implement after building only the three-way page merge. Items the new snapshot has show as 'Built' and leave 'Not built yet', clashes show as 'Built differently', and each copy of a journey moves on its own. Builds on inc-032's move and inc-031's Not built yet list and copies.",
+      "acceptanceCriteria": [
+        "After a move, items the new snapshot now has show as 'Built' and drop off 'Not built yet', and the clashes show as 'Built differently' (document:snapshot-design §4 table, §5).",
+        "Each copy of a journey moves on its own (document:snapshot-design §3 'What a copy costs')."
+      ],
+      "dependsOn": [
+        "inc-031",
+        "inc-030",
+        "inc-032",
+        "inc-048"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§3 'List', §4, §5, §10 'Move a journey', 'Real changes since the snapshot'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'tim prototype pin-bump' (page-diff, page-merge and pin-bump-report carry over)"
+        }
+      ],
+      "notes": [
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass"
+      ]
+    },
+    {
+      "id": "inc-050",
+      "title": "Each move's report is kept and shown on the journey's move page, with old, new and designer pictures side by side",
+      "detail": "Split from inc-032, which ran out of room at implement after building only the three-way page merge. The move report is kept beside the record and shown on the journey's move page, with pictures of the old, the new and the designer's page side by side. Builds on inc-032's move.",
+      "acceptanceCriteria": [
+        "Each move's report is kept beside the record and shown on the journey's move page, with pictures of the old, the new and the designer's page side by side (document:snapshot-design §4)."
+      ],
+      "dependsOn": [
+        "inc-031",
+        "inc-030",
+        "inc-032",
+        "inc-049",
+        "inc-048"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§3 'List', §4, §5, §10 'Move a journey', 'Real changes since the snapshot'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'tim prototype pin-bump' (page-diff, page-merge and pin-bump-report carry over)"
+        }
+      ],
+      "notes": [
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass"
+      ]
+    },
+    {
+      "id": "inc-051",
+      "title": "A journey's real changes since its snapshot, and how far behind the frontend's main it is",
+      "detail": "Split from inc-032, which ran out of room at implement after building only the three-way page merge. A real-changes page shows, page by page with pictures, what engineering changed between the journey's recorded commit and the frontend's main, without moving anything; the journeys tools page shows how far behind main each journey is.",
+      "acceptanceCriteria": [
+        "A journey's real-changes page shows, page by page with pictures, what engineering changed between its recorded commit and the frontend's main, without moving anything (document:snapshot-design §4, §10 'Real changes since the snapshot').",
+        "The journeys tools page shows how far behind the frontend's main each journey is (document:snapshot-design §3 'List')."
+      ],
+      "dependsOn": [
+        "inc-031",
+        "inc-030",
+        "inc-032",
+        "inc-050",
+        "inc-049",
+        "inc-048"
+      ],
+      "status": "todo",
+      "kind": "feat",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§3 'List', §4, §5, §10 'Move a journey', 'Real changes since the snapshot'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'tim prototype pin-bump' (page-diff, page-merge and pin-bump-report carry over)"
+        }
+      ],
+      "notes": [
+        "inc-032 ran out of room at implement (only the page merge was built), so its criteria are split into rows that each fit one pass"
       ]
     },
     {

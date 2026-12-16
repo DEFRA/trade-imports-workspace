@@ -398,10 +398,12 @@ public class CacheConfig {
 # application.yml
 app:
   backend-url: ${BACKEND_URL:http://localhost:8085}
-  admin-secret: ${ADMIN_SECRET}
   aws:
     region: ${AWS_REGION:eu-west-2}
     endpoint-override: ${AWS_ENDPOINT_OVERRIDE:}
+
+admin:
+  secret: ${ADMIN_SECRET}
 
 spring:
   data:
@@ -433,7 +435,6 @@ logging:
 @Validated   // ← required: without this, the @NotBlank etc. are silent decoration
 public record AppConfig(
     @NotBlank String backendUrl,
-    @NotBlank String adminSecret,
     AwsConfig aws
 ) {
     public record AwsConfig(
@@ -643,12 +644,15 @@ Admin secret filter (shared-secret auth for internal endpoints):
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @Slf4j
-@RequiredArgsConstructor
 public class AdminSecretFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "Trade-Imports-Animals-Admin-Secret";
 
-    private final AppConfig appConfig;
+    private final String adminSecret;
+
+    public AdminSecretFilter(@Value("${admin.secret}") String adminSecret) {
+        this.adminSecret = adminSecret;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -656,7 +660,6 @@ public class AdminSecretFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String provided = request.getHeader(HEADER_NAME);
 
-        String adminSecret = appConfig.adminSecret();
         if (adminSecret.isBlank()) {
             refuse(response, "admin-secret-not-configured");
             return;
@@ -699,10 +702,10 @@ Four things in that example are load-bearing:
   destructive routes by prefix rather than by exact path, so a route added later is
   guarded without anyone remembering to extend the filter — and keep the method
   check, or a prefix will also catch the unguarded `GET` listings.
-- **The secret comes from `AppConfig`, like every other setting.** `@NotBlank` on
-  `adminSecret` fails start-up when the secret is missing, empty or whitespace-only,
-  so a service deployed without its secret never starts, rather than admitting
-  everyone.
+- **A blank secret admits no one.** The filter reads `admin.secret` with
+  `@Value`. When the secret is empty or whitespace-only, it refuses every
+  privileged request with `admin-secret-not-configured` in `event.reason`,
+  rather than admitting everyone.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
   The line carries a kebab-case code in `event.reason` through `LogFields`. Method,
   path and trace id reach the line from the MDC under the keys `LogFields` owns,

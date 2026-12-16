@@ -66,6 +66,9 @@ The Node frontends put each value in its field through one helper, in
 (the reference and the reason; [`pino-logging.md`](../../../../docs/best-practices/node/pino-logging.md)
 §4 says which key each service takes), `responseStatusFields`,
 `tenantFields` (the organisation and every other value) and `userFields`.
+`backendFetch`'s connection retry warning is the exception: it names the
+call in `event.action` through `externalCallAction`
+(`external-call-metrics.js`).
 
 Never give these lines `event.category` `external-call` or
 `event.outcome`. Those make a line an external-call line, and the
@@ -116,8 +119,7 @@ kept:     "event":{"category":"external-call","duration":2882625}
 
 It drops the flat form without any error.
 
-Two pieces, the first in address-book and the second in animals-backend
-(address-book's encoder still has the guard step 2 leaves out):
+Two pieces, the first in address-book and the second in animals-backend:
 
 1. **Set the fields as SLF4J key-value pairs**, with the duration as a
    `long`. A successful call logs at INFO. A failed call logs at WARN

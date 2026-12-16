@@ -391,3 +391,48 @@ describe('tim prototype snapshot refusals', () => {
     expect(fixture.scratchEntries()).toEqual([])
   })
 })
+
+describe('tim prototype snapshot output', () => {
+  test('lists the error states the tests showed for each page, with how many have a picture, and the message no copy error holds as a rule', async () => {
+    fixture.remove()
+    fixture = await makeSnapshotFixture({
+      walk: {
+        page: 'page@one',
+        loads: [
+          {
+            path: '/demo-set/notifications/J-1/arrival-status',
+            html: '<main><h1>Has the consignment arrived in Great Britain?</h1></main>',
+            time: 1
+          },
+          {
+            path: '/demo-set/notifications/J-1/arrival-status',
+            method: 'POST',
+            html: '<main><div class="govuk-error-summary"><ul class="govuk-error-summary__list"><li>Choose an answer we hold no copy for</li></ul></div></main>',
+            time: 10
+          }
+        ],
+        frames: [{ time: 11, image: 'picture' }]
+      }
+    })
+
+    const { stdout } = await execa(
+      'node',
+      [
+        cliPath,
+        'prototype',
+        'snapshot',
+        fixture.journey,
+        '--workspace',
+        fixture.root
+      ],
+      {
+        env: { TIM_NO_AUTO_PULL: '1', TMPDIR: fixture.scratchRoot }
+      }
+    )
+
+    expect(stdout).toContain(
+      'Error states the tests showed:\n  arrival-status: 1 error state, 1 with a picture'
+    )
+    expect(stdout).toContain('  arrival-status: 1 rule')
+  })
+})

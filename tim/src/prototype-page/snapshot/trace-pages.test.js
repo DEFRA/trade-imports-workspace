@@ -22,7 +22,7 @@ const renderedLoad = ({ slug, html, status = 200, method = 'GET' }) => ({
 const laidOut = (exportedPages, loads) =>
   exportedPagesLaidOutFromTraces({
     exportedPages,
-    traces: [loads],
+    loadsOfEachTrace: [loads],
     pagePath
   })
 

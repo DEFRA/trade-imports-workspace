@@ -6,6 +6,9 @@ export const renderedPageOf = (html) => {
   return {
     $,
     main: main.length > 0 ? main : $('body'),
-    hasErrorSummary: $('.govuk-error-summary').length > 0
+    hasErrorSummary: $('.govuk-error-summary').length > 0,
+    errorSummaryMessages: $('.govuk-error-summary__list li')
+      .map((_, item) => $(item).text().trim())
+      .get()
   }
 }

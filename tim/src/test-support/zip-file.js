@@ -45,7 +45,7 @@ const centralHeaderOf = ({ name, data, compressed, checksum }, offset) => {
  * A zip archive holding the given files, deflated, for tests that read zips
  * the way a Playwright trace is read.
  *
- * @param {Record<string, string>} files - File name to text content
+ * @param {Record<string, string | Buffer>} files - File name to text or bytes
  * @returns {Buffer}
  */
 export const makeZip = (files) => {

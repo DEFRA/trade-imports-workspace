@@ -28,6 +28,7 @@ const radiosPage = {
     }
   ],
   fieldErrors: {},
+  errorStates: [],
   submitControls: submit
 }
 const customPage = {
@@ -37,6 +38,7 @@ const customPage = {
   heading: 'Transport',
   fields: [],
   fieldErrors: {},
+  errorStates: [],
   submitControls: submit
 }
 
@@ -98,6 +100,35 @@ describe('#snapshotFilesOf', () => {
       'content/demo-set/pages/status.md',
       'content/demo-set/pages/transport.md',
       'app/views/demo-set/transport.html'
+    ])
+  })
+
+  test('Should give each error state picture a file under the journey pictures folder holding its bytes', () => {
+    const image = Buffer.from([0xff, 0xd8, 0x01])
+    const pageWithPicture = {
+      ...radiosPage,
+      errorStates: [
+        {
+          messages: [{ text: 'Select an answer', copyKey: 'arrivalStatus' }],
+          picture: { fileName: 'status-1.jpeg', image }
+        },
+        {
+          messages: [{ text: 'Another', copyKey: null }],
+          picture: null
+        }
+      ]
+    }
+
+    const files = snapshotFilesOf({
+      journey: 'demo-set',
+      set,
+      source,
+      exportedPages: [pageWithPicture],
+      walkAnswers: noWalkAnswers
+    })
+
+    expect(files.filter(([path]) => path.startsWith('snapshots/'))).toEqual([
+      ['snapshots/demo-set/pictures/status-1.jpeg', image]
     ])
   })
 })

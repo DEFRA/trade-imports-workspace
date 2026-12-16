@@ -24,15 +24,20 @@ const isAcceptedSubmission = (load) =>
  * link is left out, since it returns to the summary whatever the answer.
  *
  * @param {object} args
- * @param {Array<Array<object>>} args.traces - Each trace's document loads, in capture order
+ * @param {Array<Array<object>>} args.loadsOfEachTrace - Each trace's document loads, in capture order
  * @param {Array<{id: string, slug: string}>} args.pages
  * @param {string} args.pagePath
  * @param {Record<string, string>} [args.pageAddresses] - Page id to the path template it is served at
  * @returns {Array<{pageId: string, formBody: string, nextPageId: string}>}
  */
-export const stepsOf = ({ traces, pages, pagePath, pageAddresses }) => {
+export const stepsOf = ({
+  loadsOfEachTrace,
+  pages,
+  pagePath,
+  pageAddresses
+}) => {
   const patterns = pagePatternsOf({ pages, pagePath, pageAddresses })
-  return traces
+  return loadsOfEachTrace
     .flat()
     .filter(isAcceptedSubmission)
     .map((load) => stepOf({ load, patterns }))

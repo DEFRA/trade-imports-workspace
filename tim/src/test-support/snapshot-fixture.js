@@ -36,11 +36,11 @@ const outputDir = process.argv[process.argv.indexOf('--output') + 1]
 cpSync('recorded-traces', outputDir, { recursive: true })
 `
 
-const writeInstallableFiles = (repoDir) => {
+const writeInstallableFiles = ({ repoDir, walk }) => {
   mkdirSync(join(repoDir, 'recorded-traces', 'walk-one'), { recursive: true })
   writeFileSync(
     join(repoDir, 'recorded-traces', 'walk-one', 'trace.zip'),
-    zipOfWalk(walkReaching('arrival-status', 'origin'))
+    zipOfWalk(walk)
   )
   writeFileSync(join(repoDir, 'run-recorded-suite.js'), SUITE_RUNNER)
   writeFileSync(
@@ -76,9 +76,13 @@ const filesUnder = (folder) =>
  * the file's clone URL names (with a bare origin to fetch from), and the
  * fixture openspec folder.
  *
+ * @param {object} [options]
+ * @param {object} [options.walk] - The walk the frontend's recorded suite makes, as `zipOfWalk` takes it
  * @returns {Promise<object>}
  */
-export const makeSnapshotFixture = async () => {
+export const makeSnapshotFixture = async ({
+  walk = walkReaching('arrival-status', 'origin')
+} = {}) => {
   const distil = makeDistilWorkspace()
   const { root } = distil
   const prototypeDir = join(root, 'repos', 'trade-imports-prototype')
@@ -87,7 +91,7 @@ export const makeSnapshotFixture = async () => {
   const scratchRoot = mkdtempSync(join(tmpdir(), 'tim-snapshot-scratch-'))
   cpSync(OPENSPEC_FIXTURE, join(root, 'openspec'), { recursive: true })
   cpSync(FIXTURE_CHECKOUT, repoDir, { recursive: true })
-  writeInstallableFiles(repoDir)
+  writeInstallableFiles({ repoDir, walk })
   await git(root, 'init', '--quiet', '--bare', '-b', 'main', originDir)
   await git(repoDir, 'init', '--quiet', '-b', 'main')
   await configureIdentity(repoDir)

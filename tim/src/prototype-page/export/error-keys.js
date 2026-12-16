@@ -91,3 +91,39 @@ export const sortErrorKeys = ({ errors = {}, fields }) => {
       .filter((entry) => entry !== undefined)
   }
 }
+
+const escapedForPattern = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const matchesCopyMessage = ({ seen, copyMessage }) => {
+  if (seen === copyMessage) return true
+  const placeholder = /\{\{.*?\}\}/g
+  const fixedParts = copyMessage.split(placeholder)
+  if (fixedParts.length === 1) return false
+  return new RegExp(`^${fixedParts.map(escapedForPattern).join('.+')}$`).test(
+    seen
+  )
+}
+
+/**
+ * Finds the copy error a message seen on a rendered page comes from.
+ *
+ * A message matches a copy error when the text is equal, or, for a template
+ * message, when each `{{ … }}` placeholder stands for any text. The first
+ * match wins, modelled errors before the ones not modelled.
+ *
+ * @param {object} args
+ * @param {string} args.seen - A message the rendered page showed
+ * @param {{ copyKey: string, message: string }[]} args.modelled
+ * @param {{ copyKey: string, message: string }[]} args.notModelled
+ * @returns {{ copyKey: string, isModelled: boolean } | undefined} Nothing when no copy error holds the message
+ */
+export const copyErrorOfSeenMessage = ({ seen, modelled, notModelled }) => {
+  const candidates = [
+    ...modelled.map((entry) => ({ ...entry, isModelled: true })),
+    ...notModelled.map((entry) => ({ ...entry, isModelled: false }))
+  ]
+  const match = candidates.find(({ message }) =>
+    matchesCopyMessage({ seen, copyMessage: message })
+  )
+  return match && { copyKey: match.copyKey, isModelled: match.isModelled }
+}

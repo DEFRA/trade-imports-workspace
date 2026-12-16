@@ -1,13 +1,7 @@
 import { renderedPageOf } from '../export/rendered-page.js'
 import { isLaidOutFromTrace } from '../export/page-kind.js'
-import { pageIdAt, pagePatternsOf } from './page-patterns.js'
+import { loadsAtPagesOf, pagePatternsOf } from './page-patterns.js'
 import { traceTemplateOf } from './trace-template.js'
-
-const loadsAtPagesOf = ({ traces, patterns }) =>
-  traces
-    .flat()
-    .map((load) => ({ load, pageId: pageIdAt({ url: load.url, patterns }) }))
-    .filter(({ pageId }) => pageId)
 
 const isRenderedPage = (load) =>
   load.method === 'GET' &&
@@ -24,7 +18,7 @@ const lastRenderedLoadByPageId = (loadsAtPages) =>
 
 export const exportedPagesLaidOutFromTraces = ({
   exportedPages,
-  traces,
+  loadsOfEachTrace,
   pagePath,
   pageAddresses,
   log = () => {}
@@ -34,7 +28,10 @@ export const exportedPagesLaidOutFromTraces = ({
     pagePath,
     pageAddresses
   })
-  const loadsAtPages = loadsAtPagesOf({ traces, patterns })
+  const loadsAtPages = loadsAtPagesOf({
+    loads: loadsOfEachTrace.flat(),
+    patterns
+  })
   const reachedPageIds = new Set(loadsAtPages.map(({ pageId }) => pageId))
   const loadsByPageId = lastRenderedLoadByPageId(loadsAtPages)
   return exportedPages.map((exported) => {

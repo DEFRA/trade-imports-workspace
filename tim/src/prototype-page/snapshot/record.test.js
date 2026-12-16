@@ -49,7 +49,17 @@ const exportedPage = {
     { field: 'originCountry', situation: 'required', copyKey: 'originCountry' }
   ],
   fieldsNotRead: ['status'],
-  rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }]
+  rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }],
+  errorStates: [
+    {
+      messages: [{ text: 'Enter a country', copyKey: 'originCountry' }],
+      picture: { fileName: 'origin-1.jpeg', image: Buffer.from('jpeg bytes') }
+    },
+    {
+      messages: [{ text: 'Not one we model', copyKey: null }],
+      picture: null
+    }
+  ]
 }
 
 describe('#snapshotRecordOf', () => {
@@ -89,7 +99,17 @@ describe('#snapshotRecordOf', () => {
           seenRendered: true,
           laidOutFromTrace: false,
           fieldsNotRead: ['status'],
-          rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }]
+          rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }],
+          errorStates: [
+            {
+              messages: [{ text: 'Enter a country', copyKey: 'originCountry' }],
+              picture: 'origin-1.jpeg'
+            },
+            {
+              messages: [{ text: 'Not one we model', copyKey: null }],
+              picture: null
+            }
+          ]
         }
       },
       files: { 'content/demo-set/journey.yaml': 'b'.repeat(40) }

@@ -98,7 +98,8 @@ describe('taking a snapshot', () => {
       seenRendered: true,
       laidOutFromTrace: false,
       fieldsNotRead: [],
-      rulesNotModelled: []
+      rulesNotModelled: [],
+      errorStates: []
     })
   })
 
@@ -592,5 +593,127 @@ describe('laying out the pages the traces rendered', () => {
     expect(recordOf().files).not.toHaveProperty(
       `app/lib/${fixture.journey}/hooks.js`
     )
+  })
+})
+
+describe('keeping the error states the traces showed', () => {
+  const errorSummaryOf = (message) =>
+    `<main><div class="govuk-error-summary"><ul class="govuk-error-summary__list"><li><a href="#field">${message}</a></li></ul></div></main>`
+
+  const refusedPost = ({ slug, message, time }) => ({
+    path: pageUrlOf(slug),
+    method: 'POST',
+    html: errorSummaryOf(message),
+    time
+  })
+
+  const takeAfterRefusals = () => {
+    suite = recordedSuite({
+      walks: [
+        {
+          test: 'walk-refused',
+          loads: [
+            {
+              path: pageUrlOf('arrival-status'),
+              html: '<main><h1>Has the consignment arrived in Great Britain?</h1></main>',
+              time: 1
+            },
+            refusedPost({
+              slug: 'arrival-status',
+              message: 'Select whether the consignment has arrived',
+              time: 10
+            }),
+            refusedPost({
+              slug: 'arrival-status',
+              message: 'Choose an answer we hold no copy for',
+              time: 20
+            }),
+            refusedPost({
+              slug: 'origin',
+              message: 'Spain cannot be notified from here',
+              time: 30
+            })
+          ],
+          frames: [
+            { time: 11, image: 'first-picture' },
+            { time: 21, image: 'second-picture' },
+            { time: 31, image: 'third-picture' }
+          ]
+        }
+      ]
+    })
+    return take()
+  }
+
+  test('records each error state with its messages, copy keys and picture file name', async () => {
+    await takeAfterRefusals()
+
+    expect(recordOf().pages['arrival-status'].errorStates).toEqual([
+      {
+        messages: [
+          {
+            text: 'Select whether the consignment has arrived',
+            copyKey: 'arrivalStatus'
+          }
+        ],
+        picture: 'arrival-status-1.jpeg'
+      },
+      {
+        messages: [
+          { text: 'Choose an answer we hold no copy for', copyKey: null }
+        ],
+        picture: 'arrival-status-2.jpeg'
+      }
+    ])
+  })
+
+  test('writes the picture of an error state under the journey pictures folder with its blob id', async () => {
+    await takeAfterRefusals()
+
+    const picturePath = `snapshots/${fixture.journey}/pictures/arrival-status-1.jpeg`
+    expect(readPrototypeFile(picturePath)).toBe('first-picture')
+    expect(recordOf().files[picturePath]).toBe(blobIdOf('first-picture'))
+  })
+
+  test('lists a seen message no copy error holds as a rule not modelled with no copy key', async () => {
+    await takeAfterRefusals()
+
+    expect(recordOf().pages['arrival-status'].rulesNotModelled).toEqual([
+      { copyKey: null, message: 'Choose an answer we hold no copy for' }
+    ])
+  })
+
+  test('matches a seen message to the template rule it fills and keeps that rule once', async () => {
+    await takeAfterRefusals()
+
+    const { origin } = recordOf().pages
+    expect(origin.rulesNotModelled).toEqual([
+      {
+        copyKey: 'countryBlocked',
+        message: '{{ country }} cannot be notified from here'
+      }
+    ])
+    expect(origin.errorStates[0].messages).toEqual([
+      { text: 'Spain cannot be notified from here', copyKey: 'countryBlocked' }
+    ])
+  })
+
+  test('counts in the summary the rules not modelled kept for each page', async () => {
+    const summary = await takeAfterRefusals()
+
+    expect(summary.rulesNotModelled).toEqual([
+      { page: 'arrival-status', count: 1 },
+      { page: 'origin', count: 1 },
+      { page: 'arrival-date', count: 2 }
+    ])
+  })
+
+  test('counts the error states kept for each page and how many have a picture', async () => {
+    const summary = await takeAfterRefusals()
+
+    expect(summary.errorStates).toEqual([
+      { page: 'arrival-status', count: 2, withPicture: 2 },
+      { page: 'origin', count: 1, withPicture: 1 }
+    ])
   })
 })

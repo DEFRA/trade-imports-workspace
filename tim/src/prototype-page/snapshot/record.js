@@ -3,6 +3,9 @@ import { dirname, join } from 'node:path'
 
 export const recordPathOf = (journey) => `snapshots/${journey}/snapshot.json`
 
+export const picturePathOf = ({ journey, fileName }) =>
+  `snapshots/${journey}/pictures/${fileName}`
+
 const headingStringOf = ({ heading, words }) =>
   words.title === heading ? [{ where: 'heading', copyKey: 'title' }] : []
 
@@ -32,6 +35,11 @@ const stringsOf = (exported) => [
   }))
 ]
 
+const errorStateRecordOf = ({ messages, picture }) => ({
+  messages,
+  picture: picture?.fileName ?? null
+})
+
 const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   realPageId: exported.page.id,
   copyFile: exported.copyFile,
@@ -40,7 +48,8 @@ const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   seenRendered,
   laidOutFromTrace: exported.laidOutFromTrace !== undefined,
   fieldsNotRead: exported.fieldsNotRead,
-  rulesNotModelled: exported.rulesNotModelled
+  rulesNotModelled: exported.rulesNotModelled,
+  errorStates: exported.errorStates.map(errorStateRecordOf)
 })
 
 const captureRecordOf = ({ commit, folder, suitePassed, gaps }) => ({

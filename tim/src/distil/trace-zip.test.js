@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   compareVersions,
+  isContextTraceEntry,
   isReadableTraceZip,
   recordedPlaywrightVersionOf
 } from './trace-zip.js'
@@ -88,5 +89,17 @@ describe('compareVersions', () => {
     ['2.0.0', '1.99.9', 1]
   ])('compares %s with %s', (left, right, sign) => {
     expect(Math.sign(compareVersions(left, right))).toBe(sign)
+  })
+})
+
+describe('isContextTraceEntry', () => {
+  test('accepts the context trace entries Playwright writes', () => {
+    expect(isContextTraceEntry('trace.trace')).toBe(true)
+    expect(isContextTraceEntry('1-trace.trace')).toBe(true)
+  })
+
+  test('refuses a name that only ends the same way and a network log', () => {
+    expect(isContextTraceEntry('foo-trace.trace')).toBe(false)
+    expect(isContextTraceEntry('0-trace.network')).toBe(false)
   })
 })

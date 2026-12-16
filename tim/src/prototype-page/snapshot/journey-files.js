@@ -7,6 +7,7 @@ import {
   pageMarkdownOf
 } from '../page-files.js'
 import { blobIdOf } from './blob-id.js'
+import { picturePathOf } from './record.js'
 
 const SHORT_SHA_LENGTH = 7
 
@@ -53,6 +54,15 @@ const pageFilesOf = ({ journey, exported }) => [
     : [])
 ]
 
+const pictureFilesOf = ({ journey, exportedPages }) =>
+  exportedPages
+    .flatMap(({ errorStates }) => errorStates)
+    .filter(({ picture }) => picture)
+    .map(({ picture }) => [
+      picturePathOf({ journey, fileName: picture.fileName }),
+      picture.image
+    ])
+
 const hooksFilesOf = ({ journey, exportedPages }) =>
   exportedPages.some(({ laidOutFromTrace }) => laidOutFromTrace)
     ? [
@@ -77,6 +87,7 @@ export const snapshotFilesOf = ({
     )
   ],
   ...exportedPages.flatMap((exported) => pageFilesOf({ journey, exported })),
+  ...pictureFilesOf({ journey, exportedPages }),
   ...hooksFilesOf({ journey, exportedPages })
 ]
 

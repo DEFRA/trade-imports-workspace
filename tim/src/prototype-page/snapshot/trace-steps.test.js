@@ -35,7 +35,7 @@ describe('stepsOf', () => {
     const steps = stepsOf({
       pages,
       pagePath,
-      traces: [
+      loadsOfEachTrace: [
         [
           submission({
             slug: 'arrival-status',
@@ -72,7 +72,7 @@ describe('stepsOf', () => {
       pages: [...pages, { id: 'hub', slug: 'hub' }],
       pagePath,
       pageAddresses: { hub: '/demo/notifications/{journeyId}' },
-      traces: [
+      loadsOfEachTrace: [
         [
           submission({
             slug: 'arrival-status',
@@ -96,7 +96,7 @@ describe('stepsOf', () => {
     const steps = stepsOf({
       pages,
       pagePath,
-      traces: [
+      loadsOfEachTrace: [
         [
           {
             ...submission({
@@ -118,7 +118,7 @@ describe('stepsOf', () => {
     const steps = stepsOf({
       pages,
       pagePath,
-      traces: [
+      loadsOfEachTrace: [
         [
           submission({
             slug: 'origin',
@@ -138,7 +138,7 @@ describe('stepsOf', () => {
     const steps = stepsOf({
       pages,
       pagePath,
-      traces: [
+      loadsOfEachTrace: [
         [
           submission({
             slug: 'origin',

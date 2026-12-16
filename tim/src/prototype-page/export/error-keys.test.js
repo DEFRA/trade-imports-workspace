@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { sortErrorKeys } from './error-keys.js'
+import { copyErrorOfSeenMessage, sortErrorKeys } from './error-keys.js'
 
 const text = { name: 'notes', kind: 'text' }
 const number = { name: 'count', kind: 'text', inputType: 'number' }
@@ -83,5 +83,37 @@ describe('#sortErrorKeys', () => {
     })
 
     expect(sorted.byField).toEqual({ notes: { tooLong: 'Too long' } })
+  })
+})
+
+describe('#copyErrorOfSeenMessage', () => {
+  const modelled = [{ copyKey: 'notes', message: 'Enter notes' }]
+  const notModelled = [
+    {
+      copyKey: 'arrival.before',
+      message: 'Date must be before {{ departure }} (UTC)'
+    }
+  ]
+
+  test('Should give the copy key of a message equal to a modelled copy error', () => {
+    expect(
+      copyErrorOfSeenMessage({ seen: 'Enter notes', modelled, notModelled })
+    ).toEqual({ copyKey: 'notes', isModelled: true })
+  })
+
+  test('Should match a template message with each placeholder standing for any text, as not modelled', () => {
+    expect(
+      copyErrorOfSeenMessage({
+        seen: 'Date must be before 3 June 2026 (UTC)',
+        modelled,
+        notModelled
+      })
+    ).toEqual({ copyKey: 'arrival.before', isModelled: false })
+  })
+
+  test('Should give nothing for a message no copy error holds', () => {
+    expect(
+      copyErrorOfSeenMessage({ seen: 'Something else', modelled, notModelled })
+    ).toBeUndefined()
   })
 })

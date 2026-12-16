@@ -29,29 +29,111 @@ const responseOf = ({ status = 200, location, html }, index) => ({
   }
 })
 
-const networkLogOf = (loads) =>
-  loads
-    .map((load, index) =>
-      JSON.stringify({
-        snapshot: {
-          request: requestOf(load),
-          response: responseOf(load, index)
-        }
-      })
-    )
-    .join('\n')
+const jsonLinesOf = (values) =>
+  values.map((value) => `${JSON.stringify(value)}\n`).join('')
 
-const resourcesOf = (loads) =>
-  Object.fromEntries(
-    loads
-      .map((load, index) => [`resources/page-${index}`, load.html])
-      .filter(([, html]) => html !== undefined)
-  )
+const entryOf = (name, events) =>
+  events.length > 0 ? { [name]: jsonLinesOf(events) } : {}
 
-export const zipOfWalk = ({ loads }) =>
+/**
+ * A trace zip built from its parts, laid out as Playwright lays out a trace.
+ *
+ * `network` holds the resource snapshots of the network log, `contextEvents`
+ * the context trace's events and `testEvents` the test runner's own steps (its
+ * `test.trace`). `resources` maps each resource's name to its text or bytes.
+ * `networkLog` replaces the network log with raw text, for a log that is not
+ * valid.
+ *
+ * @param {object} [parts]
+ * @param {object[]} [parts.network]
+ * @param {string} [parts.networkLog]
+ * @param {object[]} [parts.contextEvents]
+ * @param {object[]} [parts.testEvents]
+ * @param {Record<string, string | Buffer>} [parts.resources]
+ * @returns {Buffer}
+ */
+export const traceZipOf = ({
+  network = [],
+  networkLog,
+  contextEvents = [],
+  testEvents = [],
+  resources = {}
+} = {}) =>
   makeZip({
-    '0-trace.network': networkLogOf(loads),
-    ...resourcesOf(loads)
+    '0-trace.network':
+      networkLog ?? jsonLinesOf(network.map((snapshot) => ({ snapshot }))),
+    ...entryOf('0-trace.trace', contextEvents),
+    ...entryOf('test.trace', testEvents),
+    ...Object.fromEntries(
+      Object.entries(resources).map(([name, content]) => [
+        `resources/${name}`,
+        content
+      ])
+    )
+  })
+
+const WALK_PAGE = 'page@walk'
+const FRAME_EXTENSION = '.jpeg'
+
+const snapshotOfLoad = ({ load, index, page }) => ({
+  request: requestOf(load),
+  response: responseOf(load, index),
+  _monotonicTime: load.time,
+  pageref: load.page ?? page
+})
+
+const frameName = (index, { extension = FRAME_EXTENSION }) =>
+  `frame-${index}${extension}`
+
+const frameEventOf = ({ frame, index, page }) => ({
+  type: 'screencast-frame',
+  pageId: frame.page ?? page,
+  sha1: frameName(index, frame),
+  timestamp: frame.time
+})
+
+const actionEventOf = ({ action, page }) => ({
+  type: 'before',
+  startTime: action.time,
+  class: action.className ?? 'Frame',
+  method: action.method,
+  pageId: action.page ?? page
+})
+
+const stepEventOf = ({ time, title }) => ({
+  type: 'before',
+  startTime: time,
+  class: 'Test',
+  method: 'step',
+  title
+})
+
+const resourcesOfWalk = ({ loads, frames }) => ({
+  ...Object.fromEntries(
+    loads
+      .map((load, index) => [`page-${index}`, load.html])
+      .filter(([, html]) => html !== undefined)
+  ),
+  ...Object.fromEntries(
+    frames.map((frame, index) => [frameName(index, frame), frame.image])
+  )
+})
+
+export const zipOfWalk = ({
+  loads,
+  page = WALK_PAGE,
+  frames = [],
+  actions = [],
+  steps = []
+}) =>
+  traceZipOf({
+    network: loads.map((load, index) => snapshotOfLoad({ load, index, page })),
+    contextEvents: [
+      ...frames.map((frame, index) => frameEventOf({ frame, index, page })),
+      ...actions.map((action) => actionEventOf({ action, page }))
+    ],
+    testEvents: steps.map(stepEventOf),
+    resources: resourcesOfWalk({ loads, frames })
   })
 
 export const walkReaching = (...slugs) => ({
@@ -65,7 +147,12 @@ export const walkReaching = (...slugs) => ({
 /**
  * A stand-in for a frontend's FIT suite, for tests that take a snapshot. Each
  * walk is one test of the suite, recorded as a trace zip of the page loads it
- * made (`path`, optional `method`, `status`, `location`, `formBody` and `html`).
+ * made (`path`, optional `method`, `status`, `location`, `formBody`, `html`,
+ * `time` and `page`). A walk may also hold the screencast `frames` it shows
+ * (`time`, `image` as text or bytes, optional `page` and `extension`), the
+ * `actions` the test made (`time`, `method`, optional `page` and
+ * `className`) and the test runner's `steps` (`time`, `title`). Every load,
+ * frame and action without a page of its own is on the walk's `page`.
  *
  * `runFit` and `readTrace` are the seams `takeSnapshot` passes the capture;
  * `runs()` says how many times the suite ran.

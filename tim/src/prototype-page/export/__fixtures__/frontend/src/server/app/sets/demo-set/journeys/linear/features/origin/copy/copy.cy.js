@@ -1,5 +1,7 @@
 export const copy = {
   title: 'O ble daeth y llwyth?',
   countryLabel: (count) => (count > 1 ? 'Gwledydd' : 'Gwlad'),
-  errors: {}
+  errors: {
+    countryBlocked: (country) => `Ni ellir hysbysu o ${country} o fan hyn`
+  }
 }

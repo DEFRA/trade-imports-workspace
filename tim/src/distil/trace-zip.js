@@ -16,6 +16,8 @@ const DEFLATED = 8
 const CONTEXT_TRACE = /^(?:[0-9]+-)?trace\.trace$/
 const SEMVER = /^([0-9]+)\.([0-9]+)\.([0-9]+)/
 
+export const isContextTraceEntry = (name) => CONTEXT_TRACE.test(name)
+
 const endRecordOffsetOf = (buffer) => {
   const lowest = Math.max(
     0,
@@ -101,7 +103,7 @@ const versionInFirstEvent = (line) => {
 
 const contextTraceOf = (buffer) =>
   (zipEntriesOf(buffer) ?? [])
-    .filter((entry) => CONTEXT_TRACE.test(entry.name))
+    .filter((entry) => isContextTraceEntry(entry.name))
     .sort((left, right) => left.name.localeCompare(right.name))[0]
 
 /**

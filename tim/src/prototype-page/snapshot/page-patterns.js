@@ -9,3 +9,8 @@ export const pagePatternsOf = ({ pages, pagePath, pageAddresses }) =>
 
 export const pageIdAt = ({ url, patterns }) =>
   patterns.find(({ pattern }) => pattern.test(pathAndQueryOf(url)))?.id
+
+export const loadsAtPagesOf = ({ loads, patterns }) =>
+  loads
+    .map((load) => ({ load, pageId: pageIdAt({ url: load.url, patterns }) }))
+    .filter(({ pageId }) => pageId)

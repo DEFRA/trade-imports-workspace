@@ -81,6 +81,39 @@ describe('traceTemplateOf', () => {
     )
   })
 
+  test('names the text of the first submit button the page shows, ignoring a hidden duplicate', () => {
+    const rendered = renderedPageOf(
+      '<main><form><button aria-hidden="true">Hidden save</button><button type="button">Remove</button><button class="govuk-button">Save and continue</button></form></main>'
+    )
+
+    const { submitText } = traceTemplateOf({
+      rendered,
+      loadUrl,
+      pageId: 'summary',
+      words,
+      patterns
+    })
+
+    expect(submitText).toBe('Save and continue')
+  })
+
+  test('posts a button that names its own form action to the page itself', () => {
+    const rendered = renderedPageOf(
+      '<main><form action="/demo/upload/1"><button formaction="/demo/upload/1">Continue</button></form></main>'
+    )
+
+    const { template } = traceTemplateOf({
+      rendered,
+      loadUrl,
+      pageId: 'summary',
+      words,
+      patterns
+    })
+
+    expect(template).not.toContain('formaction')
+    expect(template).toContain('action="{{ page.path }}"')
+  })
+
   test('leaves out the header, the scripts and the crumb field', () => {
     const { template } = laidOut()
 

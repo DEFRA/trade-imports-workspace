@@ -15,10 +15,15 @@ export const SUITE_DASHBOARD_PATH = '/demo-set'
 export const pageUrlOf = (slug) =>
   `/demo-set/notifications/${SUITE_JOURNEY_ID}/${slug}`
 
-const requestOf = ({ method = 'GET', path, formBody }) => ({
+const postDataOf = ({ formBody, formParams }) => {
+  if (formParams) return { postData: { text: '', params: formParams } }
+  return formBody === undefined ? {} : { postData: { text: formBody } }
+}
+
+const requestOf = ({ method = 'GET', path, formBody, formParams }) => ({
   method,
   url: `${SUITE_ORIGIN}${path}`,
-  ...(formBody !== undefined && { postData: { text: formBody } })
+  ...postDataOf({ formBody, formParams })
 })
 
 const responseOf = ({ status = 200, location, html }, index) => ({
@@ -58,9 +63,11 @@ export const traceZipOf = ({
   networkLog,
   contextEvents = [],
   testEvents = [],
-  resources = {}
+  resources = {},
+  extraEntries = {}
 } = {}) =>
   makeZip({
+    ...extraEntries,
     '0-trace.network':
       networkLog ?? jsonLinesOf(network.map((snapshot) => ({ snapshot }))),
     ...entryOf('0-trace.trace', contextEvents),
@@ -148,7 +155,8 @@ export const walkReaching = (...slugs) => ({
 /**
  * A stand-in for a frontend's FIT suite, for tests that take a snapshot. Each
  * walk is one test of the suite, recorded as a trace zip of the page loads it
- * made (`path`, optional `method`, `status`, `location`, `formBody`, `html`,
+ * made (`path`, optional `method`, `status`, `location`, `formBody` or
+ * `formParams` (the name and value pairs of a form recorded with no text), `html`,
  * `time` and `page`). A walk may also hold the screencast `frames` it shows
  * (`time`, `image` as text or bytes, optional `page` and `extension`), the
  * `actions` the test made (`time`, `method`, optional `page` and

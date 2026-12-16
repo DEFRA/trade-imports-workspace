@@ -82,6 +82,7 @@ const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   ...listBackedFieldsEntryOf(exported),
   fieldsNotRead: exported.fieldsNotRead,
   rulesNotModelled: exported.rulesNotModelled,
+  picture: exported.picture?.fileName ?? null,
   errorStates: exported.errorStates.map(errorStateRecordOf)
 })
 

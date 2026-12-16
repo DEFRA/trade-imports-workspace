@@ -19,7 +19,7 @@ const source = {
   set: 'demo-set',
   commit: 'a'.repeat(40),
   branch: 'main',
-  takenOn: '2026-12-15'
+  takenAt: '2026-12-15T10:00:00.000Z'
 }
 
 const capture = {
@@ -50,6 +50,7 @@ const exportedPage = {
   ],
   fieldsNotRead: ['status'],
   rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }],
+  picture: { fileName: 'origin-page.jpeg', image: Buffer.from('page bytes') },
   errorStates: [
     {
       messages: [{ text: 'Enter a country', copyKey: 'originCountry' }],
@@ -107,6 +108,7 @@ describe('#snapshotRecordOf', () => {
           laidOutFromTrace: false,
           fieldsNotRead: ['status'],
           rulesNotModelled: [{ copyKey: 'extra', message: 'Extra' }],
+          picture: 'origin-page.jpeg',
           errorStates: [
             {
               messages: [{ text: 'Enter a country', copyKey: 'originCountry' }],

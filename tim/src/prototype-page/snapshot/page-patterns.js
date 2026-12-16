@@ -14,3 +14,7 @@ export const loadsAtPagesOf = ({ loads, patterns }) =>
   loads
     .map((load) => ({ load, pageId: pageIdAt({ url: load.url, patterns }) }))
     .filter(({ pageId }) => pageId)
+
+export const pageIdsRenderedBy = ({ loads, patterns }) => [
+  ...new Set(loadsAtPagesOf({ loads, patterns }).map(({ pageId }) => pageId))
+]

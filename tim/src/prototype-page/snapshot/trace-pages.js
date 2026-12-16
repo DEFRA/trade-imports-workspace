@@ -67,9 +67,13 @@ const statusPlanAndInputsForPageOf = ({
 }
 
 const memoisedRenderedPageOf = () => {
+  const mostRecentLoadsKept = 1500
   const renderedByLoad = new Map()
   return (load) => {
     if (!renderedByLoad.has(load)) {
+      if (renderedByLoad.size >= mostRecentLoadsKept) {
+        renderedByLoad.delete(renderedByLoad.keys().next().value)
+      }
       renderedByLoad.set(load, renderedPageOf(load.html))
     }
     return renderedByLoad.get(load)

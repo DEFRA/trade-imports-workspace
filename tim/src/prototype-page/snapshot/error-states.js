@@ -1,48 +1,10 @@
 import { copyErrorOfSeenMessage } from '../export/error-keys.js'
 import { renderedPageOf } from '../export/rendered-page.js'
-import { loadsAtPagesOf, pagePatternsOf } from './page-patterns.js'
+import { frameOfLoad } from './frame-window.js'
+import { loadsAtPagesOf } from './page-patterns.js'
 
-const errorMessagesOf = (load) =>
+export const errorMessagesOf = (load) =>
   load.html === null ? [] : renderedPageOf(load.html).errorSummaryMessages
-
-const hasTimeAndPage = (load) => load.time !== null && load.page !== null
-
-const pictureFrameOf = ({ load, trace }) => {
-  if (!hasTimeAndPage(load)) return undefined
-  const pageChangingMethods = [
-    'goto',
-    'goBack',
-    'goForward',
-    'reload',
-    'click',
-    'dblclick',
-    'tap',
-    'fill',
-    'type',
-    'press',
-    'check',
-    'uncheck',
-    'selectOption',
-    'setInputFiles'
-  ]
-  const isOnLoadsPage = (event) => event.page === load.page
-  const isAfterLoad = (event) => event.time > load.time
-  const timesOfLaterEvents = (events) =>
-    events
-      .filter(isOnLoadsPage)
-      .filter(isAfterLoad)
-      .map(({ time }) => time)
-  const windowEnd = Math.min(
-    ...timesOfLaterEvents(trace.loads),
-    ...timesOfLaterEvents(
-      trace.actions.filter(({ method }) => pageChangingMethods.includes(method))
-    )
-  )
-  return trace.frames
-    .filter(isOnLoadsPage)
-    .filter((frame) => isAfterLoad(frame) && frame.time < windowEnd)
-    .findLast(({ image }) => image !== null)
-}
 
 const keyOf = ({ pageId, texts }) => `${pageId}\n${texts.join('\n')}`
 
@@ -52,8 +14,8 @@ const candidatesOf = ({ traces, patterns }) =>
       .map(({ load, pageId }) => ({
         pageId,
         texts: errorMessagesOf(load),
-        frame: pictureFrameOf({ load, trace }),
-        traceFile: trace.file
+        load,
+        trace
       }))
       .filter(({ texts }) => texts.length > 0)
   )
@@ -66,11 +28,12 @@ const firstSeenOfEach = (candidates) =>
   )
 
 const errorStateOf = ({ exported, candidate, position, log }) => {
-  const { pageId, texts, frame, traceFile } = candidate
+  const { pageId, texts, load, trace } = candidate
+  const frame = frameOfLoad({ load, trace })
   if (!frame) {
     log('Kept an error state without a picture, no frame of its page fits', {
       page: pageId,
-      traceFile
+      traceFile: trace.file
     })
   }
   return {
@@ -133,23 +96,16 @@ const withErrorStates = ({ exported, candidates, log }) => {
  * @param {object} args
  * @param {object[]} args.exportedPages
  * @param {Array<{file: string, loads: object[], frames: object[], actions: object[]}>} args.traces - Each trace as `traceOf` reads it, with its file
- * @param {string} args.pagePath
- * @param {object} [args.pageAddresses]
- * @param {Function} [args.log]
+ * @param {Array<{id: string, pattern: RegExp}>} args.patterns - The page patterns `pagePatternsOf` builds
+ * @param {Function} args.log
  * @returns {object[]} The exported pages, each with `errorStates` (its messages with their copy keys, and a picture or null) and `rulesNotModelled` extended with each message no copy error holds
  */
 export const exportedPagesWithErrorStates = ({
   exportedPages,
   traces,
-  pagePath,
-  pageAddresses,
-  log = () => {}
+  patterns,
+  log
 }) => {
-  const patterns = pagePatternsOf({
-    pages: exportedPages.map(({ page }) => page),
-    pagePath,
-    pageAddresses
-  })
   const candidates = firstSeenOfEach(candidatesOf({ traces, patterns }))
   return exportedPages.map((exported) =>
     withErrorStates({ exported, candidates, log })

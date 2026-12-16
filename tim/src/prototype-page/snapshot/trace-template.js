@@ -5,7 +5,19 @@ import { statusCellsOf } from './status-cells.js'
 import { SURROUNDING_SPACE, textNodesOf } from './text-nodes.js'
 
 const NOT_SHOWN = 'script, style, noscript, input[name="crumb"]'
+
 const VIEW = 'data.snapshotView'
+
+const submitTextOf = ({ $, main }) => {
+  const submitButton = 'button:not([type="button"]):not([aria-hidden])'
+  return (
+    main
+      .find(submitButton)
+      .toArray()
+      .map((button) => $(button).text().trim())
+      .find(Boolean) ?? null
+  )
+}
 
 const copyStringsOf = (words, path = []) =>
   Object.entries(words ?? {}).flatMap(([key, value]) => {
@@ -43,6 +55,7 @@ const rewriteLinks = ({ $, main, loadUrl, patterns, pageId }) => {
     }
   })
   main.find('form').attr('action', '{{ page.path }}')
+  main.find('[formaction]').removeAttr('formaction')
   return [...links].map(([goto, text]) => ({ goto, text }))
 }
 
@@ -209,6 +222,7 @@ export const traceTemplateOf = ({
 }) => {
   const { $, main } = rendered
   main.find(NOT_SHOWN).remove()
+  const submitText = submitTextOf({ $, main })
   const lift = lifter({ words, answerKeysByText, log, pageId })
   const cells = (
     statuses
@@ -242,6 +256,7 @@ export const traceTemplateOf = ({
     sampleView: lift.sampleView,
     links,
     statusCells: cells.map(recordedStatusCellOf),
-    listLoops: listGroups.map(({ listName }) => listName)
+    listLoops: listGroups.map(({ listName }) => listName),
+    submitText
   }
 }

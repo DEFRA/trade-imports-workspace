@@ -34,13 +34,13 @@ const journeyDocumentOf = ({
   const flowPages = exportedPages.filter(({ outsideFlow }) => !outsideFlow)
   return {
     id: journey,
-    name: set.setId,
+    name: set.name,
     start: exportedPages[0].page.id,
     homepage: {
       family: 'other',
       version: 1,
       status: 'in-design',
-      title: set.setId,
+      title: set.name,
       description: `Taken from ${set.frontend} at ${source.commit.slice(0, SHORT_SHA_LENGTH)}.`
     },
     ...previewOf({
@@ -75,9 +75,12 @@ const pageFilesOf = ({ journey, exported }) => [
 
 const pictureFilesOf = ({ journey, exportedPages }) =>
   exportedPages
-    .flatMap(({ errorStates }) => errorStates)
-    .filter(({ picture }) => picture)
-    .map(({ picture }) => [
+    .flatMap(({ picture, errorStates }) => [
+      picture,
+      ...errorStates.map((errorState) => errorState.picture)
+    ])
+    .filter(Boolean)
+    .map((picture) => [
       picturePathOf({ journey, fileName: picture.fileName }),
       picture.image
     ])

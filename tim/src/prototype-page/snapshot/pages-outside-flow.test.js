@@ -28,13 +28,13 @@ const loadAt = (
   html
 })
 
-const outsideFlowOf = (loads) => {
+const outsideFlowOf = (loads, addresses = pageAddresses) => {
   const logged = []
   const pages = pagesOutsideFlowOf({
     loads,
     flowPages,
     pagePath: SUITE_PAGE_PATH,
-    pageAddresses,
+    pageAddresses: addresses,
     log: (message, details) => logged.push([message, details])
   })
   return { pages, logged }
@@ -57,6 +57,22 @@ describe('#pagesOutsideFlowOf', () => {
       { id: 'dashboard' },
       { id: 'consignor-edit', slug: 'consignor-edit' }
     ])
+  })
+
+  test('gives one page, named by its address template, for two loads of it at different record ids', () => {
+    const { pages } = outsideFlowOf(
+      [
+        loadAt(pageUrlOf('documents/record-1/delete')),
+        loadAt(pageUrlOf('documents/record-2/delete'))
+      ],
+      {
+        ...pageAddresses,
+        'documents-delete':
+          '/demo-set/notifications/{journeyId}/documents/{recordId}/delete'
+      }
+    )
+
+    expect(pages).toEqual([{ id: 'documents-delete' }])
   })
 
   test('makes a page id from a slug by lower-casing it and turning every run of other characters into a hyphen', () => {

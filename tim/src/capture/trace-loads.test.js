@@ -74,6 +74,37 @@ describe('traceOf', () => {
     ])
   })
 
+  test('reads the form body from the posted parameters when the recorded text is empty', () => {
+    const zip = zipOf({
+      network: [
+        {
+          request: {
+            method: 'POST',
+            url: 'http://localhost:3000/a/b',
+            postData: {
+              mimeType: 'application/x-www-form-urlencoded',
+              text: '',
+              params: [
+                { name: 'crumb', value: 'x' },
+                { name: 'countryOfOrigin', value: 'FR' },
+                { name: 'note', value: 'a b&c' }
+              ]
+            }
+          },
+          response: {
+            status: 302,
+            headers: [{ name: 'Location', value: '/a/c' }],
+            content: { mimeType: 'text/plain' }
+          }
+        }
+      ]
+    })
+
+    expect(traceOf(zip).loads.map(({ formBody }) => formBody)).toEqual([
+      'crumb=x&countryOfOrigin=FR&note=a+b%26c'
+    ])
+  })
+
   test('lists a POST answered with an error page', () => {
     const zip = zipOf({
       network: [
@@ -193,6 +224,76 @@ describe('traceOf', () => {
         message: expect.stringContaining(`${notAZip} is not a zip`)
       })
     )
+  })
+
+  test('reads a response body the trace names by its file', () => {
+    const zip = zipOf({
+      network: [
+        {
+          request: { method: 'GET', url: 'http://localhost:3000/a/b' },
+          response: {
+            status: 200,
+            headers: [],
+            content: {
+              mimeType: 'text/html; charset=utf-8',
+              _file: 'resources/one.html'
+            }
+          }
+        }
+      ],
+      resources: { 'one.html': '<main>one</main>' }
+    })
+
+    expect(traceOf(zip).loads.map(({ html }) => html)).toEqual([
+      '<main>one</main>'
+    ])
+  })
+})
+
+describe('traceOf frames', () => {
+  test('keeps the frames that hold an image and leaves out a screencast frame with none', () => {
+    const zip = zipOf({
+      contextEvents: [
+        {
+          type: 'screencast-frame',
+          pageId: 'page@one',
+          sha1: 'frame-0.jpeg',
+          timestamp: 10
+        },
+        { type: 'screencast-frame', pageId: 'page@one', timestamp: 20 }
+      ],
+      resources: { 'frame-0.jpeg': 'image bytes' }
+    })
+
+    expect(
+      traceOf(zip).frames.map(({ time, extension }) => ({ time, extension }))
+    ).toEqual([{ time: 10, extension: '.jpeg' }])
+  })
+
+  test('reads a frame the trace names by its screencast file', () => {
+    const zip = writeTempFile(
+      'trace.zip',
+      traceZipOf({
+        contextEvents: [
+          {
+            type: 'screencast-frame',
+            pageId: 'page@one',
+            file: 'screencast/page@one-1.jpeg',
+            timestamp: 30
+          }
+        ],
+        extraEntries: { 'screencast/page@one-1.jpeg': 'screen bytes' }
+      })
+    )
+
+    const [frame] = traceOf(zip).frames
+
+    expect(frame).toEqual({
+      time: 30,
+      page: 'page@one',
+      extension: '.jpeg',
+      image: Buffer.from('screen bytes')
+    })
   })
 })
 

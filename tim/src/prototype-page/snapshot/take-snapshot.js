@@ -24,6 +24,8 @@ import {
   pagesOutsideFlowOf
 } from './pages-outside-flow.js'
 import { exportedPagesWithErrorStates } from './error-states.js'
+import { exportedPagesWithPictures } from './page-pictures.js'
+import { pageIdsRenderedBy, pagePatternsOf } from './page-patterns.js'
 import { snapshotFilesOf, writeSnapshotFiles } from './journey-files.js'
 import { isModuleNotFound } from './module-not-found.js'
 import { readReferenceData } from './reference-data.js'
@@ -33,8 +35,6 @@ import {
   writeSnapshotRecord
 } from './record.js'
 import { resolveCommit, withScratchCheckout } from './source.js'
-
-const ISO_DATE_LENGTH = 10
 
 const refuseUnknownJourney = ({ frontends, workspaceRoot, journey }) => {
   const known = realSetIdsOf(workspaceRoot, frontends)
@@ -56,6 +56,15 @@ const refuseExistingJourney = ({ prototypeDir, journey }) => {
       `The design prototype already holds ${journey}: ${held.join(' and ')} exists. Nothing was written.`
     )
   }
+}
+
+const refuseUnnamedSet = ({ set, journey, log }) => {
+  if (set.name) return
+  log('Refused a set with no name', { journey, key: 'name' })
+  throw new TimError(
+    'USAGE',
+    `The set ${journey} has no name in the design prototype's real frontends file. Add a "name" to it. Nothing was written.`
+  )
 }
 
 const unreadablePageRefusalOf = ({ journey, commit, pageId, error }) => {
@@ -244,6 +253,9 @@ const summaryOf = ({
         states: statesNotWorkedOut
       }))
   ),
+  pagesWithPicture: exportedPages
+    .filter(({ picture }) => picture)
+    .map(({ page }) => page.id),
   pagesNotReadFromSource: exportedPages
     .filter(({ fieldsNotRead }) => fieldsNotRead.length > 0)
     .map(({ page, fieldsNotRead }) => ({
@@ -293,6 +305,7 @@ export const takeSnapshot = async ({
   const prototypeDir = prototypeRoot(workspaceRoot)
   refuseExistingJourney({ prototypeDir, journey })
   const set = realSetOf(workspaceRoot, journey, frontends)
+  refuseUnnamedSet({ set, journey, log })
   refuseMissingCaptureSettings({ journey, set })
   const { commit, branch } = await resolveCommit({
     repoDir: set.repoFolder,
@@ -369,12 +382,23 @@ export const takeSnapshot = async ({
     lists: referenceData.lists,
     log: logWithSource
   })
-  const exportedPages = exportedPagesWithErrorStates({
-    exportedPages: pagesLaidOut,
-    traces,
+  const patterns = pagePatternsOf({
+    pages: pagesLaidOut.map(({ page }) => page),
     pagePath: set.pagePath,
-    pageAddresses: set.pageAddresses,
-    log: logWithSource
+    pageAddresses: set.pageAddresses
+  })
+  const traceContext = { traces, patterns, log: logWithSource }
+  const pagesWithErrorStates = exportedPagesWithErrorStates({
+    exportedPages: pagesLaidOut,
+    ...traceContext
+  })
+  const exportedPages = exportedPagesWithPictures({
+    exportedPages: pagesWithErrorStates,
+    ...traceContext
+  })
+  const pageIdsRendered = pageIdsRenderedBy({
+    loads: loadsOfEachTrace.flat(),
+    patterns
   })
   const source = {
     frontend: set.frontend,
@@ -382,7 +406,7 @@ export const takeSnapshot = async ({
     set: set.setId,
     commit,
     branch,
-    takenOn: now().toISOString().slice(0, ISO_DATE_LENGTH)
+    takenAt: now().toISOString()
   }
   const writtenFiles = snapshotFilesOf({
     journey,
@@ -405,9 +429,14 @@ export const takeSnapshot = async ({
         folder: captureFolder,
         suitePassed: capture.suite.passed,
         gaps: gapsOf(capture),
-        reachedPageIds: capture.pages
-          .filter(({ reached }) => reached)
-          .map(({ id }) => id)
+        reachedPageIds: [
+          ...new Set([
+            ...capture.pages
+              .filter(({ reached }) => reached)
+              .map(({ id }) => id),
+            ...pageIdsRendered
+          ])
+        ]
       },
       exportedPages,
       requirementsByPage: requirementsOf({

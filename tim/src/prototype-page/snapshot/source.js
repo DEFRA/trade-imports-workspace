@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run as execRun } from '../../exec/exec.js'
@@ -68,6 +68,28 @@ export const resolveCommit = async ({
   return { commit: await branchTipOf({ git, branch, refusal }), branch }
 }
 
+const linkInstalledPackages = ({ repoDir, checkoutDir }) => {
+  const installed = join(repoDir, 'node_modules')
+  if (existsSync(installed)) {
+    symlinkSync(installed, join(checkoutDir, 'node_modules'), 'dir')
+  }
+}
+
+/**
+ * Reads the frontend at a commit from a scratch copy of it. The copy resolves
+ * packages from the clone's own `node_modules` when the clone has them, so a
+ * flow file that imports a package can be read without installing anything.
+ * The copy is deleted afterwards.
+ *
+ * @param {object} args
+ * @param {string} args.repoDir
+ * @param {string} args.commit
+ * @param {string} args.journey
+ * @param {Function} [args.run]
+ * @param {(checkoutDir: string) => Promise<unknown>|unknown} read
+ * @returns {Promise<unknown>} What `read` returns
+ * @throws {TimError} USAGE when the commit cannot be extracted
+ */
 export const withScratchCheckout = async (
   { repoDir, commit, journey, run = execRun },
   read
@@ -85,6 +107,7 @@ export const withScratchCheckout = async (
           `Can't take ${journey} at ${commit}: the extract step failed. ${detail}`
         )
     })
+    linkInstalledPackages({ repoDir, checkoutDir })
     return await read(checkoutDir)
   } finally {
     rmSync(checkoutDir, { recursive: true, force: true })

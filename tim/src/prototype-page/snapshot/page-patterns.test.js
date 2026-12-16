@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { pageIdAt, pagePatternsOf } from './page-patterns.js'
+import { pageIdAt, pageIdsRenderedBy, pagePatternsOf } from './page-patterns.js'
 
 const pagePath = '/demo/notifications/{journeyId}/{slug}'
 const pages = [
@@ -32,5 +32,19 @@ describe('pageIdAt', () => {
     expect(
       pageIdAt({ url: 'http://localhost:3053/elsewhere', patterns })
     ).toBeUndefined()
+  })
+})
+
+describe('pageIdsRenderedBy', () => {
+  test('gives each page a load was served at once, in the order first loaded', () => {
+    const patterns = pagePatternsOf({ pages, pagePath, pageAddresses })
+    const loads = [
+      { url: 'http://localhost:3053/demo/notifications/J-1/origin' },
+      { url: 'http://localhost:3053/elsewhere' },
+      { url: 'http://localhost:3053/demo/notifications/J-1' },
+      { url: 'http://localhost:3053/demo/notifications/J-1/origin?x=1' }
+    ]
+
+    expect(pageIdsRenderedBy({ loads, patterns })).toEqual(['origin', 'hub'])
   })
 })

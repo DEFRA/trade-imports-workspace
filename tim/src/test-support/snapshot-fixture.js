@@ -24,6 +24,7 @@ const OPENSPEC_FIXTURE = join(
   'openspec'
 )
 export const SNAPSHOT_REAL_REPO = 'trade-imports-plants-frontend'
+export const SNAPSHOT_SET_NAME = 'Demo set'
 export const SNAPSHOT_FLOW =
   'src/server/app/sets/demo-set/journeys/linear/flow/flow.js'
 
@@ -158,6 +159,7 @@ export const makeSnapshotFixture = async ({
   const writeRegistry = ({
     branch,
     withoutCaptureSettings,
+    withoutName,
     pageAddresses,
     projects = ['journeys']
   } = {}) => {
@@ -170,6 +172,7 @@ export const makeSnapshotFixture = async ({
             cloneUrl: `https://github.com/DEFRA/${SNAPSHOT_REAL_REPO}.git`,
             sets: {
               [FIXTURE_SET]: {
+                ...(!withoutName && { name: SNAPSHOT_SET_NAME }),
                 flow: SNAPSHOT_FLOW,
                 specPrefix: 'demo',
                 ...(!withoutCaptureSettings && {

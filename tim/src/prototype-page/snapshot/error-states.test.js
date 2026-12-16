@@ -7,6 +7,7 @@ import {
 } from '../../test-support/recorded-suite.js'
 import { useTempFiles } from '../../test-support/zip-file.js'
 import { exportedPagesWithErrorStates } from './error-states.js'
+import { pagePatternsOf } from './page-patterns.js'
 
 const writeTempFile = useTempFiles('tim-error-states-')
 
@@ -47,11 +48,18 @@ const tracesOf = (...walks) =>
     return { file, ...traceOf(file) }
   })
 
-const withErrorStates = ({ traces, log }) =>
+const patternsOf = (pages) =>
+  pagePatternsOf({
+    pages: pages.map(({ page }) => page),
+    pagePath: SUITE_PAGE_PATH,
+    pageAddresses: {}
+  })
+
+const withErrorStates = ({ traces, log = () => {} }) =>
   exportedPagesWithErrorStates({
     exportedPages: [exportedPage],
     traces,
-    pagePath: SUITE_PAGE_PATH,
+    patterns: patternsOf([exportedPage]),
     log
   })[0]
 
@@ -94,38 +102,6 @@ describe('exportedPagesWithErrorStates', () => {
     expect(rulesNotModelled).toEqual([
       { copyKey: null, message: 'Too long for us' }
     ])
-  })
-
-  test("pictures an error state with its own page's last frame before that page's next action or load, ignoring another page's frames, actions and loads", () => {
-    const traces = tracesOf({
-      page: OWN_PAGE,
-      loads: [
-        errorLoad({ time: 10, messages: ['Enter notes'] }),
-        {
-          path: pageUrlOf('origin'),
-          html: '<main></main>',
-          time: 14,
-          page: OTHER_PAGE
-        }
-      ],
-      frames: [
-        frame({ time: 11, image: 'early' }),
-        frame({ time: 12, image: 'other-page', page: OTHER_PAGE }),
-        frame({ time: 15, image: 'last-before-own-action' }),
-        frame({ time: 15.5, image: 'other-page-late', page: OTHER_PAGE }),
-        frame({ time: 17, image: 'after-own-action' })
-      ],
-      actions: [
-        { time: 13, method: 'click', page: OTHER_PAGE },
-        { time: 16, method: 'fill' }
-      ]
-    })
-
-    const { errorStates } = withErrorStates({ traces })
-
-    expect(errorStates[0].picture.image).toEqual(
-      Buffer.from('last-before-own-action')
-    )
   })
 
   test('keeps a state with no picture, and logs the page and trace file, when no frame of its page fits', () => {
@@ -186,10 +162,14 @@ describe('exportedPagesWithErrorStates', () => {
       frames: [frame({ time: 11, image: 'shows-errors' })]
     })
 
+    const exportedPages = [
+      { ...exportedPage, rulesNotModelled: [templateRule] }
+    ]
     const page = exportedPagesWithErrorStates({
-      exportedPages: [{ ...exportedPage, rulesNotModelled: [templateRule] }],
+      exportedPages,
       traces,
-      pagePath: SUITE_PAGE_PATH
+      patterns: patternsOf(exportedPages),
+      log: () => {}
     })[0]
 
     expect(page.errorStates[0].messages).toEqual([

@@ -8,7 +8,10 @@ import {
   pageUrlOf,
   SUITE_DASHBOARD_PATH
 } from '../../test-support/recorded-suite.js'
-import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
+import {
+  makeSnapshotFixture,
+  SNAPSHOT_SET_NAME
+} from '../../test-support/snapshot-fixture.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
@@ -87,9 +90,13 @@ describe('tim prototype snapshot', () => {
     const journey = journeyYaml()
     expect(journey).toMatchObject({
       id: 'demo-set',
-      name: 'demo-set',
+      name: SNAPSHOT_SET_NAME,
       start: 'arrival-status',
-      homepage: { family: 'other', status: 'in-design' }
+      homepage: {
+        family: 'other',
+        status: 'in-design',
+        title: SNAPSHOT_SET_NAME
+      }
     })
     expect(journey.pages).toEqual([
       {
@@ -215,7 +222,9 @@ describe('tim prototype snapshot', () => {
       set: 'demo-set',
       commit: fixture.firstSha,
       branch: 'main',
-      takenOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
+      takenAt: expect.stringMatching(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+      )
     })
     expect(record.pages['arrival-status']).toMatchObject({
       realPageId: 'arrival-status',

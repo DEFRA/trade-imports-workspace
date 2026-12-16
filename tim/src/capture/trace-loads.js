@@ -52,9 +52,16 @@ const linesOfEntries = ({ buffer, entries, zipPath, isWanted }) =>
       })
     )
 
-const resourceOf = ({ buffer, entries, sha1 }) => {
-  const entry = entries.find(({ name }) => name === `resources/${sha1}`)
+const entryDataOf = ({ buffer, entries, entryName }) => {
+  const entry = entries.find(({ name }) => name === entryName)
   return entry ? zipEntryData(buffer, entry) : null
+}
+
+const entryNameOf = ({ sha1, file }) => (sha1 ? `resources/${sha1}` : file)
+
+const resourceOf = ({ buffer, entries, stored }) => {
+  const entryName = entryNameOf({ sha1: stored?._sha1, file: stored?._file })
+  return entryName ? entryDataOf({ buffer, entries, entryName }) : null
 }
 
 export const pathAndQueryOf = (url) => {
@@ -75,37 +82,48 @@ const isDocumentLoad = ({ request, response }) => {
   return !mimeType || mimeType.startsWith(HTML_TYPE)
 }
 
+const formBodyOfParams = (params) =>
+  new URLSearchParams(params.map(({ name, value }) => [name, value])).toString()
+
 const requestBodyOf = ({ buffer, entries, postData }) => {
   if (!postData) return null
+  if (postData.params?.length > 0) return formBodyOfParams(postData.params)
   if (postData.text !== undefined) return postData.text
-  const data = postData._sha1
-    ? resourceOf({ buffer, entries, sha1: postData._sha1 })
-    : null
+  const data = resourceOf({ buffer, entries, stored: postData })
   return data ? data.toString('utf8') : null
 }
 
 const loadOf = ({ buffer, entries, snapshot }) => {
   const { request, response } = snapshot
-  const sha1 = response.content?._sha1
-  const body = sha1 ? resourceOf({ buffer, entries, sha1 }) : null
+  const body = resourceOf({ buffer, entries, stored: response.content })
   return {
     url: request.url,
     method: request.method,
     status: response.status,
     location: headerOf(response.headers, 'location') ?? null,
     formBody: requestBodyOf({ buffer, entries, postData: request.postData }),
-    html: body ? body.toString('utf8') : null,
+    get html() {
+      return body ? body.toString('utf8') : null
+    },
     time: snapshot._monotonicTime ?? null,
     page: snapshot.pageref ?? null
   }
 }
 
-const frameOf = ({ buffer, entries, event }) => ({
-  time: event.timestamp,
-  page: event.pageId,
-  extension: extname(event.sha1),
-  image: resourceOf({ buffer, entries, sha1: event.sha1 })
-})
+const isScreencastFrameWithImage = (event) =>
+  event.type === 'screencast-frame' && Boolean(entryNameOf(event))
+
+const frameOf = ({ zipPath, entries, event }) => {
+  const entryName = entryNameOf(event)
+  return {
+    time: event.timestamp,
+    page: event.pageId,
+    extension: extname(entryName),
+    get image() {
+      return entryDataOf({ buffer: readFileSync(zipPath), entries, entryName })
+    }
+  }
+}
 
 const actionOf = (event) => ({
   time: event.startTime,
@@ -149,8 +167,8 @@ export const traceOf = (zipPath) => {
     .filter((snapshot) => snapshot && isDocumentLoad(snapshot))
     .map((snapshot) => loadOf({ buffer, entries, snapshot }))
   const frames = contextEvents
-    .filter(({ type }) => type === 'screencast-frame')
-    .map((event) => frameOf({ buffer, entries, event }))
+    .filter(isScreencastFrameWithImage)
+    .map((event) => frameOf({ zipPath, entries, event }))
   const actions = contextEvents
     .filter(({ type }) => type === 'before')
     .map(actionOf)

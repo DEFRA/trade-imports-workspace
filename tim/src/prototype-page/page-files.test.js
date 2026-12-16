@@ -47,10 +47,66 @@ describe('#customTemplateOf', () => {
     )
     expect(template).toContain('{{ govukButton({ text: "Submit" }) }}')
   })
+
+  test('Should keep two closing braces of a nested argument apart so the template tag does not end early', () => {
+    const template = customTemplateOf(
+      exportedOf({
+        fields: [
+          {
+            name: 'requirement',
+            kind: 'radios',
+            label: 'Is there a code?',
+            hint: '',
+            options: [{ value: 'yes', label: 'Yes' }],
+            controls: ['requirement']
+          }
+        ]
+      })
+    )
+
+    expect(template).toContain(
+      'fieldset: {"legend":{"text":"Is there a code?"} }, items: [{"value":"yes","text":"Yes"}] }) }}'
+    )
+  })
+
+  test('Should leave two closing braces inside a label unchanged', () => {
+    const template = customTemplateOf(
+      exportedOf({
+        fields: [
+          {
+            name: 'status',
+            kind: 'input',
+            label: 'a}}b',
+            hint: '',
+            controls: ['status']
+          }
+        ]
+      })
+    )
+
+    expect(template).toContain(
+      '{{ govukInput({ id: "status", name: "status", label: {"text":"a}}b"} }) }}'
+    )
+  })
+})
+
+describe('#pageMarkdownOf button', () => {
+  test('Should take the button text from the rendered page when the source names none', () => {
+    const markdown = pageMarkdownOf(
+      exportedOf({
+        submitControls: [],
+        laidOutFromTrace: { submitText: 'Save and continue' }
+      })
+    )
+
+    expect(yaml.load(markdown.split('---\n')[1]).button).toBe(
+      'Save and continue'
+    )
+  })
 })
 
 describe('#pageMarkdownOf', () => {
-  test('Should write a number field as type number and an email field as type email', () => {
+  test('Should write a type only for an email field', () => {
     const markdown = pageMarkdownOf(
       exportedOf({
         kind: 'form',
@@ -77,7 +133,7 @@ describe('#pageMarkdownOf', () => {
 
     const { fields } = yaml.load(markdown.split('---\n')[1])
     expect(fields).toEqual([
-      { name: 'quantity', label: 'Quantity', type: 'number' },
+      { name: 'quantity', label: 'Quantity' },
       { name: 'contactEmail', label: 'Email address', type: 'email' }
     ])
   })

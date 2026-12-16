@@ -103,6 +103,19 @@ describe('#withScratchCheckout', () => {
     expect(existsSync(checkoutDir)).toBe(false)
   })
 
+  test("Should let the reader resolve the clone's installed packages and leave them in the clone", async () => {
+    mkdirSync(join(repo, 'node_modules', 'demo-package'), { recursive: true })
+    writeFileSync(join(repo, 'node_modules', 'demo-package', 'index.js'), '')
+
+    const readable = await withScratchCheckout(
+      { repoDir: repo, commit: pushedSha, journey: 'demo-set' },
+      (dir) => existsSync(join(dir, 'node_modules', 'demo-package', 'index.js'))
+    )
+
+    expect(readable).toBe(true)
+    expect(existsSync(join(repo, 'node_modules', 'demo-package'))).toBe(true)
+  })
+
   test('Should remove the checkout when the reader fails', async () => {
     let checkoutDir
 

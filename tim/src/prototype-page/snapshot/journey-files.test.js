@@ -43,7 +43,7 @@ const customPage = {
   submitControls: submit
 }
 
-const set = { setId: 'demo-set', frontend: 'plants' }
+const set = { setId: 'demo-set', name: 'Demo set', frontend: 'plants' }
 const source = { commit: 'abcdef0123456789' }
 const noWalkAnswers = { sampleAnswers: {}, nextRulesByPageId: {} }
 
@@ -71,13 +71,13 @@ describe('#snapshotFilesOf', () => {
     expect(path).toBe('content/demo-set/journey.yaml')
     expect(yaml.load(content)).toEqual({
       id: 'demo-set',
-      name: 'demo-set',
+      name: set.name,
       start: 'status',
       homepage: {
         family: 'other',
         version: 1,
         status: 'in-design',
-        title: 'demo-set',
+        title: set.name,
         description: 'Taken from plants at abcdef0.'
       },
       pages: [

@@ -14,13 +14,15 @@ export const DATE_COMPONENTS = {
   'date-parts': 'govukDateInput',
   'date-picker': 'mojDatePicker'
 }
-const FORM_FIELD_TYPES = ['email', 'number', 'textarea']
+const FORM_FIELD_TYPES = ['email', 'textarea']
 
 const shownFieldsOf = (exported) =>
   exported.fields.filter(({ kind }) => kind !== 'not-rendered')
 
 const buttonTextOf = (exported) =>
-  exported.submitControls.find(({ text }) => text)?.text ?? DEFAULT_BUTTON
+  exported.submitControls.find(({ text }) => text)?.text ??
+  exported.laidOutFromTrace?.submitText ??
+  DEFAULT_BUTTON
 
 const optionOf = ({ label, value, hint }) => ({
   label,
@@ -97,15 +99,20 @@ const frontmatterOf = (exported) => {
 export const pageMarkdownOf = (exported) =>
   `---\n${yaml.dump(frontmatterOf(exported))}---\n\n# ${exported.heading}\n`
 
+const macroArgumentOf = (value) =>
+  JSON.stringify(value).replace(/"(?:[^"\\]|\\.)*"|\}(?=\})/g, (match) =>
+    match === '}' ? '} ' : match
+  )
+
 const macroInputOf = (field) => {
-  const label = JSON.stringify({ text: field.label })
+  const label = macroArgumentOf({ text: field.label })
   const hint = field.hint
-    ? `, hint: ${JSON.stringify({ text: field.hint })}`
+    ? `, hint: ${macroArgumentOf({ text: field.hint })}`
     : ''
-  const items = JSON.stringify(
+  const items = macroArgumentOf(
     (field.options ?? []).map(({ value, label: text }) => ({ value, text }))
   )
-  const legend = JSON.stringify({ legend: { text: field.label } })
+  const legend = macroArgumentOf({ legend: { text: field.label } })
   const fieldName = field.name ?? 'unread-field'
   const named = `name: "${fieldName}"`
   switch (field.kind) {

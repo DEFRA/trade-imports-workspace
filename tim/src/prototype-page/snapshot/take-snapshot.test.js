@@ -16,7 +16,8 @@ import {
 } from '../../test-support/recorded-suite.js'
 import {
   makeSnapshotFixture,
-  REFERENCE_DATA_FILES
+  REFERENCE_DATA_FILES,
+  SNAPSHOT_SET_NAME
 } from '../../test-support/snapshot-fixture.js'
 import { blobIdOf } from './blob-id.js'
 import { takeSnapshot } from './take-snapshot.js'
@@ -70,14 +71,24 @@ describe('taking a snapshot', () => {
     expect(summary.commit).toBe(fixture.firstSha)
   })
 
-  test('records the source, the date and the blob id of each file written', async () => {
+  test("writes the set's name as both the journey's name and its card title", async () => {
+    await take()
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    expect(journey.name).toBe(SNAPSHOT_SET_NAME)
+    expect(journey.homepage.title).toBe(SNAPSHOT_SET_NAME)
+  })
+
+  test('records the source, the time of the take to the millisecond and the blob id of each file written', async () => {
     await take()
 
     const record = recordOf()
     expect(record.source).toMatchObject({
       commit: fixture.firstSha,
       branch: 'main',
-      takenOn: '2026-12-15'
+      takenAt: '2026-12-15T10:00:00.000Z'
     })
     const yamlPath = `content/${fixture.journey}/journey.yaml`
     expect(record.files[yamlPath]).toBe(blobIdOf(readPrototypeFile(yamlPath)))
@@ -109,6 +120,7 @@ describe('taking a snapshot', () => {
       laidOutFromTrace: false,
       fieldsNotRead: [],
       rulesNotModelled: [],
+      picture: null,
       errorStates: []
     })
   })
@@ -182,6 +194,15 @@ describe('taking a snapshot', () => {
         'transport-mode',
         'crossing'
       ].map((page) => ['Exported page', { journey, commit, page }]),
+      ...['arrival-status', 'origin'].map((page) => [
+        'Kept a page without a picture, no frame of its page fits',
+        {
+          journey,
+          commit,
+          page,
+          traceFile: expect.stringMatching(/walk-one\.zip$/)
+        }
+      ]),
       ['Wrote journey', { journey, commit, files }]
     ])
   })
@@ -364,6 +385,24 @@ describe('running the frontend tests', () => {
     }
   }
 
+  const expectCaptureState = (summary, expected) => {
+    expect({
+      reused: summary.capture.reused,
+      runs: suite.runs(),
+      capture: captureFolderOfFirstSha()
+    }).toEqual(expected)
+  }
+
+  const expectCaptureTakenAgain = (summary, projects) =>
+    expectCaptureState(summary, {
+      reused: false,
+      runs: 1,
+      capture: {
+        files: ['coverage.json', 'manifest.json', 'walk-two.zip'],
+        projects
+      }
+    })
+
   test('reads a finished capture again when the set names the same projects in another order', async () => {
     fixture.writeRegistry({ projects: ['journeys', 'pages'] })
 
@@ -371,11 +410,7 @@ describe('running the frontend tests', () => {
       fixture.writeRegistry({ projects: ['pages', 'journeys'] })
     )
 
-    expect({
-      reused: summary.capture.reused,
-      runs: suite.runs(),
-      capture: captureFolderOfFirstSha()
-    }).toEqual({
+    expectCaptureState(summary, {
       reused: true,
       runs: 0,
       capture: {
@@ -390,18 +425,7 @@ describe('running the frontend tests', () => {
       fixture.writeRegistry({ projects: ['germinal-products-features'] })
     )
 
-    expect({
-      reused: summary.capture.reused,
-      runs: suite.runs(),
-      capture: captureFolderOfFirstSha()
-    }).toEqual({
-      reused: false,
-      runs: 1,
-      capture: {
-        files: ['coverage.json', 'manifest.json', 'walk-two.zip'],
-        projects: ['germinal-products-features']
-      }
-    })
+    expectCaptureTakenAgain(summary, ['germinal-products-features'])
   })
 
   test('runs the suite again when the finished capture does not record the tests it ran', async () => {
@@ -416,18 +440,7 @@ describe('running the frontend tests', () => {
       writeFileSync(manifestFile, JSON.stringify(manifest))
     })
 
-    expect({
-      reused: summary.capture.reused,
-      runs: suite.runs(),
-      capture: captureFolderOfFirstSha()
-    }).toEqual({
-      reused: false,
-      runs: 1,
-      capture: {
-        files: ['coverage.json', 'manifest.json', 'walk-two.zip'],
-        projects: ['journeys']
-      }
-    })
+    expectCaptureTakenAgain(summary, ['journeys'])
   })
 
   test('takes the journey from the traces a failed suite left and says it failed', async () => {
@@ -461,6 +474,29 @@ describe('running the frontend tests', () => {
     })
     expect(fixture.prototypeFiles()).not.toContain(
       `/snapshots/${fixture.journey}/snapshot.json`
+    )
+  })
+})
+
+describe('refusing a set with no name', () => {
+  test('refuses the take, naming the set and the key, logs it once and writes nothing', async () => {
+    fixture.writeRegistry({ withoutName: true })
+    const logged = []
+
+    await expect(
+      take({ log: (message, details) => logged.push({ message, details }) })
+    ).rejects.toMatchObject({
+      code: 'USAGE',
+      message: `The set ${fixture.journey} has no name in the design prototype's real frontends file. Add a "name" to it. Nothing was written.`
+    })
+    expect(logged).toEqual([
+      {
+        message: 'Refused a set with no name',
+        details: { journey: fixture.journey, key: 'name' }
+      }
+    ])
+    expect(fixture.prototypeFiles()).not.toContain(
+      `/content/${fixture.journey}/journey.yaml`
     )
   })
 })
@@ -524,6 +560,36 @@ describe('joining the steps the traces took', () => {
     )
     expect(journey.preview).toEqual({
       data: { arrivalStatus: 'not-yet-arrived' }
+    })
+  })
+
+  test('writes the sample answer of a form the trace recorded as posted parameters with no text', async () => {
+    await takeWalking({
+      test: 'walk-params',
+      loads: [
+        {
+          path: pageUrlOf('arrival-status'),
+          html: '<main><h1>Has it arrived?</h1></main>'
+        },
+        {
+          method: 'POST',
+          path: pageUrlOf('arrival-status'),
+          formParams: [
+            { name: 'crumb', value: 'token' },
+            { name: 'arrivalStatus', value: 'already-arrived' }
+          ],
+          status: 302,
+          location: pageUrlOf('origin')
+        },
+        { path: pageUrlOf('origin'), html: '<main><h1>origin</h1></main>' }
+      ]
+    })
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    expect(journey.preview).toEqual({
+      data: { arrivalStatus: 'already-arrived' }
     })
   })
 
@@ -831,6 +897,132 @@ describe('keeping the error states the traces showed', () => {
       { page: 'arrival-status', count: 2, withPicture: 2 },
       { page: 'origin', count: 1, withPicture: 1 }
     ])
+  })
+})
+
+describe('keeping a picture of each page the tests rendered', () => {
+  const cleanPage = (slug) => `<main><h1>${slug}</h1></main>`
+
+  const takeWithTwoLoadsOfArrivalStatus = (extra) => {
+    suite = recordedSuite({
+      walks: [
+        {
+          test: 'walk-pictures',
+          loads: [
+            {
+              path: pageUrlOf('arrival-status'),
+              html: cleanPage('first'),
+              time: 1
+            },
+            {
+              path: pageUrlOf('arrival-status'),
+              html: cleanPage('second'),
+              time: 10
+            },
+            { path: pageUrlOf('origin'), html: cleanPage('origin'), time: 20 }
+          ],
+          frames: [
+            { time: 2, image: 'first-load-picture' },
+            { time: 11, image: 'second-load-picture' }
+          ],
+          actions: [{ time: 19, method: 'click' }]
+        }
+      ]
+    })
+    return take(extra)
+  }
+
+  test("writes the frame of a page's last load under the pictures folder with its blob id and names it in the page's record", async () => {
+    await takeWithTwoLoadsOfArrivalStatus()
+
+    const picturePath = `snapshots/${fixture.journey}/pictures/arrival-status-page.jpeg`
+    expect(readPrototypeFile(picturePath)).toBe('second-load-picture')
+    expect(recordOf().files[picturePath]).toBe(blobIdOf('second-load-picture'))
+    expect(recordOf().pages['arrival-status'].picture).toBe(
+      'arrival-status-page.jpeg'
+    )
+  })
+
+  test('keeps no picture for a page with no fitting frame, and logs the journey, commit and page', async () => {
+    const logged = []
+
+    await takeWithTwoLoadsOfArrivalStatus({
+      log: (message, details) => logged.push({ message, details })
+    })
+
+    expect(recordOf().pages.origin.picture).toBeNull()
+    expect(
+      logged.filter(
+        ({ message }) =>
+          message === 'Kept a page without a picture, no frame of its page fits'
+      )
+    ).toEqual([
+      {
+        message: 'Kept a page without a picture, no frame of its page fits',
+        details: {
+          journey: fixture.journey,
+          commit: fixture.firstSha,
+          page: 'origin',
+          traceFile: expect.stringMatching(/walk-pictures\.zip$/)
+        }
+      }
+    ])
+  })
+
+  const originGapOf = (record) =>
+    record.capture.gaps.find(({ id }) => id === 'origin')
+
+  const originRecordAfterTakingGapWalk = async (walk) => {
+    suite = recordedSuite({
+      walks: [
+        {
+          ...walk,
+          loads: [
+            { path: pageUrlOf('origin'), html: cleanPage('origin'), time: 1 }
+          ]
+        }
+      ]
+    })
+
+    await take({ readTrace: async () => [] })
+
+    const record = recordOf()
+    return {
+      gap: originGapOf(record),
+      seenRendered: record.pages.origin.seenRendered,
+      picture: record.pages.origin.picture
+    }
+  }
+
+  test('marks a page seen rendered when the traces hold a clean load of it, though the capture lists it as a gap', async () => {
+    const origin = await originRecordAfterTakingGapWalk({
+      test: 'walk-gap',
+      frames: [{ time: 2, image: 'origin-picture' }]
+    })
+
+    expect(origin).toEqual({
+      gap: { id: 'origin', slug: 'origin' },
+      seenRendered: true,
+      picture: 'origin-page.jpeg'
+    })
+  })
+
+  test('marks a page seen rendered with no picture when the traces hold a clean load of it with no frame, though the capture lists it as a gap', async () => {
+    const origin = await originRecordAfterTakingGapWalk({
+      test: 'walk-gap-no-frame'
+    })
+
+    expect(origin).toEqual({
+      gap: { id: 'origin', slug: 'origin' },
+      seenRendered: true,
+      picture: null
+    })
+  })
+
+  test('counts in the summary the pages that have a picture', async () => {
+    const summary = await takeWithTwoLoadsOfArrivalStatus()
+
+    expect(summary.pagesWithPicture).toEqual(['arrival-status'])
   })
 })
 

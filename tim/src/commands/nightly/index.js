@@ -3,6 +3,7 @@ import { OK, MISSING_DEP } from '../../constants/exitCodes.js'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { readNightlyRegistry } from '../../nightly/jobs.js'
 import { checkNightlyReadiness, readStopFile } from '../../nightly/readiness.js'
+import { setAsideRunState } from '../../nightly/set-aside-run.js'
 import {
   machineTimeZone,
   nightlyWindowAt,
@@ -27,6 +28,13 @@ const windowOptionsSchema = z.object({
     .regex(/^\d+$/, '--margin must be a whole number of minutes, such as 80')
     .transform(Number)
     .optional(),
+  workspace: z.string().optional()
+})
+
+const setAsideRunOptionsSchema = z.object({
+  runId: z.string(),
+  parkedOn: z.string(),
+  repo: z.array(z.string()),
   workspace: z.string().optional()
 })
 
@@ -60,6 +68,17 @@ export const renderStoppedText = ({ stopped, path, reason }) => {
   if (!stopped) return `Not stopped. ${path} is absent.`
   return reason ? `Stopped: ${reason}` : `Stopped. ${path} exists.`
 }
+
+/**
+ * The plain-text report of `tim nightly set-aside-run`.
+ *
+ * @param {{runId: string, repos: string[], moved: {from: string, to: string}[]}} setAside
+ * @returns {string}
+ */
+export const renderSetAsideRunText = ({ runId, repos, moved }) =>
+  moved.length === 0
+    ? `${runId} has no state to set aside for ${repos.join(', ')}.`
+    : moved.map(({ from, to }) => `Moved ${from} to ${to}.`).join('\n')
 
 const WEEKDAY_NAMES = [
   'Sunday',
@@ -205,6 +224,44 @@ const registerWindow = (nightly, { timVersion }) =>
       })
     )
 
+const registerSetAsideRun = (nightly, { timVersion }) =>
+  nightly
+    .command('set-aside-run')
+    .description(
+      "Move the state of the repos taken out of a parked upgrade aside before they start again on the same run id, so the parked run's evidence rows cannot keep the new evidence red. For each --repo, each of workareas/npm-upgrades/<run-id>/<repo>, workareas/govuk-upgrades/<run-id>/<repo> and workareas/nightly/changelog-driven/<run-id>/<repo> that exists becomes <run-id>.parked-<date>/<repo> beside it. Other repos' folders and the run's own files stay. Refuses, moving nothing, when a folder of that name already exists. Exits 0 when there is nothing to move."
+    )
+    .requiredOption(
+      '--run-id <run-id>',
+      'The run branch without chore/, such as EUDPA-802-cssnano-10.0.0'
+    )
+    .requiredOption(
+      '--parked-on <date>',
+      'The date the run was parked, as YYYY-MM-DD'
+    )
+    .requiredOption(
+      '--repo <repo>',
+      'A repo taken out of the parked entry. Give one --repo for each',
+      (value, previous = []) => [...previous, value]
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n  tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --repo trade-imports-animals-frontend --repo trade-imports-ins-frontend --json'
+    )
+    .action(
+      makeRunAction({
+        parseOptions: (opts) => parseOptions(setAsideRunOptionsSchema, opts),
+        run: async (_context, parsed) =>
+          setAsideRunState({
+            workspaceRoot: resolveWorkspaceRoot({ explicit: parsed.workspace }),
+            runId: parsed.runId,
+            parkedOn: parsed.parkedOn,
+            repos: parsed.repo
+          }),
+        renderText: renderSetAsideRunText,
+        timVersion
+      })
+    )
+
 export const register = (program, { timVersion }) => {
   const nightly = program
     .command('nightly')
@@ -215,4 +272,5 @@ export const register = (program, { timVersion }) => {
   registerCheck(nightly, { timVersion })
   registerStopped(nightly, { timVersion })
   registerWindow(nightly, { timVersion })
+  registerSetAsideRun(nightly, { timVersion })
 }

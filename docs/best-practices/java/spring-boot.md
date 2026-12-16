@@ -903,7 +903,7 @@ Good:
 
 **A failure line says why it failed.** `ExternalCallMetrics.measure` catches the exception, records the call as failed and rethrows. The log line it writes has a fixed message, `External call failed`, with the dependency, operation and duration in `event.*` fields, and no cause and no status. Support sees a failure and cannot tell a timeout from a refusal. Carry the HTTP status, or the exception type when there is no status, into the failure line. If the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well. `ExternalCallRecorder` in every Java backend does this: its failure line carries the cause's class name and message as the key-value pairs `error.type` and `error.message`, with no throwable attached (service-observability's `references/LOGGING.md`).
 
-**No request or response bodies at INFO.** Bodies hold personal data (names, addresses) and can be large. Log the status and what the code did with the answer, such as a result count. If a body is the only way to tell two failures apart, log a bounded excerpt at WARN on the failure path only.
+**No request or response bodies, apart from the excerpt below.** Bodies hold personal data (names, addresses) and can be large. Log the status and what the code did with the answer, such as a result count. If a body is the only way to tell two failures apart, log a bounded excerpt that holds no personal data, at WARN, on the failure path only ([`../logging.md`](../logging.md) Rule 6).
 
 Bad, from `AddressLookupClient` in `trade-imports-ins-backend`. Every successful lookup writes the full address list to the log:
 

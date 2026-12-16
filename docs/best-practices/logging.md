@@ -65,9 +65,11 @@ joined by commas. The Node services write it through `tenantFields` in
    the raw line, so a field CDP drops is still stored. That covers names,
    email addresses, phone numbers, postal addresses, request and response
    bodies, and credentials: a session, access, refresh or ID token, a CSRF
-   token, a password or a secret. A concurrency token is a record's version
-   marker. It grants nothing and identifies no one, so it can go in
-   `tenant.message`.
+   token, a password or a secret. One exception: when a body is the only way
+   to tell two failures apart, a bounded excerpt of it that holds no personal
+   data may be logged at `warn`, on the failure path only. A concurrency
+   token is a record's version marker. It grants nothing and identifies no
+   one, so it can go in `tenant.message`.
 7. **`audit` is not this schema.** A line at `log.level` `audit` goes to CDP's
    audit index and follows its own rules.
 8. **Which branches log** is in the Logging and errors section of

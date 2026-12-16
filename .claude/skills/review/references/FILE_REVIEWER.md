@@ -298,7 +298,9 @@ support, and importing a sibling feature's helper is fine.
   in a field `docs/best-practices/logging.md` does not map.
 - **Lost cause.** `getMessage()` or `err.message` logged in place of
   the throwable or `{ err }`.
-- **Bodies at INFO.** A request or response body logged at INFO.
+- **Personal or sensitive data.** A body, name, contact detail or
+  credential in any field or the message, at any level, beyond the
+  excerpt `docs/best-practices/logging.md` Rule 6 allows.
 
 "Support cannot tell X during an incident" is an accepted failure
 scenario for a logging finding.

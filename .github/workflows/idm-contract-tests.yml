@@ -1,9 +1,10 @@
 name: IDM Contract Tests
 
 # trade-imports-ins-frontend's IDM contract tests run against this stack's IDM
-# stub, whose version is the commit in docker/stack/stubs.compose.yml. A pull
-# request that changes the stub, or how tim starts it, runs them here, so a
-# stub change is tested by the pull request that makes it.
+# stub, the trade-imports-idm-stub image: its tag for this branch when one is
+# published, else latest. A pull request that changes how the stack runs the
+# stub, or how tim starts it, runs them here, so that change is tested by the
+# pull request that makes it.
 
 on:
   workflow_dispatch:
@@ -98,7 +99,9 @@ jobs:
         run: npm ci
 
       - name: Start the IDM stub
-        run: node tim/src/cli.js docker up --workspace "$GITHUB_WORKSPACE" --profile database --profile idm
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: node tim/src/cli.js docker up --workspace "$GITHUB_WORKSPACE" --branch "$BRANCH" --profile idm
 
       - name: Set up Node for the contract tests
         uses: actions/setup-node@v7
@@ -117,7 +120,7 @@ jobs:
 
       - name: Show the IDM stub's logs
         if: failure()
-        run: node tim/src/cli.js docker logs --workspace "$GITHUB_WORKSPACE" --no-follow customer-identity-performance-stub
+        run: node tim/src/cli.js docker logs --workspace "$GITHUB_WORKSPACE" --no-follow trade-imports-idm-stub
 
   result:
     name: IDM contract tests

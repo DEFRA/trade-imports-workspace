@@ -1,5 +1,7 @@
 # Nightly digest, 16 December 2026
 
+Push not delivered: Not sent — this terminal is active.
+
 Window: Tuesday 21:00 to Wednesday 07:00. Digest written at 07:43.
 
 ## Needs you (3)

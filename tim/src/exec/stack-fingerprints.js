@@ -9,6 +9,7 @@ import {
   resolve,
   sep
 } from 'node:path'
+import { OPT_IN_PROFILES } from '../stack/definition.js'
 import { loadYaml } from '../utils/yaml.js'
 import { run } from './exec.js'
 
@@ -41,12 +42,19 @@ const mountedPaths = (repoPath, volumes, overlayDir) =>
  */
 export const REFRESH_WITH_KEY = 'x-refresh-with'
 
+const runsOnlyWhenNamed = (definition) =>
+  Array.isArray(definition.profiles) &&
+  definition.profiles.length > 0 &&
+  definition.profiles.every((profile) => OPT_IN_PROFILES.includes(profile))
+
 /**
  * The services the dev overlay builds from a local folder, read from
  * docker/stack/dev.compose.yml: each one's repo folder, the paths inside it
  * that are bind-mounted into the running container, and the services named
  * under `x-refresh-with`. A change under a mounted path reaches the container
  * by hot reload; anything else is baked into the image when it is built.
+ * A service whose overlay `profiles` are all opt-in is left out, since a dev
+ * stack runs it only when one of them is named.
  *
  * @param {string} workspaceRoot
  * @returns {{service: string, repo: string, path: string, mounted: string[], refreshWith: string[]}[]} Empty when the workspace has no dev overlay
@@ -58,6 +66,7 @@ export const devServices = (workspaceRoot) => {
   const { services = {} } = loadYaml(readFileSync(overlayPath, 'utf8')) ?? {}
   return Object.entries(services)
     .filter(([, definition]) => contextOf(definition?.build))
+    .filter(([, definition]) => !runsOnlyWhenNamed(definition))
     .map(([service, definition]) => {
       const path = resolve(overlayDir, contextOf(definition.build))
       return {

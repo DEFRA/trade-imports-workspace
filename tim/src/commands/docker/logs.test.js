@@ -71,6 +71,7 @@ describe('#serviceLabels', () => {
       'routing-proxy': 'trade-imports-routing-proxy',
       stub: 'trade-imports-stub',
       'defra-id-stub': 'trade-imports-defra-id-stub',
+      'idm-stub': 'trade-imports-idm-stub',
       'reference-data': 'trade-imports-reference-data',
       'address-book': 'trade-imports-address-book',
       gateway: 'trade-imports-dynamics-gateway',

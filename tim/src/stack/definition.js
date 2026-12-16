@@ -40,6 +40,11 @@ export const SERVICES = [
     tagVariable: 'TRADE_IMPORTS_DEFRA_ID_STUB'
   },
   {
+    label: 'idm-stub',
+    composeName: 'trade-imports-idm-stub',
+    tagVariable: 'TRADE_IMPORTS_IDM_STUB'
+  },
+  {
     label: 'reference-data',
     composeName: 'trade-imports-reference-data',
     tagVariable: 'TRADE_IMPORTS_REFERENCE_DATA'

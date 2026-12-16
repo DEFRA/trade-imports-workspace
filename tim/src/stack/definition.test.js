@@ -98,10 +98,10 @@ describe('the stack definition matches the compose files', () => {
   })
 
   test.for([
-    ['idm', ['customer-identity-performance-stub']],
+    ['idm', ['redis', 'trade-imports-idm-stub']],
     ['auth', ['trade-imports-auth']]
   ])(
-    'Should hold only its own services in the opt-in %s profile',
+    'Should hold exactly these services in the opt-in %s profile',
     async ([profile, expectedServices], context) => {
       if (!(await dockerComposeAnswers())) context.skip()
       const profileServices = await servicesDefinedFor([profile])

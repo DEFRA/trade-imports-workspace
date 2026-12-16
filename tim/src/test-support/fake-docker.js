@@ -149,7 +149,7 @@ export const STACK_SERVICES_BY_PROFILE = {
   ],
   security: ['zap'],
   monitoring: ['grafana', 'prometheus'],
-  idm: ['customer-identity-performance-stub'],
+  idm: ['redis', 'trade-imports-idm-stub'],
   auth: ['trade-imports-auth']
 }
 

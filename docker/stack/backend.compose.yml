@@ -212,8 +212,8 @@ services:
     ports:
       - '8091:8091'
   trade-imports-auth:
-    # Its own profile, so the idm profile stays the IDM stub alone, which the IDM
-    # contract tests start without this repo checked out. Start both together.
+    # Its own profile, so the idm profile stays the IDM stub and its Redis, which
+    # the IDM contract tests start without this repo checked out. Start both together.
     profiles: [auth]
     # No published image yet, so it is built from repos/trade-imports-auth. tim
     # passes --build whenever this profile starts (LOCAL_BUILD_PROFILES).
@@ -226,7 +226,7 @@ services:
       mongodb:
         condition: service_healthy
         required: false
-      customer-identity-performance-stub:
+      trade-imports-idm-stub:
         condition: service_healthy
         required: false
     env_file:

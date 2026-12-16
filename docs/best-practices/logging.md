@@ -36,7 +36,7 @@ the flat key.
 | The trace | `trace.id` | a string, nested. The CDP request ID |
 | An error | `error.type`, `error.message`, `error.stack_trace` | log the throwable (Java) or `{ err }` (pino) and the logger writes them |
 | An error code | `error.code` | a string |
-| A call to another system | `event.category` (`external-call`), `event.action`, `event.outcome`, `event.duration` | `event.category` and `event.type` are single strings; `event.duration` is a number in nanoseconds |
+| A call to another system | `event.category` (`external-call`), `event.action`, `event.outcome`, `event.duration` | `event.category`, `event.action` (`<dependency>/<operation>`) and `event.outcome` (`success` or `failure`) are single strings; `event.duration` is a number in nanoseconds |
 
 `tenant.message` writes a value as `name value`, joined by `, `: `uploadId
 up-1, uploadStatus scanning`. The name is the value's name in the code. A

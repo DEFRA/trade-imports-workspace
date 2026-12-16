@@ -72,15 +72,13 @@ Services started:
 | cdp-uploader | 7337 | `defradigital/cdp-uploader` |
 | MongoDB | 27017 | `mongo:7.0` |
 | Redis | 6379 | `redis:7` |
-| Floci | 4566 | `floci/floci:2.6.0` |
+| Floci | 4566 | `floci/floci:2.7.0` |
 
-Floci is pinned to 2.6.0. From 2.7.0 Floci refuses an SNS `String` message
-attribute with an empty value, as real AWS SNS does. The animals backend
-sends `correlationId` as an empty string when the `x-cdp-request-id` header
-is absent, which it always is in this stack, so every outbox publish fails
-and no event reaches ins-backend or the dynamics gateway. Move the pin on
-once [EUDPA-896](https://eaflood.atlassian.net/browse/EUDPA-896) stops the
-backend sending the empty attribute.
+Floci is pinned to an exact tag because it publishes no major-version tag,
+and an unpinned `:latest` lets a Floci release change the stack's behaviour
+without notice. Floci refuses an SNS `String` message attribute with an empty
+value, as real AWS SNS does. Move the tag on deliberately, and check the
+stack's E2E Tests and smoke run on the new version.
 
 To run images published from a feature branch (falls back to `:latest` per
 service when no branch-tagged image exists):

@@ -736,10 +736,13 @@ List the candidates.
 
 3. **Majors Dependabot has not raised.**
    - npm, from the drift you read in 1: for each row in
-     `result.repos[].packages` with `held: false`, run
+     `result.repos[].packages` with `held: false` and `source: dependency`,
+     run
      `tim deps policy <package> --from <current> --to <proposed> --repo <repo> --json`
      and keep the row when `result.policy` is `changelog-driven`. Drift
-     rows have a `jump` (`major`, `minor` or `patch`) but no policy.
+     rows have a `jump` (`major`, `minor` or `patch`) but no policy. A row
+     with `source: packageManager` is the npm version the `packageManager`
+     field names: it moves with Node, which a person moves, so leave it.
    - Maven:
 
      ```bash

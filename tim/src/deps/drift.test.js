@@ -1,7 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execa } from 'execa'
-import nock from 'nock'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
   AXE_HOLD,
@@ -9,14 +8,18 @@ import {
   createDepsWorkspace,
   fixtureDependencySetsHolding
 } from '../test-support/deps-workspace.js'
+import { closeHttpMocks, installHttpMocks } from '../test-support/http-mock.js'
 import { depsCheckoutPath } from './checkout.js'
 import { crossRepoSetsBehind, dependencyDrift, jumpBetween } from './drift.js'
 
 const FRONTEND = 'trade-imports-animals-frontend'
 const PUBLIC_REGISTRY = 'https://registry.npmjs.org'
 
+let http
+
 const serveRegistryPackage = (name, versions) =>
-  nock(PUBLIC_REGISTRY)
+  http
+    .mockPool(PUBLIC_REGISTRY)
     .persist()
     .get((path) => decodeURIComponent(path) === `/${name}`)
     .reply(200, {
@@ -37,10 +40,25 @@ const git = (cwd, ...args) =>
     { cwd }
   )
 
-const commitPackageJson = async (folder, packageJson) => {
+const commitPackageJson = async (folder, packageJson, lockedVersions) => {
   await git(folder, 'init', '--quiet')
   writeFileSync(join(folder, 'package.json'), JSON.stringify(packageJson))
   await git(folder, 'add', 'package.json')
+  if (lockedVersions) {
+    writeFileSync(
+      join(folder, 'package-lock.json'),
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: Object.fromEntries(
+          Object.entries(lockedVersions).map(([name, version]) => [
+            `node_modules/${name}`,
+            { version }
+          ])
+        )
+      })
+    )
+    await git(folder, 'add', 'package-lock.json')
+  }
   await git(folder, 'commit', '--quiet', '-m', 'package.json')
 }
 
@@ -68,12 +86,11 @@ const upstreamWithPackageJson = async (workspaceRoot, packageJson) => {
 let root
 
 beforeEach(() => {
-  nock.disableNetConnect()
+  http = installHttpMocks()
 })
 
 afterEach(() => {
-  nock.cleanAll()
-  nock.enableNetConnect()
+  closeHttpMocks()
   if (root) rmSync(root, { recursive: true, force: true })
   root = undefined
 })
@@ -126,11 +143,13 @@ describe('#dependencyDrift', () => {
             jump: 'minor',
             set: null,
             held: true,
+            source: 'dependency',
+            locked: null,
             target: '4.14.0',
             section: 'notTakenYet',
             cause: 'held',
             reason:
-              'Held at 4.14.x since 2026-11-19, as it clashes with govuk-frontend.',
+              'Held at 4.14.x since 19 November 2026, as it clashes with govuk-frontend.',
             installableOn: null
           },
           {
@@ -140,11 +159,13 @@ describe('#dependencyDrift', () => {
             jump: 'minor',
             set: 'govuk-frontend',
             held: false,
+            source: 'dependency',
+            locked: null,
             target: '6.6.0',
             section: 'worthFlagging',
             cause: 'cross-repo-set',
             reason:
-              'Installable since 2025-01-08, 12 days ago, and not taken yet. It is for the changelog-driven job, one version at a time in every frontend.',
+              'Installable since 8 January 2025, 12 days ago, and not taken yet. It is for the changelog-driven job, one version at a time in every frontend.',
             installableOn: '2025-01-08'
           },
           {
@@ -154,11 +175,13 @@ describe('#dependencyDrift', () => {
             jump: 'major',
             set: 'vitest',
             held: false,
+            source: 'dependency',
+            locked: null,
             target: '6.0.0',
             section: 'worthFlagging',
             cause: 'changelog-driven',
             reason:
-              'Installable since 2025-01-08, 12 days ago, and not taken yet. It is for the changelog-driven job.',
+              'Installable since 8 January 2025, 12 days ago, and not taken yet. It is for the changelog-driven job.',
             installableOn: '2025-01-08'
           }
         ],
@@ -167,7 +190,7 @@ describe('#dependencyDrift', () => {
     ])
   })
 
-  test('Should read the version packageManager names as the current one', async () => {
+  test('Should mark the npm version packageManager names as its source, for a person with the Node set', async () => {
     serveRegistryPackage('npm', ['11.19.0', '12.2.3'])
     root = createDepsWorkspace()
     await commitPackageJson(depsCheckoutPath(root, FRONTEND), {
@@ -181,13 +204,82 @@ describe('#dependencyDrift', () => {
       now: new Date('2025-01-20T12:00:00Z')
     })
 
+    expect(
+      drift.repos[0].packages.map(
+        ({ package: name, current, source, section, cause }) => ({
+          name,
+          current,
+          source,
+          section,
+          cause
+        })
+      )
+    ).toEqual([
+      {
+        name: 'npm',
+        current: '11.19.0',
+        source: 'packageManager',
+        section: 'notTakenYet',
+        cause: 'node-set'
+      }
+    ])
+  })
+
+  test('Should leave out a package whose lockfile already installs its newest release', async () => {
+    serveRegistryPackage('zod', ['4.1.0', '4.6.7'])
+    root = createDepsWorkspace()
+    await commitPackageJson(
+      depsCheckoutPath(root, FRONTEND),
+      { dependencies: { zod: '^4.1.0' } },
+      { zod: '4.6.7' }
+    )
+
+    const drift = await dependencyDrift({
+      workspaceRoot: root,
+      repos: [FRONTEND],
+      ref: 'HEAD',
+      now: new Date('2025-01-20T12:00:00Z')
+    })
+
+    expect({
+      repo: drift.repos[0],
+      notTakenYet: drift.notTakenYet,
+      worthFlagging: drift.worthFlagging
+    }).toEqual({
+      repo: {
+        repo: FRONTEND,
+        read: true,
+        packages: [],
+        counts: { major: 0, minor: 0, patch: 0 }
+      },
+      notTakenYet: [],
+      worthFlagging: []
+    })
+  })
+
+  test('Should judge a package from the version its lockfile installs when that is older than the newest release', async () => {
+    serveRegistryPackage('zod', ['4.1.0', '4.5.0', '4.6.7'])
+    root = createDepsWorkspace()
+    await commitPackageJson(
+      depsCheckoutPath(root, FRONTEND),
+      { dependencies: { zod: '^4.1.0' } },
+      { zod: '4.5.0' }
+    )
+
+    const drift = await dependencyDrift({
+      workspaceRoot: root,
+      repos: [FRONTEND],
+      ref: 'HEAD',
+      now: new Date('2025-01-20T12:00:00Z')
+    })
+
     expect(drift.repos[0].packages).toEqual([
       expect.objectContaining({
-        package: 'npm',
-        current: '11.19.0',
-        jump: 'major',
-        target: '12.2.3',
-        cause: 'changelog-driven'
+        package: 'zod',
+        current: '^4.1.0',
+        locked: '4.5.0',
+        target: '4.6.7',
+        section: 'worthFlagging'
       })
     ])
   })
@@ -240,7 +332,7 @@ describe('#dependencyDrift', () => {
           target: '10.0.0',
           cause: 'parked',
           reason:
-            'Parked by the changelog-driven job on 2025-01-10: Needs a person: the minifier drops a rule',
+            'Parked at 10.0.0 by the changelog-driven job on 10 January 2025: Needs a person: the minifier drops a rule',
           installableOn: '2025-01-08',
           repos: [{ repo: FRONTEND, current: '^9.9.0' }]
         }
@@ -251,7 +343,7 @@ describe('#dependencyDrift', () => {
           target: '10.5.0',
           cause: 'ci-is-enough',
           reason:
-            "Installable since 2025-01-08, 12 days ago, and not taken yet. It is for the deps-fix job, from Dependabot's pull request.",
+            "Installable since 8 January 2025, 12 days ago, and not taken yet. It is for the deps-fix job, from Dependabot's pull request.",
           installableOn: '2025-01-08',
           repos: [{ repo: FRONTEND, current: '^10.4.0' }]
         }

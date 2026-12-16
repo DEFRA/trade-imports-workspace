@@ -40,17 +40,14 @@ export const jumpBetween = (current, proposed) => {
   return 'patch'
 }
 
-const packageManagerVersion = (packageManager) => {
+const packageManagerOf = (packageManager) => {
   const [name, versionAndHash] = (packageManager ?? '').split('@')
-  return name && versionAndHash ? { [name]: versionAndHash.split('+')[0] } : {}
+  return name && versionAndHash
+    ? { name, version: versionAndHash.split('+')[0] }
+    : null
 }
 
-const declaredRanges = ({
-  dependencies = {},
-  devDependencies = {},
-  packageManager
-}) => ({
-  ...packageManagerVersion(packageManager),
+const declaredRanges = ({ dependencies = {}, devDependencies = {} }) => ({
   ...devDependencies,
   ...dependencies
 })
@@ -60,16 +57,28 @@ const isHeldFor = (holds, repo, packageName) =>
     (hold) => hold.package === packageName && hold.repos.includes(repo)
   )
 
+const lockedVersionOf = (lockfile, name) =>
+  lockfile?.packages?.[`node_modules/${name}`]?.version ?? null
+
 const packageDrift =
-  ({ sets, holds, repo, declared }) =>
-  ([name, proposed]) => ({
-    package: name,
-    current: declared[name],
-    proposed,
-    jump: jumpBetween(declared[name], proposed),
-    set: setOfPackage(sets, name)?.name ?? null,
-    held: isHeldFor(holds, repo, name)
-  })
+  ({ sets, holds, repo, packageJson, lockfile }) =>
+  ([name, proposed]) => {
+    const declared = declaredRanges(packageJson)
+    const packageManager = packageManagerOf(packageJson.packageManager)
+    const isPackageManager =
+      packageManager?.name === name && declared[name] === undefined
+    const current = isPackageManager ? packageManager.version : declared[name]
+    return {
+      package: name,
+      current,
+      proposed,
+      jump: jumpBetween(current, proposed),
+      set: setOfPackage(sets, name)?.name ?? null,
+      held: isHeldFor(holds, repo, name),
+      source: isPackageManager ? 'packageManager' : 'dependency',
+      locked: isPackageManager ? null : lockedVersionOf(lockfile, name)
+    }
+  }
 
 const countsOf = (packages) =>
   Object.fromEntries(
@@ -86,12 +95,19 @@ const withClassification =
     ...(await classifyRelease({ entry, repo, publishTimesOf, context }))
   })
 
-const packageJsonAt = async (folder, ref) => {
-  const result = await run('git', ['show', `${ref}:./package.json`], {
+const fileAt = async (folder, ref, file) => {
+  const result = await run('git', ['show', `${ref}:./${file}`], {
     cwd: folder
   })
   return result.exitCode === 0 ? result.stdout : null
 }
+
+const lockfileAt = async (folder, ref) => {
+  const text = await fileAt(folder, ref, 'package-lock.json')
+  return text === null ? null : JSON.parse(text)
+}
+
+const isNewerThanInstalled = (entry) => entry.section !== 'upToDate'
 
 const ncuUpgradesOf = async (packageJsonText) => {
   const folder = mkdtempSync(join(tmpdir(), 'tim-deps-drift-'))
@@ -106,8 +122,12 @@ const ncuUpgradesOf = async (packageJsonText) => {
 /**
  * The packages one repo's `package.json` at a ref could move to their
  * latest release, as npm-check-updates proposes them, each with its
- * jump, its set, whether a hold covers it in this repo, and why it has not
- * been taken yet or that it is worth flagging, as `classifyRelease` gives.
+ * jump, its set, whether a hold covers it in this repo, its `source`
+ * (`dependency`, or `packageManager` for the npm version that field
+ * names), the version `package-lock.json` at the ref installs (`locked`,
+ * null when it has none), and why it has not been taken yet or that it is
+ * worth flagging, as `classifyRelease` gives. A package whose locked
+ * version is already the newest release is left out.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -135,7 +155,7 @@ export const repoDrift = async ({
   const fetchedEntry = fetch
     ? { fetched: cloned && (await fetchOrigin(folder)) }
     : {}
-  const text = cloned ? await packageJsonAt(folder, ref) : null
+  const text = cloned ? await fileAt(folder, ref, 'package.json') : null
   if (text === null) {
     return {
       repo,
@@ -145,14 +165,23 @@ export const repoDrift = async ({
       counts: countsOf([])
     }
   }
-  const declared = declaredRanges(JSON.parse(text))
+  const lockfile = await lockfileAt(folder, ref)
   const upgrades = await ncuUpgradesOf(text)
   const proposed = Object.entries(upgrades)
-    .map(packageDrift({ sets, holds, repo, declared }))
+    .map(
+      packageDrift({
+        sets,
+        holds,
+        repo,
+        packageJson: JSON.parse(text),
+        lockfile
+      })
+    )
     .sort((left, right) => left.package.localeCompare(right.package))
-  const packages = await Promise.all(
+  const classified = await Promise.all(
     proposed.map(withClassification({ repo, publishTimesOf, context }))
   )
+  const packages = classified.filter(isNewerThanInstalled)
   return {
     repo,
     read: true,
@@ -204,9 +233,9 @@ const driftOfEach = async (repos, request) => {
  * sets some repo has not caught up with, and every newer release sorted
  * into those not taken yet and those worth flagging. With `fetch`, each
  * repo fetches origin first; a repo whose fetch fails is still read, from
- * its local ref, and marked `fetched: false`. The changelog-driven job's
- * parked upgrades come from `workareas/nightly/changelog-driven/state.json`
- * when it exists.
+ * its local ref, and marked `fetched: false`. The parked upgrades come
+ * from `workareas/nightly/changelog-driven/state.json` and
+ * `workareas/nightly/cross-repo-sets/state.json`, where they exist.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot

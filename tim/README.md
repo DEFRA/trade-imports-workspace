@@ -2480,30 +2480,41 @@ it for npm drift and for the cross-repo sets that are waiting.
 
 - Without `--repo`, it reads every repo in scope for the dependency sets.
   A repo out of scope exits 2.
-- Each package carries its declared range (the version `packageManager`
-  names, for the package manager itself), the proposed range, the jump
-  (`major`, `minor` or `patch`, or none for a range such as a git URL), its
-  set and whether a hold covers it in that repo.
+- Each package carries its declared range (`current`), the proposed
+  range, the jump (`major`, `minor` or `patch`, or none for a range such as
+  a git URL), its set, whether a hold covers it in that repo, its `source`
+  and `locked`. `source` is `dependency`, or `packageManager` for the npm
+  version the `packageManager` field names (its `current` is that
+  version). `locked` is the version `package-lock.json` at the ref
+  installs, or null when the lockfile does not list it.
+- Newer means newer than `locked`, or than the lowest version the range
+  allows when there is no `locked`. A package whose locked version is
+  already its newest release is left out, so a caret range the lockfile
+  has moved on is not drift.
 - Each package also says why it has not been taken yet, or that it is
   worth flagging: `target` (the newest release the reason is about),
   `section` (`notTakenYet` or `worthFlagging`), `cause`, `reason` (plain
-  English) and `installableOn` (the date the first newer release clears,
-  or cleared, the npm cooldown). It asks the npm registry when each release
-  was published, once a package.
+  English, dates in GOV.UK style) and `installableOn` (the ISO date the
+  first newer release clears, or cleared, the npm cooldown). It asks the
+  npm registry when each release was published, once a package, and
+  judges the cooldown as `tim deps versions --installable` does.
 
-  | `cause`                                                | Section                                                                                             | When                                                                                                                                                         |
-  | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `held`                                                 | `notTakenYet`                                                                                       | A hold covering the repo covers every newer release. The reason gives the range and what it clashes with                                                     |
-  | `cooldown`                                             | `notTakenYet`                                                                                       | Every newer release that is not held is inside the `defaults.cooldownDays` cooldown. The reason gives the date the first becomes installable                 |
-  | `parked`                                               | `notTakenYet`                                                                                       | The changelog-driven job has parked the newest installable release, in `workareas/nightly/changelog-driven/state.json`. The reason gives its date and reason |
-  | `ci-is-enough`, `changelog-driven` or `cross-repo-set` | `notTakenYet` until it has been installable for `defaults.flagAfterDays` days, then `worthFlagging` | The newest installable release, by the merge policy `tim deps policy` gives it, or its cross-repo set. The reason names the job that takes it                |
-  | `unread`                                               | `worthFlagging`                                                                                     | The range names no version, or the npm registry cannot answer for the package                                                                                |
+  | `cause`                                                | Section                                                                                             | When                                                                                                                                                                                                                                                                                                                                                     |
+  | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `held`                                                 | `notTakenYet`                                                                                       | A hold covering the repo covers every newer release. The reason gives the range and what it clashes with                                                                                                                                                                                                                                                 |
+  | `cooldown`                                             | `notTakenYet`                                                                                       | Every newer release that is not held is inside the `defaults.cooldownDays` cooldown. The reason gives the date the first becomes installable and the job that then takes it                                                                                                                                                                              |
+  | `parked`                                               | `notTakenYet`                                                                                       | The changelog-driven job (`workareas/nightly/changelog-driven/state.json`, for its repos) or the cross-repo-sets job (`workareas/nightly/cross-repo-sets/state.json`, for every member of the set in every repo) has parked the release line (the major, or the minor of a 0.x) of an installable release. The reason gives the job, its date and reason |
+  | `needs-a-person`                                       | `notTakenYet`                                                                                       | A new major, or 0.x minor, of a cross-repo set other than govuk-frontend. The cross-repo-sets job does not take one                                                                                                                                                                                                                                      |
+  | `node-set`                                             | `notTakenYet`                                                                                       | The npm version `packageManager` names. It moves with Node, which a person moves                                                                                                                                                                                                                                                                         |
+  | `ci-is-enough`, `changelog-driven` or `cross-repo-set` | `notTakenYet` until it has been installable for `defaults.flagAfterDays` days, then `worthFlagging` | The newest installable release, by the merge policy `tim deps policy` gives it, or its cross-repo set. The reason names the job that takes it                                                                                                                                                                                                            |
+  | `unread`                                               | `worthFlagging`                                                                                     | The range names no version, or the npm registry cannot answer for the package                                                                                                                                                                                                                                                                            |
 
 - `notTakenYet` and `worthFlagging` at the top level give one entry per
   package, release and reason, with `repos: [{repo, current}]`. tim has no
   GitHub commands, so it does not know about open pull requests: the
   nightly digest moves a release with one open to "Available, not taken
-  yet".
+  yet". The nightly changelog-driven job skips rows with
+  `source: packageManager`.
 - `setsBehind` lists each cross-repo set with members that some repo has
   not moved to the latest release, with the repos behind.
 - A repo with no checkout, or no `package.json` at the ref, is listed with

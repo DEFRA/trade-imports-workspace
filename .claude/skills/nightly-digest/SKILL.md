@@ -280,13 +280,18 @@ old. It changes nothing else.
 - `result.setsBehind`: list each cross-repo set in "Waiting", with the repos
   behind and the version each would move to. A set member a hold covers is
   waiting on the hold, not on readiness: say so.
+- Newer means newer than the version each repo's `package-lock.json` at
+  `origin/main` installs, so a release a caret range already installs is
+  in neither list.
 - `result.notTakenYet`: each newer release the jobs are not taking yet, one
   entry per package, version and reason, with its `repos`. `reason` says
   why, in plain English: held (the range and what it clashes with), inside
-  the npm cooldown (the date it becomes installable), parked by the
-  changelog-driven job (its reason), or installable for less than
-  `defaults.flagAfterDays` days in `config/dependency-sets.json`, naming
-  the job that takes it.
+  the npm cooldown (the date it becomes installable and the job that then
+  takes it), parked by the changelog-driven or cross-repo-sets job (its
+  reason), a new major of a cross-repo set (a person moves it), the npm
+  version `packageManager` names (it moves with Node, which a person
+  moves), or installable for less than `defaults.flagAfterDays` days in
+  `config/dependency-sets.json`, naming the job that takes it.
 - `result.worthFlagging`: each newer release that has been installable for
   `flagAfterDays` days or more, is not held and is not parked, so a job
   should have taken it and has not. A release tim cannot read (`cause`
@@ -306,7 +311,10 @@ old. It changes nothing else.
 Every release, a major or not, is flagged once it has been installable
 for `flagAfterDays` days with no pull request. A major is flagged by the
 same rule, so "Worth flagging" replaces listing a major with no
-Dependabot pull request after 14 days under "Needs you". When "Worth
+Dependabot pull request after 14 days under "Needs you". A new major of a
+cross-repo set stays in "Available, not taken yet", since no job takes
+it: the cross-repo-sets job parks it and lists it under "Needs you"
+itself. When "Worth
 flagging" has any entry, add one line to "Needs you": `<count> releases
 worth flagging: see Drift.`
 
@@ -382,15 +390,16 @@ missed".
 
 | Package | Version | Repos | Why not yet |
 |---|---|---|---|
-| audit-ci | 8.0.0 | 9 repos | Inside the 7-day npm cooldown: installable from 2026-12-23 |
-| stylelint | 18.2.0 | animals-frontend, ins-administration, ins-frontend, plants-frontend, routing-proxy | Held at 18.x since 2026-11-19, as it clashes with stylelint-config-gds |
+| audit-ci | 8.0.0 | 9 repos | Inside the 7-day npm cooldown: 8.0.0 is installable from 23 December 2026. It is then for the changelog-driven job. |
+| stylelint | 18.2.0 | animals-frontend, ins-administration, ins-frontend, plants-frontend, routing-proxy | Held at 18.x since 19 November 2026, as it clashes with stylelint-config-gds. |
+| npm | 12.2.3 | 4 repos | It is the npm version packageManager names, which moves with Node: a person moves it. |
 | sass-embedded | 1.109.0 | ins-administration | Pull request open: #23 <link> |
 
 ### Worth flagging
 
 | Package | Version | Repos | Why |
 |---|---|---|---|
-| zod | 4.6.7 | tim | Installable since 2026-09-04, 102 days ago, and not taken yet. It is for the deps-fix job |
+| dotenv | 17.4.0 | defra-id-stub | Installable since 4 December 2026, 12 days ago, and not taken yet. It is for the deps-fix job, from Dependabot's pull request. |
 
 Behind in 10 repos: 15 major, 47 minor, 30 patch.
 ```
@@ -398,6 +407,8 @@ Behind in 10 repos: 15 major, 47 minor, 30 patch.
 Give a list of more than 5 repos as a count, such as "9 repos". When
 "Worth flagging" has no entry, write `Nothing.` under its heading instead
 of the table. "Available, not taken yet" does the same when it is empty.
+Copy each reason as tim gives it, dates included: tim writes them in
+GOV.UK style, such as 23 December 2026.
 A reason in "Drift" never says that a release fixes a security alert:
 that stays in step 6's lines, which the report trims.
 

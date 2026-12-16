@@ -22,12 +22,15 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
 - **Drift.** `tim deps drift` lists what each repo could move to from its
   `origin/main` manifests. `tim deps drift --maven` does the same for the
   Java services. It changes nothing. For npm it sorts every newer release
-  into two lists:
+  into two lists. Newer means newer than the version the repo's lockfile
+  installs, so a release a caret range already installs is in neither.
   - **Available, not taken yet**, with the reason: held, inside the
     cooldown (with the date it becomes installable), parked by the
-    changelog-driven job, or installable for less than
-    `defaults.flagAfterDays` days (3), naming the job that takes it. The
-    morning report adds a release with a pull request already open.
+    changelog-driven or cross-repo-sets job, a new major of a cross-repo
+    set or the npm version `packageManager` names (both for a person), or
+    installable for less than `defaults.flagAfterDays` days (3), naming
+    the job that takes it. The morning report adds a release with a pull
+    request already open.
   - **Worth flagging**: installable for `flagAfterDays` days or more, not
     held, not parked and with no pull request open. A job should have
     taken it and has not, so a person looks at why.

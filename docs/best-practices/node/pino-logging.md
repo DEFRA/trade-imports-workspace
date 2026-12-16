@@ -189,7 +189,7 @@ If the branch does not have the id in scope, pass it in. Do not log without it.
 
 ### Bad and good
 
-**A silent retry.** A client that retries a backend connection that never opened, and says nothing, hides the cost. When the stack is slow, support cannot tell that every page is paying for a retry. `backendFetch` in the animals frontend logs the retry as below: the connection error as `err` and the operation in `tenant.message` through `tenantFields`, under a fixed message.
+**A silent retry.** A client that retries a backend connection that never opened, and says nothing, hides the cost. When the stack is slow, support cannot tell that every page is paying for a retry. `backendFetch` in the animals and plants frontends logs the retry as below: the connection error as `err` and the operation in `event.action` through `externalCallAction`, under a fixed message.
 
 ```js
 // Bad
@@ -206,7 +206,15 @@ If the branch does not have the id in scope, pass it in. Do not log without it.
     throw error
   }
   logger.warn(
-    { err: error, ...tenantFields({ operation }) },
+    {
+      err: error,
+      event: {
+        action: externalCallAction({
+          dependency: BACKEND_DEPENDENCY,
+          operation
+        })
+      }
+    },
     'Backend connection did not open, retrying once'
   )
   return fetchOnce(url, init)
@@ -609,18 +617,18 @@ logger.info(tenantFields({ port }), 'Server started')
 ```js
 // Wrong — logs bearer token, and CDP drops headers anyway
 logger.info({ headers: request.headers }, 'Request received')
-// Correct — only schema fields the request logger already binds
+// Correct — the request fields come from the logger's mixin
 request.logger.info('Request received')
 ```
 
 **5. Creating a new logger per request**
 
 ```js
-// Wrong — expensive, loses bindings
+// Wrong — expensive, and its lines miss the request fields the mixin adds
 handler: async (request, h) => {
   const logger = pino()  // new logger per request
 }
-// Correct — use request.logger (pre-bound by hapi-pino)
+// Correct — use request.logger, whose lines carry the request fields from the mixin
 handler: async (request, h) => {
   request.logger.info(eventFields({ journeyId }), 'Handler called')
 }

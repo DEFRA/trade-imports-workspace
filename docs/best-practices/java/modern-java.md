@@ -234,11 +234,11 @@ return switch (result) {
 };
 
 // Nested destructuring
-record Address(String city, String country) {}
-record Person(String name, Address address) {}
+record Country(String code, String name) {}
+record Port(String code, Country country) {}
 
-if (person instanceof Person(_, Address(var city, _))) {
-    log.atInfo().addKeyValue("tenant.message", NamedValuesText.of("city", city)).log("Person found");
+if (port instanceof Port(var code, Country(var countryCode, _))) {
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("portCode", code, "countryCode", countryCode)).log("Port found");
 }
 ```
 

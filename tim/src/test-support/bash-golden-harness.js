@@ -110,10 +110,7 @@ export const normaliseRecordedText = (text, home) =>
     .split(home)
     .join('<HOME>')
     .replace(ISO_TIMESTAMP, '<TIMESTAMP>')
-    .replace(
-      GIT_LONG_TRACKING_LINE,
-      "branch '$1' set up to track '$3/$2'."
-    )
+    .replace(GIT_LONG_TRACKING_LINE, "branch '$1' set up to track '$3/$2'.")
 
 const filesUnder = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })

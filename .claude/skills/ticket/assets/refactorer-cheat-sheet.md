@@ -138,7 +138,7 @@ expect(hint).toBe('<the hint text the page shows now>')
 log.warn("Lookup failed: {}", e.getMessage());
 
 // Good
-log.atWarn().addKeyValue("event.reference", notificationId).setCause(e).log("Address lookup failed");
+LogFields.withReference(log.atWarn(), notificationId).setCause(e).log("Address lookup failed");
 ```
 
 ### Compose Functions (Functional)

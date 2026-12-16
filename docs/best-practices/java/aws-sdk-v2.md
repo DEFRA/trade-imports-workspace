@@ -472,7 +472,7 @@ try {
 } catch (S3Exception e) {
     // Service returned an error response
     log.atError()
-            .addKeyValue("http.response.status_code", e.statusCode())
+            .addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, e.statusCode())
             .addKeyValue("tenant.message", NamedValuesText.of("errorCode", e.awsErrorDetails().errorCode()))
             .setCause(e)
             .log("S3 error");

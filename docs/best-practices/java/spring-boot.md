@@ -174,7 +174,7 @@ public ResponseEntity<StreamingResponseBody> downloadFile(@PathVariable String u
                 ? parsed.toString()
                 : MediaType.APPLICATION_OCTET_STREAM_VALUE;
     } catch (InvalidMediaTypeException e) {
-        log.atWarn().addKeyValue("tenant.message", NamedValuesText.of("uploadId", uploadId, "contentType", fileData.contentType())).log("Bad content-type from upstream");
+        LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("uploadId", uploadId, "contentType", fileData.contentType())).log("Bad content-type from upstream");
         contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
     }
 
@@ -475,7 +475,7 @@ EmfMeterRegistry emfMeterRegistry(
     overrideEmfEnvironment(environment);
     EmfMeterRegistry registry = new EmfMeterRegistry(namespace, step, Clock.SYSTEM, MetricsLogger::new);
     registry.start(new NamedThreadFactory("emf-meter-registry"));
-    log.atInfo().addKeyValue("tenant.message", NamedValuesText.of("namespace", namespace, "step", step)).log("Publishing metrics to CloudWatch");
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("namespace", namespace, "step", step)).log("Publishing metrics to CloudWatch");
     return registry;
 }
 
@@ -494,7 +494,7 @@ private static void overrideEmfEnvironment(String environment) {
     }
     EnvironmentConfigurationProvider.getConfig()
         .setEnvironmentOverride(Environments.valueOf(environment));
-    log.atInfo().addKeyValue("tenant.message", NamedValuesText.of("environment", environment)).log("Writing metrics to the EMF environment");
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("environment", environment)).log("Writing metrics to the EMF environment");
 }
 ```
 
@@ -817,25 +817,22 @@ public class NotificationService {
 
     public NotificationDto save(NotificationRequest request, HttpHeaders headers) {
         // Fixed message, the context in the fields docs/best-practices/logging.md maps
-        log.atInfo()
-                .addKeyValue("event.reference", request.referenceNumber())
+        LogFields.withReference(log.atInfo(), request.referenceNumber())
                 .log("Saving notification");
 
-        log.atDebug()
-                .addKeyValue("event.reference", request.referenceNumber())
-                .addKeyValue("user.id", headers.getFirst("User-Id"))
+        LogFields.withUserId(
+                        LogFields.withReference(log.atDebug(), request.referenceNumber()),
+                        headers.getFirst("User-Id"))
                 .log("Save request received");
 
         try {
             var result = doSave(request);
-            log.atInfo()
-                    .addKeyValue("event.reference", result.referenceNumber())
+            LogFields.withReference(log.atInfo(), result.referenceNumber())
                     .log("Notification saved");
             return result;
         } catch (Exception ex) {
             // Always log with the exception object — not ex.getMessage()
-            log.atError()
-                    .addKeyValue("event.reference", request.referenceNumber())
+            LogFields.withReference(log.atError(), request.referenceNumber())
                     .setCause(ex)
                     .log("Failed to save notification");
             throw ex;
@@ -872,8 +869,7 @@ Good: `PortType.fromTraffic` returns `Optional.empty()` and does not log. `PortO
 ```java
 this.type = PortType.fromTraffic(mdm.getTraffic()).orElse(null);
 if (type == null) {
-  log.atWarn()
-      .addKeyValue("tenant.message", NamedValuesText.of("portCode", code, "traffic", mdm.getTraffic()))
+  LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("portCode", code, "traffic", mdm.getTraffic()))
       .log("Port has an unknown port type");
 }
 ```
@@ -892,8 +888,7 @@ Good:
 
 ```java
 } catch (RuntimeException e) {
-  log.atWarn()
-      .addKeyValue("tenant.message", NamedValuesText.of("dependency", call.dependency(), "operation", call.operation()))
+  LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("dependency", call.dependency(), "operation", call.operation()))
       .setCause(e)
       .log("Could not record external call");
 }
@@ -914,10 +909,10 @@ log.info("Address lookup answered, status {} body {}", response.getStatusCode().
 Good:
 
 ```java
-log.atInfo().addKeyValue("http.response.status_code", response.getStatusCode().value()).log("Address lookup answered");
+log.atInfo().addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, response.getStatusCode().value()).log("Address lookup answered");
 ```
 
-`logRefusal` in the same class is the acceptable case: a refusal, at WARN, with the body cut to `MAX_LOGGED_BODY_LENGTH`.
+`logRefusal` in the same class logs a refusal at WARN with the status and the `WWW-Authenticate` header, and no body.
 
 **Do not test diagnostic log lines.** A test that pins a spike or debugging log line keeps it alive after the spike ends. Test the outcome; if a log line is part of the contract (an audit event, an ECS field), test that in an IT such as `EcsLoggingIT`.
 

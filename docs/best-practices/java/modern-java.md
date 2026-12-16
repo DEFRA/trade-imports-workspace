@@ -390,7 +390,7 @@ getNotification(ref).ifPresent(n -> auditService.log(n));
 // Execute with or-else action (Java 9)
 getNotification(ref).ifPresentOrElse(
         n -> auditService.log(n),
-        () -> log.atWarn().addKeyValue("event.reference", ref).log("Notification not found"));
+        () -> LogFields.withReference(log.atWarn(), ref).log("Notification not found"));
 ```
 
 **Anti-patterns:**
@@ -542,7 +542,7 @@ Notification n = Notification.builder()
 | `(String) obj` without instanceof | Pattern matching `instanceof String s` |
 | `new ArrayList<String>()` | `new ArrayList<>()` (diamond) |
 | Raw type `List list` | `List<Notification>` |
-| `"Hello " + name` in log | a fixed message with the value in a mapped field, `log.atInfo().addKeyValue("user.id", userId).log("Greeted user")` |
+| `"Hello " + name` in log | a fixed message with the value in a mapped field, `LogFields.withUserId(log.atInfo(), userId).log("Greeted user")` |
 | `if (x == null)` everywhere | `Optional<T>` or `@NonNull` |
 | `@Autowired` field injection | Constructor injection + `@RequiredArgsConstructor` |
 | `RestTemplate` | `RestClient` |

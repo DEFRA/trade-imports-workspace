@@ -44,8 +44,53 @@ const fieldsNotReadOf = (fields) =>
     .filter(({ notRead }) => notRead.length > 0)
     .map(({ name, notRead }) => ({ field: name, parts: notRead }))
 
+const exportShapeOf = ({
+  journey,
+  set,
+  page,
+  kind,
+  content,
+  errors,
+  sortedErrorKeys: { byField, modelled, notModelled },
+  fieldsNotRead,
+  unrecognisedGates,
+  sourceHash,
+  templateHash,
+  copyFile
+}) => ({
+  journey,
+  set,
+  page: {
+    id: page.id,
+    slug: page.slug,
+    ...(page.location && { location: page.location })
+  },
+  kind,
+  title: content.heading,
+  errors,
+  fieldErrors: byField,
+  fieldErrorKeys: modelled,
+  rulesNotModelled: notModelled,
+  fieldsNotRead,
+  unrecognisedGates,
+  sourceHash,
+  templateHash,
+  hash: hashOf(content),
+  ...(copyFile && { copyFile }),
+  ...content
+})
+
+const pageContentOf = ({
+  pin,
+  heading,
+  words = {},
+  notRead = [],
+  fields = [],
+  submitControls = []
+}) => ({ pin, heading, words, notRead, fields, submitControls })
+
 /**
- * The export of one flow page at the pin its real page was read at: its
+ * The export of one real page at the pin its real page was read at: its
  * words as data, its fields read from the feature folder's templates with
  * their obligation, mandatory and gate-read flags, the page kind, the copy
  * error messages the content engine can say (`fieldErrors`, by field name and
@@ -59,6 +104,7 @@ const fieldsNotReadOf = (fields) =>
  * @param {object} args.realPage - The read of the real page: its `set`, `pin`, `checkoutDir` (the extracted tree at the pin) and `page` (`id`, `slug` and optional `location`)
  * @param {boolean} [args.custom] - Force a custom page
  * @returns {Promise<object>}
+ * @throws {TimError} NOT_FOUND when no feature folder holds the page
  */
 export const exportPage = async ({
   journey,
@@ -76,39 +122,58 @@ export const exportPage = async ({
     folder,
     words
   })
-  const heading = headingOf({ words, fields: readFields, page })
-  const content = {
+  const content = pageContentOf({
     pin,
-    heading,
+    heading: headingOf({ words, fields: readFields, page }),
     words,
     notRead,
     fields: joinReadFields({ readFields, bound }),
     submitControls
-  }
-  const { byField, modelled, notModelled } = sortErrorKeys({
-    errors: words.errors,
-    fields: readFields
   })
-  return {
+  return exportShapeOf({
     journey,
     set,
-    page: {
-      id: page.id,
-      slug: page.slug,
-      ...(page.location && { location: page.location })
-    },
+    page,
     kind: pageKindOf(readFields, { custom }),
-    title: heading,
+    content,
     errors: words.errors ?? {},
-    fieldErrors: byField,
-    fieldErrorKeys: modelled,
-    rulesNotModelled: notModelled,
+    sortedErrorKeys: sortErrorKeys({
+      errors: words.errors,
+      fields: readFields
+    }),
     fieldsNotRead: fieldsNotReadOf(readFields),
     unrecognisedGates,
     sourceHash: sourceHashOf(folder),
     templateHash: templateHashOf(folder),
-    hash: hashOf(content),
-    copyFile: relative(checkoutDir, join(folder, COPY_FILE)),
-    ...content
-  }
+    copyFile: relative(checkoutDir, join(folder, COPY_FILE))
+  })
+}
+
+/**
+ * The export of a real page that has no feature folder: a custom page with no
+ * words, fields, errors or copy file, headed by its id.
+ *
+ * @param {object} args
+ * @param {string} args.journey - The content journey the page is written into
+ * @param {object} args.realPage - The read of the real page: its `set`, `pin` and `page` (`id` and `slug`)
+ * @returns {object}
+ */
+export const exportPageWithNoCopy = ({
+  journey,
+  realPage: { set, pin, page }
+}) => {
+  const emptyHash = hashOf([])
+  return exportShapeOf({
+    journey,
+    set,
+    page,
+    kind: 'custom',
+    content: pageContentOf({ pin, heading: page.id }),
+    errors: {},
+    sortedErrorKeys: { byField: {}, modelled: [], notModelled: [] },
+    fieldsNotRead: [],
+    unrecognisedGates: [],
+    sourceHash: emptyHash,
+    templateHash: emptyHash
+  })
 }

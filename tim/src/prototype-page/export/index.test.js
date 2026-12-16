@@ -9,7 +9,7 @@ import {
   realPageReadOf
 } from '../../test-support/export-fixtures.js'
 import { hashOf } from './content-hash.js'
-import { exportPage } from './index.js'
+import { exportPage, exportPageWithNoCopy } from './index.js'
 
 const exportOf = (pageId, { custom, pin } = {}) =>
   exportPage({
@@ -276,6 +276,49 @@ describe('#exportPage', () => {
         ['contactEmail', true],
         ['notes', false]
       ])
+    })
+  })
+})
+
+describe('#exportPageWithNoCopy', () => {
+  test('Should export a page with no feature folder as a custom page with no words, fields, errors or copy file', () => {
+    const exported = exportPageWithNoCopy({
+      journey: FIXTURE_SET,
+      realPage: {
+        set: FIXTURE_SET,
+        pin: FIXTURE_PIN,
+        page: { id: 'consignor-edit', slug: 'consignor-edit' }
+      }
+    })
+
+    expect(exported).toEqual({
+      journey: FIXTURE_SET,
+      set: FIXTURE_SET,
+      page: { id: 'consignor-edit', slug: 'consignor-edit' },
+      kind: 'custom',
+      title: 'consignor-edit',
+      heading: 'consignor-edit',
+      pin: FIXTURE_PIN,
+      words: {},
+      notRead: [],
+      fields: [],
+      submitControls: [],
+      errors: {},
+      fieldErrors: {},
+      fieldErrorKeys: [],
+      rulesNotModelled: [],
+      fieldsNotRead: [],
+      unrecognisedGates: [],
+      sourceHash: hashOf([]),
+      templateHash: hashOf([]),
+      hash: hashOf({
+        pin: FIXTURE_PIN,
+        heading: 'consignor-edit',
+        words: {},
+        notRead: [],
+        fields: [],
+        submitControls: []
+      })
     })
   })
 })

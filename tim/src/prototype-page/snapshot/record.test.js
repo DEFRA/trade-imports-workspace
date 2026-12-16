@@ -145,6 +145,20 @@ describe('#snapshotRecordOf seen flag', () => {
 
     expect(record.pages.origin.seenRendered).toBe(false)
   })
+
+  test('Should mark a page the take laid out from a trace as seen rendered even when the capture did not reach it', () => {
+    const record = snapshotRecordOf({
+      source,
+      capture: { ...capture, reachedPageIds: [] },
+      exportedPages: [
+        { ...exportedPage, laidOutFromTrace: { strings: [], links: [] } }
+      ],
+      requirementsByPage: {},
+      blobIdByPath: {}
+    })
+
+    expect(record.pages.origin.seenRendered).toBe(true)
+  })
 })
 
 describe('#writeSnapshotRecord', () => {

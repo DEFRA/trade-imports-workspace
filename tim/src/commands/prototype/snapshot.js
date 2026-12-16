@@ -62,6 +62,10 @@ const renderSnapshot = (result) =>
       result.pagesLaidOutFromTrace.map((page) => `  ${page}`)
     ),
     ...sectionOf(
+      'Pages outside the flow',
+      result.pagesOutsideFlow.map((page) => `  ${page}`)
+    ),
+    ...sectionOf(
       'Pages with fields not read from source',
       result.pagesNotReadFromSource.map(notReadLine)
     ),
@@ -93,7 +97,7 @@ export const registerSnapshot = (prototype, { timVersion }) => {
     )
     .addHelpText(
       'after',
-      '\nA page the tests reached is recorded as seen rendered, and a page that is not a question the engine draws itself is laid out as the real page rendered it, with its words in the page file and its other text as sample view data. A page they never reached is listed as a gap and recorded as not seen rendered. A field or option the template builds in code is marked "not read from source" in the record, and its page is written as a custom page. A copy error the content engine cannot say is recorded as "real rule not modelled", and so is an error message the tests showed that no copy error holds. Each error state the tests showed is kept, with a picture from the tests under snapshots/<journey>/pictures/ when a frame of its page fits. A finished capture of the commit is read again rather than run again, and a failing suite still gives the traces it left.\n\nExample:\n  tim prototype snapshot high-risk-plants --at 5d8335270bd87ce0c76534c535f340c3576c7b2e'
+      '\nA page the tests reached is recorded as seen rendered, and a page that is not a question the engine draws itself is laid out as the real page rendered it, with its words in the page file and its other text as sample view data. A page they never reached is listed as a gap and recorded as not seen rendered. A page the tests rendered that the flow does not list, such as the hub and the pickers, is written as a custom page after the flow pages, with no next page, and lists the pages it links to; a page with no feature folder keeps all its text as sample view data. A field or option the template builds in code is marked "not read from source" in the record, and its page is written as a custom page. A copy error the content engine cannot say is recorded as "real rule not modelled", and so is an error message the tests showed that no copy error holds. Each error state the tests showed is kept, with a picture from the tests under snapshots/<journey>/pictures/ when a frame of its page fits. A finished capture of the commit is read again rather than run again, and a failing suite still gives the traces it left.\n\nExample:\n  tim prototype snapshot high-risk-plants --at 5d8335270bd87ce0c76534c535f340c3576c7b2e'
     )
     .action(async function snapshotAction(journey, opts) {
       const globalOpts = this.optsWithGlobals()

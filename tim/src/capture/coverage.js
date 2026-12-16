@@ -4,6 +4,9 @@ import { run as execRun } from '../exec/exec.js'
 
 const SLUG_TOKEN = '{slug}'
 const ANY_SEGMENT = '[^/]+'
+const pagePathPrefixOf = (pagePath) =>
+  pagePath.slice(0, -SLUG_TOKEN.length).replace(/\/+$/, '')
+
 const PLACEHOLDER = /(\{[A-Za-z][A-Za-z0-9]*\})/
 const OPTIONAL_SLASH_AND_QUERY = '/?(\\?|$)'
 
@@ -26,9 +29,27 @@ const substitutePlaceholders = (template) =>
  * @returns {string}
  */
 export const pageUrlPattern = ({ pagePath, slug }) => {
-  const prefix = pagePath.slice(0, -SLUG_TOKEN.length).replace(/\/+$/, '')
+  const prefix = pagePathPrefixOf(pagePath)
   const tail = slug === '' ? '' : `/${escapeRegex(slug)}`
   return `${substitutePlaceholders(prefix)}${tail}${OPTIONAL_SLASH_AND_QUERY}`
+}
+
+/**
+ * The slug a request path holds under the app's page path: everything after
+ * the page path's prefix, up to the query string and a trailing slash. A path
+ * outside the page path, and the prefix alone, hold none.
+ *
+ * @param {object} args
+ * @param {string} args.pagePath - The app's page path, ending {slug}
+ * @param {string} args.path - A request path, with or without its query string
+ * @returns {string | undefined}
+ */
+export const slugUnderPagePath = ({ pagePath, path }) => {
+  const prefix = pagePathPrefixOf(pagePath)
+  const underPrefix = new RegExp(
+    `^${substitutePlaceholders(prefix)}/([^?#]+?)/?(\\?|#|$)`
+  )
+  return underPrefix.exec(path)?.[1]
 }
 
 /**

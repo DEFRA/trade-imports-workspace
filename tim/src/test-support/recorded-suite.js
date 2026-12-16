@@ -10,6 +10,7 @@ import { makeZip } from './zip-file.js'
 export const SUITE_ORIGIN = 'http://localhost:3053'
 export const SUITE_PAGE_PATH = '/demo-set/notifications/{journeyId}/{slug}'
 export const SUITE_JOURNEY_ID = 'J-1'
+export const SUITE_DASHBOARD_PATH = '/demo-set'
 
 export const pageUrlOf = (slug) =>
   `/demo-set/notifications/${SUITE_JOURNEY_ID}/${slug}`

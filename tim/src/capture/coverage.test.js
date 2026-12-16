@@ -8,7 +8,8 @@ import {
   coverageFor,
   pageUrlPattern,
   pageUrlPatternOf,
-  readTraceCoverage
+  readTraceCoverage,
+  slugUnderPagePath
 } from './coverage.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +32,28 @@ const addressMatches = (page, url, pageAddresses = SET_ADDRESSES) =>
   new RegExp(
     pageUrlPatternOf({ pagePath: PAGE_PATH, pageAddresses, page })
   ).test(url)
+
+describe('slugUnderPagePath', () => {
+  const slugAt = (path) => slugUnderPagePath({ pagePath: PAGE_PATH, path })
+
+  test('gives the slug after the page path prefix, without the query string', () => {
+    expect(slugAt('/notifications/J-1/consignor-edit?return=x')).toBe(
+      'consignor-edit'
+    )
+  })
+
+  test('gives every segment of a slug that holds two', () => {
+    expect(slugAt('/notifications/J-1/a/b/')).toBe('a/b')
+  })
+
+  test('gives no slug for the prefix alone or for a path outside the page path', () => {
+    expect([
+      slugAt('/notifications/J-1'),
+      slugAt('/notifications/J-1/'),
+      slugAt('/sign-in')
+    ]).toEqual([undefined, undefined, undefined])
+  })
+})
 
 describe('pageUrlPatternOf', () => {
   test('matches a page with a named address at that address and nowhere else', () => {

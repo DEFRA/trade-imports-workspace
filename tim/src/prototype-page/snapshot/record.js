@@ -40,13 +40,15 @@ const errorStateRecordOf = ({ messages, picture }) => ({
   picture: picture?.fileName ?? null
 })
 
+const isLaidOutFromTrace = (exported) => exported.laidOutFromTrace !== undefined
+
 const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   realPageId: exported.page.id,
   copyFile: exported.copyFile,
   strings: stringsOf(exported),
   requirements,
   seenRendered,
-  laidOutFromTrace: exported.laidOutFromTrace !== undefined,
+  laidOutFromTrace: isLaidOutFromTrace(exported),
   fieldsNotRead: exported.fieldsNotRead,
   rulesNotModelled: exported.rulesNotModelled,
   errorStates: exported.errorStates.map(errorStateRecordOf)
@@ -74,7 +76,9 @@ export const snapshotRecordOf = ({
       pageRecordOf({
         exported,
         requirements: requirementsByPage[exported.page.id] ?? [],
-        seenRendered: capture.reachedPageIds.includes(exported.page.id)
+        seenRendered:
+          capture.reachedPageIds.includes(exported.page.id) ||
+          isLaidOutFromTrace(exported)
       })
     ])
   ),

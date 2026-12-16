@@ -86,6 +86,29 @@ describe('#snapshotFilesOf', () => {
     })
   })
 
+  test('Should give a next page only to a flow page, and none to a page outside the flow listed after it', () => {
+    const outsidePage = {
+      ...customPage,
+      page: { id: 'hub', slug: 'hub' },
+      outsideFlow: true
+    }
+
+    const files = snapshotFilesOf({
+      journey: 'demo-set',
+      set,
+      source,
+      exportedPages: [radiosPage, customPage, outsidePage],
+      walkAnswers: noWalkAnswers
+    })
+
+    const { pages } = yaml.load(files[0][1])
+    expect(pages.map(({ id, next }) => [id, next])).toEqual([
+      ['status', 'transport'],
+      ['transport', undefined],
+      ['hub', undefined]
+    ])
+  })
+
   test('Should give each page a page file and each custom page a view', () => {
     const files = snapshotFilesOf({
       journey: 'demo-set',

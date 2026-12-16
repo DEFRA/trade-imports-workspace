@@ -4,6 +4,10 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import {
+  pageUrlOf,
+  SUITE_DASHBOARD_PATH
+} from '../../test-support/recorded-suite.js'
 import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -16,7 +20,7 @@ beforeEach(async () => {
 })
 afterEach(() => fixture.remove())
 
-const snapshot = (...args) =>
+const snapshot = (args, { json = true, reject = false } = {}) =>
   execa(
     'node',
     [
@@ -24,12 +28,12 @@ const snapshot = (...args) =>
       'prototype',
       'snapshot',
       ...args,
-      '--json',
+      ...(json ? ['--json'] : []),
       '--workspace',
       fixture.root
     ],
     {
-      reject: false,
+      reject,
       env: { TIM_NO_AUTO_PULL: '1', TMPDIR: fixture.scratchRoot }
     }
   )
@@ -77,7 +81,7 @@ describe('tim prototype snapshot --help', () => {
 
 describe('tim prototype snapshot', () => {
   test('writes one page per real page in the real order, with the flow between them', async () => {
-    const run = await snapshot(fixture.journey)
+    const run = await snapshot([fixture.journey])
 
     expect(run.exitCode).toBe(0)
     const journey = journeyYaml()
@@ -124,7 +128,7 @@ describe('tim prototype snapshot', () => {
   })
 
   test('writes each page file with its heading, options, button, rules and errors', async () => {
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
 
     const arrivalStatus = frontMatterOf(
       'content/demo-set/pages/arrival-status.md'
@@ -184,7 +188,7 @@ describe('tim prototype snapshot', () => {
   })
 
   test('writes a view for a page the tests never rendered whose options are built in code and marks its items not read', async () => {
-    const run = await snapshot(fixture.journey)
+    const run = await snapshot([fixture.journey])
 
     expect(
       readPrototypeFile('app/views/demo-set/transport-mode.html')
@@ -202,7 +206,7 @@ describe('tim prototype snapshot', () => {
   })
 
   test('records the source, each page with its copy file, copy keys and requirement ids, and the rules not modelled', async () => {
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
 
     const record = recordOf()
     expect(record.source).toEqual({
@@ -250,7 +254,7 @@ describe('tim prototype snapshot', () => {
   })
 
   test('holds the git blob id of every file it wrote, and of nothing else', async () => {
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
 
     const { files } = recordOf()
     expect(Object.keys(files).sort()).toEqual(
@@ -271,7 +275,7 @@ describe('tim prototype snapshot', () => {
   })
 
   test('runs the frontend suite at the commit, keeps its traces and records the capture', async () => {
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
 
     const captureDir = fixture.captureDirOf(fixture.firstSha)
     expect({
@@ -298,7 +302,7 @@ describe('tim prototype snapshot', () => {
   test('reads the tip of main when no commit is named', async () => {
     const tip = await fixture.commitToBranch('main', 'a later commit')
 
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
 
     expect(recordOf().source).toMatchObject({ commit: tip, branch: 'main' })
   })
@@ -307,7 +311,7 @@ describe('tim prototype snapshot', () => {
     fixture.writeRegistry({ branch: 'design' })
     const tip = await fixture.commitToBranch('design', 'a design commit')
 
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
 
     expect(recordOf().source).toMatchObject({ commit: tip, branch: 'design' })
   })
@@ -315,13 +319,13 @@ describe('tim prototype snapshot', () => {
   test('reads a named commit and records its full sha', async () => {
     await fixture.commitToBranch('main', 'a later commit')
 
-    await snapshot(fixture.journey, '--at', fixture.firstSha.slice(0, 7))
+    await snapshot([fixture.journey, '--at', fixture.firstSha.slice(0, 7)])
 
     expect(recordOf().source.commit).toBe(fixture.firstSha)
   })
 
   test('removes its scratch copy of the frontend after a take', async () => {
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
 
     expect(fixture.scratchEntries()).toEqual([])
   })
@@ -331,7 +335,7 @@ describe('tim prototype snapshot refusals', () => {
   const refusalOf = (run) => resultOf(run).errors[0]
 
   test('refuses a name that is not a real journey, listing the ones it can take', async () => {
-    const run = await snapshot('no-such-journey')
+    const run = await snapshot(['no-such-journey'])
 
     expect(run.exitCode).toBe(2)
     expect(refusalOf(run)).toEqual({
@@ -345,10 +349,10 @@ describe('tim prototype snapshot refusals', () => {
   })
 
   test('refuses a journey the design prototype already holds and writes nothing more', async () => {
-    await snapshot(fixture.journey)
+    await snapshot([fixture.journey])
     const before = fixture.prototypeFiles()
 
-    const run = await snapshot(fixture.journey)
+    const run = await snapshot([fixture.journey])
 
     expect(run.exitCode).toBe(2)
     expect(refusalOf(run).message).toBe(
@@ -358,7 +362,7 @@ describe('tim prototype snapshot refusals', () => {
   })
 
   test('refuses a commit neither the clone nor origin has, and removes nothing it did not write', async () => {
-    const run = await snapshot(fixture.journey, '--at', 'f'.repeat(40))
+    const run = await snapshot([fixture.journey, '--at', 'f'.repeat(40)])
 
     expect(run.exitCode).toBe(2)
     expect(refusalOf(run).code).toBe('NOT_FOUND')
@@ -379,7 +383,7 @@ describe('tim prototype snapshot refusals', () => {
       message: 'a page that needs a package'
     })
 
-    const run = await snapshot(fixture.journey)
+    const run = await snapshot([fixture.journey])
 
     expect(run.exitCode).toBe(2)
     expect(refusalOf(run).message).toContain(
@@ -415,24 +419,46 @@ describe('tim prototype snapshot output', () => {
       }
     })
 
-    const { stdout } = await execa(
-      'node',
-      [
-        cliPath,
-        'prototype',
-        'snapshot',
-        fixture.journey,
-        '--workspace',
-        fixture.root
-      ],
-      {
-        env: { TIM_NO_AUTO_PULL: '1', TMPDIR: fixture.scratchRoot }
-      }
-    )
+    const { stdout } = await snapshot([fixture.journey], {
+      json: false,
+      reject: true
+    })
 
     expect(stdout).toContain(
       'Error states the tests showed:\n  arrival-status: 1 error state, 1 with a picture'
     )
     expect(stdout).toContain('  arrival-status: 1 rule')
+  })
+})
+
+describe('tim prototype snapshot pages outside the flow', () => {
+  test('lists the pages the tests rendered that the flow does not list', async () => {
+    fixture.remove()
+    fixture = await makeSnapshotFixture({
+      walk: {
+        loads: [
+          {
+            path: SUITE_DASHBOARD_PATH,
+            html: '<main><h1>Your notifications</h1></main>'
+          },
+          {
+            path: pageUrlOf('consignor-edit'),
+            html: '<main><h1>Edit consignor</h1></main>'
+          }
+        ]
+      }
+    })
+    fixture.writeRegistry({
+      pageAddresses: { dashboard: SUITE_DASHBOARD_PATH }
+    })
+
+    const { stdout } = await snapshot([fixture.journey], {
+      json: false,
+      reject: true
+    })
+
+    expect(stdout).toContain(
+      'Pages outside the flow:\n  dashboard\n  consignor-edit\n'
+    )
   })
 })

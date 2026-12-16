@@ -16,31 +16,39 @@ const previewOf = (sampleAnswers) =>
     ? { preview: { data: sampleAnswers } }
     : {}
 
+const nextFlowPageIdOf = (exported, flowPages) =>
+  exported.outsideFlow
+    ? undefined
+    : flowPages[flowPages.indexOf(exported) + 1]?.page.id
+
 const journeyDocumentOf = ({
   journey,
   set,
   source,
   exportedPages,
   walkAnswers
-}) => ({
-  id: journey,
-  name: set.setId,
-  start: exportedPages[0].page.id,
-  homepage: {
-    family: 'other',
-    version: 1,
-    status: 'in-design',
-    title: set.setId,
-    description: `Taken from ${set.frontend} at ${source.commit.slice(0, SHORT_SHA_LENGTH)}.`
-  },
-  ...previewOf(walkAnswers.sampleAnswers),
-  pages: exportedPages.map((exported, index) =>
-    journeyEntryOf(exported, {
-      nextPageId: exportedPages[index + 1]?.page.id,
-      nextRules: walkAnswers.nextRulesByPageId[exported.page.id]
-    })
-  )
-})
+}) => {
+  const flowPages = exportedPages.filter(({ outsideFlow }) => !outsideFlow)
+  return {
+    id: journey,
+    name: set.setId,
+    start: exportedPages[0].page.id,
+    homepage: {
+      family: 'other',
+      version: 1,
+      status: 'in-design',
+      title: set.setId,
+      description: `Taken from ${set.frontend} at ${source.commit.slice(0, SHORT_SHA_LENGTH)}.`
+    },
+    ...previewOf(walkAnswers.sampleAnswers),
+    pages: exportedPages.map((exported) =>
+      journeyEntryOf(exported, {
+        nextPageId: nextFlowPageIdOf(exported, flowPages),
+        nextRules: walkAnswers.nextRulesByPageId[exported.page.id]
+      })
+    )
+  }
+}
 
 const pageFilesOf = ({ journey, exported }) => [
   [`content/${journey}/pages/${exported.page.id}.md`, pageMarkdownOf(exported)],

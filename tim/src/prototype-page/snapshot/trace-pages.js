@@ -3,7 +3,7 @@ import { isLaidOutFromTrace } from '../export/page-kind.js'
 import { loadsAtPagesOf, pagePatternsOf } from './page-patterns.js'
 import { traceTemplateOf } from './trace-template.js'
 
-const isRenderedPage = (load) =>
+export const isRenderedPage = (load) =>
   load.method === 'GET' &&
   load.status === 200 &&
   load.html !== null &&

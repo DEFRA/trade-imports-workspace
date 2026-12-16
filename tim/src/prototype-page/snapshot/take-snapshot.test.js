@@ -4,6 +4,7 @@ import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   pageUrlOf,
+  SUITE_DASHBOARD_PATH,
   walkReaching,
   recordedSuite
 } from '../../test-support/recorded-suite.js'
@@ -714,6 +715,206 @@ describe('keeping the error states the traces showed', () => {
     expect(summary.errorStates).toEqual([
       { page: 'arrival-status', count: 2, withPicture: 2 },
       { page: 'origin', count: 1, withPicture: 1 }
+    ])
+  })
+})
+
+describe('writing the pages the flow does not list', () => {
+  const linkTo = (path, text) =>
+    `<a class="govuk-link" href="${path}">${text}</a>`
+
+  const walkOutsideTheFlow = {
+    test: 'walk-outside-the-flow',
+    loads: [
+      {
+        path: pageUrlOf('transport-mode'),
+        html: `<main><h1>How did the consignment travel?</h1>${linkTo(SUITE_DASHBOARD_PATH, 'Back to dashboard')}</main>`
+      },
+      {
+        path: SUITE_DASHBOARD_PATH,
+        html: `<main><h1>Your notifications</h1>${linkTo(pageUrlOf('origin'), 'Start again')}${linkTo(pageUrlOf('consignor-edit'), 'Edit consignor')}</main>`
+      },
+      {
+        path: pageUrlOf('consignor-edit'),
+        html: `<main><h1>Edit consignor</h1>${linkTo(pageUrlOf('origin'), 'Back to origin')}</main>`
+      }
+    ]
+  }
+
+  const FLOW_PAGE_IDS = [
+    'arrival-status',
+    'origin',
+    'arrival-date',
+    'contact-details',
+    'transport-mode',
+    'crossing'
+  ]
+
+  const takeWithPagesOutsideTheFlow = (options) => {
+    fixture.writeRegistry({
+      pageAddresses: { dashboard: SUITE_DASHBOARD_PATH }
+    })
+    suite = recordedSuite({ walks: [walkOutsideTheFlow] })
+    return take(options)
+  }
+
+  const journeyPage = (id) =>
+    yaml
+      .load(readPrototypeFile(`content/${fixture.journey}/journey.yaml`))
+      .pages.find((page) => page.id === id)
+
+  const pageFileTextOf = (id) =>
+    yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/pages/${id}.md`).split(
+        '---'
+      )[1]
+    ).text
+
+  test('writes each page the traces rendered outside the flow as a custom page after the flow pages, with no next page, listing its links', async () => {
+    await takeWithPagesOutsideTheFlow()
+
+    const journey = yaml.load(
+      readPrototypeFile(`content/${fixture.journey}/journey.yaml`)
+    )
+    expect({
+      ids: journey.pages.map(({ id }) => id),
+      next: ['crossing', 'dashboard', 'consignor-edit'].map(
+        (id) => journeyPage(id).next
+      ),
+      dashboard: journeyPage('dashboard'),
+      consignorEdit: journeyPage('consignor-edit').links
+    }).toEqual({
+      ids: [...FLOW_PAGE_IDS, 'dashboard', 'consignor-edit'],
+      next: [undefined, undefined, undefined],
+      dashboard: {
+        id: 'dashboard',
+        type: 'custom',
+        template: `${fixture.journey}/dashboard`,
+        links: [
+          { goto: 'origin', text: 'Start again' },
+          { goto: 'consignor-edit', text: 'Edit consignor' }
+        ],
+        preview: {
+          data: {
+            sampleView: { value1: 'Start again', value2: 'Edit consignor' }
+          }
+        }
+      },
+      consignorEdit: [{ goto: 'origin', text: 'Back to origin' }]
+    })
+  })
+
+  test('links a flow page to a page outside the flow', async () => {
+    await takeWithPagesOutsideTheFlow()
+
+    expect(journeyPage('transport-mode').links).toContainEqual({
+      goto: 'dashboard',
+      text: 'Back to dashboard'
+    })
+    expect(
+      readPrototypeFile(`app/views/${fixture.journey}/transport-mode.html`)
+    ).toContain('href="{{ journey.basePath }}/dashboard"')
+  })
+
+  test('keeps the words of a page with a feature folder in its page file and all text of a page with none as sample view data', async () => {
+    await takeWithPagesOutsideTheFlow()
+
+    expect({
+      dashboardText: pageFileTextOf('dashboard'),
+      consignorEditText: pageFileTextOf('consignor-edit'),
+      consignorEditSampleView:
+        journeyPage('consignor-edit').preview.data.sampleView
+    }).toEqual({
+      dashboardText: { title: 'Your notifications' },
+      consignorEditText: {},
+      consignorEditSampleView: {
+        value1: 'Edit consignor',
+        value2: 'Back to origin'
+      }
+    })
+  })
+
+  test('records each page outside the flow as seen rendered and laid out from a trace, with a copy file only when it has a feature folder', async () => {
+    await takeWithPagesOutsideTheFlow()
+
+    const { pages } = recordOf()
+    expect({
+      dashboard: [
+        pages.dashboard.seenRendered,
+        pages.dashboard.laidOutFromTrace,
+        pages.dashboard.copyFile
+      ],
+      consignorEdit: [
+        pages['consignor-edit'].seenRendered,
+        pages['consignor-edit'].laidOutFromTrace,
+        pages['consignor-edit'].copyFile
+      ]
+    }).toEqual({
+      dashboard: [
+        true,
+        true,
+        'src/server/app/sets/demo-set/journeys/linear/features/dashboard/copy/copy.en.js'
+      ],
+      consignorEdit: [true, true, undefined]
+    })
+  })
+
+  test('lists the pages outside the flow in the summary', async () => {
+    const summary = await takeWithPagesOutsideTheFlow()
+
+    expect(summary.pagesOutsideFlow).toEqual(['dashboard', 'consignor-edit'])
+  })
+
+  test('logs one no-copy line for a page outside the flow that has no feature folder', async () => {
+    const logged = []
+
+    await takeWithPagesOutsideTheFlow({
+      log: (message, details) => logged.push([message, details])
+    })
+
+    const { journey, firstSha: commit } = fixture
+    expect(
+      logged.filter(
+        ([message]) =>
+          message === 'Exported page with no copy, it has no feature folder'
+      )
+    ).toEqual([
+      [
+        'Exported page with no copy, it has no feature folder',
+        { journey, commit, page: 'consignor-edit' }
+      ]
+    ])
+  })
+
+  test('refuses the take with one read-failure line when the feature folder of a page outside the flow cannot be read', async () => {
+    await fixture.commitToMain({
+      path: 'src/server/app/sets/demo-set/journeys/linear/features/dashboard/copy/copy.en.js',
+      content: "throw new Error('the copy file is broken')\n",
+      message: 'a copy file that throws'
+    })
+    const commit = await fixture.shaOfBranch('HEAD')
+    const logged = []
+
+    await expect(
+      takeWithPagesOutsideTheFlow({
+        log: (message, details) => logged.push([message, details])
+      })
+    ).rejects.toMatchObject({
+      code: 'USAGE',
+      message: `Can't take ${fixture.journey} at ${commit}: page dashboard cannot be read. the copy file is broken`
+    })
+    expect(
+      logged.filter(([message]) => message === 'Could not read page')
+    ).toEqual([
+      [
+        'Could not read page',
+        {
+          journey: fixture.journey,
+          commit,
+          page: 'dashboard',
+          err: expect.any(Error)
+        }
+      ]
     ])
   })
 })

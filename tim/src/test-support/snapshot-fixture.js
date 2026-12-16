@@ -103,7 +103,11 @@ export const makeSnapshotFixture = async ({
     (await git(repoDir, 'rev-parse', ref)).stdout.trim()
   const firstSha = await shaOf('HEAD')
 
-  const writeRegistry = ({ branch, withoutCaptureSettings } = {}) => {
+  const writeRegistry = ({
+    branch,
+    withoutCaptureSettings,
+    pageAddresses
+  } = {}) => {
     mkdirSync(join(prototypeDir, 'app', 'config'), { recursive: true })
     writeFileSync(
       join(prototypeDir, 'app', 'config', 'real-frontends.json'),
@@ -120,6 +124,7 @@ export const makeSnapshotFixture = async ({
                   projects: ['journeys'],
                   pagePath: SUITE_PAGE_PATH
                 }),
+                ...(pageAddresses && { pageAddresses }),
                 ...(branch && { branch })
               }
             }

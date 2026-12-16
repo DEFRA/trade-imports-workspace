@@ -19,6 +19,10 @@ import { stepsOf } from './trace-steps.js'
 import { walkAnswersOf } from './walk-answers.js'
 import { flowPagesOf } from './flow-pages.js'
 import { exportedPagesLaidOutFromTraces } from './trace-pages.js'
+import {
+  exportPagesOutsideFlow,
+  pagesOutsideFlowOf
+} from './pages-outside-flow.js'
 import { exportedPagesWithErrorStates } from './error-states.js'
 import { snapshotFilesOf, writeSnapshotFiles } from './journey-files.js'
 import { isModuleNotFound } from './module-not-found.js'
@@ -61,22 +65,27 @@ const unreadablePageRefusalOf = ({ journey, commit, pageId, error }) => {
   return new TimError('USAGE', `${cannotRead}${reason} ${error.message}`, error)
 }
 
+const logWithSourceOf =
+  ({ journey, commit, log }) =>
+  (message, details) =>
+    log(message, { journey, commit, ...details })
+
+const logExportErrorAndRefuse = ({ journey, commit, pageId, error, log }) => {
+  log('Could not read page', { journey, commit, page: pageId, err: error })
+  if (error instanceof TimError) return error
+  return unreadablePageRefusalOf({ journey, commit, pageId, error })
+}
+
 const exportOrRefuse = async ({ journey, realPage, commit, log }) => {
   try {
     return await exportPage({ journey, realPage })
   } catch (error) {
-    log('Could not read page', {
-      journey,
-      commit,
-      page: realPage.page.id,
-      err: error
-    })
-    if (error instanceof TimError) throw error
-    throw unreadablePageRefusalOf({
+    throw logExportErrorAndRefuse({
       journey,
       commit,
       pageId: realPage.page.id,
-      error
+      error,
+      log
     })
   }
 }
@@ -85,7 +94,7 @@ const exportPagesOf = async ({ journey, set, commit, checkoutDir, log }) => {
   const pages = await flowPagesOf({
     checkoutDir,
     flow: set.flow,
-    log: (message, details) => log(message, { journey, commit, ...details })
+    log: logWithSourceOf({ journey, commit, log })
   })
   const exportedPages = []
   for (const page of pages) {
@@ -100,6 +109,42 @@ const exportPagesOf = async ({ journey, set, commit, checkoutDir, log }) => {
     log('Exported page', { journey, commit, page: page.id })
   }
   return exportedPages
+}
+
+const exportJourneyPagesOf = async ({
+  journey,
+  set,
+  commit,
+  checkoutDir,
+  loadsOfEachTrace,
+  log
+}) => {
+  const flowExports = await exportPagesOf({
+    journey,
+    set,
+    commit,
+    checkoutDir,
+    log
+  })
+  const logWithSource = logWithSourceOf({ journey, commit, log })
+  const pages = pagesOutsideFlowOf({
+    loads: loadsOfEachTrace.flat(),
+    flowPages: flowExports.map(({ page }) => page),
+    pagePath: set.pagePath,
+    pageAddresses: set.pageAddresses,
+    log: logWithSource
+  })
+  const exportsOutsideFlow = await exportPagesOutsideFlow({
+    journey,
+    set,
+    commit,
+    checkoutDir,
+    pages,
+    log: logWithSource,
+    logExportErrorAndRefuse: ({ pageId, error }) =>
+      logExportErrorAndRefuse({ journey, commit, pageId, error, log })
+  })
+  return [...flowExports, ...exportsOutsideFlow]
 }
 
 const walkAnswersFromTraces = ({
@@ -154,6 +199,9 @@ const summaryOf = ({
   files: [...Object.keys(blobIdByPath), recordPath],
   pagesLaidOutFromTrace: exportedPages
     .filter(({ laidOutFromTrace }) => laidOutFromTrace)
+    .map(({ page }) => page.id),
+  pagesOutsideFlow: exportedPages
+    .filter(({ outsideFlow }) => outsideFlow)
     .map(({ page }) => page.id),
   pagesNotReadFromSource: exportedPages
     .filter(({ fieldsNotRead }) => fieldsNotRead.length > 0)
@@ -222,17 +270,24 @@ export const takeSnapshot = async ({
     seams: { runFit, readTrace, run }
   })
   const captureFolder = relative(workspaceRoot, capture.captureDir)
-  const pagesFromSource = await withScratchCheckout(
-    { repoDir: set.repoFolder, commit, journey, run },
-    (checkoutDir) => exportPagesOf({ journey, set, commit, checkoutDir, log })
-  )
   const traces = traceFilesOf(capture).map((file) => ({
     file,
     ...traceOf(file)
   }))
   const loadsOfEachTrace = traces.map(({ loads }) => loads)
-  const logWithSource = (message, details) =>
-    log(message, { journey, commit, ...details })
+  const pagesFromSource = await withScratchCheckout(
+    { repoDir: set.repoFolder, commit, journey, run },
+    (checkoutDir) =>
+      exportJourneyPagesOf({
+        journey,
+        set,
+        commit,
+        checkoutDir,
+        loadsOfEachTrace,
+        log
+      })
+  )
+  const logWithSource = logWithSourceOf({ journey, commit, log })
   const exportedPages = exportedPagesWithErrorStates({
     exportedPages: exportedPagesLaidOutFromTraces({
       exportedPages: pagesFromSource,
@@ -264,7 +319,7 @@ export const takeSnapshot = async ({
       commit,
       set,
       loadsOfEachTrace,
-      exportedPages,
+      exportedPages: exportedPages.filter(({ outsideFlow }) => !outsideFlow),
       log
     })
   })

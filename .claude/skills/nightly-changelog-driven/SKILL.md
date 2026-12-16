@@ -334,11 +334,34 @@ release in the next major. An entry applies only when its `versions`
 range covers that target. When it does not, the entry does not apply.
 
 A parked entry in `state.json` whose package, target and repos an
-approved change now covers is unparked: step 8 takes each covered repo
-out of it, drops the entry once no repo is left, writes the state, and
-takes the upgrade as a new candidate. A parked entry with the reason
-"closed by a person" is never unparked: a person refused that pull
-request, and an approval does not overrule them.
+approved change now covers is unparked in step 8, and the upgrade taken
+as a new candidate. The new run has the parked run's branch, so its run
+id too, and each covered repo's old plan and evidence rows, its "needs a
+person" row among them, would keep the new evidence red. So step 8 sets
+those repos' state aside first, with the entry's `date` as the date and
+one `--repo` for each covered repo:
+
+```bash
+tim nightly set-aside-run --run-id <run-id> --parked-on <date> --repo <repo> --repo <repo> --json
+```
+
+For each repo, it moves each of `workareas/npm-upgrades/<run-id>/<repo>`,
+`workareas/govuk-upgrades/<run-id>/<repo>` and
+`workareas/nightly/changelog-driven/<run-id>/<repo>` that exists to
+`<run-id>.parked-<date>/<repo>` beside it, so the old record is kept but
+no tool reads it. The folders of the run's other repos, which may still
+have open pull requests, and the run's own files stay where they are.
+
+Only when it exits 0 does step 8 take the covered repos out of the parked
+entry, drop the entry once no repo is left, and write the state. When it
+refuses because a set-aside folder of that name already exists, it has
+moved nothing: leave the parked entry as it is, drop the repos from the
+candidate, and write one digest line under "Needs you" naming both
+folders. A person removes the one not needed, and the next run unparks
+the repos.
+
+A parked entry with the reason "closed by a person" is never unparked: a
+person refused that pull request, and an approval does not overrule them.
 
 ## Steps
 
@@ -612,12 +635,44 @@ For each pull request:
 1. Check it is still up to date (see "Waiting"). `main` may have moved
    since step 5, from deps-fix or this job's own last merge. If it is
    behind, do step 5.1 to 5.3 again, then come back.
-2. Count each approved change in it again, even when step 5 did not run:
-   for each evidence row that records an approved change, run
-   `tim deps evidence count <repo> "<inPlacePattern>"` with the entry's
-   pattern (see "A change a person approved"). At 0, do not merge: make it
-   a draft (step 6, "Make it a draft") with the reason "approved change
-   not in place", and write one digest line.
+2. Count each approved change in it again, even when step 5 did not run.
+   The count reads the checkout, so first put the checkout at the pull
+   request's head, as step 5.2 does. Do "Before you switch a checkout's
+   branch". If the checkout is not clean, do not merge: the pull request
+   is `waiting` in this run, with one digest line. Otherwise read the head:
+
+   ```bash
+   gh pr view <number> --repo DEFRA/<repo> --json headRefOid
+   ```
+
+   ```bash
+   git -C repos/<repo> fetch origin <branch>
+   ```
+
+   ```bash
+   git -C repos/<repo> rev-parse origin/<branch>
+   ```
+
+   Check the fetch got the new head: this must print that `headRefOid`.
+   If it does not, the branch moved: go back to step 5.2.
+
+   ```bash
+   git -C repos/<repo> checkout <branch>
+   ```
+
+   ```bash
+   git -C repos/<repo> merge --ff-only origin/<branch>
+   ```
+
+   A refused fast-forward means a local branch holds commits the remote
+   does not: leave it, make the pull request a draft (step 6, "Make it a
+   draft") with the reason "local branch ahead of the pull request",
+   write one digest line, and go to the next one.
+
+   Then, for each evidence row that records an approved change, run `tim deps evidence count <repo> "<inPlacePattern>"`
+   with the entry's pattern (see "A change a person approved"). At 0, do
+   not merge: make it a draft (step 6, "Make it a draft") with the reason
+   "approved change not in place", and write one digest line.
 3. Read the window and the kill switch (see "The window and the kill
    switch"), with `--margin 80` in a repo that deploys.
 4. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
@@ -743,10 +798,13 @@ Drop a repo from a candidate when any of these is true:
 - a `parked` entry has the package and this repo, and its `to` is the
   target or a `<major>.x` that holds the target, and either its reason
   is "closed by a person" or no approved change covers the package at the
-  target in this repo. When one does, and a person did not close it, take
-  this repo out of the parked entry's `repos`, drop the entry once no repo
-  is left, write `state.json`, and keep the repo as a candidate (see "A
-  change a person approved")
+  target in this repo. When one does, and a person did not close it,
+  first set aside the state of every repo of the entry the approval
+  covers, with `tim nightly set-aside-run` and one `--repo` for each, as
+  "A change a person approved" says. Only when it exits 0, take those repos out of the
+  parked entry's `repos`, drop the entry once no repo is left, write
+  `state.json`, and keep the repos as candidates. When it refuses, drop
+  them and leave the parked entry as it is
 - the target is not installable yet
 - this run has already chosen the package once, whatever came of it
 
@@ -785,8 +843,13 @@ The branch is `chore/EUDPA-802-<slug>-<target>`:
 
 Read the window and the kill switch first (see "The window and the kill
 switch"). Add the run to `state.json` before you start, with every repo
-`open` and `pushes` 0. Once the upgrade has started, finish it in every
-repo of the run (tests, commit, push and pull request) even if the window
+`open` and `pushes` 0. When step 8 unparked the upgrade and the run id is
+still in `runs`, because other repos of the parked run have open or
+draft pull requests, keep that entry: set only the unparked repos to
+`open`, with `pushes` 0, no `pr`, an empty `reason` and `localBranch`
+false, and leave every other repo as it is.
+
+Once the upgrade has started, finish it in every repo of the run (tests, commit, push and pull request) even if the window
 closes meanwhile: opening a pull request merges and deploys nothing. Read
 the window again only before choosing the next upgrade. Then:
 

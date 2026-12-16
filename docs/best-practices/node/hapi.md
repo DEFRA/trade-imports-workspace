@@ -231,7 +231,7 @@ handler: async (request, h) => {
 
 **`onPreResponse`** — the catch-all error handler. It runs for every response, including errors.
 
-The catch-all logs a server error once, as the error and `http.response.status_code`, at `error`. It does not log a 4xx: hapi-pino's request-complete line already carries the status, and a refusal is logged with its ids where the handler decided it (see `pino-logging.md` §4a and [`../logging.md`](../logging.md)).
+The catch-all logs a server error once, as the error and `http.response.status_code`, at `error`. It does not log a 4xx: hapi-pino's request-complete line already carries the status, and a refusal is logged with its ids where the handler decided it (see `pino-logging.md` §4a and [`../logging.md`](../logging.md)). The example builds the line with `journeyLogArguments`, which leaves out an error already logged where it was raised (`pino-logging.md` §4).
 
 ```js
 server.ext('onPreResponse', (request, h) => {

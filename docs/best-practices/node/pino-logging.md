@@ -109,6 +109,10 @@ Log an **object of fields CDP keeps** first, then a **fixed message**.
 
 CDP's OpenSearch pipeline keeps only the fields it lists and drops any other field without an error. [`../logging.md`](../logging.md) says which field holds which context. The message is fixed text with no value in it. The journey id goes in `event.reference` and the refusal reason in `event.reason` through `eventFields`, the organisation and every other value in `tenant` through `tenantFields` (`tenant.id`, and the rest as `name value, name value` in `tenant.message`), the user in `user.id` through `userFields`, and a dependency's status through `responseStatusFields`. All are in `src/server/common/helpers/logging/log-fields.js`. Spread them into one object: `mergeLineFields` joins an `http` or `url` object a line already has.
 
+`eventFields` takes the reference under a different key in each service: `journeyId` in `trade-imports-animals-frontend` and `trade-imports-plants-frontend`, and `notificationReference` in `trade-imports-ins-frontend` and `trade-imports-ins-administration`. `trade-imports-routing-proxy` has no `eventFields` or `userFields`. The examples in this guide use `journeyId`.
+
+The animals and plants frontends also have `journeyLogArguments(values, message)` in `src/server/common/helpers/logging/journey-log-arguments.js`. It returns `[fields, message]` for one journey line: `journeyId` and `reason` go to `event` through `eventFields`, `organisationId` to `tenant.id` and every other key to `tenant.message` through `tenantFields`, and `err` with its status through `responseStatusFields`, unless `isErrorLogged(err)` says the error was already logged where it was raised. The other three services have no such helper. Their catch-all logs `{ err, ...responseStatusFields(statusCode) }` directly, with `err` as `response.data?.cause ?? response` in `trade-imports-ins-frontend` and `response` in `trade-imports-ins-administration` and `trade-imports-routing-proxy`.
+
 ```js
 // Correct — kept by CDP, searchable by field and by fixed message
 request.logger.info(

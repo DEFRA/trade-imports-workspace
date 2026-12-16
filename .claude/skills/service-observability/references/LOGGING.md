@@ -63,7 +63,8 @@ maps. That guide is the one list of which field holds which context.
 
 The Node frontends put each value in its field through one helper, in
 `src/server/common/helpers/logging/log-fields.js`: `eventFields`
-(the journey id and the reason), `responseStatusFields`,
+(the reference and the reason; [`pino-logging.md`](../../../../docs/best-practices/node/pino-logging.md)
+§4 says which key each service takes), `responseStatusFields`,
 `tenantFields` (the organisation and every other value) and `userFields`.
 
 Never give these lines `event.category` `external-call` or

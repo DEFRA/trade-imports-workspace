@@ -473,7 +473,7 @@ try {
     // Service returned an error response
     log.atError()
             .addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, e.statusCode())
-            .addKeyValue("tenant.message", NamedValuesText.of("errorCode", e.awsErrorDetails().errorCode()))
+            .addKeyValue("error.code", e.awsErrorDetails().errorCode())
             .setCause(e)
             .log("S3 error");
     throw new StorageException("Upload failed", e);

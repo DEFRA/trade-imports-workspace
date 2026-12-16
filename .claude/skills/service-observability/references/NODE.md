@@ -106,10 +106,9 @@ Rules that held:
   is timed.
 - **Interface ids** (`SYN-11`, `SYN-12`, `SYN-13` on the Defra ID calls)
   come from the call descriptor's log-only `interfaceId` and are in the
-  log line's `tenant.message`,
-  `interfaceId SYN-12`, not a
-  dimension: a field outside CDP's
-  ECS list is dropped.
+  log line's `tenant.message`, as `interfaceId SYN-12`. They are not a
+  metric dimension (`METRICS.md`), and not a field of their own: CDP drops
+  a field outside its schema (`docs/best-practices/logging.md`).
 - **A streamed response is timed to its headers.** The body is read
   after the call is recorded.
 

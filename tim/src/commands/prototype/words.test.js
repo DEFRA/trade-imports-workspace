@@ -1,256 +1,180 @@
-import { execa } from 'execa'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { makeWordsFixture } from '../../test-support/words-fixture.js'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, test } from 'vitest'
+import { useSnapshotFixture } from '../../test-support/snapshot-fixture.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const cliPath = join(here, '..', '..', 'cli.js')
-const ARRIVAL_HEADING = 'Has the consignment arrived in Great Britain?'
+const ORIGIN_COPY =
+  'src/server/app/sets/demo-set/journeys/linear/features/origin/copy/copy.en.js'
+const ORIGIN_WELSH_COPY = ORIGIN_COPY.replace('copy.en.js', 'copy.cy.js')
 
-let fixture
+const fixture = useSnapshotFixture()
 
-beforeEach(async () => {
-  fixture = await makeWordsFixture()
-})
-afterEach(() => fixture.remove())
+const tim = (args) => fixture.runTim(args)
 
-const timRoot = (args) =>
-  execa('node', [cliPath, ...args, '--workspace', fixture.root], {
-    reject: false,
-    env: { TIM_NO_AUTO_PULL: '1' }
-  })
+const resultOf = (run) => JSON.parse(run.stdout.trim()).result
 
-const tim = (args) => timRoot(['prototype', ...args])
+const takeAndCommitJourney = () => fixture.takeAndCommitJourney()
 
-const words = (...extra) =>
-  tim(['words', '--release', fixture.overlay, ...extra])
+const words = (...extra) => tim(['words', fixture.journey, ...extra])
 
-const takeAndChangeArrivalHeading = async () => {
-  await fixture.takePage('arrival-status')
-  await fixture.takePage('origin')
-  fixture.editPageFile('arrival-status', (text) =>
-    text.replace(`# ${ARRIVAL_HEADING}`, '# Has it arrived?')
+const changeOriginHeading = () =>
+  fixture.editPrototypeFile('content/demo-set/pages/origin.md', (text) =>
+    text.replace('# Where did', '# From where did')
   )
-}
 
 describe('tim prototype words --help', () => {
-  test('lists the options and an example', async () => {
-    const { stdout } = await execa('node', [
-      cliPath,
-      'prototype',
-      'words',
-      '--help'
-    ])
+  test('takes a journey and a workarea and gives an example', async () => {
+    const { stdout } = await fixture.runTim(['words', '--help'], {
+      json: false
+    })
 
-    expect(stdout).toContain('--release <overlay>')
+    expect(stdout).toContain('words [options] <journey>')
     expect(stdout).toContain('--workarea <workarea>')
     expect(stdout).toContain('Example:')
-  })
-
-  test('says the command refuses every overlay until it reads a snapshot journey record', async () => {
-    const { stdout } = await execa('node', [
-      cliPath,
-      'prototype',
-      'words',
-      '--help'
-    ])
-
-    expect(stdout.replace(/\s+/g, ' ')).toContain(
-      "The design prototype holds no taken pages, so this refuses every overlay until it reads a snapshot journey's record."
-    )
   })
 })
 
 describe('tim prototype words', () => {
-  test('lists entries for the taken page whose words changed and none for the page left as it was or the page not taken', async () => {
-    await takeAndChangeArrivalHeading()
+  test('lists a heading changed on a plain copy leaf as a patch entry with its copy key and the Welsh marked as needed', async () => {
+    await takeAndCommitJourney()
+    changeOriginHeading()
 
-    const { exitCode, stdout } = await words('--json')
-    const { ok, result } = JSON.parse(stdout)
+    const run = await words()
 
-    expect({ exitCode, ok }).toEqual({ exitCode: 0, ok: true })
-    expect(
-      result.patchEntries.map(({ page, keyPath }) => ({ page, keyPath }))
-    ).toEqual([{ page: 'arrival-status', keyPath: 'title' }])
-    expect(result.forEngineer).toEqual([])
-    expect(result.forPerson).toEqual([])
-    expect(result.patch).toContain("+  title: 'Has it arrived?'")
-  })
-
-  test('succeeds with an empty list for an overlay with no taken pages', async () => {
-    const { exitCode, stdout } = await words('--json')
-
-    expect({ exitCode, result: JSON.parse(stdout).result }).toMatchObject({
-      exitCode: 0,
-      result: { patchEntries: [], forEngineer: [], forPerson: [], patch: '' }
-    })
-  })
-
-  test('says for each patch entry the page, key path, old and new English and the Welsh marker, and for each other entry its reason', async () => {
-    await takeAndChangeArrivalHeading()
-    fixture.editPageFile('arrival-status', (text) =>
-      text.replace('label: Yes, it has already arrived', 'label: Yes')
-    )
-
-    const { stdout } = await words()
-
-    expect(stdout).toContain(
-      `arrival-status, title: "${ARRIVAL_HEADING}" becomes "Has it arrived?". The Welsh leaf becomes "[Welsh needed] Has it arrived?".`
-    )
-    expect(stdout).toContain(
-      "arrival-status, option already-arrived: This text is not in the page's copy."
-    )
-  })
-
-  test('writes the list and patch into the workarea, names the list as a source, replaces it on a second run and leaves a sources.json that tim distil check accepts', async () => {
-    await takeAndChangeArrivalHeading()
-
-    const first = await words('--workarea', fixture.workarea, '--json')
-    const second = await words('--workarea', fixture.workarea, '--json')
-    const check = await timRoot([
-      'distil',
-      'check',
-      fixture.workarea,
-      '--stage',
-      'sources',
-      '--json'
-    ])
-
-    const folder = join(
-      fixture.workareaDir,
-      'sources',
-      'words',
-      fixture.overlay
-    )
-    expect({
-      firstSources: JSON.parse(first.stdout).result.sources,
-      secondSources: JSON.parse(second.stdout).result.sources,
-      checkOk: JSON.parse(check.stdout).ok,
-      list: JSON.parse(readFileSync(join(folder, 'words.json'), 'utf8'))
-        .patchEntries.length,
-      patch: readFileSync(join(folder, 'words.patch'), 'utf8').startsWith(
-        'diff --git'
-      )
-    }).toEqual({
-      firstSources: { added: ['document:words-demo-set'], replaced: [] },
-      secondSources: { added: [], replaced: ['document:words-demo-set'] },
-      checkOk: true,
-      list: 1,
-      patch: true
-    })
-  })
-
-  test('writes nothing into a workarea that has no sources.json and exits 2 with NOT_FOUND', async () => {
-    await takeAndChangeArrivalHeading()
-    rmSync(fixture.sourcesFile)
-
-    const { exitCode, stdout } = await words(
-      '--workarea',
-      fixture.workarea,
-      '--json'
-    )
-
-    expect({ exitCode, code: JSON.parse(stdout).errors[0].code }).toEqual({
-      exitCode: 2,
-      code: 'NOT_FOUND'
-    })
-    expect(existsSync(join(fixture.workareaDir, 'sources', 'words'))).toBe(
-      false
-    )
-  })
-
-  test('exits 2 with NOT_FOUND for a pin the clone lacks, naming the clone and the fetch to run', async () => {
-    await takeAndChangeArrivalHeading()
-    const record = join(fixture.overlayDir, 'taken', 'arrival-status.json')
-    writeFileSync(
-      record,
-      JSON.stringify({
-        ...JSON.parse(readFileSync(record, 'utf8')),
-        pin: 'f'.repeat(40)
-      })
-    )
-
-    const { exitCode, stderr } = await words()
-    const { stdout } = await words('--json')
-
-    expect(exitCode).toBe(2)
-    expect(stderr).toContain(`git -C ${fixture.repoDir} fetch origin`)
-    expect(JSON.parse(stdout).errors[0].code).toBe('NOT_FOUND')
-  })
-
-  test('refuses an overlay whose taken pages folder is missing, naming the overlay and the folder', async () => {
-    rmSync(fixture.overlayDir, { recursive: true })
-
-    const { exitCode, stdout } = await words('--json')
-
-    expect({ exitCode, error: JSON.parse(stdout).errors[0] }).toEqual({
-      exitCode: 2,
-      error: {
-        code: 'NOT_FOUND',
-        message: `The design prototype holds no pages taken from ${fixture.overlay}: there is no ${fixture.overlayDir}.`
+    expect(run.exitCode).toBe(0)
+    const list = resultOf(run)
+    const { patch } = list
+    expect(list.patchEntries).toEqual([
+      {
+        page: 'origin',
+        where: 'heading',
+        keyPath: 'title',
+        from: 'Where did the consignment come from?',
+        to: 'From where did the consignment come from?',
+        welshTo: '[Welsh needed] From where did the consignment come from?',
+        welshFile: ORIGIN_WELSH_COPY
       }
-    })
-  })
-
-  test('exits 2 with NOT_FOUND for an overlay that does not exist', async () => {
-    const { exitCode, stdout } = await tim([
-      'words',
-      '--release',
-      'not-an-overlay',
-      '--json'
     ])
-
-    expect({ exitCode, code: JSON.parse(stdout).errors[0].code }).toEqual({
-      exitCode: 2,
-      code: 'NOT_FOUND'
-    })
+    expect(list.commit).toBe(fixture.firstSha)
+    expect(patch).toContain(ORIGIN_COPY)
+    expect(patch).toContain(ORIGIN_WELSH_COPY)
+    expect(patch).toContain(
+      "+  title: 'From where did the consignment come from?'"
+    )
+    expect(patch).toContain(
+      "+  title: '[Welsh needed] From where did the consignment come from?'"
+    )
   })
 
-  test('exits 2 with USAGE for a --release that is not an overlay name, before reading anything', async () => {
-    const { exitCode, stdout } = await tim([
-      'words',
-      '--release',
-      '../Bad Name',
-      '--json'
-    ])
-
-    expect({ exitCode, code: JSON.parse(stdout).errors[0].code }).toEqual({
-      exitCode: 2,
-      code: 'USAGE'
-    })
-  })
-
-  test('exits 2 with USAGE when --release is missing', async () => {
-    const { exitCode, stdout } = await tim(['words', '--json'])
-
-    expect({ exitCode, code: JSON.parse(stdout).errors[0].code }).toEqual({
-      exitCode: 2,
-      code: 'USAGE'
-    })
-  })
-
-  test('with --verbose writes one line to stderr for each listed entry, carrying the overlay, page and reason', async () => {
-    await fixture.takePage('arrival-status')
-    fixture.editPageFile('arrival-status', (text) =>
-      text.replace('label: Yes, it has already arrived', 'label: Yes')
+  test('lists a string on a feature with no Welsh copy for an engineer and writes no patch for it', async () => {
+    await takeAndCommitJourney()
+    fixture.editPrototypeFile('content/demo-set/pages/crossing.md', (text) =>
+      text.replace('# How did', '# By what route did')
     )
 
-    const { stderr } = await words('--verbose')
+    const list = resultOf(await words())
+    const { patch } = list
 
+    expect(list.patchEntries).toEqual([])
     expect(
-      stderr
-        .split('\n')
-        .filter((line) => line.startsWith('{'))
-        .map((line) => JSON.parse(line))
+      list.forEngineer.map(({ page, where, keyPath, reason }) => ({
+        page,
+        where,
+        keyPath,
+        reason
+      }))
     ).toEqual([
       {
-        message: 'Listed a changed string for an engineer',
-        overlayId: fixture.overlay,
-        pageId: 'arrival-status',
-        reason: 'not-in-copy'
+        page: 'crossing',
+        where: 'heading',
+        keyPath: 'title',
+        reason: 'no-welsh-file'
       }
     ])
+    expect(patch).toBe('')
+  })
+
+  test('lists new words and a string no copy key holds for an engineer', async () => {
+    await takeAndCommitJourney()
+    fixture.editPrototypeFile('content/demo-set/pages/origin.md', (text) =>
+      text
+        .replace('hint: Start typing a country name', 'hint: Type a country')
+        .replace('---\n\n#', 'text:\n  intro: Some words\n---\n\n#')
+    )
+
+    const list = resultOf(await words())
+
+    expect(
+      list.forEngineer.map(({ where, from, to, reason }) => ({
+        where,
+        from,
+        to,
+        reason
+      }))
+    ).toEqual([
+      {
+        where: 'hint',
+        from: 'Start typing a country name',
+        to: 'Type a country',
+        reason: 'not-in-copy'
+      },
+      {
+        where: 'text intro',
+        from: undefined,
+        to: 'Some words',
+        reason: 'new-words'
+      }
+    ])
+  })
+
+  test('lists a removed field and a view whose words changed for a person', async () => {
+    await takeAndCommitJourney()
+    fixture.editPrototypeFile(
+      'content/demo-set/pages/contact-details.md',
+      (text) => text.replace(/ {2}- name: notes\n( {4}.*\n)*/, '')
+    )
+    fixture.editPrototypeFile(
+      'app/views/demo-set/transport-mode.html',
+      (text) =>
+        text.replace('{% endblock %}', '<p>Typed words</p>\n{% endblock %}')
+    )
+
+    const list = resultOf(await words())
+
+    expect(
+      list.forPerson.map(({ page, reason, field }) => ({ page, reason, field }))
+    ).toEqual([
+      { page: 'contact-details', reason: 'removed-field', field: 'notes' },
+      { page: 'transport-mode', reason: 'template-changed', field: undefined }
+    ])
+  })
+
+  test('writes words.json, words.patch and the source into a workarea', async () => {
+    await takeAndCommitJourney()
+    changeOriginHeading()
+
+    const run = await words('--workarea', fixture.workarea)
+
+    expect(run.exitCode).toBe(0)
+    const folder = join(fixture.workareaDir, 'sources/words/demo-set')
+    expect(existsSync(join(folder, 'words.patch'))).toBe(true)
+    expect(
+      JSON.parse(readFileSync(join(folder, 'words.json'), 'utf8'))
+    ).toMatchObject({
+      journey: fixture.journey,
+      commit: fixture.firstSha
+    })
+    expect(
+      fixture
+        .readJson(fixture.sourcesFile)
+        .sources.some(({ id }) => id === 'document:words-demo-set')
+    ).toBe(true)
+  })
+
+  test('refuses a journey with no record', async () => {
+    const run = await tim(['words', 'no-such-journey'])
+
+    expect(run.exitCode).not.toBe(0)
+    expect(JSON.parse(run.stdout).errors[0].code).toBe('NOT_FOUND')
   })
 })

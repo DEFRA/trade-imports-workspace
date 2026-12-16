@@ -20,6 +20,7 @@ import {
   SNAPSHOT_SET_NAME
 } from '../../test-support/snapshot-fixture.js'
 import { blobIdOf } from './blob-id.js'
+import { journeyFoldersOf } from './journey-folders.js'
 import { takeSnapshot } from './take-snapshot.js'
 
 let fixture
@@ -49,6 +50,11 @@ const take = (extra = {}) =>
 
 const readPrototypeFile = (path) =>
   readFileSync(join(fixture.prototypeDir, path), 'utf8')
+
+const removeJourneyFolders = () =>
+  journeyFoldersOf(fixture.journey).forEach((folder) =>
+    rmSync(join(fixture.prototypeDir, folder), { recursive: true, force: true })
+  )
 
 const recordOf = () =>
   JSON.parse(readPrototypeFile(`snapshots/${fixture.journey}/snapshot.json`))
@@ -103,8 +109,15 @@ describe('taking a snapshot', () => {
       copyFile:
         'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.en.js',
       strings: [
-        { where: 'heading', copyKey: 'title' },
-        { where: 'arrivalStatus error required', copyKey: 'arrivalStatus' }
+        { location: { kind: 'heading' }, copyKey: 'title' },
+        {
+          location: {
+            kind: 'error',
+            field: 'arrivalStatus',
+            situation: 'required'
+          },
+          copyKey: 'arrivalStatus'
+        }
       ],
       requirements: [
         {
@@ -353,8 +366,7 @@ describe('running the frontend tests', () => {
 
   test('reads a finished capture of the commit instead of running the suite again', async () => {
     await take()
-    rmSync(join(fixture.prototypeDir, 'content'), { recursive: true })
-    rmSync(join(fixture.prototypeDir, 'snapshots'), { recursive: true })
+    removeJourneyFolders()
 
     const summary = await take()
 
@@ -367,8 +379,7 @@ describe('running the frontend tests', () => {
 
   const takeAgainAfter = async (changeCapture) => {
     await take()
-    rmSync(join(fixture.prototypeDir, 'content'), { recursive: true })
-    rmSync(join(fixture.prototypeDir, 'snapshots'), { recursive: true })
+    removeJourneyFolders()
     changeCapture()
     suite = recordedSuite({
       walks: [{ ...walkReaching('arrival-status', 'origin'), test: 'walk-two' }]
@@ -698,7 +709,7 @@ describe('laying out the pages the traces rendered', () => {
     expect(record.files[hooksPath]).toBe(blobIdOf(readPrototypeFile(hooksPath)))
     expect(record.pages['transport-mode'].laidOutFromTrace).toBe(true)
     expect(record.pages['transport-mode'].strings).toContainEqual({
-      where: 'text title',
+      location: { kind: 'text', name: 'title' },
       copyKey: 'title'
     })
   })

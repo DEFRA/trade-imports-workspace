@@ -1,421 +1,384 @@
-import { execa } from 'execa'
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import * as yaml from 'js-yaml'
+import { execa } from 'execa'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import {
-  copyParityOf,
-  makeWordsFixture
-} from '../../test-support/words-fixture.js'
+import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
 import { wordsListOf } from './words-list.js'
 
+const ORIGIN_PAGE = 'content/demo-set/pages/origin.md'
+const CONTACT_PAGE = 'content/demo-set/pages/contact-details.md'
+const TRANSPORT_VIEW = 'app/views/demo-set/transport-mode.html'
+const FEATURES = 'src/server/app/sets/demo-set/journeys/linear/features'
+const ORIGIN_COPY = `${FEATURES}/origin/copy/copy.en.js`
+const ORIGIN_WELSH_COPY = `${FEATURES}/origin/copy/copy.cy.js`
+
 let fixture
-let applied
 
 beforeEach(async () => {
-  fixture = await makeWordsFixture()
+  fixture = await makeSnapshotFixture()
+  await fixture.takeAndCommitJourney()
 })
-afterEach(() => {
-  fixture.remove()
-  if (applied) rmSync(applied, { recursive: true, force: true })
-  applied = undefined
-})
+afterEach(() => fixture.remove())
 
-const listWords = (extra = {}) =>
+const words = (extra = {}) =>
   wordsListOf({
-    overlayDir: fixture.overlayDir,
-    overlayId: fixture.overlay,
-    repoDir: fixture.repoDir,
+    workspaceRoot: fixture.root,
+    journey: fixture.journey,
     ...extra
   })
 
-const recordFile = (pageId) =>
-  join(fixture.overlayDir, 'taken', `${pageId}.json`)
+const recordFile = () => `snapshots/${fixture.journey}/snapshot.json`
 
-const editRecord = (pageId, edit) => {
-  const record = JSON.parse(readFileSync(recordFile(pageId), 'utf8'))
-  writeFileSync(recordFile(pageId), JSON.stringify(edit(record)))
-}
-
-const ARRIVAL_HEADING = 'Has the consignment arrived in Great Britain?'
-
-const changeArrivalHeading = () =>
-  fixture.editPageFile('arrival-status', (text) =>
-    text.replace(`# ${ARRIVAL_HEADING}`, '# Has it arrived?')
+const editRecord = (transform) =>
+  fixture.editPrototypeFile(recordFile(), (text) =>
+    JSON.stringify(transform(JSON.parse(text)), null, 2)
   )
 
-const pinArrivalStatusToCloneWithout = async (file) => {
-  await execa('git', ['rm', '--quiet', file], { cwd: fixture.repoDir })
-  await execa(
-    'git',
-    ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', `no ${file}`],
-    { cwd: fixture.repoDir }
+const changeOriginHeading = () =>
+  fixture.editPrototypeFile(ORIGIN_PAGE, (text) =>
+    text.replace('# Where did', '# From where did')
   )
-  const { stdout } = await execa('git', ['rev-parse', 'HEAD'], {
-    cwd: fixture.repoDir
-  })
-  editRecord('arrival-status', (record) => ({
+
+const recordHeldAtNewCommit = async () => {
+  const commit = await fixture.shaOfBranch('HEAD')
+  editRecord((record) => ({
     ...record,
-    pin: stdout.trim()
+    source: { ...record.source, commit }
   }))
+  return commit
 }
+
+const NEW_WORDS_MESSAGE =
+  'These words are new, so no copy leaf holds them yet, and an engineer has to add them.'
 
 describe('#wordsListOf', () => {
-  test('Should list a patch entry for the taken page whose heading changed, and none for a taken page left as it was', async () => {
-    await fixture.takePage('arrival-status')
-    await fixture.takePage('origin')
-    changeArrivalHeading()
-
-    const { list } = await listWords()
-
-    expect(list.pages).toEqual([
-      { page: 'arrival-status', pin: fixture.pin },
-      { page: 'origin', pin: fixture.pin }
-    ])
-    expect(list.patchEntries).toEqual([
-      {
-        page: 'arrival-status',
-        where: 'heading',
-        keyPath: 'title',
-        from: ARRIVAL_HEADING,
-        to: 'Has it arrived?',
-        welshTo: '[Welsh needed] Has it arrived?',
-        welshFile:
-          'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.cy.js'
-      }
-    ])
-    expect(list.forEngineer).toEqual([])
-    expect(list.forPerson).toEqual([])
-  })
-
-  test('Should give a patch that applies at the pin and leaves English and Welsh copy in the shape the real parity test asks for', async () => {
-    await fixture.takePage('arrival-status')
-    changeArrivalHeading()
-    const { patch } = await listWords()
-    applied = mkdtempSync(join(tmpdir(), 'tim-words-applied-'))
-    cpSync(fixture.repoDir, applied, { recursive: true })
-    writeFileSync(join(applied, 'words.patch'), patch)
-
-    await execa('git', ['apply', 'words.patch'], { cwd: applied })
-
-    const before = await copyParityOf({
-      repoDir: fixture.repoDir,
-      pageId: 'arrival-status'
-    })
-    const after = await copyParityOf({
-      repoDir: applied,
-      pageId: 'arrival-status'
-    })
-    expect(after.strings.find(({ path }) => path === 'title')).toEqual({
-      path: 'title',
-      english: 'Has it arrived?',
-      welsh: '[Welsh needed] Has it arrived?'
-    })
-    expect(after.englishShape).toEqual(before.englishShape)
-    expect(after.welshShape).toEqual(after.englishShape)
-    expect(
-      after.strings.filter(({ english, welsh }) => english === welsh)
-    ).toEqual([])
-  })
-
-  test('Should list a changed option label that the copy does not hold as not in the copy, with no patch', async () => {
-    await fixture.takePage('arrival-status')
-    fixture.editPageFile('arrival-status', (text) =>
-      text.replace('label: Yes, it has already arrived', 'label: Yes')
-    )
-
-    const { list, patch } = await listWords()
-
-    expect(list.patchEntries).toEqual([])
-    expect(list.forEngineer).toEqual([
-      expect.objectContaining({
-        page: 'arrival-status',
-        where: 'option already-arrived',
-        from: 'Yes, it has already arrived',
-        to: 'Yes',
-        reason: 'not-in-copy'
-      })
-    ])
-    expect(patch).toBe('')
-  })
-
-  test('Should list a changed text that no leaf holds as a function leaf when the page copy has a function leaf tim could not read', async () => {
-    await fixture.takePage('origin')
-    fixture.editPageFile('origin', (text) =>
-      text.replace('label: Spain', 'label: Espana')
-    )
-
-    const { list } = await listWords()
-
-    expect(list.forEngineer.map(({ reason }) => reason)).toEqual([
-      'function-leaf'
-    ])
-  })
-
-  test('Should list a heading held by two copy leaves as ambiguous', async () => {
-    await fixture.takePage('repeated-words')
-    fixture.editPageFile('repeated-words', (text) =>
-      text.replace('# Tell us about', '# Give us details of')
-    )
-
-    const { list } = await listWords()
-
-    expect(list.forEngineer.map(({ reason }) => reason)).toEqual(['ambiguous'])
-  })
-
-  test('Should list new words for an engineer with no key path', async () => {
-    await fixture.takePage('origin')
-    fixture.editPageFile('origin', (text) =>
-      text.replace('---\n\n#', 'text:\n  intro: Some words\n---\n\n#')
-    )
-
-    const { list } = await listWords()
-
-    expect(list.forEngineer).toEqual([
-      {
-        page: 'origin',
-        where: 'text intro',
-        to: 'Some words',
-        reason: 'new-words',
-        message: expect.stringContaining('no base text')
-      }
-    ])
-  })
-
-  test('Should write one patch entry when two strings placed on one leaf now agree', async () => {
-    await fixture.takePage('arrival-status', { custom: true })
-    changeArrivalHeading()
-    fixture.editTemplate('arrival-status', (text) =>
-      text.replace(`"text":"${ARRIVAL_HEADING}"`, '"text":"Has it arrived?"')
-    )
-
-    const { list } = await listWords()
-
-    expect(
-      list.patchEntries.map(({ where, keyPath, to }) => ({
-        where,
-        keyPath,
-        to
-      }))
-    ).toEqual([
-      {
-        where: 'heading, label of arrivalStatus',
-        keyPath: 'title',
-        to: 'Has it arrived?'
-      }
-    ])
-  })
-
-  test('Should list both strings for an engineer when two strings placed on one leaf now disagree', async () => {
-    await fixture.takePage('arrival-status', { custom: true })
-    changeArrivalHeading()
-    fixture.editTemplate('arrival-status', (text) =>
-      text.replace(`"text":"${ARRIVAL_HEADING}"`, '"text":"Did it arrive?"')
-    )
-
-    const { list } = await listWords()
-
-    expect(list.patchEntries).toEqual([])
-    expect(
-      list.forEngineer.map(({ where, reason }) => ({ where, reason }))
-    ).toEqual([
-      { where: 'heading', reason: 'two-new-texts' },
-      { where: 'label of arrivalStatus', reason: 'two-new-texts' }
-    ])
-  })
-
-  test('Should list a page that dropped a field a new page asks for as split, and write no patch for its changed heading', async () => {
-    await fixture.takePage('repeated-words')
-    fixture.editPageFile('repeated-words', (text) =>
-      text
-        .replace('# Tell us about', '# Give us details of')
-        .replace('  - name: contactEmail\n    label: Your email address\n', '')
-    )
-    writeFileSync(
-      join(fixture.overlayDir, 'pages', 'email.md'),
-      '---\ntype: input\nbutton: Continue\nfield: contactEmail\n---\n\n# Your email\n'
-    )
-    const journeyFile = join(fixture.overlayDir, 'journey.yaml')
-    const journey = yaml.load(readFileSync(journeyFile, 'utf8'))
-    journey.pages.push({
-      id: 'email',
-      type: 'input',
-      field: 'contactEmail',
-      after: 'repeated-words'
-    })
-    writeFileSync(journeyFile, yaml.dump(journey))
-
-    const { list, patch } = await listWords()
-
-    expect(list.forPerson).toEqual([
-      expect.objectContaining({
-        page: 'repeated-words',
-        reason: 'split',
-        field: 'contactEmail',
-        otherPage: 'email'
-      })
-    ])
-    expect(list.patchEntries).toEqual([])
-    expect(list.forEngineer).toEqual([])
-    expect(patch).toBe('')
-  })
-
-  test('Should list a page that asks for another taken page’s field as merged, and write no patch for its changed heading', async () => {
-    await fixture.takePage('repeated-words')
-    await fixture.takePage('origin')
-    fixture.editPageFile('origin', (text) =>
-      text
-        .replace('# Where did', '# From where did')
-        .replace(
-          'type: select\n',
-          'type: select\nfields:\n  - name: contactName\n    label: Name\n'
-        )
-    )
-
-    const { list, patch } = await listWords()
-
-    expect(list.forPerson).toEqual([
-      expect.objectContaining({
-        page: 'origin',
-        reason: 'merged',
-        field: 'contactName',
-        otherPage: 'repeated-words'
-      })
-    ])
-    expect(list.patchEntries).toEqual([])
-    expect(patch).toBe('')
-  })
-
-  test('Should list a page whose base record has no copy file path for a person, with a message that names no command', async () => {
-    await fixture.takePage('origin')
-    editRecord('origin', ({ export: exported, ...record }) => {
-      const { copyFile, ...withoutCopyFile } = exported
-      return { ...record, export: withoutCopyFile }
-    })
-
-    const { list } = await listWords()
-
-    expect(list.forPerson).toEqual([
-      {
-        page: 'origin',
-        reason: 'no-recorded-copy-file',
-        message:
-          'origin was taken before tim recorded where its copy lives, so its words cannot be listed.'
-      }
-    ])
-  })
-
-  test('Should list a field whose macro is gone from the designer’s template for a person', async () => {
-    await fixture.takePage('origin', { custom: true })
-    fixture.editTemplate('origin', (text) =>
-      text.replace(
-        /\{\{ govukSelect[^\n]*\}\}/,
-        '<select name="originCountry"></select>'
-      )
-    )
-
-    const { list } = await listWords()
-
-    expect(list.forPerson).toEqual([
-      expect.objectContaining({
-        page: 'origin',
-        reason: 'template-restructured',
-        field: 'originCountry'
-      })
-    ])
-  })
-
-  test('Should list each change for an engineer when the feature has no Welsh copy file', async () => {
-    await fixture.takePage('arrival-status')
-    const welshFile =
-      'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.cy.js'
-    await pinArrivalStatusToCloneWithout(welshFile)
-    changeArrivalHeading()
-
-    const { list, patch } = await listWords()
-
-    expect(list.patchEntries).toEqual([])
-    expect(list.forEngineer.map(({ reason }) => reason)).toEqual([
-      'no-welsh-file'
-    ])
-    expect(patch).toBe('')
-  })
-
-  test('Should refuse a pin the clone lacks, naming the clone and the fetch to run', async () => {
-    await fixture.takePage('arrival-status')
-    editRecord('arrival-status', (record) => ({
-      ...record,
-      pin: 'f'.repeat(40)
-    }))
-    changeArrivalHeading()
-
-    await expect(listWords()).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-      message: expect.stringContaining(`git -C ${fixture.repoDir} fetch origin`)
-    })
-  })
-
-  test('Should refuse a taken page whose English copy file is missing at its base pin, naming the file', async () => {
-    await fixture.takePage('arrival-status')
-    const englishFile =
-      'src/server/app/sets/demo-set/journeys/linear/features/arrival-status/copy/copy.en.js'
-    await pinArrivalStatusToCloneWithout(englishFile)
-    changeArrivalHeading()
-
-    await expect(listWords()).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-      message: expect.stringContaining(englishFile)
-    })
-  })
-
-  test('Should refuse a taken page whose page file is missing', async () => {
-    await fixture.takePage('origin')
-    rmSync(join(fixture.overlayDir, 'pages', 'origin.md'))
-
-    await expect(listWords()).rejects.toMatchObject({ code: 'NOT_FOUND' })
-  })
-
-  test('Should log each listed entry once with its overlay, page and key path', async () => {
-    await fixture.takePage('arrival-status')
-    fixture.editPageFile('arrival-status', (text) =>
-      text.replace('label: Yes, it has already arrived', 'label: Yes')
-    )
-    const logged = []
-
-    await listWords({
-      log: (message, fields) => logged.push({ message, fields })
-    })
-
-    expect(logged).toEqual([
-      {
-        message: 'Listed a changed string for an engineer',
-        fields: {
-          overlayId: fixture.overlay,
-          pageId: 'arrival-status',
-          keyPath: undefined,
-          reason: 'not-in-copy'
-        }
-      }
-    ])
-  })
-
-  test('Should give an empty list for an overlay with no taken pages', async () => {
-    const { list, patch } = await listWords()
+  test('Should list nothing and write an empty patch for a journey nobody changed', async () => {
+    const { list, patch } = await words()
 
     expect(list).toEqual({
-      overlay: fixture.overlay,
-      pages: [],
+      journey: fixture.journey,
+      commit: fixture.firstSha,
       patchEntries: [],
       forEngineer: [],
       forPerson: []
     })
     expect(patch).toBe('')
+  })
+
+  test('Should make a changed heading on a plain copy leaf a patch entry with the Welsh marked', async () => {
+    changeOriginHeading()
+
+    const { list, patch } = await words()
+
+    expect(list.patchEntries).toEqual([
+      expect.objectContaining({
+        page: 'origin',
+        where: 'heading',
+        to: 'From where did the consignment come from?',
+        welshTo: '[Welsh needed] From where did the consignment come from?'
+      })
+    ])
+    expect(patch).toContain(ORIGIN_COPY)
+    expect(patch).toContain('[Welsh needed] From where did')
+  })
+
+  test('Should list new words for an engineer with the new-words reason and log the line', async () => {
+    fixture.editPrototypeFile(ORIGIN_PAGE, (text) =>
+      text.replace(/(# .*\n)/, '$1\nAn added sentence.\n')
+    )
+    const logged = []
+
+    const { list } = await words({
+      log: (message, fields) => logged.push([message, fields])
+    })
+
+    expect(list.forEngineer).toEqual([
+      {
+        page: 'origin',
+        where: 'body text',
+        to: 'An added sentence.',
+        reason: 'new-words',
+        message: NEW_WORDS_MESSAGE
+      }
+    ])
+    expect(logged.filter(([message]) => message.startsWith('Listed'))).toEqual([
+      [
+        'Listed a changed string for an engineer',
+        {
+          journey: fixture.journey,
+          pageId: 'origin',
+          keyPath: undefined,
+          reason: 'new-words'
+        }
+      ]
+    ])
+  })
+
+  test('Should list a removed field for a person, and log the line', async () => {
+    fixture.editPrototypeFile(CONTACT_PAGE, (text) =>
+      text.replace(/ {2}- name: notes\n( {4}.*\n)*/, '')
+    )
+    const logged = []
+
+    const { list } = await words({
+      log: (message, fields) => logged.push([message, fields])
+    })
+
+    expect(list.forPerson).toEqual([
+      {
+        page: 'contact-details',
+        reason: 'removed-field',
+        field: 'notes',
+        message:
+          'contact-details no longer asks for notes. The real flow may read it, so a person checks.'
+      }
+    ])
+    expect(logged.filter(([message]) => message.startsWith('Listed'))).toEqual([
+      [
+        'Listed a page for a person',
+        {
+          journey: fixture.journey,
+          pageId: 'contact-details',
+          field: 'notes',
+          reason: 'removed-field'
+        }
+      ]
+    ])
+  })
+
+  test('Should list a view whose words changed for a person', async () => {
+    fixture.editPrototypeFile(TRANSPORT_VIEW, (text) =>
+      text.replace(
+        '{% endblock %}',
+        '<p>Words a designer typed</p>\n{% endblock %}'
+      )
+    )
+
+    const { list } = await words()
+
+    expect(list.forPerson).toEqual([
+      {
+        page: 'transport-mode',
+        reason: 'template-changed',
+        message:
+          'transport-mode has a view whose words changed, and no copy key holds them, so a person reads it.'
+      }
+    ])
+  })
+
+  test('Should list two strings that came from one copy leaf and now differ as two new texts for an engineer', async () => {
+    editRecord((record) => ({
+      ...record,
+      pages: {
+        ...record.pages,
+        'contact-details': {
+          ...record.pages['contact-details'],
+          strings: [
+            { location: { kind: 'heading' }, copyKey: 'title' },
+            {
+              location: {
+                kind: 'part',
+                field: 'contactName',
+                part: 'label'
+              },
+              copyKey: 'title'
+            }
+          ]
+        }
+      }
+    }))
+    fixture.editPrototypeFile(CONTACT_PAGE, (text) =>
+      text
+        .replace('# Your contact details', '# Contact us')
+        .replace('label: Your name', 'label: Full name')
+    )
+
+    const { list } = await words()
+
+    expect(
+      list.forEngineer.map(({ where, keyPath, from, to, reason }) => ({
+        where,
+        keyPath,
+        from,
+        to,
+        reason
+      }))
+    ).toEqual([
+      {
+        where: 'heading',
+        keyPath: 'title',
+        from: 'Your contact details',
+        to: 'Contact us',
+        reason: 'two-new-texts'
+      },
+      {
+        where: 'contactName label',
+        keyPath: 'title',
+        from: 'Your contact details',
+        to: 'Full name',
+        reason: 'two-new-texts'
+      }
+    ])
+    expect(list.forEngineer[0].message).toBe(
+      'Two strings on the page came from this copy leaf and now say different things, so an engineer has to choose.'
+    )
+  })
+
+  test('Should list a string no copy key holds as not in copy for an engineer', async () => {
+    fixture.editPrototypeFile(ORIGIN_PAGE, (text) =>
+      text.replace('button: Save and continue', 'button: Continue')
+    )
+
+    const { list, patch } = await words()
+
+    expect(list.forEngineer).toEqual([
+      {
+        page: 'origin',
+        where: 'button',
+        from: 'Save and continue',
+        to: 'Continue',
+        reason: 'not-in-copy',
+        message:
+          "This text is not in the page's copy. It comes from code, a service or shared copy, so an engineer has to change it."
+      }
+    ])
+    expect(patch).toBe('')
+  })
+
+  test('Should list a change on a feature with no Welsh copy file as no Welsh file for an engineer', async () => {
+    fixture.editPrototypeFile(CONTACT_PAGE, (text) =>
+      text.replace('# Your contact details', '# Contact us')
+    )
+
+    const { list, patch } = await words()
+
+    expect(list.forEngineer).toEqual([
+      {
+        page: 'contact-details',
+        where: 'heading',
+        keyPath: 'title',
+        from: 'Your contact details',
+        to: 'Contact us',
+        reason: 'no-welsh-file',
+        message:
+          'The feature has no Welsh copy file, so an engineer has to add the Welsh.'
+      }
+    ])
+    expect(list.patchEntries).toEqual([])
+    expect(patch).toBe('')
+  })
+
+  test('Should list a string on an English leaf that is not a plain literal for an engineer', async () => {
+    editRecord((record) => ({
+      ...record,
+      pages: {
+        ...record.pages,
+        origin: {
+          ...record.pages.origin,
+          strings: [
+            ...record.pages.origin.strings,
+            {
+              location: { kind: 'page', name: 'hint' },
+              copyKey: 'countryLabel'
+            }
+          ]
+        }
+      }
+    }))
+    fixture.editPrototypeFile(ORIGIN_PAGE, (text) =>
+      text.replace(
+        'hint: Start typing a country name',
+        'hint: Type a country name'
+      )
+    )
+
+    const { list } = await words()
+
+    expect(list.forEngineer).toEqual([
+      {
+        page: 'origin',
+        where: 'hint',
+        keyPath: 'countryLabel',
+        from: 'Start typing a country name',
+        to: 'Type a country name',
+        reason: 'english-not-literal',
+        message:
+          'The English leaf is not a plain string literal, so an engineer has to change it.'
+      }
+    ])
+  })
+
+  test('Should list a string on a Welsh leaf that is not a plain literal for an engineer', async () => {
+    await fixture.commitToMain({
+      path: ORIGIN_WELSH_COPY,
+      content:
+        "export const copy = {\n  title: () => 'O ble daeth y llwyth?'\n}\n",
+      message: 'a function Welsh title'
+    })
+    await recordHeldAtNewCommit()
+    changeOriginHeading()
+
+    const { list } = await words()
+
+    expect(list.forEngineer).toEqual([
+      {
+        page: 'origin',
+        where: 'heading',
+        keyPath: 'title',
+        from: 'Where did the consignment come from?',
+        to: 'From where did the consignment come from?',
+        reason: 'welsh-not-literal',
+        message:
+          'The Welsh leaf is not a plain string literal, so an engineer has to change it.'
+      }
+    ])
+  })
+
+  test('Should refuse when the recorded copy file is missing at the recorded commit', async () => {
+    const missingCopy = `${FEATURES}/origin/copy/missing.en.js`
+    editRecord((record) => ({
+      ...record,
+      pages: {
+        ...record.pages,
+        origin: { ...record.pages.origin, copyFile: missingCopy }
+      }
+    }))
+    changeOriginHeading()
+
+    await expect(words()).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: `The clone at ${fixture.repoDir} has no ${missingCopy} at ${fixture.firstSha}.`
+    })
+  })
+
+  test('Should write a patch for a leaf on the last line of a copy file that has no missing-newline marker and applies to the real file', async () => {
+    await fixture.commitToMain({
+      path: ORIGIN_COPY,
+      content:
+        "export const copy = {\n  title: 'Where did the consignment come from?' }\n",
+      message: 'a title on the last line'
+    })
+    await fixture.commitToMain({
+      path: ORIGIN_WELSH_COPY,
+      content: "export const copy = {\n  title: 'O ble daeth y llwyth?' }\n",
+      message: 'a Welsh title on the last line'
+    })
+    await recordHeldAtNewCommit()
+    changeOriginHeading()
+
+    const { patch } = await words()
+
+    const folder = mkdtempSync(join(tmpdir(), 'tim-words-patch-'))
+    const patchFile = join(folder, 'words.patch')
+    writeFileSync(patchFile, patch)
+    const applied = await execa('git', ['apply', '--check', patchFile], {
+      cwd: fixture.repoDir,
+      reject: false
+    })
+    rmSync(folder, { recursive: true, force: true })
+    expect(patch).toContain('+  title: ')
+    expect(patch).not.toContain('No newline at end of file')
+    expect(applied.exitCode).toBe(0)
   })
 })

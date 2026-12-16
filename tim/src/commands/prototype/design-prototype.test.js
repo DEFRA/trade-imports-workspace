@@ -1,5 +1,10 @@
+import { z } from 'zod'
 import { describe, expect, test } from 'vitest'
-import { verboseLogOf } from './design-prototype.js'
+import {
+  journeyNameSchema,
+  parseOptions,
+  verboseLogOf
+} from './design-prototype.js'
 
 const stderrLinesFrom = (run) => {
   const lines = []
@@ -28,5 +33,26 @@ describe('#verboseLogOf', () => {
     )
 
     expect(lines).toEqual([])
+  })
+})
+
+describe('#parseOptions', () => {
+  const schema = z.object({
+    journey: journeyNameSchema('Name the journey, such as high-risk-plants.')
+  })
+
+  test('Should give the trimmed options when they are valid', () => {
+    expect(parseOptions(schema, { journey: ' high-risk-plants ' })).toEqual({
+      journey: 'high-risk-plants'
+    })
+  })
+
+  test('Should throw a USAGE error with the schema message for an invalid journey name', () => {
+    expect(() => parseOptions(schema, { journey: 'High Risk' })).toThrow(
+      expect.objectContaining({
+        code: 'USAGE',
+        message: 'Name the journey, such as high-risk-plants.'
+      })
+    )
   })
 })

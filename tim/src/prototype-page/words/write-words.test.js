@@ -1,13 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { makeWordsFixture } from '../../test-support/words-fixture.js'
+import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
 import { wordsTargetOf, writeWords } from './write-words.js'
 
 let fixture
 
 beforeEach(async () => {
-  fixture = await makeWordsFixture()
+  fixture = await makeSnapshotFixture()
 })
 afterEach(() => fixture.remove())
 
@@ -15,12 +15,12 @@ const targetOf = () =>
   wordsTargetOf({
     workspaceRoot: fixture.root,
     workarea: fixture.workarea,
-    overlayId: fixture.overlay
+    journey: fixture.journey
   })
 
 const listOf = (overrides = {}) => ({
-  overlay: fixture.overlay,
-  pages: [{ page: 'origin', pin: fixture.pin }],
+  journey: fixture.journey,
+  commit: fixture.firstSha,
   patchEntries: [],
   forEngineer: [],
   forPerson: [],
@@ -31,7 +31,7 @@ const write = ({ list = listOf(), patch = '' } = {}) =>
   writeWords({
     workspaceRoot: fixture.root,
     target: targetOf(),
-    overlayId: fixture.overlay,
+    journey: fixture.journey,
     list,
     patch
   })
@@ -39,7 +39,7 @@ const write = ({ list = listOf(), patch = '' } = {}) =>
 const wordsSource = () =>
   fixture
     .readJson(fixture.sourcesFile)
-    .sources.find(({ id }) => id === `document:words-${fixture.overlay}`)
+    .sources.find(({ id }) => id === `document:words-${fixture.journey}`)
 
 describe('#writeWords', () => {
   test('Should write the list and the patch beside it and name the list as a document source', () => {
@@ -56,13 +56,15 @@ describe('#writeWords', () => {
       )
     ).toBe('diff --git a/x b/x\n')
     expect(sources).toEqual({
-      added: [`document:words-${fixture.overlay}`],
+      added: [`document:words-${fixture.journey}`],
       replaced: []
     })
     expect(wordsSource()).toMatchObject({
       kind: 'document',
       locator: 'workareas/shared/demo/sources/words/demo-set/words.json',
-      scope: expect.stringContaining(`origin at ${fixture.pin}`)
+      scope: expect.stringContaining(
+        `every string changed on the journey ${fixture.journey}, against the real copy at ${fixture.firstSha}`
+      )
     })
     expect(wordsSource().scope).toContain('words.patch')
   })
@@ -74,12 +76,12 @@ describe('#writeWords', () => {
 
     expect(sources).toEqual({
       added: [],
-      replaced: [`document:words-${fixture.overlay}`]
+      replaced: [`document:words-${fixture.journey}`]
     })
     expect(
       fixture
         .readJson(fixture.sourcesFile)
-        .sources.filter(({ id }) => id === `document:words-${fixture.overlay}`)
+        .sources.filter(({ id }) => id === `document:words-${fixture.journey}`)
     ).toHaveLength(1)
     expect(
       existsSync(
@@ -96,7 +98,7 @@ describe('#wordsTargetOf', () => {
       wordsTargetOf({
         workspaceRoot: fixture.root,
         workarea: 'shared/none',
-        overlayId: fixture.overlay
+        journey: fixture.journey
       })
     ).toThrow(expect.objectContaining({ code: 'NOT_FOUND' }))
   })
@@ -106,7 +108,7 @@ describe('#wordsTargetOf', () => {
       wordsTargetOf({
         workspaceRoot: fixture.root,
         workarea: '../elsewhere',
-        overlayId: fixture.overlay
+        journey: fixture.journey
       })
     ).toThrow(expect.objectContaining({ code: 'USAGE' }))
   })

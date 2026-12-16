@@ -1,7 +1,61 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { TimError } from '../../errors.js'
 
 export const recordPathOf = (journey) => `snapshots/${journey}/snapshot.json`
+
+export const notBuiltYetPathOf = (journey) =>
+  `snapshots/${journey}/not-built-yet.json`
+
+export const headingLocation = Object.freeze({ kind: 'heading' })
+
+export const pageStringLocation = (name) => ({ kind: 'page', name })
+
+export const pageErrorLocation = (key) => ({ kind: 'pageError', key })
+
+export const fieldlessOptionLocation = (value) => ({
+  kind: 'fieldlessOption',
+  value
+})
+
+export const fieldPartLocation = ({ field, part }) => ({
+  kind: 'part',
+  field,
+  part
+})
+
+export const optionLocation = ({ field, value }) => ({
+  kind: 'option',
+  field,
+  value
+})
+
+export const errorLocation = ({ field, situation }) => ({
+  kind: 'error',
+  field,
+  situation
+})
+
+export const textLocation = (name) => ({ kind: 'text', name })
+
+const whereOfKind = {
+  heading: () => 'heading',
+  page: ({ name }) => name,
+  pageError: ({ key }) => `error ${key}`,
+  fieldlessOption: ({ value }) => `option ${value}`,
+  part: ({ field, part }) => `${field} ${part}`,
+  option: ({ field, value }) => `${field} option ${value}`,
+  error: ({ field, situation }) => `${field} error ${situation}`,
+  text: ({ name }) => `text ${name}`
+}
+
+export const whereOf = (location) => whereOfKind[location.kind](location)
+
+export const isSameLocation = (location, other) =>
+  location.kind === other.kind && whereOf(location) === whereOf(other)
+
+export const copyLeafPathOf = ({ location, copyKey }) =>
+  location.kind === 'error' ? `errors.${copyKey}` : copyKey
 
 export const picturePathOf = ({ journey, fileName }) =>
   `snapshots/${journey}/pictures/${fileName}`
@@ -13,17 +67,19 @@ export const assetPathOf = ({ journey, fileName }) =>
   `app/assets/${journey}/${fileName}`
 
 const headingStringOf = ({ heading, words }) =>
-  words.title === heading ? [{ where: 'heading', copyKey: 'title' }] : []
+  words.title === heading
+    ? [{ location: headingLocation, copyKey: 'title' }]
+    : []
 
 const fieldStringsOf = (field) => [
   ...Object.entries(field.copyKeys ?? {}).map(([part, copyKey]) => ({
-    where: `${field.name} ${part}`,
+    location: fieldPartLocation({ field: field.name, part }),
     copyKey
   })),
   ...(field.options ?? [])
     .filter(({ copyKeys }) => copyKeys?.label)
     .map(({ value, copyKeys }) => ({
-      where: `${field.name} option ${value}`,
+      location: optionLocation({ field: field.name, value }),
       copyKey: copyKeys.label
     }))
 ]
@@ -32,11 +88,11 @@ const stringsOf = (exported) => [
   ...headingStringOf(exported),
   ...exported.fields.flatMap(fieldStringsOf),
   ...exported.fieldErrorKeys.map(({ field, situation, copyKey }) => ({
-    where: `${field} error ${situation}`,
+    location: errorLocation({ field, situation }),
     copyKey
   })),
   ...(exported.laidOutFromTrace?.strings ?? []).map(({ name, copyKey }) => ({
-    where: `text ${name}`,
+    location: textLocation(name),
     copyKey
   }))
 ]
@@ -125,4 +181,22 @@ export const writeSnapshotRecord = ({ prototypeDir, journey, record }) => {
   const file = join(prototypeDir, recordPathOf(journey))
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`)
+}
+
+/**
+ * @param {object} args
+ * @param {string} args.prototypeDir
+ * @param {string} args.journey
+ * @returns {object} The journey's record
+ * @throws {TimError} NOT_FOUND when the journey has no record
+ */
+export const readSnapshotRecord = ({ prototypeDir, journey }) => {
+  const file = join(prototypeDir, recordPathOf(journey))
+  if (!existsSync(file)) {
+    throw new TimError(
+      'NOT_FOUND',
+      `The design prototype has no record for ${journey}: ${recordPathOf(journey)} does not exist. Only a journey taken with tim prototype snapshot, or copied from one, has a record.`
+    )
+  }
+  return JSON.parse(readFileSync(file, 'utf8'))
 }

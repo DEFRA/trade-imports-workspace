@@ -67,7 +67,7 @@ export const registerHandoff = (prototype, { timVersion }) => {
       'The design prototype checkout (default: repos/trade-imports-prototype)'
     )
     .description(
-      'Bring a handed-over page together with the real app so the pipeline can read both. Names the walkthrough set with its page map, the capture and the real-page state as sources, and writes what the real pages say back into the design prototype.'
+      'Bring a handed-over page together with the real app so the pipeline can read both. Names the walkthrough set with its page map, the capture and the real-page state as sources, and writes what the real pages say back into the design prototype. For a journey with a record, pages pair through the record, and the state of each page carries its Not built yet items and requirement ids.'
     )
     .addHelpText(
       'after',

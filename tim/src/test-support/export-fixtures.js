@@ -1,5 +1,6 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { exportPage } from '../prototype-page/export/index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -18,6 +19,20 @@ const CHECKOUT_AT_PIN = {
   [FIXTURE_PIN]: FIXTURE_CHECKOUT,
   [FIXTURE_PIN_NEWER]: FIXTURE_CHECKOUT_NEWER
 }
+
+/**
+ * A real export of a fixture page, read from the fixture frontend.
+ *
+ * @param {string} pageId
+ * @param {{ custom?: boolean }} [options]
+ * @returns {Promise<object>}
+ */
+export const exportFixturePage = (pageId, { custom } = {}) =>
+  exportPage({
+    journey: FIXTURE_SET,
+    realPage: realPageReadOf({ pageId }),
+    custom
+  })
 
 export const realPageReadOf = ({ pin = FIXTURE_PIN, pageId }) => {
   const checkoutDir = CHECKOUT_AT_PIN[pin]

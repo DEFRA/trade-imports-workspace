@@ -28,7 +28,7 @@ workareas/journey-builder/EUDPA-X/                 → backlog.json + deferred.j
 workareas/journey-builder/EUDPA-X/                 → .corpus-meta.json + evidence.json (tracked; historical, read-only provenance — pins, captures, resolved citations)
 workareas/<programme>/traces/<app>/<sha>/          → Playwright traces, manifest.json and coverage.json (written by `tim capture`)
 workareas/<programme>/sources/handoffs/<journey>-<date>/walkthrough/ → a handoff walkthrough trace set, page-map.json, with real-pages.json (what each real page says) beside the walkthrough folder (written by `tim prototype handoff`)
-workareas/<programme>/sources/words/<overlay>/     → words.json (the changed words of a design prototype overlay's taken pages) and words.patch (the copy patch for the real frontend), written by `tim prototype words --workarea`
+workareas/<programme>/sources/words/<journey>/     → words.json (the changed strings of a snapshot journey against the real copy at its recorded commit) and words.patch (the copy patch, Welsh marked as needed), written by `tim prototype words <journey> --workarea`
 workareas/stack-logs/                              → lease-acquire.log, lease-release.log (the stack script output `tim docker lease` and `tim docker perf` write when no --logs is given)
 ```
 

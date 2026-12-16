@@ -4,18 +4,21 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach } from 'vitest'
 import { makeDistilWorkspace } from './distil-workspace.js'
 import { FIXTURE_CHECKOUT, FIXTURE_SET } from './export-fixtures.js'
 import { configureIdentity } from './git-fixtures.js'
 import { SUITE_PAGE_PATH, walkReaching, zipOfWalk } from './recorded-suite.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
+const TIM_CLI = join(here, '..', 'cli.js')
 const OPENSPEC_FIXTURE = join(
   here,
   '..',
@@ -191,6 +194,27 @@ export const makeSnapshotFixture = async ({
   }
   writeRegistry()
 
+  const runTim = (args, { json = true, reject = false } = {}) =>
+    execa(
+      'node',
+      [
+        TIM_CLI,
+        'prototype',
+        ...args,
+        ...(json ? ['--json'] : []),
+        '--workspace',
+        root
+      ],
+      { reject, env: { TIM_NO_AUTO_PULL: '1', TMPDIR: scratchRoot } }
+    )
+
+  const commitPrototype = async () => {
+    await git(prototypeDir, 'init', '--quiet', '-b', 'main')
+    await configureIdentity(prototypeDir)
+    await git(prototypeDir, 'add', '-A')
+    await git(prototypeDir, 'commit', '--quiet', '-m', 'the taken journey')
+  }
+
   return {
     root,
     prototypeDir,
@@ -206,6 +230,11 @@ export const makeSnapshotFixture = async ({
         sha
       ),
     journey: FIXTURE_SET,
+    runTim,
+    takeAndCommitJourney: async () => {
+      await runTim(['snapshot', FIXTURE_SET])
+      await commitPrototype()
+    },
     firstSha,
     writeRegistry,
     shaOfBranch: shaOf,
@@ -225,6 +254,20 @@ export const makeSnapshotFixture = async ({
       await git(repoDir, 'commit', '--quiet', '-m', message)
       await git(repoDir, 'push', '--quiet', 'origin', 'main')
     },
+    workarea: 'shared/demo',
+    workareaDir: distil.workareaDir,
+    sourcesFile: distil.layout.sources,
+    readJson: distil.readJson,
+    commitPrototype,
+    writePrototypeFile: (path, content) => {
+      const file = join(prototypeDir, path)
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, content)
+    },
+    editPrototypeFile: (path, transform) => {
+      const file = join(prototypeDir, path)
+      writeFileSync(file, transform(readFileSync(file, 'utf8')))
+    },
     prototypeFiles: () =>
       filesUnder(prototypeDir).filter(
         (file) => !REFERENCE_READER_FILES.includes(file)
@@ -238,4 +281,17 @@ export const makeSnapshotFixture = async ({
       rmSync(scratchRoot, { recursive: true, force: true })
     }
   }
+}
+
+/**
+ * Makes a snapshot fixture before each test and removes it after, and answers
+ * the object the fixture is filled into.
+ */
+export const useSnapshotFixture = () => {
+  const fixture = {}
+  beforeEach(async () => {
+    Object.assign(fixture, await makeSnapshotFixture())
+  })
+  afterEach(() => fixture.remove())
+  return fixture
 }

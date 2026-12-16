@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { relative } from 'node:path'
 import { TimError } from '../../errors.js'
 import { prototypeRoot } from '../../commands/prototype/design-prototype.js'
 import {
@@ -27,6 +26,7 @@ import { exportedPagesWithErrorStates } from './error-states.js'
 import { exportedPagesWithPictures } from './page-pictures.js'
 import { pageIdsRenderedBy, pagePatternsOf } from './page-patterns.js'
 import { snapshotFilesOf, writeSnapshotFiles } from './journey-files.js'
+import { refuseHeldJourneyFolders } from './journey-folders.js'
 import { isModuleNotFound } from './module-not-found.js'
 import { readReferenceData } from './reference-data.js'
 import {
@@ -42,18 +42,6 @@ const refuseUnknownJourney = ({ frontends, workspaceRoot, journey }) => {
     throw new TimError(
       'USAGE',
       `${journey} is not a real journey the design prototype can take a snapshot of. Use one of: ${known.join(', ')}.`
-    )
-  }
-}
-
-const refuseExistingJourney = ({ prototypeDir, journey }) => {
-  const held = [`content/${journey}`, `snapshots/${journey}`].filter((path) =>
-    existsSync(join(prototypeDir, path))
-  )
-  if (held.length > 0) {
-    throw new TimError(
-      'USAGE',
-      `The design prototype already holds ${journey}: ${held.join(' and ')} exists. Nothing was written.`
     )
   }
 }
@@ -303,7 +291,7 @@ export const takeSnapshot = async ({
   const frontends = realFrontendsOf(workspaceRoot)
   refuseUnknownJourney({ frontends, workspaceRoot, journey })
   const prototypeDir = prototypeRoot(workspaceRoot)
-  refuseExistingJourney({ prototypeDir, journey })
+  refuseHeldJourneyFolders({ prototypeDir, journey })
   const set = realSetOf(workspaceRoot, journey, frontends)
   refuseUnnamedSet({ set, journey, log })
   refuseMissingCaptureSettings({ journey, set })

@@ -5,8 +5,10 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
+import { execaSync } from 'execa'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { blobIdOf } from '../prototype-page/snapshot/blob-id.js'
 import { makeDistilWorkspace } from './distil-workspace.js'
 import { JOURNEY_TRACE_ZIP } from './zip-file.js'
 
@@ -23,6 +25,93 @@ const writeText = (file, text) => {
 const writeJsonFile = (file, value) =>
   writeText(file, `${JSON.stringify(value, null, 2)}\n`)
 
+const RECORDED_ORIGIN_PAGE_FILE = `---
+type: select
+button: Continue
+field: originCountry
+options:
+  - label: Spain
+    value: ES
+---
+
+# Where from
+`
+
+const RECORDED_JOURNEY_YAML = `id: a-journey
+pages:
+  - id: origin
+    next: years-juggling
+`
+
+const NOW_JOURNEY_YAML = `id: a-journey
+pages:
+  - id: origin
+    next: years-juggling
+  - id: years-juggling
+`
+
+const gitIn = (cwd, ...args) =>
+  execaSync(
+    'git',
+    [
+      '-c',
+      'user.name=tim-test',
+      '-c',
+      'user.email=tim-test@example.invalid',
+      ...args
+    ],
+    { cwd }
+  ).stdout.trim()
+
+const writeRecordedJourney = ({ root, prototypeRoot, frontend }) => {
+  gitIn(frontend, 'init', '--quiet', '-b', 'main')
+  gitIn(frontend, 'add', '-A')
+  gitIn(frontend, 'commit', '--quiet', '-m', 'the real frontend')
+  const commit = gitIn(frontend, 'rev-parse', 'HEAD')
+  writeJsonFile(
+    join(
+      root,
+      'repos',
+      'trade-imports-prototype',
+      'app',
+      'config',
+      'real-frontends.json'
+    ),
+    {
+      frontends: {
+        plants: {
+          cloneUrl: `https://github.com/DEFRA/${FIXTURE_FRONTEND}.git`,
+          sets: { 'a-set': {} }
+        }
+      }
+    }
+  )
+  const originPath = 'content/a-journey/pages/origin.md'
+  const journeyPath = 'content/a-journey/journey.yaml'
+  writeText(join(prototypeRoot, originPath), RECORDED_ORIGIN_PAGE_FILE)
+  writeText(join(prototypeRoot, journeyPath), RECORDED_JOURNEY_YAML)
+  gitIn(prototypeRoot, 'init', '--quiet', '-b', 'main')
+  gitIn(prototypeRoot, 'add', 'content')
+  gitIn(prototypeRoot, 'commit', '--quiet', '-m', 'the taken journey')
+  writeText(join(prototypeRoot, journeyPath), NOW_JOURNEY_YAML)
+  writeJsonFile(
+    join(prototypeRoot, 'snapshots', 'a-journey', 'snapshot.json'),
+    {
+      source: { set: 'a-set', frontend: FIXTURE_FRONTEND, commit },
+      pages: {
+        origin: {
+          realPageId: 'originCountry',
+          strings: [],
+          requirements: [{ id: 'REQ-X-1', title: 'Origin' }]
+        }
+      },
+      files: {
+        [journeyPath]: blobIdOf(RECORDED_JOURNEY_YAML),
+        [originPath]: blobIdOf(RECORDED_ORIGIN_PAGE_FILE)
+      }
+    }
+  )
+}
 const frontendFlow = `export const sections = [
   {
     id: 'start',
@@ -48,11 +137,15 @@ const pageSpec = `### Requirement: Origin
  * A throwaway workspace holding the DISTIL schemas, a workarea with a
  * sources.json and capture.json, a real frontend checkout, a capture of it,
  * and a design prototype checkout holding a walkthrough set of a handoff.
- * Every trace zip is a copy of the capture fixture's journey trace.
+ * Every trace zip is a copy of the capture fixture's journey trace. With
+ * `recorded`, the journey also has a record and a journey file that adds a
+ * page after the recorded one, and the real frontend is a git repository at
+ * the recorded commit.
  *
+ * @param {{ recorded?: boolean }} [options]
  * @returns {{root: string, workarea: string, workareaDir: string, prototypeRoot: string, tag: string, app: string, commit: string, sourcesFile: string, stateFile: string, readJson: (path: string) => any, remove: () => void}}
  */
-export const makeHandoffFixture = () => {
+export const makeHandoffFixture = ({ recorded = false } = {}) => {
   const distil = makeDistilWorkspace()
   const { root } = distil
   const workarea = 'shared/demo'
@@ -118,6 +211,8 @@ export const makeHandoffFixture = () => {
     ),
     pageSpec
   )
+
+  if (recorded) writeRecordedJourney({ root, prototypeRoot, frontend })
 
   const captureDir = join(
     distil.workareaDir,

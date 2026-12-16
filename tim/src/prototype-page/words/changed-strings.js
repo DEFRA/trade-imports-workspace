@@ -1,29 +1,37 @@
-import { customTemplateOf, pageMarkdownOf } from '../page-files.js'
 import { parsePageFile } from '../page-merge.js'
+import {
+  errorLocation,
+  fieldlessOptionLocation,
+  fieldPartLocation,
+  headingLocation,
+  optionLocation,
+  pageErrorLocation,
+  pageStringLocation,
+  textLocation
+} from '../snapshot/record.js'
 import { fieldNameOf, macroCallsIn } from './macro-calls.js'
 
 const isText = (value) => typeof value === 'string'
 
-const isShown = ({ kind }) => kind !== 'not-rendered'
-
-const comparisonOf = ({ where, base, now }) => {
+const comparisonOf = ({ location, base, now }) => {
   if (!isText(now) || now.trim() === '') return {}
   const to = now.trim()
-  if (!isText(base) || base.trim() === '') return { newWords: [{ where, to }] }
+  if (!isText(base) || base.trim() === '') {
+    return { newWords: [{ location, to }] }
+  }
   const from = base.trim()
-  return from === to ? {} : { changes: [{ where, from, to }] }
+  return from === to ? {} : { changes: [{ location, from, to }] }
 }
 
 const mergeComparisons = (comparisons) => ({
   changes: comparisons.flatMap(({ changes = [] }) => changes),
-  newWords: comparisons.flatMap(({ newWords = [] }) => newWords),
-  restructured: comparisons.flatMap(({ restructured = [] }) => restructured)
+  newWords: comparisons.flatMap(({ newWords = [] }) => newWords)
 })
 
-const keyedComparisons = ({ baseItems = [], nowItems = [], whereOf }) =>
+const keyedComparisons = ({ baseItems = [], nowItems = [], locationOf }) =>
   nowItems.map(({ key, label }) =>
     comparisonOf({
-      where: whereOf(key),
+      location: locationOf(key),
       base: baseItems.find((item) => item.key === key)?.label,
       now: label
     })
@@ -38,15 +46,19 @@ const fieldItemsOf = (fields) =>
 const textEntriesOf = (value) =>
   value !== null && typeof value === 'object' ? Object.entries(value) : []
 
-const newWordsComparisons = ({ prefix, entries }) =>
-  entries.map(([key, value]) =>
-    comparisonOf({ where: `${prefix} ${key}`, base: undefined, now: value })
+const textComparisons = ({ base, now }) =>
+  textEntriesOf(now.front.text).map(([name, value]) =>
+    comparisonOf({
+      location: textLocation(name),
+      base: base.front.text?.[name],
+      now: value
+    })
   )
 
 const pageErrorComparisons = ({ base, now }) =>
   textEntriesOf(now.front.errors).map(([key, value]) =>
     comparisonOf({
-      where: `error ${key}`,
+      location: pageErrorLocation(key),
       base: base.front.errors?.[key],
       now: value
     })
@@ -57,7 +69,7 @@ const fieldErrorComparisons = ({ base, now }) =>
     const baseField = base.front.fields?.find(({ name }) => name === field.name)
     return textEntriesOf(field.errors).map(([situation, value]) =>
       comparisonOf({
-        where: `error ${situation} of ${field.name}`,
+        location: errorLocation({ field: field.name, situation }),
         base: baseField?.errors?.[situation],
         now: value
       })
@@ -71,35 +83,47 @@ const errorComparisons = ({ base, now }) => [
 
 const questionComparisons = ({ base, now }) => [
   comparisonOf({
-    where: 'button',
+    location: pageStringLocation('button'),
     base: base.front.button,
     now: now.front.button
   }),
-  comparisonOf({ where: 'hint', base: base.front.hint, now: now.front.hint })
+  comparisonOf({
+    location: pageStringLocation('hint'),
+    base: base.front.hint,
+    now: now.front.hint
+  })
 ]
 
-const pageFileComparisons = ({ baseExport, pageFile }) => {
-  const base = parsePageFile(pageMarkdownOf(baseExport))
+const optionLocationOf = (field) => (value) =>
+  field ? optionLocation({ field, value }) : fieldlessOptionLocation(value)
+
+const pageFileComparisons = ({ basePageFile, isCustom, pageFile }) => {
+  const base = parsePageFile(basePageFile)
   const now = parsePageFile(pageFile)
   return [
-    comparisonOf({ where: 'heading', base: base.heading, now: now.heading }),
-    ...(baseExport.kind === 'custom' ? [] : questionComparisons({ base, now })),
+    comparisonOf({
+      location: headingLocation,
+      base: base.heading,
+      now: now.heading
+    }),
+    ...(isCustom ? [] : questionComparisons({ base, now })),
     ...keyedComparisons({
       baseItems: optionItemsOf(base.front.options),
       nowItems: optionItemsOf(now.front.options),
-      whereOf: (value) => `option ${value}`
+      locationOf: optionLocationOf(now.front.field)
     }),
     ...keyedComparisons({
       baseItems: fieldItemsOf(base.front.fields),
       nowItems: fieldItemsOf(now.front.fields),
-      whereOf: (name) => `label of ${name}`
+      locationOf: (name) => fieldPartLocation({ field: name, part: 'label' })
     }),
-    ...newWordsComparisons({
-      prefix: 'text',
-      entries: textEntriesOf(now.front.text)
-    }),
+    ...textComparisons({ base, now }),
     ...errorComparisons({ base, now }),
-    comparisonOf({ where: 'body text', base: base.rest, now: now.rest })
+    comparisonOf({
+      location: pageStringLocation('body text'),
+      base: base.rest,
+      now: now.rest
+    })
   ]
 }
 
@@ -111,26 +135,25 @@ const itemsOf = (args) =>
 const callForField = (calls, name) =>
   calls.find(({ args }) => fieldNameOf(args) === name)
 
-const fieldComparisonOf = ({ field, baseCalls, nowCalls }) => {
-  const baseCall = callForField(baseCalls, field.name)
-  const nowCall = callForField(nowCalls, field.name)
-  if (!nowCall) return { restructured: [field.name] }
-  const { name } = field
+const fieldComparisonOf = ({ name, baseCalls, nowCalls }) => {
+  const baseCall = callForField(baseCalls, name)
+  const nowCall = callForField(nowCalls, name)
+  if (!nowCall) return {}
   return mergeComparisons([
     comparisonOf({
-      where: `label of ${name}`,
+      location: fieldPartLocation({ field: name, part: 'label' }),
       base: labelTextOf(baseCall.args),
       now: labelTextOf(nowCall.args)
     }),
     comparisonOf({
-      where: `hint of ${name}`,
+      location: fieldPartLocation({ field: name, part: 'hint' }),
       base: baseCall.args.hint?.text,
       now: nowCall.args.hint?.text
     }),
     ...keyedComparisons({
       baseItems: itemsOf(baseCall.args),
       nowItems: itemsOf(nowCall.args),
-      whereOf: (value) => `option ${value} of ${name}`
+      locationOf: (value) => optionLocation({ field: name, value })
     })
   ])
 }
@@ -142,65 +165,56 @@ const buttonComparisonOf = ({ baseCalls, nowCalls }) => {
   const nowButton = callForButton(nowCalls)
   return nowButton
     ? comparisonOf({
-        where: 'button',
+        location: pageStringLocation('button'),
         base: callForButton(baseCalls)?.args.text,
         now: nowButton.args.text
       })
-    : { restructured: ['button'] }
+    : {}
 }
 
-const templateComparisons = ({ baseExport, template }) => {
-  const baseCalls = macroCallsIn(customTemplateOf(baseExport))
+const templateComparisons = ({ baseTemplate, template }) => {
+  const baseCalls = macroCallsIn(baseTemplate)
   const nowCalls = macroCallsIn(template)
+  const fieldNames = [
+    ...new Set(baseCalls.map(({ args }) => fieldNameOf(args)).filter(Boolean))
+  ]
   return [
-    ...baseExport.fields
-      .filter(isShown)
-      .map((field) => fieldComparisonOf({ field, baseCalls, nowCalls })),
-    buttonComparisonOf({ baseCalls, nowCalls })
+    ...fieldNames.map((name) =>
+      fieldComparisonOf({ name, baseCalls, nowCalls })
+    ),
+    ...(callForButton(baseCalls)
+      ? [buttonComparisonOf({ baseCalls, nowCalls })]
+      : [])
   ]
 }
 
 /**
- * The strings a designer changed on a taken page, against the page file and
- * template tim wrote from its base export.
+ * The strings a designer changed on a page, against the page file and
+ * template the journey was written with.
  *
  * `changes` are strings that had base text, `newWords` are strings with none
- * (an added hint, a `text:` value, body text or an `errors:` entry), and
- * `restructured` names each field, or the button, whose macro call is gone
- * from the designer's template.
+ * (an added hint, a `text:` value, body text or an `errors:` entry).
  *
  * @param {object} args
- * @param {object} args.baseExport - The export the page was taken from
+ * @param {string} args.basePageFile - The page file as it was written
  * @param {string} args.pageFile - The designer's page file now
+ * @param {string} [args.baseTemplate] - The page's template as it was written, for a custom page
  * @param {string} [args.template] - The designer's template now, for a custom page
- * @returns {{ changes: { where: string, from: string, to: string }[], newWords: { where: string, to: string }[], restructured: string[] }}
+ * @returns {{ changes: { location: object, from: string, to: string }[], newWords: { location: object, to: string }[] }}
  */
-export const changedStringsOf = ({ baseExport, pageFile, template }) =>
+export const changedStringsOf = ({
+  basePageFile,
+  pageFile,
+  baseTemplate,
+  template
+}) =>
   mergeComparisons([
-    ...pageFileComparisons({ baseExport, pageFile }),
-    ...(baseExport.kind === 'custom' && template !== undefined
-      ? templateComparisons({ baseExport, template })
+    ...pageFileComparisons({
+      basePageFile,
+      isCustom: baseTemplate !== undefined,
+      pageFile
+    }),
+    ...(baseTemplate !== undefined && template !== undefined
+      ? templateComparisons({ baseTemplate, template })
       : [])
   ])
-
-/**
- * Every string the base page showed, trimmed: its heading, buttons, and each
- * shown field's label, hint and option labels and hints.
- *
- * @param {object} baseExport
- * @returns {string[]}
- */
-export const baseTextsOf = ({ heading, submitControls, fields }) =>
-  [
-    heading,
-    ...submitControls.map(({ text }) => text),
-    ...fields
-      .filter(isShown)
-      .flatMap(({ label, hint, options = [] }) => [
-        label,
-        hint,
-        ...options.flatMap((option) => [option.label, option.hint])
-      ])
-  ]
-    .filter((text) => isText(text) && text.trim() !== '')
-    .map((text) => text.trim())

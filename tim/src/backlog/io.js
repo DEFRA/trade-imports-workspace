@@ -41,8 +41,18 @@ export const readJsonFile = (path) => {
  * @param {any} value
  * @returns {{sha256: string, bytes: number}}
  */
-export const writeJsonAtomic = (path, value) => {
-  const body = `${JSON.stringify(value, null, 2)}\n`
+export const writeJsonAtomic = (path, value) =>
+  writeFileAtomic(path, `${JSON.stringify(value, null, 2)}\n`)
+
+/**
+ * Write text through a sibling temp file and a rename, creating the directory
+ * first, so a reader never sees a half-written file.
+ *
+ * @param {string} path
+ * @param {string} body
+ * @returns {{sha256: string, bytes: number}}
+ */
+export const writeFileAtomic = (path, body) => {
   const dir = dirname(path)
   mkdirSync(dir, { recursive: true })
   const tmp = join(dir, `.${basename(path)}.tmp`)

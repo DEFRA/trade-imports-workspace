@@ -1088,7 +1088,7 @@ It reads the walkthrough's trace set in the prototype's `.walkthroughs/traces/`,
 the capture in the workarea's `traces/<app>/<sha>/` and the workarea's
 `sources.json` and `capture.json`. It then:
 
-- copies the walkthrough set to `<workarea>/sources/handoffs/<journey>-<date>/walkthrough/` and writes `page-map.json` beside it, pairing each handed-over page with the real page whose id or slug matches, or with none
+- copies the walkthrough set to `<workarea>/sources/handoffs/<journey>-<date>/walkthrough/` and writes `page-map.json` beside it, pairing each handed-over page with a real page or with none. For a journey with a record, each page pairs with its recorded real page, and a page the record does not list pairs with the real page of the nearest recorded page it follows. Pairing by id or slug applies only to a journey with no record
 - adds or replaces three sources in `sources.json`: the walkthrough set and the capture (`trace`), and the real-page state (`document`, `real-pages.json` beside the walkthrough folder, holding what each real page says and how it differs from the design). A new id goes last in `precedence`. An id already there keeps its rank
 - writes `app/data/handoff-state/<journey>.json` in the prototype: for each page, the real URL, the maturity its `page.js` declares, the dates its spec scenarios were signed off, and how the built page differs from the designed one
 
@@ -1098,9 +1098,10 @@ Playwright trace tim can read, and a `sources.json` that would not pass
 `tim distil check --stage sources`. It writes nothing when it refuses. `--prototype-folder <path>`
 points it at another prototype checkout.
 
-The words a designer changed on pages taken into the design prototype come from
-`tim prototype words`. The prototype holds no taken pages, so words names no
-list beside these sources.
+For a journey with a record, each handed-over page is paired with its real page
+through the record, and carries the differences from `tim prototype
+not-built-yet` and the requirement ids of its real page. The words a designer
+changed come from `tim prototype words`.
 
 ### `tim backlog` — programme backlogs
 
@@ -2455,12 +2456,56 @@ Writes the real journey at a commit into the design prototype as an ordinary con
 ### `tim prototype words` — changed words as a copy patch
 
 ```bash
-tim prototype words --release <overlay> [--workarea <workarea>]
+tim prototype words <journey> [--workarea <workarea>]
 ```
 
-It lists the words changed on taken pages and writes a copy patch for the real
-frontend. The design prototype holds no taken pages (it has no `overlays/`
-folder), so the command refuses every overlay.
+Compares each string on the journey's pages with the real copy at the commit
+the journey's record names, read with git from the real frontend's clone. It
+lists every changed string by its copy file and key, and writes the ones that
+sit on one plain English copy leaf as a patch for the real frontend, with the
+Welsh leaf marked `[Welsh needed]`.
+
+- Strings on a copy function, text no copy key holds, new words and two new texts for one key are listed for an engineer, and no patch is written for them.
+- A removed field and a view whose words changed are listed for a person.
+- With `--workarea`, the list and patch are written into the workarea under `sources/words/<journey>/` and the list is named as a source. Without it, nothing is written and the list is printed.
+- It refuses a journey with no record.
+
+### `tim prototype copy` — a journey copied to its own address
+
+```bash
+tim prototype copy <journey> <name>
+```
+
+Copies a journey as it stands now to its own address, with its own record that
+names the same source commit and the journey it was copied from. The copy's
+pages, views, data and assets are the journey's, byte for byte, under the new
+name. Use it to try a different version of a whole journey. A copy is never the
+newest snapshot of its frontend.
+
+It refuses a journey with no record, a name the design prototype already uses
+and a name whose folders exist, and writes nothing when it refuses. The
+prototype's tools page for a journey runs this command.
+
+### `tim prototype not-built-yet` — what the real service does not have yet
+
+```bash
+tim prototype not-built-yet <journey>
+```
+
+Writes `snapshots/<journey>/not-built-yet.json` beside the journey's record. It
+compares the journey's pages and views with the files tim wrote when it took
+the journey (read by blob id from the prototype's git) and with the real
+frontend's copy at the recorded commit (fetched with git). The list holds:
+
+- every new page, field and option
+- every changed string
+- every page or field removed, with a removed field marked for a person to check
+- every view whose words changed
+
+Each item carries the requirement ids of its real page. A copy of a journey has
+its own list against the same commit. The prototype's tools page for a journey
+shows the list and runs this command. `tim prototype handoff` carries the
+differences and requirement ids of a recorded journey into each page's state in real-pages.json and the prototype's handoff state.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

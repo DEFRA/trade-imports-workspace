@@ -38,6 +38,29 @@ const isPlainStringLiteral = (node) =>
   (node?.type === 'Literal' && typeof node.value === 'string') ||
   (node?.type === 'TemplateLiteral' && node.expressions.length === 0)
 
+const literalNodeAt = ({ source, keyPath }) => {
+  const program = parse(source, { ecmaVersion: 'latest', sourceType: 'module' })
+  const leaf = keyPath.reduce(
+    (node, key) => childOf(node, key),
+    copyObjectOf(program)
+  )
+  return isPlainStringLiteral(leaf) ? leaf : undefined
+}
+
+/**
+ * The text of the plain string literal at a key path of a copy source.
+ *
+ * @param {object} args
+ * @param {string} args.source - A copy module that exports `copy` or a default object
+ * @param {string[]} args.keyPath
+ * @returns {string | undefined} undefined when the leaf is not a plain string literal
+ */
+export const literalTextAt = ({ source, keyPath }) => {
+  const leaf = literalNodeAt({ source, keyPath })
+  if (!leaf) return undefined
+  return leaf.type === 'Literal' ? leaf.value : leaf.quasis[0].value.cooked
+}
+
 const literalFor = (text, quote) => {
   const escaped = text
     .replace(/\\/g, () => '\\\\')
@@ -58,12 +81,8 @@ const literalFor = (text, quote) => {
  * @returns {string | null} null when the leaf at the key path is not a plain string literal
  */
 export const rewriteLiteral = ({ source, keyPath, text }) => {
-  const program = parse(source, { ecmaVersion: 'latest', sourceType: 'module' })
-  const leaf = keyPath.reduce(
-    (node, key) => childOf(node, key),
-    copyObjectOf(program)
-  )
-  if (!isPlainStringLiteral(leaf)) return null
+  const leaf = literalNodeAt({ source, keyPath })
+  if (!leaf) return null
   return `${source.slice(0, leaf.start)}${literalFor(text, source[leaf.start])}${source.slice(leaf.end)}`
 }
 

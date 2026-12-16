@@ -1,34 +1,23 @@
 import { z } from 'zod'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
-import { OK } from '../../constants/exitCodes.js'
-import { TimError } from '../../errors.js'
 import { takeSnapshot } from '../../prototype-page/snapshot/take-snapshot.js'
-import { jsonEnvelope } from '../envelope.js'
-import { emit, reportFailure } from './output.js'
-import { verboseLogOf } from './design-prototype.js'
+import {
+  journeyNameSchema,
+  parseOptions,
+  runAction,
+  verboseLogOf
+} from './design-prototype.js'
 
 const optionsSchema = z.object({
-  journey: z
-    .string()
-    .trim()
-    .regex(
-      /^[a-z0-9][a-z0-9-]*$/,
-      'Name the real journey to take, such as high-risk-plants.'
-    ),
+  journey: journeyNameSchema(
+    'Name the real journey to take, such as high-risk-plants.'
+  ),
   at: z
     .string()
     .trim()
     .min(1, 'Name a commit after --at, such as --at 5d83352.')
     .optional()
 })
-
-const parseSnapshotOptions = (options) => {
-  const result = optionsSchema.safeParse(options)
-  if (!result.success) {
-    throw new TimError('USAGE', result.error.issues[0].message)
-  }
-  return result.data
-}
 
 const notReadLine = ({ page, fields }) =>
   `  ${page}: ${fields.map(({ field, parts }) => `${field ?? 'a field'} (${parts.join(', ')})`).join('; ')}`
@@ -109,26 +98,21 @@ export const registerSnapshot = (prototype, { timVersion }) => {
     )
     .action(async function snapshotAction(journey, opts) {
       const globalOpts = this.optsWithGlobals()
-      try {
-        const parsed = parseSnapshotOptions({ journey, at: opts.at })
-        const result = await takeSnapshot({
-          workspaceRoot: resolveWorkspaceRoot({
-            explicit: globalOpts.workspace
-          }),
-          journey: parsed.journey,
-          at: parsed.at,
-          log: verboseLogOf(globalOpts)
-        })
-        emit(
-          globalOpts.json
-            ? JSON.stringify(jsonEnvelope({ ok: true, result, timVersion }))
-            : renderSnapshot(result)
-        )
-        process.exit(OK)
-      } catch (error) {
-        process.exit(
-          reportFailure(error, { json: globalOpts.json, timVersion })
-        )
-      }
+      await runAction({
+        globalOpts,
+        timVersion,
+        render: renderSnapshot,
+        run: () => {
+          const parsed = parseOptions(optionsSchema, { journey, at: opts.at })
+          return takeSnapshot({
+            workspaceRoot: resolveWorkspaceRoot({
+              explicit: globalOpts.workspace
+            }),
+            journey: parsed.journey,
+            at: parsed.at,
+            log: verboseLogOf(globalOpts)
+          })
+        }
+      })
     })
 }

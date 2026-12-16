@@ -32,6 +32,19 @@ const namedCommitOf = async ({ git, commit, refusal }) => {
   return fetched
 }
 
+/**
+ * Makes sure the clone holds a commit, fetching it from origin when it does not.
+ *
+ * @param {object} args
+ * @param {string} args.repoDir
+ * @param {string} args.commit
+ * @param {(detail: string) => Error} args.refusal - Builds the error thrown when origin has no such commit
+ * @param {Function} [args.run]
+ * @returns {Promise<string>} The full commit id
+ */
+export const ensureCommitHeld = ({ repoDir, commit, refusal, run = execRun }) =>
+  namedCommitOf({ git: gitIn(repoDir, run), commit, refusal })
+
 const branchTipOf = async ({ git, branch, refusal }) => {
   const fetch = await git([
     'fetch',

@@ -1,6 +1,6 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { writeJsonAtomic } from '../../backlog/io.js'
+import { writeFileAtomic, writeJsonAtomic } from '../../backlog/io.js'
 import {
   workareaRelativePathOf,
   workareaSourcesPathOf
@@ -18,30 +18,30 @@ const PATCH_FILE = 'words.patch'
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {string} args.workarea - Such as shared/my-programme
- * @param {string} args.overlayId
+ * @param {string} args.journey
  * @returns {{ sourcesPath: string, folder: string, sourceId: string, locator: string }}
  * @throws {TimError} USAGE for a workarea that is not a path under workareas/; NOT_FOUND when it has no sources.json
  */
-export const wordsTargetOf = ({ workspaceRoot, workarea, overlayId }) => {
+export const wordsTargetOf = ({ workspaceRoot, workarea, journey }) => {
   const { workareaPath, sourcesPath } = workareaSourcesPathOf(
     workspaceRoot,
     workarea
   )
-  const relativeFolder = `${workareaRelativePathOf(workarea)}/sources/words/${overlayId}`
+  const relativeFolder = `${workareaRelativePathOf(workarea)}/sources/words/${journey}`
   return {
     sourcesPath,
-    folder: join(workareaPath, 'sources', 'words', overlayId),
-    sourceId: `document:words-${overlayId}`,
+    folder: join(workareaPath, 'sources', 'words', journey),
+    sourceId: `document:words-${journey}`,
     locator: `${relativeFolder}/${LIST_FILE}`
   }
 }
 
-const sourceOf = ({ target, overlayId, list, hasPatch }) => ({
+const sourceOf = ({ target, journey, list, hasPatch }) => ({
   id: target.sourceId,
   kind: 'document',
   locator: target.locator,
-  scope: `the whole file: every string changed on the taken pages of the overlay ${overlayId} (${list.pages.map(({ page, pin }) => `${page} at ${pin}`).join(', ') || 'none taken'}), against each page's recorded base${hasPatch ? `. ${PATCH_FILE} beside it holds the copy patch for the strings tim could place` : ''}`,
-  role: 'the one source for the changed words on those taken pages: a trace that shows the same page is not read for its wording'
+  scope: `the whole file: every string changed on the journey ${journey}, against the real copy at ${list.commit}${hasPatch ? `. ${PATCH_FILE} beside it holds the copy patch for the strings tim could place` : ''}`,
+  role: 'the one source for the changed words on that journey: a trace that shows the same page is not read for its wording'
 })
 
 /**
@@ -51,18 +51,12 @@ const sourceOf = ({ target, overlayId, list, hasPatch }) => ({
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {ReturnType<typeof wordsTargetOf>} args.target
- * @param {string} args.overlayId
+ * @param {string} args.journey
  * @param {object} args.list
  * @param {string} args.patch - Written only when it is not empty; an earlier patch is removed otherwise
  * @returns {{ files: string[], sources: { added: string[], replaced: string[] } }}
  */
-export const writeWords = ({
-  workspaceRoot,
-  target,
-  overlayId,
-  list,
-  patch
-}) => {
+export const writeWords = ({ workspaceRoot, target, journey, list, patch }) => {
   mkdirSync(target.folder, { recursive: true })
   const listFile = join(target.folder, LIST_FILE)
   const patchFile = join(target.folder, PATCH_FILE)
@@ -70,12 +64,12 @@ export const writeWords = ({
   if (patch === '') {
     rmSync(patchFile, { force: true })
   } else {
-    writeFileSync(patchFile, patch)
+    writeFileAtomic(patchFile, patch)
   }
   const sources = writeSources({
     sourcesPath: target.sourcesPath,
     schema: loadDistilSchemas(workspaceRoot).sources,
-    sources: [sourceOf({ target, overlayId, list, hasPatch: patch !== '' })]
+    sources: [sourceOf({ target, journey, list, hasPatch: patch !== '' })]
   })
   return { files: patch === '' ? [listFile] : [listFile, patchFile], sources }
 }

@@ -1,5 +1,8 @@
 import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { journeyDifferencesOf } from '../prototype-page/not-built-yet/compare-journey.js'
+import { recordedPageOf } from '../prototype-page/not-built-yet/follows.js'
+import { recordPathOf } from '../prototype-page/snapshot/record.js'
 import { TimError } from '../errors.js'
 import { readJsonFile, writeJsonAtomic } from '../backlog/io.js'
 import { isReadableTraceZip } from '../distil/trace-zip.js'
@@ -96,6 +99,36 @@ const differencesOf = ({ designed, built }) =>
         }
       ]
 
+const recordedJourneyOf = async ({
+  workspaceRoot,
+  prototypeRoot,
+  journeyId
+}) => {
+  if (!existsSync(join(prototypeRoot, recordPathOf(journeyId)))) {
+    return undefined
+  }
+  const { record, items, journeyPages } = await journeyDifferencesOf({
+    workspaceRoot,
+    journey: journeyId,
+    prototypeDir: prototypeRoot
+  })
+  return { record, items, journeyPages }
+}
+
+const differenceFieldsOf = ({ recorded, pageId }) => {
+  if (!recorded) return {}
+  const { record, items, journeyPages } = recorded
+  const recordedPageId = recordedPageOf({
+    pages: journeyPages,
+    record,
+    pageId
+  })
+  return {
+    requirements: record.pages[recordedPageId]?.requirements ?? [],
+    notBuiltYet: items.filter(({ page }) => page === pageId)
+  }
+}
+
 const stateOfPage = async ({
   mapped,
   page,
@@ -103,9 +136,11 @@ const stateOfPage = async ({
   walkthroughZips,
   captureZips,
   realFrontend,
-  workspaceRoot
+  workspaceRoot,
+  recorded
 }) => {
-  if (!mapped.realPageId) return { realPage: null }
+  const differenceFields = differenceFieldsOf({ recorded, pageId: page.id })
+  if (!mapped.realPageId) return { realPage: null, ...differenceFields }
   const designed = await readSnapshot({
     zipPaths: walkthroughZips,
     pattern: exactPathPattern(page.frozenUrl)
@@ -121,7 +156,8 @@ const stateOfPage = async ({
       repo: realFrontend,
       pageId: mapped.realPageId
     }),
-    asBuilt: differencesOf({ designed, built })
+    asBuilt: differencesOf({ designed, built }),
+    ...differenceFields
   }
 }
 
@@ -159,7 +195,7 @@ const sourcesOf = ({
       kind: 'document',
       locator: `${handoffFolder}/${REAL_PAGES_FILE}`,
       scope:
-        'the whole file: for each handed over page, what the real page says and how it differs from the design',
+        'the whole file: for each handed over page, what the real page says and how it differs from the design. For a journey with a record, each page also lists what is not built yet, against the real source at the recorded commit, and its requirement ids',
       role: 'what the real pages say today, and where the design and the real service disagree'
     }
   ]
@@ -185,7 +221,9 @@ const writeHandoffState = ({ prototypeRoot, journeyId, pages }) => {
  * Assemble a handoff into a workarea: copy the walkthrough's trace set in,
  * name the walkthrough set, the capture and the real-page state as sources,
  * write the page map, write the real-page state into the workarea, and write
- * the same state into the prototype's handoff state.
+ * the same state into the prototype's handoff state. For a journey with a
+ * record, pages pair with real pages through the record, and each page's state
+ * also carries its "Not built yet" items and requirement ids.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -247,10 +285,17 @@ export const assembleHandoff = async ({
     repoPath: join(workspaceRoot, config.repo),
     flow: config.flow
   })
+  const recorded = await recordedJourneyOf({
+    workspaceRoot,
+    prototypeRoot,
+    journeyId
+  })
   const pageMap = mapHandedOverPages({
     pages: handoff.pages,
     inventory,
-    pagePath: config.pagePath
+    pagePath: config.pagePath,
+    record: recorded?.record,
+    journeyPages: recorded?.journeyPages
   })
 
   const states = await withSnapshotReader(async (readSnapshot) => {
@@ -266,7 +311,8 @@ export const assembleHandoff = async ({
           walkthroughZips,
           captureZips,
           realFrontend: basename(config.repo),
-          workspaceRoot
+          workspaceRoot,
+          recorded
         })
       ])
     }

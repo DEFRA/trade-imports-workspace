@@ -3,6 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import {
+  copyLeafPathOf,
+  errorLocation,
+  fieldPartLocation,
+  whereOf,
   recordPathOf,
   snapshotRecordOf,
   writeSnapshotRecord
@@ -95,11 +99,27 @@ describe('#snapshotRecordOf', () => {
           realPageId: 'origin',
           copyFile: 'features/origin/copy/copy.en.js',
           strings: [
-            { where: 'heading', copyKey: 'title' },
-            { where: 'originCountry label', copyKey: 'label' },
-            { where: 'originCountry hint', copyKey: 'hint' },
-            { where: 'originCountry option ES', copyKey: 'countries.ES' },
-            { where: 'originCountry error required', copyKey: 'originCountry' }
+            { location: { kind: 'heading' }, copyKey: 'title' },
+            {
+              location: { kind: 'part', field: 'originCountry', part: 'label' },
+              copyKey: 'label'
+            },
+            {
+              location: { kind: 'part', field: 'originCountry', part: 'hint' },
+              copyKey: 'hint'
+            },
+            {
+              location: { kind: 'option', field: 'originCountry', value: 'ES' },
+              copyKey: 'countries.ES'
+            },
+            {
+              location: {
+                kind: 'error',
+                field: 'originCountry',
+                situation: 'required'
+              },
+              copyKey: 'originCountry'
+            }
           ],
           requirements: [
             { id: 'REQ-DEMO-ORIGIN-001', title: 'Asks for a country' }
@@ -140,7 +160,7 @@ describe('#snapshotRecordOf', () => {
 
     expect(record.pages.origin.requirements).toEqual([])
     expect(record.pages.origin.strings[0]).toEqual({
-      where: 'originCountry label',
+      location: { kind: 'part', field: 'originCountry', part: 'label' },
       copyKey: 'label'
     })
   })
@@ -253,5 +273,23 @@ describe('#writeSnapshotRecord', () => {
         'utf8'
       )
     ).toBe(`${JSON.stringify({ source, pages: {}, files: {} }, null, 2)}\n`)
+  })
+})
+
+describe('#copyLeafPathOf', () => {
+  test('Should put an error location under the errors copy key', () => {
+    expect(
+      copyLeafPathOf({
+        location: errorLocation({ field: 'email', situation: 'required' }),
+        copyKey: 'email'
+      })
+    ).toBe('errors.email')
+  })
+
+  test('Should map a field named like an error location to its label copy key', () => {
+    const location = fieldPartLocation({ field: 'x error y', part: 'label' })
+
+    expect(copyLeafPathOf({ location, copyKey: 'label' })).toBe('label')
+    expect(whereOf(location)).toBe('x error y label')
   })
 })

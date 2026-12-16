@@ -1,7 +1,6 @@
 import { execa } from 'execa'
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
@@ -13,9 +12,6 @@ import {
   SNAPSHOT_SET_NAME
 } from '../../test-support/snapshot-fixture.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const cliPath = join(here, '..', '..', 'cli.js')
-
 let fixture
 
 beforeEach(async () => {
@@ -23,23 +19,8 @@ beforeEach(async () => {
 })
 afterEach(() => fixture.remove())
 
-const snapshot = (args, { json = true, reject = false } = {}) =>
-  execa(
-    'node',
-    [
-      cliPath,
-      'prototype',
-      'snapshot',
-      ...args,
-      ...(json ? ['--json'] : []),
-      '--workspace',
-      fixture.root
-    ],
-    {
-      reject,
-      env: { TIM_NO_AUTO_PULL: '1', TMPDIR: fixture.scratchRoot }
-    }
-  )
+const snapshot = (args, options) =>
+  fixture.runTim(['snapshot', ...args], options)
 
 const resultOf = (run) => JSON.parse(run.stdout.trim())
 
@@ -57,24 +38,14 @@ const recordOf = () =>
 
 describe('tim prototype snapshot --help', () => {
   test('lists the commit option and an example', async () => {
-    const { stdout } = await execa('node', [
-      cliPath,
-      'prototype',
-      'snapshot',
-      '--help'
-    ])
+    const { stdout } = await snapshot(['--help'], { json: false })
 
     expect(stdout).toContain('--at <commit>')
     expect(stdout).toContain('Example:')
   })
 
   test('says it runs the frontend test suite once through tim capture', async () => {
-    const { stdout } = await execa('node', [
-      cliPath,
-      'prototype',
-      'snapshot',
-      '--help'
-    ])
+    const { stdout } = await snapshot(['--help'], { json: false })
 
     expect(stdout.replace(/\s+/g, ' ')).toContain(
       "Runs the frontend's own test suite once at the commit, in a scratch copy, through tim capture"
@@ -241,8 +212,15 @@ describe('tim prototype snapshot', () => {
         }
       ],
       strings: expect.arrayContaining([
-        { where: 'heading', copyKey: 'title' },
-        { where: 'arrivalStatus error required', copyKey: 'arrivalStatus' }
+        { location: { kind: 'heading' }, copyKey: 'title' },
+        {
+          location: {
+            kind: 'error',
+            field: 'arrivalStatus',
+            situation: 'required'
+          },
+          copyKey: 'arrivalStatus'
+        }
       ])
     })
     expect(record.pages['arrival-date'].rulesNotModelled).toEqual([
@@ -257,7 +235,10 @@ describe('tim prototype snapshot', () => {
     ])
     expect(record.pages['crossing'].strings).toEqual(
       expect.arrayContaining([
-        { where: 'crossing option road', copyKey: 'crossing.road' }
+        {
+          location: { kind: 'option', field: 'crossing', value: 'road' },
+          copyKey: 'crossing.road'
+        }
       ])
     )
   })
@@ -365,7 +346,7 @@ describe('tim prototype snapshot refusals', () => {
 
     expect(run.exitCode).toBe(2)
     expect(refusalOf(run).message).toBe(
-      'The design prototype already holds demo-set: content/demo-set and snapshots/demo-set exists. Nothing was written.'
+      'The design prototype already holds demo-set: content/demo-set and snapshots/demo-set and app/views/demo-set and app/data/demo-set and app/assets/demo-set exists. Nothing was written.'
     )
     expect(fixture.prototypeFiles()).toEqual(before)
   })

@@ -2,6 +2,7 @@ import { describe, test, expect, afterEach } from 'vitest'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { assembleHandoff, handoffOfTag } from './assemble.js'
+import { pageUrlPattern } from '../capture/coverage.js'
 import { makeHandoffFixture } from '../test-support/handoff-fixture.js'
 
 let fixture
@@ -338,5 +339,85 @@ describe('assembleHandoff', () => {
       code: 'PARSE',
       message: expect.stringContaining('handoff.json')
     })
+  })
+})
+
+describe('assembleHandoff for a journey with a record', () => {
+  const originRequirements = [{ id: 'REQ-X-1', title: 'Origin' }]
+  const originPattern = pageUrlPattern({
+    pagePath: '/notifications/{journeyId}/{slug}',
+    slug: 'origin'
+  })
+  const builtDifferences = [
+    { what: 'heading', built: 'Where is it from', designed: 'Where from' }
+  ]
+  const originState = {
+    realPage: '/notifications/GBN-1/origin',
+    maturity: 'agreed',
+    signedOff: ['2026-11-03'],
+    asBuilt: builtDifferences
+  }
+
+  const assembleRecorded = () => {
+    fixture = makeHandoffFixture({ recorded: true })
+    return assemble()
+  }
+
+  test('pairs each page with its recorded real page, or the real page of the recorded page it follows', async () => {
+    const result = await assembleRecorded()
+
+    expect(fixture.readJson(result.pageMapFile)).toEqual([
+      {
+        pageId: 'origin',
+        realPageId: 'originCountry',
+        realUrlPattern: originPattern
+      },
+      {
+        pageId: 'years-juggling',
+        realPageId: 'originCountry',
+        realUrlPattern: originPattern
+      }
+    ])
+  })
+
+  test('writes each page its requirement ids and the Not built yet items that name it, into the workarea file and the handoff state', async () => {
+    const result = await assembleRecorded()
+
+    const expected = {
+      journey: 'a-journey',
+      pages: {
+        origin: {
+          ...originState,
+          requirements: originRequirements,
+          notBuiltYet: []
+        },
+        'years-juggling': {
+          ...originState,
+          requirements: originRequirements,
+          notBuiltYet: [
+            {
+              kind: 'new-page',
+              page: 'years-juggling',
+              follows: 'origin',
+              requirements: originRequirements
+            }
+          ]
+        }
+      }
+    }
+    expect(
+      fixture.readJson(join(result.setFolder, '..', 'real-pages.json'))
+    ).toEqual(expected)
+    expect(fixture.readJson(fixture.stateFile)).toEqual(expected)
+  })
+
+  test('writes no requirement ids or Not built yet items for a journey with no record', async () => {
+    await assemble()
+
+    expect(
+      Object.values(fixture.readJson(fixture.stateFile).pages).map((page) =>
+        Object.keys(page)
+      )
+    ).toEqual([['realPage', 'maturity', 'signedOff', 'asBuilt'], ['realPage']])
   })
 })

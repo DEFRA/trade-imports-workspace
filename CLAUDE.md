@@ -162,7 +162,9 @@ tim jira move-to-top EUDPA-X                   # rank a ticket first in its stat
 tim nightly check --fetch         # is this session ready to run the nightly jobs; tim nightly stopped reads the kill switch
 tim prototype setup               # onboard a designer session: CLAUDE.local.md note, upstream remote, install, auth readiness
 tim prototype handoff <workarea> --tag <tag> --app <name> --commit <sha>  # assemble a walked handoff and a capture into a workarea's sources.json
-tim prototype words --release <overlay> [--workarea <workarea>]  # list the words changed on pages taken into the design prototype and write them as a copy patch; refuses a set with no taken pages, which is every set until it reads a snapshot journey's record
+tim prototype words <journey> [--workarea <workarea>]  # list the strings changed on a snapshot journey against the real copy at its recorded commit, by copy file and key, and write them as a copy patch with Welsh marked [Welsh needed]
+tim prototype copy <journey> <name>  # copy a snapshot journey to its own address with a record naming the same source commit
+tim prototype not-built-yet <journey>  # write the journey's list of what the real service does not have yet, each item with its requirement ids
 ```
 
 `tim/` is a sub-project of this repo rather than one of the cloned

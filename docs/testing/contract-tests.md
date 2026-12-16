@@ -12,17 +12,17 @@ How we test a boundary depends on who controls the other side.
 
 | Boundary | Examples | Our role | The contract | We contract test |
 |---|---|---|---|---|
-| [Outside providers](#outside-providers) | IDM, MDM | consumer | the real services' behaviour | Yes |
-| [Outside consumers](#outside-consumers) | PIMS (animals), IDCOMMS (plants), TDS (route not decided) | provider | versioned schemas | Yes |
-| [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | versioned schemas | No |
-| [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backends' APIs | No |
+| [Outside providers](#outside-providers) | IDM, MDM | consumer | the real services' behaviour | Yes (IDM built, MDM proposed) |
+| [Outside consumers](#outside-consumers) | PIMS (animals), TDS (route not decided), IDCOMMS (plants) | provider | versioned schemas | Yes (proposed) |
+| [Messages between our services](#messages-between-our-services) | animals-backend → dynamics-gateway, ins-backend | provider and consumer | versioned schemas | No (vetoed) |
+| [HTTP calls between our services](#http-calls-between-our-services) | frontends → backends | provider and consumer | the backends' APIs | No (vetoed) |
 
 - **Outside providers** are services we call and don't control. We test against a
   stub, and check on a schedule that the stub still behaves like the real service
   (Martin Fowler's [contract test](https://martinfowler.com/bliki/ContractTest.html)).
 - **Outside consumers** are teams we send messages to. We are the provider, so we
   use provider-driven contract testing: we publish a JSON schema in
-  `trade-imports-schemas`, and provider checks will prove each message matches it.
+  `trade-imports-schemas`, and provider checks would prove each message matches it.
 - **Between our services**, one team owns both sides, so we don't contract test.
   [Messages](#messages-between-our-services) and
   [HTTP calls](#http-calls-between-our-services) follow a backward-compatibility
@@ -49,7 +49,7 @@ test data, not part of the contract.
 | The contract is | Tests live | They run |
 |---|---|---|
 | A live outside service that GitHub Actions can reach (it's on the internet) | in the consumer's repo | on pull requests against a stub, and on a schedule against the stub and the real service, in GitHub Actions |
-| A live outside service that GitHub Actions can't reach (only from CDP, or locally over Defra's corporate VPN) | in `trade-imports-contract-tests` (planned) | on pull requests against a stub in GitHub Actions, and on a schedule against the stub in GitHub Actions and against the real service on CDP |
+| A live outside service that GitHub Actions can't reach (only from CDP, or locally over Defra's corporate VPN) | in `trade-imports-contract-tests` (proposed) | on pull requests against a stub in GitHub Actions, and on a schedule against the stub in GitHub Actions and against the real service on CDP |
 | A schema we own | in the provider's repo | on every pull request |
 
 If a scheduled run fails against the real service but passes against the stub, the
@@ -60,20 +60,20 @@ A schema we own has no scheduled run: we make every change to both the provider 
 the schema, so nothing outside our control can break the contract.
 
 When and how each contract test runs will be in `contract-tests-gh-actions.md` and
-`contract-tests-cdp.md` (both planned). The GitHub Actions runs that post to Slack
-are in [gh-actions-slack.md](gh-actions-slack.md).
+`contract-tests-cdp.md` (not written yet). The GitHub Actions runs that post to
+Slack are in [gh-actions-slack.md](gh-actions-slack.md).
 
 ## Contract tests by boundary
 
-Status is **In place**, **Planned** (agreed, not built yet) or **Expected** (likely
-to be needed, not agreed yet).
+Status is **Expected** (likely to be needed), **Proposed** (under discussion) or
+**Built**.
 
 ### Outside providers
 
 | Contract | Repo | Our role | What it checks | Status |
 |---|---|---|---|---|
-| IDM sign-in | `trade-imports-ins-frontend` | consumer | Signing in by direct HTTP requests gives the same responses from the stub and from real IDM in cpdev | In place |
-| MDM | `trade-imports-contract-tests` | consumer | `trade-imports-stub` has the same shape as real MDM, for the calls reference data makes | Planned ([EUDPA-889](https://eaflood.atlassian.net/browse/EUDPA-889)) |
+| IDM sign-in | `trade-imports-ins-frontend` | consumer | Signing in by direct HTTP requests gives the same responses from the stub and from real IDM in cpdev | Built |
+| MDM | `trade-imports-contract-tests` | consumer | `trade-imports-stub` has the same shape as real MDM, for the calls reference data makes | Proposed ([EUDPA-889](https://eaflood.atlassian.net/browse/EUDPA-889)) |
 
 The IDM contract tests (`npm run test:contract`,
 [workflow](https://github.com/DEFRA/trade-imports-ins-frontend/blob/main/.github/workflows/idm-contract-tests.yml))
@@ -90,24 +90,33 @@ the sign-in code (`trade-imports-ins-frontend`, `trade-imports-animals-frontend`
 scope and claims as the tests.
 
 MDM has two stubs today, `trade-imports-stub` and reference data's own, and they
-disagree on shape. The MDM contract tests will check `trade-imports-stub` against
-real MDM. Reference data's own stub will be brought in line once, but they won't
-check it. GitHub Actions can't reach real MDM, so the scheduled run against it
-will be on CDP. A daily run against the latest `trade-imports-stub` image in GitHub
-Actions catches the tests and the stub falling out of step on `main`, such as when
-same-name branches merge in the wrong order.
+disagree on shape. The MDM contract tests would check `trade-imports-stub` against
+real MDM. Reference data's own stub would be brought in line once, but they
+wouldn't check it. GitHub Actions can't reach real MDM, so the scheduled run
+against it would be on CDP. A daily run against the latest `trade-imports-stub`
+image in GitHub Actions would catch the tests and the stub falling out of step on
+`main`, such as when same-name branches merge in the wrong order.
 
 ### Outside consumers
 
+> [!IMPORTANT]
+> We propose one GBN-AG schema as the contract for every message we send to
+> PIMS and TDS, in place of the PIMS-only `gbn-ag-pims-v0.x` schemas. The dynamics
+> gateway would forward messages without changing them, so the provider check
+> would move to where the message is built, in `trade-imports-animals-backend`,
+> and one check would cover both consumers. We would contract test only the
+> schema versions we send: once a version is no longer sent, its check would go.
+> The PIMS and TDS rows below are on hold until this is agreed.
+
 | Contract | Repo | Our role | Outside consumer | What it checks | Status |
 |---|---|---|---|---|---|
-| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | provider | PIMS (animals) | Sends a message for every PIMS version, and each matches its `gbn-ag-pims-v0.x` schema | Planned ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
+| GBN-AG PIMS message | `trade-imports-dynamics-gateway` | provider | PIMS (animals) | Sends a message for every PIMS version, and each matches its `gbn-ag-pims-v0.x` schema | Proposed, on hold ([EUDPA-893](https://eaflood.atlassian.net/browse/EUDPA-893)) |
+| GBN-AG notification event | `trade-imports-animals-backend` | provider | TDS (route not decided) | Every event it sends matches its `gbn-ag-event-*-v1` schema | Proposed, on hold ([EUDPA-897](https://eaflood.atlassian.net/browse/EUDPA-897)) |
 | IDCOMMS message | not decided | provider | IDCOMMS (plants) | Each message matches its schema, once the schemas exist | Expected |
-| GBN-AG notification event | `trade-imports-animals-backend` | provider | TDS (route not decided) | Every event it sends matches its `gbn-ag-event-*-v1` schema | Planned ([EUDPA-897](https://eaflood.atlassian.net/browse/EUDPA-897)) |
 
 Whether PIMS and TDS validate against the schemas is up to them.
 
-The provider checks will validate each message against its schema with
+The provider checks would validate each message against its schema with
 [networknt json-schema-validator](https://github.com/networknt/json-schema-validator).
 
 Today, a schema's version is in its file name, such as
@@ -118,7 +127,7 @@ each PIMS message version side by side, and PIMS chooses which to take.
 [DR-EUDP-008](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6638011289/DR-EUDP-008+Release+Process+for+trade-imports-schemas)
 proposes a release process for the schemas, where each release is a fixed tag. Once
 a schema is on it, each message will link to its schema at a release tag, and the
-provider checks will use that tag.
+provider checks would use that tag.
 
 ### Messages between our services
 

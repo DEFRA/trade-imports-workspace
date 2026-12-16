@@ -1,7 +1,8 @@
 {
-  "description": "Packages that must move together, who moves them, and the packages held at their current version. `tim deps dependabot <repo>` generates each repo's Dependabot config from this file. The shape is described in tim/README.md under `tim deps dependabot`.",
+  "description": "Packages that must move together, who moves them, the packages held at their current version, and the changes a person has approved in advance for a nightly job to make. `tim deps dependabot <repo>` generates each repo's Dependabot config from this file. The shape is described in tim/README.md under `tim deps dependabot`.",
   "defaults": {
     "cooldownDays": 7,
+    "flagAfterDays": 3,
     "majorPolicy": "changelog-driven",
     "repos": {
       "fromReposJson": "npmUpgradeDefault",
@@ -192,6 +193,22 @@
       "clashesWith": "org.springframework.boot:spring-boot-starter-parent",
       "link": "https://github.com/DEFRA/trade-imports-dynamics-gateway/pull/43",
       "since": "2026-11-30"
+    }
+  ],
+  "approvedChanges": [
+    {
+      "package": "@ministryofjustice/frontend",
+      "versions": "13.x",
+      "repos": [
+        "trade-imports-animals-frontend",
+        "trade-imports-ins-frontend",
+        "trade-imports-plants-frontend"
+      ],
+      "change": "In webpack.config.js, import NodePackageImporter from the Sass package sass-loader uses (sass-embedded when the repo has it, else sass) and add importers: [new NodePackageImporter()] to the sass-loader sassOptions. No other change to webpack.config.js.",
+      "inPlacePattern": "new NodePackageImporter()",
+      "approvedBy": "Sam Farrington",
+      "approvedOn": "2026-12-15",
+      "reason": "@ministryofjustice/frontend 13 loads govuk-frontend's Sass through pkg: URLs, and the webpack build fails with \"Can't find stylesheet to import\" until sass-loader has the Node package importer. The nightly job makes the bump and this build change in the same pull requests."
     }
   ]
 }

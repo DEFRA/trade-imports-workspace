@@ -1,11 +1,14 @@
-# INS contract testing approach
+# INS contract testing proposal
+
+> Written before [`contract-tests.md`](../../../docs/testing/contract-tests.md), which
+> is the official approach. Kept for reference, and not kept up to date.
 
 ## The boundaries
 
 | Boundary | Examples | Our role | Today |
 |---|---|---|---|
 | Outside providers | IDM, MDM | consumer | IDM in place. MDM not started |
-| Outside consumers | PIMS, TDS | provider | No check of what we send against the schema |
+| Outside consumers | PIMS, TDS (route not decided) | provider | No check of what we send against the schema |
 | Messages between our services | animals backend → gateway, → ins-backend | provider and consumer | No contract tests. Consumers test against frozen copies |
 | HTTP calls between our services | frontends → backends, address book, reference data | provider and consumer | No contract tests. Partly covered by end-to-end tests |
 
@@ -57,12 +60,13 @@ We are the provider, so we should use <ins>provider-driven contract testing</ins
 with a schema as the contract: we publish the contract, and our own tests prove that
 what we send matches it.
 
-We send two messages, each with its own contract:
-
 | Message (contract) | Provider | Outside consumer |
 |---|---|---|
-| GBN-AG notification event (`gbn-ag-event-*-v1`) | animals backend | TDS |
 | GBN-AG PIMS message (`gbn-ag-pims-v0.x`) | dynamics gateway | PIMS |
+
+TDS's route isn't decided yet. Once it is, TDS will receive the GBN-AG notification
+event (`gbn-ag-event-*-v1`), and the animals backend should prove each event matches
+its schema.
 
 What we should do:
 
@@ -87,13 +91,12 @@ a consumer does.
 
 A schema proves shape, not meaning. The animals PIMS end-to-end test, which reads a
 submitted notification back from PIMS Dynamics, checks that PIMS stores it correctly,
-for the fields PIMS fills in today. Plants is still to come.
+for the fields PIMS fills in today. Plants will send IDCOMMS messages, not PIMS ones,
+on its own schemas.
 
 ## Messages between our services
 
 The animals backend sends notification events to the dynamics gateway and ins-backend.
-The gateway is on both sides: it consumes those events, and provides PIMS messages to
-PIMS.
 
 **Messages between our services should follow the outside consumers approach,
 <ins>provider-driven contract testing</ins>, plus one step.** The gateway and

@@ -113,7 +113,7 @@ The system MUST ask each animal on a commodity line only for the identifiers its
 
 ### Requirement: The commodities asked for a description and identification details are the ones the mapping asks them of, and every commodity the mapping does not cover
 **ID**: REQ-OB-COMMODITY-005
-The system MUST ask for "Description" and for "Identification details", each an optional free-text answer of at most 58 characters, for an animal whose commodity the mapping asks that answer of — whether or not that commodity also calls for identifiers of its own — and for both on an animal whose commodity the mapping does not cover, so that no animal is left with nothing to identify it by. Each follows its own list rather than the two moving together: the hatching-egg codes are asked for a description and an identification mark, and no identification details. The system MUST NOT ask for an answer of an animal whose commodity the mapping does not ask it of.
+The system MUST ask for "Description" and for "Identification details", each an optional free-text answer of at most 58 characters, for an animal whose commodity the mapping asks that answer of — whether or not that commodity also calls for identifiers of its own — and for both on an animal whose commodity the mapping does not cover, so that no animal is left with nothing to identify it by. Each follows its own list rather than the two moving together: the hatching-egg codes are asked for a description and an identification mark, and no identification details, and the Psittaciformes code 01063200 is asked for a description alongside its own identifiers, and no identification details. The system MUST NOT ask for an answer of an animal whose commodity the mapping does not ask it of.
 
 #### Scenario: A commodity with no identifier of its own is asked for the two free-text answers
 **ID**: SCN-OB-COMMODITY-005-A
@@ -139,6 +139,13 @@ The system MUST ask for "Description" and for "Identification details", each an 
 - **GIVEN** the user is entering identification details for an animal on a commodity line
 - **WHEN** the mapping does not cover that line's commodity code at all
 - **THEN** "Description" and "Identification details" are asked for that animal
+
+#### Scenario: A commodity the mapping asks for a description and not identification details is asked for the description alone of the two
+**ID**: SCN-OB-COMMODITY-005-E
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** the mapping asks that line's commodity for a description and not for identification details (for example, Psittaciformes, 01063200)
+- **THEN** "Description" is asked for that animal, as an optional answer of at most 58 characters
+- **AND** "Identification details" is not asked for that animal
 
 ### Requirement: A commodity that requires a permanent address asks for one per animal
 **ID**: REQ-OB-COMMODITY-006
@@ -347,19 +354,3 @@ The system MUST ask each animal on a commodity line for an egg mark, an identifi
 - **GIVEN** the user is entering identification details for an animal on a commodity line
 - **WHEN** that line's commodity code is not 04071100, 04071911 or 04071919
 - **THEN** no egg mark, identification mark, batch number, collection date or production date is asked for
-
-### Requirement: The only commodity asked for a bird breed is Psittaciformes
-**ID**: REQ-OB-COMMODITY-017
-The system MUST ask each animal on a commodity line for a bird breed, as an optional free-text answer of at most 58 characters, when that line's commodity code is 01063200 (parrots and related birds), and MUST NOT ask for a bird breed on any other served code. The bird breed is free text rather than a list, because the breeds it may hold have not been agreed.
-
-#### Scenario: A Psittaciformes line is asked for a bird breed as free text
-**ID**: SCN-OB-COMMODITY-017-A
-- **GIVEN** the user is entering identification details for an animal on a Psittaciformes line
-- **WHEN** they view the entry form
-- **THEN** a bird breed is asked for as a text box, after the microchip and the leg ring or band
-
-#### Scenario: A line of any other code is not asked for a bird breed
-**ID**: SCN-OB-COMMODITY-017-B
-- **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity code is not 01063200
-- **THEN** no bird breed is asked for

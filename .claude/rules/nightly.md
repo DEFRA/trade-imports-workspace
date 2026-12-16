@@ -50,6 +50,9 @@ once, and 3 push-and-watch cycles on one pull request.
   already running, and any upgrade it has already started (its pull
   requests opened, nothing merged), puts the checkouts back, writes its
   digest section and ends. What it did not reach waits for the next window.
+  The `digest` job is the exception: it runs after the window closes, and
+  commits, raises and merges its own report pull request then (see "The
+  report").
 - **The jobs take turns.** The work jobs fire every hour (see
   `config/nightly-jobs.json`), and the session runs one prompt at a time: a
   cron that fires while another job runs waits, and starts once that job
@@ -75,8 +78,8 @@ once, and 3 push-and-watch cycles on one pull request.
 1. Run `tim nightly window --json`. If `result.open` is false, end the run
    and write nothing: the work jobs fire every hour so they can work
    through the weekend, and outside the window they find it closed. The
-   digest job is the exception: it only reads, so it runs after the window
-   closes.
+   digest job is the exception: it only reads, apart from committing its
+   report to this workspace, so it runs after the window closes.
 2. Run `tim nightly stopped --json`. If `result.stopped` is true, write one
    line to the digest dated `result.digestDate` from step 1, saying the job
    did not run and why, then end the run. Do nothing else.
@@ -109,8 +112,10 @@ The jobs own this machine, so a job may, without asking:
 - create the `nightly` label in a repo that does not have it
 - merge a pull request when the merge policy below allows it
 - write to `workareas/nightly/`
-- publish the digest page and send the push notification (the `digest`
-  job only: see "The digest page" and "The push notification")
+- commit and push `reports/dependency-updates.md`, raise its pull request
+  in this workspace, merge it on green and close an earlier morning's one,
+  and send the push notification (the `digest` job only: see "The report"
+  and "The push notification")
 
 Before switching a repo's branch, a job checks it has no uncommitted changes.
 If it has, the job leaves that repo alone and reports it in the digest. It
@@ -118,7 +123,8 @@ never stashes, resets or deletes someone else's work.
 
 ## What a job never does
 
-- Start new work while the window is closed (see "The window").
+- Start new work while the window is closed (see "The window"), other than
+  the `digest` job's report.
 - Start the app's Docker Compose stack: no `tim docker`, no
   `npm run test:docker-compose`. End-to-end proof is CI's "E2E Tests" check,
   watched with `gh pr checks`.
@@ -131,6 +137,8 @@ never stashes, resets or deletes someone else's work.
   fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
+- Add, widen or remove an entry in `approvedChanges` (see "A change a
+  person approved").
 - Run a command the hooks refuse, or write a script to get round one.
   [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Commands the
   hooks refuse" gives the form to use instead.
@@ -193,19 +201,45 @@ A job may only make mechanical changes. A mechanical change is one of:
   `package.json` and `package-lock.json`, or in `pom.xml` lines the
   branch did not move: keeping `main`'s side of every line the branch did
   not move, and regenerating the lockfile
+- a change a person approved in advance, exactly as its entry in
+  `approvedChanges` describes it, for that package, in those repos, while
+  moving to a version in that range (see "A change a person approved")
 
-It does not change what the code does at runtime.
+It does not change what the code does at runtime, apart from an approved
+change.
 
 Example: nock 15's `delay()` holds back only the body, so a timeout test
 that asserted a 504 from late headers got a 408. The fix replies through a
 helper that holds back the headers too, and the 504 assertion stays.
+
+### A change a person approved
+
+A person can approve one change that is not mechanical before a job needs
+it. The approval lives in `approvedChanges` in
+[`config/dependency-sets.json`](../../config/dependency-sets.json). Each
+entry names the package, the version range, the repos, exactly what change
+is approved, a fixed string each repo holds once the change is in it, who
+approved it, when and why. `tim deps approvals <package> --to <target>
+--repo <repo>` lists the entries that cover one upgrade.
+
+- Only a person adds, widens or removes an entry, through a reviewed pull
+  request. A job never writes one.
+- The job makes the change the entry describes and nothing more. Anything
+  beyond it is not mechanical, and "When to stop" applies.
+- The upgrade's evidence table carries a row for it: `applied`, naming the
+  entry, its approver and date, and the search for its fixed string. That
+  search must find at least 1 hit in the repo before the job pushes, and
+  again before it merges.
+- An entry stays until a person removes it. Once no upgrade it covers is
+  left, remove it in a pull request of its own.
 
 ## When to stop
 
 Stop work on the change, leave a draft pull request and report it in the
 digest when any of these is true:
 
-- a fix would change runtime behaviour
+- a fix would change runtime behaviour, unless it is a change a person
+  approved, exactly as its entry describes
 - a fix would edit a test assertion
 - the change has grown past about 10 files
 - the job has used 3 push-and-watch cycles on this pull request, counted
@@ -342,7 +376,11 @@ between the old version and the new one:
 | Header layout changes | needs a person | visual change to every page |
 
 A row is clean when its outcome is "applied", with a search that now finds
-nothing, or "not applicable", with the reason. "Needs a person" is never clean.
+nothing, or "not applicable", with the reason. A row for a change a person
+approved is "applied" with no such search. It is clean when it names the
+entry's `approvedBy` and `approvedOn`, and `tim deps evidence count` finds
+the entry's `inPlacePattern` at least once (see "A change a person
+approved"). "Needs a person" is never clean.
 A package with no changelog to read is "needs a person".
 
 A job applies a deprecation as soon as the minor that announces it arrives,
@@ -366,6 +404,10 @@ pull request.
 
 A job that cannot merge leaves the pull request as a draft, with the reason in
 its description, and reports it in the digest.
+
+The `digest` job's report pull request changes no package, so it has no
+policy here. The job merges it when every check is `pass` or `skipping`,
+and leaves it open, not as a draft, when it cannot (see "The report").
 
 ### A cross-repo set moves together
 
@@ -504,31 +546,39 @@ What the job did, one line per pull request, with its link and outcome.
 each with its link and the one thing a person must decide. A window with
 nothing to report still gets a digest that says so.
 
-### The digest page
+### The report
 
-`digest.md` is the record the jobs append to. The person reads a Claude
-artifact page instead. Each morning, once it has written `digest.md`, the
-`digest` job publishes it as one private artifact page, titled "Nightly
-digest", updated in place at the same URL every morning, so the link never
-changes:
+`digest.md` is the record the jobs append to. The person reads the report
+instead: `reports/dependency-updates.md` in this workspace, at
+<https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md>.
+Each morning, once it has written `digest.md`, the `digest` job overwrites
+the report with it, so the link never changes and git keeps every
+morning's report:
 
-- The URL is kept between runs in
-  `workareas/nightly/digest-artifact.json`, with the page file the job
-  rebuilds, `workareas/nightly/digest-page/index.html`. Neither is
+- The report is built only from that morning's
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`. Nothing in it comes from
+  anywhere else, and nothing in the digest is left out, with one
+  exception.
+- This workspace is public, and open Dependabot alerts are visible only to
+  a repo's admins. So the report gives an alert only as its repo, its link
+  and what a person decides: never the package, severity, advisory summary
+  or fixed-in version. Those stay in the digest file, which is not
   committed.
-- The page is built only from that morning's
-  `workareas/nightly/<yyyy-mm-dd>/digest.md`, with the last
-  published page as its layout. Nothing on it comes from anywhere else, and
-  nothing in the digest is left off.
-- The page follows the artifact-design guidance, loaded through the
-  Artifact tool's `quickstart`.
-- When the URL file is missing, or the artifact is gone, the job publishes
-  a new page and records its URL there. The notification says the link is
-  new.
-- When the publish is refused, the job says so in the notification line,
-  with the reason, and links `workareas/nightly/<yyyy-mm-dd>/digest.md`
-  instead. It never fails silently.
-- The page stays private. A job never shares it, pins it or deletes it.
+- It is Markdown, so GitHub shows it formatted. Each job's run section is
+  folded under its own `<details>` block.
+- `main` takes no direct push, so the report goes through a pull request
+  on `chore/EUDPA-802-digest-<yyyy-mm-dd>`, marked as in "Marking a
+  nightly pull request", that changes only the report. The job merges it
+  on green with `gh pr merge --squash --delete-branch`. This workspace
+  does not deploy, so there is no Publish run or settle to wait for, and
+  the window does not apply.
+- Before it switches the workspace's branch, the job checks the checkout
+  has no changes, and afterwards it puts it back on the branch it was on.
+- A report pull request left open from an earlier morning is closed, since
+  the new one replaces it.
+- When a check is red or the merge is refused, the job leaves the pull
+  request open and says so in the notification, with its link. It never
+  fails silently.
 
 [`nightly-digest`](../skills/nightly-digest/SKILL.md) step 11 has the
 steps.
@@ -536,11 +586,11 @@ steps.
 ## The push notification
 
 The `digest` job sends one push notification with the `PushNotification` tool
-when it has published the digest page. One line, under 200 characters,
-leading with what needs a person, ending with the page's link:
+when it has committed the report. One line, under 200 characters,
+leading with what needs a person, ending with the report's link:
 
 ```text
-Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. https://claude.ai/artifact/9S2qFJNULijiUXTWJs4c4e
+Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md
 ```
 
 No other job sends one.
@@ -570,5 +620,8 @@ a desktop notification otherwise, which a headless Mac never shows. So:
   foreground and tries once more. When the tool is missing, it does not
   retry. When the push is still not sent, it writes
   `Push not delivered: <result>` as the first line under the digest's
-  heading, in the digest file and on the page, and ends. It never retries in a
-  loop, and never treats an unsent notification as sent.
+  heading, in the digest file and in the report, and ends. The report
+  carries the line through a second pull request. If that one does not
+  merge, no second push is sent, and the line stays in the digest file and
+  that pull request. It never retries in a loop, and never treats an
+  unsent notification as sent.

@@ -484,8 +484,8 @@ describe('laying out the pages the traces rendered', () => {
 {% block pageBody %}
 
   <h1 class="govuk-heading-l">{{ content.text.title }}</h1>
-  <p class="govuk-body">{{ data.sampleView.value1 }}</p>
-  <a class="govuk-link" href="{{ journey.basePath }}/origin">{{ data.sampleView.value2 }}</a>
+  <p class="govuk-body">{{ data.snapshotView.value1 }}</p>
+  <a class="govuk-link" href="{{ journey.basePath }}/origin">{{ data.snapshotView.value2 }}</a>
 
 {% endblock %}
 `
@@ -516,13 +516,13 @@ describe('laying out the pages the traces rendered', () => {
     })
   })
 
-  test('writes the hooks file that fills the sample view data and records the page as laid out from its trace', async () => {
+  test('writes the hooks file that hands the journey the snapshot view hook and records the page as laid out from its trace', async () => {
     await takeAfterRendering(transportModeHtml)
 
     const record = recordOf()
     const hooksPath = `app/lib/${fixture.journey}/hooks.js`
     expect(readPrototypeFile(hooksPath)).toBe(
-      "module.exports = require('../snapshot-journeys/sample-view-hook')\n"
+      "module.exports = require('../snapshot-journeys/snapshot-view-hook')\n"
     )
     expect(record.files[hooksPath]).toBe(blobIdOf(readPrototypeFile(hooksPath)))
     expect(record.pages['transport-mode'].laidOutFromTrace).toBe(true)
@@ -816,7 +816,7 @@ describe('writing the pages the flow does not list', () => {
     ).toContain('href="{{ journey.basePath }}/dashboard"')
   })
 
-  test('keeps the words of a page with a feature folder in its page file and all text of a page with none as sample view data', async () => {
+  test('keeps the words of a page with a feature folder in its page file, and the text of a page with none that is not an answer, as sample view data', async () => {
     await takeWithPagesOutsideTheFlow()
 
     expect({
@@ -915,6 +915,205 @@ describe('writing the pages the flow does not list', () => {
           err: expect.any(Error)
         }
       ]
+    ])
+  })
+})
+
+describe('working the answers and statuses out from the participant', () => {
+  const CHECK_ANSWERS_SLUG = 'check-answers'
+
+  const submitted = ({ slug, formBody, nextSlug }) => ({
+    method: 'POST',
+    path: pageUrlOf(slug),
+    formBody,
+    status: 302,
+    location: pageUrlOf(nextSlug)
+  })
+
+  const dashboardHtmlOf = (participantRow) => `<main>
+<h1>Your notifications</h1>
+<table class="govuk-table"><tbody>
+<tr><td>CHEDP.1</td><td><strong class="govuk-tag govuk-tag--grey">Not started</strong></td></tr>${participantRow}
+</tbody></table>
+</main>`
+
+  const participantRow =
+    '<tr><td>Yes, it has already arrived</td><td><strong class="govuk-tag govuk-tag--green">Completed</strong></td></tr>'
+
+  const checkAnswersHtml =
+    '<main><h1>Check your answers</h1><dl class="govuk-summary-list"><div><dt>Arrival</dt><dd>Yes, it has already arrived</dd></div><div><dt>Date</dt><dd>5 January 2027</dd></div></dl></main>'
+
+  const takeAfterAnsweringEveryQuestion = () => {
+    fixture.writeRegistry({
+      pageAddresses: { dashboard: SUITE_DASHBOARD_PATH }
+    })
+    suite = recordedSuite({
+      walks: [
+        {
+          test: 'walk-answering',
+          loads: [
+            { path: SUITE_DASHBOARD_PATH, html: dashboardHtmlOf('') },
+            submitted({
+              slug: 'arrival-status',
+              formBody: 'arrivalStatus=already-arrived',
+              nextSlug: 'origin'
+            }),
+            submitted({
+              slug: 'origin',
+              formBody: 'originCountry=ES',
+              nextSlug: 'arrival-date'
+            }),
+            submitted({
+              slug: 'arrival-date',
+              formBody:
+                'arrivalDate-day=5&arrivalDate-month=1&arrivalDate-year=2027',
+              nextSlug: 'contact-details'
+            }),
+            submitted({
+              slug: 'contact-details',
+              formBody: 'contactName=Sam',
+              nextSlug: 'transport-mode'
+            }),
+            submitted({
+              slug: 'crossing',
+              formBody: 'crossing=road',
+              nextSlug: 'transport-mode'
+            }),
+            { path: pageUrlOf(CHECK_ANSWERS_SLUG), html: checkAnswersHtml },
+            {
+              path: SUITE_DASHBOARD_PATH,
+              html: dashboardHtmlOf(participantRow)
+            }
+          ]
+        }
+      ]
+    })
+    return take()
+  }
+
+  const viewOf = (id) =>
+    readPrototypeFile(`app/views/${fixture.journey}/${id}.html`)
+
+  test('writes the answers of a page with no feature folder as references to the questions they answer', async () => {
+    await takeAfterAnsweringEveryQuestion()
+
+    expect(viewOf(CHECK_ANSWERS_SLUG)).toBe(
+      `{% extends "journey-engine/_page.html" %}
+{% block pageBody %}
+<h1>{{ data.snapshotView.value1 }}</h1><dl class="govuk-summary-list"><div><dt>{{ data.snapshotView.value2 }}</dt><dd>{{ data.snapshotView.answers.arrivalStatus }}</dd></div><div><dt>{{ data.snapshotView.value3 }}</dt><dd>{{ data.snapshotView.answers.arrivalDate }}</dd></div></dl>
+{% endblock %}
+`
+    )
+  })
+
+  test('writes the participant status tag of the dashboard as a status reference and keeps the other rows as they were drawn', async () => {
+    await takeAfterAnsweringEveryQuestion()
+
+    expect(viewOf('dashboard')).toBe(
+      `{% extends "journey-engine/_page.html" %}
+{% block pageBody %}
+
+<h1>{{ content.text.title }}</h1>
+<table class="govuk-table"><tbody>
+<tr><td>{{ data.snapshotView.value1 }}</td><td><strong class="govuk-tag govuk-tag--grey">{{ content.text.statusNotStarted }}</strong></td></tr><tr><td>{{ data.snapshotView.answers.arrivalStatus }}</td><td><strong class="{{ data.snapshotView.statuses.status1.classes }}">{{ data.snapshotView.statuses.status1.text }}</strong></td></tr>
+</tbody></table>
+
+{% endblock %}
+`
+    )
+  })
+
+  test('writes the words of the dashboard in its page file, the status word the traces showed included', async () => {
+    await takeAfterAnsweringEveryQuestion()
+
+    expect(
+      yaml.load(
+        readPrototypeFile(
+          `content/${fixture.journey}/pages/dashboard.md`
+        ).split('---')[1]
+      ).text
+    ).toEqual({
+      title: 'Your notifications',
+      statusNotStarted: 'Not started',
+      statusComplete: 'Completed'
+    })
+  })
+
+  describe('a hub with one row', () => {
+    const hubHtml = `<main>
+<h1>Your notifications</h1>
+<ul class="govuk-task-list"><li class="govuk-task-list__item"><div class="govuk-task-list__name-and-hint"><a href="${pageUrlOf('origin')}">Origin</a></div><div class="govuk-task-list__status"><strong class="govuk-tag govuk-tag--grey">Not started</strong></div></li></ul>
+</main>`
+
+    const takeHubWithOneRow = () => {
+      fixture.writeRegistry({
+        pageAddresses: { dashboard: SUITE_DASHBOARD_PATH }
+      })
+      suite = recordedSuite({
+        walks: [
+          {
+            test: 'walk-hub',
+            loads: [{ path: SUITE_DASHBOARD_PATH, html: hubHtml }]
+          }
+        ]
+      })
+      return take()
+    }
+
+    test('writes the status of the row as a reference to the participant status', async () => {
+      await takeHubWithOneRow()
+
+      expect(viewOf('dashboard')).toContain(
+        '<div class="govuk-task-list__status"><strong class="{{ data.snapshotView.statuses.status1.classes }}">{{ data.snapshotView.statuses.status1.text }}</strong></div>'
+      )
+    })
+
+    test('records a hub row status cell for the row', async () => {
+      await takeHubWithOneRow()
+
+      expect(
+        recordOf().pages.dashboard.statusCells.map(({ name, kind }) => ({
+          name,
+          kind
+        }))
+      ).toEqual([{ name: 'status1', kind: 'hubRow' }])
+    })
+  })
+
+  test('records the status cell of the dashboard with its keys, its sample state and the word of each state worked out', async () => {
+    await takeAfterAnsweringEveryQuestion()
+
+    expect(recordOf().pages.dashboard.statusCells).toEqual([
+      {
+        name: 'status1',
+        kind: 'dashboard',
+        keys: [
+          'arrivalStatus',
+          'originCountry',
+          'arrivalDate',
+          'contact-detailsAnswers',
+          'crossing'
+        ],
+        sampleState: 'complete',
+        states: {
+          complete: {
+            textName: 'statusComplete',
+            classes: 'govuk-tag govuk-tag--green'
+          }
+        }
+      }
+    ])
+  })
+
+  test('lists in the summary the states of a status cell the traces showed no single word for', async () => {
+    const summary = await takeAfterAnsweringEveryQuestion()
+
+    expect(summary.statusCellsNotWorkedOut).toEqual([
+      {
+        page: 'dashboard',
+        cell: 'status1',
+        states: ['notStarted', 'inProgress']
+      }
     ])
   })
 })

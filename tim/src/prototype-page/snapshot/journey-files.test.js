@@ -5,6 +5,7 @@ import * as yaml from 'js-yaml'
 import { afterEach, describe, expect, test } from 'vitest'
 import { blobIdOf } from './blob-id.js'
 import { snapshotFilesOf, writeSnapshotFiles } from './journey-files.js'
+import { statusPlanOf } from './status-plan.js'
 
 const folders = []
 afterEach(() =>
@@ -46,14 +47,24 @@ const set = { setId: 'demo-set', frontend: 'plants' }
 const source = { commit: 'abcdef0123456789' }
 const noWalkAnswers = { sampleAnswers: {}, nextRulesByPageId: {} }
 
+const planOf = ({ exportedPages, rows = [], nextRulesByPageId = {} }) =>
+  statusPlanOf({
+    flowPages: exportedPages.filter(({ outsideFlow }) => !outsideFlow),
+    rows,
+    nextRulesByPageId
+  })
+
 describe('#snapshotFilesOf', () => {
   test('Should write the journey.yaml with its homepage block, start and each page linked to the next', () => {
+    const exportedPages = [radiosPage, customPage]
+
     const files = snapshotFilesOf({
       journey: 'demo-set',
       set,
       source,
-      exportedPages: [radiosPage, customPage],
-      walkAnswers: noWalkAnswers
+      exportedPages,
+      walkAnswers: noWalkAnswers,
+      plan: planOf({ exportedPages })
     })
 
     const [path, content] = files[0]
@@ -93,12 +104,15 @@ describe('#snapshotFilesOf', () => {
       outsideFlow: true
     }
 
+    const exportedPages = [radiosPage, customPage, outsidePage]
+
     const files = snapshotFilesOf({
       journey: 'demo-set',
       set,
       source,
-      exportedPages: [radiosPage, customPage, outsidePage],
-      walkAnswers: noWalkAnswers
+      exportedPages,
+      walkAnswers: noWalkAnswers,
+      plan: planOf({ exportedPages })
     })
 
     const { pages } = yaml.load(files[0][1])
@@ -110,12 +124,15 @@ describe('#snapshotFilesOf', () => {
   })
 
   test('Should give each page a page file and each custom page a view', () => {
+    const exportedPages = [radiosPage, customPage]
+
     const files = snapshotFilesOf({
       journey: 'demo-set',
       set,
       source,
-      exportedPages: [radiosPage, customPage],
-      walkAnswers: noWalkAnswers
+      exportedPages,
+      walkAnswers: noWalkAnswers,
+      plan: planOf({ exportedPages })
     })
 
     expect(files.map(([path]) => path)).toEqual([
@@ -123,6 +140,87 @@ describe('#snapshotFilesOf', () => {
       'content/demo-set/pages/status.md',
       'content/demo-set/pages/transport.md',
       'app/views/demo-set/transport.html'
+    ])
+  })
+
+  test('Should write the done key of a part that stores nothing or is skipped on its own entry, and of a skipped part on the rule that skips it', () => {
+    const inputPage = {
+      ...radiosPage,
+      page: { id: 'detail', slug: 'detail' },
+      kind: 'input',
+      fields: [{ ...radiosPage.fields[0], name: 'detail', kind: 'input' }]
+    }
+    const hub = {
+      ...customPage,
+      page: { id: 'hub', slug: 'hub' },
+      outsideFlow: true,
+      laidOutFromTrace: {
+        template: '',
+        text: {},
+        strings: [],
+        sampleView: {},
+        links: [],
+        statusCells: [
+          {
+            name: 'status1',
+            kind: 'hubRow',
+            keys: [],
+            partPageIds: ['status', 'detail', 'transport']
+          }
+        ]
+      }
+    }
+    const walkAnswers = {
+      sampleAnswers: {},
+      nextRulesByPageId: {
+        status: [
+          { when: { key: 'arrivalStatus', equals: 'yes' }, goto: 'transport' }
+        ]
+      }
+    }
+
+    const exportedPages = [radiosPage, inputPage, customPage, hub]
+
+    const files = snapshotFilesOf({
+      journey: 'demo-set',
+      set,
+      source,
+      exportedPages,
+      walkAnswers,
+      plan: planOf({
+        exportedPages,
+        rows: [['status', 'detail', 'transport']],
+        nextRulesByPageId: walkAnswers.nextRulesByPageId
+      })
+    })
+
+    const { pages } = yaml.load(files[0][1])
+    expect(
+      pages.map(({ id, set: setOnSubmit, next }) => ({ id, setOnSubmit, next }))
+    ).toEqual([
+      {
+        id: 'status',
+        setOnSubmit: undefined,
+        next: [
+          {
+            when: { key: 'arrivalStatus', equals: 'yes' },
+            goto: 'transport',
+            set: { snapshotDone_detail: true }
+          },
+          { goto: 'detail' }
+        ]
+      },
+      {
+        id: 'detail',
+        setOnSubmit: { snapshotDone_detail: true },
+        next: 'transport'
+      },
+      {
+        id: 'transport',
+        setOnSubmit: { snapshotDone_transport: true },
+        next: undefined
+      },
+      { id: 'hub', setOnSubmit: undefined, next: undefined }
     ])
   })
 
@@ -142,12 +240,15 @@ describe('#snapshotFilesOf', () => {
       ]
     }
 
+    const exportedPages = [pageWithPicture]
+
     const files = snapshotFilesOf({
       journey: 'demo-set',
       set,
       source,
-      exportedPages: [pageWithPicture],
-      walkAnswers: noWalkAnswers
+      exportedPages,
+      walkAnswers: noWalkAnswers,
+      plan: planOf({ exportedPages })
     })
 
     expect(files.filter(([path]) => path.startsWith('snapshots/'))).toEqual([

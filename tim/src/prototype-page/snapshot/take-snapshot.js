@@ -15,9 +15,10 @@ import {
   refuseMissingCaptureSettings,
   traceFilesOf
 } from './capture-of.js'
-import { stepsOf } from './trace-steps.js'
+import { answerKeysByShownTextOf } from './answer-forms.js'
+import { stepsBeforeEachLoadOf, stepsOf } from './trace-steps.js'
 import { walkAnswersOf } from './walk-answers.js'
-import { flowPagesOf } from './flow-pages.js'
+import { flowOf } from './flow-pages.js'
 import { exportedPagesLaidOutFromTraces } from './trace-pages.js'
 import {
   exportPagesOutsideFlow,
@@ -91,7 +92,7 @@ const exportOrRefuse = async ({ journey, realPage, commit, log }) => {
 }
 
 const exportPagesOf = async ({ journey, set, commit, checkoutDir, log }) => {
-  const pages = await flowPagesOf({
+  const { pages, sectionPageIds } = await flowOf({
     checkoutDir,
     flow: set.flow,
     log: logWithSourceOf({ journey, commit, log })
@@ -108,7 +109,7 @@ const exportPagesOf = async ({ journey, set, commit, checkoutDir, log }) => {
     )
     log('Exported page', { journey, commit, page: page.id })
   }
-  return exportedPages
+  return { exportedPages, sectionPageIds }
 }
 
 const exportJourneyPagesOf = async ({
@@ -119,7 +120,7 @@ const exportJourneyPagesOf = async ({
   loadsOfEachTrace,
   log
 }) => {
-  const flowExports = await exportPagesOf({
+  const { exportedPages: flowExports, sectionPageIds } = await exportPagesOf({
     journey,
     set,
     commit,
@@ -144,7 +145,10 @@ const exportJourneyPagesOf = async ({
     logExportErrorAndRefuse: ({ pageId, error }) =>
       logExportErrorAndRefuse({ journey, commit, pageId, error, log })
   })
-  return [...flowExports, ...exportsOutsideFlow]
+  return {
+    pagesFromSource: [...flowExports, ...exportsOutsideFlow],
+    sectionPageIds
+  }
 }
 
 const walkAnswersFromTraces = ({
@@ -171,6 +175,31 @@ const walkAnswersFromTraces = ({
     })
   )
   return walkAnswers
+}
+
+const statusInputsOf = ({
+  flowPages,
+  sectionPageIds,
+  walkAnswers,
+  loadsOfEachTrace,
+  set
+}) => {
+  const stepsBeforeLoads = stepsBeforeEachLoadOf({
+    loadsOfEachTrace,
+    pages: flowPages.map(({ page }) => page),
+    pagePath: set.pagePath,
+    pageAddresses: set.pageAddresses
+  })
+  return {
+    flowPages,
+    sectionPageIds,
+    nextRulesByPageId: walkAnswers.nextRulesByPageId,
+    stepsBeforeLoads,
+    answerKeysByText: answerKeysByShownTextOf({
+      exportedPages: flowPages,
+      steps: stepsBeforeLoads.flatMap(({ steps }) => steps)
+    })
+  }
 }
 
 const gapsOf = (capture) => capture.gaps.map(({ id, slug }) => ({ id, slug }))
@@ -203,6 +232,15 @@ const summaryOf = ({
   pagesOutsideFlow: exportedPages
     .filter(({ outsideFlow }) => outsideFlow)
     .map(({ page }) => page.id),
+  statusCellsNotWorkedOut: exportedPages.flatMap(({ page, laidOutFromTrace }) =>
+    (laidOutFromTrace?.statusCells ?? [])
+      .filter(({ statesNotWorkedOut }) => statesNotWorkedOut.length > 0)
+      .map(({ name, statesNotWorkedOut }) => ({
+        page: page.id,
+        cell: name,
+        states: statesNotWorkedOut
+      }))
+  ),
   pagesNotReadFromSource: exportedPages
     .filter(({ fieldsNotRead }) => fieldsNotRead.length > 0)
     .map(({ page, fieldsNotRead }) => ({
@@ -275,7 +313,7 @@ export const takeSnapshot = async ({
     ...traceOf(file)
   }))
   const loadsOfEachTrace = traces.map(({ loads }) => loads)
-  const pagesFromSource = await withScratchCheckout(
+  const { pagesFromSource, sectionPageIds } = await withScratchCheckout(
     { repoDir: set.repoFolder, commit, journey, run },
     (checkoutDir) =>
       exportJourneyPagesOf({
@@ -288,14 +326,32 @@ export const takeSnapshot = async ({
       })
   )
   const logWithSource = logWithSourceOf({ journey, commit, log })
-  const exportedPages = exportedPagesWithErrorStates({
-    exportedPages: exportedPagesLaidOutFromTraces({
+  const flowPages = pagesFromSource.filter(({ outsideFlow }) => !outsideFlow)
+  const walkAnswers = walkAnswersFromTraces({
+    journey,
+    commit,
+    set,
+    loadsOfEachTrace,
+    exportedPages: flowPages,
+    log
+  })
+  const { exportedPages: pagesLaidOut, statusPlan } =
+    exportedPagesLaidOutFromTraces({
       exportedPages: pagesFromSource,
       loadsOfEachTrace,
       pagePath: set.pagePath,
       pageAddresses: set.pageAddresses,
+      statusInputs: statusInputsOf({
+        flowPages,
+        sectionPageIds,
+        walkAnswers,
+        loadsOfEachTrace,
+        set
+      }),
       log: logWithSource
-    }),
+    })
+  const exportedPages = exportedPagesWithErrorStates({
+    exportedPages: pagesLaidOut,
     traces,
     pagePath: set.pagePath,
     pageAddresses: set.pageAddresses,
@@ -314,14 +370,8 @@ export const takeSnapshot = async ({
     set,
     source,
     exportedPages,
-    walkAnswers: walkAnswersFromTraces({
-      journey,
-      commit,
-      set,
-      loadsOfEachTrace,
-      exportedPages: exportedPages.filter(({ outsideFlow }) => !outsideFlow),
-      log
-    })
+    walkAnswers,
+    plan: statusPlan
   })
   const blobIdByPath = writeSnapshotFiles(prototypeDir, writtenFiles)
   writeSnapshotRecord({

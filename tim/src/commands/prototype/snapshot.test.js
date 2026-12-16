@@ -431,34 +431,56 @@ describe('tim prototype snapshot output', () => {
   })
 })
 
+const takeSnapshotWithDashboardAndLoads = async (loads) => {
+  fixture.remove()
+  fixture = await makeSnapshotFixture({ walk: { loads } })
+  fixture.writeRegistry({
+    pageAddresses: { dashboard: SUITE_DASHBOARD_PATH }
+  })
+  const { stdout } = await snapshot([fixture.journey], {
+    json: false,
+    reject: true
+  })
+  return stdout
+}
+
 describe('tim prototype snapshot pages outside the flow', () => {
   test('lists the pages the tests rendered that the flow does not list', async () => {
-    fixture.remove()
-    fixture = await makeSnapshotFixture({
-      walk: {
-        loads: [
-          {
-            path: SUITE_DASHBOARD_PATH,
-            html: '<main><h1>Your notifications</h1></main>'
-          },
-          {
-            path: pageUrlOf('consignor-edit'),
-            html: '<main><h1>Edit consignor</h1></main>'
-          }
-        ]
+    const stdout = await takeSnapshotWithDashboardAndLoads([
+      {
+        path: SUITE_DASHBOARD_PATH,
+        html: '<main><h1>Your notifications</h1></main>'
+      },
+      {
+        path: pageUrlOf('consignor-edit'),
+        html: '<main><h1>Edit consignor</h1></main>'
       }
-    })
-    fixture.writeRegistry({
-      pageAddresses: { dashboard: SUITE_DASHBOARD_PATH }
-    })
-
-    const { stdout } = await snapshot([fixture.journey], {
-      json: false,
-      reject: true
-    })
+    ])
 
     expect(stdout).toContain(
       'Pages outside the flow:\n  dashboard\n  consignor-edit\n'
+    )
+  })
+})
+
+describe('tim prototype snapshot status cells', () => {
+  test('lists the status cells whose states the tests showed no single word for', async () => {
+    const stdout = await takeSnapshotWithDashboardAndLoads([
+      {
+        path: pageUrlOf('arrival-status'),
+        method: 'POST',
+        formBody: 'arrivalStatus=already-arrived',
+        status: 302,
+        location: pageUrlOf('origin')
+      },
+      {
+        path: SUITE_DASHBOARD_PATH,
+        html: '<main><h1>Your notifications</h1><table><tbody><tr><td>Yes, it has already arrived</td><td><strong class="govuk-tag">Completed</strong></td></tr></tbody></table></main>'
+      }
+    ])
+
+    expect(stdout).toContain(
+      'Status cells with states the tests showed no single word for:\n  dashboard: status1 (notStarted, complete)\n'
     )
   })
 })

@@ -151,21 +151,24 @@ const customLinksOf = (exported, nextPageId) => {
   return nextPageId ? [{ goto: nextPageId, text: buttonTextOf(exported) }] : []
 }
 
+export const formStorageKeyOf = (exported) => `${exported.page.id}Answers`
+
 /**
  * The page's entry in a content journey's `journey.yaml`. `nextPageId` is the
  * page after it in the journey's order; the last page has none. `nextRules`
  * are the rules the real walks justify: they go ahead of the next page, which
- * becomes the unconditional last rule. A page laid out from a trace lists
- * every journey page its template links to and carries its sample view data
- * as its own preview data.
+ * becomes the unconditional last rule. `doneKey` is a key the page's own
+ * submit sets to true. A page laid out from a trace lists every journey page
+ * its template links to and carries its sample view data as its own preview
+ * data.
  *
  * @param {object} exported - The page's export
- * @param {{ nextPageId?: string, nextRules?: object[] }} [options]
+ * @param {{ nextPageId?: string, nextRules?: object[], doneKey?: string }} [options]
  * @returns {object}
  */
 export const journeyEntryOf = (
   exported,
-  { nextPageId, nextRules = [] } = {}
+  { nextPageId, nextRules = [], doneKey } = {}
 ) => {
   const [only] = shownFieldsOf(exported)
   const entry = { id: exported.page.id, type: exported.kind }
@@ -173,7 +176,10 @@ export const journeyEntryOf = (
     entry.field = only.name
   }
   if (exported.kind === 'form') {
-    entry.sessionKey = `${exported.page.id}Answers`
+    entry.sessionKey = formStorageKeyOf(exported)
+  }
+  if (doneKey) {
+    entry.set = { [doneKey]: true }
   }
   if (exported.kind === 'custom') {
     entry.template = `${exported.journey}/${exported.page.id}`

@@ -24,7 +24,7 @@ const laidOut = (exportedPages, loads) =>
     exportedPages,
     loadsOfEachTrace: [loads],
     pagePath
-  })
+  }).exportedPages
 
 const expectUnchanged = ([page], original) => {
   expect(page).toEqual(original)

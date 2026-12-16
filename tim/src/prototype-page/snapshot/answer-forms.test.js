@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import {
+  answerKeysByShownTextOf,
   asksOneQuestion,
+  normalisedText,
   sessionKeyOf,
+  shownTextOf,
+  soleAnswerKeyOf,
+  stateOfKeys,
   storedAnswerOf
 } from './answer-forms.js'
 
@@ -89,5 +94,132 @@ describe('storedAnswerOf', () => {
         formBody: 'reference=%20'
       })
     ]).toEqual([undefined, undefined, undefined, undefined])
+  })
+})
+
+const optionsPageOf = (kind, name) => ({
+  kind,
+  fields: [
+    {
+      name,
+      kind,
+      options: [
+        { value: 'arrived', label: 'Has arrived' },
+        { value: 'road', label: 'Road' },
+        { value: 'air', label: 'Air' }
+      ]
+    }
+  ]
+})
+
+describe('shownTextOf', () => {
+  test('gives the option label of a radios and a select answer', () => {
+    expect([
+      shownTextOf({
+        exported: optionsPageOf('radios', 'arrival-status'),
+        answer: 'arrived'
+      }),
+      shownTextOf({
+        exported: optionsPageOf('select', 'arrival-status'),
+        answer: 'arrived'
+      })
+    ]).toEqual(['Has arrived', 'Has arrived'])
+  })
+
+  test('gives the chosen labels of a checkboxes answer joined by a comma and a space', () => {
+    expect(
+      shownTextOf({
+        exported: optionsPageOf('checkboxes', 'modes'),
+        answer: ['road', 'air']
+      })
+    ).toBe('Road, Air')
+  })
+
+  test('gives a date as the long GOV.UK date', () => {
+    expect(
+      shownTextOf({
+        exported: pageOf('date', 'arrival-date'),
+        answer: '2027-01-20'
+      })
+    ).toBe('20 January 2027')
+  })
+
+  test('gives any other answer as it was typed', () => {
+    expect(
+      shownTextOf({ exported: pageOf('input', 'reference'), answer: 'AB 12' })
+    ).toBe('AB 12')
+  })
+})
+
+describe('stateOfKeys', () => {
+  const keys = ['arrivalStatus', 'arrivalDate']
+
+  test('is notStarted when no key is done', () => {
+    expect(stateOfKeys({ keys, doneKeys: new Set(['other']) })).toBe(
+      'notStarted'
+    )
+  })
+
+  test('is inProgress when some keys are done', () => {
+    expect(stateOfKeys({ keys, doneKeys: new Set(['arrivalDate']) })).toBe(
+      'inProgress'
+    )
+  })
+
+  test('is complete when every key is done', () => {
+    expect(stateOfKeys({ keys, doneKeys: new Set(keys) })).toBe('complete')
+  })
+})
+
+describe('answerKeysByShownTextOf', () => {
+  test('gives the session keys each shown answer text was stored under', () => {
+    const exportedPages = [
+      optionsPageOf('radios', 'arrival-status'),
+      optionsPageOf('radios', 'transport')
+    ].map((exported, index) => ({
+      ...exported,
+      page: { id: ['arrival-status', 'transport'][index] }
+    }))
+
+    const keysByText = answerKeysByShownTextOf({
+      exportedPages,
+      steps: [
+        { pageId: 'arrival-status', formBody: 'arrival-status=arrived' },
+        { pageId: 'transport', formBody: 'transport=arrived' }
+      ]
+    })
+
+    expect(keysByText).toEqual(
+      new Map([['Has arrived', new Set(['arrivalStatus', 'transport'])]])
+    )
+  })
+})
+
+describe('soleAnswerKeyOf', () => {
+  const answerKeysByText = new Map([
+    ['Has arrived', new Set(['arrivalStatus'])],
+    ['Same text', new Set(['firstQuestion', 'secondQuestion'])]
+  ])
+
+  test('gives the key of a shown text that is the answer to one question', () => {
+    expect(soleAnswerKeyOf(answerKeysByText, 'Has arrived')).toBe(
+      'arrivalStatus'
+    )
+  })
+
+  test('gives nothing for a shown text that is the answer to two questions', () => {
+    expect(soleAnswerKeyOf(answerKeysByText, 'Same text')).toBeUndefined()
+  })
+
+  test('gives nothing for a text no stored answer shows as', () => {
+    expect(soleAnswerKeyOf(answerKeysByText, 'Not an answer')).toBeUndefined()
+  })
+})
+
+describe('normalisedText', () => {
+  test('collapses runs of whitespace and newlines to single spaces and trims', () => {
+    expect(normalisedText('  Has \n\n  arrived\t today  ')).toBe(
+      'Has arrived today'
+    )
   })
 })

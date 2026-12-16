@@ -8,6 +8,7 @@ import {
 } from '../page-files.js'
 import { blobIdOf } from './blob-id.js'
 import { picturePathOf } from './record.js'
+import { rulesSkippingPartsOf } from './status-plan.js'
 
 const SHORT_SHA_LENGTH = 7
 
@@ -26,7 +27,8 @@ const journeyDocumentOf = ({
   set,
   source,
   exportedPages,
-  walkAnswers
+  walkAnswers,
+  plan
 }) => {
   const flowPages = exportedPages.filter(({ outsideFlow }) => !outsideFlow)
   return {
@@ -44,7 +46,12 @@ const journeyDocumentOf = ({
     pages: exportedPages.map((exported) =>
       journeyEntryOf(exported, {
         nextPageId: nextFlowPageIdOf(exported, flowPages),
-        nextRules: walkAnswers.nextRulesByPageId[exported.page.id]
+        nextRules: rulesSkippingPartsOf({
+          plan,
+          pageId: exported.page.id,
+          rules: walkAnswers.nextRulesByPageId[exported.page.id]
+        }),
+        doneKey: plan.doneKeyByPageId[exported.page.id]
       })
     )
   }
@@ -76,7 +83,7 @@ const hooksFilesOf = ({ journey, exportedPages }) =>
     ? [
         [
           `app/lib/${journey}/hooks.js`,
-          "module.exports = require('../snapshot-journeys/sample-view-hook')\n"
+          "module.exports = require('../snapshot-journeys/snapshot-view-hook')\n"
         ]
       ]
     : []
@@ -86,12 +93,20 @@ export const snapshotFilesOf = ({
   set,
   source,
   exportedPages,
-  walkAnswers
+  walkAnswers,
+  plan
 }) => [
   [
     `content/${journey}/journey.yaml`,
     yaml.dump(
-      journeyDocumentOf({ journey, set, source, exportedPages, walkAnswers })
+      journeyDocumentOf({
+        journey,
+        set,
+        source,
+        exportedPages,
+        walkAnswers,
+        plan
+      })
     )
   ],
   ...exportedPages.flatMap((exported) => pageFilesOf({ journey, exported })),

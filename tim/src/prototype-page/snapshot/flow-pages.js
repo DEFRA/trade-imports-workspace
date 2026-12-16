@@ -12,7 +12,18 @@ const importRefusalOf = ({ flow, error }) =>
     error
   )
 
-export const flowPagesOf = async ({ checkoutDir, flow, log = () => {} }) => {
+/**
+ * The pages of a real frontend's flow file in flow order, and the page ids
+ * each of its sections holds.
+ *
+ * @param {object} args
+ * @param {string} args.checkoutDir
+ * @param {string} args.flow - The flow file's path in the checkout
+ * @param {Function} [args.log]
+ * @returns {Promise<{pages: object[], sectionPageIds: string[][]}>}
+ * @throws {TimError} USAGE when the flow file cannot be read or lists no pages
+ */
+export const flowOf = async ({ checkoutDir, flow, log = () => {} }) => {
   const file = join(checkoutDir, flow)
   const { sections } = await import(pathToFileURL(file).href).catch((error) => {
     log('Could not import the flow file', { flow, err: error })
@@ -22,5 +33,10 @@ export const flowPagesOf = async ({ checkoutDir, flow, log = () => {} }) => {
   if (pages.length === 0) {
     throw new TimError('USAGE', `The flow file ${flow} lists no pages.`)
   }
-  return pages
+  return {
+    pages,
+    sectionPageIds: (sections ?? []).map((section) =>
+      (section.pages ?? []).map(({ id }) => id)
+    )
+  }
 }

@@ -42,6 +42,24 @@ const errorStateRecordOf = ({ messages, picture }) => ({
 
 const isLaidOutFromTrace = (exported) => exported.laidOutFromTrace !== undefined
 
+const statusCellRecordOf = ({ name, kind, keys, sampleState, states }) => ({
+  name,
+  kind,
+  keys,
+  sampleState,
+  states
+})
+
+const statusCellsRecordOf = (exported) =>
+  (exported.laidOutFromTrace?.statusCells ?? [])
+    .filter(({ referenced }) => referenced)
+    .map(statusCellRecordOf)
+
+const statusCellsEntryOf = (exported) => {
+  const statusCells = statusCellsRecordOf(exported)
+  return statusCells.length > 0 ? { statusCells } : {}
+}
+
 const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   realPageId: exported.page.id,
   copyFile: exported.copyFile,
@@ -49,6 +67,7 @@ const pageRecordOf = ({ exported, requirements, seenRendered }) => ({
   requirements,
   seenRendered,
   laidOutFromTrace: isLaidOutFromTrace(exported),
+  ...statusCellsEntryOf(exported),
   fieldsNotRead: exported.fieldsNotRead,
   rulesNotModelled: exported.rulesNotModelled,
   errorStates: exported.errorStates.map(errorStateRecordOf)

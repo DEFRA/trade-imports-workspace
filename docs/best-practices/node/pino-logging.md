@@ -141,11 +141,8 @@ server.route({
     const { journeyId } = request.params
 
     try {
-      const result = await notificationClient.save(request, journeyId)
-      request.logger.info(
-        eventFields({ journeyId: result.referenceNumber }),
-        'Notification saved'
-      )
+      await notificationClient.save(request, journeyId)
+      request.logger.info(eventFields({ journeyId }), 'Notification saved')
       return h.redirect('/confirmation')
     } catch (err) {
       request.logger.error(
@@ -176,7 +173,7 @@ Logging fails here more often by silence than by noise. Support must be able to 
 | Organisation            | `tenant.id`, through `tenantFields({ organisationId })`                |
 | User                    | `user.id`, through `userFields`                                        |
 | A dependency's status   | `http.response.status_code`, through `responseStatusFields`            |
-| An upload, a notification reference, the thing decided about | `tenant.message`, through `tenantFields`, for example `uploadId`, `referenceNumber`, `portCode` |
+| An upload, the thing decided about | `tenant.message`, through `tenantFields`, for example `uploadId`, `portCode` |
 
 If the branch does not have the id in scope, pass it in. Do not log without it.
 

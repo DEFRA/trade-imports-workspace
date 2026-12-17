@@ -4,8 +4,11 @@ import { OK } from '../../constants/exitCodes.js'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { TimError } from '../../errors.js'
 import {
+  idmNote,
+  idmOutputLine,
   normaliseSuites,
   normaliseTags,
+  resolveIdm,
   resolveScope,
   SCOPE_PATH,
   scopeNote,
@@ -14,12 +17,12 @@ import {
 import { errorPayloadFor, exitCodeFor, jsonEnvelope } from '../envelope.js'
 import { writeLine } from '../_write-line.js'
 
-const requiredVariable = (env, name) => {
+const requiredVariable = (env, name, valuesHint) => {
   const value = env[name]
   if (value === undefined) {
     throw new TimError(
       'PARSE',
-      `Set the ${name} environment variable. It can be empty.`
+      `Set the ${name} environment variable. ${valuesHint}`
     )
   }
   return value
@@ -38,13 +41,31 @@ const readScopeConfig = (workspace) => () => {
   }
 }
 
+const runOriginOf = (env) => ({
+  repository: env.REPOSITORY ?? '',
+  manual: env.MANUAL === 'true'
+})
+
 const scopeOf = (env, { workspace }) => {
-  const manual = env.MANUAL === 'true'
+  const mayBeEmpty = 'It can be empty.'
+  const origin = runOriginOf(env)
   return resolveScope({
-    repository: env.REPOSITORY ?? '',
-    manual,
-    suites: manual ? requiredVariable(env, 'SUITES') : undefined,
-    tags: manual ? requiredVariable(env, 'TAGS') : undefined,
+    ...origin,
+    suites: origin.manual
+      ? requiredVariable(env, 'SUITES', mayBeEmpty)
+      : undefined,
+    tags: origin.manual ? requiredVariable(env, 'TAGS', mayBeEmpty) : undefined,
+    readScopeConfig: readScopeConfig(workspace)
+  })
+}
+
+const idmOf = (env, { workspace }) => {
+  const origin = runOriginOf(env)
+  return resolveIdm({
+    ...origin,
+    idm: origin.manual
+      ? requiredVariable(env, 'IDM', 'It must be true or false.')
+      : undefined,
     readScopeConfig: readScopeConfig(workspace)
   })
 }
@@ -111,6 +132,25 @@ const registerScope = (ci, { timVersion }) =>
       })
     )
 
+const registerIdm = (ci, { timVersion }) =>
+  ci
+    .command('idm')
+    .description(
+      `Work out whether an e2e run also runs the @idm specs, which need the stack's opt-in idm and auth profiles, and print idm=true or idm=false for $GITHUB_OUTPUT. A direct manual run (MANUAL=true) takes IDM; any other run takes the idm value of the entry for the repo in REPOSITORY (owner/name) from ${SCOPE_PATH}, or of its default entry. An entry without one runs none.`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n  REPOSITORY=DEFRA/trade-imports-ins-frontend tim ci idm >> "$GITHUB_OUTPUT"\n  MANUAL=true IDM=true REPOSITORY=DEFRA/trade-imports-workspace tim ci idm --json'
+    )
+    .action(
+      makeCiAction({
+        run: idmOf,
+        renderText: idmOutputLine,
+        renderNote: idmNote,
+        timVersion
+      })
+    )
+
 const registerSuites = (ci, { timVersion }) =>
   ci
     .command('suites')
@@ -160,6 +200,7 @@ export const register = (program, { timVersion }) => {
       "The e2e workflow's test scope, and the Playwright arguments it runs with"
     )
   registerScope(ci, { timVersion })
+  registerIdm(ci, { timVersion })
   registerSuites(ci, { timVersion })
   registerTags(ci, { timVersion })
   return ci

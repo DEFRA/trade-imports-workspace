@@ -130,6 +130,7 @@ exits 1. `--json` gives the result as one envelope instead.
 
 ```bash
 REPOSITORY=DEFRA/trade-imports-ins-backend tim ci scope >> "$GITHUB_OUTPUT"
+REPOSITORY=DEFRA/trade-imports-ins-frontend tim ci idm >> "$GITHUB_OUTPUT"
 SUITES="tests/ins tests/animals" tim ci suites
 TAGS="@ins-backend @gateway" tim ci tags
 ```
@@ -139,6 +140,11 @@ TAGS="@ins-backend @gateway" tim ci tags
   no entry uses `default`). With `MANUAL=true` it takes `SUITES` and `TAGS`
   instead. `all` runs every suite and stands alone. It notes where the
   scope came from on stderr.
+- `idm` prints `idm=true` or `idm=false`: whether the run also takes the
+  `@idm` specs, from the `idm` value of the repo's entry (or of `default`).
+  An entry without one runs none. With `MANUAL=true` it takes `IDM`, which
+  must be `true` or `false`. It refuses an entry whose `idm` is not true or
+  false, and notes where the choice came from on stderr.
 - `suites` prints one Playwright path per line, giving a folder a trailing
   slash so `tests/admin-animals` cannot also select `tests/admin-animals-dlq/`. It
   refuses a path outside `tests/`, with `..`, or with characters other than
@@ -1327,6 +1333,7 @@ tim docker up                        # start the stack from published Dockerhub 
 tim docker up -b feat/EUDPA-123-x    # run each service's branch-tagged image where one exists
 tim docker dev                       # build the repo-backed services from local source
 tim docker up -e backend             # leave the backend out, to run it with tim start backend
+tim docker up --with idm --with auth # the default profiles, and the IDM stub and auth service too
 tim docker restart -d                # stop the stack, wipe its volumes, start it from source
 tim docker bounce-backend            # rebuild and recreate the backend container only
 tim docker service rebuild <svc...>  # dev stack: rebuild and recreate these services, wait until healthy
@@ -1337,7 +1344,7 @@ tim docker down                      # stop the stack and wipe its volumes
 ```
 
 `up`, `dev` and `restart` take the stack's start flags: `-b`,
-`-e`, `--profile`, `-d` and `--perf`. Run `tim docker up --help` for the full
+`-e`, `--profile`, `--with`, `-d` and `--perf`. Run `tim docker up --help` for the full
 list.
 
 `tim start <service>` runs one service from source in the foreground:

@@ -42,7 +42,7 @@ same.
 |---|---|
 | A page — its title, fields, validation, back link, task status | `journey-pages/<leaf>` |
 | A conditional rule — gate, `requires`/`applyTo`, scope, cardinality | `journey-obligations/<leaf>` |
-| A collection (repeatable records) | Its pages under `journey-pages/<leaf>`; its floors and caps — `requires.maxEntries`, `recordCountEquals` — under `journey-obligations/<leaf>`. A collection is not a third kind; it is pages plus cardinality, and both halves get written. |
+| A collection (repeatable records) | Its pages under `journey-pages/<leaf>`; its floors and caps — `requires.maxEntries`, `requires.fulfilmentIndexCountAtLeast` — under `journey-obligations/<leaf>`. A collection is not a third kind; it is pages plus cardinality, and both halves get written. |
 | Page order, task rows, entry guards, section gating | `journey-flow` |
 | A section caption | `journey-section-captions` |
 | Address picking or the address hub | `addresses` |

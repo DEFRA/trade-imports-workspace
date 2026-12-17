@@ -255,7 +255,7 @@
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should read a saved hatching date back in the saved-animals table as d/m/yyyy text", "strength": "full", "notes": "a stored day, month and year read back as 27/3/2026" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should read a saved classification back in the saved-animals table by its label, not its stored code", "strength": "full", "notes": "PURE_LINE read back as its label and the stored code absent from the row" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should offer the date picker with the hatching-date label and the example hint", "strength": "full", "notes": "the date field's name, label and hint" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should offer the select its commodity’s own values, led by the prompt, with the chosen one marked", "strength": "full", "notes": "the dropdown's option values, the prompt first, and the chosen one's label" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should offer the select its commodity’s own values, led by the prompt", "strength": "partial", "notes": "the dropdown's option values, the prompt first, and an option's label; marks no chosen value; not re-probed" }
           ]
         },
         {
@@ -291,6 +291,25 @@
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/animal-identifiers-cap.spec.ts", "test": "the N-of-M counter caps identifier records at the declared count, the full card shows only its saved animals, Remove frees a slot, and a count drop is refused with an error naming the species that lands on its card under the 0102 section", "strength": "full", "notes": "error names Bos taurus by its label, link opens that species' card in the 0102 section, remove then count 1 saves" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "blocks a count drop below saved records and reopens after removal", "strength": "partial", "notes": "blocks with an error naming the species by its label and follows it to the species card, remove reopens — does not re-save the lower count" }
           ]
+        },
+        {
+          "id": "SCN-IDENT-007-C",
+          "name": "A chicken line declaring many animals asks for one set of fields",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should offer the entry fields with no counter, no in-card button and no count mismatch on a line of 500 holding no record", "strength": "full", "notes": "the card's whole field list and a null in-card button; red when line-cap.js's once-per-species cap of 1 is replaced by the declared count, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should leave only the saved record on a line of 500 once one record is saved", "strength": "full", "notes": "no fields and one saved row; red when line-cap.js's once-per-species cap of 1 is replaced by the declared count, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should save the one record a line of 500 asks for through the page primary", "strength": "full", "notes": "red when line-cap.js's once-per-species cap of 1 is replaced by the declared count, restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a chicken line of 500 for one record under the species heading alone, with no in-card button, and leaves only that record once it is saved", "strength": "partial", "notes": "the whole walk in a browser; not probed red" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-007-D",
+          "name": "A commodity identified once per species holding several records for a larger count shows no over-count message",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should list every saved record and name no count mismatch on a line of 500 holding 3 records", "strength": "full", "notes": "red when the card's over-count text compares with the one-record cap instead of the declared count, restored green" }
+          ]
         }
       ]
     },
@@ -323,7 +342,40 @@
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read Identification details To do for a record holding only a classification, and only a hatching date", "strength": "full", "notes": "the Overview handler reads To do for a day-old-chick record holding each answer on its own; red when CLASSIFICATION_ID is added to unitRecord.requires.anyOfIds, restored green" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should count neither the classification nor the hatching date towards the floor", "strength": "partial", "notes": "both ids absent from unitRecord.requires.anyOfIds — the mechanism behind the Overview reading, not the reading itself" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should count every typed identifier and every free-text answer towards the floor", "strength": "partial", "notes": "the floor's whole list, pinned against the manifest" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/obligations/allowlists.test.js", "test": "Should count every typed identifier and every free-text answer towards the floor", "strength": "partial", "notes": "the floor's whole list, pinned against the manifest" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row In progress for a chicken line whose one record holds only a classification and a hatching date", "strength": "full", "notes": "the row status, not the Overview reading; red when HATCHING_DATE_ID is added to unitRecord.requires.anyOfIds, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-008-D",
+          "name": "A line holding fewer identified records than the animals it declares leaves the task To do",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read %s when %s", "strength": "full", "notes": "the 'a cattle line of 3 holds 1 identified record' case reads To do on Overview; red when the count rule in state-queries.js never reports a shortfall, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-008-E",
+          "name": "A line holding an identified record for every animal it declares completes the task",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read %s when %s", "strength": "full", "notes": "the 'a cattle line of 3 holds 3 identified records' case reads Complete on Overview; red when the count rule in state-queries.js reports a line holding exactly its count, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-008-F",
+          "name": "A commodity identified once per species completes the task with one identified record",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read %s when a chicken line of 500 %s", "strength": "full", "notes": "the 'holds one flock record' case reads Complete on Overview; red when no code is flagged identified once per species in rules.js, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-008-G",
+          "name": "A commodity identified once per species with no record leaves the task To do",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/hub/controller.test.js", "test": "Should read %s when a chicken line of 500 %s", "strength": "full", "notes": "the 'holds no record' case reads To do on Overview; red when an empty record collection always satisfies the floor in invariants.js, restored green" }
           ]
         }
       ]
@@ -518,6 +570,15 @@
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/animal-identifiers-cap.spec.ts", "test": "the N-of-M counter caps identifier records at the declared count, the full card shows only its saved animals, Remove frees a slot, and a count drop is refused with an error naming the species that lands on its card under the 0102 section", "strength": "full", "notes": "1 of 2 → 2 of 2 → remove reopens 2 of 2" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "blocks a count drop below saved records and reopens after removal", "strength": "full", "notes": "counter 1 of 2 then after remove 2 of 2" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should render one card per species line with the N-of-M counter driven by the declared count", "strength": "partial", "notes": "counter shape only — not add/remove updates" }
+          ]
+        },
+        {
+          "id": "SCN-IDENT-017-B",
+          "name": "A commodity identified once per species shows its fields with no progress heading",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/animal-identification/animal-identification.controller.test.js", "test": "Should offer the entry fields with no counter, no in-card button and no count mismatch on a line of 500 holding no record", "strength": "full", "notes": "a null counter beside the card's whole field list; red when buildCard sets the counter for a once-per-species line, restored green" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/commodities/fit/identification.fit.spec.js", "test": "asks a chicken line of 500 for one record under the species heading alone, with no in-card button, and leaves only that record once it is saved", "strength": "partial", "notes": "the card's headings are exactly the species label, in a browser; not probed red" }
           ]
         }
       ]

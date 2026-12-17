@@ -123,6 +123,11 @@ describe('#parseStartFlags', () => {
       [['--domain'], 'error: --domain requires a value', false],
       [['--with'], 'error: --with requires a value', false],
       [
+        ['--domain', 'ins', '--with', 'idm'],
+        'error: --with and --domain cannot be used together: --domain starts only the services its domains name',
+        false
+      ],
+      [
         ['--with', 'database'],
         "error: unknown --with profile 'database'; valid: security, monitoring, idm, auth",
         false

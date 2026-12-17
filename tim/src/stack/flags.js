@@ -39,6 +39,7 @@ export const START_USAGE = [
   '  --with <profile>       Start an opt-in profile as well: beside the default',
   '                         profiles, or beside the ones --profile names. Can',
   `                         be given more than once. Opt-in profiles: ${OPT_IN_PROFILES.join(', ')}.`,
+  '                         Cannot be used with --domain.',
   '  --domain <name>        Start only the services a test domain needs,',
   '                         instead of the whole stack. Can be given more',
   `                         than once, and starts what they need between them. Domains: ${DOMAIN_NAMES.join(', ')}.`,
@@ -109,7 +110,7 @@ const withValue = (flags, name, value) => {
     return { ...flags, domains: [...flags.domains, value] }
   }
   if (name === 'with') {
-    return { ...flags, added: [...flags.added, value] }
+    return { ...flags, optInProfiles: [...flags.optInProfiles, value] }
   }
   if (name === 'exclude') {
     return { ...flags, excluded: [...flags.excluded, value] }
@@ -129,7 +130,7 @@ const readArgs = (args) => {
     excluded: [],
     profiles: [],
     domains: [],
-    added: [],
+    optInProfiles: [],
     dev: false,
     perf: false,
     extra: []
@@ -178,6 +179,11 @@ const checkFlags = (flags, env) => {
   if (flags.branch && flags.dev) {
     throw new StartFlagError('error: --branch and --dev are mutually exclusive')
   }
+  if (flags.optInProfiles.length > 0 && flags.domains.length > 0) {
+    throw new StartFlagError(
+      'error: --with and --domain cannot be used together: --domain starts only the services its domains name'
+    )
+  }
   if (
     flags.perf &&
     env.STUB_PROFILE &&
@@ -190,14 +196,14 @@ const checkFlags = (flags, env) => {
   checkEach(flags.excluded, SERVICE_LABELS, '--exclude label')
   checkEach(flags.profiles, PROFILE_NAMES, '--profile name')
   checkEach(flags.domains, DOMAIN_NAMES, '--domain name')
-  checkEach(flags.added, OPT_IN_PROFILES, '--with profile')
+  checkEach(flags.optInProfiles, OPT_IN_PROFILES, '--with profile')
 }
 
 /**
- * The start flags `tim docker up`, `dev` and `restart` take, read in order
- * the way the stack has always read them: -h or --help stops the reading,
- * and everything after `--` goes to docker compose up as it is. An empty
- * --branch value means no branch.
+ * The start flags `tim docker up`, `dev` and `restart` take, read in order:
+ * -h or --help stops the reading, and everything after `--` goes to docker
+ * compose up as it is. An empty --branch value means no branch. Each --with
+ * profile is added to the profiles --profile names, else to the default ones.
  *
  * @param {string[]} args
  * @param {object} [opts]
@@ -206,9 +212,9 @@ const checkFlags = (flags, env) => {
  * @throws {StartFlagError} when a flag is unknown, lacks its value, names an unknown label, profile or domain, --with names a profile that is not opt-in, or a flag clashes with another
  */
 export const parseStartFlags = (args, { env = process.env } = {}) => {
-  const { added, ...flags } = readArgs(args)
-  if (!flags.help) checkFlags({ ...flags, added }, env)
-  if (added.length === 0) return flags
+  const { optInProfiles, ...flags } = readArgs(args)
+  if (!flags.help) checkFlags({ ...flags, optInProfiles }, env)
+  if (optInProfiles.length === 0) return flags
   const base = flags.profiles.length > 0 ? flags.profiles : ALL_PROFILES
-  return { ...flags, profiles: [...base, ...added] }
+  return { ...flags, profiles: [...base, ...optInProfiles] }
 }

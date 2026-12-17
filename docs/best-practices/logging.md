@@ -118,10 +118,16 @@ and the service cannot stop it. Record it here.
 
 ### What the Java check cannot see
 
-`EcsEventEncoder` leaves a field off the line, and nothing fails, when:
+`EcsEventEncoder` nests a key that starts with `event.`, `tenant.`, `user.`,
+`http.`, `url.`, `server.` or `trace.`, and the key `error.code`. It writes
+`error.type`, `error.message` and `error.stack_trace` flat. It leaves a field
+off the line, and nothing fails, when:
 
-- a key-value pair's key has none of the prefixes this guide maps
-- an `error.*` key-value pair is on a line that carries a throwable
+- a key-value pair's key is none of those, such as `error.id` or any other
+  `error.*` key
+- an `error.type`, `error.message` or `error.stack_trace` key-value pair is on
+  a line that carries a throwable, which writes those three itself. An
+  `error.code` pair is kept on that line
 - a key collides with a field already on the line, such as `event.reason`
   beside `event.reason.code`
 - a caller sets `event.dataset`, a reserved field
@@ -132,9 +138,10 @@ and nothing reads that. The line it writes is still whole, so the
 that reads the line's key-value pairs with `CapturedLogs.keyValues` still sees
 the key, because it reads what the code logged, not what the encoder wrote.
 
-So before you add a key to a Java log line, check that this guide maps it and
-that no other field on the line has it as a prefix. If neither is true, the
-value is lost without any sign.
+So before you add a key to a Java log line, check that the encoder writes it,
+as the first paragraph of this section says, and that no other field on the
+line has it as a prefix. If either is not true, the value is lost without any
+sign.
 
 Run the same check locally: `npm --prefix repos/<repo>/.github/scripts run
 check` after `mvn verify`, and `npm --prefix repos/<repo> test` for Node.
